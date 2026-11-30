@@ -60,6 +60,8 @@ LOCAL_APPS = [
     "apps.parcels",
     "apps.agriculture",
     "apps.sync",
+    "apps.field_ops",
+    "apps.files",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -265,3 +267,12 @@ LOGGING = {
         "pestai.security": {"handlers": ["console"], "level": "INFO", "propagate": False},
     },
 }
+
+# Fichiers (J21) : photos et pièces jointes. Stockage Django par défaut : disque en local
+# (MEDIA_ROOT, jamais servi directement : lecture contrôlée par l'API), stockage objet S3/R2 en
+# production (à brancher : voir docs/08-sprints/sprint-4.md, J21). Taille des envois JSON :
+# une photo compressée par l'app fait 200 à 600 Ko ; plafond d'un fichier 4 Mo.
+MEDIA_ROOT = env("MEDIA_ROOT", default=str(BASE_DIR / "media"))
+FILES_BUCKET = env("FILES_BUCKET", default="local")
+FILES_MAX_BYTES = env.int("FILES_MAX_BYTES", default=4 * 1024 * 1024)
+DATA_UPLOAD_MAX_MEMORY_SIZE = env.int("DATA_UPLOAD_MAX_MEMORY_SIZE", default=8 * 1024 * 1024)

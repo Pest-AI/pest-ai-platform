@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ParcelMedia, ParcelVisits } from "@/components/parcel-field";
 import { ParcelSvgMap } from "@/components/parcel-svg-map";
 import { QrCode } from "@/components/qr-code";
 import { Alert, StatusPill, T } from "@/components/ui";
@@ -20,6 +21,7 @@ import { useSession } from "@/lib/session";
 import { formatSoilValue } from "@/lib/soil";
 import { FIELD_LABELS, SOIL_FIELDS, WATER_FIELDS, labelOf, useSiteReferentials } from "@/lib/site";
 import type { components } from "@/lib/schema";
+import { formColumn } from "@/lib/layout";
 import { colors, radius } from "@/theme";
 
 type Detail = components["schemas"]["ParcelDetail"];
@@ -124,12 +126,12 @@ export default function ParcelScreen() {
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={[formColumn, { paddingBottom: insets.bottom + 32 }]}>
       <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
         <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Retour" hitSlop={10} style={styles.back}>
-          <ArrowLeft size={22} color="#fff" />
+          <ArrowLeft size={22} color={colors.ink} />
         </Pressable>
-        <T style={{ color: "#fff", fontSize: 16, fontWeight: "700" }}>Fiche parcelle</T>
+        <T style={{ color: colors.ink, fontSize: 17, fontWeight: "700" }}>Fiche parcelle</T>
       </View>
 
       {loading && !cached ? (
@@ -397,6 +399,13 @@ export default function ParcelScreen() {
             </View>
           ) : null}
 
+          {detail && id ? (
+            <>
+              <ParcelVisits parcelId={id} canCreate={canEdit && perms.includes("visits.create")} reload={reload} />
+              <ParcelMedia parcelId={id} label={agroid ?? name} canAdd={canEdit && perms.includes("files.create")} reload={reload} />
+            </>
+          ) : null}
+
           <View style={styles.card}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <UserRound size={18} color={colors.forest} />
@@ -433,7 +442,7 @@ export default function ParcelScreen() {
 
 const styles = StyleSheet.create({
   measure: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 10, backgroundColor: colors.subtle, minWidth: "30%" },
-  top: { backgroundColor: colors.forest, paddingHorizontal: 12, paddingBottom: 14, flexDirection: "row", alignItems: "center", gap: 8 },
+  top: { backgroundColor: "transparent", paddingHorizontal: 12, paddingBottom: 14, flexDirection: "row", alignItems: "center", gap: 8 },
   back: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   card: { backgroundColor: colors.canvas, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: 16 },
   h2: { fontSize: 17, fontWeight: "700" },

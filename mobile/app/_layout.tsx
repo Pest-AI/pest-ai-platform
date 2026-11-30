@@ -4,11 +4,11 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { Platform, View, useWindowDimensions } from "react-native";
+import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AutoSync } from "@/components/auto-sync";
-import { BottomNav } from "@/components/bottom-nav";
+import { BottomNav, NavRail } from "@/components/bottom-nav";
 import { OfflineBanner } from "@/components/offline-banner";
 import { registerServiceWorker } from "@/lib/pwa";
 import { SessionProvider } from "@/lib/session";
@@ -16,9 +16,6 @@ import { SessionProvider } from "@/lib/session";
 void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  // Grand écran (navigateur d'ordinateur) : l'app garde un format de téléphone, centrée.
-  const { width } = useWindowDimensions();
-  const wide = Platform.OS === "web" && width > 640;
   const [loaded] = useFonts({ Questrial_400Regular, JetBrainsMono_500Medium });
   useEffect(() => {
     registerServiceWorker();
@@ -32,9 +29,11 @@ export default function RootLayout() {
       <SessionProvider>
         <StatusBar style="dark" />
         <AutoSync />
-        <View style={wide ? frame.outer : { flex: 1 }}>
-          <View style={wide ? frame.phone : { flex: 1 }}>
-            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "#F7FAF8" } }} />
+        {/* Téléphone : barre d'onglets en bas ; tablette et ordinateur : rail à gauche. */}
+        <View style={{ flex: 1, flexDirection: "row", backgroundColor: "#F3F6F4" }}>
+          <NavRail />
+          <View style={{ flex: 1 }}>
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "#F3F6F4" } }} />
             <OfflineBanner />
             <BottomNav />
           </View>
@@ -43,17 +42,3 @@ export default function RootLayout() {
     </SafeAreaProvider>
   );
 }
-
-const frame = {
-  outer: { flex: 1, backgroundColor: "#DCE6E0", alignItems: "center" as const },
-  phone: {
-    flex: 1,
-    width: "100%" as const,
-    maxWidth: 480,
-    overflow: "hidden" as const,
-    backgroundColor: "#F7FAF8",
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
-    borderColor: "#CBD6D0",
-  },
-};

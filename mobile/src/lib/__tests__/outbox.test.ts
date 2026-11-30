@@ -64,6 +64,19 @@ describe("file d'envoi", () => {
     expect(await serverId(`@op:${parcel.op.id}`)).toBe("srv-1");
   });
 
+  it("photos : lots de 2,5 Mo au plus, envoyées après leur visite", async () => {
+    const off = fakeServer({ offline: true });
+    const visit = await submit(off.api, { workspace: W, entity_type: "visit", params: {}, payload: { parcel: "p1" }, label: "Visite" });
+    const photo = "x".repeat(1_000_000);
+    for (let i = 0; i < 3; i++)
+      await enqueue({ workspace: W, entity_type: "attachment", params: {}, payload: { content_base64: photo, visit: `@op:${visit.op.id}`, _after: `@op:${visit.op.id}` }, label: `Photo ${i}` });
+    const on = fakeServer();
+    const report = await flush(on.api);
+    expect(report).toMatchObject({ applied: 4, problems: 0, waiting: 0 });
+    expect(on.calls.map((c) => c.operations.length)).toEqual([3, 1]);
+    expect(on.calls[0]!.operations[0]!.client_sequence).toBe(1);
+  });
+
   it("idempotent : une réponse perdue n'entraîne pas de double création", async () => {
     const server = fakeServer();
     const op = await enqueue({ workspace: W, entity_type: "producer", params: {}, payload: {}, label: "Awa" });

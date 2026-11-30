@@ -5,13 +5,15 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Alert, Avatar, Button, StatusPill, T, initialsOf } from "@/components/ui";
+import { ProducerPhoto } from "@/components/producer-photo";
+import { Alert, Button, StatusPill, T, initialsOf } from "@/components/ui";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
 import { LANGUAGE_LABELS, RELATIONSHIP_LABELS, SEX_LABELS } from "@/lib/labels";
 import { formatPhone } from "@/lib/phone";
 import { useSession } from "@/lib/session";
 import type { Producer, WorkspaceContext } from "@/lib/types";
+import { formColumn } from "@/lib/layout";
 import { colors, radius } from "@/theme";
 
 function formatDate(iso: string) {
@@ -28,6 +30,7 @@ export default function ProducerScreen() {
   const [producer, setProducer] = useState<Producer | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [canEnrolParcel, setCanEnrolParcel] = useState(false);
+  const [canAddPhoto, setCanAddPhoto] = useState(false);
 
   const load = useCallback(async () => {
     if (!workspace || !id) return;
@@ -39,6 +42,7 @@ export default function ProducerScreen() {
       ]);
       setProducer(data);
       setCanEnrolParcel(context.permissions.includes("parcels.create"));
+      setCanAddPhoto(context.permissions.includes("files.create"));
     } catch (e) {
       if (e instanceof SessionExpiredError) return expire();
       if (e instanceof ApiError && e.status === 404) setError("Ce producteur n'est pas (ou plus) rattaché à votre organisation.");
@@ -72,12 +76,12 @@ export default function ProducerScreen() {
     : [];
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={[formColumn, { paddingBottom: insets.bottom + 32 }]}>
       <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
         <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Retour" hitSlop={10} style={styles.back}>
-          <ArrowLeft size={22} color="#fff" />
+          <ArrowLeft size={22} color={colors.ink} />
         </Pressable>
-        <T style={{ color: "#fff", fontSize: 16, fontWeight: "700" }}>Fiche producteur</T>
+        <T style={{ color: colors.ink, fontSize: 17, fontWeight: "700" }}>Fiche producteur</T>
       </View>
 
       {error ? (
@@ -91,7 +95,14 @@ export default function ProducerScreen() {
         <View style={{ padding: 16, gap: 12 }}>
           {nouveau ? <Alert tone="info">Producteur enrôlé.</Alert> : null}
           <View style={[styles.card, { alignItems: "center", paddingVertical: 22 }]}>
-            <Avatar initials={initialsOf(p.first_name, p.last_name)} size={72} />
+            <ProducerPhoto
+              producerId={p.id}
+              name={`${p.first_name} ${p.last_name}`}
+              initials={initialsOf(p.first_name, p.last_name)}
+              photo={p.photo}
+              canAdd={canAddPhoto}
+              onAdded={() => void load()}
+            />
             <T style={{ fontSize: 24, fontWeight: "700", marginTop: 12, textAlign: "center" }}>
               {p.first_name} {p.last_name}
             </T>
@@ -206,7 +217,7 @@ export default function ProducerScreen() {
 
 const styles = StyleSheet.create({
   top: {
-    backgroundColor: colors.forest,
+    backgroundColor: "transparent",
     paddingHorizontal: 12,
     paddingBottom: 14,
     flexDirection: "row",

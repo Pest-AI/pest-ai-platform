@@ -15,7 +15,7 @@ import {
   type ViewProps,
 } from "react-native";
 
-import { colors, fonts, radius } from "@/theme";
+import { colors, fonts, radius, shadow } from "@/theme";
 
 export function T({ style, mono, ...props }: TextProps & { mono?: boolean }) {
   return <Text {...props} style={[{ fontFamily: mono ? fonts.mono : fonts.sans, color: colors.ink }, style]} />;
@@ -54,7 +54,7 @@ export function Button({
 
 const VARIANTS: Record<Variant, { bg: string; fg: string; border: string }> = {
   primary: { bg: colors.forest, fg: "#fff", border: colors.forest },
-  secondary: { bg: colors.canvas, fg: colors.ink, border: colors.lineStrong },
+  secondary: { bg: colors.canvas, fg: colors.forest, border: colors.brand100 },
   ghost: { bg: "transparent", fg: colors.forest, border: "transparent" },
   danger: { bg: colors.danger, fg: "#fff", border: colors.danger },
 };
@@ -192,6 +192,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
     padding: 16,
+    ...shadow.card,
   },
   alert: { borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12 },
   pill: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, paddingHorizontal: 10, height: 24 },

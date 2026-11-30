@@ -4,9 +4,10 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { T } from "@/components/ui";
+import { useLayout } from "@/lib/layout";
 import { useOutbox } from "@/lib/outbox";
 import { useSession } from "@/lib/session";
-import { colors } from "@/theme";
+import { colors, radius } from "@/theme";
 
 const TABS = [
   { href: "/accueil", label: "Accueil", Icon: House },
@@ -15,26 +16,45 @@ const TABS = [
   { href: "/envois", label: "Envois", Icon: CloudUpload },
 ] as const;
 
-/** Écrans principaux : ils portent la barre d'onglets. Les fiches et formulaires s'ouvrent par-dessus. */
+/** Écrans principaux : ils portent la navigation. Les fiches et formulaires s'ouvrent par-dessus. */
 export const TAB_ROUTES: readonly string[] = TABS.map((t) => t.href);
+/** Parcours guidés (plein écran, avec leur propre barre d'étapes) : sans menu latéral. */
+const FLOW_ROUTES = ["/parcelles/nouvelle", "/visites/nouvelle", "/connexion", "/activer", "/espaces", "/scanner"];
+/** Onglet d'un écran : la fiche d'une parcelle relève de « Parcelles »… */
+const tabOf = (pathname: string) => TABS.find((t) => pathname === t.href || pathname.startsWith(`${t.href}/`))?.href ?? (pathname.startsWith("/cycles") || pathname.startsWith("/visites") ? "/parcelles" : "");
 
-/** Barre d'onglets en bas de l'écran, avec le bouton central « Enrôler ». */
-export function BottomNav() {
+function useNav() {
   const pathname = usePathname();
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { status, workspace } = useSession();
   const { ops } = useOutbox();
-  if (status !== "signedIn" || !workspace || !TAB_ROUTES.includes(pathname)) return null;
-
   const mine = ops.filter((o) => o.workspace === workspace);
   const waiting = mine.filter((o) => o.status === "pending").length;
   const problems = mine.filter((o) => o.status === "rejected" || o.status === "conflict").length;
-  const badge = problems || waiting;
+  const signed = status === "signedIn" && Boolean(workspace);
+  const visible = signed && TAB_ROUTES.includes(pathname);
+  // Tablette et PC : le menu latéral reste sur les fiches ; masqué dans les parcours en étapes.
+  const railVisible = signed && !FLOW_ROUTES.some((r) => pathname.startsWith(r));
+  return { pathname, visible, railVisible, badge: problems || waiting, problems };
+}
+
+function Badge({ count, danger }: { count: number; danger: boolean }) {
+  return (
+    <View style={[styles.badge, { backgroundColor: danger ? colors.danger : colors.gold }]}>
+      <T style={[styles.badgeText, { color: danger ? "#fff" : colors.night }]}>{count > 99 ? "99+" : count}</T>
+    </View>
+  );
+}
+
+/** Téléphone : barre d'onglets en bas, bouton central « Enrôler ». */
+export function BottomNav() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const layout = useLayout();
+  const { pathname, visible, badge, problems } = useNav();
+  if (!visible || layout.rail) return null;
 
   const tab = (t: (typeof TABS)[number]) => {
     const active = pathname === t.href;
-    const color = active ? colors.forest : colors.muted;
     return (
       <Pressable
         key={t.href}
@@ -44,16 +64,11 @@ export function BottomNav() {
         accessibilityLabel={t.href === "/envois" && badge ? `${t.label}, ${badge} à voir` : t.label}
         style={styles.tab}
       >
-        <View>
-          <t.Icon size={24} color={color} strokeWidth={active ? 2.4 : 1.9} />
-          {t.href === "/envois" && badge ? (
-            <View style={[styles.badge, { backgroundColor: problems ? colors.danger : colors.gold }]}>
-              <T style={[styles.badgeText, { color: problems ? "#fff" : colors.night }]}>{badge > 99 ? "99+" : badge}</T>
-            </View>
-          ) : null}
+        <View style={[styles.iconPill, active && styles.iconPillActive]}>
+          <t.Icon size={22} color={active ? colors.forest : colors.muted} strokeWidth={active ? 2.4 : 1.9} />
+          {t.href === "/envois" && badge ? <Badge count={badge} danger={problems > 0} /> : null}
         </View>
-        <T style={[styles.label, { color, fontWeight: active ? "700" : "400" }]}>{t.label}</T>
-        {active ? <View style={styles.indicator} /> : null}
+        <T style={[styles.label, { color: active ? colors.forest : colors.muted, fontWeight: active ? "700" : "400" }]}>{t.label}</T>
       </Pressable>
     );
   };
@@ -62,12 +77,7 @@ export function BottomNav() {
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]} accessibilityRole="tablist">
       {tab(TABS[0])}
       {tab(TABS[1])}
-      <Pressable
-        onPress={() => router.push("/parcelles/nouvelle")}
-        accessibilityRole="button"
-        accessibilityLabel="Enrôler une parcelle"
-        style={styles.tab}
-      >
+      <Pressable onPress={() => router.push("/parcelles/nouvelle")} accessibilityRole="button" accessibilityLabel="Enrôler une parcelle" style={styles.tab}>
         <View style={styles.fab}>
           <Plus size={28} color="#fff" strokeWidth={2.6} />
         </View>
@@ -75,6 +85,74 @@ export function BottomNav() {
       </Pressable>
       {tab(TABS[2])}
       {tab(TABS[3])}
+    </View>
+  );
+}
+
+/** Tablette et ordinateur : rail de navigation à gauche (libellés à côté sur ordinateur). */
+export function NavRail() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const layout = useLayout();
+  const { pathname, railVisible, badge, problems } = useNav();
+  if (!railVisible || !layout.rail) return null;
+  const current = tabOf(pathname);
+  const wide = layout.railExpanded;
+  return (
+    <View style={[styles.rail, { width: wide ? 232 : 96, paddingTop: insets.top + 20 }]} accessibilityRole="tablist">
+      <View style={[styles.brand, !wide && { justifyContent: "center" }]}>
+        <View style={styles.logo}>
+          <T style={{ color: colors.gold, fontWeight: "700", fontSize: 15 }}>P</T>
+        </View>
+        {wide ? (
+          <T style={{ fontSize: 17, fontWeight: "700", color: colors.forest }}>
+            PEST AI <T style={{ color: colors.leaf, fontSize: 17, fontWeight: "700" }}>Terrain</T>
+          </T>
+        ) : null}
+      </View>
+      <Pressable
+        onPress={() => router.push("/parcelles/nouvelle")}
+        accessibilityRole="button"
+        accessibilityLabel="Enrôler une parcelle"
+        style={({ pressed }) => [styles.railCta, !wide && styles.railCtaCompact, pressed && { opacity: 0.9 }]}
+      >
+        <Plus size={22} color="#fff" strokeWidth={2.6} />
+        {wide ? <T style={{ color: "#fff", fontWeight: "700", fontSize: 15 }}>Enrôler une parcelle</T> : null}
+      </Pressable>
+      <View style={{ gap: 4, marginTop: 8 }}>
+        {TABS.map((t) => {
+          const active = current === t.href;
+          return (
+            <Pressable
+              key={t.href}
+              onPress={() => pathname !== t.href && router.replace(t.href)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={t.href === "/envois" && badge ? `${t.label}, ${badge} à voir` : t.label}
+              style={({ pressed }) => [
+                styles.railItem,
+                wide ? styles.railItemWide : styles.railItemCompact,
+                active && styles.railItemActive,
+                pressed && !active && { backgroundColor: colors.subtle },
+              ]}
+            >
+              <View>
+                <t.Icon size={22} color={active ? colors.forest : colors.muted} strokeWidth={active ? 2.4 : 1.9} />
+                {t.href === "/envois" && badge ? <Badge count={badge} danger={problems > 0} /> : null}
+              </View>
+              <T
+                style={{
+                  fontSize: wide ? 15 : 11,
+                  color: active ? colors.forest : colors.muted,
+                  fontWeight: active ? "700" : "400",
+                }}
+              >
+                {t.label}
+              </T>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -89,25 +167,43 @@ const styles = StyleSheet.create({
     paddingTop: 6,
     paddingHorizontal: 4,
   },
-  tab: { flex: 1, alignItems: "center", justifyContent: "flex-end", gap: 3, minHeight: 52, paddingBottom: 2 },
+  tab: { flex: 1, alignItems: "center", justifyContent: "flex-end", gap: 2, minHeight: 56, paddingBottom: 2 },
+  iconPill: { width: 56, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  iconPillActive: { backgroundColor: colors.brand50 },
   label: { fontSize: 11 },
-  indicator: { position: "absolute", top: -6, width: 28, height: 3, borderRadius: 2, backgroundColor: colors.forest },
   fab: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    marginTop: -26,
+    width: 58,
+    height: 58,
+    borderRadius: 20,
+    marginTop: -24,
     backgroundColor: colors.forest,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 4,
     borderColor: colors.canvas,
-    shadowColor: "#000",
-    shadowOpacity: 0.18,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
+    shadowColor: "#0F1F17",
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
     elevation: 6,
   },
-  badge: { position: "absolute", top: -5, right: -12, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: "center", justifyContent: "center" },
+  badge: { position: "absolute", top: -4, right: -10, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: "center", justifyContent: "center" },
   badgeText: { fontSize: 10, fontWeight: "700" },
+  rail: { backgroundColor: colors.canvas, borderRightWidth: 1, borderRightColor: colors.line, paddingHorizontal: 12, gap: 12 },
+  brand: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 6, marginBottom: 8 },
+  logo: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.forest, alignItems: "center", justifyContent: "center" },
+  railCta: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    height: 52,
+    borderRadius: radius.md,
+    backgroundColor: colors.forest,
+    paddingHorizontal: 16,
+  },
+  railCtaCompact: { justifyContent: "center", paddingHorizontal: 0, width: 56, alignSelf: "center" },
+  railItem: { borderRadius: radius.md, alignItems: "center" },
+  railItemWide: { flexDirection: "row", gap: 12, height: 48, paddingHorizontal: 14 },
+  railItemCompact: { gap: 4, paddingVertical: 10 },
+  railItemActive: { backgroundColor: colors.brand50 },
 });

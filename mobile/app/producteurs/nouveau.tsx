@@ -12,6 +12,7 @@ import { LANGUAGE_LABELS, SEX_LABELS } from "@/lib/labels";
 import { DEFAULT_COUNTRY, toInternationalPhone } from "@/lib/phone";
 import { submit as submitOp } from "@/lib/outbox";
 import { useSession } from "@/lib/session";
+import { formColumn } from "@/lib/layout";
 import { colors, radius } from "@/theme";
 
 type Candidate = {
@@ -176,7 +177,7 @@ export default function NewProducerScreen() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ backgroundColor: colors.surface, paddingTop: insets.top + 8, paddingHorizontal: 18, paddingBottom: insets.bottom + 28, gap: 14 }}
+        contentContainerStyle={[formColumn, { backgroundColor: colors.surface, paddingTop: insets.top + 8, paddingHorizontal: 18, paddingBottom: insets.bottom + 28, gap: 14 }]}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Retour" hitSlop={10} style={{ padding: 4 }}>

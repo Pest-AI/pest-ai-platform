@@ -14,6 +14,7 @@ import { useOnline } from "@/lib/network";
 import { PARCEL_STATUS_LABELS, STATUS_TONES } from "@/lib/parcel-labels";
 import { type CachedParcel, freshness } from "@/lib/parcel-cache";
 import { usePosition } from "@/lib/position";
+import { pageColumn, useLayout } from "@/lib/layout";
 import { useSession } from "@/lib/session";
 import { useSpaceData } from "@/lib/space-data";
 import { colors, radius } from "@/theme";
@@ -32,6 +33,9 @@ export default function ParcelsHome() {
   const [view, setView] = useState<"liste" | "carte">("liste");
   const [selected, setSelected] = useState<CachedParcel | null>(null);
   const { org, canView, snapshot, syncing, error, sync, now } = useSpaceData();
+  const layout = useLayout();
+  // Tablette et ordinateur : liste et carte côte à côte.
+  const split = layout.rail;
 
   const parcels = useMemo(() => {
     const all = snapshot?.parcels ?? [];
@@ -50,6 +54,24 @@ export default function ParcelsHome() {
   const membership = me?.memberships.find((m) => m.workspace === workspace);
   const scopeName = org?.short_name || org?.name || membership?.organization_name || snapshot?.label || "…";
 
+  const mapPanel = (
+    <View style={{ gap: 10 }}>
+      <ParcelSvgMap
+        parcels={parcels}
+        selectedId={selected?.id}
+        onSelect={setSelected}
+        position={fix?.position ?? null}
+      />
+      {selected ? (
+        <ParcelRow parcel={selected} fix={fix?.position ?? null} onPress={() => router.push(`/parcelles/${selected.id}`)} />
+      ) : (
+        <T style={{ fontSize: 13, color: colors.muted, textAlign: "center" }}>
+          Touchez une parcelle pour voir son identité. Carte disponible hors ligne (sans fond satellite).
+        </T>
+      )}
+    </View>
+  );
+
   const header = (
     <View>
       <SpaceHeader
@@ -61,7 +83,7 @@ export default function ParcelsHome() {
             : "Données gardées sur ce téléphone"
         }
       />
-      <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 12 }}>
+      <View style={[pageColumn, { paddingHorizontal: split ? 24 : 16, paddingTop: 16, gap: 12 }]}>
         {/* Fraîcheur des données */}
         <View style={styles.fresh}>
           {online ? <RefreshCw size={15} color={colors.muted} /> : <CloudOff size={15} color={colors.warning} />}
@@ -119,25 +141,27 @@ export default function ParcelsHome() {
               <Pressable onPress={() => router.push("/scanner")} accessibilityRole="button" accessibilityLabel="Scanner un AgroID" style={styles.locate}>
                 <ScanLine size={18} color={colors.forest} />
               </Pressable>
+              {split ? null : (
               <View style={styles.segment}>
-                {(
-                  [
-                    ["liste", "Liste", List],
-                    ["carte", "Carte", MapIcon],
-                  ] as const
-                ).map(([key, label, Icon]) => (
-                  <Pressable
-                    key={key}
-                    onPress={() => setView(key)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: view === key }}
-                    style={[styles.segmentItem, view === key && styles.segmentActive]}
-                  >
-                    <Icon size={16} color={view === key ? colors.forest : colors.muted} />
-                    <T style={{ fontWeight: "700", color: view === key ? colors.forest : colors.muted }}>{label}</T>
-                  </Pressable>
-                ))}
-              </View>
+                  {(
+                    [
+                      ["liste", "Liste", List],
+                      ["carte", "Carte", MapIcon],
+                    ] as const
+                  ).map(([key, label, Icon]) => (
+                    <Pressable
+                      key={key}
+                      onPress={() => setView(key)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: view === key }}
+                      style={[styles.segmentItem, view === key && styles.segmentActive]}
+                    >
+                      <Icon size={16} color={view === key ? colors.forest : colors.muted} />
+                      <T style={{ fontWeight: "700", color: view === key ? colors.forest : colors.muted }}>{label}</T>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
               <Pressable onPress={locate} accessibilityRole="button" accessibilityLabel="Ma position" style={styles.locate}>
                 <LocateFixed size={18} color={fix ? "#2F6FDB" : colors.forest} />
               </Pressable>
@@ -148,43 +172,27 @@ export default function ParcelsHome() {
                 Triées de la plus proche à la plus éloignée (précision {Math.round(fix.accuracy)} m).
               </T>
             ) : null}
-            {view === "carte" ? (
-              <View style={{ gap: 10 }}>
-                <ParcelSvgMap
-                  parcels={parcels}
-                  selectedId={selected?.id}
-                  onSelect={setSelected}
-                  position={fix?.position ?? null}
-                />
-                {selected ? (
-                  <ParcelRow parcel={selected} fix={fix?.position ?? null} onPress={() => router.push(`/parcelles/${selected.id}`)} />
-                ) : (
-                  <T style={{ fontSize: 13, color: colors.muted, textAlign: "center" }}>
-                    Touchez une parcelle pour voir son identité. Carte disponible hors ligne (sans fond satellite).
-                  </T>
-                )}
-              </View>
-            ) : null}
+            {view === "carte" && !split ? mapPanel : null}
           </>
         ) : null}
       </View>
     </View>
   );
 
-  const listMode = view === "liste" && canView && snapshot && snapshot.parcels.length > 0;
+  const listMode = (view === "liste" || split) && canView && snapshot && snapshot.parcels.length > 0;
 
-  return (
+  const list = (
     <FlatList
       style={{ flex: 1, backgroundColor: colors.surface }}
       data={listMode ? parcels : []}
       keyExtractor={(p) => p.id}
-      ListHeaderComponent={header}
+      ListHeaderComponent={split ? undefined : header}
       ListHeaderComponentStyle={{ marginBottom: 12 }}
       contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
       refreshControl={<RefreshControl refreshing={syncing && Boolean(snapshot)} onRefresh={() => void sync()} tintColor={colors.forest} />}
       ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
       renderItem={({ item }) => (
-        <View style={{ marginHorizontal: 16 }}>
+        <View style={{ marginHorizontal: split ? 0 : 16 }}>
           <ParcelRow parcel={item} fix={fix?.position ?? null} onPress={() => router.push(`/parcelles/${item.id}`)} />
         </View>
       )}
@@ -216,6 +224,17 @@ export default function ParcelsHome() {
         </>
       }
     />
+  );
+
+  if (!split) return list;
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.surface }}>
+      {header}
+      <View style={[pageColumn, { flex: 1, flexDirection: "row", gap: 20, paddingHorizontal: 24, paddingTop: 16 }]}>
+        <View style={{ width: layout.kind === "desktop" ? 460 : 380 }}>{list}</View>
+        <View style={{ flex: 1, paddingBottom: 24 }}>{canView && snapshot && snapshot.parcels.length > 0 ? mapPanel : null}</View>
+      </View>
+    </View>
   );
 }
 

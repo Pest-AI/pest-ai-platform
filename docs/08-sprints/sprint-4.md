@@ -134,6 +134,24 @@ Parcours navigateur (11 contrôles) : enrôlement en 6 étapes avec mesures (pH 
 
 À valider par l'agronome : liste des paramètres, unités et plages habituelles du kit (`backend/apps/parcels/soil_parameters.py`), et le modèle exact du kit des agents.
 
+## J21–J22 — Visites, observations, photos et documents ; app adaptée au téléphone, à la tablette et au PC (livré)
+
+| Livré | Vérification |
+|---|---|
+| **Visite de terrain** (`field_ops.FieldVisit`) : parcelle, unité et cycle facultatifs, agent, début et fin, position GPS et précision, état général (bon, moyen, mauvais), remarques. **Observations** (`Observation`) : type (santé des plantes, stade, dégât, général…), stade, gravité, **symptômes** (liste servie par l'API), part de la parcelle touchée, description. Une visite et ses observations s'enregistrent en une seule fois ; les identifiants peuvent venir du téléphone (hors ligne). Migration `field_ops 0001_visites_et_observations` (2 tables, suppression interdite par PostgreSQL) | 6 tests API |
+| **Fichiers et pièces jointes** (`files.FileAsset`, `FileAttachment`) : photo de symptôme, vue d'ensemble, récolte, **photo du producteur (accord obligatoire, daté)**, document foncier, rapport d'analyse. Un fichier est rattaché à un seul objet (parcelle, visite, observation, producteur), rattachement non modifiable. Type vérifié sur le contenu (JPEG, PNG, WebP, PDF), 4 Mo au plus, empreinte SHA-256. Fichiers **jamais publics** : lus par l'API avec les droits de l'espace. Migration `files 0001_fichiers_et_pieces_jointes` | Tests API |
+| API : `GET`/`POST /visits/`, `/visits/referentials/` ; `GET`/`POST /files/` (`?parcel=` inclut les photos des visites) ; `GET /files/{id}/content/`. Fiche parcelle : photo principale, nombre de visites, dernière visite ; **7ᵉ bloc de complétude « Photo de la parcelle »**. Fiche producteur : photo. Permissions `visits.view`, `visits.create`, `files.create`. Synchronisation hors ligne (`visit`, `attachment`) ; `_after` fait attendre une photo derrière sa visite | Tests API (dont synchro) |
+| **App terrain — visite en 4 étapes** : contexte (cycle, unité, stade, état général, GPS), observations (symptômes à choix multiples, gravité, part touchée, photos, description ; observation vide refusée), photos et remarques, récapitulatif. Brouillon gardé à chaque changement. Hors ligne : visite et photos gardées, envoyées au retour du réseau, par lots de 2,5 Mo au plus | Parcours navigateur, test unitaire |
+| **Photos** : compressées sur le téléphone (1 600 px, environ 650 Ko) ; photo facultative de la parcelle et document foncier dans l'enrôlement ; carte « Visites » et galerie « Photos et documents » sur la fiche (photo, document foncier, rapport d'analyse en PDF) ; **photo du producteur bloquée tant que l'agent n'a pas coché l'accord** | Parcours navigateur |
+| **App adaptée à chaque écran** : téléphone (moins de 700 px) avec barre d'onglets en bas ; tablette et PC avec menu latéral (gardé sur les fiches, masqué dans les parcours en étapes), liste et carte côte à côte, deux colonnes à l'accueil, grille de producteurs, formulaires centrés. **Couleurs rééquilibrées** : fond clair, cartes blanches en relief, en-têtes clairs, vert forêt réservé aux actions | Parcours navigateur à 390, 820, 1 180 et 1 366 px, sans débordement |
+| **Web OS** : cartes « Visites terrain » (observations, gravité, symptômes, photos) et « Photos et documents » sur la fiche parcelle ; photo du producteur. Photos relues par le Web OS avec la session (`/fichiers/{id}`) : sans session, renvoi vers la connexion | Parcours navigateur |
+
+Parcours navigateur : 19 contrôles (enrôlement avec photo, visite hors ligne avec observation et photos, retour du réseau, accord du producteur, Web OS, fichier refusé sans session), 21 contrôles de mise en page (4 largeurs × 5 écrans, connecté) et 3 contrôles de documents PDF.
+
+**Avant la production : stockage des fichiers.** Les fichiers sont écrits sur le disque du serveur (`MEDIA_ROOT`) ; sur Render ce disque est effacé à chaque déploiement. Il faut un stockage objet (Cloudflare R2 ou Amazon S3) et la dépendance `django-storages` : décision du fondateur (coût).
+
+À valider par l'agronome : symptômes, stades et parts touchées (`backend/apps/field_ops/referentials.py`).
+
 ## Reporté (prévu par le Design, dépend d'autres apps)
 
 - `AgriculturalCampaign.program` : avec les programmes.
@@ -141,6 +159,7 @@ Parcours navigateur (11 contrôles) : enrôlement en 6 étapes avec mesures (pH 
 - `source_device` sur les données terrain : l'appareil est tracé dans `SyncOperation` ; la colonne sur chaque table viendra avec la réception (`pull`).
 - Résolution des conflits de synchronisation dans le Web OS ; réception des changements du serveur (`pull`).
 - Vérification OTP par SMS (D-14) : reportée par le fondateur.
+- Missions (`FieldVisit.mission`) et problèmes phytosanitaires (`PlantHealthIssue`) : avec les diagnostics.
 
 ## À valider par le fondateur
 

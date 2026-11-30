@@ -102,9 +102,19 @@ export default async function ProducerPage({
 
       <Card className="mt-4 rounded-2xl p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-4 sm:gap-5">
-          <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-brand-50 font-display text-[20px] font-bold text-brand-800 sm:size-[72px]">
-            {producerInitials(p.first_name, p.last_name)}
-          </span>
+          {p.photo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- photo privée (accord du producteur), servie par le Web OS
+            <img
+              src={`/fichiers/${p.photo.file_id}`}
+              alt={`Photo de ${name}`}
+              title={p.photo.consent_at ? `Photo prise avec l'accord du producteur, le ${new Date(p.photo.consent_at).toLocaleDateString("fr-FR")}` : undefined}
+              className="size-16 shrink-0 rounded-2xl object-cover sm:size-[72px]"
+            />
+          ) : (
+            <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-brand-50 font-display text-[20px] font-bold text-brand-800 sm:size-[72px]">
+              {producerInitials(p.first_name, p.last_name)}
+            </span>
+          )}
           <div className="min-w-0 flex-1">
             <h1 className="text-[24px] leading-8 font-bold sm:text-[28px] sm:leading-9">{name}</h1>
             <p className="mt-1 font-mono text-[14px] tracking-[0.04em] text-brand-800" title="Identifiant producteur PEST AI, permanent">

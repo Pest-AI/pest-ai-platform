@@ -11,6 +11,7 @@ import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
 import { TYPE_LABELS, roleLabel } from "@/lib/labels";
 import { formatPhone } from "@/lib/phone";
+import { pageColumn, useLayout } from "@/lib/layout";
 import { useSession } from "@/lib/session";
 import type { Organization, Paginated, Producer, WorkspaceContext } from "@/lib/types";
 import { colors, radius } from "@/theme";
@@ -19,6 +20,7 @@ import { colors, radius } from "@/theme";
 export default function ProducersScreen() {
   const { status, me, workspace, expire } = useSession();
   const router = useRouter();
+  const layout = useLayout();
   const insets = useSafeAreaInsets();
   const [org, setOrg] = useState<Organization | null>(null);
   const [canView, setCanView] = useState<boolean | null>(null);
@@ -114,7 +116,7 @@ export default function ProducersScreen() {
         subtitle={`${TYPE_LABELS[org?.organization_type ?? ""] ?? ""} · ${roleLabel(membership?.roles ?? [])}`}
       />
 
-      <View style={{ paddingHorizontal: 16, paddingTop: 4 }}>
+      <View style={[pageColumn, { paddingHorizontal: layout.rail ? 24 : 16, paddingTop: 16 }]}>
         <View style={styles.stat}>
           <T style={styles.statLabel}>Producteurs rattachés</T>
           <T mono style={styles.statValue}>
@@ -159,6 +161,9 @@ export default function ProducersScreen() {
 
   return (
     <FlatList
+      key={`colonnes-${layout.columns}`}
+      numColumns={layout.columns}
+      columnWrapperStyle={layout.columns > 1 ? { gap: 12, paddingHorizontal: 24, ...pageColumn } : undefined}
       style={{ flex: 1, backgroundColor: colors.surface }}
       data={canView ? items : []}
       keyExtractor={(p) => p.id}
@@ -167,14 +172,18 @@ export default function ProducersScreen() {
       refreshControl={<RefreshControl refreshing={loading && items.length > 0} onRefresh={() => load()} tintColor={colors.forest} />}
       onEndReached={more}
       onEndReachedThreshold={0.4}
-      ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
+      ItemSeparatorComponent={() => <View style={{ height: layout.columns > 1 ? 12 : 10 }} />}
       ListHeaderComponentStyle={{ marginBottom: 14 }}
       renderItem={({ item: p }) => (
         <Pressable
           onPress={() => router.push(`/producteurs/${p.id}`)}
           accessibilityRole="button"
           accessibilityLabel={`${p.first_name} ${p.last_name}`}
-          style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.subtle }]}
+          style={({ pressed }) => [
+            styles.row,
+            layout.columns > 1 && { flex: 1, marginHorizontal: 0, maxWidth: `${100 / layout.columns}%` },
+            pressed && { backgroundColor: colors.subtle },
+          ]}
         >
           <Avatar initials={initialsOf(p.first_name, p.last_name)} size={44} />
           <View style={{ flex: 1 }}>

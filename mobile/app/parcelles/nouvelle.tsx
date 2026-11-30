@@ -9,6 +9,7 @@ import { type CaptureMode, CaptureStep } from "@/components/enrolment/capture-st
 import { EMPTY_LAND, type Land, LandStep, OWNERS, TENURES, landBody, ARRANGEMENTS, RENTS } from "@/components/enrolment/land-step";
 import { type NewProducer, ProducerStep } from "@/components/enrolment/producer-step";
 import { StepShell } from "@/components/enrolment/step-shell";
+import { PhotoStrip } from "@/components/photos";
 import { QrCode } from "@/components/qr-code";
 import { SiteForm } from "@/components/site-form";
 import { SoilTestForm } from "@/components/soil-test-form";
@@ -21,11 +22,13 @@ import { type PickedProducer, findLocalProducer } from "@/lib/field-data";
 import { formatArea } from "@/lib/geo";
 import { type Fix, medianAccuracy, ringAreaM2, toPolygon, useLiveFix } from "@/lib/gps-track";
 import { submit as submitOp } from "@/lib/outbox";
+import { type LocalFile, attachmentBody } from "@/lib/photos";
 import { toInternationalPhone } from "@/lib/phone";
 import { agroidUrl } from "@/lib/qr";
 import { useSession } from "@/lib/session";
 import { type SiteValues, hasSiteData, labelOf, siteBody, useSiteReferentials } from "@/lib/site";
 import { EMPTY_SOIL, type SoilDraft, checkSoil, formatSoilValue, lastKitModel, rememberKitModel, soilBody } from "@/lib/soil";
+import { formColumn } from "@/lib/layout";
 import { colors, radius } from "@/theme";
 
 type Candidate = { id: string; display_name: string; locality: string; phone_hint: string; in_organization: boolean; can_attach: boolean };
@@ -44,6 +47,9 @@ type Draft = {
   land: Land;
   site: SiteValues;
   soil: SoilDraft;
+  /** Photo de la parcelle et document foncier (facultatifs), envoyés après la parcelle. */
+  photos?: LocalFile[];
+  documents?: LocalFile[];
 };
 
 const EMPTY: Draft = {
@@ -268,6 +274,23 @@ export default function EnrolmentScreen() {
         payload: body,
         label: [d.name.trim() || "Parcelle sans nom", who].filter(Boolean).join(" · "),
       });
+      // Photo et document : envoyés après la parcelle (ils l'attendent si elle est en file).
+      const parcelRef = sent.kind === "applied" ? sent.id : `@op:${sent.op.id}`;
+      const files: [LocalFile, string][] = [
+        ...(d.photos ?? []).map((f) => [f, "photo_overview"] as [LocalFile, string]),
+        ...(d.documents ?? []).map((f) => [f, "tenure_document"] as [LocalFile, string]),
+      ];
+      for (const [file, purpose] of files) {
+        await submitOp(api, {
+          workspace: workspace as string,
+          entity_type: "attachment",
+          params: {},
+          payload: { ...attachmentBody(file, purpose, { parcel: parcelRef }), _after: `@op:${sent.op.id}` },
+          label: `${purpose === "photo_overview" ? "Photo" : "Document foncier"} · ${d.name.trim() || "parcelle"}`,
+        }).catch((e) => {
+          if (e instanceof SessionExpiredError) throw e;
+        });
+      }
       await clearDraft(workspace as string);
       setDone(
         sent.kind === "applied"
@@ -299,7 +322,7 @@ export default function EnrolmentScreen() {
     };
     const flagged = done.status === "pending_validation";
     return (
-      <ScrollView style={{ flex: 1, backgroundColor: colors.forest }} contentContainerStyle={{ paddingTop: insets.top + 32, paddingBottom: insets.bottom + 24, paddingHorizontal: 20, gap: 16 }}>
+      <ScrollView style={{ flex: 1, backgroundColor: colors.forest }} contentContainerStyle={[formColumn, { paddingTop: insets.top + 32, paddingBottom: insets.bottom + 24, paddingHorizontal: 20, gap: 16 }]}>
         <View style={{ alignItems: "center", gap: 10 }}>
           <View style={styles.doneBadge}>
             {done.pending ? <CloudUpload size={34} color={colors.forest} /> : <Check size={36} color={colors.forest} strokeWidth={3} />}
@@ -426,6 +449,13 @@ export default function EnrolmentScreen() {
           gpsError={gpsError}
           supported={supported}
         />
+        {personal ? null : (
+          <Card style={{ gap: 8 }}>
+            <T style={{ fontSize: 14, fontWeight: "700" }}>Photo de la parcelle (facultatif)</T>
+            <T style={{ color: colors.muted, fontSize: 13 }}>Depuis un coin, toute la parcelle dans le cadre.</T>
+            <PhotoStrip files={d.photos ?? []} onChange={(photos) => update({ photos })} max={2} />
+          </Card>
+        )}
       </StepShell>
     );
   }
@@ -441,6 +471,13 @@ export default function EnrolmentScreen() {
         next={{ label: "Continuer", onPress: () => go(3), disabled: !ownerOk, reason: "Indiquez le nom du propriétaire." }}
       >
         <LandStep value={d.land} onChange={(land) => update({ land })} personal={personal} />
+        {personal ? null : (
+          <Card style={{ gap: 8 }}>
+            <T style={{ fontSize: 14, fontWeight: "700" }}>Document foncier (facultatif)</T>
+            <T style={{ color: colors.muted, fontSize: 13 }}>Acte, délibération, attestation : en photo ou en PDF.</T>
+            <PhotoStrip files={d.documents ?? []} onChange={(documents) => update({ documents })} label="Ajouter un document" document max={2} />
+          </Card>
+        )}
       </StepShell>
     );
   }
@@ -585,6 +622,7 @@ export default function EnrolmentScreen() {
             ? `Position seule (± ${Math.round(d.position?.accuracy ?? 0)} m)`
             : `${d.points.length} points · ${formatArea(area ?? 0)} · ${d.mode === "walk" ? "tour du champ" : "coin par coin"}`}
         </T>
+        {d.photos?.length ? <T style={{ color: colors.muted }}>{d.photos.length} photo{d.photos.length > 1 ? "s" : ""}</T> : null}
       </Section>
       <Section Icon={Layers} title="Foncier" onEdit={() => go(2)}>
         <T>
@@ -599,6 +637,7 @@ export default function EnrolmentScreen() {
                 .filter(Boolean)
                 .join(" · ")}
         </T>
+        {d.documents?.length ? <T style={{ color: colors.muted }}>{d.documents.length} document{d.documents.length > 1 ? "s" : ""} joint{d.documents.length > 1 ? "s" : ""}</T> : null}
       </Section>
       <Section Icon={Droplets} title="Sol et eau" onEdit={() => go(3)}>
         <T style={{ color: siteFilled.length ? colors.ink : colors.muted }}>

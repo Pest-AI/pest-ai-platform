@@ -9,6 +9,7 @@ import { SessionExpiredError } from "@/lib/api";
 import { agroidFromText } from "@/lib/qr";
 import { resolveAgroid } from "@/lib/resolve-agroid";
 import { useSession } from "@/lib/session";
+import { formColumn } from "@/lib/layout";
 import { colors, radius } from "@/theme";
 
 type Detector = { detect: (source: CanvasImageSource) => Promise<{ rawValue: string }[]> };
@@ -125,7 +126,7 @@ export default function ScannerScreen() {
   const typedAgroid = agroidFromText(typed);
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 18, paddingBottom: insets.bottom + 24, gap: 14 }} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={[formColumn, { paddingTop: insets.top + 8, paddingHorizontal: 18, paddingBottom: insets.bottom + 24, gap: 14 }]} keyboardShouldPersistTaps="handled">
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Retour" hitSlop={10} style={{ padding: 4 }}>
           <ArrowLeft size={24} color={colors.ink} />

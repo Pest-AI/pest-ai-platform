@@ -908,6 +908,124 @@ paths:
               schema:
                 $ref: '#/components/schemas/Crop'
           description: ''
+  /api/v1/files/:
+    get:
+      operationId: files_list
+      description: Photos et pièces jointes d'un objet ; ajout (J21).
+      summary: Photos et pièces jointes d'un objet
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: query
+        name: observation
+        schema:
+          type: string
+        description: Identifiant de la cible.
+      - in: query
+        name: ownership
+        schema:
+          type: string
+        description: Identifiant de la cible.
+      - in: query
+        name: parcel
+        schema:
+          type: string
+        description: Identifiant de la cible.
+      - in: query
+        name: producer
+        schema:
+          type: string
+        description: Identifiant de la cible.
+      - in: query
+        name: visit
+        schema:
+          type: string
+        description: Identifiant de la cible.
+      tags:
+      - files
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Attachment'
+          description: ''
+    post:
+      operationId: files_create
+      description: 'Contenu en base64 (photo JPEG/PNG/WebP ou PDF, 4 Mo au plus) ;
+        type vérifié sur le contenu. Photo du producteur : `consent` obligatoire,
+        consentement tracé.'
+      summary: Ajouter une photo ou une pièce jointe
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - files
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttachmentCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AttachmentCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AttachmentCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attachment'
+          description: ''
+  /api/v1/files/{id}/content/:
+    get:
+      operationId: files_content_retrieve
+      description: 'Lecture d''un fichier : même espace et droit de lecture d''au
+        moins une de ses cibles.'
+      summary: Contenu d'un fichier
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - files
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: Contenu brut.
   /api/v1/me/:
     get:
       operationId: me_retrieve
@@ -3597,6 +3715,140 @@ paths:
               schema:
                 $ref: '#/components/schemas/PushResponse'
           description: ''
+  /api/v1/visits/:
+    get:
+      operationId: visits_list
+      description: 'Visites de terrain (J21) : liste par parcelle, fiche, enregistrement
+        (avec observations).'
+      summary: Visites de terrain
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: query
+        name: parcel
+        schema:
+          type: string
+        description: Parcelle.
+      tags:
+      - visits
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFieldVisitList'
+          description: ''
+    post:
+      operationId: visits_create
+      description: Visite terminée et ses observations, en une fois (saisie au champ,
+        hors ligne possible). Une observation peut porter un identifiant tiré sur
+        l'appareil pour y rattacher ensuite ses photos (`POST /files/`).
+      summary: Enregistrer une visite
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - visits
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FieldVisitCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FieldVisitCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FieldVisitCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FieldVisit'
+          description: ''
+  /api/v1/visits/{id}/:
+    get:
+      operationId: visits_retrieve
+      description: 'Visites de terrain (J21) : liste par parcelle, fiche, enregistrement
+        (avec observations).'
+      summary: Fiche d'une visite
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) visite de terrain.
+        required: true
+      tags:
+      - visits
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FieldVisit'
+          description: ''
+  /api/v1/visits/referentials/:
+    get:
+      operationId: visits_referentials_retrieve
+      description: Types, gravités, symptômes, part touchée, stades, état général
+        (à valider par l'agronome).
+      summary: Listes de la saisie d'observation
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - visits
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitReferentials'
+          description: ''
   /api/v1/workspace/:
     get:
       operationId: workspace_retrieve
@@ -3769,6 +4021,150 @@ components:
           format: date
       required:
       - producer_id
+    Attachment:
+      type: object
+      description: 'Photo ou pièce jointe. `url` : lecture contrôlée par l''API (même
+        espace, mêmes droits).'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        file_id:
+          type: string
+          format: uuid
+          readOnly: true
+        url:
+          type: string
+          readOnly: true
+        purpose:
+          allOf:
+          - $ref: '#/components/schemas/PurposeEnum'
+          readOnly: true
+        caption:
+          type: string
+          readOnly: true
+        content_type:
+          type: string
+          readOnly: true
+        kind:
+          type: string
+          readOnly: true
+        size_bytes:
+          type: integer
+          readOnly: true
+        width_px:
+          type: integer
+          readOnly: true
+          nullable: true
+        height_px:
+          type: integer
+          readOnly: true
+          nullable: true
+        captured_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        target:
+          type: object
+          additionalProperties:
+            type: string
+          readOnly: true
+        consent_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        uploaded_by_name:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - caption
+      - captured_at
+      - consent_at
+      - content_type
+      - created_at
+      - file_id
+      - height_px
+      - id
+      - kind
+      - purpose
+      - size_bytes
+      - target
+      - uploaded_by_name
+      - url
+      - width_px
+    AttachmentCreateRequest:
+      type: object
+      description: |-
+        Envoi d'une photo ou d'un document (JSON, contenu en base64 : passe aussi par la file
+        d'envoi hors ligne). Une seule cible parmi parcel, ownership, visit, observation, producer.
+      properties:
+        content_base64:
+          type: string
+          minLength: 1
+          description: Contenu du fichier encodé en base64.
+        purpose:
+          $ref: '#/components/schemas/PurposeEnum'
+        parcel:
+          type: string
+          format: uuid
+          nullable: true
+        ownership:
+          type: string
+          format: uuid
+          nullable: true
+        visit:
+          type: string
+          format: uuid
+          nullable: true
+        observation:
+          type: string
+          format: uuid
+          nullable: true
+        producer:
+          type: string
+          format: uuid
+          nullable: true
+        original_filename:
+          type: string
+          maxLength: 255
+        caption:
+          type: string
+          maxLength: 255
+        captured_at:
+          type: string
+          format: date-time
+          nullable: true
+        capture_location:
+          type: array
+          items:
+            type: number
+            format: double
+          nullable: true
+          maxItems: 2
+          minItems: 2
+        width_px:
+          type: integer
+          minimum: 1
+          nullable: true
+        height_px:
+          type: integer
+          minimum: 1
+          nullable: true
+        consent:
+          type: boolean
+          default: false
+          description: 'Photo du producteur : consentement recueilli par l''agent
+            (obligatoire).'
+      required:
+      - content_base64
+      - purpose
     BlankEnum:
       enum:
       - ''
@@ -4621,6 +5017,7 @@ components:
       - tenure_type
     EntityTypeEnum:
       enum:
+      - attachment
       - crop_cycle
       - crop_operation
       - cultivation_unit
@@ -4629,8 +5026,10 @@ components:
       - parcel_site
       - producer
       - soil_test
+      - visit
       type: string
       description: |-
+        * `attachment` - attachment
         * `crop_cycle` - crop_cycle
         * `crop_operation` - crop_operation
         * `cultivation_unit` - cultivation_unit
@@ -4639,6 +5038,7 @@ components:
         * `parcel_site` - parcel_site
         * `producer` - producer
         * `soil_test` - soil_test
+        * `visit` - visit
     EvidenceEnum:
       enum:
       - declared
@@ -4649,6 +5049,154 @@ components:
         * `declared` - Déclaré par le producteur
         * `observed` - Constaté par l'agent
         * `measured` - Mesuré ou analysé
+    FieldVisit:
+      type: object
+      description: Visite avec ses observations et photos.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        parcel:
+          allOf:
+          - $ref: '#/components/schemas/Ref'
+          readOnly: true
+        cultivation_unit:
+          allOf:
+          - $ref: '#/components/schemas/Ref'
+          nullable: true
+          readOnly: true
+        crop_cycle:
+          allOf:
+          - $ref: '#/components/schemas/Ref'
+          nullable: true
+          readOnly: true
+        field_agent_name:
+          type: string
+          readOnly: true
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ended_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        location:
+          type: array
+          items:
+            type: number
+            format: double
+          nullable: true
+          readOnly: true
+        gps_accuracy_m:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/FieldVisitStatusEnum'
+          readOnly: true
+        general_condition:
+          allOf:
+          - $ref: '#/components/schemas/GeneralConditionEnum'
+          readOnly: true
+        notes:
+          type: string
+          readOnly: true
+        observations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Observation'
+          readOnly: true
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attachment'
+          readOnly: true
+        row_version:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - attachments
+      - created_at
+      - crop_cycle
+      - cultivation_unit
+      - ended_at
+      - field_agent_name
+      - general_condition
+      - gps_accuracy_m
+      - id
+      - location
+      - notes
+      - observations
+      - parcel
+      - row_version
+      - started_at
+      - status
+    FieldVisitCreateRequest:
+      type: object
+      properties:
+        parcel:
+          type: string
+          format: uuid
+        cultivation_unit:
+          type: string
+          format: uuid
+          nullable: true
+        crop_cycle:
+          type: string
+          format: uuid
+          nullable: true
+        started_at:
+          type: string
+          format: date-time
+        ended_at:
+          type: string
+          format: date-time
+          nullable: true
+        location:
+          type: array
+          items:
+            type: number
+            format: double
+          nullable: true
+          maxItems: 2
+          minItems: 2
+        gps_accuracy_m:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          nullable: true
+        general_condition:
+          oneOf:
+          - $ref: '#/components/schemas/GeneralConditionEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        notes:
+          type: string
+        observations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ObservationInputRequest'
+      required:
+      - parcel
+    FieldVisitStatusEnum:
+      enum:
+      - in_progress
+      - completed
+      - cancelled
+      type: string
+      description: |-
+        * `in_progress` - En cours
+        * `completed` - Terminée
+        * `cancelled` - Annulée
     FloodingEnum:
       enum:
       - never
@@ -4661,6 +5209,16 @@ components:
         * `rainy_season` - Inondée en hivernage
         * `prolonged` - Inondation prolongée
         * `unknown` - Ne sait pas
+    GeneralConditionEnum:
+      enum:
+      - good
+      - average
+      - poor
+      type: string
+      description: |-
+        * `good` - Bon
+        * `average` - Moyen
+        * `poor` - Mauvais
     GeometryVersion:
       type: object
       properties:
@@ -5135,6 +5693,16 @@ components:
         * `manual` - Manuel (arrosoir)
         * `none` - Aucune
         * `unknown` - Ne sait pas
+    Item:
+      type: object
+      properties:
+        value:
+          type: string
+        label:
+          type: string
+      required:
+      - label
+      - value
     LeaseTermsRequest:
       type: object
       description: Conditions d'une location, d'un métayage ou d'un prêt (J18d).
@@ -5441,6 +6009,108 @@ components:
     NullEnum:
       enum:
       - null
+    Observation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        source:
+          allOf:
+          - $ref: '#/components/schemas/ObservationSourceEnum'
+          readOnly: true
+        observation_type:
+          allOf:
+          - $ref: '#/components/schemas/ObservationTypeEnum'
+          readOnly: true
+        observed_stage:
+          type: string
+          readOnly: true
+        severity:
+          allOf:
+          - $ref: '#/components/schemas/SeverityEnum'
+          readOnly: true
+        symptoms:
+          readOnly: true
+        affected_share:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        observed_at:
+          type: string
+          format: date-time
+          readOnly: true
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attachment'
+          readOnly: true
+      required:
+      - affected_share
+      - attachments
+      - description
+      - id
+      - observation_type
+      - observed_at
+      - observed_stage
+      - severity
+      - source
+      - symptoms
+    ObservationInputRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Identifiant tiré sur l'appareil (pour y rattacher des photos
+            hors ligne).
+        observation_type:
+          allOf:
+          - $ref: '#/components/schemas/ObservationTypeEnum'
+          default: general
+        observed_stage:
+          type: string
+          maxLength: 50
+        severity:
+          oneOf:
+          - $ref: '#/components/schemas/SeverityEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        symptoms:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 32
+        affected_share:
+          type: string
+          maxLength: 16
+        description:
+          type: string
+    ObservationSourceEnum:
+      enum:
+      - field_agent
+      - producer
+      - agronomist
+      type: string
+      description: |-
+        * `field_agent` - Agent terrain
+        * `producer` - Producteur
+        * `agronomist` - Agronome
+    ObservationTypeEnum:
+      enum:
+      - plant_health
+      - crop_status
+      - weather_damage
+      - general
+      type: string
+      description: |-
+        * `plant_health` - Santé des plantes (ravageurs, maladies)
+        * `crop_status` - État de la culture
+        * `weather_damage` - Dégâts climatiques
+        * `general` - Autre observation
     Operation:
       type: object
       properties:
@@ -6075,6 +6745,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CropCycle'
+    PaginatedFieldVisitList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldVisit'
     PaginatedHarvestList:
       type: object
       required:
@@ -6455,6 +7148,20 @@ components:
         soil_test_count:
           type: integer
           readOnly: true
+        cover_photo:
+          allOf:
+          - $ref: '#/components/schemas/Attachment'
+          nullable: true
+          readOnly: true
+          description: Dernière photo de la parcelle (vue d'ensemble), ou null.
+        visit_count:
+          type: integer
+          readOnly: true
+        last_visit_at:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
         updated_at:
           type: string
           format: date-time
@@ -6469,10 +7176,12 @@ components:
       - centroid
       - completeness
       - country_code
+      - cover_photo
       - created_at
       - current_area_m2
       - current_geometry
       - id
+      - last_visit_at
       - latest_soil_test
       - local_name
       - operators
@@ -6485,6 +7194,7 @@ components:
       - status
       - units
       - updated_at
+      - visit_count
     ParcelHistory:
       type: object
       properties:
@@ -7456,6 +8166,12 @@ components:
             $ref: '#/components/schemas/Assignment'
           readOnly: true
           description: Rattachements à votre organisation, du plus récent.
+        photo:
+          allOf:
+          - $ref: '#/components/schemas/Attachment'
+          nullable: true
+          readOnly: true
+          description: Photo du producteur, ou null.
         created_at:
           type: string
           format: date-time
@@ -7481,6 +8197,7 @@ components:
       - last_name
       - locality_text
       - phone_number
+      - photo
       - preferred_language
       - producer_code
       - registration_channel
@@ -7621,6 +8338,24 @@ components:
         * `rented` - Louée
         * `none` - Aucune
         * `unknown` - Ne sait pas
+    PurposeEnum:
+      enum:
+      - photo_symptom
+      - photo_overview
+      - photo_harvest
+      - photo_producer
+      - tenure_document
+      - report
+      - other
+      type: string
+      description: |-
+        * `photo_symptom` - Photo d'un symptôme
+        * `photo_overview` - Photo de la parcelle
+        * `photo_harvest` - Photo de récolte
+        * `photo_producer` - Photo du producteur
+        * `tenure_document` - Document foncier
+        * `report` - Rapport (laboratoire, autre)
+        * `other` - Autre
     PushRequestRequest:
       type: object
       properties:
@@ -7669,6 +8404,17 @@ components:
         * `field_agent` - Agent de terrain
         * `producer_declared` - Déclaré par le producteur
         * `agronomist` - Agronome
+    Ref:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+      required:
+      - id
+      - label
     ReferentialItem:
       type: object
       properties:
@@ -7818,6 +8564,16 @@ components:
         * `local_market` - Achetée au marché, non certifiée
         * `other` - Autre
         * `unknown` - Ne sait pas
+    SeverityEnum:
+      enum:
+      - low
+      - medium
+      - high
+      type: string
+      description: |-
+        * `low` - Faible
+        * `medium` - Moyenne
+        * `high` - Forte
     SexEnum:
       enum:
       - female
@@ -8453,6 +9209,40 @@ components:
       - overlaps
       - review
       - status
+    VisitReferentials:
+      type: object
+      properties:
+        observation_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+        severities:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+        symptoms:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+        affected_share:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+        stages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+        general_conditions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+      required:
+      - affected_share
+      - general_conditions
+      - observation_types
+      - severities
+      - stages
+      - symptoms
     WaterAvailabilityEnum:
       enum:
       - year_round

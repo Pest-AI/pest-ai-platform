@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { TAB_ROUTES } from "@/components/bottom-nav";
+import { useLayout } from "@/lib/layout";
 import { T } from "@/components/ui";
 import { useOnline } from "@/lib/network";
 import { colors } from "@/theme";
@@ -13,8 +14,9 @@ export function OfflineBanner() {
   const online = useOnline();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
+  const layout = useLayout();
   if (online) return null;
-  const aboveNav = TAB_ROUTES.includes(pathname); // la barre d'onglets porte déjà la marge du bas
+  const aboveNav = TAB_ROUTES.includes(pathname) && !layout.rail; // la barre d'onglets porte déjà la marge du bas
   return (
     <View
       accessibilityRole="alert"

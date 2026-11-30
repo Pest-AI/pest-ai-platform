@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarDays, CheckCircle2, Circle, Droplets, FlaskConical, History, Ruler, ShieldCheck, Sprout, TriangleAlert, UserRound } from "lucide-react";
+import { ArrowLeft, CalendarDays, CheckCircle2, Circle, ClipboardList, Droplets, FlaskConical, History, Images, Ruler, ShieldCheck, Sprout, TriangleAlert, UserRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -31,6 +31,7 @@ import { ORGANIZATION_TYPE_LABELS, formatDate, organizationInitials, primaryRole
 
 import { ReviewForm } from "../review-form";
 import { SiteDialog } from "../site-dialog";
+import { MediaGrid, VisitList } from "../field-visits";
 import { type CycleRow } from "@/components/cycle-table";
 import { CYCLE_STATUS } from "@/lib/agriculture";
 
@@ -72,7 +73,7 @@ export default async function ParcelPage({
   if (!workspace) redirect("/espaces");
   const api = await getApi();
   const header = { "X-Workspace": workspace };
-  const [{ data: me }, orgResult, parcelResult, historyResult, contextResult, cyclesResult, refsResult, soilResult] = await Promise.all([
+  const [{ data: me }, orgResult, parcelResult, historyResult, contextResult, cyclesResult, refsResult, soilResult, visitsResult, filesResult, visitRefsResult] = await Promise.all([
     api.GET("/api/v1/me/"),
     api.GET("/api/v1/organization/", { params: { header } }),
     api.GET("/api/v1/parcels/{id}/", { params: { header, path: { id } } }),
@@ -81,6 +82,9 @@ export default async function ParcelPage({
     api.GET("/api/v1/crop-cycles/", { params: { header, query: { parcel: id } } }),
     api.GET("/api/v1/parcels/site-referentials/", { params: { header } }),
     api.GET("/api/v1/parcels/{id}/soil-tests/", { params: { header, path: { id } } }),
+    api.GET("/api/v1/visits/", { params: { header, query: { parcel: id } } }),
+    api.GET("/api/v1/files/", { params: { header, query: { parcel: id } } }),
+    api.GET("/api/v1/visits/referentials/", { params: { header } }),
   ]);
   if (!me) redirect("/connexion?erreur=session");
   if (!orgResult.data) redirect("/espaces?erreur=acces");
@@ -103,6 +107,10 @@ export default async function ParcelPage({
   const siteRefs = refsResult.data?.fields ?? {};
   const soilTests = soilResult.data ?? [];
   const soilParams = (refsResult.data?.soil_parameters ?? []).filter((sp) => soilTests.some((t) => t.values.some((v) => v.parameter === sp.code)));
+  // null : visites ou fichiers non accessibles avec ce rôle (section masquée).
+  const visits = visitsResult.data ?? null;
+  const files = filesResult.data ?? null;
+  const visitRefs = visitRefsResult.data ?? null;
   const site = p.site_profile;
   const siteValue = (f: string) => {
     const raw = site ? (site as unknown as Record<string, string>)[f] : "";
@@ -388,6 +396,38 @@ export default async function ParcelPage({
               )}
             </div>
           </Card>
+
+          {visits ? (
+            <Card className="rounded-2xl p-5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 text-[16px] font-semibold">
+                  <ClipboardList className="size-4 text-leaf" aria-hidden />
+                  Visites terrain
+                </h2>
+                {visits.count ? <span className="text-[12px] text-muted">{visits.count} visite{visits.count > 1 ? "s" : ""}</span> : null}
+              </div>
+              <div className="mt-3">
+                {visits.results.length ? (
+                  <VisitList visits={visits.results.slice(0, 5)} refs={visitRefs} />
+                ) : (
+                  <Empty>Aucune visite. Les agents enregistrent leurs visites et observations depuis l&apos;app terrain.</Empty>
+                )}
+              </div>
+            </Card>
+          ) : null}
+
+          {files ? (
+            <Card className="rounded-2xl p-5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 text-[16px] font-semibold">
+                  <Images className="size-4 text-leaf" aria-hidden />
+                  Photos et documents
+                </h2>
+                {files.length ? <span className="text-[12px] text-muted">{files.length}</span> : null}
+              </div>
+              <div className="mt-3">{files.length ? <MediaGrid items={files} /> : <Empty>Aucune photo pour l&apos;instant.</Empty>}</div>
+            </Card>
+          ) : null}
 
           <Section title="Exploitants" icon={UserRound}>
             {p.operators.length ? (

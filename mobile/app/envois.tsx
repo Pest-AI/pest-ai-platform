@@ -22,6 +22,7 @@ import {
 } from "@/lib/outbox";
 import { freshness } from "@/lib/parcel-cache";
 import { useSession } from "@/lib/session";
+import { formColumn } from "@/lib/layout";
 import { colors, radius } from "@/theme";
 
 type Candidate = { id: string; display_name: string; locality: string; phone_hint: string; in_organization: boolean; can_attach: boolean };
@@ -31,6 +32,8 @@ const KIND_LABELS: Record<string, string> = {
   parcel: "Parcelle",
   parcel_site: "Sol et eau",
   soil_test: "Mesure du sol",
+  visit: "Visite",
+  attachment: "Photo ou document",
   cultivation_unit: "Unité de culture",
   crop_cycle: "Cycle",
   crop_operation: "Opération",
@@ -100,7 +103,7 @@ export default function SendsScreen() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.surface }}
-      contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: insets.bottom + 32, gap: 14 }}
+      contentContainerStyle={[formColumn, { paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: insets.bottom + 32, gap: 14 }]}
     >
       <T style={{ fontSize: 28, fontWeight: "700", marginTop: 8 }} accessibilityRole="header">
         Envois

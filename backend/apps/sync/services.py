@@ -50,6 +50,8 @@ ROUTES = {
     ("crop_cycle", "create"): ("POST", "/api/v1/crop-cycles/"),
     ("crop_cycle", "update"): ("PATCH", "/api/v1/crop-cycles/{entity}/"),
     ("crop_operation", "create"): ("POST", "/api/v1/crop-cycles/{cycle}/operations/"),
+    ("visit", "create"): ("POST", "/api/v1/visits/"),
+    ("attachment", "create"): ("POST", "/api/v1/files/"),
     ("harvest", "create"): ("POST", "/api/v1/crop-cycles/{cycle}/harvests/"),
 }
 # Objets dont la modification vérifie la version connue de l'appareil.
@@ -70,6 +72,14 @@ class Outcome:
     result: dict | None = None
     conflict: dict | None = None
     entity_id: str | None = None
+
+
+def _storable(payload: dict) -> dict:
+    """Trace d'une opération sans le contenu des fichiers (déjà stocké à part, jamais en double)."""
+    if "content_base64" not in payload:
+        return payload
+    size = len(payload["content_base64"]) * 3 // 4
+    return {**payload, "content_base64": f"<{size} octets, stockés dans FileAsset>"}
 
 
 def register_device(user, info: dict) -> Device:
@@ -165,6 +175,8 @@ def apply_operation(op: dict, *, user, workspace_header: str) -> Outcome:
     try:
         params = _resolve_refs(op.get("params") or {}, user)
         payload = _resolve_refs(op.get("payload") or {}, user)
+        # « _after » : attendre une opération précédente (photo après sa visite), non transmis.
+        payload.pop("_after", None)
         entity_id = _resolve_refs(op.get("entity_id"), user) if op.get("entity_id") else None
     except Pending:
         return Outcome("pending", "dependency_pending")
@@ -226,7 +238,7 @@ def _apply_and_record(op, user, workspace_header, session, device, space):
         entity_type=op["entity_type"],
         entity_id=outcome.entity_id,
         operation=op["operation"],
-        payload={"params": op.get("params") or {}, "payload": op.get("payload") or {}},
+        payload={"params": op.get("params") or {}, "payload": _storable(op.get("payload") or {})},
         base_row_version=op.get("base_row_version"),
         client_created_at=op["client_created_at"],
         client_sequence=op["client_sequence"],
@@ -248,7 +260,7 @@ def _apply_and_record(op, user, workspace_header, session, device, space):
             server_row_version=outcome.conflict["server_row_version"],
             client_base_row_version=op.get("base_row_version"),
             server_snapshot=outcome.conflict["server_snapshot"],
-            client_payload=op.get("payload") or {},
+            client_payload=_storable(op.get("payload") or {}),
             created_by=user,
             updated_by=user,
             **space,

@@ -796,6 +796,7 @@ COMPLETENESS_BLOCKS = (
     ("water", "Eau et irrigation"),
     ("soil", "Sol"),
     ("cycle", "Cycle de culture"),
+    ("photo", "Photo de la parcelle"),
 )
 
 
@@ -812,6 +813,9 @@ def completeness(parcel: Parcel) -> dict:
         "soil": bool(profile and (profile.soil_local_type or profile.soil_texture))
         or parcel.soil_tests.exists(),
         "cycle": parcel.crop_cycles.filter(is_archived=False).exists(),
+        # Photo : vue d'ensemble de la parcelle, ou photo prise pendant une visite (J21).
+        "photo": parcel.attachments.filter(is_archived=False).exists()
+        or parcel.visits.filter(attachments__is_archived=False).exists(),
     }
     blocks = [{"key": k, "label": label, "done": done[k]} for k, label in COMPLETENESS_BLOCKS]
     filled = sum(1 for b in blocks if b["done"])

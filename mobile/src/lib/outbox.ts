@@ -26,6 +26,8 @@ export type EntityType =
   | "parcel"
   | "parcel_site"
   | "soil_test"
+  | "visit"
+  | "attachment"
   | "cultivation_unit"
   | "crop_cycle"
   | "crop_operation"
@@ -68,6 +70,7 @@ type ServerResult = {
 
 export const REF = "@op:";
 const BATCH = 50;
+const BATCH_BYTES = 2_500_000;
 const PLATFORM = Platform.OS === "android" || Platform.OS === "ios" ? Platform.OS : "web";
 const KEEP_APPLIED_DAYS = 7;
 
@@ -328,11 +331,19 @@ async function doFlush(api: ApiClient, appVersion: string): Promise<FlushReport>
   const workspaces = [...new Set(pending.map((o) => o.workspace))];
   for (const workspace of workspaces) {
     // Plusieurs passes : une saisie qui attend une autre du même lot repart à la passe suivante.
-    for (let pass = 0; pass < 5; pass++) {
-      const batch = (await read(who))
+    for (let pass = 0; pass < 40; pass++) {
+      // Lots de 50 saisies, et de 2,5 Mo au plus (photos) : envoi fiable sur réseau faible.
+      const queue = (await read(who))
         .filter((o) => o.status === "pending" && o.workspace === workspace)
-        .sort((a, b) => a.client_sequence - b.client_sequence)
-        .slice(0, BATCH);
+        .sort((a, b) => a.client_sequence - b.client_sequence);
+      const batch: OutboxOp[] = [];
+      let bytes = 0;
+      for (const o of queue) {
+        const size = JSON.stringify(o.payload).length;
+        if (batch.length && (batch.length >= BATCH || bytes + size > BATCH_BYTES)) break;
+        batch.push(o);
+        bytes += size;
+      }
       if (!batch.length) break;
       let body: { results: ServerResult[] };
       try {

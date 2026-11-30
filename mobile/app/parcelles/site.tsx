@@ -12,6 +12,7 @@ import { cachedGet } from "@/lib/offline-cache";
 import { isLocalRef, submit as submitOp } from "@/lib/outbox";
 import { useSession } from "@/lib/session";
 import { type SiteProfile, type SiteValues, fromProfile, hasSiteData, siteBody, useSiteReferentials } from "@/lib/site";
+import { formColumn } from "@/lib/layout";
 import { colors } from "@/theme";
 
 /**
@@ -81,7 +82,7 @@ export default function SiteScreen() {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         style={{ backgroundColor: colors.surface }}
-        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 18, paddingBottom: insets.bottom + 28, gap: 14 }}
+        contentContainerStyle={[formColumn, { paddingTop: insets.top + 8, paddingHorizontal: 18, paddingBottom: insets.bottom + 28, gap: 14 }]}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Retour" hitSlop={10} style={{ padding: 4 }}>

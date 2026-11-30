@@ -25,6 +25,7 @@ import { type FieldCycle, loadFieldCycle } from "@/lib/field-data";
 import { formatArea } from "@/lib/geo";
 import { type EntityType, submit as submitOp } from "@/lib/outbox";
 import { useSession } from "@/lib/session";
+import { formColumn } from "@/lib/layout";
 import { colors, radius } from "@/theme";
 
 type Panel = "operation" | "harvest" | null;
@@ -174,12 +175,12 @@ export default function CycleScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: insets.bottom + 28 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: colors.surface }} contentContainerStyle={[formColumn, { paddingBottom: insets.bottom + 28 }]}>
         <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
           <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Retour" hitSlop={10} style={{ padding: 8 }}>
-            <ArrowLeft size={22} color="#fff" />
+            <ArrowLeft size={22} color={colors.ink} />
           </Pressable>
-          <T style={{ color: "#fff", fontSize: 16, fontWeight: "700" }}>Cycle de culture</T>
+          <T style={{ color: colors.ink, fontSize: 17, fontWeight: "700" }}>Cycle de culture</T>
         </View>
         <View style={{ padding: 16, gap: 12 }}>
           {notice ? <Alert tone="info">{notice}</Alert> : null}
@@ -336,7 +337,7 @@ export default function CycleScreen() {
 }
 
 const styles = StyleSheet.create({
-  top: { backgroundColor: colors.forest, paddingHorizontal: 8, paddingBottom: 12, flexDirection: "row", alignItems: "center", gap: 6 },
+  top: { backgroundColor: "transparent", paddingHorizontal: 8, paddingBottom: 12, flexDirection: "row", alignItems: "center", gap: 6 },
   h2: { fontSize: 17, fontWeight: "700" },
   label: { fontSize: 14, fontWeight: "700" },
   waiting: { color: colors.warning, fontSize: 13, fontWeight: "400" },

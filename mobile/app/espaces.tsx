@@ -12,6 +12,7 @@ import { api } from "@/lib/client";
 import { confirmLogout } from "@/lib/confirm";
 import { TYPE_LABELS, roleLabel } from "@/lib/labels";
 import { useSession } from "@/lib/session";
+import { formColumn } from "@/lib/layout";
 import { colors, radius } from "@/theme";
 
 /** Choix de l'espace : organisations actives et invitations à accepter. */
@@ -56,7 +57,7 @@ export default function WorkspacesScreen() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.surface }}
-      contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
+      contentContainerStyle={[formColumn, { paddingBottom: insets.bottom + 32 }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.forest} />}
     >
       <View style={{ height: 230 + insets.top }}>

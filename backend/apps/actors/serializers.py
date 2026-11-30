@@ -12,6 +12,7 @@ from apps.actors.models import (
     RelationshipType,
     Sex,
 )
+from apps.files.serializers import AttachmentSerializer
 
 
 def _phone(value):
@@ -59,6 +60,7 @@ class ProducerSerializer(serializers.ModelSerializer):
         help_text="Téléphone principal (E.164) ou vide."
     )
     has_account = serializers.SerializerMethodField(help_text="Le producteur a un compte PEST AI.")
+    photo = serializers.SerializerMethodField(help_text="Photo du producteur, ou null.")
     contacts = ProducerContactSerializer(many=True, read_only=True)
     assignment = serializers.SerializerMethodField(
         help_text="Rattachement actif à votre organisation."
@@ -87,11 +89,26 @@ class ProducerSerializer(serializers.ModelSerializer):
             "contacts",
             "assignment",
             "history",
+            "photo",
             "created_at",
             "updated_at",
             "row_version",
         ]
         read_only_fields = fields
+
+    @extend_schema_field(AttachmentSerializer(allow_null=True))
+    def get_photo(self, obj):
+        """Photo du producteur (prise avec son consentement), de l'organisation du contexte."""
+        organization = self.context.get("organization")
+        photo = (
+            obj.attachments.filter(
+                is_archived=False, purpose="photo_producer", organization=organization
+            )
+            .select_related("file", "created_by")
+            .order_by("-created_at")
+            .first()
+        )
+        return AttachmentSerializer(photo).data if photo else None
 
     def _org_assignments(self, obj):
         items = getattr(obj, "org_assignments", None)

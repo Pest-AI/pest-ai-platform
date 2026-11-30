@@ -18,6 +18,7 @@ import { Alert, Button, Input, type InputRef, T } from "@/components/ui";
 import { ApiError, NetworkError } from "@/lib/api";
 import { DEFAULT_COUNTRY, toInternationalPhone } from "@/lib/phone";
 import { useSession } from "@/lib/session";
+import { formColumn } from "@/lib/layout";
 import { colors, radius } from "@/theme";
 
 /** Connexion : photo de terrain en haut, logo PEST AI, formulaire sur une feuille blanche. */
@@ -59,7 +60,7 @@ export default function LoginScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, backgroundColor: colors.canvas }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[formColumn, { flexGrow: 1, backgroundColor: colors.canvas }]}>
         <View style={{ height: heroHeight }}>
           <Image
             source={require("../assets/brand/connexion-champ.jpg")}

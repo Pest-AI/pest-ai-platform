@@ -197,6 +197,28 @@ PERMISSIONS += [
     ("crop_cycles.confirm", "agriculture", SCOPE_ORGANIZATION, "Confirmer la culture d'un cycle."),
 ]
 
+# Visites, observations, photos et pièces jointes (J21). Proposition à valider.
+PERMISSIONS += [
+    (
+        "visits.view",
+        "field_ops",
+        SCOPE_ORGANIZATION,
+        "Consulter les visites, observations et photos.",
+    ),
+    (
+        "visits.create",
+        "field_ops",
+        SCOPE_ORGANIZATION,
+        "Enregistrer une visite de terrain et ses observations.",
+    ),
+    (
+        "files.create",
+        "files",
+        SCOPE_ORGANIZATION,
+        "Ajouter des photos et des pièces jointes (parcelle, visite, producteur, foncier).",
+    ),
+]
+
 PERSONAL_PERMISSIONS = [
     ("personal.parcels.register", "Enregistrer une parcelle dans son espace personnel."),
     ("personal.parcels.view", "Consulter une parcelle accessible et son historique."),
@@ -242,6 +264,10 @@ AGRICULTURE_MANAGERS = [
 ]
 AGRICULTURE_READERS = ["campaigns.view", "crop_cycles.view"]
 
+# Terrain (J21, proposition à valider) : tous les rôles de gestion consultent ; l'agent et
+# l'agronome visitent et photographient ; administrateur et gérant aussi.
+FIELD_WORKERS = ["visits.view", "visits.create", "files.create"]
+
 ROLE_PERMISSIONS = {
     SUPER_ADMIN: ["platform.organizations.view", "platform.organizations.manage"],
     ORGANIZATION_ADMIN: [
@@ -255,6 +281,7 @@ ROLE_PERMISSIONS = {
         "producers.manage",
         *PARCEL_MANAGERS,
         *AGRICULTURE_MANAGERS,
+        *FIELD_WORKERS,
     ],
     COOPERATIVE_MANAGER: [
         "organization.view",
@@ -266,6 +293,7 @@ ROLE_PERMISSIONS = {
         "producers.manage",
         *PARCEL_MANAGERS,
         *AGRICULTURE_MANAGERS,
+        *FIELD_WORKERS,
     ],
     # L'agent terrain enregistre producteurs et parcelles sur le terrain (proposition, à valider).
     FIELD_AGENT: [
@@ -276,6 +304,7 @@ ROLE_PERMISSIONS = {
         "parcels.create",
         *AGRICULTURE_READERS,
         "crop_cycles.manage",
+        *FIELD_WORKERS,
     ],
     # L'agronome tranche les contours signalés (proposition J13, à valider).
     AGRONOMIST: [
@@ -285,6 +314,7 @@ ROLE_PERMISSIONS = {
         "parcels.validate_geometry",
         *AGRICULTURE_READERS,
         "crop_cycles.confirm",
+        *FIELD_WORKERS,
     ],
     PRODUCER: ["organization.view"],
     PROGRAM_MANAGER: [
@@ -292,5 +322,6 @@ ROLE_PERMISSIONS = {
         "producers.view",
         "parcels.view",
         *AGRICULTURE_READERS,
+        "visits.view",
     ],
 }

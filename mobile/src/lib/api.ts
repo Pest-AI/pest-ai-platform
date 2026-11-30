@@ -50,6 +50,8 @@ type Options = {
   workspace?: string | null;
   auth?: boolean;
   query?: Record<string, string | number | undefined>;
+  /** « blob » : contenu brut d'un fichier au lieu de JSON. */
+  as?: "json" | "blob";
 };
 
 export type ApiClient = ReturnType<typeof createApiClient>;
@@ -139,7 +141,7 @@ export function createApiClient({
 
   async function request<T>(path: string, options: Options = {}, retried = false): Promise<T> {
     const { method = "GET", body, workspace, auth = true, query } = options;
-    const headers: Record<string, string> = { Accept: "application/json" };
+    const headers: Record<string, string> = { Accept: options.as === "blob" ? "*/*" : "application/json" };
     if (body !== undefined) headers["Content-Type"] = "application/json";
     if (workspace) headers["X-Workspace"] = workspace;
     if (auth) {
@@ -166,6 +168,11 @@ export function createApiClient({
       if (!retried && (await refreshTokens())) return request<T>(path, options, true);
       await clearSession();
       throw new SessionExpiredError();
+    }
+    // Fichier (photo, document) : contenu brut, lu avec les mêmes droits que les données.
+    if (options.as === "blob") {
+      if (!response.ok) throw new ApiError(response.status, await readJson(response));
+      return (await response.blob()) as T;
     }
     const data = await readJson(response);
     if (!response.ok) throw new ApiError(response.status, data);

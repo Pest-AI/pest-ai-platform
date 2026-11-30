@@ -385,6 +385,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/files/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Photos et pièces jointes d'un objet
+         * @description Photos et pièces jointes d'un objet ; ajout (J21).
+         */
+        get: operations["files_list"];
+        put?: never;
+        /**
+         * Ajouter une photo ou une pièce jointe
+         * @description Contenu en base64 (photo JPEG/PNG/WebP ou PDF, 4 Mo au plus) ; type vérifié sur le contenu. Photo du producteur : `consent` obligatoire, consentement tracé.
+         */
+        post: operations["files_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{id}/content/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Contenu d'un fichier
+         * @description Lecture d'un fichier : même espace et droit de lecture d'au moins une de ses cibles.
+         */
+        get: operations["files_content_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/": {
         parameters: {
             query?: never;
@@ -1615,6 +1659,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/visits/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Visites de terrain
+         * @description Visites de terrain (J21) : liste par parcelle, fiche, enregistrement (avec observations).
+         */
+        get: operations["visits_list"];
+        put?: never;
+        /**
+         * Enregistrer une visite
+         * @description Visite terminée et ses observations, en une fois (saisie au champ, hors ligne possible). Une observation peut porter un identifiant tiré sur l'appareil pour y rattacher ensuite ses photos (`POST /files/`).
+         */
+        post: operations["visits_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visits/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fiche d'une visite
+         * @description Visites de terrain (J21) : liste par parcelle, fiche, enregistrement (avec observations).
+         */
+        get: operations["visits_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visits/referentials/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listes de la saisie d'observation
+         * @description Types, gravités, symptômes, part touchée, stades, état général (à valider par l'agronome).
+         */
+        get: operations["visits_referentials_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspace/": {
         parameters: {
             query?: never;
@@ -1701,6 +1809,62 @@ export interface components {
             section?: string;
             /** Format: date */
             start_date?: string;
+        };
+        /** @description Photo ou pièce jointe. `url` : lecture contrôlée par l'API (même espace, mêmes droits). */
+        Attachment: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly file_id: string;
+            readonly url: string;
+            readonly purpose: components["schemas"]["PurposeEnum"];
+            readonly caption: string;
+            readonly content_type: string;
+            readonly kind: string;
+            readonly size_bytes: number;
+            readonly width_px: number | null;
+            readonly height_px: number | null;
+            /** Format: date-time */
+            readonly captured_at: string | null;
+            readonly target: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            readonly consent_at: string | null;
+            readonly uploaded_by_name: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description Envoi d'une photo ou d'un document (JSON, contenu en base64 : passe aussi par la file
+         *     d'envoi hors ligne). Une seule cible parmi parcel, ownership, visit, observation, producer.
+         */
+        AttachmentCreateRequest: {
+            /** @description Contenu du fichier encodé en base64. */
+            content_base64: string;
+            purpose: components["schemas"]["PurposeEnum"];
+            /** Format: uuid */
+            parcel?: string | null;
+            /** Format: uuid */
+            ownership?: string | null;
+            /** Format: uuid */
+            visit?: string | null;
+            /** Format: uuid */
+            observation?: string | null;
+            /** Format: uuid */
+            producer?: string | null;
+            original_filename?: string;
+            caption?: string;
+            /** Format: date-time */
+            captured_at?: string | null;
+            capture_location?: number[] | null;
+            width_px?: number | null;
+            height_px?: number | null;
+            /**
+             * @description Photo du producteur : consentement recueilli par l'agent (obligatoire).
+             * @default false
+             */
+            consent: boolean;
         };
         /** @enum {unknown} */
         BlankEnum: "";
@@ -2037,7 +2201,8 @@ export interface components {
             tenure_type: components["schemas"]["TenureTypeEnum"];
         };
         /**
-         * @description * `crop_cycle` - crop_cycle
+         * @description * `attachment` - attachment
+         *     * `crop_cycle` - crop_cycle
          *     * `crop_operation` - crop_operation
          *     * `cultivation_unit` - cultivation_unit
          *     * `harvest` - harvest
@@ -2045,9 +2210,10 @@ export interface components {
          *     * `parcel_site` - parcel_site
          *     * `producer` - producer
          *     * `soil_test` - soil_test
+         *     * `visit` - visit
          * @enum {string}
          */
-        EntityTypeEnum: "crop_cycle" | "crop_operation" | "cultivation_unit" | "harvest" | "parcel" | "parcel_site" | "producer" | "soil_test";
+        EntityTypeEnum: "attachment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "harvest" | "parcel" | "parcel_site" | "producer" | "soil_test" | "visit";
         /**
          * @description * `declared` - Déclaré par le producteur
          *     * `observed` - Constaté par l'agent
@@ -2055,6 +2221,55 @@ export interface components {
          * @enum {string}
          */
         EvidenceEnum: "declared" | "observed" | "measured";
+        /** @description Visite avec ses observations et photos. */
+        FieldVisit: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly parcel: components["schemas"]["Ref"];
+            readonly cultivation_unit: components["schemas"]["Ref"] | null;
+            readonly crop_cycle: components["schemas"]["Ref"] | null;
+            readonly field_agent_name: string;
+            /** Format: date-time */
+            readonly started_at: string;
+            /** Format: date-time */
+            readonly ended_at: string | null;
+            readonly location: number[] | null;
+            /** Format: decimal */
+            readonly gps_accuracy_m: string | null;
+            readonly status: components["schemas"]["FieldVisitStatusEnum"];
+            readonly general_condition: components["schemas"]["GeneralConditionEnum"];
+            readonly notes: string;
+            readonly observations: components["schemas"]["Observation"][];
+            readonly attachments: components["schemas"]["Attachment"][];
+            readonly row_version: number;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        FieldVisitCreateRequest: {
+            /** Format: uuid */
+            parcel: string;
+            /** Format: uuid */
+            cultivation_unit?: string | null;
+            /** Format: uuid */
+            crop_cycle?: string | null;
+            /** Format: date-time */
+            started_at?: string;
+            /** Format: date-time */
+            ended_at?: string | null;
+            location?: number[] | null;
+            /** Format: decimal */
+            gps_accuracy_m?: string | null;
+            general_condition?: components["schemas"]["GeneralConditionEnum"] | components["schemas"]["BlankEnum"];
+            notes?: string;
+            observations?: components["schemas"]["ObservationInputRequest"][];
+        };
+        /**
+         * @description * `in_progress` - En cours
+         *     * `completed` - Terminée
+         *     * `cancelled` - Annulée
+         * @enum {string}
+         */
+        FieldVisitStatusEnum: "in_progress" | "completed" | "cancelled";
         /**
          * @description * `never` - Jamais inondée
          *     * `rainy_season` - Inondée en hivernage
@@ -2063,6 +2278,13 @@ export interface components {
          * @enum {string}
          */
         FloodingEnum: "never" | "rainy_season" | "prolonged" | "unknown";
+        /**
+         * @description * `good` - Bon
+         *     * `average` - Moyen
+         *     * `poor` - Mauvais
+         * @enum {string}
+         */
+        GeneralConditionEnum: "good" | "average" | "poor";
         GeometryVersion: {
             /** Format: uuid */
             readonly id: string;
@@ -2264,6 +2486,10 @@ export interface components {
          * @enum {string}
          */
         IrrigationMethodEnum: "gravity" | "pump_gravity" | "sprinkler" | "drip" | "manual" | "none" | "unknown";
+        Item: {
+            value: string;
+            label: string;
+        };
         /** @description Conditions d'une location, d'un métayage ou d'un prêt (J18d). */
         LeaseTermsRequest: {
             rent_type?: components["schemas"]["RentTypeEnum"] | components["schemas"]["BlankEnum"];
@@ -2400,6 +2626,49 @@ export interface components {
         };
         /** @enum {unknown} */
         NullEnum: null;
+        Observation: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly source: components["schemas"]["ObservationSourceEnum"];
+            readonly observation_type: components["schemas"]["ObservationTypeEnum"];
+            readonly observed_stage: string;
+            readonly severity: components["schemas"]["SeverityEnum"];
+            readonly symptoms: unknown;
+            readonly affected_share: string;
+            readonly description: string;
+            /** Format: date-time */
+            readonly observed_at: string;
+            readonly attachments: components["schemas"]["Attachment"][];
+        };
+        ObservationInputRequest: {
+            /**
+             * Format: uuid
+             * @description Identifiant tiré sur l'appareil (pour y rattacher des photos hors ligne).
+             */
+            id?: string;
+            /** @default general */
+            observation_type: components["schemas"]["ObservationTypeEnum"];
+            observed_stage?: string;
+            severity?: components["schemas"]["SeverityEnum"] | components["schemas"]["BlankEnum"];
+            symptoms?: string[];
+            affected_share?: string;
+            description?: string;
+        };
+        /**
+         * @description * `field_agent` - Agent terrain
+         *     * `producer` - Producteur
+         *     * `agronomist` - Agronome
+         * @enum {string}
+         */
+        ObservationSourceEnum: "field_agent" | "producer" | "agronomist";
+        /**
+         * @description * `plant_health` - Santé des plantes (ravageurs, maladies)
+         *     * `crop_status` - État de la culture
+         *     * `weather_damage` - Dégâts climatiques
+         *     * `general` - Autre observation
+         * @enum {string}
+         */
+        ObservationTypeEnum: "plant_health" | "crop_status" | "weather_damage" | "general";
         Operation: {
             /** Format: uuid */
             readonly id: string;
@@ -2708,6 +2977,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["CropCycle"][];
         };
+        PaginatedFieldVisitList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["FieldVisit"][];
+        };
         PaginatedHarvestList: {
             /** @example 123 */
             count: number;
@@ -2914,6 +3198,11 @@ export interface components {
             /** @description Dernière mesure du sol (kit, laboratoire ou capteur), ou null. */
             readonly latest_soil_test: components["schemas"]["SoilTest"] | null;
             readonly soil_test_count: number;
+            /** @description Dernière photo de la parcelle (vue d'ensemble), ou null. */
+            readonly cover_photo: components["schemas"]["Attachment"] | null;
+            readonly visit_count: number;
+            /** Format: date-time */
+            readonly last_visit_at: string | null;
             /** Format: date-time */
             readonly updated_at: string;
             readonly row_version: number;
@@ -3312,6 +3601,8 @@ export interface components {
             readonly assignment: components["schemas"]["Assignment"] | null;
             /** @description Rattachements à votre organisation, du plus récent. */
             readonly history: components["schemas"]["Assignment"][];
+            /** @description Photo du producteur, ou null. */
+            readonly photo: components["schemas"]["Attachment"] | null;
             /** Format: date-time */
             readonly created_at: string;
             /** Format: date-time */
@@ -3382,6 +3673,17 @@ export interface components {
          * @enum {string}
          */
         PumpAccessEnum: "individual" | "collective" | "rented" | "none" | "unknown";
+        /**
+         * @description * `photo_symptom` - Photo d'un symptôme
+         *     * `photo_overview` - Photo de la parcelle
+         *     * `photo_harvest` - Photo de récolte
+         *     * `photo_producer` - Photo du producteur
+         *     * `tenure_document` - Document foncier
+         *     * `report` - Rapport (laboratoire, autre)
+         *     * `other` - Autre
+         * @enum {string}
+         */
+        PurposeEnum: "photo_symptom" | "photo_overview" | "photo_harvest" | "photo_producer" | "tenure_document" | "report" | "other";
         PushRequestRequest: {
             device: components["schemas"]["DeviceInfoRequest"];
             operations: components["schemas"]["OperationInputRequest"][];
@@ -3402,6 +3704,11 @@ export interface components {
          * @enum {string}
          */
         RecordSourceEnum: "field_agent" | "producer_declared" | "agronomist";
+        Ref: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+        };
         ReferentialItem: {
             value: string;
             label: string;
@@ -3492,6 +3799,13 @@ export interface components {
          * @enum {string}
          */
         SeedSourceEnum: "certified_purchased" | "farm_saved" | "program" | "local_market" | "other" | "unknown";
+        /**
+         * @description * `low` - Faible
+         *     * `medium` - Moyenne
+         *     * `high` - Forte
+         * @enum {string}
+         */
+        SeverityEnum: "low" | "medium" | "high";
         /**
          * @description * `female` - Femme
          *     * `male` - Homme
@@ -3748,6 +4062,14 @@ export interface components {
             review: {
                 [key: string]: unknown;
             } | null;
+        };
+        VisitReferentials: {
+            observation_types: components["schemas"]["Item"][];
+            severities: components["schemas"]["Item"][];
+            symptoms: components["schemas"]["Item"][];
+            affected_share: components["schemas"]["Item"][];
+            stages: components["schemas"]["Item"][];
+            general_conditions: components["schemas"]["Item"][];
         };
         /**
          * @description * `year_round` - Toute l'année
@@ -4551,6 +4873,90 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Crop"];
                 };
+            };
+        };
+    };
+    files_list: {
+        parameters: {
+            query?: {
+                /** @description Identifiant de la cible. */
+                observation?: string;
+                /** @description Identifiant de la cible. */
+                ownership?: string;
+                /** @description Identifiant de la cible. */
+                parcel?: string;
+                /** @description Identifiant de la cible. */
+                producer?: string;
+                /** @description Identifiant de la cible. */
+                visit?: string;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Attachment"][];
+                };
+            };
+        };
+    };
+    files_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachmentCreateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AttachmentCreateRequest"];
+                "multipart/form-data": components["schemas"]["AttachmentCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Attachment"];
+                };
+            };
+        };
+    };
+    files_content_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contenu brut. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -6491,6 +6897,108 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PushResponse"];
+                };
+            };
+        };
+    };
+    visits_list: {
+        parameters: {
+            query?: {
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                /** @description Parcelle. */
+                parcel?: string;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedFieldVisitList"];
+                };
+            };
+        };
+    };
+    visits_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FieldVisitCreateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["FieldVisitCreateRequest"];
+                "multipart/form-data": components["schemas"]["FieldVisitCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldVisit"];
+                };
+            };
+        };
+    };
+    visits_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) visite de terrain. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldVisit"];
+                };
+            };
+        };
+    };
+    visits_referentials_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitReferentials"];
                 };
             };
         };

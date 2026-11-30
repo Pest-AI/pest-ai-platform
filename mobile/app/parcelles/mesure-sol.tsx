@@ -13,6 +13,7 @@ import { submit as submitOp } from "@/lib/outbox";
 import { useSession } from "@/lib/session";
 import { useSiteReferentials } from "@/lib/site";
 import { EMPTY_SOIL, type SoilDraft, checkSoil, formatSoilValue, lastKitModel, rememberKitModel, soilBody } from "@/lib/soil";
+import { formColumn } from "@/lib/layout";
 import { colors, radius } from "@/theme";
 
 type Saved = { pending: boolean; values: { label: string; value: string; unit: string; unusual: boolean }[] };
@@ -72,7 +73,7 @@ export default function SoilTestScreen() {
 
   if (saved) {
     return (
-      <ScrollView style={{ flex: 1, backgroundColor: colors.canvas }} contentContainerStyle={{ padding: 24, paddingTop: insets.top + 40, gap: 14 }}>
+      <ScrollView style={{ flex: 1, backgroundColor: colors.canvas }} contentContainerStyle={[formColumn, { padding: 24, paddingTop: insets.top + 40, gap: 14 }]}>
         <View style={styles.badge}>{saved.pending ? <CloudUpload size={32} color={colors.forest} /> : <Check size={34} color={colors.forest} />}</View>
         <T style={{ fontSize: 22, fontWeight: "700", textAlign: "center" }}>
           {saved.pending ? "Mesure gardée sur le téléphone" : "Mesure enregistrée"}
@@ -114,7 +115,7 @@ export default function SoilTestScreen() {
         </View>
         <FlaskConical size={22} color={colors.forest} />
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 14 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[formColumn, { padding: 16, gap: 14 }]}>
         {error ? <Alert>{error}</Alert> : null}
         <SoilTestForm params={params} value={draft} onChange={setDraft} />
       </ScrollView>

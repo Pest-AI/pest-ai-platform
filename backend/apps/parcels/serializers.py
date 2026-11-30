@@ -10,6 +10,7 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from apps.files.serializers import AttachmentSerializer
 from apps.parcels import geometry as geo
 from apps.parcels import site_referentials as site_ref
 from apps.parcels import soil_parameters as soil_ref
@@ -491,6 +492,11 @@ class ParcelDetailSerializer(ParcelListSerializer):
         help_text="Dernière mesure du sol (kit, laboratoire ou capteur), ou null."
     )
     soil_test_count = serializers.SerializerMethodField()
+    cover_photo = serializers.SerializerMethodField(
+        help_text="Dernière photo de la parcelle (vue d'ensemble), ou null."
+    )
+    visit_count = serializers.SerializerMethodField()
+    last_visit_at = serializers.SerializerMethodField()
 
     class Meta(ParcelListSerializer.Meta):
         fields = [
@@ -506,6 +512,9 @@ class ParcelDetailSerializer(ParcelListSerializer):
             "completeness",
             "latest_soil_test",
             "soil_test_count",
+            "cover_photo",
+            "visit_count",
+            "last_visit_at",
             "updated_at",
             "row_version",
         ]
@@ -527,6 +536,24 @@ class ParcelDetailSerializer(ParcelListSerializer):
 
     def get_soil_test_count(self, obj) -> int:
         return obj.soil_tests.count()
+
+    @extend_schema_field(AttachmentSerializer(allow_null=True))
+    def get_cover_photo(self, obj):
+        photo = (
+            obj.attachments.filter(is_archived=False, purpose="photo_overview", file__kind="image")
+            .select_related("file", "created_by")
+            .order_by("-created_at")
+            .first()
+        )
+        return AttachmentSerializer(photo).data if photo else None
+
+    def get_visit_count(self, obj) -> int:
+        return obj.visits.filter(is_archived=False).count()
+
+    @extend_schema_field(serializers.DateTimeField(allow_null=True))
+    def get_last_visit_at(self, obj):
+        last = obj.visits.filter(is_archived=False).order_by("-started_at").first()
+        return last.started_at if last else None
 
     @extend_schema_field(CompletenessSerializer)
     def get_completeness(self, obj):

@@ -40,6 +40,9 @@ Les permissions suivent le format `domaine.action` (par exemple `memberships.man
 | `parcels.manage` | `organization_admin`, `cooperative_manager` |
 | `parcels.validate_geometry` | `organization_admin`, `cooperative_manager`, `agronomist` |
 | `parcels.grant_personal_access` | `organization_admin`, `cooperative_manager` |
+| `visits.view` | `organization_admin`, `cooperative_manager`, `field_agent`, `agronomist`, `program_manager` |
+| `visits.create` | `organization_admin`, `cooperative_manager`, `field_agent`, `agronomist` |
+| `files.create` | `organization_admin`, `cooperative_manager`, `field_agent`, `agronomist` |
 | `platform.organizations.view` / `.manage` | `super_admin` |
 
 :::info Règles complémentaires (validées le 23/11/2026)

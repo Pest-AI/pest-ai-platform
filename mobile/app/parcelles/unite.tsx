@@ -13,6 +13,7 @@ import { formatArea } from "@/lib/geo";
 import { type Fix, acceptFix, medianAccuracy, ringAreaM2, toPolygon, useLiveFix } from "@/lib/gps-track";
 import { submit as submitOp } from "@/lib/outbox";
 import { useSession } from "@/lib/session";
+import { formColumn } from "@/lib/layout";
 import { colors, radius } from "@/theme";
 
 type Created = { code: string; area_m2: string | null; check: { status: string; labels: string[] } | null; pending: boolean };
@@ -137,7 +138,7 @@ export default function NewUnitScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: colors.surface }} contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 18, paddingBottom: insets.bottom + 28, gap: 14 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: colors.surface }} contentContainerStyle={[formColumn, { paddingTop: insets.top + 8, paddingHorizontal: 18, paddingBottom: insets.bottom + 28, gap: 14 }]}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Retour" hitSlop={10} style={{ padding: 4 }}>
             <ArrowLeft size={24} color={colors.ink} />

@@ -10,6 +10,7 @@ import { ApiError, NetworkError } from "@/lib/api";
 import { api } from "@/lib/client";
 import { DEFAULT_COUNTRY, splitPhone, toInternationalPhone } from "@/lib/phone";
 import { useSession } from "@/lib/session";
+import { formColumn } from "@/lib/layout";
 import { colors } from "@/theme";
 
 const MIN_PASSWORD = 8; // même règle que l'API (MinimumLengthValidator)
@@ -60,7 +61,7 @@ export default function ActivationScreen() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ flexGrow: 1, backgroundColor: colors.canvas, paddingTop: insets.top + 12, paddingHorizontal: 22, paddingBottom: insets.bottom + 24 }}
+        contentContainerStyle={[formColumn, { flexGrow: 1, backgroundColor: colors.canvas, paddingTop: insets.top + 12, paddingHorizontal: 22, paddingBottom: insets.bottom + 24 }]}
       >
         <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Retour" hitSlop={10} style={{ alignSelf: "flex-start", paddingVertical: 8 }}>
           <ArrowLeft size={24} color={colors.ink} />

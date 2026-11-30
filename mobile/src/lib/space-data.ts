@@ -54,6 +54,8 @@ export function useSpaceData() {
       // Listes des formulaires terrain (cultures, campagnes, sol et eau) gardées pour le hors-ligne.
       void loadCropReferentials(api, workspace).catch(() => undefined);
       void cachedGet(api, "/api/v1/parcels/site-referentials/", { workspace }).catch(() => undefined);
+      if (context.permissions.includes("visits.create"))
+        void cachedGet(api, "/api/v1/visits/referentials/", { workspace }).catch(() => undefined);
       setNow(new Date());
     } catch (e) {
       if (e instanceof SessionExpiredError) return expire();

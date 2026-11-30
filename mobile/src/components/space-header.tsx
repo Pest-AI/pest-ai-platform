@@ -1,72 +1,76 @@
 import { useRouter } from "expo-router";
 import type * as React from "react";
-import { ArrowLeftRight, LogOut } from "lucide-react-native";
+import { ChevronDown, LogOut } from "lucide-react-native";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Avatar, T, initialsOf } from "@/components/ui";
 import { confirmLogout } from "@/lib/confirm";
+import { pageColumn, useLayout } from "@/lib/layout";
 import { useSession } from "@/lib/session";
 import { colors, radius } from "@/theme";
 
-/** En-tête des écrans principaux : titre, périmètre actif, compte (déconnexion). */
+/** En-tête clair des écrans principaux : espace actif (changeable), compte, titre. */
 export function SpaceHeader({ scopeName, title, subtitle, children }: { scopeName: string; title?: string; subtitle?: string; children?: React.ReactNode }) {
   const { me, signOut } = useSession();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const layout = useLayout();
   return (
-    <View style={[styles.top, { paddingTop: insets.top + 12 }]}>
-      <View style={styles.row}>
-        <Pressable
-          onPress={() => router.push("/espaces")}
-          accessibilityRole="button"
-          accessibilityLabel="Changer d'espace"
-          style={styles.scope}
-        >
-          <T style={{ color: "rgba(255,255,255,0.65)", fontSize: 12 }}>Périmètre actif</T>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+    <View style={[styles.top, { paddingTop: insets.top + (layout.rail ? 20 : 12) }]}>
+      <View style={[pageColumn, { gap: 14, paddingHorizontal: layout.rail ? 24 : 16 }]}>
+        <View style={styles.row}>
+          <Pressable
+            onPress={() => router.push("/espaces")}
+            accessibilityRole="button"
+            accessibilityLabel={`Espace ${scopeName}. Changer d'espace`}
+            style={({ pressed }) => [styles.scope, pressed && { opacity: 0.8 }]}
+          >
+            <View style={styles.scopeDot} />
             <T style={styles.scopeName} numberOfLines={1}>
               {scopeName}
             </T>
-            <ArrowLeftRight size={14} color="rgba(255,255,255,0.7)" />
-          </View>
-        </Pressable>
-        <Pressable
-          onPress={() => confirmLogout(signOut)}
-          accessibilityRole="button"
-          accessibilityLabel="Se déconnecter"
-          style={styles.me}
-        >
-          <Avatar initials={initialsOf(me?.first_name ?? "", me?.last_name ?? "")} size={36} />
-          <LogOut size={16} color="rgba(255,255,255,0.8)" />
-        </Pressable>
-      </View>
-      {title ? (
-        <View>
-          {subtitle ? <T style={{ color: "rgba(255,255,255,0.7)", fontSize: 13 }}>{subtitle}</T> : null}
-          <T style={styles.title} accessibilityRole="header">
-            {title}
-          </T>
+            <ChevronDown size={16} color={colors.forest} />
+          </Pressable>
+          <Pressable
+            onPress={() => confirmLogout(signOut)}
+            accessibilityRole="button"
+            accessibilityLabel="Mon compte : se déconnecter"
+            style={({ pressed }) => [styles.me, pressed && { opacity: 0.8 }]}
+          >
+            <Avatar initials={initialsOf(me?.first_name ?? "", me?.last_name ?? "")} size={36} />
+            <LogOut size={16} color={colors.muted} />
+          </Pressable>
         </View>
-      ) : null}
-      {children}
+        {title ? (
+          <View>
+            <T style={styles.title} accessibilityRole="header">
+              {title}
+            </T>
+            {subtitle ? <T style={{ color: colors.muted, fontSize: 14, marginTop: 2 }}>{subtitle}</T> : null}
+          </View>
+        ) : null}
+        {children}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  top: { backgroundColor: colors.forest, paddingHorizontal: 16, paddingBottom: 12, gap: 12 },
+  top: { backgroundColor: colors.canvas, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: colors.line },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   scope: {
-    flex: 1,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    backgroundColor: "rgba(255,255,255,0.07)",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    flexShrink: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderRadius: 999,
+    backgroundColor: colors.brand50,
+    paddingHorizontal: 14,
+    height: 40,
   },
-  scopeName: { color: "#fff", fontSize: 15, fontWeight: "700", flexShrink: 1 },
-  me: { flexDirection: "row", alignItems: "center", gap: 8 },
-  title: { color: "#fff", fontSize: 26, fontWeight: "700", marginTop: 2 },
+  scopeDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.leaf },
+  scopeName: { color: colors.forest, fontSize: 15, fontWeight: "700", flexShrink: 1 },
+  me: { flexDirection: "row", alignItems: "center", gap: 8, padding: 2, borderRadius: radius.md },
+  title: { color: colors.ink, fontSize: 28, fontWeight: "700", letterSpacing: -0.3 },
 });

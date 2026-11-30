@@ -76,8 +76,8 @@ def test_enrolement_complet_et_completude(agent, farmer):
     assert body["site_profile"]["irrigation_method"] == "pump_gravity"
     assert body["site_profile"]["scheme_name"] == "PIV de Guédé, casier 3"
     assert body["owners"][0]["tenure_type"] == "communal_allocation"
-    assert body["completeness"]["percent"] == 83  # 5 blocs sur 6 : pas encore de cycle
-    assert [b["key"] for b in body["completeness"]["blocks"] if not b["done"]] == ["cycle"]
+    assert body["completeness"]["percent"] == 71  # 5 blocs sur 7 : ni cycle ni photo (J21)
+    assert [b["key"] for b in body["completeness"]["blocks"] if not b["done"]] == ["cycle", "photo"]
     history = agent.get(f"{URL}{body['id']}/history/").json()
     operator = history["operators"][0]
     assert operator["arrangement_type"] == "sharecropping"
