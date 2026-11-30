@@ -29,7 +29,7 @@ export function SyncStrip({ workspace }: { workspace: string }) {
       style={[styles.strip, warn ? styles.warn : styles.info]}
     >
       {warn ? <AlertTriangle size={18} color={colors.danger} /> : <CloudUpload size={18} color={colors.forest} />}
-      <T style={{ flex: 1, fontSize: 14, fontWeight: "700", color: warn ? colors.danger : colors.forest }}>{text}</T>
+      <T style={{ flex: 1, fontSize: 14, fontWeight: "600", color: warn ? colors.danger : colors.forest }}>{text}</T>
       <ChevronRight size={18} color={colors.muted} />
     </Pressable>
   );

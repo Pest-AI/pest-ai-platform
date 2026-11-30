@@ -6,6 +6,7 @@ import { AppShell, PageHeader, Stat, StatRow } from "@/components/app-shell";
 import { ObservationCard, type ObservationRow, SymptomBars } from "@/components/observation-card";
 import { Alert } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
+import { getCampaignScope } from "@/lib/campaign";
 import { COOPERATIVE_NAV } from "@/lib/navigation";
 import { loadOrgContext } from "@/lib/org-context";
 
@@ -19,16 +20,21 @@ function sinceDate(days: number) {
 
 /**
  * Espace agronome (J19) : ce qui demande l'œil de l'agronome sur les 30 derniers jours —
- * observations de gravité moyenne ou forte (avec photos d'abord), symptômes dominants,
+ * (ou sur la campagne choisie) — observations de gravité moyenne ou forte (avec photos d'abord), symptômes dominants,
  * parcelles les plus touchées. La file de validation des diagnostics s'y ajoutera (J21–J22).
  */
 export default async function AgronomyPage() {
   const ctx = await loadOrgContext();
-  const since = sinceDate(DAYS);
+  // Campagne choisie dans la barre du haut : toute la campagne ; sinon les 30 derniers jours.
+  const campaign = (await getCampaignScope())?.selected ?? null;
+  const since = campaign ? undefined : sinceDate(DAYS);
+  const window = campaign ? `la campagne ${campaign.name}` : `les ${DAYS} derniers jours`;
+  const windowShort = campaign ? campaign.name : `${DAYS} derniers jours`;
+  const scopeQuery = campaign ? "" : `&periode=${DAYS}`;
   const header = ctx.header;
   const [urgentResult, summaryResult, refsResult] = await Promise.all([
-    ctx.api.GET("/api/v1/observations/", { params: { header, query: { severity: "high,medium", since } } }),
-    ctx.api.GET("/api/v1/observations/summary/", { params: { header, query: { since } } }),
+    ctx.api.GET("/api/v1/observations/", { params: { header, query: { severity: "high,medium", since, campaign: campaign?.id } } }),
+    ctx.api.GET("/api/v1/observations/summary/", { params: { header, query: { since, campaign: campaign?.id } } }),
     ctx.api.GET("/api/v1/visits/referentials/", { params: { header } }),
   ]);
   const urgent = urgentResult.data;
@@ -62,7 +68,7 @@ export default async function AgronomyPage() {
       <PageHeader
         context={`${ctx.org.name} · ${ctx.typeLabel}`}
         title="Espace agronome"
-        description={`Ce qui demande votre attention sur les ${DAYS} derniers jours : problèmes relevés au champ, symptômes dominants, parcelles les plus touchées.`}
+        description={`Ce qui demande votre attention sur ${window} : problèmes relevés au champ, symptômes dominants, parcelles les plus touchées.`}
       />
 
       {!urgent || !summary ? (
@@ -79,11 +85,11 @@ export default async function AgronomyPage() {
               value={String(urgent.count)}
               valueTone={urgent.count ? "warning" : undefined}
               hint="gravité moyenne ou forte"
-              href={`/observations?gravite=high,medium&periode=${DAYS}`}
+              href={`/observations?gravite=high,medium${scopeQuery}`}
             />
-            <Stat label="Gravité forte" icon={TriangleAlert} value={String(summary.high)} hint={`sur ${DAYS} jours`} href={`/observations?gravite=high&periode=${DAYS}`} />
-            <Stat label="Avec photos" icon={Camera} value={String(summary.with_photos)} hint="exploitables pour un diagnostic" href={`/observations?photos=1&periode=${DAYS}`} />
-            <Stat label="Observations" icon={Eye} value={String(summary.total)} hint={`${summary.parcels} parcelle${summary.parcels > 1 ? "s" : ""} concernée${summary.parcels > 1 ? "s" : ""}`} href={`/observations?periode=${DAYS}`} />
+            <Stat label="Gravité forte" icon={TriangleAlert} value={String(summary.high)} hint={windowShort} href={`/observations?gravite=high${scopeQuery}`} />
+            <Stat label="Avec photos" icon={Camera} value={String(summary.with_photos)} hint="exploitables pour un diagnostic" href={`/observations?photos=1${scopeQuery}`} />
+            <Stat label="Observations" icon={Eye} value={String(summary.total)} hint={`${summary.parcels} parcelle${summary.parcels > 1 ? "s" : ""} concernée${summary.parcels > 1 ? "s" : ""}`} href={`/observations${scopeQuery ? `?${scopeQuery.slice(1)}` : ""}`} />
           </StatRow>
 
           <div className="mt-6 grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
@@ -93,7 +99,7 @@ export default async function AgronomyPage() {
                   À examiner en priorité
                 </h2>
                 {urgent.count > ranked.length ? (
-                  <Link href={`/observations?gravite=high,medium&periode=${DAYS}`} className="inline-flex items-center gap-1 text-[13.5px] font-bold text-forest hover:underline">
+                  <Link href={`/observations?gravite=high,medium${scopeQuery}`} className="inline-flex items-center gap-1 text-[13.5px] font-bold text-forest hover:underline">
                     Les {urgent.count} observations <ArrowRight className="size-4" aria-hidden />
                   </Link>
                 ) : null}
@@ -106,7 +112,7 @@ export default async function AgronomyPage() {
                 </ul>
               ) : (
                 <Card className="mt-3 px-6 py-12 text-center">
-                  <p className="text-[16px] font-bold">Rien d&apos;inquiétant sur les {DAYS} derniers jours</p>
+                  <p className="text-[16px] font-bold">Rien d&apos;inquiétant sur {window}</p>
                   <p className="mt-1 text-[14px] text-muted">Aucune observation de gravité moyenne ou forte n&apos;a été relevée.</p>
                 </Card>
               )}
@@ -115,7 +121,7 @@ export default async function AgronomyPage() {
             <aside className="h-fit space-y-5 xl:sticky xl:top-20">
               <Card className="p-5">
                 <h2 className="text-[16px]">Symptômes dominants</h2>
-                <p className="mt-0.5 text-[12.5px] font-semibold text-muted">{DAYS} derniers jours, toutes gravités</p>
+                <p className="mt-0.5 text-[12.5px] font-semibold text-muted">{windowShort}, toutes gravités</p>
                 <div className="mt-4">
                   <SymptomBars items={summary.top_symptoms} />
                 </div>

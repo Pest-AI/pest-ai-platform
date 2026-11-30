@@ -83,7 +83,7 @@ export function ParcelVisits({ parcelId, canCreate, reload }: { parcelId: string
           const problems = v.observations.filter((o) => o.observation_type !== "general").length;
           return (
             <View key={v.id} style={styles.visit}>
-              <T style={{ fontWeight: "700" }}>
+              <T style={{ fontWeight: "600" }}>
                 {date(v.started_at)} · {v.field_agent_name || "Agent"}
               </T>
               <T style={styles.meta}>
@@ -118,7 +118,7 @@ export function ParcelVisits({ parcelId, canCreate, reload }: { parcelId: string
           style={({ pressed }) => [styles.cta, pressed && { opacity: 0.85 }]}
         >
           <ClipboardList size={18} color="#fff" />
-          <T style={{ color: "#fff", fontWeight: "700" }}>Nouvelle visite</T>
+          <T style={{ color: "#fff", fontWeight: "600" }}>Nouvelle visite</T>
         </Pressable>
       ) : null}
       <Viewer item={viewer} onClose={() => setViewer(null)} />
@@ -257,11 +257,11 @@ function Viewer({ item, onClose }: { item: Attachment | null; onClose: () => voi
         {item ? (
           <View style={{ gap: 10, alignItems: "center" }}>
             <RemoteImage url={item.url} size={size} label={PURPOSE_LABELS[item.purpose] ?? "Photo"} contentType={item.content_type} fit="contain" />
-            <T style={{ color: "#fff", fontWeight: "700" }}>{PURPOSE_LABELS[item.purpose] ?? item.purpose}</T>
+            <T style={{ color: "#fff", fontWeight: "600" }}>{PURPOSE_LABELS[item.purpose] ?? item.purpose}</T>
             {isPdf ? (
               <Pressable onPress={() => void openPdf()} accessibilityRole="button" style={[styles.cta, { paddingHorizontal: 20, marginTop: 4 }]}>
                 <FileText size={18} color="#fff" />
-                <T style={{ color: "#fff", fontWeight: "700" }}>{opening ? "Ouverture…" : "Ouvrir le document"}</T>
+                <T style={{ color: "#fff", fontWeight: "600" }}>{opening ? "Ouverture…" : "Ouvrir le document"}</T>
               </Pressable>
             ) : null}
             <T style={{ color: "rgba(255,255,255,0.75)", fontSize: 13 }}>
@@ -281,7 +281,7 @@ function Viewer({ item, onClose }: { item: Attachment | null; onClose: () => voi
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.canvas, borderRadius: 22, padding: 18, ...shadow.card },
   head: { flexDirection: "row", alignItems: "center", gap: 8 },
-  h2: { fontSize: 17, fontWeight: "700" },
+  h2: { fontSize: 17, fontWeight: "600" },
   meta: { color: colors.muted, fontSize: 13 },
   visit: { marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line, gap: 4 },
   thumbs: { flexDirection: "row", gap: 8, marginTop: 6 },
@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   grow: { flexGrow: 1, flexBasis: 150 },
-  secondaryText: { color: colors.forest, fontWeight: "700", fontSize: 14 },
+  secondaryText: { color: colors.forest, fontWeight: "600", fontSize: 14 },
   backdrop: { flex: 1, backgroundColor: "rgba(8,18,13,0.92)", alignItems: "center", justifyContent: "center", padding: 16 },
   close: { position: "absolute", top: 24, right: 20, width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.15)", alignItems: "center", justifyContent: "center" },
 });

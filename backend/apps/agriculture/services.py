@@ -11,6 +11,7 @@ from datetime import date
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.actors.selectors import visible_producers
@@ -89,7 +90,50 @@ def create_campaign(
     _stamp(campaign, by, creating=True)
     campaign.full_clean(exclude=["organization", "personal_producer"])
     campaign.save()
+    attach_field_records(campaign)
     return campaign
+
+
+def campaign_for(organization, day: date, crop_cycle=None):
+    """Campagne d'un fait de terrain : celle du cycle, sinon la campagne de l'organisation qui
+    couvre la date (en cours d'abord, puis la plus récente). None si aucune ne la couvre."""
+    if crop_cycle is not None and crop_cycle.campaign_id:
+        return crop_cycle.campaign
+    candidates = (
+        AgriculturalCampaign.objects.filter(
+            organization=organization, personal_producer__isnull=True, is_archived=False
+        )
+        .filter(start_date__lte=day)
+        .filter(Q(end_date__isnull=True) | Q(end_date__gte=day))
+    )
+    return (
+        candidates.filter(status=CampaignStatus.ACTIVE).order_by("-start_date").first()
+        or candidates.order_by("-start_date").first()
+    )
+
+
+def attach_field_records(campaign: AgriculturalCampaign) -> int:
+    """Rattache à une campagne (créée ou dont les dates changent) les visites et observations
+    de sa période qui n'en avaient pas encore. Ne retire jamais un rattachement existant."""
+    from apps.field_ops.models import FieldVisit, Observation
+
+    if campaign.organization_id is None:
+        return 0
+    period = Q(started_at__date__gte=campaign.start_date)
+    obs_period = Q(observed_at__date__gte=campaign.start_date)
+    if campaign.end_date:
+        period &= Q(started_at__date__lte=campaign.end_date)
+        obs_period &= Q(observed_at__date__lte=campaign.end_date)
+    visits = FieldVisit.objects.filter(
+        period, organization=campaign.organization, campaign__isnull=True
+    ).update(campaign=campaign)
+    observations = Observation.objects.filter(
+        obs_period,
+        organization=campaign.organization,
+        personal_producer__isnull=True,
+        campaign__isnull=True,
+    ).update(campaign=campaign)
+    return visits + observations
 
 
 @transaction.atomic
@@ -121,6 +165,7 @@ def update_campaign(campaign: AgriculturalCampaign, *, by, **fields) -> Agricult
     _stamp(campaign, by, creating=False)
     campaign.full_clean(exclude=["organization", "personal_producer"])
     campaign.save()
+    attach_field_records(campaign)
     return campaign
 
 

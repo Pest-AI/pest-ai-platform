@@ -105,11 +105,15 @@ def record_visit(
             ]
     if errors:
         raise ValidationError(errors)
+    from apps.agriculture.services import campaign_for
+
+    campaign = campaign_for(workspace.organization, timezone.localdate(started), crop_cycle)
     visit = FieldVisit(
         organization=workspace.organization,
         parcel=parcel,
         cultivation_unit=cultivation_unit,
         crop_cycle=crop_cycle,
+        campaign=campaign,
         field_agent=by,
         started_at=started,
         ended_at=ended_at or now,
@@ -134,6 +138,7 @@ def record_visit(
             parcel=parcel,
             cultivation_unit=cultivation_unit,
             crop_cycle=crop_cycle,
+            campaign=campaign,
             crop=crop,
             observed_by=by,
             source=_source(workspace),

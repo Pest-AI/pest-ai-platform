@@ -14,6 +14,9 @@ export const SEVERITY_STYLE: Record<string, { label: string; className: string; 
   low: { label: "Faible", className: "bg-subtle text-muted", bar: "bg-line-strong" },
 };
 
+/** Référence courte et stable d'une observation, lisible à l'oral (« OBS-3F9A1C2E »). */
+export const observationRef = (id: string) => `OBS-${id.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
+
 export const labelOf = (items: { value: string; label: string }[] | undefined, v: string) =>
   items?.find((i) => i.value === v)?.label ?? v;
 

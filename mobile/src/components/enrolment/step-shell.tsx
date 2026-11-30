@@ -79,11 +79,11 @@ export function StepShell({
               <ArrowLeft size={22} color={colors.ink} />
             </Pressable>
             <View style={{ flex: 1 }}>
-              <T style={{ fontSize: 13, fontWeight: "700", color: colors.goldDeep }}>
+              <T style={{ fontSize: 13, color: colors.muted }}>
                 {kicker} · étape {step + 1} sur {steps.length}
               </T>
               <T
-                style={{ fontSize: 23, fontWeight: "800", letterSpacing: -0.3 }}
+                style={{ fontSize: 23, fontWeight: "600", letterSpacing: -0.3 }}
                 accessibilityRole="header"
                 numberOfLines={1}
               >

@@ -19,7 +19,7 @@ export function InstallCard() {
         )}
       </View>
       <View style={{ flex: 1, gap: 4 }}>
-        <T style={{ fontSize: 15, fontWeight: "700" }}>Installer PEST AI sur ce téléphone</T>
+        <T style={{ fontSize: 15, fontWeight: "600" }}>Installer PEST AI sur ce téléphone</T>
         <T style={{ fontSize: 13, color: colors.muted }}>
           {state.kind === "android"
             ? "Accès direct depuis l'écran d'accueil, en plein écran."

@@ -40,7 +40,7 @@ function Section({
         style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
       >
         {icon}
-        <T style={{ flex: 1, fontSize: 16, fontWeight: "700" }} accessibilityRole="header">
+        <T style={{ flex: 1, fontSize: 16, fontWeight: "600" }} accessibilityRole="header">
           {title}
         </T>
         <T style={{ color: filled ? colors.success : colors.muted, fontSize: 13 }}>{filled ? `${filled} renseigné${filled > 1 ? "s" : ""}` : "Facultatif"}</T>
@@ -135,5 +135,5 @@ export function SiteForm({
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: 14, fontWeight: "700" },
+  label: { fontSize: 14, fontWeight: "600" },
 });

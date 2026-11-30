@@ -173,6 +173,16 @@ Parcours navigateur : 19 contrôles (enrôlement avec photo, visite hors ligne a
 
 Reste à décider par le fondateur : passer l'API de staging en instance payante Render (Starter) pour supprimer la mise en veille après 15 minutes, cause principale de la lenteur au démarrage.
 
+## Campagne agricole partout et observations refaites (livré le 30/11)
+
+| Livré | Vérification |
+|---|---|
+| **Visites et observations rattachées à une campagne** (`FieldVisit.campaign`, `Observation.campaign`) : la campagne du cycle cultural, sinon la campagne de l'organisation qui couvre la date (« En cours » d'abord). Rattachement des données existantes par la migration `field_ops 0002_campagne_des_visites`, puis à chaque création ou modification de campagne. Filtre `campaign` sur les observations et les visites ; producteur exploitant dans la liste des observations | 1 test API (+ 26 existants field_ops / agriculture) |
+| **Sélecteur de campagne dans la barre du haut du Web OS** : une campagne ou « Toutes les campagnes », gardé par navigateur. Par défaut, la campagne « En cours » qui couvre aujourd'hui (jamais une campagne future). Suivi par : Observations, Espace agronome (campagne entière au lieu des 30 jours), Vue d'ensemble (carte et indicateurs ; l'ancien filtre local est retiré), Parcelles (cultivées pendant la campagne, avec « Toutes les parcelles »), Cycles. Producteurs : registre complet, non filtré | 3 tests unitaires, parcours navigateur |
+| **Page Observations sur le modèle AI Studio** : période (toutes, 7, 30, 90 jours), 4 indicateurs, onglets Observations / Diagnostics / Alertes, tableau (référence, date, parcelle, producteur, culture, catégorie et symptômes, agent, gravité, Détails), tiroir de détail, « Affichage x–y sur n », cartes sur téléphone, export CSV des filtres en cours | Parcours navigateur 22/22 (PC et téléphone) |
+
+L'onglet Diagnostics reste vide tant que la validation des diagnostics par les agronomes (S5) n'est pas livrée ; il l'indique.
+
 ## Reporté (prévu par le Design, dépend d'autres apps)
 
 - `AgriculturalCampaign.program` : avec les programmes.

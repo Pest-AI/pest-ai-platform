@@ -8,6 +8,7 @@ import { type CycleRow, CycleTable } from "@/components/cycle-table";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { CYCLE_STATUS } from "@/lib/agriculture";
+import { getCampaignScope } from "@/lib/campaign";
 import { COOPERATIVE_NAV } from "@/lib/navigation";
 import { loadOrgContext } from "@/lib/org-context";
 
@@ -19,7 +20,9 @@ const PAGE_SIZE = 50;
 export default async function CyclesPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const status = sp.statut && sp.statut in CYCLE_STATUS ? sp.statut : "";
-  const campaign = UUID.test(sp.campagne ?? "") ? (sp.campagne as string) : "";
+  const scope = await getCampaignScope();
+  // Campagne de la page, sinon celle de la barre du haut.
+  const campaign = UUID.test(sp.campagne ?? "") ? (sp.campagne as string) : sp.campagne === "toutes" ? "" : (scope?.selected?.id ?? "");
   const crop = /^[a-z_]{2,32}$/.test(sp.culture ?? "") ? (sp.culture as string) : "";
   const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
   const ctx = await loadOrgContext();

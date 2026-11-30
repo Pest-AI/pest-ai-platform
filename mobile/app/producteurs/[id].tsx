@@ -81,7 +81,7 @@ export default function ProducerScreen() {
         <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Retour" hitSlop={10} style={styles.back}>
           <ArrowLeft size={22} color={colors.ink} />
         </Pressable>
-        <T style={{ color: colors.ink, fontSize: 17, fontWeight: "700" }}>Fiche producteur</T>
+        <T style={{ color: colors.ink, fontSize: 17, fontWeight: "600" }}>Fiche producteur</T>
       </View>
 
       {error ? (
@@ -103,7 +103,7 @@ export default function ProducerScreen() {
               canAdd={canAddPhoto}
               onAdded={() => void load()}
             />
-            <T style={{ fontSize: 24, fontWeight: "700", marginTop: 12, textAlign: "center" }}>
+            <T style={{ fontSize: 24, fontWeight: "600", marginTop: 12, textAlign: "center" }}>
               {p.first_name} {p.last_name}
             </T>
             <View style={{ flexDirection: "row", gap: 8, marginTop: 10, flexWrap: "wrap", justifyContent: "center" }}>
@@ -136,7 +136,7 @@ export default function ProducerScreen() {
                 <Icon size={18} color={colors.muted} />
                 <View>
                   <T style={{ fontSize: 12, color: colors.muted }}>{label}</T>
-                  <T style={{ fontSize: 15, fontWeight: "700" }}>{value}</T>
+                  <T style={{ fontSize: 15, fontWeight: "600" }}>{value}</T>
                 </View>
               </View>
             ))}
@@ -189,7 +189,7 @@ export default function ProducerScreen() {
               <View key={a.id} style={styles.fact}>
                 <View style={[styles.dot, { borderColor: a.is_active ? colors.leaf : colors.lineStrong }]} />
                 <View>
-                  <T style={{ fontSize: 15, fontWeight: "700" }}>
+                  <T style={{ fontSize: 15, fontWeight: "600" }}>
                     {RELATIONSHIP_LABELS[a.relationship_type ?? "member"]} {a.is_active ? "· en cours" : ""}
                   </T>
                   <T mono style={{ fontSize: 13, color: colors.muted }}>
@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
   },
   back: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   card: { backgroundColor: colors.canvas, borderRadius: 20, ...shadow.card, padding: 16 },
-  h2: { fontSize: 17, fontWeight: "700", marginBottom: 4 },
+  h2: { fontSize: 17, fontWeight: "600", marginBottom: 4 },
   fact: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
   contact: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
   contactIcon: {

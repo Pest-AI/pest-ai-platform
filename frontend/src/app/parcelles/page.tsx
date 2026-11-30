@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, FileUp, Fingerprint, Plus, Map as MapIcon, Ruler, TriangleAlert } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileUp, Fingerprint, Plus, Map as MapIcon, Ruler, TriangleAlert, CalendarRange } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -11,6 +11,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { currentWorkspace, getApi } from "@/lib/api/client";
+import { getCampaignScope } from "@/lib/campaign";
 import { COOPERATIVE_NAV } from "@/lib/navigation";
 import { PARCEL_STATUS_FILTER, formatArea, hectares, parcelStatus } from "@/lib/parcels";
 import { ORGANIZATION_TYPE_LABELS, formatDate, organizationInitials, primaryRoleLabel } from "@/lib/spaces";
@@ -35,7 +36,11 @@ export default async function ParcelsPage({
   const q = (params.q ?? "").trim();
   const page = pageNumber(params.page);
   const status = STATUSES.includes(params.statut as Status) ? (params.statut as Status) : undefined;
-  const filtered = Boolean(q || status);
+  // Campagne de la barre du haut : parcelles cultivées pendant cette campagne
+  // (« campagne=toutes » dans l'adresse : toutes les parcelles).
+  const scope = await getCampaignScope();
+  const campaign = params.campagne === "toutes" ? null : (scope?.selected ?? null);
+  const filtered = Boolean(q || status || campaign);
 
   const workspace = await currentWorkspace();
   if (!workspace) redirect("/espaces");
@@ -44,7 +49,7 @@ export default async function ParcelsPage({
   const [{ data: me }, orgResult, listResult, summaryResult, contextResult] = await Promise.all([
     api.GET("/api/v1/me/"),
     api.GET("/api/v1/organization/", { params: { header } }),
-    api.GET("/api/v1/parcels/", { params: { header, query: { q: q || undefined, status, page } } }),
+    api.GET("/api/v1/parcels/", { params: { header, query: { q: q || undefined, status, page, campaign: campaign?.id } } }),
     api.GET("/api/v1/parcels/summary/", { params: { header } }),
     api.GET("/api/v1/workspace/", { headers: header }),
   ]);
@@ -64,7 +69,12 @@ export default async function ParcelsPage({
   const canCreate = canView && permissions.has("parcels.create");
 
   const query = (extra: Record<string, string | number | undefined>) => {
-    const merged: Record<string, string | number | undefined> = { q: q || undefined, statut: status, ...extra };
+    const merged: Record<string, string | number | undefined> = {
+      q: q || undefined,
+      statut: status,
+      campagne: params.campagne === "toutes" ? "toutes" : undefined,
+      ...extra,
+    };
     const search = new URLSearchParams(
       Object.entries(merged)
         .filter((e): e is [string, string | number] => e[1] !== undefined && e[1] !== "")
@@ -164,13 +174,30 @@ export default async function ParcelsPage({
                     value={status ?? ""}
                     options={PARCEL_STATUS_FILTER.map(([v, t]) => [v, v ? t : "Statut : tous"])}
                   />
-                  {filtered ? (
-                    <Link href="/parcelles" className="ml-1 text-[13px] font-semibold text-brand-700 hover:underline">
+                  {campaign ? (
+                    <span className="inline-flex h-9 items-center gap-2 rounded-xl bg-deep px-3 text-[13px] font-bold text-white">
+                      <CalendarRange className="size-4 text-gold" aria-hidden />
+                      Cultivées en {campaign.name}
+                      <Link href="/parcelles?campagne=toutes" className="ml-1 text-gold underline-offset-2 hover:underline">
+                        Toutes les parcelles
+                      </Link>
+                    </span>
+                  ) : scope?.selected ? (
+                    <Link href="/parcelles" className="text-[13px] font-bold text-forest hover:underline">
+                      Seulement celles de {scope.selected.name}
+                    </Link>
+                  ) : null}
+                  {q || status ? (
+                    <Link
+                      href={params.campagne === "toutes" ? "/parcelles?campagne=toutes" : "/parcelles"}
+                      className="ml-1 text-[13px] font-semibold text-brand-700 hover:underline"
+                    >
                       Réinitialiser
                     </Link>
                   ) : null}
                 </>
               }
+              hidden={params.campagne === "toutes" ? { campagne: "toutes" } : undefined}
             />
           ) : null}
 

@@ -327,7 +327,7 @@ export default function EnrolmentScreen() {
           <View style={styles.doneBadge}>
             {done.pending ? <CloudUpload size={34} color={colors.forest} /> : <Check size={36} color={colors.forest} strokeWidth={3} />}
           </View>
-          <T style={{ color: "#fff", fontSize: 24, fontWeight: "700", textAlign: "center" }}>
+          <T style={{ color: "#fff", fontSize: 24, fontWeight: "600", textAlign: "center" }}>
             {done.pending ? "Parcelle gardée sur le téléphone" : "Parcelle enrôlée"}
           </T>
           <T style={{ color: "rgba(255,255,255,0.8)", textAlign: "center", lineHeight: 20 }}>
@@ -353,7 +353,7 @@ export default function EnrolmentScreen() {
             </>
           )}
           <View style={{ alignSelf: "stretch", borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 10, gap: 4 }}>
-            <T style={{ fontWeight: "700", textAlign: "center" }}>{d.name.trim() || "Parcelle sans nom"}</T>
+            <T style={{ fontWeight: "600", textAlign: "center" }}>{d.name.trim() || "Parcelle sans nom"}</T>
             <T style={{ color: colors.muted, textAlign: "center" }}>
               {[done.who, done.area ? formatArea(done.area) : "Position seule"].filter(Boolean).join(" · ")}
             </T>
@@ -370,7 +370,7 @@ export default function EnrolmentScreen() {
           {!personal && done.who ? <Button label={`Autre parcelle de ${done.who}`} variant="secondary" onPress={sameProducer} /> : null}
           <Button label="Enrôler une autre parcelle" variant="secondary" onPress={again} />
           <Pressable onPress={() => router.replace("/accueil")} accessibilityRole="button" style={{ padding: 12, alignItems: "center" }}>
-            <T style={{ color: "#fff", fontWeight: "700" }}>Retour à l&apos;accueil</T>
+            <T style={{ color: "#fff", fontWeight: "600" }}>Retour à l&apos;accueil</T>
           </Pressable>
         </View>
       </ScrollView>
@@ -383,7 +383,7 @@ export default function EnrolmentScreen() {
     <View style={styles.resumed}>
       <T style={{ flex: 1, color: colors.forest, fontSize: 13 }}>Enrôlement repris là où vous l&apos;aviez laissé.</T>
       <Pressable onPress={restart} accessibilityRole="button" hitSlop={8}>
-        <T style={{ color: colors.forest, fontWeight: "700", fontSize: 13 }}>Recommencer</T>
+        <T style={{ color: colors.forest, fontWeight: "600", fontSize: 13 }}>Recommencer</T>
       </Pressable>
     </View>
   ) : null;
@@ -451,7 +451,7 @@ export default function EnrolmentScreen() {
         />
         {personal ? null : (
           <Card style={{ gap: 8 }}>
-            <T style={{ fontSize: 14, fontWeight: "700" }}>Photo de la parcelle (facultatif)</T>
+            <T style={{ fontSize: 14, fontWeight: "600" }}>Photo de la parcelle (facultatif)</T>
             <T style={{ color: colors.muted, fontSize: 13 }}>Depuis un coin, toute la parcelle dans le cadre.</T>
             <PhotoStrip files={d.photos ?? []} onChange={(photos) => update({ photos })} max={2} />
           </Card>
@@ -473,7 +473,7 @@ export default function EnrolmentScreen() {
         <LandStep value={d.land} onChange={(land) => update({ land })} personal={personal} />
         {personal ? null : (
           <Card style={{ gap: 8 }}>
-            <T style={{ fontSize: 14, fontWeight: "700" }}>Document foncier (facultatif)</T>
+            <T style={{ fontSize: 14, fontWeight: "600" }}>Document foncier (facultatif)</T>
             <T style={{ color: colors.muted, fontSize: 13 }}>Acte, délibération, attestation : en photo ou en PDF.</T>
             <PhotoStrip files={d.documents ?? []} onChange={(documents) => update({ documents })} label="Ajouter un document" document max={2} />
           </Card>
@@ -541,12 +541,12 @@ export default function EnrolmentScreen() {
       {error ? <Alert>{error}</Alert> : null}
       {candidates ? (
         <Card style={{ gap: 10, borderColor: "#F5C2BD" }}>
-          <T style={{ fontSize: 16, fontWeight: "700" }}>Ce producteur existe peut-être déjà</T>
+          <T style={{ fontSize: 16, fontWeight: "600" }}>Ce producteur existe peut-être déjà</T>
           <T style={{ color: colors.muted, lineHeight: 20 }}>Même téléphone, ou même nom dans la même localité. Vérifiez avec lui.</T>
           {candidates.map((c) => (
             <View key={c.id} style={styles.candidate}>
               <View style={{ flex: 1 }}>
-                <T style={{ fontWeight: "700" }}>{c.display_name}</T>
+                <T style={{ fontWeight: "600" }}>{c.display_name}</T>
                 <T style={{ color: colors.muted, fontSize: 13 }}>
                   {[c.locality, c.phone_hint ? `tél. …${c.phone_hint}` : ""].filter(Boolean).join(" · ") || "Localité non renseignée"}
                 </T>
@@ -607,7 +607,7 @@ export default function EnrolmentScreen() {
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <Avatar initials={initialsOf(d.producer?.first_name ?? np?.first ?? "", d.producer?.last_name ?? np?.last ?? "")} size={36} />
             <View style={{ flex: 1 }}>
-              <T style={{ fontWeight: "700" }}>{who || "—"}</T>
+              <T style={{ fontWeight: "600" }}>{who || "—"}</T>
               <T style={{ color: colors.muted, fontSize: 13 }}>
                 {np && !d.producer ? "Nouveau producteur, enregistré avec la parcelle" : d.producer?.locality_text || ""}
               </T>
@@ -616,7 +616,7 @@ export default function EnrolmentScreen() {
         )}
       </Section>
       <Section Icon={MapPin} title="Contour" onEdit={() => go(1)}>
-        <T style={{ fontWeight: "700" }}>{d.name.trim() || "Parcelle sans nom"}</T>
+        <T style={{ fontWeight: "600" }}>{d.name.trim() || "Parcelle sans nom"}</T>
         <T style={{ color: colors.muted }}>
           {d.mode === "position"
             ? `Position seule (± ${Math.round(d.position?.accuracy ?? 0)} m)`
@@ -671,11 +671,11 @@ function Section({ Icon, title, onEdit, children }: { Icon: typeof Users; title:
     <Card style={{ gap: 8 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <Icon size={18} color={colors.forest} />
-        <T style={{ flex: 1, fontSize: 13, fontWeight: "700", color: colors.muted, textTransform: "uppercase", letterSpacing: 0.6 }}>{title}</T>
+        <T style={{ flex: 1, fontSize: 13, fontWeight: "600", color: colors.muted, textTransform: "uppercase", letterSpacing: 0.6 }}>{title}</T>
         {onEdit ? (
           <Pressable onPress={onEdit} accessibilityRole="button" accessibilityLabel={`Modifier : ${title}`} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
             <Pencil size={14} color={colors.forest} />
-            <T style={{ color: colors.forest, fontWeight: "700", fontSize: 13 }}>Modifier</T>
+            <T style={{ color: colors.forest, fontWeight: "600", fontSize: 13 }}>Modifier</T>
           </Pressable>
         ) : null}
       </View>

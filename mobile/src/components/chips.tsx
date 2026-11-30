@@ -78,7 +78,7 @@ export function MultiChips<V extends string>({
             accessibilityLabel={text}
             style={[styles.chip, on && styles.chipOn]}
           >
-            {on ? <T style={{ fontSize: 15, fontWeight: "800", color: colors.gold }}>✓</T> : null}
+            {on ? <T style={{ fontSize: 15, fontWeight: "600", color: colors.gold }}>✓</T> : null}
             <T style={{ fontSize: 15, fontWeight: on ? "700" : "600", color: on ? "#fff" : colors.ink }}>{text}</T>
           </Pressable>
         );

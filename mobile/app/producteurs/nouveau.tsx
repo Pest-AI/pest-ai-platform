@@ -158,7 +158,7 @@ export default function NewProducerScreen() {
         <View style={{ alignSelf: "center", width: 72, height: 72, borderRadius: 36, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" }}>
           <CloudUpload size={34} color={colors.forest} />
         </View>
-        <T style={{ fontSize: 22, fontWeight: "700", textAlign: "center" }}>{queued.name} gardé sur le téléphone</T>
+        <T style={{ fontSize: 22, fontWeight: "600", textAlign: "center" }}>{queued.name} gardé sur le téléphone</T>
         <T style={{ color: colors.muted, textAlign: "center", lineHeight: 20 }}>
           Pas de réseau : la fiche partira toute seule au retour du réseau. Son identifiant PEST AI et son numéro d&apos;adhérent
           seront attribués à l&apos;envoi. Vous pouvez déjà enrôler ses parcelles.
@@ -183,7 +183,7 @@ export default function NewProducerScreen() {
           <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Retour" hitSlop={10} style={{ padding: 4 }}>
             <ArrowLeft size={24} color={colors.ink} />
           </Pressable>
-          <T style={{ fontSize: 22, fontWeight: "700" }} accessibilityRole="header">
+          <T style={{ fontSize: 22, fontWeight: "600" }} accessibilityRole="header">
             Nouveau producteur
           </T>
         </View>
@@ -192,20 +192,20 @@ export default function NewProducerScreen() {
 
         {candidates ? (
           <Card style={{ gap: 12 }}>
-            <T style={{ fontSize: 16, fontWeight: "700" }}>Ce producteur existe peut-être déjà</T>
+            <T style={{ fontSize: 16, fontWeight: "600" }}>Ce producteur existe peut-être déjà</T>
             <T style={{ color: colors.muted, lineHeight: 20 }}>
               Même téléphone, ou même nom dans la même localité. Vérifiez avec lui avant de créer une nouvelle fiche.
             </T>
             {candidates.map((c) => (
               <View key={c.id} style={styles.candidate}>
                 <View style={{ flex: 1 }}>
-                  <T style={{ fontWeight: "700" }}>{c.display_name}</T>
+                  <T style={{ fontWeight: "600" }}>{c.display_name}</T>
                   <T style={{ color: colors.muted, fontSize: 13 }}>
                     {[c.locality, c.phone_hint ? `tél. …${c.phone_hint}` : ""].filter(Boolean).join(" · ") || "Localité non renseignée"}
                   </T>
                 </View>
                 {c.in_organization ? (
-                  <T style={{ color: colors.success, fontSize: 13, fontWeight: "700" }}>Déjà chez vous</T>
+                  <T style={{ color: colors.success, fontSize: 13, fontWeight: "600" }}>Déjà chez vous</T>
                 ) : c.can_attach ? (
                   <Button label="Rattacher" variant="secondary" icon={<Link2 size={16} color={colors.forest} />} onPress={() => attach(c)} loading={busy} />
                 ) : null}
@@ -286,7 +286,7 @@ export default function NewProducerScreen() {
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: 14, fontWeight: "700" },
+  label: { fontSize: 14, fontWeight: "600" },
   choice: {
     flex: 1,
     height: 46,

@@ -1638,6 +1638,11 @@ paths:
           type: string
         description: Auteur (identifiant d'utilisateur).
       - in: query
+        name: campaign
+        schema:
+          type: string
+        description: Campagne agricole.
+      - in: query
         name: crop
         schema:
           type: string
@@ -1747,6 +1752,11 @@ paths:
         schema:
           type: string
         description: Auteur (identifiant d'utilisateur).
+      - in: query
+        name: campaign
+        schema:
+          type: string
+        description: Campagne agricole.
       - in: query
         name: crop
         schema:
@@ -3951,6 +3961,11 @@ paths:
           La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
           Absent ou mal formé : 400. Pas d''adhésion active : 403.'
         required: true
+      - in: query
+        name: campaign
+        schema:
+          type: string
+        description: Campagne agricole.
       - name: page
         required: false
         in: query
@@ -5305,6 +5320,11 @@ components:
           - $ref: '#/components/schemas/Ref'
           nullable: true
           readOnly: true
+        campaign:
+          allOf:
+          - $ref: '#/components/schemas/Ref'
+          nullable: true
+          readOnly: true
         field_agent_name:
           type: string
           readOnly: true
@@ -5360,6 +5380,7 @@ components:
           readOnly: true
       required:
       - attachments
+      - campaign
       - created_at
       - crop_cycle
       - cultivation_unit
@@ -6384,9 +6405,20 @@ components:
           - $ref: '#/components/schemas/Ref'
           nullable: true
           readOnly: true
+        campaign:
+          allOf:
+          - $ref: '#/components/schemas/Ref'
+          nullable: true
+          readOnly: true
+        producer:
+          allOf:
+          - $ref: '#/components/schemas/Ref'
+          nullable: true
+          readOnly: true
       required:
       - affected_share
       - attachments
+      - campaign
       - crop_name
       - cultivation_unit
       - description
@@ -6396,6 +6428,7 @@ components:
       - observed_by_name
       - observed_stage
       - parcel
+      - producer
       - severity
       - source
       - symptoms

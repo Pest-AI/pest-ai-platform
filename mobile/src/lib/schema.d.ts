@@ -2293,6 +2293,7 @@ export interface components {
             readonly parcel: components["schemas"]["Ref"];
             readonly cultivation_unit: components["schemas"]["Ref"] | null;
             readonly crop_cycle: components["schemas"]["Ref"] | null;
+            readonly campaign: components["schemas"]["Ref"] | null;
             readonly field_agent_name: string;
             /** Format: date-time */
             readonly started_at: string;
@@ -2739,6 +2740,8 @@ export interface components {
             /** Format: uuid */
             readonly visit: string | null;
             readonly cultivation_unit: components["schemas"]["Ref"] | null;
+            readonly campaign: components["schemas"]["Ref"] | null;
+            readonly producer: components["schemas"]["Ref"] | null;
         };
         ObservationParcel: {
             /** Format: uuid */
@@ -5585,6 +5588,8 @@ export interface operations {
             query?: {
                 /** @description Auteur (identifiant d'utilisateur). */
                 agent?: string;
+                /** @description Campagne agricole. */
+                campaign?: string;
                 /** @description Culture (identifiant). */
                 crop?: string;
                 /** @description Un numéro de page de l'ensemble des résultats. */
@@ -5653,6 +5658,8 @@ export interface operations {
             query?: {
                 /** @description Auteur (identifiant d'utilisateur). */
                 agent?: string;
+                /** @description Campagne agricole. */
+                campaign?: string;
                 /** @description Culture (identifiant). */
                 crop?: string;
                 /** @description Parcelle (identifiant). */
@@ -7201,6 +7208,8 @@ export interface operations {
     visits_list: {
         parameters: {
             query?: {
+                /** @description Campagne agricole. */
+                campaign?: string;
                 /** @description Un numéro de page de l'ensemble des résultats. */
                 page?: number;
                 /** @description Parcelle. */

@@ -131,7 +131,7 @@ export default function ScannerScreen() {
         <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Retour" hitSlop={10} style={{ padding: 4 }}>
           <ArrowLeft size={24} color={colors.ink} />
         </Pressable>
-        <T style={{ fontSize: 22, fontWeight: "700" }} accessibilityRole="header">
+        <T style={{ fontSize: 22, fontWeight: "600" }} accessibilityRole="header">
           Scanner un AgroID
         </T>
       </View>
@@ -163,7 +163,7 @@ export default function ScannerScreen() {
       <Card style={{ gap: 10 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <Keyboard size={18} color={colors.forest} />
-          <T style={{ fontWeight: "700" }}>Saisir l&apos;AgroID</T>
+          <T style={{ fontWeight: "600" }}>Saisir l&apos;AgroID</T>
         </View>
         <Input accessibilityLabel="AgroID" placeholder="PAI-SN-XXXXXXXX" autoCapitalize="characters" value={typed} onChangeText={setTyped} />
         <Button label="Ouvrir la parcelle" disabled={!typedAgroid} loading={busy} onPress={() => typedAgroid && void open(typedAgroid)} />

@@ -109,7 +109,7 @@ export default function NewCycleScreen() {
             <ArrowLeft size={24} color={colors.ink} />
           </Pressable>
           <View style={{ flex: 1 }}>
-            <T style={{ fontSize: 22, fontWeight: "700" }} accessibilityRole="header">
+            <T style={{ fontSize: 22, fontWeight: "600" }} accessibilityRole="header">
               Nouveau cycle de culture
             </T>
             {parcel ? (
@@ -186,4 +186,4 @@ export default function NewCycleScreen() {
   );
 }
 
-const styles = StyleSheet.create({ label: { fontSize: 14, fontWeight: "700" } });
+const styles = StyleSheet.create({ label: { fontSize: 14, fontWeight: "600" } });

@@ -20,6 +20,7 @@ import { StatusPill } from "@/components/list-toolbar";
 import { ParcelMap } from "@/components/parcel-map";
 import { Card } from "@/components/ui/card";
 import { currentWorkspace, getApi } from "@/lib/api/client";
+import { getCampaignScope } from "@/lib/campaign";
 import { COOPERATIVE_NAV } from "@/lib/navigation";
 import { PARCEL_STATUS_FILTER, hectares, padBbox, type Bbox } from "@/lib/parcels";
 import { formatPhone } from "@/lib/phone";
@@ -128,7 +129,8 @@ export default async function DashboardPage({
   const params = await searchParams;
   const statusFilter = PARCEL_STATUS_FILTER.some(([v]) => v && v === params.statut) ? (params.statut ?? "") : "";
   const producerFilter = UUID.test(params.producteur ?? "") ? (params.producteur ?? "") : "";
-  const campaignFilter = UUID.test(params.campagne ?? "") ? (params.campagne ?? "") : "";
+  // Campagne : celle de la barre du haut (voir lib/campaign.ts).
+  const campaignFilter = (await getCampaignScope())?.selected?.id ?? "";
   const cropFilter = CROP_CODE.test(params.culture ?? "") ? (params.culture ?? "") : "";
   const workspace = await currentWorkspace();
   if (!workspace) redirect("/espaces");
@@ -177,7 +179,7 @@ export default async function DashboardPage({
     ["", "Culture : toutes"],
     ...(cropsResult.data ?? []).map((c): [string, string] => [c.code, c.name_fr]),
   ];
-  const anyFilter = Boolean(statusFilter || producerFilter || campaignFilter || cropFilter);
+  const anyFilter = Boolean(statusFilter || producerFilter || cropFilter);
   const producerOptions: [string, string][] = [
     ["", "Tous"],
     ...(producersResult.data?.results ?? []).map((p): [string, string] => [p.id, `${p.first_name} ${p.last_name}`]),
@@ -308,9 +310,6 @@ export default async function DashboardPage({
               value={producerFilter}
               options={producerOptions.map(([v, t]) => [v, v ? t : "Producteur : tous"])}
             />
-            {campaignOptions ? (
-              <AutoSubmitSelect name="campagne" label="Campagne" value={campaignFilter} options={campaignOptions} />
-            ) : null}
             {campaignOptions ? (
               <AutoSubmitSelect name="culture" label="Culture" value={cropFilter} options={cropOptions} />
             ) : null}

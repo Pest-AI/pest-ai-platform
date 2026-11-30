@@ -66,7 +66,7 @@ export default function ActivationScreen() {
         <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Retour" hitSlop={10} style={{ alignSelf: "flex-start", paddingVertical: 8 }}>
           <ArrowLeft size={24} color={colors.ink} />
         </Pressable>
-        <T style={{ fontSize: 28, fontWeight: "700", marginTop: 8 }} accessibilityRole="header">
+        <T style={{ fontSize: 28, fontWeight: "600", marginTop: 8 }} accessibilityRole="header">
           Activer mon compte
         </T>
         <T style={{ fontSize: 15, color: colors.muted, marginTop: 6, lineHeight: 21 }}>
@@ -81,11 +81,11 @@ export default function ActivationScreen() {
 
         <View style={{ gap: 14, marginTop: 22 }}>
           <View style={{ gap: 6 }}>
-            <T style={{ fontSize: 14, fontWeight: "700" }}>Numéro de téléphone</T>
+            <T style={{ fontSize: 14, fontWeight: "600" }}>Numéro de téléphone</T>
             <PhoneInput country={country} onCountryChange={setCountry} value={phone} onChangeText={setPhone} />
           </View>
           <View style={{ gap: 6 }}>
-            <T style={{ fontSize: 14, fontWeight: "700" }}>Code d&apos;activation</T>
+            <T style={{ fontSize: 14, fontWeight: "600" }}>Code d&apos;activation</T>
             <Input
               accessibilityLabel="Code d'activation"
               icon={<KeyRound size={18} color={colors.muted} />}
@@ -98,7 +98,7 @@ export default function ActivationScreen() {
             />
           </View>
           <View style={{ gap: 6 }}>
-            <T style={{ fontSize: 14, fontWeight: "700" }}>Nouveau mot de passe</T>
+            <T style={{ fontSize: 14, fontWeight: "600" }}>Nouveau mot de passe</T>
             <Input
               accessibilityLabel="Nouveau mot de passe"
               icon={<Lock size={18} color={colors.muted} />}

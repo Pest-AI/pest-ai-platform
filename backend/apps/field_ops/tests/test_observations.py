@@ -106,3 +106,34 @@ def test_isolation_entre_organisations(agent, make_org, make_member):
     outsider = client_for(make_member(other, "organization_admin")[0], other)
     assert outsider.get(OBS).json()["count"] == 0
     assert outsider.get(OBS + "summary/").json()["total"] == 0
+
+
+def test_rattachement_a_la_campagne(agent, org, make_member):
+    from datetime import date, timedelta
+
+    admin = client_for(make_member(org, "organization_admin")[0], org)
+    p = agent.post(URL, {"geometry": square(), "capture_method": "gps_walk"}, format="json").json()
+    # Observation avant toute campagne : sans campagne.
+    visit(agent, p["id"], [{"observation_type": "general", "description": "Avant"}])
+    today = date.today()
+    camp = admin.post(
+        "/api/v1/campaigns/",
+        {
+            "name": "Contre-saison chaude",
+            "season_type": "hot_dry",
+            "year": today.year,
+            "start_date": str(today - timedelta(days=30)),
+            "status": "active",
+        },
+        format="json",
+    )
+    assert camp.status_code == 201, camp.json()
+    cid = camp.json()["id"]
+    # La campagne créée rattache l'observation de sa période ; les suivantes le sont d'office.
+    v = visit(agent, p["id"], [{"observation_type": "general", "description": "Pendant"}])
+    assert v["campaign"]["id"] == cid
+    rows = agent.get(OBS, {"campaign": cid}).json()
+    assert rows["count"] == 2 and rows["results"][0]["campaign"]["label"] == "Contre-saison chaude"
+    assert agent.get(OBS + "summary/", {"campaign": cid}).json()["total"] == 2
+    assert agent.get(VISITS, {"campaign": cid}).json()["count"] == 2
+    assert agent.get(OBS, {"campaign": "x"}).status_code == 400

@@ -64,7 +64,7 @@ export function PhotoStrip({
         {files.length < max ? (
           <Pressable onPress={() => void add()} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [styles.add, pressed && { opacity: 0.8 }]}>
             {busy ? <ActivityIndicator color={colors.forest} /> : document ? <FileText size={24} color={colors.forest} /> : <Camera size={24} color={colors.forest} />}
-            <T style={{ fontSize: 12, fontWeight: "700", color: colors.forest, textAlign: "center" }}>{label}</T>
+            <T style={{ fontSize: 12, fontWeight: "600", color: colors.forest, textAlign: "center" }}>{label}</T>
           </Pressable>
         ) : null}
       </View>

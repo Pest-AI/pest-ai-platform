@@ -34,7 +34,7 @@ export function SoilTestForm({
             <View key={p.code} style={[styles.row, i > 0 && styles.sep]}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                 <View style={{ flex: 1 }}>
-                  <T style={{ fontWeight: "700", fontSize: 15 }}>{p.label}</T>
+                  <T style={{ fontWeight: "600", fontSize: 15 }}>{p.label}</T>
                   <T style={{ color: colors.muted, fontSize: 12 }}>
                     {p.unit ? `${p.unit} · ` : ""}souvent {p.usual_min.replace(".", ",")}–{p.usual_max.replace(".", ",")}
                   </T>
@@ -84,5 +84,5 @@ export function SoilTestForm({
 const styles = StyleSheet.create({
   row: { gap: 6, paddingVertical: 10 },
   sep: { borderTopWidth: 1, borderTopColor: colors.line },
-  label: { fontSize: 14, fontWeight: "700" },
+  label: { fontSize: 14, fontWeight: "600" },
 });

@@ -1,4 +1,4 @@
-/** Composants de base de l'app mobile, aux couleurs et polices du Web OS. */
+/** Composants de base de l'app terrain (direction « Moderne »). */
 import type * as React from "react";
 import { useState } from "react";
 import {
@@ -18,7 +18,7 @@ import {
 import { colors, fonts, radius, shadow, weightFamily } from "@/theme";
 
 /**
- * Texte de l'app. La graisse demandée (`fontWeight`) choisit le fichier de police Urbanist
+ * Texte de l'app. La graisse demandée (`fontWeight`) choisit le fichier de police Geist
  * correspondant : sur téléphone, une police personnalisée n'a pas de gras simulé.
  */
 export function T({ style, mono, ...props }: TextProps & { mono?: boolean }) {
@@ -48,7 +48,6 @@ export function Button({
       style={(state) => [
         styles.button,
         { backgroundColor: v.bg, borderColor: v.border },
-        variant === "primary" || variant === "gold" ? shadow.card : null,
         state.pressed && { transform: [{ scale: 0.98 }] },
         (disabled || loading) && { opacity: 0.5 },
         typeof style === "function" ? style(state) : style,
@@ -65,7 +64,7 @@ export function Button({
 const VARIANTS: Record<Variant, { bg: string; fg: string; border: string }> = {
   primary: { bg: colors.forest, fg: "#fff", border: colors.forest },
   gold: { bg: colors.gold, fg: colors.deep, border: colors.gold },
-  secondary: { bg: colors.canvas, fg: colors.forest, border: colors.lineStrong },
+  secondary: { bg: colors.canvas, fg: colors.ink, border: colors.line },
   ghost: { bg: "transparent", fg: colors.forest, border: "transparent" },
   danger: { bg: colors.danger, fg: "#fff", border: colors.danger },
 };
@@ -137,12 +136,12 @@ export function Avatar({ initials, size = 40, dark }: { initials: string; size?:
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: dark ? colors.gold : colors.brand50,
+        backgroundColor: dark ? colors.gold : colors.subtle,
         alignItems: "center",
         justifyContent: "center",
       }}
     >
-      <T style={{ fontSize: size * 0.34, fontWeight: "800", color: dark ? colors.deep : colors.forest }}>{initials}</T>
+      <T style={{ fontSize: size * 0.36, fontWeight: "600", color: dark ? colors.deep : colors.forest }}>{initials}</T>
     </View>
   );
 }
@@ -156,7 +155,36 @@ export function StatusPill({ tone, label }: { tone: "success" | "warning" | "neu
   return (
     <View style={[styles.pill, { backgroundColor: p.bg }]}>
       <View style={[styles.dot, { backgroundColor: p.dot }]} />
-      <T style={{ color: p.fg, fontSize: 12, fontWeight: "700" }}>{label}</T>
+      <T style={{ color: p.fg, fontSize: 12, fontWeight: "600" }}>{label}</T>
+    </View>
+  );
+}
+
+/** Titre de section : 15 px semi-gras, sobre (les écrans ne crient pas). */
+export function SectionTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 4 }}>
+      <T style={{ fontSize: 15, fontWeight: "600" }} accessibilityRole="header">
+        {children}
+      </T>
+      {action}
+    </View>
+  );
+}
+
+/**
+ * Liste groupée (style réglages iOS) : un seul bloc blanc, lignes séparées par un filet.
+ * Chaque enfant direct est une ligne.
+ */
+export function Group({ children, style }: { children: React.ReactNode; style?: ViewProps["style"] }) {
+  const rows = (Array.isArray(children) ? children : [children]).flat().filter(Boolean);
+  return (
+    <View style={[styles.group, style]}>
+      {rows.map((row, i) => (
+        <View key={i} style={i > 0 ? styles.groupLine : undefined}>
+          {row as React.ReactNode}
+        </View>
+      ))}
     </View>
   );
 }
@@ -167,8 +195,8 @@ export function initialsOf(first: string, last: string) {
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 54,
-    borderRadius: 16,
+    minHeight: 52,
+    borderRadius: radius.md,
     borderWidth: 1,
     paddingHorizontal: 18,
     flexDirection: "row",
@@ -176,7 +204,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
   },
-  buttonLabel: { fontSize: 16, fontWeight: "700", letterSpacing: 0.1 },
+  buttonLabel: { fontSize: 16, fontWeight: "600" },
   field: {
     minHeight: 52,
     borderRadius: radius.md,
@@ -186,9 +214,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
-  fieldFocused: { borderColor: colors.forest, borderWidth: 1.5, backgroundColor: "#FBFDFB" },
+  fieldFocused: { borderColor: colors.forest, borderWidth: 1.5 },
   fieldIcon: { paddingLeft: 14 },
-  prefix: { paddingLeft: 10, fontSize: 16, color: colors.ink, fontWeight: "700" },
+  prefix: { paddingLeft: 10, fontSize: 16, color: colors.ink, fontWeight: "600" },
   input: {
     flex: 1,
     minHeight: 50,
@@ -201,10 +229,12 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.canvas,
     borderRadius: radius.lg,
-    padding: 18,
+    padding: 16,
     ...shadow.card,
   },
+  group: { backgroundColor: colors.canvas, borderRadius: radius.lg, overflow: "hidden", ...shadow.card },
+  groupLine: { borderTopWidth: 1, borderTopColor: colors.subtle },
   alert: { borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12 },
-  pill: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, paddingHorizontal: 10, height: 26 },
+  pill: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, paddingHorizontal: 9, height: 24 },
   dot: { width: 6, height: 6, borderRadius: 3 },
 });

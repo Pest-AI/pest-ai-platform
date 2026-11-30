@@ -1,90 +1,90 @@
 /**
- * Charte PEST AI — direction artistique « Sillon » (refonte du 30/11).
+ * Charte PEST AI — direction « Moderne » (validée le 30/11, piste D).
  *
- * Deux couleurs de marque, chacune avec un rôle clair :
- * - la forêt structure (en-têtes, navigation, boutons principaux) ;
- * - l'or signale ce qui compte (action centrale « Enrôler », AgroID, progression).
- * Fond vert très pâle (jamais crème), cartes blanches. Texte ≥ 4,5:1 (WCAG AA) ;
- * l'or n'est jamais utilisé pour du texte sur fond clair (texte forêt sur fond or : 6,8:1).
+ * La terre au centre (carte et contours réels des parcelles), le reste en retrait :
+ * - fond presque blanc, surfaces blanches séparées par des filets fins (pas d'ombres partout) ;
+ * - le vert forêt porte les actions ; le vert profond, la carte AgroID et la navigation active ;
+ * - l'or n'apparaît que sur l'AgroID, le bouton « Enrôler » et l'étape en cours.
+ * Texte ≥ 4,5:1 (WCAG AA) ; jamais d'or pour du texte sur fond clair.
  */
 export const colors = {
   // Marque
-  forest: "#184429",
-  forestHover: "#22593A",
+  forest: "#1C4A31",
+  forestHover: "#245C3D",
   deep: "#0D2A1B",
-  leaf: "#3A9442",
+  leaf: "#2F9E55",
   gold: "#E8AA17",
   goldDeep: "#B9830A",
-  goldSoft: "#FCF1D2",
+  goldSoft: "#FCF1D6",
   // Surfaces
   canvas: "#FFFFFF",
-  surface: "#F1F5F0",
-  subtle: "#E8EFE8",
-  line: "#DFE7DF",
-  lineStrong: "#C5D2C6",
+  surface: "#F6F7F5",
+  subtle: "#EEF1EC",
+  line: "#E4E8E3",
+  lineStrong: "#D5DBD4",
   // Texte
-  ink: "#10231A",
-  muted: "#5B6B62",
+  ink: "#0F1A14",
+  muted: "#66736B",
   onDark: "#FFFFFF",
-  onDarkMuted: "rgba(255,255,255,0.72)",
+  onDarkMuted: "#AFC2B5",
   // Teintes
-  brand50: "#E6F2E7",
-  brand100: "#CFE6D2",
+  brand50: "#E3F2E7",
+  brand100: "#CFE6D6",
   night: "#0B1929",
+  // Fond de carte (contours dessinés hors ligne)
+  mapGround: "#6B7246",
+  mapField: "#7C7A4C",
   // États
-  success: "#2B7A34",
+  success: "#1C6B3A",
   warning: "#8A5A00",
-  warningBg: "#FFF3D6",
+  warningBg: "#FCF1D6",
   danger: "#B42318",
   dangerBg: "#FDECEA",
 } as const;
 
-/**
- * Police : Urbanist, géométrique comme la Century Gothic de la charte, mais avec de vraies
- * graisses (la Questrial n'en avait qu'une). JetBrains Mono : AgroID et chiffres.
- */
+/** Une seule famille : Geist (graisses réelles 400 à 700), Geist Mono pour les AgroID. */
 export const fonts = {
-  sans: "Urbanist_500Medium",
-  mono: "JetBrainsMono_500Medium",
+  sans: "Geist_500Medium",
+  mono: "GeistMono_500Medium",
 } as const;
 
 export const weightFamily: Record<string, string> = {
-  normal: "Urbanist_500Medium",
-  "400": "Urbanist_500Medium",
-  "500": "Urbanist_500Medium",
-  "600": "Urbanist_600SemiBold",
-  "700": "Urbanist_700Bold",
-  bold: "Urbanist_700Bold",
-  "800": "Urbanist_800ExtraBold",
-  "900": "Urbanist_800ExtraBold",
+  normal: "Geist_400Regular",
+  "400": "Geist_400Regular",
+  "500": "Geist_500Medium",
+  "600": "Geist_600SemiBold",
+  "700": "Geist_700Bold",
+  bold: "Geist_700Bold",
+  "800": "Geist_700Bold",
+  "900": "Geist_700Bold",
 };
 
-/** Échelle typographique (rapport ~1,2) : 12 · 14 · 16 · 19 · 23 · 28 · 34. */
+/** Échelle typographique : 12,5 · 14 · 16 · 18 · 22 · 28 · 32. */
 export const type = {
-  caption: 12,
+  caption: 12.5,
   small: 14,
   body: 16,
-  lead: 19,
-  title: 23,
+  lead: 18,
+  title: 22,
   display: 28,
-  hero: 34,
+  hero: 32,
 } as const;
 
-/** Rayons : petits contrôles, cartes, grandes surfaces. */
-export const radius = { sm: 10, md: 14, lg: 20, xl: 28 } as const;
+/** Approche des titres : serrée, comme les grandes apps (−0,03 em à 32 px). */
+export const tracking = { hero: -1, display: -0.8, title: -0.4, lead: -0.2 } as const;
 
-/** Relief : discret pour les cartes, plus marqué pour ce qui flotte (barre, bouton central). */
+/** Rayons : contrôles, cartes, feuilles et grandes surfaces. */
+export const radius = { sm: 12, md: 14, lg: 18, xl: 22 } as const;
+
+/**
+ * Relief : les cartes posées n'ont qu'un filet (`card` ajoute la bordure) ;
+ * seul ce qui flotte au-dessus de la carte ou du contenu a une ombre (`float`).
+ */
 export const shadow = {
-  card: {
-    shadowColor: "#0D2A1B",
-    shadowOpacity: 0.06,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-  },
+  card: { borderWidth: 1, borderColor: "#E4E8E3" },
   float: {
-    shadowColor: "#0D2A1B",
-    shadowOpacity: 0.16,
+    shadowColor: "#0F1A14",
+    shadowOpacity: 0.18,
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 10 },
     elevation: 8,

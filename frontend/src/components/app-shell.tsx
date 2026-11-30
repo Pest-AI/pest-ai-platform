@@ -25,10 +25,13 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import type * as React from "react";
+import { Suspense } from "react";
 
 import { MobileNav } from "@/components/mobile-nav";
 import { UserMenu } from "@/components/user-menu";
-import type { NavIcon, NavSection } from "@/lib/navigation";
+import { CampaignSwitcher } from "@/components/campaign-switcher";
+import { getCampaignScope } from "@/lib/campaign";
+import { ADMIN_NAV, type NavIcon, type NavSection } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<NavIcon, React.ComponentType<{ className?: string }>> = {
@@ -167,7 +170,7 @@ function SidebarContent({
  * `backdrop` : visuel facultatif affiché en haut de page, sous la barre du haut (vue d'ensemble).
  * `search` : recherche globale de la barre du haut (formulaire GET vers une page de liste).
  */
-export function AppShell({
+export async function AppShell({
   nav,
   activeHref,
   workspace,
@@ -189,6 +192,8 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const label = spaceLabel ?? `Espace ${workspace.roleLabel}`;
+  // Console d'administration : pas de campagne. Ailleurs : campagne choisie dans la barre du haut.
+  const campaign = nav === ADMIN_NAV ? null : await getCampaignScope();
   const sidebar = <SidebarContent nav={nav} activeHref={activeHref} workspace={workspace} spaceLabel={label} />;
   return (
     <div className="min-h-dvh lg:pl-[256px]">
@@ -229,6 +234,11 @@ export function AppShell({
             ) : null}
           </div>
 
+          {campaign && campaign.options.length ? (
+            <Suspense fallback={null}>
+              <CampaignSwitcher options={campaign.options} selected={campaign.selected} />
+            </Suspense>
+          ) : null}
           <button
             type="button"
             disabled

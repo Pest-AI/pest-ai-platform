@@ -1,3 +1,4 @@
+import uuid
 from collections import Counter
 from datetime import date, timedelta
 
@@ -32,6 +33,7 @@ from apps.field_ops.serializers import (
 )
 from apps.files.models import FileAttachment
 from apps.parcels import selectors as parcel_selectors
+from apps.parcels.models import ParcelOperatorAssignment
 
 
 def _items(choices):
@@ -66,7 +68,7 @@ class FieldVisitViewSet(
         )
         queryset = (
             FieldVisit.objects.filter(organization=workspace.organization, is_archived=False)
-            .select_related("parcel", "cultivation_unit", "crop_cycle", "field_agent")
+            .select_related("parcel", "cultivation_unit", "crop_cycle", "field_agent", "campaign")
             .prefetch_related(
                 Prefetch(
                     "observations",
@@ -81,12 +83,18 @@ class FieldVisitViewSet(
         parcel = self.request.query_params.get("parcel")
         if parcel:
             queryset = queryset.filter(parcel_id=parcel)
+        campaign = self.request.query_params.get("campaign")
+        if campaign:
+            queryset = queryset.filter(campaign_id=_uuid(campaign, "campaign"))
         return queryset
 
     @extend_schema(
         tags=["visits"],
         summary="Visites de terrain",
-        parameters=[OpenApiParameter("parcel", str, required=False, description="Parcelle.")],
+        parameters=[
+            OpenApiParameter("parcel", str, required=False, description="Parcelle."),
+            OpenApiParameter("campaign", str, required=False, description="Campagne agricole."),
+        ],
     )
     def list(self, request, *args, **kwargs):
         return super().list(request, *args, **kwargs)
@@ -173,6 +181,7 @@ class FieldVisitViewSet(
 
 
 OBSERVATION_FILTERS = [
+    OpenApiParameter("campaign", str, required=False, description="Campagne agricole."),
     OpenApiParameter(
         "severity",
         str,
@@ -192,6 +201,13 @@ OBSERVATION_FILTERS = [
         "q", str, required=False, description="AgroID, nom de parcelle ou description."
     ),
 ]
+
+
+def _uuid(value, field):
+    try:
+        return uuid.UUID(str(value))
+    except ValueError as exc:
+        raise ValidationError({field: "Identifiant invalide."}) from exc
 
 
 def _day(value):
@@ -223,6 +239,8 @@ class ObservationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
     def filtered(self):
         qs = self.base_queryset()
         params = self.request.query_params
+        if params.get("campaign"):
+            qs = qs.filter(campaign_id=_uuid(params["campaign"], "campaign"))
         if params.get("severity"):
             qs = qs.filter(severity__in=[s for s in params["severity"].split(",") if s])
         if params.get("type"):
@@ -257,8 +275,14 @@ class ObservationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
         )
         return (
             self.filtered()
-            .select_related("parcel", "crop", "observed_by", "cultivation_unit")
-            .prefetch_related(Prefetch("attachments", queryset=attachments))
+            .select_related("parcel", "crop", "observed_by", "cultivation_unit", "campaign")
+            .prefetch_related(
+                Prefetch("attachments", queryset=attachments),
+                Prefetch(
+                    "parcel__operators",
+                    queryset=ParcelOperatorAssignment.objects.select_related("producer"),
+                ),
+            )
             .order_by("-observed_at")
         )
 

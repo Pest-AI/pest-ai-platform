@@ -48,6 +48,14 @@ class FieldVisit(BaseModel, ArchivableModel, SyncModel):
         on_delete=models.PROTECT,
         related_name="visits",
     )
+    # Campagne agricole de la visite : celle du cycle, sinon celle qui couvre la date (J19+).
+    campaign = models.ForeignKey(
+        "agriculture.AgriculturalCampaign",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="visits",
+    )
     field_agent = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="field_visits"
     )
@@ -117,6 +125,13 @@ class Observation(BaseModel, ArchivableModel, SpaceModel, SyncModel):
     )
     crop_cycle = models.ForeignKey(
         "agriculture.CropCycle",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="observations",
+    )
+    campaign = models.ForeignKey(
+        "agriculture.AgriculturalCampaign",
         null=True,
         blank=True,
         on_delete=models.PROTECT,

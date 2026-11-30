@@ -47,6 +47,7 @@ class FieldVisitSerializer(serializers.ModelSerializer):
     parcel = serializers.SerializerMethodField()
     cultivation_unit = serializers.SerializerMethodField()
     crop_cycle = serializers.SerializerMethodField()
+    campaign = serializers.SerializerMethodField()
     field_agent_name = serializers.SerializerMethodField()
     location = serializers.SerializerMethodField()
     observations = serializers.SerializerMethodField()
@@ -59,6 +60,7 @@ class FieldVisitSerializer(serializers.ModelSerializer):
             "parcel",
             "cultivation_unit",
             "crop_cycle",
+            "campaign",
             "field_agent_name",
             "started_at",
             "ended_at",
@@ -87,6 +89,11 @@ class FieldVisitSerializer(serializers.ModelSerializer):
     def get_crop_cycle(self, obj):
         c = obj.crop_cycle
         return {"id": c.pk, "label": c.crop.name_fr} if c else None
+
+    @extend_schema_field(RefSerializer(allow_null=True))
+    def get_campaign(self, obj):
+        c = obj.campaign
+        return {"id": c.pk, "label": c.name} if c else None
 
     def get_field_agent_name(self, obj) -> str:
         return obj.field_agent.full_name
@@ -168,6 +175,8 @@ class ObservationListSerializer(ObservationSerializer):
     observed_by_name = serializers.SerializerMethodField()
     visit = serializers.UUIDField(source="visit_id", allow_null=True, read_only=True)
     cultivation_unit = serializers.SerializerMethodField()
+    campaign = serializers.SerializerMethodField()
+    producer = serializers.SerializerMethodField()
 
     class Meta(ObservationSerializer.Meta):
         fields = [
@@ -177,6 +186,8 @@ class ObservationListSerializer(ObservationSerializer):
             "observed_by_name",
             "visit",
             "cultivation_unit",
+            "campaign",
+            "producer",
         ]
         read_only_fields = fields
 
@@ -195,6 +206,29 @@ class ObservationListSerializer(ObservationSerializer):
     def get_cultivation_unit(self, obj):
         u = obj.cultivation_unit
         return {"id": u.pk, "label": u.code} if u else None
+
+    @extend_schema_field(RefSerializer(allow_null=True))
+    def get_campaign(self, obj):
+        c = obj.campaign
+        return {"id": c.pk, "label": c.name} if c else None
+
+    @extend_schema_field(RefSerializer(allow_null=True))
+    def get_producer(self, obj):
+        """Exploitant principal en cours de la parcelle."""
+        from apps.parcels.models import OperatorRole
+
+        current = next(
+            (
+                a
+                for a in obj.parcel.operators.all()
+                if a.end_date is None and a.operator_role == OperatorRole.PRIMARY
+            ),
+            None,
+        )
+        if current is None:
+            return None
+        p = current.producer
+        return {"id": p.pk, "label": f"{p.first_name} {p.last_name}".strip()}
 
 
 class CountSerializer(serializers.Serializer):

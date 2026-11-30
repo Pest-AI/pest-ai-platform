@@ -89,7 +89,7 @@ export function PhoneInput({
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
         <View style={{ flex: 1, backgroundColor: colors.canvas, paddingTop: insets.top + 8 }}>
           <View style={styles.header}>
-            <T style={{ fontSize: 20, fontWeight: "700", flex: 1 }} accessibilityRole="header">
+            <T style={{ fontSize: 20, fontWeight: "600", flex: 1 }} accessibilityRole="header">
               Choisir le pays
             </T>
             <Pressable onPress={() => setOpen(false)} accessibilityRole="button" accessibilityLabel="Fermer" hitSlop={10}>
@@ -175,6 +175,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.surface,
   },
-  group: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 6, fontSize: 12, fontWeight: "700", color: colors.muted, textTransform: "uppercase" },
+  group: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 6, fontSize: 12, fontWeight: "600", color: colors.muted, textTransform: "uppercase" },
   row: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 20, paddingVertical: 13 },
 });

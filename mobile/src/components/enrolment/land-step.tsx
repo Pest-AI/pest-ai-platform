@@ -56,7 +56,7 @@ export function LandStep({ value, onChange, personal }: { value: Land; onChange:
   return (
     <>
       <Card style={{ gap: 8 }}>
-        <T style={{ fontSize: 14, fontWeight: "700" }}>Propriétaire de la parcelle</T>
+        <T style={{ fontSize: 14, fontWeight: "600" }}>Propriétaire de la parcelle</T>
         <Chips
           label="Propriétaire de la parcelle"
           options={OWNERS.map((o) => [o.value, personal && o.personalLabel ? o.personalLabel : o.label] as const)}
@@ -65,7 +65,7 @@ export function LandStep({ value, onChange, personal }: { value: Land; onChange:
         />
         {value.owner === "other" ? (
           <View style={{ gap: 6, marginTop: 4 }}>
-            <T style={{ fontSize: 14, fontWeight: "700" }}>Nom du propriétaire</T>
+            <T style={{ fontSize: 14, fontWeight: "600" }}>Nom du propriétaire</T>
             <Input accessibilityLabel="Nom du propriétaire" placeholder="ex. Famille Diallo" value={value.ownerName} onChangeText={set("ownerName")} autoCapitalize="words" />
           </View>
         ) : null}
@@ -73,18 +73,18 @@ export function LandStep({ value, onChange, personal }: { value: Land; onChange:
 
       {value.owner !== "unknown" ? (
         <Card style={{ gap: 8 }}>
-          <T style={{ fontSize: 14, fontWeight: "700" }}>Type de droit</T>
+          <T style={{ fontSize: 14, fontWeight: "600" }}>Type de droit</T>
           <Chips label="Type de droit" options={TENURES} value={value.tenure} onChange={(v) => v && set("tenure")(v)} />
         </Card>
       ) : null}
 
       {value.owner === "other" ? (
         <Card style={{ gap: 8 }}>
-          <T style={{ fontSize: 14, fontWeight: "700" }}>L&apos;exploitant la cultive en</T>
+          <T style={{ fontSize: 14, fontWeight: "600" }}>L&apos;exploitant la cultive en</T>
           <Chips label="Mode d'exploitation" options={ARRANGEMENTS} value={value.arrangement} onChange={(v) => v && set("arrangement")(v)} />
           {value.arrangement !== "other" ? (
             <View style={{ gap: 8, marginTop: 4 }}>
-              <T style={{ fontSize: 14, fontWeight: "700" }}>Contrepartie</T>
+              <T style={{ fontSize: 14, fontWeight: "600" }}>Contrepartie</T>
               <Chips label="Contrepartie" options={RENTS} value={value.rent} onChange={set("rent")} clearable />
               {value.rent === "cash" ? (
                 <Input accessibilityLabel="Montant du loyer en FCFA par campagne" keyboardType="number-pad" placeholder="Loyer en FCFA par campagne" value={value.rentAmount} onChangeText={set("rentAmount")} maxLength={10} />
