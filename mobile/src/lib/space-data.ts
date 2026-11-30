@@ -15,6 +15,8 @@ import { type ParcelSnapshot, isStale, loadSnapshot, syncParcels } from "./parce
 import { useSession } from "./session";
 import type { Organization, WorkspaceContext } from "./types";
 
+const PULL_EVERY_MS = 2 * 60_000;
+
 export function useSpaceData() {
   const { workspace, expire } = useSession();
   const online = useOnline();
@@ -35,10 +37,16 @@ export function useSpaceData() {
     return allowed;
   }, []);
 
-  const sync = useCallback(async () => {
+  /**
+   * Mise à jour de l'espace. `quiet` : mise à jour de fond (toutes les 2 minutes), sans
+   * indicateur ni message d'erreur ; seuls les changements sont téléchargés.
+   */
+  const sync = useCallback(async (quiet = false) => {
     if (!workspace) return;
-    setSyncing(true);
-    setError(null);
+    if (!quiet) {
+      setSyncing(true);
+      setError(null);
+    }
     try {
       const [{ data: organization }, { data: context }] = await Promise.all([
         cachedGet<Organization>(api, "/api/v1/organization/", { workspace }),
@@ -46,11 +54,18 @@ export function useSpaceData() {
       ]);
       setOrg(organization);
       const allowed = applyPermissions(context);
+      let serverTime: string | undefined;
       if (allowed) {
-        setSnapshot(await syncParcels(api, workspace, new Date(), organization.short_name || organization.name));
+        const next = await syncParcels(api, workspace, new Date(), organization.short_name || organization.name);
+        serverTime = next.cursor;
+        setSnapshot(next);
       }
       // Producteurs gardés pour choisir l'exploitant hors ligne (sans bloquer l'accueil).
-      if (context.permissions.includes("producers.view")) void syncProducers(api, workspace).catch(() => undefined);
+      if (context.permissions.includes("producers.view")) void syncProducers(api, workspace, serverTime).catch(() => undefined);
+      if (quiet) {
+        setNow(new Date());
+        return;
+      }
       // Listes des formulaires terrain (cultures, campagnes, sol et eau) gardées pour le hors-ligne.
       void loadCropReferentials(api, workspace).catch(() => undefined);
       void cachedGet(api, "/api/v1/parcels/site-referentials/", { workspace }).catch(() => undefined);
@@ -59,6 +74,7 @@ export function useSpaceData() {
       setNow(new Date());
     } catch (e) {
       if (e instanceof SessionExpiredError) return expire();
+      if (quiet) return;
       setError(
         e instanceof NetworkError
           ? "Pas de réseau : les parcelles affichées sont celles de la dernière mise à jour."
@@ -67,9 +83,17 @@ export function useSpaceData() {
             : "Une erreur est survenue.",
       );
     } finally {
-      setSyncing(false);
+      if (!quiet) setSyncing(false);
     }
   }, [workspace, expire, applyPermissions]);
+
+  // Ce qu'un collègue a saisi arrive tout seul : mise à jour de fond toutes les 2 minutes,
+  // seulement les changements (quelques Ko), tant que l'app est ouverte et en ligne.
+  useEffect(() => {
+    if (!workspace || !online) return;
+    const timer = setInterval(() => void sync(true), PULL_EVERY_MS);
+    return () => clearInterval(timer);
+  }, [workspace, online, sync]);
 
   // Copie locale d'abord (hors ligne), puis mise à jour si elle date de plus de 10 minutes.
   useEffect(() => {

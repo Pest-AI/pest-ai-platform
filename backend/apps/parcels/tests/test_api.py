@@ -415,7 +415,9 @@ def test_resume(admin, created):
 
 def test_resume_vide(orgs, make_member):
     other = client_for(make_member(orgs[1], "organization_admin")[0], orgs[1])
-    assert other.get(f"{URL}summary/").json() == {
+    summary = other.get(f"{URL}summary/").json()
+    assert summary.pop("server_time")  # repère des mises à jour de l'app terrain
+    assert summary == {
         "count": 0,
         "by_status": {},
         "total_area_m2": "0",

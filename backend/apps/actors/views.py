@@ -33,6 +33,7 @@ from apps.actors.serializers import (
     ProducerUpdateSerializer,
 )
 from apps.core.permissions import WorkspacePermission
+from apps.core.since import UPDATED_SINCE_PARAM, parse_since
 
 
 def _run(service, **kwargs):
@@ -75,6 +76,7 @@ def _candidate(producer: Producer, organization) -> dict:
         "Permission : `producers.view`.",
         parameters=[
             OpenApiParameter("q", str, description="Texte recherché."),
+            UPDATED_SINCE_PARAM,
             OpenApiParameter("status", str, enum=["active", "inactive"]),
             OpenApiParameter("sex", str, enum=["female", "male", "unspecified"]),
             OpenApiParameter(
@@ -180,6 +182,14 @@ class ProducerViewSet(
                 assignments__end_date__isnull=True,
                 assignments__relationship_type=params["relationship"],
             )
+        since = parse_since(params.get("updated_since"))
+        if since is not None:
+            # Producteur, contacts ou rattachement modifiés (mise à jour de l'app terrain).
+            queryset = queryset.filter(
+                Q(updated_at__gt=since)
+                | Q(contacts__updated_at__gt=since)
+                | Q(assignments__organization=organization, assignments__updated_at__gt=since)
+            ).distinct()
         return queryset
 
     def get_serializer_context(self):

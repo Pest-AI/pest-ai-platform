@@ -100,6 +100,46 @@ describe("cache hors ligne", () => {
     expect(await loadSnapshot("org:1")).toBeNull();
   });
 
+  it("ne télécharge ensuite que ce qui a changé (parcelle d'un collègue)", async () => {
+    let step = 0;
+    const calls: string[] = [];
+    const fetchImpl = (async (url: string) => {
+      calls.push(url);
+      const changed = url.includes("updated_since=");
+      const body = url.includes("/summary/")
+        ? { count: step === 0 ? 1 : 2, bbox: [-14.96, 16.65, -14.95, 16.66], server_time: step === 0 ? "2026-11-30T10:00:00Z" : "2026-11-30T10:02:00Z" }
+        : url.includes("/map/")
+          ? {
+              features: changed
+                ? [{ id: "p9", geometry: square(-14.95, 16.66), properties: { agroid: "PAI-SN-BBBBBBBB", local_name: "Champ d'Awa", status: "active", area_m2: "5000.00", validation_status: "valid" } }]
+                : [{ id: "p1", geometry: square(-14.96, 16.65), properties: { agroid: "PAI-SN-AAAAAAAA", local_name: "Casier", status: "active", area_m2: "9987.00", validation_status: "valid" } }],
+            }
+          : {
+              count: 1,
+              next: null,
+              results: changed
+                ? [{ id: "p9", agroid: "PAI-SN-BBBBBBBB", local_name: "Champ d'Awa", status: "active", current_area_m2: "5000.00", centroid: null, primary_operator: { name: "Awa Diop" } }]
+                : [{ id: "p1", agroid: "PAI-SN-AAAAAAAA", local_name: "Casier", status: "active", current_area_m2: "9987.00", centroid: null, primary_operator: null }],
+            };
+      return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+    }) as unknown as typeof fetch;
+    const api = createApiClient({ baseUrl: "https://api.test", store: tokens(), fetchImpl });
+    const first = await syncParcels(api, "org:1", new Date("2026-11-30T10:00:00Z"));
+    expect(first.cursor).toBe("2026-11-30T10:00:00Z");
+    step = 1;
+    calls.length = 0;
+    const next = await syncParcels(api, "org:1", new Date("2026-11-30T10:02:00Z"));
+    expect(next.parcels.map((p) => p.id).sort()).toEqual(["p1", "p9"]);
+    expect(next.parcels.find((p) => p.id === "p9")?.geometry?.type).toBe("MultiPolygon");
+    expect(next.cursor).toBe("2026-11-30T10:02:00Z");
+    expect(calls.filter((u) => !u.includes("/summary/")).every((u) => u.includes("updated_since=2026-11-30T10%3A00%3A00Z"))).toBe(true);
+    expect(calls.some((u) => u.includes("bbox="))).toBe(false);
+    // Plus de 24 heures après le dernier téléchargement complet : tout est rechargé.
+    calls.length = 0;
+    await syncParcels(api, "org:1", new Date("2026-12-01T11:00:00Z"));
+    expect(calls.some((u) => u.includes("bbox="))).toBe(true);
+  });
+
   it("dit l'âge des données", () => {
     const now = new Date("2026-11-24T14:30:00");
     expect(freshness("2026-11-24T14:29:50", now)).toBe("à l'instant");

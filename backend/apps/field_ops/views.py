@@ -1,6 +1,10 @@
+from collections import Counter
+from datetime import date, timedelta
+
 from django.contrib.gis.geos import Point
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db.models import Prefetch
+from django.db.models import Exists, OuterRef, Prefetch, Q
+from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
@@ -22,6 +26,8 @@ from apps.field_ops.models import (
 from apps.field_ops.serializers import (
     FieldVisitCreateSerializer,
     FieldVisitSerializer,
+    ObservationListSerializer,
+    ObservationSummarySerializer,
     VisitReferentialsSerializer,
 )
 from apps.files.models import FileAttachment
@@ -162,5 +168,140 @@ class FieldVisitViewSet(
                 "affected_share": _items(ref.AFFECTED_SHARE),
                 "stages": _items(ref.STAGES),
                 "general_conditions": _items(GeneralCondition.choices),
+            }
+        )
+
+
+OBSERVATION_FILTERS = [
+    OpenApiParameter(
+        "severity",
+        str,
+        required=False,
+        description="Gravités, séparées par des virgules (`high,medium`).",
+    ),
+    OpenApiParameter("type", str, required=False, description="Type d'observation."),
+    OpenApiParameter("crop", str, required=False, description="Culture (identifiant)."),
+    OpenApiParameter("parcel", str, required=False, description="Parcelle (identifiant)."),
+    OpenApiParameter(
+        "agent", str, required=False, description="Auteur (identifiant d'utilisateur)."
+    ),
+    OpenApiParameter("since", str, required=False, description="Date de début (AAAA-MM-JJ)."),
+    OpenApiParameter("until", str, required=False, description="Date de fin incluse (AAAA-MM-JJ)."),
+    OpenApiParameter("photos", bool, required=False, description="`true` : seulement avec photos."),
+    OpenApiParameter(
+        "q", str, required=False, description="AgroID, nom de parcelle ou description."
+    ),
+]
+
+
+def _day(value):
+    try:
+        return date.fromisoformat(value) if value else None
+    except ValueError as exc:
+        raise ValidationError({"date": "Date attendue au format AAAA-MM-JJ."}) from exc
+
+
+class ObservationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    """Observations de terrain de l'organisation (J19) : liste filtrable, fiche, synthèse."""
+
+    permission_classes = [IsAuthenticated, WorkspacePermission]
+    required_permissions = {
+        "list": "visits.view",
+        "retrieve": "visits.view",
+        "summary": "visits.view",
+    }
+    serializer_class = ObservationListSerializer
+
+    def base_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return Observation.objects.none()
+        workspace = self.request.workspace
+        if workspace.kind != "organization":
+            return Observation.objects.none()
+        return Observation.objects.for_workspace(workspace).filter(is_archived=False)
+
+    def filtered(self):
+        qs = self.base_queryset()
+        params = self.request.query_params
+        if params.get("severity"):
+            qs = qs.filter(severity__in=[s for s in params["severity"].split(",") if s])
+        if params.get("type"):
+            qs = qs.filter(observation_type=params["type"])
+        if params.get("crop"):
+            qs = qs.filter(Q(crop_id=params["crop"]) | Q(crop_cycle__crop_id=params["crop"]))
+        if params.get("parcel"):
+            qs = qs.filter(parcel_id=params["parcel"])
+        if params.get("agent"):
+            qs = qs.filter(observed_by_id=params["agent"])
+        since, until = _day(params.get("since")), _day(params.get("until"))
+        if since:
+            qs = qs.filter(observed_at__date__gte=since)
+        if until:
+            qs = qs.filter(observed_at__date__lte=until)
+        if params.get("photos") in ("1", "true"):
+            qs = qs.filter(
+                Exists(FileAttachment.objects.filter(observation=OuterRef("pk"), is_archived=False))
+            )
+        if params.get("q"):
+            term = params["q"].strip()
+            qs = qs.filter(
+                Q(parcel__agroid__icontains=term.replace(" ", ""))
+                | Q(parcel__local_name__icontains=term)
+                | Q(description__icontains=term)
+            )
+        return qs
+
+    def get_queryset(self):
+        attachments = FileAttachment.objects.filter(is_archived=False).select_related(
+            "file", "created_by"
+        )
+        return (
+            self.filtered()
+            .select_related("parcel", "crop", "observed_by", "cultivation_unit")
+            .prefetch_related(Prefetch("attachments", queryset=attachments))
+            .order_by("-observed_at")
+        )
+
+    @extend_schema(
+        tags=["visits"], summary="Observations de terrain", parameters=OBSERVATION_FILTERS
+    )
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
+    @extend_schema(tags=["visits"], summary="Fiche d'une observation")
+    def retrieve(self, request, *args, **kwargs):
+        return super().retrieve(request, *args, **kwargs)
+
+    @extend_schema(
+        tags=["visits"],
+        summary="Synthèse des observations",
+        description="Mêmes filtres que la liste : nombres par gravité, avec photos, des 7 "
+        "derniers jours, parcelles concernées, symptômes les plus fréquents.",
+        parameters=OBSERVATION_FILTERS,
+        responses=ObservationSummarySerializer,
+    )
+    @action(detail=False, methods=["get"], pagination_class=None)
+    def summary(self, request):
+        qs = self.filtered()
+        labels = dict(ref.SYMPTOMS)
+        counter = Counter(
+            s for row in qs.values_list("symptoms", flat=True) for s in (row or []) if s in labels
+        )
+        with_photos = qs.filter(
+            Exists(FileAttachment.objects.filter(observation=OuterRef("pk"), is_archived=False))
+        ).count()
+        return Response(
+            {
+                "total": qs.count(),
+                "high": qs.filter(severity=Severity.HIGH).count(),
+                "medium": qs.filter(severity=Severity.MEDIUM).count(),
+                "with_photos": with_photos,
+                "last_7_days": qs.filter(
+                    observed_at__gte=timezone.now() - timedelta(days=7)
+                ).count(),
+                "parcels": qs.values("parcel_id").distinct().count(),
+                "top_symptoms": [
+                    {"value": v, "label": labels[v], "count": n} for v, n in counter.most_common(5)
+                ],
             }
         )

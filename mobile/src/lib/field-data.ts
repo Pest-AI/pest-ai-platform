@@ -160,9 +160,32 @@ function toPicked(p: S["Producer"]): PickedProducer {
   };
 }
 
-/** Copie des producteurs de l'espace, pour chercher l'exploitant hors ligne (1 000 au plus). */
-export async function syncProducers(api: ApiClient, workspace: string): Promise<void> {
+type ProducersMeta = { cursor: string; full_at: string };
+
+/**
+ * Copie des producteurs de l'espace, pour chercher l'exploitant hors ligne (1 000 au plus).
+ * Avec `serverTime` (heure du serveur, voir `/parcels/summary/`) : la mise à jour suivante ne
+ * redemande que les producteurs enrôlés ou modifiés depuis ; tout est rechargé chaque jour.
+ */
+export async function syncProducers(api: ApiClient, workspace: string, serverTime?: string): Promise<void> {
   if (workspace === "personal") return;
+  const meta = await cachedOnly<ProducersMeta>("producers:meta", { workspace });
+  const copy = await cachedOnly<PickedProducer[]>("producers:all", { workspace });
+  const fresh = meta && copy && Date.now() - Date.parse(meta.full_at) < 24 * 3600_000;
+  if (fresh && serverTime) {
+    const byId = new Map(copy.map((p) => [p.id, p]));
+    for (let page = 1; page <= OFFLINE_PRODUCERS / 50; page++) {
+      const data = await api.request<Paginated<S["Producer"]>>(PRODUCERS, {
+        workspace,
+        query: { page, updated_since: meta.cursor },
+      });
+      for (const p of data.results) byId.set(p.id, toPicked(p));
+      if (!data.next) break;
+    }
+    await putCached(workspace, "producers:all", [...byId.values()]);
+    await putCached(workspace, "producers:meta", { ...meta, cursor: serverTime });
+    return;
+  }
   const all: PickedProducer[] = [];
   for (let page = 1; page <= OFFLINE_PRODUCERS / 50; page++) {
     const data = await api.request<Paginated<S["Producer"]>>(PRODUCERS, { workspace, query: { page } });
@@ -170,6 +193,7 @@ export async function syncProducers(api: ApiClient, workspace: string): Promise<
     if (!data.next) break;
   }
   await putCached(workspace, "producers:all", all);
+  if (serverTime) await putCached(workspace, "producers:meta", { cursor: serverTime, full_at: new Date().toISOString() });
 }
 
 function pendingProducers(ops: OutboxOp[], workspace: string): PickedProducer[] {

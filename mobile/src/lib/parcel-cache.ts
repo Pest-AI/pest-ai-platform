@@ -31,7 +31,14 @@ export type ParcelSnapshot = {
   /** Plus de parcelles que ce que l'app garde hors ligne (1 000). */
   truncated: boolean;
   parcels: CachedParcel[];
+  /** Heure du serveur de cette mise à jour : la suivante ne redemande que ce qui a changé. */
+  cursor?: string;
+  /** Dernier téléchargement complet (refait chaque jour : parcelles sorties de l'espace). */
+  full_at?: string;
 };
+
+/** Téléchargement complet au plus tard toutes les 24 heures ; sinon, seulement les changements. */
+const FULL_EVERY_MS = 24 * 3600_000;
 
 export const OFFLINE_LIMIT = 1000;
 const MAX_PAGES = OFFLINE_LIMIT / 50;
@@ -67,7 +74,7 @@ export async function clearParcelCache(): Promise<void> {
 
 // ── Synchronisation ─────────────────────────────────────────────────────
 
-type Summary = { count: number; bbox: Bbox | null };
+type Summary = { count: number; bbox: Bbox | null; server_time?: string };
 type Feature = {
   id: string;
   geometry: MultiPolygon;
@@ -90,7 +97,36 @@ function widen([a, b, c, d]: Bbox): Bbox {
   return [Math.max(-180, a - padX), Math.max(-90, b - padY), Math.min(180, c + padX), Math.min(90, d + padY)];
 }
 
-/** Télécharge les parcelles de l'espace (contours + liste) et les garde pour le hors-ligne. */
+function fromListItem(p: ListItem, known?: CachedParcel): CachedParcel {
+  return {
+    id: p.id,
+    agroid: p.agroid,
+    local_name: p.local_name,
+    status: p.status,
+    area_m2: p.current_area_m2 ?? known?.area_m2 ?? null,
+    validation_status: known?.validation_status ?? null,
+    centroid: p.centroid,
+    operator_name: p.primary_operator?.name ?? null,
+    geometry: known?.geometry ?? null,
+  };
+}
+
+function sorted(parcels: Iterable<CachedParcel>): CachedParcel[] {
+  return [...parcels].filter((p) => p.status !== "retired").sort((a, b) => (a.agroid ?? "~").localeCompare(b.agroid ?? "~"));
+}
+
+async function save(snapshot: ParcelSnapshot) {
+  try {
+    await store.set(KEY_PREFIX + snapshot.workspace, JSON.stringify(snapshot));
+  } catch {
+    // Stockage plein ou refusé : la copie reste en mémoire pour cette session.
+  }
+}
+
+/**
+ * Met à jour la copie des parcelles de l'espace : seulement ce qui a changé depuis la dernière
+ * fois (parcelles enrôlées ou modifiées par un collègue), ou tout, une fois par jour.
+ */
 export async function syncParcels(
   api: ApiClient,
   workspace: string,
@@ -98,6 +134,43 @@ export async function syncParcels(
   label?: string,
 ): Promise<ParcelSnapshot> {
   const summary = await api.request<Summary>("/api/v1/parcels/summary/", { workspace });
+  const previous = await loadSnapshot(workspace);
+  const recentFull = previous?.full_at && now.getTime() - Date.parse(previous.full_at) < FULL_EVERY_MS;
+  if (previous?.cursor && recentFull && !previous.truncated) {
+    const byId = new Map(previous.parcels.map((p) => [p.id, p]));
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      const data = await api.request<Page>("/api/v1/parcels/", { workspace, query: { page, updated_since: previous.cursor } });
+      for (const p of data.results) byId.set(p.id, fromListItem(p, byId.get(p.id)));
+      if (!data.next) break;
+    }
+    const changed = await api.request<{ features: Feature[] }>("/api/v1/parcels/map/", {
+      workspace,
+      query: { updated_since: previous.cursor },
+    });
+    for (const f of changed.features) {
+      const known = byId.get(f.id);
+      byId.set(f.id, {
+        ...(known ?? { centroid: null, operator_name: null }),
+        id: f.id,
+        agroid: f.properties.agroid,
+        local_name: f.properties.local_name,
+        status: f.properties.status,
+        area_m2: f.properties.area_m2,
+        validation_status: f.properties.validation_status,
+        geometry: f.geometry,
+      });
+    }
+    const snapshot: ParcelSnapshot = {
+      ...previous,
+      label: label ?? previous.label,
+      synced_at: now.toISOString(),
+      total: summary.count,
+      cursor: summary.server_time ?? previous.cursor,
+      parcels: sorted(byId.values()),
+    };
+    await save(snapshot);
+    return snapshot;
+  }
   const byId = new Map<string, CachedParcel>();
   if (summary.count > 0 && summary.bbox) {
     const collection = await api.request<{ features: Feature[] }>("/api/v1/parcels/map/", {
@@ -123,18 +196,7 @@ export async function syncParcels(
     const data = await api.request<Page>("/api/v1/parcels/", { workspace, query: { page } });
     for (const p of data.results) {
       if (p.status === "retired") continue;
-      const known = byId.get(p.id);
-      byId.set(p.id, {
-        id: p.id,
-        agroid: p.agroid,
-        local_name: p.local_name,
-        status: p.status,
-        area_m2: p.current_area_m2 ?? known?.area_m2 ?? null,
-        validation_status: known?.validation_status ?? null,
-        centroid: p.centroid,
-        operator_name: p.primary_operator?.name ?? null,
-        geometry: known?.geometry ?? null,
-      });
+      byId.set(p.id, fromListItem(p, byId.get(p.id)));
     }
     if (!data.next) break;
     if (page === MAX_PAGES) truncated = true;
@@ -145,15 +207,11 @@ export async function syncParcels(
     synced_at: now.toISOString(),
     total: summary.count,
     truncated,
-    parcels: [...byId.values()]
-      .filter((p) => p.status !== "retired")
-      .sort((a, b) => (a.agroid ?? "~").localeCompare(b.agroid ?? "~")),
+    parcels: sorted(byId.values()),
+    cursor: summary.server_time,
+    full_at: now.toISOString(),
   };
-  try {
-    await store.set(KEY_PREFIX + workspace, JSON.stringify(snapshot));
-  } catch {
-    // Stockage plein ou refusé : la copie reste en mémoire pour cette session.
-  }
+  await save(snapshot);
   return snapshot;
 }
 

@@ -38,6 +38,7 @@ from rest_framework.views import APIView
 
 from apps.actors.selectors import visible_producers
 from apps.core.permissions import WorkspacePermission
+from apps.core.since import UPDATED_SINCE_PARAM, parse_since
 from apps.core.workspace import PERSONAL
 from apps.organizations.models import Organization
 from apps.parcels import agroid as agroid_format
@@ -201,6 +202,7 @@ GEOMETRY_ERROR = OpenApiResponse(
             OpenApiParameter("producer", str, description="UUID d'un exploitant en cours."),
             *CYCLE_PARAMS,
             BBOX_PARAM,
+            UPDATED_SINCE_PARAM,
         ],
     ),
     retrieve=extend_schema(
@@ -301,6 +303,15 @@ class ParcelViewSet(
                 operators__producer_id=params["producer"], operators__end_date__isnull=True
             )
         queryset = self._filter_by_cycles(queryset, params)
+        since = parse_since(params.get("updated_since"))
+        if since is not None:
+            # Parcelle, contour, exploitants ou lien à l'organisation modifiés depuis `since`.
+            queryset = queryset.filter(
+                Q(updated_at__gt=since)
+                | Q(geometries__updated_at__gt=since)
+                | Q(operators__updated_at__gt=since)
+                | Q(organization_links__updated_at__gt=since)
+            )
         bbox = parse_bbox(params.get("bbox"))
         if bbox is not None:
             queryset = queryset.filter(
@@ -525,6 +536,7 @@ class ParcelViewSet(
         from django.contrib.gis.db.models import Extent
         from django.db.models import Count, Sum
 
+        now = timezone.now()
         scope = self._scope()
         live = Parcel.objects.filter(pk__in=scope.values("pk")).exclude(
             status=Parcel.Status.RETIRED
@@ -546,6 +558,8 @@ class ParcelViewSet(
                 "total_area_m2": str(totals["area"] or 0),
                 "to_review": flagged,
                 "bbox": [round(v, 6) for v in extent] if extent else None,
+                # Repère des mises à jour suivantes (`updated_since`), à l'heure du serveur.
+                "server_time": now,
             }
         )
 
@@ -553,7 +567,8 @@ class ParcelViewSet(
         tags=["parcels"],
         summary="Parcelles pour la carte (GeoJSON)",
         description="`FeatureCollection` des contours courants dans l'emprise `bbox` "
-        f"(obligatoire). Au plus {MAP_LIMIT} parcelles : si `truncated` vaut true, zoomez. "
+        "(obligatoire, sauf avec `updated_since` : seulement les parcelles modifiées). "
+        f"Au plus {MAP_LIMIT} parcelles : si `truncated` vaut true, zoomez. "
         "Propriétés : id, agroid, local_name, status, area_m2, validation_status. "
         "Filtres `status`, `producer`, `campaign` et `crop` comme la liste.",
         parameters=[
@@ -561,6 +576,7 @@ class ParcelViewSet(
             OpenApiParameter("status", str),
             OpenApiParameter("producer", str),
             *CYCLE_PARAMS,
+            UPDATED_SINCE_PARAM,
         ],
         responses={
             200: OpenApiResponse(
@@ -596,7 +612,7 @@ class ParcelViewSet(
     )
     @action(detail=False, methods=["get"])
     def map(self, request):
-        if not request.query_params.get("bbox"):
+        if not request.query_params.get("bbox") and not request.query_params.get("updated_since"):
             raise ValidationError({"bbox": "Emprise obligatoire pour la carte."})
         parcels = list(self.get_queryset()[: MAP_LIMIT + 1])
         truncated = len(parcels) > MAP_LIMIT

@@ -149,6 +149,10 @@ export default async function DashboardPage({
 
   const org = orgResult.data;
   const roles = me.memberships.find((m) => m.workspace === workspace)?.roles ?? [];
+  // Agronome sans rôle de gestion : son espace de travail est l'Espace agronome.
+  if (roles.includes("agronomist") && !roles.some((r) => r === "organization_admin" || r === "cooperative_manager")) {
+    redirect("/agronomie");
+  }
   const list = membersResult.data?.results;
   const partial = Boolean(membersResult.data?.next);
   const active = list ? list.filter((m) => m.status === "active") : null;

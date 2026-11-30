@@ -152,6 +152,15 @@ Parcours navigateur : 19 contrôles (enrôlement avec photo, visite hors ligne a
 
 À valider par l'agronome : symptômes, stades et parts touchées (`backend/apps/field_ops/referentials.py`).
 
+## Planning 30 jours, fin de semaine 4 : observations, Espace agronome, réception des changements (livré le 30/11)
+
+| Livré | Vérification |
+|---|---|
+| **API des observations** : `GET /observations/` (filtres gravité, type, culture, parcelle, auteur, période, avec photos, recherche AgroID / nom / description), fiche, `GET /observations/summary/` (totaux par gravité, avec photos, 7 derniers jours, parcelles concernées, 5 symptômes les plus fréquents). Permission `visits.view` ; isolée par organisation | 2 tests API |
+| **Web OS — Observations terrain** (menu activé) : indicateurs, filtres, cartes avec photo, gravité, symptômes, parcelle, culture, auteur ; fiche d'une observation (photos en grand, contexte, lien vers la parcelle) | Parcours navigateur |
+| **Web OS — Espace agronome** : à examiner sur 30 jours (gravité moyenne ou forte, avec photos d'abord), symptômes dominants, parcelles les plus touchées. Un agronome sans rôle de gestion arrive directement dans son espace | Parcours navigateur (compte agronome) |
+| **Réception des changements (pull)** : filtre `updated_since` sur les parcelles (fiche, contour, exploitants, lien), la carte et les producteurs ; `server_time` dans `/parcels/summary/`. App terrain : mise à jour de fond toutes les 2 minutes, seulement les changements ; téléchargement complet une fois par jour (parcelles sorties de l'espace) | 1 test API, 1 test unitaire, parcours navigateur (parcelle d'un collègue arrivée seule en moins de 2 min 15) |
+
 ## Refonte visuelle « Sillon » et sessions fiables (livré le 30/11)
 
 | Livré | Vérification |

@@ -152,3 +152,62 @@ class VisitReferentialsSerializer(serializers.Serializer):
     affected_share = ItemSerializer(many=True)
     stages = ItemSerializer(many=True)
     general_conditions = ItemSerializer(many=True)
+
+
+class ObservationParcelSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    agroid = serializers.CharField(allow_null=True)
+    name = serializers.CharField()
+
+
+class ObservationListSerializer(ObservationSerializer):
+    """Observation avec son contexte (parcelle, culture, auteur, visite), pour les listes."""
+
+    parcel = serializers.SerializerMethodField()
+    crop_name = serializers.SerializerMethodField()
+    observed_by_name = serializers.SerializerMethodField()
+    visit = serializers.UUIDField(source="visit_id", allow_null=True, read_only=True)
+    cultivation_unit = serializers.SerializerMethodField()
+
+    class Meta(ObservationSerializer.Meta):
+        fields = [
+            *ObservationSerializer.Meta.fields,
+            "parcel",
+            "crop_name",
+            "observed_by_name",
+            "visit",
+            "cultivation_unit",
+        ]
+        read_only_fields = fields
+
+    @extend_schema_field(ObservationParcelSerializer)
+    def get_parcel(self, obj):
+        p = obj.parcel
+        return {"id": p.pk, "agroid": p.agroid, "name": p.local_name}
+
+    def get_crop_name(self, obj) -> str:
+        return obj.crop.name_fr if obj.crop_id else ""
+
+    def get_observed_by_name(self, obj) -> str:
+        return obj.observed_by.full_name if obj.observed_by_id else ""
+
+    @extend_schema_field(RefSerializer(allow_null=True))
+    def get_cultivation_unit(self, obj):
+        u = obj.cultivation_unit
+        return {"id": u.pk, "label": u.code} if u else None
+
+
+class CountSerializer(serializers.Serializer):
+    value = serializers.CharField()
+    label = serializers.CharField()
+    count = serializers.IntegerField()
+
+
+class ObservationSummarySerializer(serializers.Serializer):
+    total = serializers.IntegerField()
+    high = serializers.IntegerField(help_text="Gravité forte.")
+    medium = serializers.IntegerField(help_text="Gravité moyenne.")
+    with_photos = serializers.IntegerField()
+    last_7_days = serializers.IntegerField()
+    parcels = serializers.IntegerField(help_text="Parcelles concernées.")
+    top_symptoms = CountSerializer(many=True)

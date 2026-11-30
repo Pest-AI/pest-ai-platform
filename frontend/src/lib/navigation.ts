@@ -39,7 +39,8 @@ export const COOPERATIVE_NAV: NavSection[] = [
     title: "Production",
     items: [
       { label: "Campagnes", icon: "calendar", href: "/campagnes" }, // J16 → J17
-      { label: "Observations terrain", icon: "eye" }, // J17 → J19
+      { label: "Espace agronome", icon: "chart", href: "/agronomie" }, // J19
+      { label: "Observations terrain", icon: "eye", href: "/observations" }, // J19
       { label: "Diagnostics", icon: "leaf" }, // J21 → J23
     ],
   },

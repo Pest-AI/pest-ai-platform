@@ -764,6 +764,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/observations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Observations de terrain
+         * @description Observations de terrain de l'organisation (J19) : liste filtrable, fiche, synthèse.
+         */
+        get: operations["observations_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/observations/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fiche d'une observation
+         * @description Observations de terrain de l'organisation (J19) : liste filtrable, fiche, synthèse.
+         */
+        get: operations["observations_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/observations/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Synthèse des observations
+         * @description Mêmes filtres que la liste : nombres par gravité, avec photos, des 7 derniers jours, parcelles concernées, symptômes les plus fréquents.
+         */
+        get: operations["observations_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organization/": {
         parameters: {
             query?: never;
@@ -1286,7 +1346,7 @@ export interface paths {
         };
         /**
          * Parcelles pour la carte (GeoJSON)
-         * @description `FeatureCollection` des contours courants dans l'emprise `bbox` (obligatoire). Au plus 1000 parcelles : si `truncated` vaut true, zoomez. Propriétés : id, agroid, local_name, status, area_m2, validation_status. Filtres `status`, `producer`, `campaign` et `crop` comme la liste.
+         * @description `FeatureCollection` des contours courants dans l'emprise `bbox` (obligatoire, sauf avec `updated_since` : seulement les parcelles modifiées). Au plus 1000 parcelles : si `truncated` vaut true, zoomez. Propriétés : id, agroid, local_name, status, area_m2, validation_status. Filtres `status`, `producer`, `campaign` et `crop` comme la liste.
          */
         get: operations["parcels_map_retrieve"];
         put?: never;
@@ -1945,6 +2005,11 @@ export interface components {
          * @enum {string}
          */
         ContactTypeEnum: "phone" | "whatsapp" | "email" | "relay_person";
+        Count: {
+            value: string;
+            label: string;
+            count: number;
+        };
         Crop: {
             /** Format: uuid */
             readonly id: string;
@@ -2654,6 +2719,33 @@ export interface components {
             affected_share?: string;
             description?: string;
         };
+        /** @description Observation avec son contexte (parcelle, culture, auteur, visite), pour les listes. */
+        ObservationList: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly source: components["schemas"]["ObservationSourceEnum"];
+            readonly observation_type: components["schemas"]["ObservationTypeEnum"];
+            readonly observed_stage: string;
+            readonly severity: components["schemas"]["SeverityEnum"];
+            readonly symptoms: unknown;
+            readonly affected_share: string;
+            readonly description: string;
+            /** Format: date-time */
+            readonly observed_at: string;
+            readonly attachments: components["schemas"]["Attachment"][];
+            readonly parcel: components["schemas"]["ObservationParcel"];
+            readonly crop_name: string;
+            readonly observed_by_name: string;
+            /** Format: uuid */
+            readonly visit: string | null;
+            readonly cultivation_unit: components["schemas"]["Ref"] | null;
+        };
+        ObservationParcel: {
+            /** Format: uuid */
+            id: string;
+            agroid: string | null;
+            name: string;
+        };
         /**
          * @description * `field_agent` - Agent terrain
          *     * `producer` - Producteur
@@ -2661,6 +2753,18 @@ export interface components {
          * @enum {string}
          */
         ObservationSourceEnum: "field_agent" | "producer" | "agronomist";
+        ObservationSummary: {
+            total: number;
+            /** @description Gravité forte. */
+            high: number;
+            /** @description Gravité moyenne. */
+            medium: number;
+            with_photos: number;
+            last_7_days: number;
+            /** @description Parcelles concernées. */
+            parcels: number;
+            top_symptoms: components["schemas"]["Count"][];
+        };
         /**
          * @description * `plant_health` - Santé des plantes (ravageurs, maladies)
          *     * `crop_status` - État de la culture
@@ -3022,6 +3126,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Membership"][];
         };
+        PaginatedObservationListList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ObservationList"][];
+        };
         PaginatedOperationList: {
             /** @example 123 */
             count: number;
@@ -3293,6 +3412,11 @@ export interface components {
             to_review: number;
             /** @description [minLon, minLat, maxLon, maxLat] des points centraux, ou null. */
             bbox: number[] | null;
+            /**
+             * Format: date-time
+             * @description Heure du serveur : à repasser en `updated_since` pour la mise à jour suivante.
+             */
+            server_time: string;
         };
         PasswordChangeRequest: {
             current_password: string;
@@ -5456,6 +5580,115 @@ export interface operations {
             };
         };
     };
+    observations_list: {
+        parameters: {
+            query?: {
+                /** @description Auteur (identifiant d'utilisateur). */
+                agent?: string;
+                /** @description Culture (identifiant). */
+                crop?: string;
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                /** @description Parcelle (identifiant). */
+                parcel?: string;
+                /** @description `true` : seulement avec photos. */
+                photos?: boolean;
+                /** @description AgroID, nom de parcelle ou description. */
+                q?: string;
+                /** @description Gravités, séparées par des virgules (`high,medium`). */
+                severity?: string;
+                /** @description Date de début (AAAA-MM-JJ). */
+                since?: string;
+                /** @description Type d'observation. */
+                type?: string;
+                /** @description Date de fin incluse (AAAA-MM-JJ). */
+                until?: string;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedObservationListList"];
+                };
+            };
+        };
+    };
+    observations_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) observation. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservationList"];
+                };
+            };
+        };
+    };
+    observations_summary_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Auteur (identifiant d'utilisateur). */
+                agent?: string;
+                /** @description Culture (identifiant). */
+                crop?: string;
+                /** @description Parcelle (identifiant). */
+                parcel?: string;
+                /** @description `true` : seulement avec photos. */
+                photos?: boolean;
+                /** @description AgroID, nom de parcelle ou description. */
+                q?: string;
+                /** @description Gravités, séparées par des virgules (`high,medium`). */
+                severity?: string;
+                /** @description Date de début (AAAA-MM-JJ). */
+                since?: string;
+                /** @description Type d'observation. */
+                type?: string;
+                /** @description Date de fin incluse (AAAA-MM-JJ). */
+                until?: string;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservationSummary"];
+                };
+            };
+        };
+    };
     organization_retrieve: {
         parameters: {
             query?: never;
@@ -5734,6 +5967,8 @@ export interface operations {
                 /** @description AgroID (saisie tolérée) ou nom local. */
                 q?: string;
                 status?: "active" | "draft" | "pending_validation" | "retired";
+                /** @description Seulement ce qui a changé après cette date (ISO 8601, ex. la valeur `server_time` de la mise à jour précédente). */
+                updated_since?: string;
             };
             header: {
                 /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
@@ -6375,6 +6610,8 @@ export interface operations {
                 crop?: string;
                 producer?: string;
                 status?: string;
+                /** @description Seulement ce qui a changé après cette date (ISO 8601, ex. la valeur `server_time` de la mise à jour précédente). */
+                updated_since?: string;
             };
             header: {
                 /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
@@ -6741,6 +6978,8 @@ export interface operations {
                 relationship?: "beneficiary" | "client" | "member";
                 sex?: "female" | "male" | "unspecified";
                 status?: "active" | "inactive";
+                /** @description Seulement ce qui a changé après cette date (ISO 8601, ex. la valeur `server_time` de la mise à jour précédente). */
+                updated_since?: string;
             };
             header: {
                 /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */

@@ -227,6 +227,7 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
         "MembershipStatusEnum": "apps.organizations.models.MembershipStatus",
+        "ObservationSourceEnum": "apps.field_ops.models.ObservationSource",
         "ProducerStatusEnum": "apps.actors.models.ProducerStatus",
         "SexEnum": "apps.actors.models.Sex",
         "PreferredLanguageEnum": "apps.accounts.models.Language",

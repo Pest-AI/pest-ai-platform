@@ -1617,6 +1617,187 @@ paths:
               schema:
                 $ref: '#/components/schemas/Membership'
           description: ''
+  /api/v1/observations/:
+    get:
+      operationId: observations_list
+      description: 'Observations de terrain de l''organisation (J19) : liste filtrable,
+        fiche, synthèse.'
+      summary: Observations de terrain
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: query
+        name: agent
+        schema:
+          type: string
+        description: Auteur (identifiant d'utilisateur).
+      - in: query
+        name: crop
+        schema:
+          type: string
+        description: Culture (identifiant).
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: query
+        name: parcel
+        schema:
+          type: string
+        description: Parcelle (identifiant).
+      - in: query
+        name: photos
+        schema:
+          type: boolean
+        description: '`true` : seulement avec photos.'
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: AgroID, nom de parcelle ou description.
+      - in: query
+        name: severity
+        schema:
+          type: string
+        description: Gravités, séparées par des virgules (`high,medium`).
+      - in: query
+        name: since
+        schema:
+          type: string
+        description: Date de début (AAAA-MM-JJ).
+      - in: query
+        name: type
+        schema:
+          type: string
+        description: Type d'observation.
+      - in: query
+        name: until
+        schema:
+          type: string
+        description: Date de fin incluse (AAAA-MM-JJ).
+      tags:
+      - visits
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedObservationListList'
+          description: ''
+  /api/v1/observations/{id}/:
+    get:
+      operationId: observations_retrieve
+      description: 'Observations de terrain de l''organisation (J19) : liste filtrable,
+        fiche, synthèse.'
+      summary: Fiche d'une observation
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) observation.
+        required: true
+      tags:
+      - visits
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ObservationList'
+          description: ''
+  /api/v1/observations/summary/:
+    get:
+      operationId: observations_summary_retrieve
+      description: 'Mêmes filtres que la liste : nombres par gravité, avec photos,
+        des 7 derniers jours, parcelles concernées, symptômes les plus fréquents.'
+      summary: Synthèse des observations
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: query
+        name: agent
+        schema:
+          type: string
+        description: Auteur (identifiant d'utilisateur).
+      - in: query
+        name: crop
+        schema:
+          type: string
+        description: Culture (identifiant).
+      - in: query
+        name: parcel
+        schema:
+          type: string
+        description: Parcelle (identifiant).
+      - in: query
+        name: photos
+        schema:
+          type: boolean
+        description: '`true` : seulement avec photos.'
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: AgroID, nom de parcelle ou description.
+      - in: query
+        name: severity
+        schema:
+          type: string
+        description: Gravités, séparées par des virgules (`high,medium`).
+      - in: query
+        name: since
+        schema:
+          type: string
+        description: Date de début (AAAA-MM-JJ).
+      - in: query
+        name: type
+        schema:
+          type: string
+        description: Type d'observation.
+      - in: query
+        name: until
+        schema:
+          type: string
+        description: Date de fin incluse (AAAA-MM-JJ).
+      tags:
+      - visits
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ObservationSummary'
+          description: ''
   /api/v1/organization/:
     get:
       operationId: organization_retrieve
@@ -2005,6 +2186,12 @@ paths:
           - draft
           - pending_validation
           - retired
+      - in: query
+        name: updated_since
+        schema:
+          type: string
+        description: Seulement ce qui a changé après cette date (ISO 8601, ex. la
+          valeur `server_time` de la mise à jour précédente).
       tags:
       - parcels
       security:
@@ -2937,9 +3124,10 @@ paths:
     get:
       operationId: parcels_map_retrieve
       description: '`FeatureCollection` des contours courants dans l''emprise `bbox`
-        (obligatoire). Au plus 1000 parcelles : si `truncated` vaut true, zoomez.
-        Propriétés : id, agroid, local_name, status, area_m2, validation_status. Filtres
-        `status`, `producer`, `campaign` et `crop` comme la liste.'
+        (obligatoire, sauf avec `updated_since` : seulement les parcelles modifiées).
+        Au plus 1000 parcelles : si `truncated` vaut true, zoomez. Propriétés : id,
+        agroid, local_name, status, area_m2, validation_status. Filtres `status`,
+        `producer`, `campaign` et `crop` comme la liste.'
       summary: Parcelles pour la carte (GeoJSON)
       parameters:
       - in: header
@@ -2976,6 +3164,12 @@ paths:
         name: status
         schema:
           type: string
+      - in: query
+        name: updated_since
+        schema:
+          type: string
+        description: Seulement ce qui a changé après cette date (ISO 8601, ex. la
+          valeur `server_time` de la mise à jour précédente).
       tags:
       - parcels
       security:
@@ -3463,6 +3657,12 @@ paths:
           enum:
           - active
           - inactive
+      - in: query
+        name: updated_since
+        schema:
+          type: string
+        description: Seulement ce qui a changé après cette date (ISO 8601, ex. la
+          valeur `server_time` de la mise à jour précédente).
       tags:
       - producers
       security:
@@ -4366,6 +4566,19 @@ components:
         * `whatsapp` - WhatsApp
         * `email` - E-mail
         * `relay_person` - Personne relais
+    Count:
+      type: object
+      properties:
+        value:
+          type: string
+        label:
+          type: string
+        count:
+          type: integer
+      required:
+      - count
+      - label
+      - value
     Crop:
       type: object
       properties:
@@ -6110,6 +6323,98 @@ components:
           maxLength: 16
         description:
           type: string
+    ObservationList:
+      type: object
+      description: Observation avec son contexte (parcelle, culture, auteur, visite),
+        pour les listes.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        source:
+          allOf:
+          - $ref: '#/components/schemas/ObservationSourceEnum'
+          readOnly: true
+        observation_type:
+          allOf:
+          - $ref: '#/components/schemas/ObservationTypeEnum'
+          readOnly: true
+        observed_stage:
+          type: string
+          readOnly: true
+        severity:
+          allOf:
+          - $ref: '#/components/schemas/SeverityEnum'
+          readOnly: true
+        symptoms:
+          readOnly: true
+        affected_share:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        observed_at:
+          type: string
+          format: date-time
+          readOnly: true
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attachment'
+          readOnly: true
+        parcel:
+          allOf:
+          - $ref: '#/components/schemas/ObservationParcel'
+          readOnly: true
+        crop_name:
+          type: string
+          readOnly: true
+        observed_by_name:
+          type: string
+          readOnly: true
+        visit:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        cultivation_unit:
+          allOf:
+          - $ref: '#/components/schemas/Ref'
+          nullable: true
+          readOnly: true
+      required:
+      - affected_share
+      - attachments
+      - crop_name
+      - cultivation_unit
+      - description
+      - id
+      - observation_type
+      - observed_at
+      - observed_by_name
+      - observed_stage
+      - parcel
+      - severity
+      - source
+      - symptoms
+      - visit
+    ObservationParcel:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        agroid:
+          type: string
+          nullable: true
+        name:
+          type: string
+      required:
+      - agroid
+      - id
+      - name
     ObservationSourceEnum:
       enum:
       - field_agent
@@ -6120,6 +6425,36 @@ components:
         * `field_agent` - Agent terrain
         * `producer` - Producteur
         * `agronomist` - Agronome
+    ObservationSummary:
+      type: object
+      properties:
+        total:
+          type: integer
+        high:
+          type: integer
+          description: Gravité forte.
+        medium:
+          type: integer
+          description: Gravité moyenne.
+        with_photos:
+          type: integer
+        last_7_days:
+          type: integer
+        parcels:
+          type: integer
+          description: Parcelles concernées.
+        top_symptoms:
+          type: array
+          items:
+            $ref: '#/components/schemas/Count'
+      required:
+      - high
+      - last_7_days
+      - medium
+      - parcels
+      - top_symptoms
+      - total
+      - with_photos
     ObservationTypeEnum:
       enum:
       - plant_health
@@ -6835,6 +7170,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Membership'
+    PaginatedObservationListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ObservationList'
     PaginatedOperationList:
       type: object
       required:
@@ -7423,10 +7781,16 @@ components:
             format: double
           nullable: true
           description: '[minLon, minLat, maxLon, maxLat] des points centraux, ou null.'
+        server_time:
+          type: string
+          format: date-time
+          description: 'Heure du serveur : à repasser en `updated_since` pour la mise
+            à jour suivante.'
       required:
       - bbox
       - by_status
       - count
+      - server_time
       - to_review
       - total_area_m2
     PasswordChangeRequest:

@@ -600,6 +600,9 @@ class ParcelSummarySerializer(serializers.Serializer):
         allow_null=True,
         help_text="[minLon, minLat, maxLon, maxLat] des points centraux, ou null.",
     )
+    server_time = serializers.DateTimeField(
+        help_text="Heure du serveur : à repasser en `updated_since` pour la mise à jour suivante."
+    )
 
 
 class ParcelHistorySerializer(serializers.Serializer):
