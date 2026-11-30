@@ -1,12 +1,20 @@
 /**
  * Session de l'app : compte connecté, espace actif, connexion / déconnexion.
- * Une session expirée (renouvellement refusé) ramène toujours à l'écran de connexion.
+ *
+ * - Démarrage immédiat : le profil gardé sur le téléphone ouvre l'app tout de suite ; il est
+ *   rafraîchi en arrière-plan (le serveur peut mettre jusqu'à une minute à répondre).
+ * - Serveur lent ou réseau coupé : la session est gardée, l'app réessaie seule (toutes les
+ *   20 secondes, et dès le retour du réseau).
+ * - Seule une session refusée par l'API ramène à l'écran de connexion.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type * as React from "react";
 
+import { Platform } from "react-native";
+
 import { NetworkError, SessionExpiredError } from "./api";
 import { api } from "./client";
+import { localStore } from "./local-db";
 import { setOwner } from "./outbox";
 import { clearParcelCache } from "./parcel-cache";
 import type { Me } from "./types";
@@ -29,6 +37,20 @@ type SessionValue = {
 
 const SessionContext = createContext<SessionValue | null>(null);
 
+/** Profil gardé sur le téléphone, pour ouvrir l'app sans attendre le serveur. */
+const profileStore = localStore("pestai-session");
+const PROFILE_KEY = "me";
+const RETRY_MS = 20_000;
+
+async function savedProfile(): Promise<Me | null> {
+  try {
+    const raw = await profileStore.get(PROFILE_KEY);
+    return raw ? (JSON.parse(raw) as Me) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<Status>("loading");
   const [me, setMe] = useState<Me | null>(null);
@@ -40,9 +62,19 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       setStatus("signedOut");
       return;
     }
+    // Ouverture immédiate avec le profil gardé, sans attendre le serveur.
+    const cached = await savedProfile();
+    if (cached) {
+      await setOwner(cached.id);
+      setMe((current) => current ?? cached);
+      const saved = await api.getWorkspace();
+      setWorkspace((current) => current ?? saved);
+      setStatus("signedIn");
+    }
     try {
       const profile = await api.request<Me>("/api/v1/me/");
       await setOwner(profile.id); // saisies hors ligne rangées par compte
+      await profileStore.set(PROFILE_KEY, JSON.stringify(profile)).catch(() => undefined);
       const saved = await api.getWorkspace();
       const stillMember = profile.memberships.some((m) => m.workspace === saved && m.status === "active");
       setMe(profile);
@@ -51,10 +83,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       setStatus("signedIn");
     } catch (error) {
       if (error instanceof SessionExpiredError) {
+        await profileStore.remove(PROFILE_KEY).catch(() => undefined);
         setMe(null);
         setStatus("signedOut");
       } else if (error instanceof NetworkError) {
-        // Hors ligne au démarrage : on garde la session et l'espace choisi (données locales).
+        // Serveur lent ou hors ligne : on garde la session et l'espace choisi (données locales).
         setWorkspace(await api.getWorkspace());
         setOffline(true);
         setStatus("signedIn");
@@ -67,6 +100,19 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Profil pas encore rafraîchi (serveur qui démarre, réseau coupé) : nouvel essai régulier,
+  // et tout de suite au retour du réseau.
+  useEffect(() => {
+    if (!offline || status !== "signedIn") return;
+    const timer = setInterval(() => void load(), RETRY_MS);
+    const online = () => void load();
+    if (Platform.OS === "web" && typeof window !== "undefined") window.addEventListener("online", online);
+    return () => {
+      clearInterval(timer);
+      if (Platform.OS === "web" && typeof window !== "undefined") window.removeEventListener("online", online);
+    };
+  }, [offline, status, load]);
 
   const value = useMemo<SessionValue>(
     () => ({
@@ -81,6 +127,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       },
       async signOut() {
         await api.logout();
+        await profileStore.remove(PROFILE_KEY).catch(() => undefined);
         await clearParcelCache();
         setMe(null);
         setWorkspace(null);
@@ -92,6 +139,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       },
       async expire() {
         await api.clearSession();
+        await profileStore.remove(PROFILE_KEY).catch(() => undefined);
         await clearParcelCache();
         setMe(null);
         setWorkspace(null);

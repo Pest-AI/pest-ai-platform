@@ -15,7 +15,7 @@ const ERRORS: Record<string, string> = {
   identifiants: "Numéro de téléphone ou mot de passe incorrect.",
   champs: "Renseignez votre numéro et votre mot de passe.",
   tentatives: "Trop de tentatives. Patientez une minute avant de réessayer.",
-  serveur: "Le serveur ne répond pas. Réessayez dans un instant.",
+  serveur: "Le serveur démarre ou ne répond pas. Réessayez dans un instant : vos identifiants ne sont pas en cause.",
   session: "Votre session a expiré. Reconnectez-vous.",
   terrain:
     "Le Web OS est réservé aux administrateurs, gérants, agronomes et gestionnaires de programme. Votre compte s'utilise dans l'application terrain : terrain.pestai.africa.",
@@ -60,6 +60,11 @@ export default async function LoginPage({
             required
           />
         </div>
+        <label className="flex cursor-pointer items-center gap-3 rounded-xl px-1 py-1 text-[14px] font-semibold text-ink select-none">
+          <input type="checkbox" name="remember" className="size-5 rounded-md accent-[var(--color-forest)]" />
+          Rester connecté sur cet ordinateur
+          <span className="font-medium text-muted">(30 jours)</span>
+        </label>
         <Button type="submit" size="lg" className="h-[52px] w-full rounded-xl text-[16px]">
           Se connecter
           <ChevronRight aria-hidden />

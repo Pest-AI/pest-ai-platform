@@ -50,4 +50,5 @@ export function cookieOptions(maxAgeSeconds: number) {
 }
 
 export const ACCESS_MAX_AGE = 15 * 60;
-export const REFRESH_MAX_AGE = 7 * 24 * 60 * 60;
+/** Repli : session sans durée annoncée par l'API ; cookie de l'espace choisi. */
+export const REFRESH_MAX_AGE = 30 * 24 * 60 * 60;

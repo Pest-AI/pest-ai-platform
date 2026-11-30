@@ -61,12 +61,84 @@ def test_rafraichissement_donne_de_nouveaux_jetons(api_client, user):
 
 
 def test_ancien_jeton_de_rafraichissement_inutilisable_apres_rotation(api_client, user):
+    from apps.accounts.tests.test_web_session import expire_tolerance
+
     refresh = login(api_client, user.phone_number).json()["refresh"]
     api_client.post(reverse("token-refresh"), {"refresh": refresh}, format="json")
-
+    # Accepté 60 secondes (renouvellements simultanés)…
+    again = api_client.post(reverse("token-refresh"), {"refresh": refresh}, format="json")
+    assert again.status_code == 200
+    # … puis refusé.
+    expire_tolerance(refresh)
     response = api_client.post(reverse("token-refresh"), {"refresh": refresh}, format="json")
 
     assert response.status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("kind", "seconds"),
+    [
+        ("device", 90 * 86400),
+        ("browser", 3 * 86400),
+        ("remember", 30 * 86400),
+        ("standard", 12 * 3600),
+    ],
+)
+def test_duree_de_session_selon_l_usage(api_client, user, kind, seconds):
+    from rest_framework_simplejwt.tokens import RefreshToken
+
+    res = api_client.post(
+        reverse("token-obtain"),
+        {"phone_number": user.phone_number, "password": TEST_PASSWORD, "session": kind},
+        format="json",
+    )
+    assert res.status_code == 200
+    assert res.json()["session_seconds"] == seconds
+    token = RefreshToken(res.json()["refresh"])
+    assert abs(token["exp"] - token["iat"] - seconds) <= 2
+    # Le renouvellement repart pour la durée entière, avec le même type.
+    renewed = api_client.post(
+        reverse("token-refresh"), {"refresh": res.json()["refresh"]}, format="json"
+    ).json()
+    assert renewed["session_seconds"] == seconds
+    assert RefreshToken(renewed["refresh"])["sk"] == kind
+
+
+def test_deconnexion_definitive_meme_juste_apres_un_renouvellement(api_client, user):
+    refresh = login(api_client, user.phone_number).json()["refresh"]
+    new = api_client.post(reverse("token-refresh"), {"refresh": refresh}, format="json").json()[
+        "refresh"
+    ]
+    assert (
+        api_client.post(reverse("token-logout"), {"refresh": new}, format="json").status_code == 200
+    )
+    assert (
+        api_client.post(reverse("token-refresh"), {"refresh": new}, format="json").status_code
+        == 401
+    )
+
+
+def test_compte_desactive_ne_renouvelle_plus(api_client, user):
+    refresh = login(api_client, user.phone_number).json()["refresh"]
+    user.is_active = False
+    user.save(update_fields=["is_active"])
+    assert (
+        api_client.post(reverse("token-refresh"), {"refresh": refresh}, format="json").status_code
+        == 401
+    )
+
+
+def test_fermer_toutes_les_sessions(api_client, user):
+    from apps.accounts import sessions
+
+    a = login(api_client, user.phone_number).json()["refresh"]
+    b = login(api_client, user.phone_number).json()["refresh"]
+    assert sessions.close_all(user) >= 2
+    for raw in (a, b):
+        assert (
+            api_client.post(reverse("token-refresh"), {"refresh": raw}, format="json").status_code
+            == 401
+        )
 
 
 def test_deconnexion_invalide_le_jeton_de_rafraichissement(api_client, user):

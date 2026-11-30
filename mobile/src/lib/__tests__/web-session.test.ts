@@ -75,7 +75,8 @@ describe("session navigateur (cookie httpOnly)", () => {
     const res = await api.request<{ auth: string }>("/api/v1/me/");
     expect(res.auth).toBe("Bearer A2");
     const refresh = server.calls.find((c) => c.url.endsWith("/web/refresh/"));
-    expect(refresh?.init.body).toBeUndefined();
+    // Le cookie porte la session ; le corps ne dit que le type (app installée ou non).
+    expect(JSON.parse(String(refresh?.init.body))).toEqual({ session: "device" });
   });
 
   it("sans cookie : session expirée", async () => {

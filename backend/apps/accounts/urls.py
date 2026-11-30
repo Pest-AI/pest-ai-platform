@@ -1,11 +1,13 @@
 from django.urls import path
-from drf_spectacular.utils import extend_schema, extend_schema_view
-from rest_framework_simplejwt.views import (
-    TokenBlacklistView,
-    TokenObtainPairView,
-    TokenRefreshView,
-)
+from drf_spectacular.utils import OpenApiResponse, extend_schema, inline_serializer
+from rest_framework import serializers, status
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
+from rest_framework_simplejwt.views import TokenObtainPairView
 
+from apps.accounts import sessions
 from apps.accounts.throttling import LoginAttemptThrottle
 from apps.accounts.views import (
     AcceptInvitationView,
@@ -15,37 +17,83 @@ from apps.accounts.views import (
 )
 from apps.accounts.web_session import WebLoginView, WebLogoutView, WebRefreshView
 
+TokenPair = inline_serializer(
+    name="SessionTokens",
+    fields={
+        "access": serializers.CharField(),
+        "refresh": serializers.CharField(),
+        "session_seconds": serializers.IntegerField(
+            help_text="Durée de la session sans utilisation, en secondes."
+        ),
+    },
+)
+RefreshRequest = inline_serializer(
+    name="RefreshRequest", fields={"refresh": serializers.CharField()}
+)
 
-class ThrottledTokenObtainPairView(TokenObtainPairView):
-    """Connexion, avec un nombre limité de tentatives par numéro (taux `auth_login`)."""
 
+@extend_schema(
+    tags=["auth"],
+    summary="Se connecter",
+    description=(
+        "Numéro de téléphone (E.164), mot de passe et type de session (`session`). Renvoie "
+        "`access`, `refresh` et la durée de la session. Tentatives limitées par numéro : "
+        "au-delà, réponse 429 avec l'en-tête `Retry-After`."
+    ),
+    responses={200: TokenPair, 401: OpenApiResponse(description="Identifiants incorrects.")},
+)
+class TokenObtain(TokenObtainPairView):
     throttle_classes = [LoginAttemptThrottle]
 
+    def get_serializer_class(self):
+        return sessions.login_serializer_class()
 
-TokenObtain = extend_schema_view(
-    post=extend_schema(
-        tags=["auth"],
-        summary="Se connecter",
-        description=(
-            "Numéro de téléphone (E.164) et mot de passe. Renvoie `access` et `refresh`. "
-            "Tentatives limitées par numéro : au-delà, réponse 429 avec l'en-tête `Retry-After`."
-        ),
-    )
-)(ThrottledTokenObtainPairView)
-TokenRefresh = extend_schema_view(
-    post=extend_schema(
+
+class _AuthView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get_authenticate_header(self, request):
+        return 'Bearer realm="api"'
+
+
+class TokenRefresh(_AuthView):
+    @extend_schema(
         tags=["auth"],
         summary="Renouveler le jeton d'accès",
-        description="Renvoie un nouveau `access` et un nouveau `refresh` ; l'ancien est invalidé.",
+        description=(
+            "Renvoie un nouveau `access` et un nouveau `refresh`, valable de nouveau toute la "
+            "durée de la session (durée glissante). L'ancien `refresh` reste accepté 60 secondes "
+            "(renouvellements simultanés), puis il est refusé."
+        ),
+        request=RefreshRequest,
+        responses={200: TokenPair, 401: OpenApiResponse(description="Session expirée ou fermée.")},
     )
-)(TokenRefreshView)
-TokenLogout = extend_schema_view(
-    post=extend_schema(
+    def post(self, request):
+        raw = request.data.get("refresh") if hasattr(request.data, "get") else None
+        if not raw:
+            return Response({"detail": "Jeton manquant."}, status=status.HTTP_401_UNAUTHORIZED)
+        try:
+            access, refresh, seconds = sessions.rotate(str(raw))
+        except (TokenError, InvalidToken):
+            return Response({"detail": "Session expirée."}, status=status.HTTP_401_UNAUTHORIZED)
+        return Response({"access": access, "refresh": refresh, "session_seconds": seconds})
+
+
+class TokenLogout(_AuthView):
+    @extend_schema(
         tags=["auth"],
         summary="Se déconnecter",
-        description="Invalide le jeton `refresh` fourni.",
+        description="Ferme la session du jeton `refresh` fourni (définitif).",
+        request=RefreshRequest,
+        responses={200: OpenApiResponse(description="Session fermée.")},
     )
-)(TokenBlacklistView)
+    def post(self, request):
+        raw = request.data.get("refresh") if hasattr(request.data, "get") else None
+        if raw:
+            sessions.revoke(str(raw))
+        return Response({})
+
 
 urlpatterns = [
     # Authentification JWT : connexion par numéro de téléphone + mot de passe.

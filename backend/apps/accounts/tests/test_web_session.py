@@ -27,6 +27,20 @@ def web_login(client, phone, password=TEST_PASSWORD, origin=ORIGIN):
     )
 
 
+def expire_tolerance(raw):
+    """Fait comme si le jeton avait été remplacé il y a plus de 60 secondes."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+    from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
+    from rest_framework_simplejwt.tokens import RefreshToken
+
+    jti = RefreshToken(raw, verify=False)["jti"]
+    BlacklistedToken.objects.filter(token__jti=jti).update(
+        blacklisted_at=timezone.now() - timedelta(minutes=5)
+    )
+
+
 def post(client, name, origin=ORIGIN):
     headers = {"HTTP_ORIGIN": origin} if origin else {}
     return client.post(reverse(name), format="json", **headers)
@@ -42,7 +56,8 @@ def test_connexion_pose_un_cookie_httponly_et_ne_renvoie_que_l_acces(api_client,
     assert cookie["secure"]
     assert cookie["samesite"] == "Strict"
     assert cookie["path"] == "/api/v1/auth/web/"
-    assert int(cookie["max-age"]) == 7 * 24 * 3600
+    # App ouverte dans un navigateur, sans installation : 3 jours sans utilisation.
+    assert int(cookie["max-age"]) == 3 * 24 * 3600
 
 
 def test_le_jeton_d_acces_ouvre_l_api(api_client, user):
@@ -74,11 +89,35 @@ def test_renouvellement_tourne_le_cookie(api_client, user):
     assert set(res.data) == {"access"}
     second = res.cookies[COOKIE].value
     assert second and second != first
-    # L'ancien jeton est sur liste noire : le réutiliser échoue et efface le cookie.
+    # Remplacé depuis plus de la tolérance : le réutiliser échoue et efface le cookie.
+    expire_tolerance(first)
     api_client.cookies[COOKIE] = first
     replay = post(api_client, "web-refresh")
     assert replay.status_code == 401
     assert replay.cookies[COOKIE].value == ""
+
+
+def test_app_installee_session_de_90_jours(api_client, user):
+    res = api_client.post(
+        reverse("web-token"),
+        {"phone_number": user.phone_number, "password": TEST_PASSWORD, "session": "device"},
+        format="json",
+        HTTP_ORIGIN=ORIGIN,
+    )
+    assert int(res.cookies[COOKIE]["max-age"]) == 90 * 24 * 3600
+    # Le renouvellement garde le type de session (durée glissante).
+    renewed = post(api_client, "web-refresh")
+    assert int(renewed.cookies[COOKIE]["max-age"]) == 90 * 24 * 3600
+
+
+def test_renouvellements_simultanes_ne_ferment_pas_la_session(api_client, user):
+    """Deux onglets renouvellent avec le même cookie : le second ne déconnecte pas."""
+    first = web_login(api_client, user.phone_number).cookies[COOKIE].value
+    assert post(api_client, "web-refresh").status_code == 200
+    api_client.cookies[COOKIE] = first  # le second onglet a encore l'ancien cookie
+    second = post(api_client, "web-refresh")
+    assert second.status_code == 200
+    assert second.cookies[COOKIE].value
 
 
 def test_renouvellement_sans_cookie(api_client):
@@ -110,3 +149,13 @@ def test_connexion_web_limitee_par_numero(api_client, user):
     finally:
         LoginAttemptThrottle.THROTTLE_RATES = api_settings.DEFAULT_THROTTLE_RATES
     assert codes == [401, 401, 429]
+
+
+def test_app_installee_apres_connexion_dans_le_navigateur(api_client, user):
+    """Android : l'app installée garde la session du navigateur, qui passe à 90 jours."""
+    web_login(api_client, user.phone_number)
+    res = api_client.post(
+        reverse("web-refresh"), {"session": "device"}, format="json", HTTP_ORIGIN=ORIGIN
+    )
+    assert res.status_code == 200
+    assert int(res.cookies[COOKIE]["max-age"]) == 90 * 24 * 3600

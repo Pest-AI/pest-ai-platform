@@ -40,3 +40,13 @@ class UserAdmin(DjangoUserAdmin):
         ),
     )
     filter_horizontal = ()
+    actions = ["fermer_les_sessions"]
+
+    @admin.action(description="Fermer toutes les sessions (téléphone perdu, départ)")
+    def fermer_les_sessions(self, request, queryset):
+        from apps.accounts.sessions import close_all
+
+        total = sum(close_all(user) for user in queryset)
+        self.message_user(
+            request, f"{total} session(s) fermée(s). Reconnexion demandée sur tous les appareils."
+        )

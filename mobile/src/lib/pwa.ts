@@ -37,7 +37,9 @@ export type InstallState =
   | { kind: "android"; install: () => Promise<void>; dismiss: () => void }
   | { kind: "ios"; dismiss: () => void };
 
-function isStandalone() {
+/** App installée sur l'écran d'accueil (ouverte comme une application, pas dans un onglet). */
+export function isStandalone() {
+  if (typeof window === "undefined") return false;
   return (
     window.matchMedia?.("(display-mode: standalone)").matches ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true

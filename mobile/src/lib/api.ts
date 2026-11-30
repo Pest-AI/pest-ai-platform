@@ -5,6 +5,10 @@
  * - jetons JWT gardés dans le stockage sécurisé du téléphone (jamais en clair) ;
  * - jeton d'accès renouvelé automatiquement sur une réponse 401, une seule fois à la fois
  *   (le jeton de rafraîchissement est à usage unique : rotation + liste noire côté API) ;
+ * - **on ne déconnecte que si l'API refuse la session (401)** : serveur lent, endormi ou
+ *   réseau coupé = « réseau indisponible », la session et les données du téléphone restent ;
+ * - type de session envoyé à la connexion : `device` (app installée, 90 jours) ou `browser`
+ *   (navigateur, 3 jours), durées sans utilisation ;
  * - délai maximal par requête : sans réponse, l'erreur est « réseau indisponible » ;
  * - en-tête X-Workspace passé explicitement pour toute route d'espace.
  *
@@ -26,6 +30,11 @@ export class NetworkError extends Error {
     this.name = "NetworkError";
   }
 }
+
+/** Serveur lent ou en train de démarrer : la session n'est pas en cause. */
+export const SERVER_WAKING = "Connexion au serveur… Vos données restent sur le téléphone.";
+
+type Refresh = "ok" | "expired" | "unavailable";
 
 export class SessionExpiredError extends Error {
   constructor() {
@@ -68,14 +77,17 @@ export function createApiClient({
   fetchImpl = fetch,
   timeoutMs = 20_000,
   mode = "native",
+  sessionKind = () => "device",
 }: {
   baseUrl: string;
   store: KeyValueStore;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
   mode?: SessionMode;
+  /** `device` si l'app est installée, sinon `browser` (lu à chaque connexion). */
+  sessionKind?: () => "device" | "browser";
 }) {
-  let refreshing: Promise<boolean> | null = null;
+  let refreshing: Promise<Refresh> | null = null;
   const routes = ROUTES[mode];
   const cookie = mode === "cookie";
 
@@ -106,28 +118,42 @@ export function createApiClient({
     }
   }
 
-  /** Renouvelle le jeton d'accès. Une seule tentative à la fois, partagée par les appels en cours. */
-  function refreshTokens(): Promise<boolean> {
+  /**
+   * Renouvelle le jeton d'accès. Une seule tentative à la fois, partagée par les appels en cours.
+   * `expired` : l'API refuse la session. `unavailable` : pas de réponse exploitable (serveur qui
+   * démarre, réseau coupé) — la session est gardée.
+   */
+  function refreshTokens(): Promise<Refresh> {
     if (!refreshing) {
-      refreshing = (async () => {
+      refreshing = (async (): Promise<Refresh> => {
         let response: Response;
-        if (cookie) {
-          response = await send(routes.refresh, { method: "POST", headers: { Accept: "application/json" } });
-        } else {
-          const refresh = await store.get(KEYS.refresh);
-          if (!refresh) return false;
-          response = await send(routes.refresh, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Accept: "application/json" },
-            body: JSON.stringify({ refresh }),
-          });
+        try {
+          if (cookie) {
+            // App installée : la session passe en « appareil » (90 jours) si elle ne l'est pas.
+            response = await send(routes.refresh, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Accept: "application/json" },
+              body: JSON.stringify({ session: sessionKind() }),
+            });
+          } else {
+            const refresh = await store.get(KEYS.refresh);
+            if (!refresh) return "expired";
+            response = await send(routes.refresh, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Accept: "application/json" },
+              body: JSON.stringify({ refresh }),
+            });
+          }
+        } catch {
+          return "unavailable";
         }
-        if (!response.ok) return false;
+        if (response.status === 401 || response.status === 400) return "expired";
+        if (!response.ok) return "unavailable";
         const tokens = (await readJson(response)) as { access?: string; refresh?: string } | null;
-        if (!tokens?.access) return false;
+        if (!tokens?.access) return "unavailable";
         await store.set(KEYS.access, tokens.access);
         if (tokens.refresh && !cookie) await store.set(KEYS.refresh, tokens.refresh);
-        return true;
+        return "ok";
       })().finally(() => {
         refreshing = null;
       });
@@ -147,7 +173,11 @@ export function createApiClient({
     if (auth) {
       let access = await store.get(KEYS.access);
       // Mode cookie, page rechargée : le jeton d'accès (en mémoire) est redemandé avec le cookie.
-      if (!access && cookie && !retried && (await refreshTokens())) access = await store.get(KEYS.access);
+      if (!access && cookie && !retried) {
+        const renewed = await refreshTokens();
+        if (renewed === "unavailable") throw new NetworkError(SERVER_WAKING);
+        if (renewed === "ok") access = await store.get(KEYS.access);
+      }
       if (!access) throw new SessionExpiredError();
       headers.Authorization = `Bearer ${access}`;
     }
@@ -165,7 +195,9 @@ export function createApiClient({
     });
 
     if (response.status === 401 && auth) {
-      if (!retried && (await refreshTokens())) return request<T>(path, options, true);
+      const renewed = retried ? "expired" : await refreshTokens();
+      if (renewed === "ok") return request<T>(path, options, true);
+      if (renewed === "unavailable") throw new NetworkError(SERVER_WAKING);
       await clearSession();
       throw new SessionExpiredError();
     }
@@ -189,7 +221,7 @@ export function createApiClient({
         const tokens = await request<{ access: string; refresh?: string }>(routes.login, {
           method: "POST",
           auth: false,
-          body: { phone_number: phoneNumber, password },
+          body: { phone_number: phoneNumber, password, session: sessionKind() },
         });
         await store.set(KEYS.access, tokens.access);
         if (tokens.refresh && !cookie) await store.set(KEYS.refresh, tokens.refresh);

@@ -35,7 +35,7 @@ export interface paths {
         put?: never;
         /**
          * Se déconnecter
-         * @description Invalide le jeton `refresh` fourni.
+         * @description Ferme la session du jeton `refresh` fourni (définitif).
          */
         post: operations["auth_logout_create"];
         delete?: never;
@@ -55,7 +55,7 @@ export interface paths {
         put?: never;
         /**
          * Se connecter
-         * @description Numéro de téléphone (E.164) et mot de passe. Renvoie `access` et `refresh`. Tentatives limitées par numéro : au-delà, réponse 429 avec l'en-tête `Retry-After`.
+         * @description Numéro de téléphone (E.164), mot de passe et type de session (`session`). Renvoie `access`, `refresh` et la durée de la session. Tentatives limitées par numéro : au-delà, réponse 429 avec l'en-tête `Retry-After`.
          */
         post: operations["auth_token_create"];
         delete?: never;
@@ -75,7 +75,7 @@ export interface paths {
         put?: never;
         /**
          * Renouveler le jeton d'accès
-         * @description Renvoie un nouveau `access` et un nouveau `refresh` ; l'ancien est invalidé.
+         * @description Renvoie un nouveau `access` et un nouveau `refresh`, valable de nouveau toute la durée de la session (durée glissante). L'ancien `refresh` reste accepté 60 secondes (renouvellements simultanés), puis il est refusé.
          */
         post: operations["auth_token_refresh_create"];
         delete?: never;
@@ -115,7 +115,7 @@ export interface paths {
         put?: never;
         /**
          * Renouveler le jeton d'accès (app terrain, navigateur)
-         * @description Lit le cookie de session, renvoie un nouveau `access` et remplace le cookie (l'ancien jeton est mis sur liste noire). Sans cookie valide : 401 et cookie effacé.
+         * @description Lit le cookie de session, renvoie un nouveau `access` et remplace le cookie, pour toute la durée de la session (durée glissante). Un jeton remplacé reste accepté 60 secondes (renouvellements simultanés). Sans cookie valide : 401 et cookie effacé.
          */
         post: operations["auth_web_refresh_create"];
         delete?: never;
@@ -3713,6 +3713,9 @@ export interface components {
             value: string;
             label: string;
         };
+        RefreshRequestRequest: {
+            refresh: string;
+        };
         /**
          * @description * `member` - Membre
          *     * `beneficiary` - Bénéficiaire
@@ -3799,6 +3802,33 @@ export interface components {
          * @enum {string}
          */
         SeedSourceEnum: "certified_purchased" | "farm_saved" | "program" | "local_market" | "other" | "unknown";
+        SessionLoginRequest: {
+            /**
+             * @description Type de session : `device` (app installée, 90 jours), `browser` (app terrain dans un navigateur, 3 jours), `remember` (Web OS, « Rester connecté », 30 jours), `standard` (Web OS, 12 heures). Durées sans utilisation ; chaque usage les prolonge.
+             *
+             *     * `device` - device
+             *     * `browser` - browser
+             *     * `remember` - remember
+             *     * `standard` - standard
+             */
+            session?: components["schemas"]["SessionLoginSessionEnum"];
+            phone_number: string;
+            password: string;
+        };
+        /**
+         * @description * `device` - device
+         *     * `browser` - browser
+         *     * `remember` - remember
+         *     * `standard` - standard
+         * @enum {string}
+         */
+        SessionLoginSessionEnum: "device" | "browser" | "remember" | "standard";
+        SessionTokens: {
+            access: string;
+            refresh: string;
+            /** @description Durée de la session sans utilisation, en secondes. */
+            session_seconds: number;
+        };
         /**
          * @description * `low` - Faible
          *     * `medium` - Moyenne
@@ -3989,24 +4019,6 @@ export interface components {
          * @enum {string}
          */
         TenureTypeEnum: "titled_property" | "communal_allocation" | "customary_right" | "family_land" | "lease" | "communal" | "other" | "unknown";
-        TokenBlacklistRequest: {
-            refresh: string;
-        };
-        TokenObtainPair: {
-            readonly access: string;
-            readonly refresh: string;
-        };
-        TokenObtainPairRequest: {
-            phone_number: string;
-            password: string;
-        };
-        TokenRefresh: {
-            readonly access: string;
-            refresh: string;
-        };
-        TokenRefreshRequest: {
-            refresh: string;
-        };
         UnitCheck: {
             status: components["schemas"]["UnitCheckStatusEnum"];
             flags: string[];
@@ -4104,7 +4116,33 @@ export interface components {
         WebLoginRequestRequest: {
             phone_number: string;
             password: string;
+            /**
+             * @description `device` : app installée (90 jours) ; sinon `browser` (3 jours).
+             *
+             *     * `browser` - browser
+             *     * `device` - device
+             */
+            session?: components["schemas"]["WebLoginRequestSessionEnum"];
         };
+        /**
+         * @description * `browser` - browser
+         *     * `device` - device
+         * @enum {string}
+         */
+        WebLoginRequestSessionEnum: "browser" | "device";
+        WebRefreshRequestRequest: {
+            /**
+             * @description `device` : app installée, la session passe à 90 jours.
+             *
+             *     * `device` - device
+             */
+            session?: components["schemas"]["WebRefreshRequestSessionEnum"];
+        };
+        /**
+         * @description * `device` - device
+         * @enum {string}
+         */
+        WebRefreshRequestSessionEnum: "device";
         WorkspaceContext: {
             kind: components["schemas"]["WorkspaceContextKindEnum"];
             /** Format: uuid */
@@ -4180,13 +4218,13 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TokenBlacklistRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["TokenBlacklistRequest"];
-                "multipart/form-data": components["schemas"]["TokenBlacklistRequest"];
+                "application/json": components["schemas"]["RefreshRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RefreshRequestRequest"];
+                "multipart/form-data": components["schemas"]["RefreshRequestRequest"];
             };
         };
         responses: {
-            /** @description No response body */
+            /** @description Session fermée. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4204,9 +4242,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TokenObtainPairRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["TokenObtainPairRequest"];
-                "multipart/form-data": components["schemas"]["TokenObtainPairRequest"];
+                "application/json": components["schemas"]["SessionLoginRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SessionLoginRequest"];
+                "multipart/form-data": components["schemas"]["SessionLoginRequest"];
             };
         };
         responses: {
@@ -4215,8 +4253,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TokenObtainPair"];
+                    "application/json": components["schemas"]["SessionTokens"];
                 };
+            };
+            /** @description Identifiants incorrects. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -4229,9 +4274,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TokenRefreshRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["TokenRefreshRequest"];
-                "multipart/form-data": components["schemas"]["TokenRefreshRequest"];
+                "application/json": components["schemas"]["RefreshRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RefreshRequestRequest"];
+                "multipart/form-data": components["schemas"]["RefreshRequestRequest"];
             };
         };
         responses: {
@@ -4240,8 +4285,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TokenRefresh"];
+                    "application/json": components["schemas"]["SessionTokens"];
                 };
+            };
+            /** @description Session expirée ou fermée. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -4277,7 +4329,13 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["WebRefreshRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["WebRefreshRequestRequest"];
+                "multipart/form-data": components["schemas"]["WebRefreshRequestRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {

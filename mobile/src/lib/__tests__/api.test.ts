@@ -81,6 +81,35 @@ describe("client API mobile", () => {
     expect(store.data).toEqual({});
   });
 
+  it("garde la session si le serveur ne répond pas pendant le renouvellement", async () => {
+    const store = memoryStore({ [KEYS.access]: "A0", [KEYS.refresh]: "R0" });
+    const fetchImpl = jest.fn(async (url: RequestInfo | URL) =>
+      String(url).includes("/refresh/") ? json(503, { detail: "Service Unavailable" }) : json(401, {}),
+    );
+    const api = createApiClient({ baseUrl: "https://api.test", store, fetchImpl });
+    await expect(api.request("/api/v1/me/")).rejects.toBeInstanceOf(NetworkError);
+    expect(store.data[KEYS.refresh]).toBe("R0");
+  });
+
+  it("garde la session si le réseau coupe pendant le renouvellement (mode navigateur)", async () => {
+    const store = memoryStore();
+    const fetchImpl = jest.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    const api = createApiClient({ baseUrl: "https://api.test", store, fetchImpl, mode: "cookie" });
+    await expect(api.request("/api/v1/me/")).rejects.toBeInstanceOf(NetworkError);
+  });
+
+  it("demande une session « appareil » pour l'app installée", async () => {
+    const fetchImpl = jest.fn(async (_url: RequestInfo | URL, _init?: RequestInit) => json(200, { access: "A1", refresh: "R1" }));
+    const api = createApiClient({ baseUrl: "https://api.test", store: memoryStore(), fetchImpl, sessionKind: () => "device" });
+    await api.login("+221771234567", "secret");
+    expect(JSON.parse(String(fetchImpl.mock.calls[0]![1]?.body)).session).toBe("device");
+    const browser = createApiClient({ baseUrl: "https://api.test", store: memoryStore(), fetchImpl, sessionKind: () => "browser" });
+    await browser.login("+221771234567", "secret");
+    expect(JSON.parse(String(fetchImpl.mock.calls[1]![1]?.body)).session).toBe("browser");
+  });
+
   it("signale l'absence de réseau", async () => {
     const store = memoryStore({ [KEYS.access]: "A1" });
     const api = createApiClient({

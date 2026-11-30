@@ -37,12 +37,18 @@ export async function getApi() {
  */
 async function bufferedFetch(request: Request): Promise<Response> {
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
-  return fetch(request.url, {
+  const response = await fetch(request.url, {
     method: request.method,
     headers: request.headers,
     body: hasBody ? await request.arrayBuffer() : undefined,
     cache: "no-store",
   });
+  // API qui démarre ou en panne (502, 503, 504) : ce n'est pas une session expirée. La page
+  // d'erreur (app/error.tsx) l'explique et réessaie, sans déconnecter l'utilisateur.
+  if (response.status === 502 || response.status === 503 || response.status === 504) {
+    throw new Error("API_UNAVAILABLE");
+  }
+  return response;
 }
 
 /** Profil de l'utilisateur connecté, lu une fois par requête. */

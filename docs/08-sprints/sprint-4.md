@@ -152,6 +152,18 @@ Parcours navigateur : 19 contrôles (enrôlement avec photo, visite hors ligne a
 
 À valider par l'agronome : symptômes, stades et parts touchées (`backend/apps/field_ops/referentials.py`).
 
+## Refonte visuelle « Sillon » et sessions fiables (livré le 30/11)
+
+| Livré | Vérification |
+|---|---|
+| **Direction artistique** (app terrain et Web OS) : forêt profonde pour la structure, or pour ce qui compte (Enrôler, Nouvelle parcelle, dernière étape, progression, AgroID) ; police Urbanist ; vignette du contour réel de chaque parcelle ; carte d'identité AgroID en tête de fiche | Captures téléphone, tablette, PC ; parcours J21 relancés |
+| **Durée des sessions selon l'usage**, glissante (chaque usage la prolonge) : app installée 90 jours ; app dans un navigateur 3 jours ; Web OS 12 heures, ou 30 jours avec « Rester connecté sur cet ordinateur ». Une session « navigateur » passe à 90 jours quand l'app est installée (Android). Réglables par variables `SESSION_*` | 14 tests API, parcours navigateur |
+| **Jamais de déconnexion pour une panne** : serveur lent, endormi ou réseau coupé = session gardée. App terrain : ouverture immédiate avec le profil gardé sur le téléphone, bandeau « Connexion au serveur… », nouvel essai toutes les 20 secondes. Web OS : page d'attente qui se recharge seule. Seul un refus de l'API (401) ramène à la connexion | Parcours navigateur (serveur arrêté puis relancé) |
+| **Renouvellements simultanés** (deux onglets, chargements parallèles) : un jeton remplacé reste accepté 60 secondes ; une déconnexion reste définitive | Tests API |
+| Compte désactivé : plus de renouvellement. Console d'administration : « Fermer toutes les sessions » d'un compte (téléphone perdu, départ d'un agent) | Tests API |
+
+Reste à décider par le fondateur : passer l'API de staging en instance payante Render (Starter) pour supprimer la mise en veille après 15 minutes, cause principale de la lenteur au démarrage.
+
 ## Reporté (prévu par le Design, dépend d'autres apps)
 
 - `AgriculturalCampaign.program` : avec les programmes.

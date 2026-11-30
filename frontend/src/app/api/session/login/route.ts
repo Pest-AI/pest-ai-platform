@@ -14,6 +14,8 @@ export async function POST(request: NextRequest) {
   const form = await request.formData();
   const phone = toInternationalPhone(String(form.get("phone_number") ?? ""), String(form.get("phone_country") ?? "SN"));
   const password = String(form.get("password") ?? "");
+  // « Rester connecté sur cet ordinateur » : 30 jours sans utilisation ; sinon 12 heures.
+  const session = form.get("remember") ? "remember" : "standard";
   const back = (reason: string) =>
     seeOther(request, `/connexion?erreur=${reason}`);
 
@@ -24,7 +26,7 @@ export async function POST(request: NextRequest) {
     res = await fetch(`${API_BASE_URL}/api/v1/auth/token/`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone_number: phone, password }),
+      body: JSON.stringify({ phone_number: phone, password, session }),
       cache: "no-store",
     });
   } catch {
@@ -34,7 +36,7 @@ export async function POST(request: NextRequest) {
   if (res.status === 429) return back("tentatives");
   if (!res.ok) return back("serveur");
 
-  const tokens = (await res.json()) as { access: string; refresh: string };
+  const tokens = (await res.json()) as { access: string; refresh: string; session_seconds?: number };
 
   // Web OS réservé aux rôles de gestion : un agent terrain est renvoyé vers l'application terrain.
   let allowed = false;
@@ -55,7 +57,7 @@ export async function POST(request: NextRequest) {
 
   const response = seeOther(request, "/espaces");
   response.cookies.set(ACCESS_COOKIE, tokens.access, cookieOptions(ACCESS_MAX_AGE));
-  response.cookies.set(REFRESH_COOKIE, tokens.refresh, cookieOptions(REFRESH_MAX_AGE));
+  response.cookies.set(REFRESH_COOKIE, tokens.refresh, cookieOptions(tokens.session_seconds ?? REFRESH_MAX_AGE));
   return response;
 }
 

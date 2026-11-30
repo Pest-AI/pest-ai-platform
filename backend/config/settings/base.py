@@ -169,6 +169,17 @@ SIMPLE_JWT = {
     "USER_ID_CLAIM": "user_id",
 }
 
+# ── Durée des sessions selon l'usage (apps/accounts/sessions.py) ─────────
+# Durées sans utilisation : chaque renouvellement repart pour la durée entière.
+SESSION_LIFETIMES = {
+    "device": timedelta(days=env.int("SESSION_DEVICE_DAYS", default=90)),
+    "browser": timedelta(days=env.int("SESSION_BROWSER_DAYS", default=3)),
+    "remember": timedelta(days=env.int("SESSION_REMEMBER_DAYS", default=30)),
+    "standard": timedelta(hours=env.int("SESSION_STANDARD_HOURS", default=12)),
+}
+# Un jeton remplacé reste accepté ce délai (deux renouvellements partis en même temps).
+SESSION_ROTATION_GRACE_SECONDS = env.int("SESSION_ROTATION_GRACE_SECONDS", default=60)
+
 # ── Session web de l'app terrain (PWA) ────────────────────
 # Jeton de renouvellement en cookie httpOnly (voir apps/accounts/web_session.py).
 # Origines autorisées : l'adresse de l'app terrain, ex. https://terrain.pestai.africa

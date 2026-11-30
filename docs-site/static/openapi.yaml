@@ -42,7 +42,7 @@ paths:
   /api/v1/auth/logout/:
     post:
       operationId: auth_logout_create
-      description: Invalide le jeton `refresh` fourni.
+      description: Ferme la session du jeton `refresh` fourni (définitif).
       summary: Se déconnecter
       tags:
       - auth
@@ -50,23 +50,25 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/TokenBlacklistRequest'
+              $ref: '#/components/schemas/RefreshRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/TokenBlacklistRequest'
+              $ref: '#/components/schemas/RefreshRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/TokenBlacklistRequest'
+              $ref: '#/components/schemas/RefreshRequestRequest'
         required: true
+      security:
+      - {}
       responses:
         '200':
-          description: No response body
+          description: Session fermée.
   /api/v1/auth/token/:
     post:
       operationId: auth_token_create
-      description: 'Numéro de téléphone (E.164) et mot de passe. Renvoie `access`
-        et `refresh`. Tentatives limitées par numéro : au-delà, réponse 429 avec l''en-tête
-        `Retry-After`.'
+      description: 'Numéro de téléphone (E.164), mot de passe et type de session (`session`).
+        Renvoie `access`, `refresh` et la durée de la session. Tentatives limitées
+        par numéro : au-delà, réponse 429 avec l''en-tête `Retry-After`.'
       summary: Se connecter
       tags:
       - auth
@@ -74,26 +76,29 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/TokenObtainPairRequest'
+              $ref: '#/components/schemas/SessionLoginRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/TokenObtainPairRequest'
+              $ref: '#/components/schemas/SessionLoginRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/TokenObtainPairRequest'
+              $ref: '#/components/schemas/SessionLoginRequest'
         required: true
       responses:
         '200':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TokenObtainPair'
+                $ref: '#/components/schemas/SessionTokens'
           description: ''
+        '401':
+          description: Identifiants incorrects.
   /api/v1/auth/token/refresh/:
     post:
       operationId: auth_token_refresh_create
-      description: Renvoie un nouveau `access` et un nouveau `refresh` ; l'ancien
-        est invalidé.
+      description: Renvoie un nouveau `access` et un nouveau `refresh`, valable de
+        nouveau toute la durée de la session (durée glissante). L'ancien `refresh`
+        reste accepté 60 secondes (renouvellements simultanés), puis il est refusé.
       summary: Renouveler le jeton d'accès
       tags:
       - auth
@@ -101,21 +106,25 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/TokenRefreshRequest'
+              $ref: '#/components/schemas/RefreshRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/TokenRefreshRequest'
+              $ref: '#/components/schemas/RefreshRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/TokenRefreshRequest'
+              $ref: '#/components/schemas/RefreshRequestRequest'
         required: true
+      security:
+      - {}
       responses:
         '200':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TokenRefresh'
+                $ref: '#/components/schemas/SessionTokens'
           description: ''
+        '401':
+          description: Session expirée ou fermée.
   /api/v1/auth/web/logout/:
     post:
       operationId: auth_web_logout_create
@@ -135,11 +144,23 @@ paths:
     post:
       operationId: auth_web_refresh_create
       description: 'Lit le cookie de session, renvoie un nouveau `access` et remplace
-        le cookie (l''ancien jeton est mis sur liste noire). Sans cookie valide :
-        401 et cookie effacé.'
+        le cookie, pour toute la durée de la session (durée glissante). Un jeton remplacé
+        reste accepté 60 secondes (renouvellements simultanés). Sans cookie valide
+        : 401 et cookie effacé.'
       summary: Renouveler le jeton d'accès (app terrain, navigateur)
       tags:
       - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebRefreshRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WebRefreshRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WebRefreshRequestRequest'
       security:
       - {}
       responses:
@@ -8425,6 +8446,14 @@ components:
       required:
       - label
       - value
+    RefreshRequestRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+      required:
+      - refresh
     RelationshipTypeEnum:
       enum:
       - member
@@ -8564,6 +8593,56 @@ components:
         * `local_market` - Achetée au marché, non certifiée
         * `other` - Autre
         * `unknown` - Ne sait pas
+    SessionLoginRequest:
+      type: object
+      properties:
+        session:
+          allOf:
+          - $ref: '#/components/schemas/SessionLoginSessionEnum'
+          description: |-
+            Type de session : `device` (app installée, 90 jours), `browser` (app terrain dans un navigateur, 3 jours), `remember` (Web OS, « Rester connecté », 30 jours), `standard` (Web OS, 12 heures). Durées sans utilisation ; chaque usage les prolonge.
+
+            * `device` - device
+            * `browser` - browser
+            * `remember` - remember
+            * `standard` - standard
+        phone_number:
+          type: string
+          writeOnly: true
+          minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - password
+      - phone_number
+    SessionLoginSessionEnum:
+      enum:
+      - device
+      - browser
+      - remember
+      - standard
+      type: string
+      description: |-
+        * `device` - device
+        * `browser` - browser
+        * `remember` - remember
+        * `standard` - standard
+    SessionTokens:
+      type: object
+      properties:
+        access:
+          type: string
+        refresh:
+          type: string
+        session_seconds:
+          type: integer
+          description: Durée de la session sans utilisation, en secondes.
+      required:
+      - access
+      - refresh
+      - session_seconds
     SeverityEnum:
       enum:
       - low
@@ -9048,60 +9127,6 @@ components:
         * `communal` - Terre communautaire
         * `other` - Autre
         * `unknown` - Inconnu
-    TokenBlacklistRequest:
-      type: object
-      properties:
-        refresh:
-          type: string
-          writeOnly: true
-          minLength: 1
-      required:
-      - refresh
-    TokenObtainPair:
-      type: object
-      properties:
-        access:
-          type: string
-          readOnly: true
-        refresh:
-          type: string
-          readOnly: true
-      required:
-      - access
-      - refresh
-    TokenObtainPairRequest:
-      type: object
-      properties:
-        phone_number:
-          type: string
-          writeOnly: true
-          minLength: 1
-        password:
-          type: string
-          writeOnly: true
-          minLength: 1
-      required:
-      - password
-      - phone_number
-    TokenRefresh:
-      type: object
-      properties:
-        access:
-          type: string
-          readOnly: true
-        refresh:
-          type: string
-      required:
-      - access
-      - refresh
-    TokenRefreshRequest:
-      type: object
-      properties:
-        refresh:
-          type: string
-          minLength: 1
-      required:
-      - refresh
     UnitCheck:
       type: object
       properties:
@@ -9301,9 +9326,40 @@ components:
         password:
           type: string
           minLength: 1
+        session:
+          allOf:
+          - $ref: '#/components/schemas/WebLoginRequestSessionEnum'
+          description: |-
+            `device` : app installée (90 jours) ; sinon `browser` (3 jours).
+
+            * `browser` - browser
+            * `device` - device
       required:
       - password
       - phone_number
+    WebLoginRequestSessionEnum:
+      enum:
+      - browser
+      - device
+      type: string
+      description: |-
+        * `browser` - browser
+        * `device` - device
+    WebRefreshRequestRequest:
+      type: object
+      properties:
+        session:
+          allOf:
+          - $ref: '#/components/schemas/WebRefreshRequestSessionEnum'
+          description: |-
+            `device` : app installée, la session passe à 90 jours.
+
+            * `device` - device
+    WebRefreshRequestSessionEnum:
+      enum:
+      - device
+      type: string
+      description: '* `device` - device'
     WorkspaceContext:
       type: object
       properties:
