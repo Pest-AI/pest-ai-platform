@@ -14,7 +14,7 @@ import { formatPhone } from "@/lib/phone";
 import { pageColumn, useLayout } from "@/lib/layout";
 import { useSession } from "@/lib/session";
 import type { Organization, Paginated, Producer, WorkspaceContext } from "@/lib/types";
-import { colors, radius } from "@/theme";
+import { colors, radius, shadow } from "@/theme";
 
 /** Producteurs de l'espace : registre (lecture), recherche, appel direct. */
 export default function ProducersScreen() {
@@ -239,9 +239,8 @@ const styles = StyleSheet.create({
   stat: {
     marginTop: 14,
     backgroundColor: colors.canvas,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderRadius: 20,
+    ...shadow.card,
     padding: 14,
   },
   statLabel: { fontSize: 12, color: colors.muted, fontWeight: "700" },
@@ -252,9 +251,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     backgroundColor: colors.canvas,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderRadius: 20,
+    ...shadow.card,
     padding: 12,
   },
   call: {
@@ -269,9 +267,8 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     alignItems: "center",
     backgroundColor: colors.canvas,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderRadius: 20,
+    ...shadow.card,
     paddingVertical: 32,
     paddingHorizontal: 20,
   },

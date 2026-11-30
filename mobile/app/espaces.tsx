@@ -13,7 +13,7 @@ import { confirmLogout } from "@/lib/confirm";
 import { TYPE_LABELS, roleLabel } from "@/lib/labels";
 import { useSession } from "@/lib/session";
 import { formColumn } from "@/lib/layout";
-import { colors, radius } from "@/theme";
+import { colors, radius, shadow } from "@/theme";
 
 /** Choix de l'espace : organisations actives et invitations à accepter. */
 export default function WorkspacesScreen() {
@@ -178,9 +178,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 14,
     backgroundColor: colors.canvas,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderRadius: 20,
+    ...shadow.card,
     padding: 16,
   },
   icon: { width: 56, height: 56, borderRadius: 16, alignItems: "center", justifyContent: "center" },

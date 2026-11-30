@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ParcelMedia, ParcelVisits } from "@/components/parcel-field";
 import { ParcelSvgMap } from "@/components/parcel-svg-map";
 import { QrCode } from "@/components/qr-code";
+import { FieldPattern } from "@/components/space-header";
 import { Alert, StatusPill, T } from "@/components/ui";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
@@ -15,14 +16,14 @@ import { cachedGet } from "@/lib/offline-cache";
 import { CYCLE_STATUS } from "@/lib/agriculture";
 import { formatArea } from "@/lib/geo";
 import { agroidUrl } from "@/lib/qr";
-import { CAPTURE_LABELS, PARCEL_STATUS_LABELS, STATUS_TONES, VALIDATION_LABELS } from "@/lib/parcel-labels";
+import { CAPTURE_LABELS, PARCEL_STATUS_LABELS, STATUS_COLORS, STATUS_TONES, VALIDATION_LABELS } from "@/lib/parcel-labels";
 import { type CachedParcel, freshness, loadSnapshot } from "@/lib/parcel-cache";
 import { useSession } from "@/lib/session";
 import { formatSoilValue } from "@/lib/soil";
 import { FIELD_LABELS, SOIL_FIELDS, WATER_FIELDS, labelOf, useSiteReferentials } from "@/lib/site";
 import type { components } from "@/lib/schema";
 import { formColumn } from "@/lib/layout";
-import { colors, radius } from "@/theme";
+import { colors, radius, shadow } from "@/theme";
 
 type Detail = components["schemas"]["ParcelDetail"];
 type CycleRow = components["schemas"]["CropCycle"];
@@ -141,46 +142,59 @@ export default function ParcelScreen() {
           <Alert>{error}</Alert>
         </View>
       ) : (
-        <View style={{ padding: 16, gap: 12 }}>
-          <View style={styles.card}>
-            <View style={styles.agroid}>
-              <Fingerprint size={16} color={colors.gold} />
-              <T mono style={{ color: "#fff", fontSize: 17 }} selectable>
-                {agroid ?? "AgroID en attente"}
-              </T>
-            </View>
-            <T style={{ fontSize: 24, fontWeight: "700", marginTop: 10, marginRight: 84 }}>{name || "Parcelle sans nom"}</T>
-            {agroid ? (
-              <View style={{ position: "absolute", top: 12, right: 12 }}>
-                <QrCode value={agroidUrl(agroid)} size={72} label={`QR code de l'AgroID ${agroid}`} />
+        <View style={{ padding: 16, gap: 14 }}>
+          <View style={styles.idCard}>
+            <FieldPattern />
+            <View style={{ flexDirection: "row", gap: 14 }}>
+              <View style={{ flex: 1, gap: 10 }}>
+                <View style={styles.agroid}>
+                  <Fingerprint size={15} color={colors.deep} />
+                  <T style={{ color: colors.deep, fontSize: 12, fontWeight: "800", letterSpacing: 0.4 }}>AgroID</T>
+                </View>
+                <T mono style={{ color: "#fff", fontSize: 19, letterSpacing: 0.5 }} selectable>
+                  {agroid ?? "En attente"}
+                </T>
+                <T style={{ color: "#fff", fontSize: 25, fontWeight: "800", letterSpacing: -0.4 }}>{name || "Parcelle sans nom"}</T>
               </View>
-            ) : null}
-            <View style={{ flexDirection: "row", gap: 8, alignItems: "center", marginTop: 8, flexWrap: "wrap" }}>
-              {parcelStatus ? (
-                <StatusPill tone={STATUS_TONES[parcelStatus] ?? "neutral"} label={PARCEL_STATUS_LABELS[parcelStatus] ?? parcelStatus} />
+              {agroid ? (
+                <View style={styles.qr}>
+                  <QrCode value={agroidUrl(agroid)} size={78} label={`QR code de l'AgroID ${agroid}`} />
+                </View>
               ) : null}
-              <T mono style={{ color: colors.muted }}>
-                {formatArea(area)}
-              </T>
+            </View>
+            <View style={styles.idFacts}>
+              <Fact label="Surface" value={formatArea(area)} />
+              <View style={styles.factSep} />
+              <Fact
+                label="Statut"
+                value={parcelStatus ? PARCEL_STATUS_LABELS[parcelStatus] ?? parcelStatus : "—"}
+                dot={parcelStatus ? STATUS_COLORS[parcelStatus] : undefined}
+              />
+              {completeness ? (
+                <>
+                  <View style={styles.factSep} />
+                  <Fact label="Fiche" value={`${completeness.percent} %`} />
+                </>
+              ) : null}
             </View>
           </View>
 
           {completeness ? (
             <View style={styles.card}>
               <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" }}>
-                <T style={styles.h2}>Fiche AgroID</T>
-                <T mono style={{ fontSize: 20, color: completeness.percent === 100 ? colors.success : colors.forest }}>
+                <T style={styles.h2}>Complétude de la fiche</T>
+                <T mono style={{ fontSize: 20, color: completeness.percent === 100 ? colors.success : colors.goldDeep }}>
                   {completeness.percent} %
                 </T>
               </View>
               <View style={styles.bar} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: completeness.percent }}>
                 <View style={[styles.barFill, { width: `${completeness.percent}%` }]} />
               </View>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 8, marginTop: 14 }}>
                 {completeness.blocks.map((b) => (
                   <View key={b.key} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                    {b.done ? <CheckCircle2 size={14} color={colors.success} /> : <Circle size={14} color={colors.muted} />}
-                    <T style={{ fontSize: 13, color: b.done ? colors.ink : colors.muted }}>{b.label}</T>
+                    {b.done ? <CheckCircle2 size={15} color={colors.success} /> : <Circle size={15} color={colors.lineStrong} />}
+                    <T style={{ fontSize: 13.5, fontWeight: b.done ? "700" : "600", color: b.done ? colors.ink : colors.muted }}>{b.label}</T>
                   </View>
                 ))}
               </View>
@@ -444,18 +458,22 @@ const styles = StyleSheet.create({
   measure: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 10, backgroundColor: colors.subtle, minWidth: "30%" },
   top: { backgroundColor: "transparent", paddingHorizontal: 12, paddingBottom: 14, flexDirection: "row", alignItems: "center", gap: 8 },
   back: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
-  card: { backgroundColor: colors.canvas, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: 16 },
-  h2: { fontSize: 17, fontWeight: "700" },
+  card: { backgroundColor: colors.canvas, borderRadius: 22, padding: 18, ...shadow.card },
+  h2: { fontSize: 18, fontWeight: "800", letterSpacing: -0.2 },
+  idCard: { backgroundColor: colors.deep, borderRadius: 26, padding: 20, gap: 18, overflow: "hidden", ...shadow.float },
   agroid: {
     alignSelf: "flex-start",
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    backgroundColor: colors.night,
-    borderRadius: 10,
+    gap: 6,
+    backgroundColor: colors.gold,
+    borderRadius: 999,
     paddingHorizontal: 10,
-    paddingVertical: 6,
+    height: 26,
   },
+  qr: { alignSelf: "flex-start", backgroundColor: "#fff", borderRadius: 16, padding: 8 },
+  idFacts: { flexDirection: "row", alignItems: "center", backgroundColor: "rgba(255,255,255,0.08)", borderRadius: 18, paddingVertical: 12, paddingHorizontal: 6 },
+  factSep: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.14)" },
   offline: {
     flexDirection: "row",
     gap: 8,
@@ -464,15 +482,29 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     padding: 12,
   },
-  bar: { height: 8, borderRadius: 4, backgroundColor: colors.subtle, marginTop: 10, overflow: "hidden" },
-  barFill: { height: 8, borderRadius: 4, backgroundColor: colors.forest },
+  bar: { height: 10, borderRadius: 5, backgroundColor: colors.subtle, marginTop: 12, overflow: "hidden" },
+  barFill: { height: 10, borderRadius: 5, backgroundColor: colors.gold },
   cta: {
     flexDirection: "row",
     gap: 8,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.forest,
-    borderRadius: radius.md,
-    paddingVertical: 12,
+    borderRadius: 16,
+    paddingVertical: 14,
   },
 });
+
+function Fact({ label, value, dot }: { label: string; value: string; dot?: string }) {
+  return (
+    <View style={{ flex: 1, alignItems: "center", gap: 3 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        {dot ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} /> : null}
+        <T style={{ color: "#fff", fontSize: 15, fontWeight: "700" }} numberOfLines={1}>
+          {value}
+        </T>
+      </View>
+      <T style={{ color: colors.onDarkMuted, fontSize: 12, fontWeight: "600" }}>{label}</T>
+    </View>
+  );
+}

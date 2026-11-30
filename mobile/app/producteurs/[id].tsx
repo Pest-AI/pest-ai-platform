@@ -14,7 +14,7 @@ import { formatPhone } from "@/lib/phone";
 import { useSession } from "@/lib/session";
 import type { Producer, WorkspaceContext } from "@/lib/types";
 import { formColumn } from "@/lib/layout";
-import { colors, radius } from "@/theme";
+import { colors, radius, shadow } from "@/theme";
 
 function formatDate(iso: string) {
   const [y, m, d] = iso.slice(0, 10).split("-");
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   back: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
-  card: { backgroundColor: colors.canvas, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: 16 },
+  card: { backgroundColor: colors.canvas, borderRadius: 20, ...shadow.card, padding: 16 },
   h2: { fontSize: 17, fontWeight: "700", marginBottom: 4 },
   fact: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
   contact: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },

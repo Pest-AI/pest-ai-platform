@@ -133,7 +133,7 @@ export default async function TeamPage({
           <form
             action="/equipe"
             role="search"
-            className="mt-5 flex flex-col gap-3 rounded-2xl border border-line bg-canvas p-3.5 shadow-[0_2px_10px_-4px_rgb(11_25_41/0.06)] md:flex-row md:items-center md:justify-between"
+            className="mt-5 flex flex-col gap-3 rounded-2xl bg-canvas p-3.5 shadow-card md:flex-row md:items-center md:justify-between"
           >
             {tab ? <input type="hidden" name="statut" value={tab} /> : null}
             <nav aria-label="Filtrer par statut" className="-mx-1 flex gap-1 overflow-x-auto rounded-xl bg-subtle p-1">

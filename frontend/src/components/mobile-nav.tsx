@@ -28,7 +28,7 @@ export function MobileNav({ children }: { children: React.ReactNode }) {
           // Fermeture au clic sur le fond ou sur un lien du menu.
           if (e.target === e.currentTarget || (e.target as HTMLElement).closest("a")) e.currentTarget.close();
         }}
-        className="m-0 h-dvh max-h-dvh w-[min(300px,85vw)] max-w-none bg-forest p-0 text-white backdrop:bg-night/50 backdrop:backdrop-blur-[2px] open:animate-[nav-in_180ms_ease-out]"
+        className="m-0 h-dvh max-h-dvh w-[min(300px,85vw)] max-w-none bg-deep p-0 text-white backdrop:bg-night/50 backdrop:backdrop-blur-[2px] open:animate-[nav-in_180ms_ease-out]"
       >
         <button
           type="button"

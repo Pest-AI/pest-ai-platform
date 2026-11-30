@@ -11,8 +11,8 @@ importers:
       '@fontsource-variable/jetbrains-mono':
         specifier: 5.3.0
         version: 5.3.0
-      '@fontsource/questrial':
-        specifier: 5.3.0
+      '@fontsource-variable/urbanist':
+        specifier: ^5.3.0
         version: 5.3.0
       '@radix-ui/react-label':
         specifier: 2.1.17
@@ -220,8 +220,8 @@ packages:
   '@fontsource-variable/jetbrains-mono@5.3.0':
     resolution: {integrity: sha512-F32xpS2NsGYoQi2ADSkKTgpJj7ozajsGgDJ8woTnqjmIB+dxDIqImjl4pXZVEExu8UFZ2ndhmX18EBS/hdz3Lw==}
 
-  '@fontsource/questrial@5.3.0':
-    resolution: {integrity: sha512-3ewssxQBpTbNPRl87y7R8qwJ+F2uXnBBFnqz3kv7Mu+J5vki0iw8FDpOy9U29CaGkTKvVvu4WpfdFOiE2OFgvA==}
+  '@fontsource-variable/urbanist@5.3.0':
+    resolution: {integrity: sha512-riHbcRgoOhEdCwVw3n3R1JLEwvRD1N9GlXtBcwl/UJ2KabfyDBuryE2Yq10308QJgbXw3F/IFF+VoMuuqwVfIA==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -2706,7 +2706,7 @@ snapshots:
 
   '@fontsource-variable/jetbrains-mono@5.3.0': {}
 
-  '@fontsource/questrial@5.3.0': {}
+  '@fontsource-variable/urbanist@5.3.0': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

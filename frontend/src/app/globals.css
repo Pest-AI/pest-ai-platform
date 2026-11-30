@@ -2,8 +2,8 @@
 
 /*
  * Thème PEST AI OS : reprend le Design System validé (J7).
- * Couleurs de la charte ; police de la maquette AI Studio (Century Gothic, ou Questrial
- * en secours), JetBrains Mono pour les chiffres et identifiants (AgroID, coordonnées).
+ * Couleurs de la charte (forêt pour la structure, or pour ce qui compte) ; police Urbanist,
+ * JetBrains Mono pour les chiffres et identifiants (AgroID, coordonnées).
  */
 @theme {
   /* Vert PEST AI (marque) */
@@ -20,19 +20,22 @@
 
   /* Couleurs nommées de la charte */
   --color-forest: #184429;
+  --color-deep: #0d2a1b;
+  --color-gold-deep: #b9830a;
+  --color-gold-soft: #fcf1d2;
   --color-leaf: #3a9442;
   --color-gold: #e8aa17;
   --color-night: #0b1929;
 
   /* Neutres (teinte légèrement verte) */
   --color-canvas: #ffffff;
-  --color-surface: #f7faf8;
-  --color-subtle: #eff3f1;
-  --color-line: #e3e9e5;
-  --color-line-strong: #cdd6d1;
+  --color-surface: #f1f5f0;
+  --color-subtle: #e8efe8;
+  --color-line: #dfe7df;
+  --color-line-strong: #c5d2c6;
   --color-field: #7a9286;
-  --color-ink: #0b1929;
-  --color-muted: #5b6b78;
+  --color-ink: #10231a;
+  --color-muted: #5b6b62;
 
   /* États */
   --color-success: #2b7334;
@@ -44,16 +47,15 @@
   --color-info: #1f4a72;
   --color-info-bg: #eaf1f7;
 
-  /* Typographie (maquette AI Studio, 23/11) : Century Gothic installée sur l'appareil
-     (Windows, Mac avec Office), sinon Questrial, sa version libre auto-hébergée.
-     La police Century Gothic n'est jamais téléchargée par le site (licence web payante). */
-  --font-sans: "Century Gothic", "CenturyGothic", "AppleGothic", "Questrial", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Century Gothic", "CenturyGothic", "AppleGothic", "Questrial", ui-sans-serif, system-ui, sans-serif;
+  /* Typographie (refonte du 30/11) : Urbanist, géométrique comme la Century Gothic de la
+     charte, avec de vraies graisses (400 à 800), auto-hébergée. Même police que l'app terrain. */
+  --font-sans: "Urbanist Variable", "Urbanist", "Century Gothic", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Urbanist Variable", "Urbanist", "Century Gothic", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   /* Ombres discrètes */
-  --shadow-card: 0 1px 2px rgb(11 25 41 / 0.04);
-  --shadow-pop: 0 12px 32px -4px rgb(11 25 41 / 0.12), 0 4px 8px -2px rgb(11 25 41 / 0.08);
+  --shadow-card: 0 1px 2px rgb(13 42 27 / 0.04), 0 6px 18px -6px rgb(13 42 27 / 0.1);
+  --shadow-pop: 0 18px 40px -8px rgb(13 42 27 / 0.2), 0 4px 10px -2px rgb(13 42 27 / 0.08);
 }
 
 @layer base {
@@ -61,12 +63,12 @@
     -webkit-text-size-adjust: 100%;
   }
   body {
-    @apply bg-surface font-sans text-[14px] leading-5 text-ink antialiased;
+    @apply bg-surface font-sans text-[14.5px] leading-5 font-medium text-ink antialiased;
   }
   h1,
   h2,
   h3 {
-    @apply font-display text-ink;
+    @apply font-display font-extrabold tracking-[-0.01em] text-ink;
   }
   :focus-visible {
     outline: 2px solid var(--color-gold);

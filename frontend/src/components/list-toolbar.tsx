@@ -35,7 +35,7 @@ export function ListToolbar({
     <form
       action={action}
       role="search"
-      className="mt-5 space-y-3 rounded-2xl border border-line bg-canvas p-3.5 shadow-[0_2px_10px_-4px_rgb(11_25_41/0.06)]"
+      className="mt-5 space-y-3 rounded-2xl bg-canvas p-3.5 shadow-card"
     >
       {Object.entries(hidden ?? {}).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />

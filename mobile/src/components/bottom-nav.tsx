@@ -7,7 +7,7 @@ import { T } from "@/components/ui";
 import { useLayout } from "@/lib/layout";
 import { useOutbox } from "@/lib/outbox";
 import { useSession } from "@/lib/session";
-import { colors, radius } from "@/theme";
+import { colors, shadow } from "@/theme";
 
 const TABS = [
   { href: "/accueil", label: "Accueil", Icon: House },
@@ -64,11 +64,12 @@ export function BottomNav() {
         accessibilityLabel={t.href === "/envois" && badge ? `${t.label}, ${badge} à voir` : t.label}
         style={styles.tab}
       >
-        <View style={[styles.iconPill, active && styles.iconPillActive]}>
-          <t.Icon size={22} color={active ? colors.forest : colors.muted} strokeWidth={active ? 2.4 : 1.9} />
+        <View style={[styles.indicator, active && styles.indicatorOn]} />
+        <View style={styles.iconPill}>
+          <t.Icon size={23} color={active ? colors.forest : "#8A978F"} strokeWidth={active ? 2.4 : 1.9} />
           {t.href === "/envois" && badge ? <Badge count={badge} danger={problems > 0} /> : null}
         </View>
-        <T style={[styles.label, { color: active ? colors.forest : colors.muted, fontWeight: active ? "700" : "400" }]}>{t.label}</T>
+        <T style={[styles.label, { color: active ? colors.forest : colors.muted, fontWeight: active ? "700" : "600" }]}>{t.label}</T>
       </Pressable>
     );
   };
@@ -79,7 +80,7 @@ export function BottomNav() {
       {tab(TABS[1])}
       <Pressable onPress={() => router.push("/parcelles/nouvelle")} accessibilityRole="button" accessibilityLabel="Enrôler une parcelle" style={styles.tab}>
         <View style={styles.fab}>
-          <Plus size={28} color="#fff" strokeWidth={2.6} />
+          <Plus size={30} color={colors.deep} strokeWidth={2.8} />
         </View>
         <T style={[styles.label, { color: colors.forest, fontWeight: "700" }]}>Enrôler</T>
       </Pressable>
@@ -102,12 +103,13 @@ export function NavRail() {
     <View style={[styles.rail, { width: wide ? 232 : 96, paddingTop: insets.top + 20 }]} accessibilityRole="tablist">
       <View style={[styles.brand, !wide && { justifyContent: "center" }]}>
         <View style={styles.logo}>
-          <T style={{ color: colors.gold, fontWeight: "700", fontSize: 15 }}>P</T>
+          <T style={{ color: colors.deep, fontWeight: "800", fontSize: 17 }}>P</T>
         </View>
         {wide ? (
-          <T style={{ fontSize: 17, fontWeight: "700", color: colors.forest }}>
-            PEST AI <T style={{ color: colors.leaf, fontSize: 17, fontWeight: "700" }}>Terrain</T>
-          </T>
+          <View>
+            <T style={{ fontSize: 17, fontWeight: "800", color: "#fff", letterSpacing: 0.2 }}>PEST AI</T>
+            <T style={{ fontSize: 12, fontWeight: "600", color: colors.gold }}>Terrain</T>
+          </View>
         ) : null}
       </View>
       <Pressable
@@ -116,8 +118,8 @@ export function NavRail() {
         accessibilityLabel="Enrôler une parcelle"
         style={({ pressed }) => [styles.railCta, !wide && styles.railCtaCompact, pressed && { opacity: 0.9 }]}
       >
-        <Plus size={22} color="#fff" strokeWidth={2.6} />
-        {wide ? <T style={{ color: "#fff", fontWeight: "700", fontSize: 15 }}>Enrôler une parcelle</T> : null}
+        <Plus size={22} color={colors.deep} strokeWidth={2.8} />
+        {wide ? <T style={{ color: colors.deep, fontWeight: "700", fontSize: 15 }}>Enrôler une parcelle</T> : null}
       </Pressable>
       <View style={{ gap: 4, marginTop: 8 }}>
         {TABS.map((t) => {
@@ -133,18 +135,18 @@ export function NavRail() {
                 styles.railItem,
                 wide ? styles.railItemWide : styles.railItemCompact,
                 active && styles.railItemActive,
-                pressed && !active && { backgroundColor: colors.subtle },
+                pressed && !active && { backgroundColor: "rgba(255,255,255,0.06)" },
               ]}
             >
               <View>
-                <t.Icon size={22} color={active ? colors.forest : colors.muted} strokeWidth={active ? 2.4 : 1.9} />
+                <t.Icon size={22} color={active ? colors.gold : "rgba(255,255,255,0.7)"} strokeWidth={active ? 2.4 : 1.9} />
                 {t.href === "/envois" && badge ? <Badge count={badge} danger={problems > 0} /> : null}
               </View>
               <T
                 style={{
                   fontSize: wide ? 15 : 11,
-                  color: active ? colors.forest : colors.muted,
-                  fontWeight: active ? "700" : "400",
+                  color: active ? "#fff" : "rgba(255,255,255,0.72)",
+                  fontWeight: active ? "700" : "600",
                 }}
               >
                 {t.label}
@@ -162,48 +164,47 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-end",
     backgroundColor: colors.canvas,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
-    paddingTop: 6,
-    paddingHorizontal: 4,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingTop: 4,
+    paddingHorizontal: 6,
+    ...shadow.float,
   },
-  tab: { flex: 1, alignItems: "center", justifyContent: "flex-end", gap: 2, minHeight: 56, paddingBottom: 2 },
-  iconPill: { width: 56, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
-  iconPillActive: { backgroundColor: colors.brand50 },
-  label: { fontSize: 11 },
+  tab: { flex: 1, alignItems: "center", justifyContent: "flex-end", gap: 2, minHeight: 60, paddingBottom: 2 },
+  indicator: { width: 22, height: 3, borderRadius: 2, marginBottom: 6, backgroundColor: "transparent" },
+  indicatorOn: { backgroundColor: colors.gold },
+  iconPill: { height: 26, alignItems: "center", justifyContent: "center" },
+  label: { fontSize: 11.5 },
   fab: {
-    width: 58,
-    height: 58,
-    borderRadius: 20,
-    marginTop: -24,
-    backgroundColor: colors.forest,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    marginTop: -30,
+    marginBottom: 2,
+    backgroundColor: colors.gold,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 4,
+    borderWidth: 5,
     borderColor: colors.canvas,
-    shadowColor: "#0F1F17",
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
+    ...shadow.float,
   },
-  badge: { position: "absolute", top: -4, right: -10, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: "center", justifyContent: "center" },
+  badge: { position: "absolute", top: -6, right: -12, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: "center", justifyContent: "center" },
   badgeText: { fontSize: 10, fontWeight: "700" },
-  rail: { backgroundColor: colors.canvas, borderRightWidth: 1, borderRightColor: colors.line, paddingHorizontal: 12, gap: 12 },
-  brand: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 6, marginBottom: 8 },
-  logo: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.forest, alignItems: "center", justifyContent: "center" },
+  rail: { backgroundColor: colors.deep, paddingHorizontal: 14, gap: 12 },
+  brand: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 6, marginBottom: 12 },
+  logo: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
   railCta: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
     height: 52,
-    borderRadius: radius.md,
-    backgroundColor: colors.forest,
+    borderRadius: 16,
+    backgroundColor: colors.gold,
     paddingHorizontal: 16,
   },
   railCtaCompact: { justifyContent: "center", paddingHorizontal: 0, width: 56, alignSelf: "center" },
-  railItem: { borderRadius: radius.md, alignItems: "center" },
-  railItemWide: { flexDirection: "row", gap: 12, height: 48, paddingHorizontal: 14 },
+  railItem: { borderRadius: 14, alignItems: "center" },
+  railItemWide: { flexDirection: "row", gap: 14, height: 50, paddingHorizontal: 14 },
   railItemCompact: { gap: 4, paddingVertical: 10 },
-  railItemActive: { backgroundColor: colors.brand50 },
+  railItemActive: { backgroundColor: "rgba(255,255,255,0.1)" },
 });

@@ -1,5 +1,11 @@
 import { JetBrainsMono_500Medium } from "@expo-google-fonts/jetbrains-mono";
-import { Questrial_400Regular, useFonts } from "@expo-google-fonts/questrial";
+import {
+  Urbanist_500Medium,
+  Urbanist_600SemiBold,
+  Urbanist_700Bold,
+  Urbanist_800ExtraBold,
+  useFonts,
+} from "@expo-google-fonts/urbanist";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -16,7 +22,7 @@ import { SessionProvider } from "@/lib/session";
 void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const [loaded] = useFonts({ Questrial_400Regular, JetBrainsMono_500Medium });
+  const [loaded] = useFonts({ Urbanist_500Medium, Urbanist_600SemiBold, Urbanist_700Bold, Urbanist_800ExtraBold, JetBrainsMono_500Medium });
   useEffect(() => {
     registerServiceWorker();
   }, []);

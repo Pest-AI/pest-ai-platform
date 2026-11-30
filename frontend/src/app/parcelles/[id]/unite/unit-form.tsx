@@ -85,7 +85,7 @@ export function UnitForm({
         )}
       </div>
 
-      <div className="space-y-4 rounded-2xl border border-line bg-canvas p-5">
+      <div className="space-y-4 rounded-2xl bg-canvas p-5 shadow-card">
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="code">Code</Label>

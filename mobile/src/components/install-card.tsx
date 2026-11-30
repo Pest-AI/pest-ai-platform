@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { Button, T } from "@/components/ui";
 import { useInstallPrompt } from "@/lib/pwa";
-import { colors, radius } from "@/theme";
+import { colors, radius, shadow } from "@/theme";
 
 /** Carte « Installer l'app » (version navigateur uniquement ; disparaît une fois installée). */
 export function InstallCard() {
@@ -44,9 +44,8 @@ const styles = StyleSheet.create({
     gap: 12,
     alignItems: "flex-start",
     backgroundColor: colors.brand50,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderRadius: 20,
+    ...shadow.card,
     padding: 14,
   },
   icon: {

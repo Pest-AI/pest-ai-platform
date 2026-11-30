@@ -213,7 +213,7 @@ export function ParcelForm({ bbox, canChooseOperator }: { bbox: Bbox | null; can
         ) : null}
       </div>
 
-      <div className="h-fit space-y-4 rounded-2xl border border-line bg-canvas p-5 lg:sticky lg:top-5">
+      <div className="h-fit space-y-4 rounded-2xl bg-canvas p-5 shadow-card lg:sticky lg:top-5">
         <div>
           <label htmlFor="local_name" className="mb-1 block text-[13px] font-semibold">
             Nom de la parcelle

@@ -13,7 +13,7 @@ import { type LocalFile, attachmentBody, pickDocument, takePhoto } from "@/lib/p
 import type { components } from "@/lib/schema";
 import { useSession } from "@/lib/session";
 import type { Paginated } from "@/lib/types";
-import { colors, radius } from "@/theme";
+import { colors, radius, shadow } from "@/theme";
 
 type Visit = components["schemas"]["FieldVisit"];
 type Attachment = components["schemas"]["Attachment"];
@@ -279,7 +279,7 @@ function Viewer({ item, onClose }: { item: Attachment | null; onClose: () => voi
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.canvas, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: 16 },
+  card: { backgroundColor: colors.canvas, borderRadius: 22, padding: 18, ...shadow.card },
   head: { flexDirection: "row", alignItems: "center", gap: 8 },
   h2: { fontSize: 17, fontWeight: "700" },
   meta: { color: colors.muted, fontSize: 13 },

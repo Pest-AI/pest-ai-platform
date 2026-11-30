@@ -49,7 +49,7 @@ function Onboarding({ steps }: { steps: Step[] }) {
   return (
     <section
       aria-label="Mise en route"
-      className="mt-4 flex flex-col gap-3 rounded-2xl border border-line bg-canvas p-3.5 shadow-[0_2px_10px_-4px_rgb(11_25_41/0.06)] lg:flex-row lg:items-center"
+      className="mt-4 flex flex-col gap-3 rounded-2xl bg-canvas p-3.5 shadow-card lg:flex-row lg:items-center"
     >
       <div className="flex shrink-0 items-center gap-3 lg:w-48">
         <span className="relative grid size-10 place-items-center">

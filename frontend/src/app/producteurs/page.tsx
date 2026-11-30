@@ -260,7 +260,7 @@ export default async function ProducersPage({
                 <li key={p.id}>
                   <Link
                     href={`/producteurs/${p.id}`}
-                    className="group flex h-full flex-col rounded-2xl border border-line bg-canvas p-4 shadow-[0_2px_10px_-4px_rgb(11_25_41/0.06)] transition-shadow hover:shadow-pop"
+                    className="group flex h-full flex-col rounded-2xl bg-canvas p-4 shadow-card transition-shadow hover:shadow-pop"
                   >
                     <span className="flex items-start gap-3">
                       <span className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-50 font-display text-[13px] font-bold text-forest">

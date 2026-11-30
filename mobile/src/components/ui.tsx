@@ -15,23 +15,30 @@ import {
   type ViewProps,
 } from "react-native";
 
-import { colors, fonts, radius, shadow } from "@/theme";
+import { colors, fonts, radius, shadow, weightFamily } from "@/theme";
 
+/**
+ * Texte de l'app. La graisse demandée (`fontWeight`) choisit le fichier de police Urbanist
+ * correspondant : sur téléphone, une police personnalisée n'a pas de gras simulé.
+ */
 export function T({ style, mono, ...props }: TextProps & { mono?: boolean }) {
-  return <Text {...props} style={[{ fontFamily: mono ? fonts.mono : fonts.sans, color: colors.ink }, style]} />;
+  const flat = StyleSheet.flatten(style) ?? {};
+  const family = mono ? fonts.mono : (weightFamily[String(flat.fontWeight ?? "500")] ?? fonts.sans);
+  return <Text {...props} style={[{ color: colors.ink }, flat, { fontFamily: family, fontWeight: undefined }]} />;
 }
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "gold" | "secondary" | "ghost" | "danger";
 
 export function Button({
   label,
   variant = "primary",
   loading,
   icon,
+  trailing,
   disabled,
   style,
   ...props
-}: PressableProps & { label: string; variant?: Variant; loading?: boolean; icon?: React.ReactNode }) {
+}: PressableProps & { label: string; variant?: Variant; loading?: boolean; icon?: React.ReactNode; trailing?: React.ReactNode }) {
   const v = VARIANTS[variant];
   return (
     <Pressable
@@ -41,20 +48,24 @@ export function Button({
       style={(state) => [
         styles.button,
         { backgroundColor: v.bg, borderColor: v.border },
-        (state.pressed || disabled || loading) && { opacity: 0.75 },
+        variant === "primary" || variant === "gold" ? shadow.card : null,
+        state.pressed && { transform: [{ scale: 0.98 }] },
+        (disabled || loading) && { opacity: 0.5 },
         typeof style === "function" ? style(state) : style,
       ]}
       {...props}
     >
       {loading ? <ActivityIndicator color={v.fg} /> : icon}
       <T style={[styles.buttonLabel, { color: v.fg }]}>{label}</T>
+      {loading ? null : trailing}
     </Pressable>
   );
 }
 
 const VARIANTS: Record<Variant, { bg: string; fg: string; border: string }> = {
   primary: { bg: colors.forest, fg: "#fff", border: colors.forest },
-  secondary: { bg: colors.canvas, fg: colors.forest, border: colors.brand100 },
+  gold: { bg: colors.gold, fg: colors.deep, border: colors.gold },
+  secondary: { bg: colors.canvas, fg: colors.forest, border: colors.lineStrong },
   ghost: { bg: "transparent", fg: colors.forest, border: "transparent" },
   danger: { bg: colors.danger, fg: "#fff", border: colors.danger },
 };
@@ -80,7 +91,7 @@ export function Input({
 }) {
   const [focused, setFocused] = useState(false);
   return (
-    <View style={[styles.field, focused && { borderColor: colors.forest }, invalid && { borderColor: colors.danger }]}>
+    <View style={[styles.field, focused && styles.fieldFocused, invalid && { borderColor: colors.danger }]}>
       {icon ? <View style={styles.fieldIcon}>{icon}</View> : null}
       {prefix ? <T style={styles.prefix}>{prefix}</T> : null}
       <TextInput
@@ -126,12 +137,12 @@ export function Avatar({ initials, size = 40, dark }: { initials: string; size?:
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: dark ? colors.night : colors.brand50,
+        backgroundColor: dark ? colors.gold : colors.brand50,
         alignItems: "center",
         justifyContent: "center",
       }}
     >
-      <T style={{ fontSize: size * 0.32, fontWeight: "700", color: dark ? "#fff" : colors.forest }}>{initials}</T>
+      <T style={{ fontSize: size * 0.34, fontWeight: "800", color: dark ? colors.deep : colors.forest }}>{initials}</T>
     </View>
   );
 }
@@ -156,8 +167,8 @@ export function initialsOf(first: string, last: string) {
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 52,
-    borderRadius: radius.md,
+    minHeight: 54,
+    borderRadius: 16,
     borderWidth: 1,
     paddingHorizontal: 18,
     flexDirection: "row",
@@ -165,16 +176,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
   },
-  buttonLabel: { fontSize: 16, fontWeight: "700" },
+  buttonLabel: { fontSize: 16, fontWeight: "700", letterSpacing: 0.1 },
   field: {
     minHeight: 52,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.lineStrong,
+    borderColor: colors.line,
     backgroundColor: colors.canvas,
     flexDirection: "row",
     alignItems: "center",
   },
+  fieldFocused: { borderColor: colors.forest, borderWidth: 1.5, backgroundColor: "#FBFDFB" },
   fieldIcon: { paddingLeft: 14 },
   prefix: { paddingLeft: 10, fontSize: 16, color: colors.ink, fontWeight: "700" },
   input: {
@@ -189,12 +201,10 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.canvas,
     borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
-    padding: 16,
+    padding: 18,
     ...shadow.card,
   },
   alert: { borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12 },
-  pill: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, paddingHorizontal: 10, height: 24 },
+  pill: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, paddingHorizontal: 10, height: 26 },
   dot: { width: 6, height: 6, borderRadius: 3 },
 });

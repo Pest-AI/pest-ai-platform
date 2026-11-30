@@ -1,9 +1,8 @@
-import { ArrowLeft, CalendarDays, CheckCircle2, Circle, ClipboardList, Droplets, FlaskConical, History, Images, Ruler, ShieldCheck, Sprout, TriangleAlert, UserRound } from "lucide-react";
+import { ArrowLeft, CalendarDays, CheckCircle2, Circle, ClipboardList, Droplets, Fingerprint, FlaskConical, History, Images, Printer, Ruler, ShieldCheck, Sprout, TriangleAlert, UserRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-import { AgroIdBadge } from "@/components/agroid-badge";
 import { QrCode } from "@/components/qr-code";
 import { AppShell } from "@/components/app-shell";
 import { StatusPill } from "@/components/list-toolbar";
@@ -145,30 +144,67 @@ export default async function ParcelPage({
         </Alert>
       ) : null}
 
-      {/* En-tête : identité */}
-      <div className="mt-3 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-        <div className="min-w-0">
-          <AgroIdBadge code={p.agroid} className="h-8 px-2.5 text-[15px]" />
-          <h1 className="mt-2 text-[26px] leading-8 font-bold sm:text-[28px] sm:leading-9">
-            {p.local_name || "Parcelle sans nom"}
-          </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-muted">
-            <StatusPill tone={st.tone}>{st.label}</StatusPill>
-            <span className="tabular font-mono">{formatArea(p.current_area_m2)}</span>
-            <span aria-hidden>·</span>
-            <span>
+      {/* En-tête : carte d'identité AgroID (même objet que dans l'app terrain) */}
+      <section
+        aria-label="Identité de la parcelle"
+        className="relative mt-3 overflow-hidden rounded-3xl bg-deep p-5 text-white shadow-pop sm:p-7"
+        style={{ backgroundImage: "repeating-linear-gradient(-32deg, rgb(255 255 255 / 0.045) 0 1px, transparent 1px 14px)" }}
+      >
+        <svg aria-hidden viewBox="0 0 260 220" className="pointer-events-none absolute -top-8 -right-10 h-[240px] w-[280px]">
+          <path d="M40 60 L190 22 L236 150 L96 196 Z" fill="rgb(232 170 23 / 0.07)" stroke="rgb(232 170 23 / 0.35)" strokeWidth="1.5" strokeLinejoin="round" />
+          <path d="M74 78 L178 52 L210 140 L110 172 Z" fill="none" stroke="rgb(232 170 23 / 0.18)" strokeDasharray="4 6" strokeLinejoin="round" />
+        </svg>
+        <div className="relative flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-gold px-3 text-[12px] font-extrabold text-deep">
+              <Fingerprint className="size-3.5" aria-hidden />
+              AgroID
+            </span>
+            <p className="tabular mt-3 font-mono text-[18px] tracking-wide text-white sm:text-[20px]">{p.agroid ?? "En attente"}</p>
+            <h1 className="mt-1 text-[28px] leading-9 font-extrabold tracking-[-0.02em] text-white sm:text-[34px] sm:leading-[42px]">
+              {p.local_name || "Parcelle sans nom"}
+            </h1>
+            <p className="mt-1 text-[13.5px] font-semibold text-white/70">
               {p.registration_channel === "producer_self" ? "Déclarée par le producteur" : "Enregistrée par l'organisation"} le{" "}
               {formatDate(p.created_at)}
-            </span>
-            {p.access === "view" ? (
-              <>
-                <span aria-hidden>·</span>
-                <span>Consultation seule</span>
-              </>
-            ) : null}
+              {p.access === "view" ? " · consultation seule" : ""}
+            </p>
           </div>
+          {p.agroid ? (
+            <Link
+              href={`/parcelles/${p.id}/fiche`}
+              className="group flex shrink-0 items-center gap-3 self-start rounded-2xl bg-white p-2.5 pr-4 text-ink shadow-card transition-transform hover:-translate-y-px"
+              title="Imprimer la fiche AgroID"
+            >
+              <QrCode value={agroidUrl(p.agroid)} size={84} label={`QR code de l'AgroID ${p.agroid}`} />
+              <span className="max-w-[9rem] text-[13px] leading-5 font-bold">
+                Fiche à poser au champ
+                <span className="mt-1 flex items-center gap-1 text-[12.5px] font-bold text-forest group-hover:underline">
+                  <Printer className="size-3.5" aria-hidden />
+                  Imprimer
+                </span>
+              </span>
+            </Link>
+          ) : null}
         </div>
-      </div>
+        <dl className="relative mt-6 grid grid-cols-3 divide-x divide-white/15 rounded-2xl bg-white/[0.08] py-3 text-center">
+          <div>
+            <dt className="text-[12px] font-semibold text-white/65">Surface</dt>
+            <dd className="tabular mt-0.5 font-mono text-[16px] text-white">{formatArea(p.current_area_m2)}</dd>
+          </div>
+          <div>
+            <dt className="text-[12px] font-semibold text-white/65">Statut</dt>
+            <dd className="mt-0.5 flex items-center justify-center gap-1.5 text-[15px] font-bold text-white">
+              <span className="size-2 rounded-full" style={{ backgroundColor: st.color }} aria-hidden />
+              {st.label}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[12px] font-semibold text-white/65">Fiche complète à</dt>
+            <dd className="tabular mt-0.5 font-mono text-[16px] text-gold">{p.completeness.percent} %</dd>
+          </div>
+        </dl>
+      </section>
 
       <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-5">
         <div className="space-y-4">
@@ -259,18 +295,18 @@ export default async function ParcelPage({
         <div className="space-y-4">
           <Card className="rounded-2xl p-5">
             <div className="flex items-baseline justify-between">
-              <h2 className="text-[16px] font-semibold">Fiche AgroID</h2>
-              <span className="tabular font-mono text-[22px] font-semibold text-brand-800">{p.completeness.percent} %</span>
+              <h2 className="text-[16px] font-semibold">Complétude de la fiche</h2>
+              <span className="tabular font-mono text-[22px] font-semibold text-gold-deep">{p.completeness.percent} %</span>
             </div>
             <div
-              className="mt-2 h-2 overflow-hidden rounded-full bg-surface"
+              className="mt-3 h-2.5 overflow-hidden rounded-full bg-subtle"
               role="progressbar"
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={p.completeness.percent}
               aria-label="Complétude de la fiche"
             >
-              <div className="h-full rounded-full bg-brand-700" style={{ width: `${p.completeness.percent}%` }} />
+              <div className="h-full rounded-full bg-gold" style={{ width: `${p.completeness.percent}%` }} />
             </div>
             <ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
               {p.completeness.blocks.map((b) => (
@@ -530,22 +566,6 @@ export default async function ParcelPage({
               </Link>
             ) : null}
           </Section>
-
-          {p.agroid ? (
-            <Card className="flex items-center gap-4 rounded-2xl p-5">
-              <QrCode value={agroidUrl(p.agroid)} size={112} label={`QR code de l'AgroID ${p.agroid}`} />
-              <div className="min-w-0">
-                <h2 className="text-[16px] font-semibold">QR code AgroID</h2>
-                <p className="mt-1 text-[13px] text-muted">À poser au champ : l&apos;agent le scanne pour ouvrir la parcelle.</p>
-                <Link
-                  href={`/parcelles/${p.id}/fiche`}
-                  className="mt-2 inline-block text-[13px] font-semibold text-brand-700 hover:underline"
-                >
-                  Imprimer la fiche AgroID
-                </Link>
-              </div>
-            </Card>
-          ) : null}
 
           <Section title="Identité" icon={CalendarDays}>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[13px]">

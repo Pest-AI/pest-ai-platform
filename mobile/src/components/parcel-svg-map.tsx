@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
-import Svg, { Circle, G, Path } from "react-native-svg";
+import Svg, { Circle, Defs, G, Path, Pattern, Rect } from "react-native-svg";
 
 import { T } from "@/components/ui";
 import { type Bbox, type MultiPolygon, type Position, bboxOf, projector, svgPath } from "@/lib/geo";
 import type { CachedParcel } from "@/lib/parcel-cache";
 import { STATUS_COLORS } from "@/lib/parcel-labels";
-import { colors, radius } from "@/theme";
+import { colors } from "@/theme";
 
 /**
  * Carte légère des parcelles : contours dessinés en vectoriel, sans fond de carte,
@@ -40,6 +40,12 @@ export function ParcelSvgMap({
     <View style={[styles.frame, { height }]} onLayout={onLayout} accessibilityLabel="Carte des parcelles" accessibilityRole="image">
       {proj ? (
         <Svg width={width} height={height}>
+          <Defs>
+            <Pattern id="carte-sillons" width={12} height={12} patternUnits="userSpaceOnUse" patternTransform="rotate(-32)">
+              <Rect width={12} height={1} fill="rgba(255,255,255,0.05)" />
+            </Pattern>
+          </Defs>
+          <Rect width={width} height={height} fill="url(#carte-sillons)" />
           <G>
             {drawable.map((p) => {
               const selected = p.id === selectedId;
@@ -49,10 +55,11 @@ export function ParcelSvgMap({
                   key={p.id}
                   d={svgPath(p.geometry as MultiPolygon, proj)}
                   fill={color}
-                  fillOpacity={selected ? 0.55 : 0.3}
+                  fillOpacity={selected ? 0.5 : 0.22}
                   fillRule="evenodd"
                   stroke={selected ? "#FFFFFF" : color}
-                  strokeWidth={selected ? 3 : 1.5}
+                  strokeWidth={selected ? 3 : 2}
+                  strokeLinejoin="round"
                   onPress={() => onSelect?.(p)}
                 />
               );
@@ -75,6 +82,6 @@ export function ParcelSvgMap({
 }
 
 const styles = StyleSheet.create({
-  frame: { backgroundColor: "#16301F", borderRadius: radius.lg, overflow: "hidden" },
+  frame: { backgroundColor: colors.deep, borderRadius: 22, overflow: "hidden" },
   empty: { flex: 1, alignItems: "center", justifyContent: "center", padding: 20 },
 });

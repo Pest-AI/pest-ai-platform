@@ -108,7 +108,7 @@ export default async function ParcelsPage({
                 </Button>
               ) : null}
               {canCreate ? (
-                <Button asChild className="h-10 rounded-xl">
+                <Button asChild variant="gold" className="h-10 rounded-xl">
                   <Link href="/parcelles/nouvelle">
                     <Plus aria-hidden />
                     Nouvelle parcelle

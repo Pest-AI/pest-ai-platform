@@ -5,20 +5,21 @@ import type * as React from "react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-xl font-bold whitespace-nowrap transition-[background-color,box-shadow,transform] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        primary: "bg-brand-800 text-white hover:bg-brand-700",
-        secondary: "border border-line-strong bg-canvas text-ink hover:bg-surface",
+        primary: "bg-forest text-white shadow-[0_6px_14px_-6px_rgb(24_68_41/0.6)] hover:bg-brand-700",
+        gold: "bg-gold text-deep shadow-[0_6px_14px_-6px_rgb(185_131_10/0.7)] hover:bg-[#f0b52a]",
+        secondary: "border border-line-strong bg-canvas text-ink hover:border-forest/40 hover:bg-surface",
         ghost: "text-ink hover:bg-subtle",
         danger: "bg-danger text-white hover:bg-danger/90",
       },
       size: {
         sm: "h-8 px-3 text-[13px]",
-        md: "h-9 px-3.5 text-[14px]",
-        lg: "h-11 px-5 text-[15px]",
-        icon: "size-9",
+        md: "h-10 px-4 text-[14px]",
+        lg: "h-12 px-5 text-[15px]",
+        icon: "size-10",
       },
     },
     defaultVariants: { variant: "primary", size: "md" },

@@ -123,13 +123,13 @@ function SidebarContent({
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex h-11 items-center gap-3 rounded-xl px-3 text-[14px] transition-colors",
+                    "relative flex h-11 items-center gap-3 rounded-xl px-3 text-[14.5px] transition-colors",
                     active
-                      ? "bg-white font-semibold text-forest shadow-card"
-                      : "font-medium text-white/85 hover:bg-white/[0.08] hover:text-white",
+                      ? "bg-white/[0.1] font-bold text-white before:absolute before:top-2.5 before:bottom-2.5 before:-left-3 before:w-1 before:rounded-r-full before:bg-gold"
+                      : "font-semibold text-white/75 hover:bg-white/[0.06] hover:text-white",
                   )}
                 >
-                  <Icon className={cn("size-[18px] shrink-0", active ? "text-leaf" : "text-white/65")} />
+                  <Icon className={cn("size-[19px] shrink-0", active ? "text-gold" : "text-white/60")} />
                   <span className="truncate">{item.label}</span>
                 </Link>
               </li>
@@ -192,7 +192,7 @@ export function AppShell({
   const sidebar = <SidebarContent nav={nav} activeHref={activeHref} workspace={workspace} spaceLabel={label} />;
   return (
     <div className="min-h-dvh lg:pl-[256px]">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[256px] bg-forest lg:block">{sidebar}</aside>
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[256px] bg-deep lg:block">{sidebar}</aside>
 
       <div className="relative isolate">
         {backdrop ? <div className="absolute inset-x-0 top-0 -z-10 h-[300px] overflow-hidden sm:h-[340px]">{backdrop}</div> : null}
@@ -275,7 +275,7 @@ export function PageHeader({
           </p>
         ) : null}
         {context ? <p className="truncate text-[12px] font-medium text-muted">{context}</p> : null}
-        <h1 className={cn("text-[26px] leading-8 font-bold sm:text-[28px] sm:leading-9", (overline || context) && "mt-1")}>
+        <h1 className={cn("text-[28px] leading-9 font-extrabold tracking-[-0.02em] sm:text-[32px] sm:leading-10", (overline || context) && "mt-1")}>
           {title}
         </h1>
         {description ? <p className="mt-1 max-w-2xl text-[14px] text-muted">{description}</p> : null}
@@ -291,8 +291,8 @@ export function StatRow({ children }: { children: React.ReactNode }) {
 }
 
 const STAT_ICON_TONES = {
-  brand: "bg-brand-50 text-forest",
-  gold: "bg-warning-bg text-[#b07d00]",
+  brand: "bg-deep text-gold",
+  gold: "bg-gold text-deep",
   night: "bg-subtle text-night",
 } as const;
 
@@ -326,13 +326,13 @@ export function Stat({
   href?: string;
 }) {
   const cls = cn(
-    "flex items-start justify-between gap-3 rounded-2xl border border-line bg-canvas p-4 shadow-[0_2px_10px_-4px_rgb(11_25_41/0.06)] sm:p-5",
-    href && "transition-colors hover:border-leaf/40 hover:shadow-pop",
+    "flex items-start justify-between gap-3 rounded-2xl bg-canvas p-4 shadow-card sm:p-5",
+    href && "transition-shadow hover:shadow-pop",
   );
   const content = (
     <>
       <div className="min-w-0">
-        <p className="text-[12px] leading-4 font-semibold text-muted sm:truncate sm:text-[13px]">{label}</p>
+        <p className="text-[13px] leading-4 font-bold text-muted sm:truncate sm:text-[13.5px]">{label}</p>
         <p
           className={cn(
             "tabular mt-2 font-mono text-[24px] leading-none font-semibold sm:text-[28px]",
@@ -356,8 +356,8 @@ export function Stat({
         ) : null}
       </div>
       {Icon ? (
-        <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl max-sm:hidden", STAT_ICON_TONES[iconTone])}>
-          <Icon className="size-[18px]" aria-hidden />
+        <span className={cn("grid size-11 shrink-0 place-items-center rounded-2xl max-sm:hidden", STAT_ICON_TONES[iconTone])}>
+          <Icon className="size-5" aria-hidden />
         </span>
       ) : null}
     </>

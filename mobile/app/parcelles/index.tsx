@@ -1,23 +1,24 @@
 import { Redirect, useRouter } from "expo-router";
-import { ChevronRight, CloudOff, Fingerprint, ScanLine, List, LocateFixed, Map as MapIcon, RefreshCw, Search, X } from "lucide-react-native";
+import { ChevronRight, CloudOff, Fingerprint, ScanLine, List, LocateFixed, Map as MapIcon, Navigation, RefreshCw, Search, X } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ParcelShape } from "@/components/parcel-shape";
 import { ParcelSvgMap } from "@/components/parcel-svg-map";
 import { SpaceHeader } from "@/components/space-header";
-import { Alert, Button, Input, StatusPill, T } from "@/components/ui";
+import { Alert, Button, Input, T } from "@/components/ui";
 import { matchesParcel } from "@/lib/agroid";
 import { distanceM, formatArea, formatDistance } from "@/lib/geo";
 import { TYPE_LABELS, roleLabel } from "@/lib/labels";
 import { useOnline } from "@/lib/network";
-import { PARCEL_STATUS_LABELS, STATUS_TONES } from "@/lib/parcel-labels";
+import { PARCEL_STATUS_LABELS, STATUS_COLORS } from "@/lib/parcel-labels";
 import { type CachedParcel, freshness } from "@/lib/parcel-cache";
 import { usePosition } from "@/lib/position";
 import { pageColumn, useLayout } from "@/lib/layout";
 import { useSession } from "@/lib/session";
 import { useSpaceData } from "@/lib/space-data";
-import { colors, radius } from "@/theme";
+import { colors, radius, shadow } from "@/theme";
 
 /**
  * Onglet Parcelles : les parcelles de l'espace, en liste ou sur la carte, consultables hors ligne.
@@ -156,8 +157,8 @@ export default function ParcelsHome() {
                       accessibilityState={{ selected: view === key }}
                       style={[styles.segmentItem, view === key && styles.segmentActive]}
                     >
-                      <Icon size={16} color={view === key ? colors.forest : colors.muted} />
-                      <T style={{ fontWeight: "700", color: view === key ? colors.forest : colors.muted }}>{label}</T>
+                      <Icon size={16} color={view === key ? colors.gold : colors.muted} />
+                      <T style={{ fontWeight: "700", color: view === key ? "#fff" : colors.muted }}>{label}</T>
                     </Pressable>
                   ))}
                 </View>
@@ -190,7 +191,7 @@ export default function ParcelsHome() {
       ListHeaderComponentStyle={{ marginBottom: 12 }}
       contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
       refreshControl={<RefreshControl refreshing={syncing && Boolean(snapshot)} onRefresh={() => void sync()} tintColor={colors.forest} />}
-      ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
+      ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
       renderItem={({ item }) => (
         <View style={{ marginHorizontal: split ? 0 : 16 }}>
           <ParcelRow parcel={item} fix={fix?.position ?? null} onPress={() => router.push(`/parcelles/${item.id}`)} />
@@ -244,36 +245,32 @@ function ParcelRow({ parcel: p, fix, onPress }: { parcel: CachedParcel; fix: [nu
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${p.agroid ?? "Brouillon"} ${p.local_name}`}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.subtle }]}
+      style={({ pressed }) => [styles.row, pressed && { transform: [{ scale: 0.985 }] }]}
     >
-      <View style={{ flex: 1, gap: 6 }}>
-        <View style={styles.agroid}>
-          <Fingerprint size={13} color={colors.gold} />
-          <T mono style={{ color: "#fff", fontSize: 13 }}>
-            {p.agroid ?? "En attente"}
+      <ParcelShape geometry={p.geometry} size={68} radius={16} />
+      <View style={{ flex: 1, gap: 4 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <T style={{ flex: 1, fontSize: 16.5, fontWeight: "700" }} numberOfLines={1}>
+            {p.local_name || "Parcelle sans nom"}
           </T>
+          <View style={[styles.dot, { backgroundColor: STATUS_COLORS[p.status] ?? colors.lineStrong }]} />
         </View>
-        <T style={{ fontSize: 16, fontWeight: "700" }} numberOfLines={1}>
-          {p.local_name || "Parcelle sans nom"}
+        <T mono style={{ fontSize: 12.5, color: colors.forest }}>
+          {p.agroid ?? "AgroID en attente"}
         </T>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <StatusPill tone={STATUS_TONES[p.status] ?? "neutral"} label={PARCEL_STATUS_LABELS[p.status] ?? p.status} />
-          <T mono style={{ fontSize: 13, color: colors.muted }}>
-            {formatArea(p.area_m2)}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <T style={{ fontSize: 13, fontWeight: "600", color: colors.muted }} numberOfLines={1}>
+            {[formatArea(p.area_m2), PARCEL_STATUS_LABELS[p.status] ?? p.status, p.operator_name].filter(Boolean).join(" · ")}
           </T>
           {fix && p.centroid ? (
-            <T mono style={{ fontSize: 13, color: "#2F6FDB" }}>
-              à {formatDistance(distanceM(fix, p.centroid))}
-            </T>
+            <View style={styles.near}>
+              <Navigation size={11} color="#2F6FDB" />
+              <T style={{ fontSize: 12, fontWeight: "700", color: "#2F6FDB" }}>{formatDistance(distanceM(fix, p.centroid))}</T>
+            </View>
           ) : null}
         </View>
-        {p.operator_name ? (
-          <T style={{ fontSize: 13, color: colors.muted }} numberOfLines={1}>
-            {p.operator_name}
-          </T>
-        ) : null}
       </View>
-      <ChevronRight size={18} color={colors.muted} />
+      <ChevronRight size={18} color={colors.lineStrong} />
     </Pressable>
   );
 }
@@ -284,35 +281,32 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: colors.canvas,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.line,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingHorizontal: 2,
   },
-  segment: { flex: 1, flexDirection: "row", backgroundColor: colors.subtle, borderRadius: 12, padding: 4 },
-  segmentItem: { flex: 1, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", paddingVertical: 8, borderRadius: 9 },
-  segmentActive: { backgroundColor: colors.canvas },
+  segment: { flex: 1, flexDirection: "row", backgroundColor: colors.subtle, borderRadius: 16, padding: 4 },
+  segmentItem: { flex: 1, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", height: 42, borderRadius: 12 },
+  segmentActive: { backgroundColor: colors.deep },
   locate: {
-    width: 46,
-    borderRadius: 12,
+    width: 50,
+    height: 50,
+    borderRadius: 16,
     backgroundColor: colors.canvas,
-    borderWidth: 1,
-    borderColor: colors.line,
     alignItems: "center",
     justifyContent: "center",
+    ...shadow.card,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 14,
     backgroundColor: colors.canvas,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
-    padding: 14,
+    borderRadius: 22,
+    padding: 10,
+    paddingRight: 14,
+    ...shadow.card,
   },
+  dot: { width: 9, height: 9, borderRadius: 5 },
+  near: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#EAF1FC", borderRadius: 999, paddingHorizontal: 8, height: 22 },
   agroid: {
     alignSelf: "flex-start",
     flexDirection: "row",
@@ -327,9 +321,8 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     alignItems: "center",
     backgroundColor: colors.canvas,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderRadius: 20,
+    ...shadow.card,
     paddingVertical: 32,
     paddingHorizontal: 20,
   },

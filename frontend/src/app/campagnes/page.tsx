@@ -92,7 +92,7 @@ export default async function CampaignsPage() {
                   <li key={c.id}>
                     <Link
                       href={`/campagnes/${c.id}`}
-                      className="block h-full rounded-2xl border border-line bg-canvas p-5 transition-colors hover:border-leaf/40 hover:shadow-pop"
+                      className="block h-full rounded-2xl bg-canvas p-5 shadow-card transition-shadow hover:shadow-pop"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">

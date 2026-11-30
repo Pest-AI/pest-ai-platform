@@ -123,7 +123,7 @@ export function CycleForm({
     <form action={action} className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
       <input type="hidden" name="parcel" value={parcel?.id ?? ""} />
       <input type="hidden" name="status" value={started ? "in_progress" : "planned"} />
-      <div className="space-y-5 rounded-2xl border border-line bg-canvas p-5">
+      <div className="space-y-5 rounded-2xl bg-canvas p-5 shadow-card">
         <div className="space-y-1.5">
           <Label htmlFor="parcel-search">Parcelle</Label>
           <ParcelPicker value={parcel} onChange={setParcel} />
@@ -197,7 +197,7 @@ export function CycleForm({
         </div>
       </div>
 
-      <div className="h-fit space-y-4 rounded-2xl border border-line bg-canvas p-5 lg:sticky lg:top-5">
+      <div className="h-fit space-y-4 rounded-2xl bg-canvas p-5 shadow-card lg:sticky lg:top-5">
         <fieldset>
           <legend className="text-[13px] font-medium">Où en est la culture ?</legend>
           <div className="mt-1.5 grid grid-cols-2 gap-2">

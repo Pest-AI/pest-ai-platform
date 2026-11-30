@@ -46,7 +46,7 @@ export function UserMenu({
         aria-haspopup="menu"
         className="flex items-center gap-2.5 rounded-full bg-canvas/90 py-1 pr-2.5 pl-1 shadow-card ring-1 ring-line backdrop-blur transition-colors hover:bg-canvas sm:pr-3.5"
       >
-        <span className="grid size-9 place-items-center rounded-full bg-forest font-display text-[12px] font-bold text-white">
+        <span className="grid size-9 place-items-center rounded-full bg-gold font-display text-[12px] font-extrabold text-deep">
           {initials}
         </span>
         <span className="hidden text-[14px] font-semibold sm:inline">{name}</span>

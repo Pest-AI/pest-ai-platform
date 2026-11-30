@@ -105,7 +105,7 @@ export default function SendsScreen() {
       style={{ flex: 1, backgroundColor: colors.surface }}
       contentContainerStyle={[formColumn, { paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: insets.bottom + 32, gap: 14 }]}
     >
-      <T style={{ fontSize: 28, fontWeight: "700", marginTop: 8 }} accessibilityRole="header">
+      <T style={{ fontSize: 30, fontWeight: "800", letterSpacing: -0.6, marginTop: 14 }} accessibilityRole="header">
         Envois
       </T>
 

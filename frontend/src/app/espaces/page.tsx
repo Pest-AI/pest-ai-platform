@@ -20,7 +20,7 @@ import { acceptInvitation } from "./actions";
 export const metadata: Metadata = { title: "Choisir un espace" };
 
 const CARD =
-  "group relative flex w-full items-center gap-4 overflow-hidden rounded-2xl border border-line bg-canvas p-4 text-left shadow-card transition-all hover:-translate-y-px hover:border-line-strong hover:shadow-pop sm:gap-5 sm:p-5";
+  "group relative flex w-full items-center gap-4 overflow-hidden rounded-2xl bg-canvas p-4 text-left shadow-card transition-all hover:-translate-y-px hover:border-line-strong hover:shadow-pop sm:gap-5 sm:p-5";
 
 /** Une carte d'espace : icône, nom, type et rôle. */
 function WorkspaceCard({
@@ -177,7 +177,7 @@ export default async function WorkspacesPage({
         ) : null}
 
         {total === 0 && invitations.length === 0 ? (
-          <div className="flex flex-col items-center rounded-2xl border border-line bg-canvas px-6 py-14 text-center shadow-card">
+          <div className="flex flex-col items-center rounded-2xl bg-canvas px-6 py-14 text-center shadow-card">
             <span className="grid size-14 place-items-center rounded-2xl bg-subtle text-muted">
               <Inbox className="size-7" aria-hidden />
             </span>
