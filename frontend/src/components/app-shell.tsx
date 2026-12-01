@@ -56,8 +56,8 @@ const ICONS: Record<NavIcon, React.ComponentType<{ className?: string }>> = {
 
 function withKnowledge(nav: NavSection[]): NavSection[] {
   if (nav.some((s) => s.items.some((i) => i.href === KNOWLEDGE_ITEM.href))) return nav;
-  const index = nav.findIndex((s) => s.title === "Production");
-  if (index < 0) return [...nav, { title: "Agronomie", items: [KNOWLEDGE_ITEM] }];
+  const index = nav.findIndex((s) => s.title === "Terrain");
+  if (index < 0) return [...nav, { title: "Référentiels", items: [KNOWLEDGE_ITEM] }];
   return nav.map((s, i) => (i === index ? { ...s, items: [...s.items, KNOWLEDGE_ITEM] } : s));
 }
 
@@ -80,7 +80,6 @@ function SidebarContent({
   workspace: ShellWorkspace;
   spaceLabel: string;
 }) {
-  const items = nav.flatMap((section) => section.items);
   return (
     <div className="relative flex h-full flex-col overflow-hidden">
       <div className="flex h-16 items-center px-4">
@@ -109,44 +108,49 @@ function SidebarContent({
       </Link>
 
       <nav aria-label="Navigation principale" className="flex-1 overflow-y-auto px-3 pb-4">
-        <ul className="space-y-1">
-          {items.map((item) => {
-            const Icon = ICONS[item.icon];
-            const active = item.href === activeHref;
-            if (!item.href) {
-              return (
-                <li key={item.label}>
-                  <span
-                    aria-disabled="true"
-                    title="Bientôt disponible"
-                    className="flex h-11 cursor-default items-center gap-3 rounded-xl px-3 text-[14px] font-medium text-white/45"
-                  >
-                    <Icon className="size-[18px] shrink-0" />
-                    <span className="flex-1 truncate">{item.label}</span>
-                    <span className="sr-only">(bientôt disponible)</span>
-                  </span>
-                </li>
-              );
-            }
-            return (
-              <li key={item.label}>
-                <Link
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "relative flex h-11 items-center gap-3 rounded-xl px-3 text-[14.5px] transition-colors",
-                    active
-                      ? "bg-white/[0.1] font-bold text-white before:absolute before:top-2.5 before:bottom-2.5 before:-left-3 before:w-1 before:rounded-r-full before:bg-gold"
-                      : "font-semibold text-white/75 hover:bg-white/[0.06] hover:text-white",
-                  )}
-                >
-                  <Icon className={cn("size-[19px] shrink-0", active ? "text-gold" : "text-white/60")} />
-                  <span className="truncate">{item.label}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        {nav.map((section, index) => (
+          <div key={section.title ?? index} className={cn(index > 0 && "mt-5")}>
+            {section.title ? <p className="px-3 pb-1.5 text-[12px] font-semibold text-white/45">{section.title}</p> : null}
+            <ul className="space-y-0.5">
+              {section.items.map((item) => {
+                const Icon = ICONS[item.icon];
+                const active = item.href === activeHref;
+                if (!item.href) {
+                  return (
+                    <li key={item.label}>
+                      <span
+                        aria-disabled="true"
+                        title="Bientôt disponible"
+                        className="flex h-10 cursor-default items-center gap-3 rounded-xl px-3 text-[14px] font-medium text-white/45"
+                      >
+                        <Icon className="size-[18px] shrink-0" />
+                        <span className="flex-1 truncate">{item.label}</span>
+                        <span className="sr-only">(bientôt disponible)</span>
+                      </span>
+                    </li>
+                  );
+                }
+                return (
+                  <li key={item.label}>
+                    <Link
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "relative flex h-10 items-center gap-3 rounded-xl px-3 text-[14.5px] transition-colors",
+                        active
+                          ? "bg-white/[0.1] font-bold text-white before:absolute before:top-2.5 before:bottom-2.5 before:-left-3 before:w-1 before:rounded-r-full before:bg-gold"
+                          : "font-semibold text-white/75 hover:bg-white/[0.06] hover:text-white",
+                      )}
+                    >
+                      <Icon className={cn("size-[19px] shrink-0", active ? "text-gold" : "text-white/60")} />
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
       </nav>
 
       <div className="space-y-0.5 border-t border-white/10 p-3">
@@ -202,7 +206,7 @@ export async function AppShell({
   const label = spaceLabel ?? `Espace ${workspace.roleLabel}`;
   // Console d'administration : pas de campagne. Ailleurs : campagne choisie dans la barre du haut.
   const campaign = nav === ADMIN_NAV ? null : await getCampaignScope();
-  // Agronome : la base de connaissances (référentiel PEST AI) s'ajoute à la section Production.
+  // Agronome : la base de connaissances (référentiel PEST AI) s'ajoute à la rubrique Terrain.
   if (nav !== ADMIN_NAV && (await getKnowledgeAccess()).can_view) nav = withKnowledge(nav);
   const sidebar = <SidebarContent nav={nav} activeHref={activeHref} workspace={workspace} spaceLabel={label} />;
   return (

@@ -19,6 +19,28 @@ const SELECT =
   "h-11 w-full rounded-lg border border-field bg-canvas px-3 text-[15px] text-ink focus:border-brand-800 focus:outline-none focus:ring-3 focus:ring-gold/35";
 
 export type OrganizationOption = { id: string; name: string };
+export type PlatformKind = "agent" | "agronomist";
+
+const WORDING = {
+  agent: {
+    button: "Nouvel agent",
+    title: "Nouvel agent terrain",
+    description: "Créé par PEST AI et affecté à une coopérative.",
+    organization: "Coopérative d'affectation",
+    hint: "Un agent déjà actif peut être affecté à une autre coopérative avec le même numéro.",
+    remove: "Retirer l'agent",
+    removed: "L'agent n'a plus accès aux données de cette organisation.",
+  },
+  agronomist: {
+    button: "Nouvel agronome",
+    title: "Nouvel agronome",
+    description: "Affecté à PEST AI pour valider les diagnostics, ou à une coopérative pour en suivre le terrain.",
+    organization: "Organisation d'affectation",
+    hint: "Un agronome déjà actif peut être affecté à une autre organisation avec le même numéro.",
+    remove: "Retirer l'agronome",
+    removed: "L'agronome n'a plus accès aux données de cette organisation.",
+  },
+} as const;
 
 /** Message d'activation envoyé à l'agent (WhatsApp ou copie). Le lien préremplit son numéro. */
 export function agentMessage(firstName: string, organization: string, phone: string, code: string) {
@@ -29,7 +51,7 @@ export function agentMessage(firstName: string, organization: string, phone: str
   );
 }
 
-function CreateForm({ organizations, onDone }: { organizations: OrganizationOption[]; onDone: () => void }) {
+function CreateForm({ organizations, onDone, kind }: { organizations: OrganizationOption[]; onDone: () => void; kind: PlatformKind }) {
   const [state, action, pending] = useActionState<AgentFormState, FormData>(createAgent, { status: "idle" });
 
   if (state.status === "done") {
@@ -41,8 +63,8 @@ function CreateForm({ organizations, onDone }: { organizations: OrganizationOpti
           <p>
             <span className="font-medium">{agent.name}</span> est affecté à {agent.organization}.{" "}
             {agent.code
-              ? "Transmettez-lui ce code : il active son compte dans l'application terrain, puis accepte l'affectation."
-              : "Son compte est déjà actif : il voit l'affectation à sa prochaine connexion dans l'application terrain."}
+              ? `Transmettez-lui ce code : il active son compte dans ${kind === "agent" ? "l'application terrain" : "PEST AI OS"}, puis accepte l'affectation.`
+              : `Son compte est déjà actif : il voit l'affectation à sa prochaine connexion dans ${kind === "agent" ? "l'application terrain" : "PEST AI OS"}.`}
           </p>
         </div>
         {agent.code ? (
@@ -51,7 +73,7 @@ function CreateForm({ organizations, onDone }: { organizations: OrganizationOpti
             firstName={agent.firstName}
             phone={agent.phone}
             organization={agent.organization}
-            message={agentMessage(agent.firstName, agent.organization, agent.phone, agent.code)}
+            message={kind === "agent" ? agentMessage(agent.firstName, agent.organization, agent.phone, agent.code) : undefined}
           />
         ) : null}
         <div className="flex justify-end">
@@ -66,10 +88,11 @@ function CreateForm({ organizations, onDone }: { organizations: OrganizationOpti
   const v = state.status === "error" ? state.values : undefined;
   return (
     <form action={action} key={state.status === "error" ? state.message : "vierge"}>
+      <input type="hidden" name="kind" value={kind} />
       <div className="max-h-[65vh] space-y-4 overflow-y-auto px-6 py-5">
         {state.status === "error" ? <Alert>{state.message}</Alert> : null}
         <div className="space-y-1.5">
-          <Label htmlFor="organization">Coopérative d&apos;affectation</Label>
+          <Label htmlFor="organization">{WORDING[kind].organization}</Label>
           <select id="organization" name="organization" defaultValue={v?.organization ?? ""} className={SELECT} required>
             <option value="" disabled>
               Choisir…
@@ -101,8 +124,7 @@ function CreateForm({ organizations, onDone }: { organizations: OrganizationOpti
           </div>
         </div>
         <p className="-mt-2 text-[12px] text-muted">
-          Prénom et nom sont nécessaires si la personne n&apos;a pas encore de compte. Un agent déjà actif peut être
-          affecté à une autre coopérative avec le même numéro.
+          Prénom et nom sont nécessaires si la personne n&apos;a pas encore de compte. {WORDING[kind].hint}
         </p>
       </div>
       <div className="flex justify-end gap-2 border-t border-line bg-surface px-6 py-4">
@@ -117,7 +139,7 @@ function CreateForm({ organizations, onDone }: { organizations: OrganizationOpti
   );
 }
 
-export function NewAgentDialog({ organizations }: { organizations: OrganizationOption[] }) {
+export function NewAgentDialog({ organizations, kind = "agent" }: { organizations: OrganizationOption[]; kind?: PlatformKind }) {
   const [open, setOpen] = useState(false);
   const [round, setRound] = useState(0);
   const close = () => {
@@ -128,10 +150,10 @@ export function NewAgentDialog({ organizations }: { organizations: OrganizationO
     <>
       <Button onClick={() => setOpen(true)} disabled={organizations.length === 0}>
         <Plus aria-hidden />
-        Nouvel agent
+        {WORDING[kind].button}
       </Button>
-      <Modal open={open} onClose={close} title="Nouvel agent terrain" description="Créé par PEST AI et affecté à une coopérative.">
-        <CreateForm key={round} organizations={organizations} onDone={close} />
+      <Modal open={open} onClose={close} title={WORDING[kind].title} description={WORDING[kind].description}>
+        <CreateForm key={round} organizations={organizations} onDone={close} kind={kind} />
       </Modal>
     </>
   );
@@ -147,13 +169,14 @@ export type AgentRow = {
   accountActivated: boolean;
 };
 
-function Manage({ agent, onDone }: { agent: AgentRow; onDone: () => void }) {
+function Manage({ agent, onDone, kind }: { agent: AgentRow; onDone: () => void; kind: PlatformKind }) {
   const [state, action, pending] = useActionState<AgentActionState, FormData>(agentAction, { status: "idle" });
   const [confirmRevoke, setConfirmRevoke] = useState(false);
   const op = (name: string, label: string, variant: "secondary" | "danger" = "secondary") => (
     <form action={action}>
       <input type="hidden" name="membership_id" value={agent.id} />
       <input type="hidden" name="op" value={name} />
+      <input type="hidden" name="kind" value={kind} />
       <Button type="submit" variant={variant} size="sm" disabled={pending}>
         {label}
       </Button>
@@ -169,7 +192,7 @@ function Manage({ agent, onDone }: { agent: AgentRow; onDone: () => void }) {
           firstName={agent.firstName}
           phone={agent.phone}
           organization={agent.organization}
-          message={agentMessage(agent.firstName, agent.organization, agent.phone, state.code)}
+          message={kind === "agent" ? agentMessage(agent.firstName, agent.organization, agent.phone, state.code) : undefined}
         />
       ) : null}
       <div className="space-y-2">
@@ -183,8 +206,7 @@ function Manage({ agent, onDone }: { agent: AgentRow; onDone: () => void }) {
       <div className="space-y-2 rounded-lg border border-line p-4">
         <p className="text-[13px] font-semibold">Retirer de {agent.organization}</p>
         <p className="text-[13px] text-muted">
-          L&apos;agent n&apos;a plus accès aux données de cette coopérative. Son compte et ses autres affectations sont
-          conservés ; l&apos;historique reste consultable.
+          {WORDING[kind].removed} Son compte et ses autres affectations sont conservés ; l&apos;historique reste consultable.
         </p>
         {confirmRevoke ? (
           <div className="flex flex-wrap gap-2">
@@ -195,7 +217,7 @@ function Manage({ agent, onDone }: { agent: AgentRow; onDone: () => void }) {
           </div>
         ) : (
           <Button type="button" variant="secondary" size="sm" onClick={() => setConfirmRevoke(true)}>
-            Retirer l&apos;agent
+            {WORDING[kind].remove}
           </Button>
         )}
       </div>
@@ -208,7 +230,7 @@ function Manage({ agent, onDone }: { agent: AgentRow; onDone: () => void }) {
   );
 }
 
-export function ManageAgentDialog({ agent }: { agent: AgentRow }) {
+export function ManageAgentDialog({ agent, kind = "agent" }: { agent: AgentRow; kind?: PlatformKind }) {
   const [open, setOpen] = useState(false);
   const [round, setRound] = useState(0);
   const close = () => {
@@ -221,7 +243,7 @@ export function ManageAgentDialog({ agent }: { agent: AgentRow }) {
         Gérer
       </Button>
       <Modal open={open} onClose={close} title={`${agent.firstName} ${agent.lastName}`} description={agent.organization}>
-        <Manage key={round} agent={agent} onDone={close} />
+        <Manage key={round} agent={agent} onDone={close} kind={kind} />
       </Modal>
     </>
   );

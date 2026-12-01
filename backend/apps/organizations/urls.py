@@ -6,6 +6,7 @@ from apps.organizations.views import (
     MembershipViewSet,
     MyOrganizationsView,
     PlatformAgentViewSet,
+    PlatformAgronomistViewSet,
     PlatformOrganizationViewSet,
 )
 
@@ -15,6 +16,7 @@ router.register(
     "platform/organizations", PlatformOrganizationViewSet, basename="platform-organization"
 )
 router.register("platform/agents", PlatformAgentViewSet, basename="platform-agent")
+router.register("platform/agronomists", PlatformAgronomistViewSet, basename="platform-agronomist")
 
 urlpatterns = [
     path("organizations/", MyOrganizationsView.as_view(), name="my-organizations"),

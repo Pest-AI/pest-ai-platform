@@ -11,6 +11,7 @@ import { loadOrgContext } from "@/lib/org-context";
 import { cn } from "@/lib/utils";
 
 import { PURPOSE_LABELS, Thumb } from "../../parcelles/field-visits";
+import { DiagnosticCard } from "./diagnostic-card";
 
 export const metadata: Metadata = { title: "Observation" };
 
@@ -95,6 +96,7 @@ export default async function ObservationPage({ params }: { params: Promise<{ id
         </div>
 
         <aside className="space-y-5">
+          <DiagnosticCard ctx={ctx} observation={o.id} hasPhotos={photos.length > 0} hasCrop={Boolean(o.crop_name)} />
           <Card className="p-5">
             <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 text-[14px]">
               <dt className="inline-flex items-center gap-2 font-semibold text-muted">

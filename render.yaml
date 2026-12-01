@@ -71,3 +71,10 @@ services:
         sync: false
       - key: R2_SECRET_ACCESS_KEY
         sync: false
+      # Diagnostics : clé Anthropic saisie par le fondateur dans Render (jamais dans le dépôt).
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      # Staging seulement : l'IA s'appuie aussi sur les fiches « à valider » de la base de
+      # connaissances, en attendant leur validation (D-24 ; la décision reste agronomique).
+      - key: DIAGNOSTIC_USE_DRAFT_KNOWLEDGE
+        value: "true"

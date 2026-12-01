@@ -384,6 +384,7 @@ class PlatformOrganizationViewSet(
 class PlatformAgentViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewsets.GenericViewSet):
     """Agents terrain, gérés uniquement par PEST AI (décision du 24/11/2026)."""
 
+    role_code = C.FIELD_AGENT
     serializer_class = PlatformAgentSerializer
     permission_classes = [IsAuthenticated, PlatformPermission]
     required_permissions = {
@@ -402,7 +403,7 @@ class PlatformAgentViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, views
         queryset = (
             OrganizationMembership.objects.exclude(status=OrganizationMembership.Status.REVOKED)
             .filter(
-                role_assignments__role__code=C.FIELD_AGENT,
+                role_assignments__role__code=self.role_code,
                 role_assignments__revoked_at__isnull=True,
             )
             .select_related("user", "organization")
@@ -433,7 +434,7 @@ class PlatformAgentViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, views
             first_name=data["first_name"],
             last_name=data["last_name"],
             invited_by=request.user,
-            role_codes=[C.FIELD_AGENT],
+            role_codes=[self.role_code],
         )
         membership = self.get_queryset().get(pk=membership.pk)
         membership.activation_code = code
@@ -472,6 +473,42 @@ class PlatformAgentViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, views
         membership = self.get_object()
         code, activation = _run(issue_activation_code, user=membership.user, issued_by=request.user)
         return Response({"activation_code": code, "expires_at": activation.expires_at})
+
+
+@extend_schema_view(
+    list=extend_schema(
+        tags=["platform"],
+        summary="Agronomes",
+        description="Adhésions portant le rôle agronome, toutes organisations : l'adhésion à "
+        "l'organisation PEST AI donne la revue des diagnostics et la tenue de la base ; "
+        "l'adhésion à une coopérative ou à une ONG, le suivi de son terrain.",
+        parameters=[OpenApiParameter("organization", str, OpenApiParameter.QUERY)],
+    ),
+    create=extend_schema(
+        tags=["platform"],
+        summary="Créer un agronome ou l'affecter",
+        description="Invite la personne comme agronome de l'organisation (PEST AI ou une "
+        "coopérative suivie). Sans compte existant, le compte est créé et un code "
+        "d'activation est renvoyé, une seule fois.",
+        request=PlatformAgentCreateSerializer,
+        responses={201: PlatformAgentResultSerializer},
+    ),
+    suspend=extend_schema(tags=["platform"], summary="Suspendre un agronome", request=None),
+    reactivate=extend_schema(tags=["platform"], summary="Réactiver un agronome", request=None),
+    revoke=extend_schema(
+        tags=["platform"], summary="Retirer l'agronome de l'organisation", request=None
+    ),
+    activation_code=extend_schema(
+        tags=["platform"],
+        summary="Nouveau code d'activation (agronome)",
+        request=None,
+        responses=ActivationCodeSerializer,
+    ),
+)
+class PlatformAgronomistViewSet(PlatformAgentViewSet):
+    """Agronomes créés et affectés depuis la console PEST AI (décision du 01/12/2026)."""
+
+    role_code = C.AGRONOMIST
 
 
 @extend_schema_view(get=extend_schema(tags=["me"], summary="Mes organisations (choix de l'espace)"))

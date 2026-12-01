@@ -1,6 +1,12 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
+from apps.diagnostics.agronomists import (
+    AgronomistProfileDetailView,
+    AgronomistProfileListView,
+    MyAgronomistProfileView,
+)
+from apps.diagnostics.diagnosis_api import DiagnosticViewSet, ReviewQueueViewSet
 from apps.diagnostics.views import (
     CropListView,
     ImportInitialView,
@@ -18,9 +24,22 @@ router.register("knowledge/issues", IssueViewSet, basename="knowledge-issues")
 router.register("knowledge/issue-crops", IssueCropViewSet, basename="knowledge-issue-crops")
 router.register("knowledge/zone-contexts", ZoneContextViewSet, basename="knowledge-zone-contexts")
 router.register("knowledge/protocols", ProtocolViewSet, basename="knowledge-protocols")
+router.register("diagnostics", DiagnosticViewSet, basename="diagnostics")
+router.register("diagnostic-reviews", ReviewQueueViewSet, basename="diagnostic-reviews")
 
 urlpatterns = [
     path("knowledge/access/", KnowledgeAccessView.as_view(), name="knowledge-access"),
+    path(
+        "platform/agronomist-profiles/",
+        AgronomistProfileListView.as_view(),
+        name="agronomist-profiles",
+    ),
+    path(
+        "platform/agronomist-profiles/<uuid:user_id>/",
+        AgronomistProfileDetailView.as_view(),
+        name="agronomist-profile",
+    ),
+    path("agronomist/me/", MyAgronomistProfileView.as_view(), name="agronomist-me"),
     path("knowledge/zones/", ZoneListView.as_view(), name="knowledge-zones"),
     path("knowledge/crops/", CropListView.as_view(), name="knowledge-crops"),
     path("knowledge/summary/", SummaryView.as_view(), name="knowledge-summary"),

@@ -126,7 +126,8 @@ def test_effective_permissions_are_union_of_active_roles(make_member, make_org):
     codes = selectors.permission_codes_for_roles(selectors.active_role_codes(membership))
     # Matrice validée le 23/11/2026 : le gérant gère les membres et les rôles ;
     # domaine Producteurs ajouté au J9, Parcelles au J13, Agriculture au J16
-    # (union des droits du gérant et de l'agent) ; visites et fichiers au J21.
+    # (union des droits du gérant et de l'agent) ; visites et fichiers au J21 ;
+    # diagnostics en semaine 5.
     assert codes == {
         "organization.view",
         "memberships.view",
@@ -148,4 +149,6 @@ def test_effective_permissions_are_union_of_active_roles(make_member, make_org):
         "visits.view",
         "visits.create",
         "files.create",
+        "diagnostics.request",
+        "diagnostics.view",
     }

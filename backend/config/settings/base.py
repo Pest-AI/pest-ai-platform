@@ -231,6 +231,9 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
         "MembershipStatusEnum": "apps.organizations.models.MembershipStatus",
+        "DiagnosticStatusEnum": "apps.diagnostics.models.DiagnosticStatus",
+        "AnalysisStatusEnum": "apps.diagnostics.models.AnalysisStatus",
+        "DiagnosticDecisionEnum": "apps.diagnostics.models.ReviewDecision",
         "ObservationSourceEnum": "apps.field_ops.models.ObservationSource",
         "ProducerStatusEnum": "apps.actors.models.ProducerStatus",
         "SexEnum": "apps.actors.models.Sex",
@@ -297,3 +300,13 @@ FILES_ON_R2 = STORAGES["default"]["BACKEND"] != LOCAL_STORAGE["BACKEND"]
 FILES_BUCKET = env("FILES_BUCKET", default="") or (env("R2_BUCKET") if FILES_ON_R2 else "local")
 FILES_MAX_BYTES = env.int("FILES_MAX_BYTES", default=4 * 1024 * 1024)
 DATA_UPLOAD_MAX_MEMORY_SIZE = env.int("DATA_UPLOAD_MAX_MEMORY_SIZE", default=8 * 1024 * 1024)
+
+# Diagnostics (semaine 5). Clé saisie dans Render, jamais dans le dépôt ; absente : pas d'IA,
+# les demandes vont directement à l'agronome. Brouillons de la base de connaissances :
+# seulement en staging, en attendant leur validation (D-24).
+ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", default="")
+DIAGNOSTIC_AI_MODEL = env("DIAGNOSTIC_AI_MODEL", default="claude-sonnet-5-5")
+DIAGNOSTIC_USE_DRAFT_KNOWLEDGE = env.bool("DIAGNOSTIC_USE_DRAFT_KNOWLEDGE", default=False)
+# « thread » : analyse lancée en arrière-plan après l'enregistrement ; « inline » : tests ;
+# « off » : rien de lancé (commande `run_diagnostics`).
+DIAGNOSTIC_ANALYSIS_MODE = env("DIAGNOSTIC_ANALYSIS_MODE", default="thread")

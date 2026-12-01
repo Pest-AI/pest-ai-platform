@@ -9,6 +9,21 @@ info:
 
     **Espace de travail** : les routes d'organisation exigent l'en-tête `X-Workspace: org:<uuid>`.
 paths:
+  /api/v1/agronomist/me/:
+    get:
+      operationId: agronomist_me_retrieve
+      summary: Mon profil d'agronome
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyAgronomist'
+          description: ''
   /api/v1/auth/activate/:
     post:
       operationId: auth_activate_create
@@ -928,6 +943,271 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Crop'
+          description: ''
+  /api/v1/diagnostic-reviews/:
+    get:
+      operationId: diagnostic_reviews_list
+      summary: File d'attente des diagnostics (équipe PEST AI)
+      parameters:
+      - in: query
+        name: crop
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - in_progress
+          - rejected
+          - to_review
+          - validated
+      - in: query
+        name: zone
+        schema:
+          type: string
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedQueueItemList'
+          description: ''
+  /api/v1/diagnostic-reviews/{id}/:
+    get:
+      operationId: diagnostic_reviews_retrieve
+      summary: Fiche complète d'un diagnostic à examiner
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) diagnostic.
+        required: true
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueueDetail'
+          description: ''
+  /api/v1/diagnostic-reviews/{id}/decision/:
+    post:
+      operationId: diagnostic_reviews_decision_create
+      description: 'Valider : un problème validé de la base, et si possible une conduite
+        à tenir validée. « Corrigé » est retenu automatiquement si le problème n''est
+        pas la première proposition de l''IA. Rejeter : message au demandeur obligatoire.'
+      summary: 'Décider : valider (ou corriger) ou rejeter'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) diagnostic.
+        required: true
+      tags:
+      - diagnostics
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiagnosticDecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DiagnosticDecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DiagnosticDecisionRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueueDetail'
+          description: ''
+  /api/v1/diagnostic-reviews/{id}/photos/{file_id}/:
+    get:
+      operationId: diagnostic_reviews_photos_retrieve
+      summary: Photo d'un diagnostic
+      parameters:
+      - in: path
+        name: file_id
+        schema:
+          type: string
+          pattern: ^[0-9a-f-]+$
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) diagnostic.
+        required: true
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: Image.
+  /api/v1/diagnostic-reviews/{id}/reanalyse/:
+    post:
+      operationId: diagnostic_reviews_reanalyse_create
+      summary: Relancer l'analyse IA
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) diagnostic.
+        required: true
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '202':
+          description: Analyse relancée.
+  /api/v1/diagnostic-reviews/counts/:
+    get:
+      operationId: diagnostic_reviews_counts_retrieve
+      summary: Compteurs de la file
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueueCounts'
+          description: ''
+  /api/v1/diagnostics/:
+    get:
+      operationId: diagnostics_list
+      summary: Diagnostics de l'espace
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: query
+        name: observation
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: query
+        name: parcel
+        schema:
+          type: string
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDiagnosticList'
+          description: ''
+    post:
+      operationId: diagnostics_create
+      description: 'Sur une observation de l''espace qui a au moins une photo. Espace
+        personnel : `consent` obligatoire (D-12). La réponse n''est visible qu''après
+        la décision d''un agronome PEST AI.'
+      summary: Demander un diagnostic
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - diagnostics
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiagnosticRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DiagnosticRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DiagnosticRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Diagnostic'
+          description: ''
+  /api/v1/diagnostics/{id}/:
+    get:
+      operationId: diagnostics_retrieve
+      summary: Un diagnostic et sa réponse
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) diagnostic.
+        required: true
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Diagnostic'
           description: ''
   /api/v1/files/:
     get:
@@ -4339,6 +4619,235 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlatformAgent'
           description: ''
+  /api/v1/platform/agronomist-profiles/:
+    get:
+      operationId: platform_agronomist_profiles_list
+      summary: Profils des agronomes
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AgronomistProfile'
+          description: ''
+  /api/v1/platform/agronomist-profiles/{user_id}/:
+    get:
+      operationId: platform_agronomist_profiles_retrieve
+      summary: Profil d'un agronome
+      parameters:
+      - in: path
+        name: user_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgronomistProfile'
+          description: ''
+    put:
+      operationId: platform_agronomist_profiles_update
+      summary: Cultures et zones suivies par un agronome
+      parameters:
+      - in: path
+        name: user_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgronomistProfileRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AgronomistProfileRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AgronomistProfileRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgronomistProfile'
+          description: ''
+  /api/v1/platform/agronomists/:
+    get:
+      operationId: platform_agronomists_list
+      description: 'Adhésions portant le rôle agronome, toutes organisations : l''adhésion
+        à l''organisation PEST AI donne la revue des diagnostics et la tenue de la
+        base ; l''adhésion à une coopérative ou à une ONG, le suivi de son terrain.'
+      summary: Agronomes
+      parameters:
+      - in: query
+        name: organization
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPlatformAgentList'
+          description: ''
+    post:
+      operationId: platform_agronomists_create
+      description: Invite la personne comme agronome de l'organisation (PEST AI ou
+        une coopérative suivie). Sans compte existant, le compte est créé et un code
+        d'activation est renvoyé, une seule fois.
+      summary: Créer un agronome ou l'affecter
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlatformAgentCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PlatformAgentCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PlatformAgentCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformAgentResult'
+          description: ''
+  /api/v1/platform/agronomists/{id}/activation-code/:
+    post:
+      operationId: platform_agronomists_activation_code_create
+      description: Agronomes créés et affectés depuis la console PEST AI (décision
+        du 01/12/2026).
+      summary: Nouveau code d'activation (agronome)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) adhésion.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivationCode'
+          description: ''
+  /api/v1/platform/agronomists/{id}/reactivate/:
+    post:
+      operationId: platform_agronomists_reactivate_create
+      description: Agronomes créés et affectés depuis la console PEST AI (décision
+        du 01/12/2026).
+      summary: Réactiver un agronome
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) adhésion.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformAgent'
+          description: ''
+  /api/v1/platform/agronomists/{id}/revoke/:
+    post:
+      operationId: platform_agronomists_revoke_create
+      description: Agronomes créés et affectés depuis la console PEST AI (décision
+        du 01/12/2026).
+      summary: Retirer l'agronome de l'organisation
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) adhésion.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformAgent'
+          description: ''
+  /api/v1/platform/agronomists/{id}/suspend/:
+    post:
+      operationId: platform_agronomists_suspend_create
+      description: Agronomes créés et affectés depuis la console PEST AI (décision
+        du 01/12/2026).
+      summary: Suspendre un agronome
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) adhésion.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformAgent'
+          description: ''
   /api/v1/platform/organizations/:
     get:
       operationId: platform_organizations_list
@@ -5106,6 +5615,108 @@ components:
       - code
       - id
       - name
+    AgronomistProfile:
+      type: object
+      properties:
+        user:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 120
+        crops:
+          type: array
+          items:
+            type: string
+            maxLength: 32
+        zones:
+          type: array
+          items:
+            type: string
+            maxLength: 32
+      required:
+      - user
+    AgronomistProfileRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 120
+        crops:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 32
+        zones:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 32
+    Analysis:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        provider:
+          type: string
+          maxLength: 30
+        model_name:
+          type: string
+          maxLength: 80
+        prompt_version:
+          type: string
+          maxLength: 20
+        status:
+          $ref: '#/components/schemas/AnalysisStatusEnum'
+        status_label:
+          type: string
+          readOnly: true
+        image_quality:
+          type: string
+          maxLength: 20
+        summary:
+          type: string
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/Candidate'
+          readOnly: true
+        photo_advice:
+          type: string
+        error:
+          type: string
+        duration_ms:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - candidates
+      - created_at
+      - id
+      - prompt_version
+      - provider
+      - status
+      - status_label
+    AnalysisStatusEnum:
+      enum:
+      - succeeded
+      - failed
+      - skipped
+      type: string
+      description: |-
+        * `succeeded` - Réussie
+        * `failed` - Échouée
+        * `skipped` - Non lancée
     ArchiveRequest:
       type: object
       properties:
@@ -5441,6 +6052,41 @@ components:
       - season_type
       - start_date
       - year
+    Candidate:
+      type: object
+      properties:
+        code:
+          type: string
+        issue:
+          allOf:
+          - $ref: '#/components/schemas/IssueBrief'
+          nullable: true
+        validated:
+          type: boolean
+        confidence:
+          type: number
+          format: double
+          nullable: true
+        supporting_signs:
+          type: array
+          items:
+            type: string
+        missing_or_contradicting:
+          type: array
+          items:
+            type: string
+        possible_confusions:
+          type: array
+          items:
+            type: string
+      required:
+      - code
+      - confidence
+      - issue
+      - missing_or_contradicting
+      - possible_confusions
+      - supporting_signs
+      - validated
     CaptureMethodEnum:
       enum:
       - gps_walk
@@ -6090,14 +6736,6 @@ components:
       - crop
       - id
       - status
-    DecisionEnum:
-      enum:
-      - valid
-      - rejected
-      type: string
-      description: |-
-        * `valid` - valid
-        * `rejected` - rejected
     DecisionRequest:
       type: object
       properties:
@@ -6133,6 +6771,135 @@ components:
       required:
       - installation_id
       - platform
+    Diagnostic:
+      type: object
+      description: 'Vue du demandeur : statut, puis la réponse validée par l''agronome.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DiagnosticStatusEnum'
+          default: queued
+        status_label:
+          type: string
+          readOnly: true
+        observation:
+          type: string
+          format: uuid
+        parcel:
+          allOf:
+          - $ref: '#/components/schemas/ParcelBrief'
+          readOnly: true
+        crop:
+          type: string
+          nullable: true
+          readOnly: true
+        zone:
+          type: string
+          nullable: true
+          readOnly: true
+        question:
+          type: string
+          description: Ce que le demandeur a vu.
+        requested_by_name:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        issue:
+          allOf:
+          - $ref: '#/components/schemas/IssueBrief'
+          nullable: true
+          readOnly: true
+        protocol:
+          allOf:
+          - $ref: '#/components/schemas/ProtocolBrief'
+          nullable: true
+          readOnly: true
+        advice:
+          type: string
+          readOnly: true
+        reviewed_at:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+      required:
+      - advice
+      - created_at
+      - crop
+      - id
+      - issue
+      - observation
+      - parcel
+      - protocol
+      - requested_by_name
+      - reviewed_at
+      - status_label
+      - zone
+    DiagnosticDecisionEnum:
+      enum:
+      - validated
+      - corrected
+      - rejected
+      type: string
+      description: |-
+        * `validated` - Validé
+        * `corrected` - Corrigé
+        * `rejected` - Rejeté
+    DiagnosticDecisionRequest:
+      type: object
+      properties:
+        reject:
+          type: boolean
+          default: false
+        issue:
+          type: string
+          format: uuid
+          nullable: true
+        protocol:
+          type: string
+          format: uuid
+          nullable: true
+        advice:
+          type: string
+          maxLength: 4000
+        note:
+          type: string
+          maxLength: 4000
+    DiagnosticRequestRequest:
+      type: object
+      properties:
+        observation:
+          type: string
+          format: uuid
+        question:
+          type: string
+          maxLength: 2000
+        consent:
+          type: boolean
+          default: false
+      required:
+      - observation
+    DiagnosticStatusEnum:
+      enum:
+      - queued
+      - analysing
+      - to_review
+      - validated
+      - rejected
+      type: string
+      description: |-
+        * `queued` - En attente d'analyse
+        * `analysing` - Analyse en cours
+        * `to_review` - À examiner
+        * `validated` - Validé
+        * `rejected` - Rejeté
     DuplicateCandidate:
       type: object
       description: Doublon probable, avec le minimum d'informations (minimisation,
@@ -6915,6 +7682,41 @@ components:
         * `manual` - Manuel (arrosoir)
         * `none` - Aucune
         * `unknown` - Ne sait pas
+    IssueBrief:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          description: Identifiant stable, utilisé par les modèles d'IA (label_map).
+            Ne change jamais.
+          maxLength: 64
+          pattern: ^[-a-zA-Z0-9_]+$
+        name_fr:
+          type: string
+          description: Nom courant en français.
+          maxLength: 150
+        name_wo:
+          type: string
+          description: Nom en wolof.
+          maxLength: 150
+        scientific_name:
+          type: string
+          maxLength: 200
+        issue_type:
+          $ref: '#/components/schemas/IssueTypeEnum'
+        issue_type_label:
+          type: string
+          readOnly: true
+      required:
+      - code
+      - id
+      - issue_type
+      - issue_type_label
+      - name_fr
     IssueCrop:
       type: object
       description: Statut de validation (D-24) et qui a validé.
@@ -7578,6 +8380,32 @@ components:
         * `field_kit` - Kit de terrain
         * `laboratory` - Laboratoire
         * `sensor` - Capteur installé
+    MyAgronomist:
+      type: object
+      properties:
+        user:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 120
+        crops:
+          type: array
+          items:
+            type: string
+            maxLength: 32
+        zones:
+          type: array
+          items:
+            type: string
+            maxLength: 32
+        is_reviewer:
+          type: boolean
+          readOnly: true
+      required:
+      - is_reviewer
+      - user
     MyMembership:
       type: object
       description: Une adhésion de l'utilisateur connecté, avec la valeur X-Workspace
@@ -7697,6 +8525,38 @@ components:
       - observed_stage
       - severity
       - source
+      - symptoms
+    ObservationBrief:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        observed_at:
+          type: string
+          format: date-time
+        observation_type:
+          type: string
+        observed_stage:
+          type: string
+        severity:
+          type: string
+        symptoms:
+          type: array
+          items:
+            type: string
+        affected_share:
+          type: string
+        description:
+          type: string
+      required:
+      - affected_share
+      - description
+      - id
+      - observation_type
+      - observed_at
+      - observed_stage
+      - severity
       - symptoms
     ObservationInputRequest:
       type: object
@@ -8233,6 +9093,78 @@ components:
         * `declared` - Déclarée
         * `confirmed_by_organization` - Confirmée par l'organisation
         * `disputed` - Contestée
+    Option:
+      type: object
+      properties:
+        issue:
+          $ref: '#/components/schemas/IssueBrief'
+        proposed_rank:
+          type: integer
+          nullable: true
+        protocols:
+          type: array
+          items:
+            $ref: '#/components/schemas/OptionProtocol'
+      required:
+      - issue
+      - proposed_rank
+      - protocols
+    OptionProtocol:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        severity:
+          $ref: '#/components/schemas/SeverityEnum'
+        severity_label:
+          type: string
+          readOnly: true
+        urgency:
+          $ref: '#/components/schemas/UrgencyEnum'
+        urgency_label:
+          type: string
+          readOnly: true
+        intervention_delay:
+          type: string
+          maxLength: 100
+        prevention:
+          type: string
+        cultural_control:
+          type: string
+          description: Mesures culturales et mécaniques.
+        biological_option:
+          type: string
+          description: Option biologique (prioritaire).
+        chemical_option:
+          type: string
+          description: Matière active. Le produit commercial sera choisi dans le catalogue
+            homologué.
+        dose_note:
+          type: string
+          description: Dose indicative, à confirmer.
+        application_method:
+          type: string
+        safety_note:
+          type: string
+          description: Délai avant récolte, équipements de protection, précautions.
+        monitoring:
+          type: string
+          description: Fréquence de suivi.
+          maxLength: 150
+        treatment_duration:
+          type: string
+          maxLength: 100
+        zone_name:
+          type: string
+          nullable: true
+      required:
+      - id
+      - severity
+      - severity_label
+      - urgency_label
+      - zone_name
     Organization:
       type: object
       properties:
@@ -8518,6 +9450,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CropCycle'
+    PaginatedDiagnosticList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Diagnostic'
     PaginatedFieldVisitList:
       type: object
       required:
@@ -8794,6 +9749,44 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Producer'
+    PaginatedQueueItemList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueueItem'
+    ParcelBrief:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        agroid:
+          type: string
+          nullable: true
+        local_name:
+          type: string
+      required:
+      - agroid
+      - id
+      - local_name
     ParcelCreateRequest:
       type: object
       properties:
@@ -10413,6 +11406,58 @@ components:
       - validated_by
       - validation_status
       - zone
+    ProtocolBrief:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        severity:
+          $ref: '#/components/schemas/SeverityEnum'
+        severity_label:
+          type: string
+          readOnly: true
+        urgency:
+          $ref: '#/components/schemas/UrgencyEnum'
+        urgency_label:
+          type: string
+          readOnly: true
+        intervention_delay:
+          type: string
+          maxLength: 100
+        prevention:
+          type: string
+        cultural_control:
+          type: string
+          description: Mesures culturales et mécaniques.
+        biological_option:
+          type: string
+          description: Option biologique (prioritaire).
+        chemical_option:
+          type: string
+          description: Matière active. Le produit commercial sera choisi dans le catalogue
+            homologué.
+        dose_note:
+          type: string
+          description: Dose indicative, à confirmer.
+        application_method:
+          type: string
+        safety_note:
+          type: string
+          description: Délai avant récolte, équipements de protection, précautions.
+        monitoring:
+          type: string
+          description: Fréquence de suivi.
+          maxLength: 150
+        treatment_duration:
+          type: string
+          maxLength: 100
+      required:
+      - id
+      - severity
+      - severity_label
+      - urgency_label
     ProtocolWriteRequest:
       type: object
       properties:
@@ -10527,6 +11572,185 @@ components:
       - results
       - session
       - status
+    QueueCounts:
+      type: object
+      properties:
+        to_review:
+          type: integer
+        in_progress:
+          type: integer
+        validated:
+          type: integer
+        rejected:
+          type: integer
+      required:
+      - in_progress
+      - rejected
+      - to_review
+      - validated
+    QueueDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/DiagnosticStatusEnum'
+        status_label:
+          type: string
+          readOnly: true
+        parcel:
+          allOf:
+          - $ref: '#/components/schemas/ParcelBrief'
+          readOnly: true
+        crop:
+          type: string
+          nullable: true
+          readOnly: true
+        zone:
+          type: string
+          nullable: true
+          readOnly: true
+        space:
+          type: string
+          readOnly: true
+        photos:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        top_candidate:
+          allOf:
+          - $ref: '#/components/schemas/TopCandidate'
+          nullable: true
+          readOnly: true
+        issue:
+          allOf:
+          - $ref: '#/components/schemas/IssueBrief'
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        reviewed_at:
+          type: string
+          format: date-time
+          nullable: true
+        observation:
+          allOf:
+          - $ref: '#/components/schemas/ObservationBrief'
+          readOnly: true
+        question:
+          type: string
+          readOnly: true
+        requested_by_name:
+          type: string
+          readOnly: true
+        analysis:
+          allOf:
+          - $ref: '#/components/schemas/Analysis'
+          nullable: true
+          readOnly: true
+        reviews:
+          type: array
+          items:
+            $ref: '#/components/schemas/Review'
+          readOnly: true
+        protocol:
+          allOf:
+          - $ref: '#/components/schemas/ProtocolBrief'
+          readOnly: true
+          nullable: true
+        advice:
+          type: string
+          readOnly: true
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/Option'
+          readOnly: true
+      required:
+      - advice
+      - analysis
+      - created_at
+      - crop
+      - id
+      - issue
+      - observation
+      - options
+      - parcel
+      - photos
+      - protocol
+      - question
+      - requested_by_name
+      - reviews
+      - space
+      - status_label
+      - top_candidate
+      - zone
+    QueueItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/DiagnosticStatusEnum'
+        status_label:
+          type: string
+          readOnly: true
+        parcel:
+          allOf:
+          - $ref: '#/components/schemas/ParcelBrief'
+          readOnly: true
+        crop:
+          type: string
+          nullable: true
+          readOnly: true
+        zone:
+          type: string
+          nullable: true
+          readOnly: true
+        space:
+          type: string
+          readOnly: true
+        photos:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        top_candidate:
+          allOf:
+          - $ref: '#/components/schemas/TopCandidate'
+          nullable: true
+          readOnly: true
+        issue:
+          allOf:
+          - $ref: '#/components/schemas/IssueBrief'
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        reviewed_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - created_at
+      - crop
+      - id
+      - issue
+      - parcel
+      - photos
+      - space
+      - status_label
+      - top_candidate
+      - zone
     ReasonRequest:
       type: object
       properties:
@@ -10599,11 +11823,55 @@ components:
         * `in_kind` - En nature
         * `free` - Gratuit
         * `unknown` - Ne sait pas
+    Review:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        decision:
+          $ref: '#/components/schemas/DiagnosticDecisionEnum'
+        decision_label:
+          type: string
+          readOnly: true
+        reviewer_name:
+          type: string
+          readOnly: true
+        issue:
+          allOf:
+          - $ref: '#/components/schemas/IssueBrief'
+          readOnly: true
+          nullable: true
+        advice:
+          type: string
+        note:
+          type: string
+          description: Remarque interne.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - decision
+      - decision_label
+      - id
+      - issue
+      - reviewer_name
+    ReviewDecisionEnum:
+      enum:
+      - valid
+      - rejected
+      type: string
+      description: |-
+        * `valid` - valid
+        * `rejected` - rejected
     ReviewRequest:
       type: object
       properties:
         decision:
-          $ref: '#/components/schemas/DecisionEnum'
+          $ref: '#/components/schemas/ReviewDecisionEnum'
         note:
           type: string
           maxLength: 1000
@@ -11294,6 +12562,21 @@ components:
         * `communal` - Terre communautaire
         * `other` - Autre
         * `unknown` - Inconnu
+    TopCandidate:
+      type: object
+      properties:
+        code:
+          type: string
+        name_fr:
+          type: string
+        confidence:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - code
+      - confidence
+      - name_fr
     UnitCheck:
       type: object
       properties:

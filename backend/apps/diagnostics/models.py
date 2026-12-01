@@ -19,7 +19,7 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
-from apps.core.models import BaseModel
+from apps.core.models import BaseModel, SpaceModel
 
 
 class ValidationStatus(models.TextChoices):
@@ -313,3 +313,186 @@ class KnowledgeRevision(models.Model):
 
     def __str__(self) -> str:
         return f"{self.get_action_display()} · {self.entity} · {self.at:%d/%m/%Y}"
+
+
+# ---------------------------------------------------------------------------------------------
+# Demandes de diagnostic (semaine 5) : photo -> analyse IA -> revue agronomique -> réponse.
+# ---------------------------------------------------------------------------------------------
+
+
+class DiagnosticStatus(models.TextChoices):
+    QUEUED = "queued", "En attente d'analyse"
+    ANALYSING = "analysing", "Analyse en cours"
+    TO_REVIEW = "to_review", "À examiner"
+    VALIDATED = "validated", "Validé"
+    REJECTED = "rejected", "Rejeté"
+
+
+class Diagnostic(BaseModel, SpaceModel):
+    """Demande de diagnostic sur une observation et ses photos.
+
+    Rien n'est montré au producteur avant la décision d'un agronome (décision du 20/11/2026) :
+    la proposition de l'IA reste interne. La décision courante est recopiée ici ; l'historique
+    complet est dans ``DiagnosticReview`` (ajout seul).
+    """
+
+    observation = models.ForeignKey(
+        "field_ops.Observation", on_delete=models.PROTECT, related_name="diagnostics"
+    )
+    parcel = models.ForeignKey("parcels.Parcel", on_delete=models.PROTECT, related_name="+")
+    crop = models.ForeignKey(
+        "agriculture.Crop", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    zone = models.ForeignKey(
+        AgroZone, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    question = models.TextField(blank=True, default="", help_text="Ce que le demandeur a vu.")
+    consent_at = models.DateTimeField(
+        null=True, blank=True, help_text="Accord pour l'analyse des photos par l'IA (D-12)."
+    )
+    consent_version = models.CharField(max_length=20, blank=True, default="")
+    status = models.CharField(
+        max_length=12, choices=DiagnosticStatus.choices, default=DiagnosticStatus.QUEUED
+    )
+    issue = models.ForeignKey(
+        PlantHealthIssue, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    protocol = models.ForeignKey(
+        ControlProtocol, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    advice = models.TextField(blank=True, default="", help_text="Message pour le producteur.")
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "diagnostics_diagnostic"
+        verbose_name = "diagnostic"
+        ordering = ["-created_at"]
+        constraints = [
+            *SpaceModel.space_constraints("diagnostic"),
+            models.CheckConstraint(
+                condition=Q(status__in=DiagnosticStatus.values), name="diagnostic_status_valid"
+            ),
+            # Un diagnostic validé désigne toujours un problème ; un diagnostic tranché a un auteur.
+            models.CheckConstraint(
+                condition=~Q(status=DiagnosticStatus.VALIDATED) | Q(issue__isnull=False),
+                name="diagnostic_validated_has_issue",
+            ),
+            models.CheckConstraint(
+                condition=~Q(status__in=[DiagnosticStatus.VALIDATED, DiagnosticStatus.REJECTED])
+                | (Q(reviewed_by__isnull=False) & Q(reviewed_at__isnull=False)),
+                name="diagnostic_decision_has_reviewer",
+            ),
+            # Une seule demande ouverte par observation.
+            models.UniqueConstraint(
+                fields=["observation"],
+                condition=Q(status__in=["queued", "analysing", "to_review"]),
+                name="diagnostic_one_open_per_observation",
+            ),
+        ]
+        indexes = [models.Index(fields=["status", "created_at"], name="diagnostic_queue_idx")]
+
+    def __str__(self) -> str:
+        return f"Diagnostic {self.pk} ({self.get_status_display()})"
+
+
+class AnalysisStatus(models.TextChoices):
+    SUCCEEDED = "succeeded", "Réussie"
+    FAILED = "failed", "Échouée"
+    SKIPPED = "skipped", "Non lancée"
+
+
+class AIAnalysis(BaseModel):
+    """Une analyse IA d'un diagnostic (D-25 : fournisseur tracé, images sans métadonnées)."""
+
+    diagnostic = models.ForeignKey(Diagnostic, on_delete=models.PROTECT, related_name="analyses")
+    provider = models.CharField(max_length=30)
+    model_name = models.CharField(max_length=80, blank=True, default="")
+    prompt_version = models.CharField(max_length=20)
+    status = models.CharField(max_length=10, choices=AnalysisStatus.choices)
+    images = models.JSONField(default=list, help_text="Identifiants des fichiers analysés.")
+    knowledge = models.JSONField(default=list, help_text="Codes des problèmes fournis en contexte.")
+    image_quality = models.CharField(max_length=20, blank=True, default="")
+    summary = models.TextField(blank=True, default="")
+    candidates = models.JSONField(default=list, blank=True)
+    photo_advice = models.TextField(blank=True, default="")
+    error = models.TextField(blank=True, default="")
+    duration_ms = models.PositiveIntegerField(null=True, blank=True)
+    input_tokens = models.PositiveIntegerField(null=True, blank=True)
+    output_tokens = models.PositiveIntegerField(null=True, blank=True)
+
+    class Meta:
+        db_table = "diagnostics_ai_analysis"
+        verbose_name = "analyse IA"
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.provider} · {self.get_status_display()}"
+
+
+class ReviewDecision(models.TextChoices):
+    VALIDATED = "validated", "Validé"
+    CORRECTED = "corrected", "Corrigé"
+    REJECTED = "rejected", "Rejeté"
+
+
+class DiagnosticReview(BaseModel):
+    """Décision d'un agronome, en ajout seul (garanti par PostgreSQL)."""
+
+    diagnostic = models.ForeignKey(Diagnostic, on_delete=models.PROTECT, related_name="reviews")
+    reviewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    decision = models.CharField(max_length=10, choices=ReviewDecision.choices)
+    issue = models.ForeignKey(
+        PlantHealthIssue, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    protocol = models.ForeignKey(
+        ControlProtocol, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    advice = models.TextField(blank=True, default="")
+    note = models.TextField(blank=True, default="", help_text="Remarque interne.")
+    analysis = models.ForeignKey(
+        AIAnalysis, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        db_table = "diagnostics_review"
+        verbose_name = "revue de diagnostic"
+        ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(decision=ReviewDecision.REJECTED) | Q(issue__isnull=False),
+                name="diagnostic_review_issue_required",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.get_decision_display()} · {self.diagnostic_id}"
+
+
+class AgronomistProfile(BaseModel):
+    """Spécialités d'un agronome (cultures, zones) : filtrent sa file et ses notifications.
+
+    Renseignées par PEST AI depuis la console. Les droits viennent des adhésions (rôle
+    agronome dans l'organisation PEST AI ou dans une coopérative), pas de ce profil.
+    """
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="agronomist_profile"
+    )
+    title = models.CharField(max_length=120, blank=True, default="", help_text="Fonction.")
+    crops = models.ManyToManyField("agriculture.Crop", blank=True, related_name="+")
+    zones = models.ManyToManyField(AgroZone, blank=True, related_name="+")
+
+    class Meta:
+        db_table = "diagnostics_agronomist_profile"
+        verbose_name = "profil d'agronome"
+
+    def __str__(self) -> str:
+        return f"Agronome {self.user_id}"

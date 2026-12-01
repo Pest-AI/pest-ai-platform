@@ -41,3 +41,39 @@ Charger : `python manage.py load_knowledge_base`, ou le bouton « Charger la bas
 quand la base est vide. Sans risque à relancer : rien d'existant n'est réécrit.
 
 Le sorgho est documenté mais hors MVP : culture inactive (ni cycles ni app terrain) et hors IA.
+
+## Diagnostics (semaine 5)
+
+Circuit : **observation photographiée → demande → analyse IA → revue agronomique → réponse.**
+
+- `Diagnostic` (espace de l'organisation ou espace personnel) : une demande par observation,
+  une seule ouverte à la fois (PostgreSQL). Statuts : en attente, analyse en cours, à examiner,
+  validé, rejeté. Rien n'est montré au demandeur avant la décision d'un agronome.
+- `AIAnalysis` : chaque analyse, avec fournisseur, modèle, version de la consigne, images
+  envoyées, problèmes fournis en contexte, propositions et durée (D-25). Jamais supprimée.
+- `DiagnosticReview` : chaque décision (validé, corrigé, rejeté), en ajout seul (trigger).
+
+Moteur (`engine/`) :
+
+- `context.py` : zone déduite de la position de la parcelle (emprises provisoires Niayes et
+  Vallée, en attendant les contours de l'app `geo`) ; problèmes connus pour la culture, triés
+  par importance dans la zone ; seuls les éléments validés (D-24), sauf
+  `DIAGNOSTIC_USE_DRAFT_KNOWLEDGE` en staging ;
+- `images.py` : métadonnées retirées (EXIF, GPS, XMP) sans réencoder l'image ;
+- `providers.py` : Claude (API Messages, résultat structuré par un outil imposé) ou aucun.
+  L'IA ne propose que des codes de la base ; un code inventé est écarté. Sans clé ou en cas
+  de panne, la demande va quand même à l'agronome.
+
+Revue : équipe agronomique PEST AI (même droit que la gestion de la base). Valider exige un
+problème validé et, si elle est choisie, une conduite à tenir validée du même problème et de
+la même culture ; « corrigé » est noté quand ce n'est pas la première proposition de l'IA.
+Rejeter exige un message au demandeur. La remarque interne n'est jamais montrée.
+
+Analyse en arrière-plan (fil d'exécution après l'enregistrement) ; au démarrage,
+`run_diagnostics` reprend les demandes restées en attente. Celery prendra le relais.
+
+Variables (Render) : `ANTHROPIC_API_KEY` (saisie par le fondateur), `DIAGNOSTIC_AI_MODEL`
+(par défaut `claude-sonnet-5-5`), `DIAGNOSTIC_USE_DRAFT_KNOWLEDGE` (staging : `true`).
+
+API : `/api/v1/diagnostics/` (demandeur, X-Workspace) et `/api/v1/diagnostic-reviews/`
+(équipe PEST AI : file, compteurs, fiche, photos, décision, nouvelle analyse).

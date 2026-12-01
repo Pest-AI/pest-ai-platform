@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/agronomist/me/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mon profil d'agronome */
+        get: operations["agronomist_me_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/activate/": {
         parameters: {
             query?: never;
@@ -377,6 +394,149 @@ export interface paths {
         };
         /** Culture */
         get: operations["crops_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostic-reviews/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** File d'attente des diagnostics (équipe PEST AI) */
+        get: operations["diagnostic_reviews_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostic-reviews/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fiche complète d'un diagnostic à examiner */
+        get: operations["diagnostic_reviews_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostic-reviews/{id}/decision/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Décider : valider (ou corriger) ou rejeter
+         * @description Valider : un problème validé de la base, et si possible une conduite à tenir validée. « Corrigé » est retenu automatiquement si le problème n'est pas la première proposition de l'IA. Rejeter : message au demandeur obligatoire.
+         */
+        post: operations["diagnostic_reviews_decision_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostic-reviews/{id}/photos/{file_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Photo d'un diagnostic */
+        get: operations["diagnostic_reviews_photos_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostic-reviews/{id}/reanalyse/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Relancer l'analyse IA */
+        post: operations["diagnostic_reviews_reanalyse_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostic-reviews/counts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compteurs de la file */
+        get: operations["diagnostic_reviews_counts_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Diagnostics de l'espace */
+        get: operations["diagnostics_list"];
+        put?: never;
+        /**
+         * Demander un diagnostic
+         * @description Sur une observation de l'espace qui a au moins une photo. Espace personnel : `consent` obligatoire (D-12). La réponse n'est visible qu'après la décision d'un agronome PEST AI.
+         */
+        post: operations["diagnostics_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un diagnostic et sa réponse */
+        get: operations["diagnostics_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1957,6 +2117,145 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/agronomist-profiles/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Profils des agronomes */
+        get: operations["platform_agronomist_profiles_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/agronomist-profiles/{user_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Profil d'un agronome */
+        get: operations["platform_agronomist_profiles_retrieve"];
+        /** Cultures et zones suivies par un agronome */
+        put: operations["platform_agronomist_profiles_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/agronomists/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agronomes
+         * @description Adhésions portant le rôle agronome, toutes organisations : l'adhésion à l'organisation PEST AI donne la revue des diagnostics et la tenue de la base ; l'adhésion à une coopérative ou à une ONG, le suivi de son terrain.
+         */
+        get: operations["platform_agronomists_list"];
+        put?: never;
+        /**
+         * Créer un agronome ou l'affecter
+         * @description Invite la personne comme agronome de l'organisation (PEST AI ou une coopérative suivie). Sans compte existant, le compte est créé et un code d'activation est renvoyé, une seule fois.
+         */
+        post: operations["platform_agronomists_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/agronomists/{id}/activation-code/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Nouveau code d'activation (agronome)
+         * @description Agronomes créés et affectés depuis la console PEST AI (décision du 01/12/2026).
+         */
+        post: operations["platform_agronomists_activation_code_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/agronomists/{id}/reactivate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Réactiver un agronome
+         * @description Agronomes créés et affectés depuis la console PEST AI (décision du 01/12/2026).
+         */
+        post: operations["platform_agronomists_reactivate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/agronomists/{id}/revoke/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retirer l'agronome de l'organisation
+         * @description Agronomes créés et affectés depuis la console PEST AI (décision du 01/12/2026).
+         */
+        post: operations["platform_agronomists_revoke_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/agronomists/{id}/suspend/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suspendre un agronome
+         * @description Agronomes créés et affectés depuis la console PEST AI (décision du 01/12/2026).
+         */
+        post: operations["platform_agronomists_suspend_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/organizations/": {
         parameters: {
             query?: never;
@@ -2298,6 +2597,42 @@ export interface components {
             name: string;
             description?: string;
         };
+        AgronomistProfile: {
+            /** Format: uuid */
+            readonly user: string;
+            title?: string;
+            crops?: string[];
+            zones?: string[];
+        };
+        AgronomistProfileRequest: {
+            title?: string;
+            crops?: string[];
+            zones?: string[];
+        };
+        Analysis: {
+            /** Format: uuid */
+            readonly id: string;
+            provider: string;
+            model_name?: string;
+            prompt_version: string;
+            status: components["schemas"]["AnalysisStatusEnum"];
+            readonly status_label: string;
+            image_quality?: string;
+            summary?: string;
+            readonly candidates: components["schemas"]["Candidate"][];
+            photo_advice?: string;
+            error?: string;
+            duration_ms?: number | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `succeeded` - Réussie
+         *     * `failed` - Échouée
+         *     * `skipped` - Non lancée
+         * @enum {string}
+         */
+        AnalysisStatusEnum: "succeeded" | "failed" | "skipped";
         ArchiveRequest: {
             reason: string;
         };
@@ -2432,6 +2767,16 @@ export interface components {
             /** Format: date */
             end_date?: string | null;
             status?: components["schemas"]["CampaignStatusEnum"];
+        };
+        Candidate: {
+            code: string;
+            issue: components["schemas"]["IssueBrief"] | null;
+            validated: boolean;
+            /** Format: double */
+            confidence: number | null;
+            supporting_signs: string[];
+            missing_or_contradicting: string[];
+            possible_confusions: string[];
         };
         /**
          * @description * `gps_walk` - Contour marché au GPS
@@ -2671,12 +3016,6 @@ export interface components {
             crop: string;
             status: string;
         };
-        /**
-         * @description * `valid` - valid
-         *     * `rejected` - rejected
-         * @enum {string}
-         */
-        DecisionEnum: "valid" | "rejected";
         DecisionRequest: {
             /** @default  */
             comment: string;
@@ -2699,6 +3038,62 @@ export interface components {
             os_version?: string;
             model?: string;
         };
+        /** @description Vue du demandeur : statut, puis la réponse validée par l'agronome. */
+        Diagnostic: {
+            /** Format: uuid */
+            readonly id: string;
+            /** @default queued */
+            status: components["schemas"]["DiagnosticStatusEnum"];
+            readonly status_label: string;
+            /** Format: uuid */
+            observation: string;
+            readonly parcel: components["schemas"]["ParcelBrief"];
+            readonly crop: string | null;
+            readonly zone: string | null;
+            /** @description Ce que le demandeur a vu. */
+            question?: string;
+            readonly requested_by_name: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly issue: components["schemas"]["IssueBrief"] | null;
+            readonly protocol: components["schemas"]["ProtocolBrief"] | null;
+            readonly advice: string;
+            /** Format: date-time */
+            readonly reviewed_at: string | null;
+        };
+        /**
+         * @description * `validated` - Validé
+         *     * `corrected` - Corrigé
+         *     * `rejected` - Rejeté
+         * @enum {string}
+         */
+        DiagnosticDecisionEnum: "validated" | "corrected" | "rejected";
+        DiagnosticDecisionRequest: {
+            /** @default false */
+            reject: boolean;
+            /** Format: uuid */
+            issue?: string | null;
+            /** Format: uuid */
+            protocol?: string | null;
+            advice?: string;
+            note?: string;
+        };
+        DiagnosticRequestRequest: {
+            /** Format: uuid */
+            observation: string;
+            question?: string;
+            /** @default false */
+            consent: boolean;
+        };
+        /**
+         * @description * `queued` - En attente d'analyse
+         *     * `analysing` - Analyse en cours
+         *     * `to_review` - À examiner
+         *     * `validated` - Validé
+         *     * `rejected` - Rejeté
+         * @enum {string}
+         */
+        DiagnosticStatusEnum: "queued" | "analysing" | "to_review" | "validated" | "rejected";
         /** @description Doublon probable, avec le minimum d'informations (minimisation, D-08). */
         DuplicateCandidate: {
             /** Format: uuid */
@@ -3034,6 +3429,19 @@ export interface components {
          * @enum {string}
          */
         IrrigationMethodEnum: "gravity" | "pump_gravity" | "sprinkler" | "drip" | "manual" | "none" | "unknown";
+        IssueBrief: {
+            /** Format: uuid */
+            readonly id: string;
+            /** @description Identifiant stable, utilisé par les modèles d'IA (label_map). Ne change jamais. */
+            code: string;
+            /** @description Nom courant en français. */
+            name_fr: string;
+            /** @description Nom en wolof. */
+            name_wo?: string;
+            scientific_name?: string;
+            issue_type: components["schemas"]["IssueTypeEnum"];
+            readonly issue_type_label: string;
+        };
         /** @description Statut de validation (D-24) et qui a validé. */
         IssueCrop: {
             /** Format: uuid */
@@ -3318,6 +3726,14 @@ export interface components {
          * @enum {string}
          */
         MethodEnum: "field_kit" | "laboratory" | "sensor";
+        MyAgronomist: {
+            /** Format: uuid */
+            readonly user: string;
+            title?: string;
+            crops?: string[];
+            zones?: string[];
+            readonly is_reviewer: boolean;
+        };
         /** @description Une adhésion de l'utilisateur connecté, avec la valeur X-Workspace à utiliser. */
         MyMembership: {
             /** Format: uuid */
@@ -3358,6 +3774,18 @@ export interface components {
             /** Format: date-time */
             readonly observed_at: string;
             readonly attachments: components["schemas"]["Attachment"][];
+        };
+        ObservationBrief: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            observed_at: string;
+            observation_type: string;
+            observed_stage: string;
+            severity: string;
+            symptoms: string[];
+            affected_share: string;
+            description: string;
         };
         ObservationInputRequest: {
             /**
@@ -3599,6 +4027,36 @@ export interface components {
          * @enum {string}
          */
         OperatorVerificationEnum: "declared" | "confirmed_by_organization" | "disputed";
+        Option: {
+            issue: components["schemas"]["IssueBrief"];
+            proposed_rank: number | null;
+            protocols: components["schemas"]["OptionProtocol"][];
+        };
+        OptionProtocol: {
+            /** Format: uuid */
+            readonly id: string;
+            severity: components["schemas"]["SeverityEnum"];
+            readonly severity_label: string;
+            urgency?: components["schemas"]["UrgencyEnum"];
+            readonly urgency_label: string;
+            intervention_delay?: string;
+            prevention?: string;
+            /** @description Mesures culturales et mécaniques. */
+            cultural_control?: string;
+            /** @description Option biologique (prioritaire). */
+            biological_option?: string;
+            /** @description Matière active. Le produit commercial sera choisi dans le catalogue homologué. */
+            chemical_option?: string;
+            /** @description Dose indicative, à confirmer. */
+            dose_note?: string;
+            application_method?: string;
+            /** @description Délai avant récolte, équipements de protection, précautions. */
+            safety_note?: string;
+            /** @description Fréquence de suivi. */
+            monitoring?: string;
+            treatment_duration?: string;
+            zone_name: string | null;
+        };
         Organization: {
             /** Format: uuid */
             readonly id: string;
@@ -3736,6 +4194,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["CropCycle"][];
+        };
+        PaginatedDiagnosticList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Diagnostic"][];
         };
         PaginatedFieldVisitList: {
             /** @example 123 */
@@ -3916,6 +4389,27 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Producer"][];
+        };
+        PaginatedQueueItemList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["QueueItem"][];
+        };
+        ParcelBrief: {
+            /** Format: uuid */
+            id: string;
+            agroid: string | null;
+            local_name: string;
         };
         ParcelCreateRequest: {
             /** @description Contour GeoJSON : Polygon, MultiPolygon ou Feature, coordonnées [longitude, latitude] en WGS 84, anneau fermé (le dernier point répète le premier). */
@@ -4590,6 +5084,30 @@ export interface components {
             /** Format: date-time */
             readonly updated_at: string;
         };
+        ProtocolBrief: {
+            /** Format: uuid */
+            readonly id: string;
+            severity: components["schemas"]["SeverityEnum"];
+            readonly severity_label: string;
+            urgency?: components["schemas"]["UrgencyEnum"];
+            readonly urgency_label: string;
+            intervention_delay?: string;
+            prevention?: string;
+            /** @description Mesures culturales et mécaniques. */
+            cultural_control?: string;
+            /** @description Option biologique (prioritaire). */
+            biological_option?: string;
+            /** @description Matière active. Le produit commercial sera choisi dans le catalogue homologué. */
+            chemical_option?: string;
+            /** @description Dose indicative, à confirmer. */
+            dose_note?: string;
+            application_method?: string;
+            /** @description Délai avant récolte, équipements de protection, précautions. */
+            safety_note?: string;
+            /** @description Fréquence de suivi. */
+            monitoring?: string;
+            treatment_duration?: string;
+        };
         ProtocolWriteRequest: {
             /**
              * @description Valider en même temps.
@@ -4648,6 +5166,54 @@ export interface components {
             status: string;
             results: components["schemas"]["OperationResult"][];
         };
+        QueueCounts: {
+            to_review: number;
+            in_progress: number;
+            validated: number;
+            rejected: number;
+        };
+        QueueDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            status?: components["schemas"]["DiagnosticStatusEnum"];
+            readonly status_label: string;
+            readonly parcel: components["schemas"]["ParcelBrief"];
+            readonly crop: string | null;
+            readonly zone: string | null;
+            readonly space: string;
+            readonly photos: string[];
+            readonly top_candidate: components["schemas"]["TopCandidate"] | null;
+            readonly issue: components["schemas"]["IssueBrief"] | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            reviewed_at?: string | null;
+            readonly observation: components["schemas"]["ObservationBrief"];
+            readonly question: string;
+            readonly requested_by_name: string;
+            readonly analysis: components["schemas"]["Analysis"] | null;
+            readonly reviews: components["schemas"]["Review"][];
+            readonly protocol: components["schemas"]["ProtocolBrief"] | null;
+            readonly advice: string;
+            readonly options: components["schemas"]["Option"][];
+        };
+        QueueItem: {
+            /** Format: uuid */
+            readonly id: string;
+            status?: components["schemas"]["DiagnosticStatusEnum"];
+            readonly status_label: string;
+            readonly parcel: components["schemas"]["ParcelBrief"];
+            readonly crop: string | null;
+            readonly zone: string | null;
+            readonly space: string;
+            readonly photos: string[];
+            readonly top_candidate: components["schemas"]["TopCandidate"] | null;
+            readonly issue: components["schemas"]["IssueBrief"] | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            reviewed_at?: string | null;
+        };
         ReasonRequest: {
             reason: string;
         };
@@ -4686,8 +5252,27 @@ export interface components {
          * @enum {string}
          */
         RentTypeEnum: "cash" | "harvest_share" | "in_kind" | "free" | "unknown";
+        Review: {
+            /** Format: uuid */
+            readonly id: string;
+            decision: components["schemas"]["DiagnosticDecisionEnum"];
+            readonly decision_label: string;
+            readonly reviewer_name: string;
+            readonly issue: components["schemas"]["IssueBrief"] | null;
+            advice?: string;
+            /** @description Remarque interne. */
+            note?: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `valid` - valid
+         *     * `rejected` - rejected
+         * @enum {string}
+         */
+        ReviewDecisionEnum: "valid" | "rejected";
         ReviewRequest: {
-            decision: components["schemas"]["DecisionEnum"];
+            decision: components["schemas"]["ReviewDecisionEnum"];
             note?: string;
         };
         Revision: {
@@ -4995,6 +5580,12 @@ export interface components {
          * @enum {string}
          */
         TenureTypeEnum: "titled_property" | "communal_allocation" | "customary_right" | "family_land" | "lease" | "communal" | "other" | "unknown";
+        TopCandidate: {
+            code: string;
+            name_fr: string;
+            /** Format: double */
+            confidence: number | null;
+        };
         UnitCheck: {
             status: components["schemas"]["UnitCheckStatusEnum"];
             flags: string[];
@@ -5202,6 +5793,25 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    agronomist_me_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAgronomist"];
+                };
+            };
+        };
+    };
     auth_activate_create: {
         parameters: {
             query?: never;
@@ -5961,6 +6571,223 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Crop"];
+                };
+            };
+        };
+    };
+    diagnostic_reviews_list: {
+        parameters: {
+            query?: {
+                crop?: string;
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                status?: "in_progress" | "rejected" | "to_review" | "validated";
+                zone?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedQueueItemList"];
+                };
+            };
+        };
+    };
+    diagnostic_reviews_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) diagnostic. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueDetail"];
+                };
+            };
+        };
+    };
+    diagnostic_reviews_decision_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) diagnostic. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DiagnosticDecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DiagnosticDecisionRequest"];
+                "multipart/form-data": components["schemas"]["DiagnosticDecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueDetail"];
+                };
+            };
+        };
+    };
+    diagnostic_reviews_photos_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) diagnostic. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Image. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    diagnostic_reviews_reanalyse_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) diagnostic. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Analyse relancée. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    diagnostic_reviews_counts_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueCounts"];
+                };
+            };
+        };
+    };
+    diagnostics_list: {
+        parameters: {
+            query?: {
+                observation?: string;
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                parcel?: string;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedDiagnosticList"];
+                };
+            };
+        };
+    };
+    diagnostics_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiagnosticRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DiagnosticRequestRequest"];
+                "multipart/form-data": components["schemas"]["DiagnosticRequestRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Diagnostic"];
+                };
+            };
+        };
+    };
+    diagnostics_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) diagnostic. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Diagnostic"];
                 };
             };
         };
@@ -8488,6 +9315,209 @@ export interface operations {
         };
     };
     platform_agents_suspend_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) adhésion. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformAgent"];
+                };
+            };
+        };
+    };
+    platform_agronomist_profiles_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgronomistProfile"][];
+                };
+            };
+        };
+    };
+    platform_agronomist_profiles_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgronomistProfile"];
+                };
+            };
+        };
+    };
+    platform_agronomist_profiles_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AgronomistProfileRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AgronomistProfileRequest"];
+                "multipart/form-data": components["schemas"]["AgronomistProfileRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgronomistProfile"];
+                };
+            };
+        };
+    };
+    platform_agronomists_list: {
+        parameters: {
+            query?: {
+                organization?: string;
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedPlatformAgentList"];
+                };
+            };
+        };
+    };
+    platform_agronomists_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformAgentCreateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PlatformAgentCreateRequest"];
+                "multipart/form-data": components["schemas"]["PlatformAgentCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformAgentResult"];
+                };
+            };
+        };
+    };
+    platform_agronomists_activation_code_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) adhésion. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivationCode"];
+                };
+            };
+        };
+    };
+    platform_agronomists_reactivate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) adhésion. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformAgent"];
+                };
+            };
+        };
+    };
+    platform_agronomists_revoke_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) adhésion. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformAgent"];
+                };
+            };
+        };
+    };
+    platform_agronomists_suspend_create: {
         parameters: {
             query?: never;
             header?: never;

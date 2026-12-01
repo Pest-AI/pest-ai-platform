@@ -219,6 +219,23 @@ PERMISSIONS += [
     ),
 ]
 
+# Diagnostics (semaine 5, proposition à valider) : demander un diagnostic sur une observation
+# et en suivre la réponse. La décision reste à l'équipe agronomique PEST AI (hors rôle).
+PERMISSIONS += [
+    (
+        "diagnostics.request",
+        "diagnostics",
+        SCOPE_ORGANIZATION,
+        "Demander un diagnostic sur une observation photographiée.",
+    ),
+    (
+        "diagnostics.view",
+        "diagnostics",
+        SCOPE_ORGANIZATION,
+        "Suivre les diagnostics demandés et lire les réponses validées.",
+    ),
+]
+
 PERSONAL_PERMISSIONS = [
     ("personal.parcels.register", "Enregistrer une parcelle dans son espace personnel."),
     ("personal.parcels.view", "Consulter une parcelle accessible et son historique."),
@@ -266,7 +283,13 @@ AGRICULTURE_READERS = ["campaigns.view", "crop_cycles.view"]
 
 # Terrain (J21, proposition à valider) : tous les rôles de gestion consultent ; l'agent et
 # l'agronome visitent et photographient ; administrateur et gérant aussi.
-FIELD_WORKERS = ["visits.view", "visits.create", "files.create"]
+FIELD_WORKERS = [
+    "visits.view",
+    "visits.create",
+    "files.create",
+    "diagnostics.request",
+    "diagnostics.view",
+]
 
 ROLE_PERMISSIONS = {
     SUPER_ADMIN: ["platform.organizations.view", "platform.organizations.manage"],
@@ -323,5 +346,6 @@ ROLE_PERMISSIONS = {
         "parcels.view",
         *AGRICULTURE_READERS,
         "visits.view",
+        "diagnostics.view",
     ],
 }

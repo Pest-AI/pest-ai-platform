@@ -1,14 +1,33 @@
 "use server";
 
 /**
- * Agents terrain : créés, affectés et gérés par PEST AI uniquement (décision du 24/11/2026).
- * L'API revérifie le rôle plateforme à chaque appel.
+ * Agents terrain (24/11/2026) et agronomes (01/12/2026) : créés, affectés et gérés par PEST AI
+ * depuis la console. L'API revérifie le rôle plateforme à chaque appel.
  */
 import { revalidatePath } from "next/cache";
 
 import { getApi } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/errors";
 import { toInternationalPhone } from "@/lib/phone";
+
+/** Rôles gérés par PEST AI depuis la console : mêmes écrans, mêmes règles côté API. */
+const BASES = { agent: "/api/v1/platform/agents/", agronomist: "/api/v1/platform/agronomists/" } as const;
+const PAGES = { agent: "/admin/agents", agronomist: "/admin/agronomes" } as const;
+type Kind = keyof typeof BASES;
+
+function kindOf(form: FormData): Kind {
+  return form.get("kind") === "agronomist" ? "agronomist" : "agent";
+}
+
+/** Appel à une route de la console construite selon le rôle (l'API valide tout). */
+async function post(path: string, body?: unknown) {
+  const api = await getApi();
+  const fn = api.POST as unknown as (
+    p: string,
+    init: { body?: unknown },
+  ) => Promise<{ data?: Record<string, unknown>; error?: unknown; response: Response }>;
+  return fn(path, { body });
+}
 
 export type CreatedAgent = { name: string; firstName: string; phone: string; organization: string; code: string | null };
 
@@ -21,27 +40,27 @@ const FIELDS = ["organization", "phone_number", "phone_country", "first_name", "
 
 export async function createAgent(_prev: AgentFormState, form: FormData): Promise<AgentFormState> {
   const v = Object.fromEntries(FIELDS.map((k) => [k, String(form.get(k) ?? "")]));
-  if (!v.organization) return { status: "error", message: "Choisissez la coopérative d'affectation.", values: v };
+  const kind = kindOf(form);
+  if (!v.organization) return { status: "error", message: "Choisissez l'organisation d'affectation.", values: v };
   if (!v.phone_number?.trim()) return { status: "error", message: "Indiquez le numéro de téléphone.", values: v };
-  const api = await getApi();
-  const { data, error } = await api.POST("/api/v1/platform/agents/", {
-    body: {
-      organization: v.organization,
-      phone_number: toInternationalPhone(v.phone_number, v.phone_country || "SN"),
-      first_name: (v.first_name ?? "").trim(),
-      last_name: (v.last_name ?? "").trim(),
-    },
+  const { data, error } = await post(BASES[kind], {
+    organization: v.organization,
+    phone_number: toInternationalPhone(v.phone_number, v.phone_country || "SN"),
+    first_name: (v.first_name ?? "").trim(),
+    last_name: (v.last_name ?? "").trim(),
   });
   if (!data) return { status: "error", message: apiErrorMessage(error), values: v };
-  revalidatePath("/admin/agents");
+  revalidatePath(PAGES[kind]);
+  const user = data.user as { first_name: string; last_name: string; phone_number: string };
+  const organization = data.organization as { name: string; short_name: string };
   return {
     status: "done",
     agent: {
-      name: `${data.user.first_name} ${data.user.last_name}`,
-      firstName: data.user.first_name,
-      phone: data.user.phone_number,
-      organization: data.organization.short_name || data.organization.name,
-      code: data.activation_code ?? null,
+      name: `${user.first_name} ${user.last_name}`,
+      firstName: user.first_name,
+      phone: user.phone_number,
+      organization: organization.short_name || organization.name,
+      code: (data.activation_code as string | null) ?? null,
     },
   };
 }
@@ -52,22 +71,16 @@ export type AgentActionState = { status: "idle" } | { status: "error"; message: 
 export async function agentAction(_prev: AgentActionState, form: FormData): Promise<AgentActionState> {
   const id = String(form.get("membership_id") ?? "");
   const op = String(form.get("op") ?? "");
-  const api = await getApi();
-  const params = { params: { path: { id } } };
+  const kind = kindOf(form);
+  if (!/^[0-9a-f-]{36}$/.test(id)) return { status: "error", message: "Affectation introuvable." };
   if (op === "code") {
-    const { data, error } = await api.POST("/api/v1/platform/agents/{id}/activation-code/", params);
+    const { data, error } = await post(`${BASES[kind]}${id}/activation-code/`);
     if (!data) return { status: "error", message: apiErrorMessage(error) };
-    return { status: "code", code: data.activation_code };
+    return { status: "code", code: String(data.activation_code) };
   }
-  const routes = {
-    suspend: "/api/v1/platform/agents/{id}/suspend/",
-    reactivate: "/api/v1/platform/agents/{id}/reactivate/",
-    revoke: "/api/v1/platform/agents/{id}/revoke/",
-  } as const;
-  const route = routes[op as keyof typeof routes];
-  if (!route) return { status: "error", message: "Action inconnue." };
-  const { error, response } = await api.POST(route, params);
+  if (!["suspend", "reactivate", "revoke"].includes(op)) return { status: "error", message: "Action inconnue." };
+  const { error, response } = await post(`${BASES[kind]}${id}/${op}/`);
   if (!response.ok) return { status: "error", message: apiErrorMessage(error) };
-  revalidatePath("/admin/agents");
+  revalidatePath(PAGES[kind]);
   return { status: "idle" };
 }

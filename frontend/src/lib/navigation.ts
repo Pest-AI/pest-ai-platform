@@ -33,19 +33,26 @@ export const KNOWLEDGE_ITEM: NavItem = { label: "Base de connaissances", icon: "
 
 export const COOPERATIVE_NAV: NavSection[] = [
   {
+    title: "Pilotage",
+    items: [{ label: "Vue d'ensemble", icon: "home", href: "/tableau-de-bord" }],
+  },
+  {
+    title: "Registre",
     items: [
-      { label: "Vue d'ensemble", icon: "home", href: "/tableau-de-bord" },
-      { label: "Parcelles & AgroID", icon: "map", href: "/parcelles" }, // J14
       { label: "Producteurs", icon: "users", href: "/producteurs" }, // J9
+      { label: "Parcelles & AgroID", icon: "map", href: "/parcelles" }, // J14
     ],
   },
   {
     title: "Production",
+    items: [{ label: "Campagnes", icon: "calendar", href: "/campagnes" }], // J16 → J17
+  },
+  {
+    title: "Terrain",
     items: [
-      { label: "Campagnes", icon: "calendar", href: "/campagnes" }, // J16 → J17
+      { label: "Observations", icon: "eye", href: "/observations" }, // J19
+      { label: "Diagnostics", icon: "leaf", href: "/diagnostics" }, // semaine 5
       { label: "Espace agronome", icon: "chart", href: "/agronomie" }, // J19
-      { label: "Observations terrain", icon: "eye", href: "/observations" }, // J19
-      { label: "Diagnostics", icon: "leaf" }, // J21 → J23
     ],
   },
   {
@@ -54,20 +61,39 @@ export const COOPERATIVE_NAV: NavSection[] = [
   },
 ];
 
+/** Console d'administration PEST AI. Les entrées sans lien sont planifiées dans le sprint en cours. */
 export const ADMIN_NAV: NavSection[] = [
   {
+    title: "Pilotage",
+    items: [{ label: "Vue d'ensemble", icon: "home" }],
+  },
+  {
+    title: "Réseau",
     items: [
       { label: "Organisations", icon: "building", href: "/admin/organisations" },
+      { label: "Programmes", icon: "layers" },
+    ],
+  },
+  {
+    title: "Équipes PEST AI",
+    items: [
       { label: "Agents terrain", icon: "route", href: "/admin/agents" },
+      { label: "Agronomes", icon: "wheat", href: "/admin/agronomes" },
       { label: "Utilisateurs", icon: "users" },
     ],
   },
   {
     title: "Agronomie",
-    items: [{ label: "Base de connaissances", icon: "book", href: "/connaissances" }],
+    items: [
+      { label: "Diagnostics", icon: "leaf", href: "/diagnostics" },
+      { label: "Base de connaissances", icon: "book", href: "/connaissances" },
+    ],
   },
   {
-    title: "Sécurité",
-    items: [{ label: "Journal d'audit", icon: "scroll" }],
+    title: "Plateforme",
+    items: [
+      { label: "Consommation et coûts", icon: "chart" },
+      { label: "Journal d'audit", icon: "scroll" },
+    ],
   },
 ];
