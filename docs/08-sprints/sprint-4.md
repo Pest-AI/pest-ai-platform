@@ -183,6 +183,16 @@ Reste à décider par le fondateur : passer l'API de staging en instance payante
 
 L'onglet Diagnostics reste vide tant que la validation des diagnostics par les agronomes (S5) n'est pas livrée ; il l'indique.
 
+## Base de connaissances phytosanitaire (livré le 30/11)
+
+| Livré | Vérification |
+|---|---|
+| **App `diagnostics`** (D-24) : zones (Vallée, Niayes), problèmes, reconnaissance par culture, contexte par zone, conduite à tenir par gravité, historique en ajout seul. Statuts à valider / validé / retiré ; validé sans auteur, suppression et réécriture de l'historique refusés par PostgreSQL. Migrations `diagnostics 0001`, `0002` | 5 tests API |
+| **Base initiale de la Vallée** : fichier PEST_AI_VFS_v3 (98 conduites à tenir) + compléments (piment, RYMV, cécidomyie, salinité, zinc…), 63 problèmes, tout à valider, espèces douteuses signalées. Commande `load_knowledge_base` ou bouton dans le Web OS | Test d'import (sans doublon) |
+| **Pages Web OS** `/connaissances` (liste, filtres culture / zone / type / statut, couverture par culture) et `/connaissances/[id]` (fiche, zones, conduites, historique ; ajout, modification, validation, retrait). Console d'administration et menu des agronomes | Parcours navigateur 15/15 |
+
+Le sorgho est documenté mais reste hors MVP : culture inactive, hors IA.
+
 ## Reporté (prévu par le Design, dépend d'autres apps)
 
 - `AgriculturalCampaign.program` : avec les programmes.

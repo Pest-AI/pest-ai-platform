@@ -23,6 +23,7 @@ urlpatterns = [
     path("api/v1/", include("apps.agriculture.urls")),
     path("api/v1/", include("apps.sync.urls")),
     path("api/v1/", include("apps.field_ops.urls")),
+    path("api/v1/", include("apps.diagnostics.urls")),
     path("api/v1/", include("apps.files.urls")),
     path("api/v1/workspace/", WorkspaceContextView.as_view(), name="workspace-context"),
 ]

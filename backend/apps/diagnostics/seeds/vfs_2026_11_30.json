@@ -1,0 +1,4335 @@
+{
+ "version": "vfs-2026-11-30",
+ "issues": [
+  {
+   "code": "acarien-bronzage",
+   "name_fr": "Acarien du bronzage de la tomate",
+   "scientific_name": "Aculops lycopersici",
+   "issue_type": "mite",
+   "description": "",
+   "sources": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome.",
+   "crops": [
+    {
+     "crop": "tomato",
+     "symptoms_leaves": "",
+     "symptoms_stems": "Tiges basses bronzées, brillantes, puis feuilles qui sèchent du bas vers le haut ; acariens invisibles à l'œil nu.",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "",
+     "distinguishing": "",
+     "sensitive_stages": "",
+     "photo_guidance": "",
+     "look_alikes": [
+      "acarien-tisserand"
+     ],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome."
+      }
+     ],
+     "protocols": []
+    }
+   ]
+  },
+  {
+   "code": "acarien-tarsoneme",
+   "name_fr": "Acarien tarsonème",
+   "scientific_name": "Polyphagotarsonemus latus",
+   "issue_type": "mite",
+   "description": "",
+   "sources": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome.",
+   "crops": [
+    {
+     "crop": "chili",
+     "symptoms_leaves": "Jeunes feuilles étroites, déformées, brillantes et bronzées au revers ; bourgeons bloqués.",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "",
+     "distinguishing": "Souvent confondu avec une virose : l'acarien touche les feuilles du sommet, sans mosaïque de couleurs.",
+     "sensitive_stages": "",
+     "photo_guidance": "",
+     "look_alikes": [
+      "viroses-piment",
+      "thrips-piment"
+     ],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome."
+      }
+     ],
+     "protocols": []
+    }
+   ]
+  },
+  {
+   "code": "acarien-tisserand",
+   "name_fr": "Acarien tisserand",
+   "scientific_name": "Tetranychus urticae, Tetranychus evansi",
+   "issue_type": "mite",
+   "description": "",
+   "sources": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome.",
+   "crops": [
+    {
+     "crop": "tomato",
+     "symptoms_leaves": "Feuilles piquetées de jaune, puis bronzées ; fines toiles sous les feuilles et sur les tiges.",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "",
+     "distinguishing": "",
+     "sensitive_stages": "",
+     "photo_guidance": "Photographier le dessous des feuilles, de près.",
+     "look_alikes": [
+      "acarien-bronzage"
+     ],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome."
+      }
+     ],
+     "protocols": []
+    }
+   ]
+  },
+  {
+   "code": "aleurodes",
+   "name_fr": "Aleurodes (mouches blanches)",
+   "scientific_name": "Bemisia tabaci",
+   "issue_type": "insect",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "tomato",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Fumagine notable, jaunissement 20-30 % plants, > 10 adultes/feuille, vecteur TYLCV",
+     "distinguishing": "",
+     "sensitive_stages": "Floraison ; Fructification",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Résistances à l'imidaclopride documentées ; alterner systématiquement\nLe filet anti-insectes reste la meilleure protection en VFS"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Fumagine notable, jaunissement 20-30 % plants, > 10 adultes/feuille, vecteur TYLCV",
+       "stages": "Floraison",
+       "urgency": "soon",
+       "intervention_delay": "Sous 48-72 h",
+       "prevention": "Filets, rotation matières actives",
+       "cultural_control": "Traiter la face inférieure des feuilles",
+       "biological_option": "",
+       "chemical_option": "Imidaclopride / Spirotétramate 240 SC / Pyriproxyfen",
+       "dose_note": "Imidaclopride : 0,2 L/ha ; Spirotétramate : 0,5 L/ha",
+       "application_method": "Pulvérisation face inférieure des feuilles à haute pression ; 2-3 traitements à 7 j",
+       "safety_note": "",
+       "monitoring": "Tous les 3-5 jours",
+       "treatment_duration": "2-3 semaines",
+       "availability_note": "Disponible"
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Fumagine généralisée, TYLCV probable, > 30 adultes/feuille, perte > 50 %",
+       "stages": "Fructification",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Filets insect-proof obligatoires, variétés TYLCV-résistantes",
+       "cultural_control": "Traitement immédiat, alterner les matières actives",
+       "biological_option": "",
+       "chemical_option": "Spirotétramate + Imidaclopride / Flupyradifurone / Pyriproxyfen + Bifenthrine",
+       "dose_note": "Spirotétramate : 0,5 L/ha + Imidaclopride : 0,2 L/ha",
+       "application_method": "3 traitements rapprochés à 5 j",
+       "safety_note": "",
+       "monitoring": "Quotidien",
+       "treatment_duration": "3-6 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    },
+    {
+     "crop": "chili",
+     "symptoms_leaves": "Petites mouches blanches qui s'envolent quand on secoue la plante ; miellat et fumagine.",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "",
+     "distinguishing": "",
+     "sensitive_stages": "",
+     "photo_guidance": "Photographier le dessous des feuilles.",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome."
+      }
+     ],
+     "protocols": []
+    }
+   ]
+  },
+  {
+   "code": "alternariose-oignon",
+   "name_fr": "Alternariose (taches pourpres)",
+   "scientific_name": "Alternaria porri",
+   "issue_type": "fungus",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "onion",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Taches ovales violacées à halo jaune nombreuses et coalescentes, sporulation brun-noir",
+     "distinguishing": "",
+     "sensitive_stages": "Bulbaison ; Pré-récolte",
+     "photo_guidance": "",
+     "look_alikes": [
+      "mildiou-oignon",
+      "thrips-oignon"
+     ],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Fréquente en fin de cycle de l'oignon en VFS ; arrêt aspersion recommandé\nArrêter l'irrigation 10 jours avant récolte"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Taches ovales violacées à halo jaune nombreuses et coalescentes, sporulation brun-noir",
+       "stages": "Bulbaison",
+       "urgency": "soon",
+       "intervention_delay": "Sous 72 h",
+       "prevention": "Rotation, espacement, élimination résidus",
+       "cultural_control": "Fongicide, améliorer l'aération",
+       "biological_option": "",
+       "chemical_option": "Iprodione / Mancozèbe + Azoxystrobine",
+       "dose_note": "Iprodione : 1-1,5 L/ha ; Mancozèbe : 2-2,5 kg/ha",
+       "application_method": "2-3 traitements à 7-10 j d'intervalle",
+       "safety_note": "",
+       "monitoring": "Tous les 5 jours",
+       "treatment_duration": "2-3 semaines",
+       "availability_note": "Disponible"
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Destruction du feuillage, contamination des cols de bulbes, perte de conservation",
+       "stages": "Pré-récolte",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Rotation, gestion humidité ; arrêter irrigation 10 j avant récolte",
+       "cultural_control": "Traitement immédiat, séchage accéléré post-récolte",
+       "biological_option": "",
+       "chemical_option": "Propiconazole / Boscalid + Iprodione",
+       "dose_note": "Propiconazole : 0,5 L/ha",
+       "application_method": "3 traitements + séchage rapide",
+       "safety_note": "",
+       "monitoring": "Quotidien",
+       "treatment_duration": "Séchage urgent post-récolte",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "alternariose-tomate",
+   "name_fr": "Alternariose de la tomate",
+   "scientific_name": "Alternaria solani",
+   "issue_type": "fungus",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "tomato",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Taches circulaires brunes en cible (anneaux concentriques) sur feuilles âgées avec halo jaune",
+     "distinguishing": "",
+     "sensitive_stages": "Floraison",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Fréquente en conditions de stress thermique (chaleur > 30°C) en VFS"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Taches circulaires brunes en cible (anneaux concentriques) sur feuilles âgées avec halo jaune",
+       "stages": "Floraison",
+       "urgency": "soon",
+       "intervention_delay": "Sous 72 h",
+       "prevention": "Rotation, irrigation localisée, destruction résidus",
+       "cultural_control": "Fongicide systémique + de contact",
+       "biological_option": "",
+       "chemical_option": "Mancozèbe + Azoxystrobine / Iprodione / Chlorothalonil",
+       "dose_note": "Mancozèbe : 2-2,5 kg/ha ; Azoxystrobine : 0,5 L/ha",
+       "application_method": "2-3 traitements à 7-10 j d'intervalle",
+       "safety_note": "",
+       "monitoring": "Tous les 5 jours",
+       "treatment_duration": "2-3 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "anthracnose-fruits",
+   "name_fr": "Anthracnose des fruits",
+   "scientific_name": "Colletotrichum spp.",
+   "issue_type": "fungus",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "tomato",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Taches circulaires déprimées sur fruits mûrs, pourriture centrale rose-orangée, 20-30 % fruits",
+     "distinguishing": "",
+     "sensitive_stages": "Fructification",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Favorisée par pluies et chaleur combinées"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Taches circulaires déprimées sur fruits mûrs, pourriture centrale rose-orangée, 20-30 % fruits",
+       "stages": "Fructification",
+       "urgency": "soon",
+       "intervention_delay": "Sous 72 h",
+       "prevention": "Rotation, éviter dommages mécaniques",
+       "cultural_control": "Fongicide sur fruits, récolte précoce des fruits sains",
+       "biological_option": "",
+       "chemical_option": "Azoxystrobine / Mancozèbe + Chlorothalonil / Difénoconazole",
+       "dose_note": "Azoxystrobine : 0,75 L/ha",
+       "application_method": "2-3 traitements sur fruits à 7-10 j",
+       "safety_note": "",
+       "monitoring": "Tous les 5 jours",
+       "treatment_duration": "2-3 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    },
+    {
+     "crop": "chili",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "Taches rondes, creuses, avec des anneaux concentriques et des points noirs ou orangés sur les fruits mûrs.",
+     "symptoms_roots": "",
+     "symptoms_plant": "",
+     "distinguishing": "",
+     "sensitive_stages": "",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome."
+      }
+     ],
+     "protocols": []
+    }
+   ]
+  },
+  {
+   "code": "anthracnose-sorgho",
+   "name_fr": "Anthracnose du sorgho",
+   "scientific_name": "Colletotrichum sublineolum",
+   "issue_type": "fungus",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "sorghum",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Petites taches rouges à brun-rouge avec centre paille et sporulation rosée sur feuilles et tiges",
+     "distinguishing": "",
+     "sensitive_stages": "Végétation – montaison ; Épiaison – remplissage",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Maladie foliaire la plus fréquente du sorgho en Afrique de l'Ouest\nPertes de rendement 30-60 % en attaque précoce"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Petites taches rouges à brun-rouge avec centre paille et sporulation rosée sur feuilles et tiges",
+       "stages": "Végétation – montaison",
+       "urgency": "watch",
+       "intervention_delay": "Sous 7 jours",
+       "prevention": "Rotation, variétés résistantes (IS 9830, Framida), destruction résidus",
+       "cultural_control": "Surveiller les feuilles et les tiges",
+       "biological_option": "Mancozèbe 80 WP (préventif) / Trichoderma",
+       "chemical_option": "",
+       "dose_note": "Mancozèbe : 2-2,5 kg/ha",
+       "application_method": "Pulvérisation foliaire préventive",
+       "safety_note": "",
+       "monitoring": "Tous les 7 jours",
+       "treatment_duration": "1-2 semaines",
+       "availability_note": ""
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Taches rouges généralisées, dessèchement rapide, attaque des grains et des tiges",
+       "stages": "Épiaison – remplissage",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Variétés résistantes, rotation, destruction résidus de culture",
+       "cultural_control": "Traitement fongicide intensif, récolte anticipée si nécessaire",
+       "biological_option": "",
+       "chemical_option": "Propiconazole 25 EC / Azoxystrobine / Mancozèbe + Cymoxanil",
+       "dose_note": "Propiconazole : 0,5 L/ha",
+       "application_method": "3 traitements à 7 j d'intervalle",
+       "safety_note": "",
+       "monitoring": "Tous les 3 jours",
+       "treatment_duration": "3-5 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "bacteriose-foliaire-riz",
+   "name_fr": "Bactériose foliaire du riz",
+   "scientific_name": "Xanthomonas oryzae pv. oryzae",
+   "issue_type": "bacterium",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "rice",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Brunissement des bordures foliaires depuis la pointe ; exsudat jaune laiteux au matin",
+     "distinguishing": "",
+     "sensitive_stages": "Tallage ; Tallage – montaison ; Montaison – épiaison",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Favorisée par inondation prolongée et vent ; fréquente en hivernage VFS\nLe cuivre reste la référence ; aucun fongicide classique efficace\nPropagation rapide par eau d'irrigation ; concertation intercommunale recommandée"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Brunissement des bordures foliaires depuis la pointe ; exsudat jaune laiteux au matin",
+       "stages": "Tallage",
+       "urgency": "watch",
+       "intervention_delay": "Sous 5-7 jours",
+       "prevention": "Semences saines, drainage correct, éviter les éclaboussures",
+       "cultural_control": "Supprimer feuilles atteintes, améliorer drainage",
+       "biological_option": "Hydroxyde de cuivre 77 % / Bacillus subtilis",
+       "chemical_option": "",
+       "dose_note": "Hydroxyde de cuivre : 2-2,5 kg/ha",
+       "application_method": "Pulvérisation foliaire préventive ; éviter blessures lors interventions",
+       "safety_note": "",
+       "monitoring": "Tous les 5-7 jours",
+       "treatment_duration": "1-2 semaines",
+       "availability_note": "Disponible"
+      },
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Brunissement rapide de la moitié supérieure des feuilles, jaunissement systémique",
+       "stages": "Tallage – montaison",
+       "urgency": "soon",
+       "intervention_delay": "Sous 48-72 h",
+       "prevention": "Rotation avec légumineuses, variétés tolérantes (Sahel 177)",
+       "cultural_control": "Traitement cupreux, éliminer débris végétaux, limiter entrées d'eau",
+       "biological_option": "",
+       "chemical_option": "[Chimique (cuivreux)] Oxychlorure de cuivre 50 % / Streptomycine sulfate",
+       "dose_note": "Oxychlorure de cuivre : 2-3 kg/ha",
+       "application_method": "2 pulvérisations à 7 j ; traiter après les pluies",
+       "safety_note": "",
+       "monitoring": "Tous les 3-5 jours",
+       "treatment_duration": "2-3 semaines",
+       "availability_note": "Disponible"
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Flétrissement massif (kresek), dessèchement des talles, réduction sévère du tallage",
+       "stages": "Montaison – épiaison",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Drainage, variétés résistantes, éviter transplantation en période pluvieuse",
+       "cultural_control": "Traitement immédiat, alerte SAED, isoler les eaux d'irrigation",
+       "biological_option": "",
+       "chemical_option": "Oxychlorure de cuivre + Streptomycine (protocole SAED)",
+       "dose_note": "Oxychlorure de cuivre : 3 kg/ha/passage",
+       "application_method": "3 passages à 5 j ; isoler la parcelle",
+       "safety_note": "",
+       "monitoring": "Tous les 2 jours",
+       "treatment_duration": "3-6 semaines",
+       "availability_note": "Disponible à Saint-Louis"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "bacteriose-foliaire-sorgho",
+   "name_fr": "Bactériose foliaire du sorgho",
+   "scientific_name": "Burkholderia andropogonis",
+   "issue_type": "bacterium",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "sorghum",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Stries brun-rouge étroites et allongées sur feuilles, entourées d'un halo jaune",
+     "distinguishing": "",
+     "sensitive_stages": "Montaison – épiaison",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "unknown",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Moins agressive que les bactérioses du riz ; dommages modérés"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Stries brun-rouge étroites et allongées sur feuilles, entourées d'un halo jaune",
+       "stages": "Montaison – épiaison",
+       "urgency": "soon",
+       "intervention_delay": "Sous 72 h",
+       "prevention": "Rotation, variétés résistantes, éviter les blessures foliaires",
+       "cultural_control": "Traitement cupreux, réduire l'humidité foliaire",
+       "biological_option": "",
+       "chemical_option": "[Chimique (cuivreux)] Hydroxyde de cuivre / Oxychlorure de cuivre",
+       "dose_note": "Hydroxyde de cuivre : 2-2,5 kg/ha",
+       "application_method": "Pulvérisation foliaire cuivreuse ; 2-3 traitements à 10 j",
+       "safety_note": "",
+       "monitoring": "Tous les 7 jours",
+       "treatment_duration": "2-3 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "carence-zinc-riz",
+   "name_fr": "Carence en zinc",
+   "scientific_name": "",
+   "issue_type": "deficiency",
+   "description": "",
+   "sources": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome.",
+   "crops": [
+    {
+     "crop": "rice",
+     "symptoms_leaves": "Petites taches brunes (« bronzage ») sur les feuilles moyennes, nervure centrale pâle à la base.",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Mauvais tallage, plants nains et irréguliers, 2 à 4 semaines après repiquage.",
+     "distinguishing": "",
+     "sensitive_stages": "Début tallage",
+     "photo_guidance": "",
+     "look_alikes": [
+      "salinite",
+      "panachure-jaune-riz"
+     ],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome."
+      }
+     ],
+     "protocols": []
+    }
+   ]
+  },
+  {
+   "code": "charancon-aquatique-riz",
+   "name_fr": "Charançon aquatique du riz",
+   "scientific_name": "Lissorhoptrus oryzophilus",
+   "issue_type": "insect",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "rice",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Bordures foliaires rongées en échancrures, larves blanches sur racines",
+     "distinguishing": "",
+     "sensitive_stages": "Repiquage – tallage (plants inondés) ; Tallage",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "doubtful",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "À vérifier : espèce surtout décrite hors de la Vallée (Asie ou climat tempéré) ; présence locale non établie.\nRavageur introduit ; surveillance aux points d'entrée d'eau\nRisque de contamination des cours d'eau ; préférer biopesticides si possible"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Bordures foliaires rongées en échancrures, larves blanches sur racines",
+       "stages": "Repiquage – tallage (plants inondés)",
+       "urgency": "watch",
+       "intervention_delay": "Sous 5-7 jours",
+       "prevention": "Gestion nivellement parcelle, drainage temporaire",
+       "cultural_control": "Surveiller les bordures, éviter excès d'eau en début de cycle",
+       "biological_option": "Metarhizium anisopliae / Huile de neem",
+       "chemical_option": "",
+       "dose_note": "Neem : 2-3 L/ha",
+       "application_method": "Traitement sol + pulvérisation foliaire à la mise en eau",
+       "safety_note": "",
+       "monitoring": "Tous les 7 jours",
+       "treatment_duration": "1-2 semaines",
+       "availability_note": ""
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Destruction massive du système racinaire, plants flottants, mortalité en taches",
+       "stages": "Tallage",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Gestion collective des eaux, surveiller toutes les parcelles",
+       "cultural_control": "Traitement immédiat, alerte SAED, isoler les eaux d'irrigation",
+       "biological_option": "",
+       "chemical_option": "Fipronil 5 SC / Lambda-cyhalothrine + Chlorpyrifos",
+       "dose_note": "Fipronil : 1 L/ha ; 2-3 passages",
+       "application_method": "Application urgente en eau + protection parcelles adjacentes",
+       "safety_note": "",
+       "monitoring": "Quotidien",
+       "treatment_duration": "3-6 semaines",
+       "availability_note": "Disponible à Saint-Louis"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "charancon-mais",
+   "name_fr": "Charançon du maïs (stockage)",
+   "scientific_name": "Sitophilus zeamais",
+   "issue_type": "insect",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "maize",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Grains criblés de petits trous ronds, farine fine, adultes sombres 3-4 mm dans le stock",
+     "distinguishing": "",
+     "sensitive_stages": "Post-récolte (stockage) ; Post-récolte (> 3 mois)",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Ravageur de stockage prioritaire en VFS ; pertes 20-30 % en 3 mois\nRisque aflatoxine ; analyser avant vente pour consommation humaine"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Grains criblés de petits trous ronds, farine fine, adultes sombres 3-4 mm dans le stock",
+       "stages": "Post-récolte (stockage)",
+       "urgency": "watch",
+       "intervention_delay": "Sous 7 jours",
+       "prevention": "Récolter à bonne maturité, sécher < 12 % humidité, silos propres",
+       "cultural_control": "Trier, nettoyer les grains, stocker au sec dans silos hermétiques",
+       "biological_option": "Poudre de neem / Diatomite / Huile essentielle de thym",
+       "chemical_option": "",
+       "dose_note": "Neem poudre : 10-20 g/kg de grain ; Diatomite : 1-2 g/kg",
+       "application_method": "Mélange au grain ; ventilation du stock",
+       "safety_note": "",
+       "monitoring": "Hebdomadaire",
+       "treatment_duration": "2-3 semaines",
+       "availability_note": "Disponible"
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Destruction > 40 % du stock, infestations massives, risque aflatoxine",
+       "stages": "Post-récolte (> 3 mois)",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Silos PICS bags hermétiques, séchage préalable obligatoire",
+       "cultural_control": "Triage urgent, fumigation, déstockage si > 50 % pertes",
+       "biological_option": "",
+       "chemical_option": "Phosphine (fumigation) / Pyrimiphos-méthyl 2 %",
+       "dose_note": "Phosphine : 6 g/m³ (traitement hermétique 3 j)",
+       "application_method": "Fumigation urgente hermétique ; triage ; vente rapide si non traitable",
+       "safety_note": "",
+       "monitoring": "Quotidien",
+       "treatment_duration": "Variable",
+       "availability_note": "Disponible à Saint-Louis"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "charbon-allonge-sorgho",
+   "name_fr": "Charbon allongé du sorgho",
+   "scientific_name": "Sporisorium ehrenbergii",
+   "issue_type": "fungus",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "sorghum",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Gonflement et éclatement des entre-nœuds ou de la base de la panicule, masses de spores noires",
+     "distinguishing": "",
+     "sensitive_stages": "Montaison – épiaison",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "unknown",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Moins fréquent que le charbon couvert mais dommages élevés"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Gonflement et éclatement des entre-nœuds ou de la base de la panicule, masses de spores noires",
+       "stages": "Montaison – épiaison",
+       "urgency": "immediate",
+       "intervention_delay": "Destruction plants sous 24 h",
+       "prevention": "Semences certifiées traitées, rotation, variétés résistantes",
+       "cultural_control": "Arracher et incinérer les plants malades avant libération des spores",
+       "biological_option": "",
+       "chemical_option": "Carboxine + Thirame (traitement semences) / Tébuconazole",
+       "dose_note": "Vitavax : 2-3 g/kg de semences",
+       "application_method": "Traitement des semences avant le semis + destruction plants malades",
+       "safety_note": "",
+       "monitoring": "Tous les 5 jours",
+       "treatment_duration": "Prévention saison suivante",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "charbon-couvert-sorgho",
+   "name_fr": "Charbon couvert du sorgho",
+   "scientific_name": "Sporisorium sorghi",
+   "issue_type": "fungus",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "sorghum",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Remplacement des grains par des masses pulvérulentes noires (téliospores) dans l'épi",
+     "distinguishing": "",
+     "sensitive_stages": "Épiaison",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Propagation par les semences ; traitement des semences = mesure prioritaire\nTraitement semences : mesure la plus efficace et la moins coûteuse"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Remplacement des grains par des masses pulvérulentes noires (téliospores) dans l'épi",
+       "stages": "Épiaison",
+       "urgency": "watch",
+       "intervention_delay": "Sous 7 jours",
+       "prevention": "Semences certifiées, rotation, traitement systématique des semences",
+       "cultural_control": "Identifier les plants malades, éliminer avant libération des spores",
+       "biological_option": "Trichoderma harzianum (traitement semences) / Bacillus subtilis",
+       "chemical_option": "",
+       "dose_note": "Trichoderma : 4-5 kg/ha ; Bacillus : 2-3 L/ha",
+       "application_method": "Traitement des semences avant le semis",
+       "safety_note": "",
+       "monitoring": "Tous les 7-10 jours",
+       "treatment_duration": "1-2 semaines",
+       "availability_note": ""
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Épis entièrement transformés en masse charbonneuse, contamination massive des semences",
+       "stages": "Épiaison",
+       "urgency": "immediate",
+       "intervention_delay": "Destruction épis malades sous 24 h",
+       "prevention": "Utiliser UNIQUEMENT des semences certifiées traitées à la prochaine saison",
+       "cultural_control": "Destruction et incinération des épis malades avant libération des spores",
+       "biological_option": "",
+       "chemical_option": "Carboxine + Thirame (Vitavax) / Tébuconazole (traitement semences)",
+       "dose_note": "Vitavax : 2-3 g/kg de semences ; Tébuconazole : 2 g/kg",
+       "application_method": "Traitement des semences avant le semis ; destruction des plants malades",
+       "safety_note": "",
+       "monitoring": "Tous les 3-5 jours",
+       "treatment_duration": "Prévention pour la saison suivante",
+       "availability_note": "Disponible à Saint-Louis"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "charbon-panicule-sorgho",
+   "name_fr": "Charbon de la panicule",
+   "scientific_name": "Sporisorium reilianum",
+   "issue_type": "fungus",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "sorghum",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Panicule transformée en masse poudreuse noir-violacée, feuilles en fanion parfois présentes",
+     "distinguishing": "",
+     "sensitive_stages": "Floraison – épiaison",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Variétés résistantes disponibles à l'ISRA Saint-Louis / CERAAS"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Panicule transformée en masse poudreuse noir-violacée, feuilles en fanion parfois présentes",
+       "stages": "Floraison – épiaison",
+       "urgency": "soon",
+       "intervention_delay": "Arracher plants malades sous 48 h",
+       "prevention": "Rotation, semences certifiées, variétés résistantes (ISRA Sénégal)",
+       "cultural_control": "Arracher et incinérer les plants malades avant dispersion des spores",
+       "biological_option": "",
+       "chemical_option": "Carboxine + Thirame / Métalaxyl + Thirame (traitement semences)",
+       "dose_note": "Vitavax : 3 g/kg de semences",
+       "application_method": "Traitement des semences avant le semis",
+       "safety_note": "",
+       "monitoring": "Tous les 7 jours",
+       "treatment_duration": "Prévention saison suivante",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "spodoptera-exigua",
+   "name_fr": "Chenille de la betterave",
+   "scientific_name": "Spodoptera exigua",
+   "issue_type": "insect",
+   "description": "",
+   "sources": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome.",
+   "crops": [
+    {
+     "crop": "onion",
+     "symptoms_leaves": "Feuilles creusées de l'intérieur : seul l'épiderme reste, translucide ; chenilles vertes dans le tube des feuilles.",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "",
+     "distinguishing": "",
+     "sensitive_stages": "",
+     "photo_guidance": "",
+     "look_alikes": [
+      "thrips-oignon"
+     ],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome."
+      }
+     ],
+     "protocols": []
+    }
+   ]
+  },
+  {
+   "code": "chenille-legionnaire",
+   "name_fr": "Chenille légionnaire d'automne",
+   "scientific_name": "Spodoptera frugiperda",
+   "issue_type": "insect",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "maize",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Trous de ponctuation sur jeunes feuilles, sciure dans le cornet, chenilles < 2 cm",
+     "distinguishing": "",
+     "sensitive_stages": "V1-V4 (plantule) ; V4-V8 ; V6-VT (montaison – floraison)",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "major",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Ravageur invasif signalé au Sénégal depuis 2016 ; priorité nationale\nTraiter de préférence aux stades V3-V6 pour efficacité maximale\nLa FAW peut causer 20-100 % de pertes si non traitée à temps"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Trous de ponctuation sur jeunes feuilles, sciure dans le cornet, chenilles < 2 cm",
+       "stages": "V1-V4 (plantule)",
+       "urgency": "watch",
+       "intervention_delay": "Sous 5-7 jours",
+       "prevention": "Rotation avec légumineuses, labour de destruction des nymphes",
+       "cultural_control": "Surveiller les cornets, traiter les foyers initiaux",
+       "biological_option": "Bacillus thuringiensis var. kurstaki / Neem (azadirachtine) / Spodoptera NPV",
+       "chemical_option": "",
+       "dose_note": "Bt : 1 kg/ha ; Neem 0,3 % : 3-4 L/ha dans le cornet",
+       "application_method": "Pulvérisation dans le cornet tôt le matin",
+       "safety_note": "",
+       "monitoring": "Tous les 3-5 jours",
+       "treatment_duration": "1-2 semaines",
+       "availability_note": ""
+      },
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Défoliation importante du cornet, chenilles 2-4 cm, excréments visibles, 30-50 % plants",
+       "stages": "V4-V8",
+       "urgency": "soon",
+       "intervention_delay": "Sous 48 h",
+       "prevention": "Pièges à phéromones pour suivi, variétés Bt si disponibles",
+       "cultural_control": "Traiter les cornets ; ne pas traiter par vent fort",
+       "biological_option": "",
+       "chemical_option": "[Biologique + Chimique] Emamectine benzoate 1,9 EC / Spinosad 48 SC / Lambda-cyhalothrine + Thiamethoxam",
+       "dose_note": "Emamectine : 0,4-0,5 L/ha ; Spinosad : 0,15 L/ha",
+       "application_method": "Application dans le cornet + pulvérisation foliaire ; 2 traitements à 7 j",
+       "safety_note": "",
+       "monitoring": "Tous les 2-3 jours",
+       "treatment_duration": "2-3 semaines",
+       "availability_note": "Disponible"
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Défoliation > 50 %, destruction méristème apical, chenilles > 4 cm, attaque épis",
+       "stages": "V6-VT (montaison – floraison)",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Rotation, destruction résidus, pièges à phéromones",
+       "cultural_control": "Traitement immédiat, alerte DPV si > 30 % parcelles atteintes",
+       "biological_option": "",
+       "chemical_option": "Emamectine benzoate 1,9 EC / Chlorantraniliprole 20 SC / Cyantraniliprole",
+       "dose_note": "Emamectine : 0,5 L/ha ; Chlorantraniliprole : 0,3 L/ha",
+       "application_method": "3 traitements à 5 j ; application cornet + foliaire obligatoire",
+       "safety_note": "",
+       "monitoring": "Quotidien",
+       "treatment_duration": "3-6 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    },
+    {
+     "crop": "sorghum",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Défoliation du cornet, sciure visible, chenilles 2-4 cm, 20-40 % plants attaqués",
+     "distinguishing": "",
+     "sensitive_stages": "V3-V8 ; V6-Floraison",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "major",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "La FAW attaque aussi le sorgho ; même protocole que le maïs\nMêmes produits et seuils d'intervention que sur le maïs"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Défoliation du cornet, sciure visible, chenilles 2-4 cm, 20-40 % plants attaqués",
+       "stages": "V3-V8",
+       "urgency": "soon",
+       "intervention_delay": "Sous 48 h",
+       "prevention": "Rotation, pièges à phéromones",
+       "cultural_control": "Traiter les cornets",
+       "biological_option": "",
+       "chemical_option": "[Biologique + Chimique] Bt var. kurstaki / Emamectine benzoate / Spinosad",
+       "dose_note": "Emamectine : 0,4-0,5 L/ha",
+       "application_method": "Application dans le cornet + foliaire ; 2 traitements à 7 j",
+       "safety_note": "",
+       "monitoring": "Tous les 3-5 jours",
+       "treatment_duration": "2-3 semaines",
+       "availability_note": ""
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Défoliation > 50 %, méristème apical détruit, panicules attaquées",
+       "stages": "V6-Floraison",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Rotation, destruction résidus",
+       "cultural_control": "Traitement immédiat, alerte DPV si invasion",
+       "biological_option": "",
+       "chemical_option": "Emamectine benzoate 1,9 EC / Chlorantraniliprole",
+       "dose_note": "Emamectine : 0,5 L/ha",
+       "application_method": "3 traitements à 5 j ; cornet + foliaire",
+       "safety_note": "",
+       "monitoring": "Quotidien",
+       "treatment_duration": "3-5 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "cochenilles-farineuses",
+   "name_fr": "Cochenilles farineuses",
+   "scientific_name": "Phenacoccus solenopsis",
+   "issue_type": "insect",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "sorghum",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Colonie cotonneuse blanche sur tiges, aisselles foliaires et panicules, miellat",
+     "distinguishing": "",
+     "sensitive_stages": "Végétation – floraison ; Floraison – remplissage",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "unknown",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Phénomène croissant en lien avec la chaleur et l'irrigation\nGestion des fourmis protectrices des colonies importante"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Colonie cotonneuse blanche sur tiges, aisselles foliaires et panicules, miellat",
+       "stages": "Végétation – floraison",
+       "urgency": "watch",
+       "intervention_delay": "Sous 7 jours",
+       "prevention": "Éviter excès d'azote, rotation, maintien haies-abris",
+       "cultural_control": "Surveiller les aisselles foliaires ; favoriser les auxiliaires",
+       "biological_option": "Neem / Beauveria bassiana / Coccinelles prédatrices (Cryptolaemus montrouzieri)",
+       "chemical_option": "",
+       "dose_note": "Neem : 2-3 L/ha",
+       "application_method": "Pulvérisation foliaire ciblée sur les colonies",
+       "safety_note": "",
+       "monitoring": "Tous les 7 jours",
+       "treatment_duration": "1-2 semaines",
+       "availability_note": ""
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Colonies massives sur panicules, fumagine généralisée, grains avortés",
+       "stages": "Floraison – remplissage",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Gestion des fourmis (protectrices des cochenilles), rotation",
+       "cultural_control": "Traitement systémique immédiat",
+       "biological_option": "",
+       "chemical_option": "Imidaclopride / Chlorpyrifos + Cyperméthrine / Spirotétramate",
+       "dose_note": "Imidaclopride : 0,2-0,3 L/ha",
+       "application_method": "2-3 traitements à 7 j d'intervalle",
+       "safety_note": "",
+       "monitoring": "Tous les 3 jours",
+       "treatment_duration": "3-4 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "cecidomyie-riz",
+   "name_fr": "Cécidomyie africaine du riz",
+   "scientific_name": "Orseolia oryzivora",
+   "issue_type": "insect",
+   "description": "",
+   "sources": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome.",
+   "crops": [
+    {
+     "crop": "rice",
+     "symptoms_leaves": "",
+     "symptoms_stems": "La talle attaquée forme un tube creux allongé (« galle en tube », « oignon ») au lieu d'une feuille.",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Talles stériles, sans panicule.",
+     "distinguishing": "",
+     "sensitive_stages": "Tallage",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome."
+      }
+     ],
+     "protocols": []
+    }
+   ]
+  },
+  {
+   "code": "ergot-sorgho",
+   "name_fr": "Ergot du sorgho",
+   "scientific_name": "Claviceps africana",
+   "issue_type": "fungus",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "sorghum",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Miellat sucré et visqueux sur les fleurs, conidies (Sphacelia) remplaçant les grains",
+     "distinguishing": "",
+     "sensitive_stages": "Floraison",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Favorisé par une humidité élevée à la floraison\nErgots toxiques pour les animaux et l'homme ; ne pas consommer"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Miellat sucré et visqueux sur les fleurs, conidies (Sphacelia) remplaçant les grains",
+       "stages": "Floraison",
+       "urgency": "watch",
+       "intervention_delay": "Sous 7 jours",
+       "prevention": "Variétés résistantes, éviter humidité excessive à la floraison",
+       "cultural_control": "Surveiller à la floraison, inspecter les panicules",
+       "biological_option": "Bacillus subtilis / Cuivre (préventif)",
+       "chemical_option": "",
+       "dose_note": "Bouillie bordelaise : 2-3 kg/ha",
+       "application_method": "Pulvérisation foliaire préventive à la floraison",
+       "safety_note": "",
+       "monitoring": "Tous les 5-7 jours",
+       "treatment_duration": "1-2 semaines",
+       "availability_note": ""
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Miellat abondant sur la majorité des panicules, sclérotes (ergots) visibles, contamination grains",
+       "stages": "Floraison",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Variétés résistantes, rotation, éviter le stress hydrique à la floraison",
+       "cultural_control": "Traitement fongicide + destruction des épis très atteints",
+       "biological_option": "",
+       "chemical_option": "Propiconazole 25 EC / Tébuconazole 25 EW",
+       "dose_note": "Propiconazole : 0,5 L/ha",
+       "application_method": "2-3 pulvérisations à la floraison ; cibler les panicules",
+       "safety_note": "",
+       "monitoring": "Tous les 3 jours",
+       "treatment_duration": "2-3 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "fletrissement-bacterien",
+   "name_fr": "Flétrissement bactérien",
+   "scientific_name": "Ralstonia solanacearum",
+   "issue_type": "bacterium",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "tomato",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Flétrissement diurne partiel d'une branche, récupération nocturne, brunissement vasculaire interne",
+     "distinguishing": "",
+     "sensitive_stages": "Végétation ; Fructification",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "unknown",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "AUCUN traitement chimique curatif ; prévention absolue par le greffage\nALERTE : Ralstonia persiste dans le sol > 5 ans ; informer la DRDR"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Flétrissement diurne partiel d'une branche, récupération nocturne, brunissement vasculaire interne",
+       "stages": "Végétation",
+       "urgency": "watch",
+       "intervention_delay": "Sous 7 jours",
+       "prevention": "Rotation 3-4 ans sans Solanacées, drainage, greffage sur porte-greffe résistant",
+       "cultural_control": "Inspecter le réseau vasculaire (fil bactérien = test), isoler les foyers",
+       "biological_option": "Bacillus subtilis (sol) / Trichoderma",
+       "chemical_option": "",
+       "dose_note": "Bacillus : 3 L/ha en arrosage",
+       "application_method": "Trempage plants au repiquage + arrosage sol",
+       "safety_note": "",
+       "monitoring": "Tous les 5-7 jours",
+       "treatment_duration": "Maladie de sol non curable",
+       "availability_note": ""
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Effondrement de la culture, > 40 % plants morts, irréversible",
+       "stages": "Fructification",
+       "urgency": "immediate",
+       "intervention_delay": "Abandon parcelle pour Solanacées 5+ ans",
+       "prevention": "Biosolarisation, rotation longue, greffage sur résistant pour le prochain cycle",
+       "cultural_control": "Aucun traitement curatif disponible. Destruction totale, rotation 5+ ans obligatoire, biosolarisation",
+       "biological_option": "",
+       "chemical_option": "",
+       "dose_note": "",
+       "application_method": "Destruction des plants, désinfestation du sol, biosolarisation",
+       "safety_note": "",
+       "monitoring": "Quotidien (urgence sanitaire)",
+       "treatment_duration": "Irréversible",
+       "availability_note": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "foreurs-tiges-cereales",
+   "name_fr": "Foreurs de tiges des céréales",
+   "scientific_name": "Sesamia calamistis, Busseola fusca, Eldana saccharina",
+   "issue_type": "insect",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "maize",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Trous sur feuilles avant enroulement, chenilles dans le cornet, galeries visibles",
+     "distinguishing": "",
+     "sensitive_stages": "V3-V6 ; VT-R1",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Le fichier citait Busseola fusca et Chilo partellus (surtout en Afrique de l'Est) ; en zone sahélienne, Sesamia calamistis est souvent dominant. À confirmer.\nBusseola fusca est le principal foreur indigène en VFS\nVerse économique possible ; sécuriser les épis avant maturité"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Trous sur feuilles avant enroulement, chenilles dans le cornet, galeries visibles",
+       "stages": "V3-V6",
+       "urgency": "watch",
+       "intervention_delay": "Sous 7 jours",
+       "prevention": "Destruction des résidus de culture, rotation",
+       "cultural_control": "Surveiller les cornets dès V3",
+       "biological_option": "Bt var. kurstaki / Cotesia sesamiae (parasitoïde) / Neem",
+       "chemical_option": "",
+       "dose_note": "Bt : 1 kg/ha",
+       "application_method": "Bt dans le cornet ; favoriser les parasitoïdes naturels",
+       "safety_note": "",
+       "monitoring": "Tous les 5-7 jours",
+       "treatment_duration": "1-2 semaines",
+       "availability_note": ""
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Verse généralisée, tunnels dans pédoncule de l'épi, perte d'épis importante",
+       "stages": "VT-R1",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Maïs Bt (si disponible), destruction résidus, labour profond",
+       "cultural_control": "Traitement immédiat, récolte anticipée si dommages irréversibles",
+       "biological_option": "",
+       "chemical_option": "Chlorpyrifos-éthyl + Lambda-cyhalothrine / Fipronil",
+       "dose_note": "Chlorpyrifos : 1,5 L/ha",
+       "application_method": "Traitement intensif ; insister sur les aisselles foliaires",
+       "safety_note": "",
+       "monitoring": "Quotidien",
+       "treatment_duration": "3-6 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    },
+    {
+     "crop": "sorghum",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Trous sur feuilles (flèche criblée), cœur mort, galeries dans les tiges",
+     "distinguishing": "",
+     "sensitive_stages": "V3-V6 ; V6-Floraison ; Floraison – remplissage",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Le fichier citait Busseola fusca et Chilo partellus (surtout en Afrique de l'Est) ; en zone sahélienne, Sesamia calamistis est souvent dominant. À confirmer.\nBusseola fusca et Chilo partellus : deux espèces présentes en VFS\nAttaques plus sévères en saison des pluies VFS\nRavageur prioritaire n°1 du sorgho en VFS"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Trous sur feuilles (flèche criblée), cœur mort, galeries dans les tiges",
+       "stages": "V3-V6",
+       "urgency": "watch",
+       "intervention_delay": "Sous 7 jours",
+       "prevention": "Rotation, destruction résidus, labour profond",
+       "cultural_control": "Surveiller les cornets dès V3",
+       "biological_option": "Bacillus thuringiensis var. kurstaki / Cotesia sesamiae / Neem",
+       "chemical_option": "",
+       "dose_note": "Bt : 1 kg/ha",
+       "application_method": "Bt dans le cornet ; favoriser les parasitoïdes",
+       "safety_note": "",
+       "monitoring": "Tous les 5-7 jours",
+       "treatment_duration": "1-2 semaines",
+       "availability_note": ""
+      },
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Tunnels dans les tiges, tiges cassées, dommages aux panicules, 20-40 % plants atteints",
+       "stages": "V6-Floraison",
+       "urgency": "soon",
+       "intervention_delay": "Sous 48-72 h",
+       "prevention": "Rotation, brûlage pailles, variétés résistantes",
+       "cultural_control": "Traiter dès 10 % tiges atteintes",
+       "biological_option": "",
+       "chemical_option": "[Biologique + Chimique] Bt + Chlorpyrifos-éthyl 48 EC / Profenofos",
+       "dose_note": "Chlorpyrifos : 1-1,5 L/ha",
+       "application_method": "Bt préventif + chimique dès 10 % tiges atteintes",
+       "safety_note": "",
+       "monitoring": "Tous les 3-5 jours",
+       "treatment_duration": "2-3 semaines",
+       "availability_note": "Disponible"
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Verse généralisée, panicules cassées, destruction des grains, > 30 % plants atteints",
+       "stages": "Floraison – remplissage",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Destruction chaumes, labour profond, variétés résistantes",
+       "cultural_control": "Traitement immédiat ; récolte anticipée si dégâts irréversibles",
+       "biological_option": "",
+       "chemical_option": "Chlorpyrifos-éthyl + Lambda-cyhalothrine / Fipronil 5 SC",
+       "dose_note": "Chlorpyrifos : 1,5 L/ha",
+       "application_method": "2-3 traitements intensifs",
+       "safety_note": "",
+       "monitoring": "Quotidien",
+       "treatment_duration": "3-5 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "foreurs-tiges-riz",
+   "name_fr": "Foreurs de tiges du riz",
+   "scientific_name": "Maliarpha separatella, Sesamia calamistis, Chilo spp.",
+   "issue_type": "insect",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "rice",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Cœur mort (dead heart) : talle centrale morte, trous dans les tiges, sciure visible",
+     "distinguishing": "",
+     "sensitive_stages": "Tallage – montaison ; Montaison – épiaison ; Épiaison",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Le fichier citait Chilo suppressalis et Sesamia inferens (espèces asiatiques) : dans la Vallée, plutôt le foreur blanc (Maliarpha separatella) et Sesamia calamistis. À confirmer.\nEspèce majeure en VFS ; pic d'infestation en août-septembre\nSeuil : 5 % talles mortes (tallage) ou 5 % panicules blanches (épiaison)\nRavageur n°1 du riz en importance économique en VFS"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Cœur mort (dead heart) : talle centrale morte, trous dans les tiges, sciure visible",
+       "stages": "Tallage – montaison",
+       "urgency": "watch",
+       "intervention_delay": "Sous 5-7 jours",
+       "prevention": "Rotation, destruction des chaumes après récolte",
+       "cultural_control": "Surveiller les pontes, favoriser les auxiliaires (Cotesia, Telenomus)",
+       "biological_option": "Bacillus thuringiensis var. kurstaki / Trichogramma sp. (lâchers)",
+       "chemical_option": "",
+       "dose_note": "Bt : 0,5-1 kg/ha",
+       "application_method": "Lâchers de parasitoïdes + Bt foliaire dès éclosion des œufs",
+       "safety_note": "",
+       "monitoring": "Tous les 5-7 jours",
+       "treatment_duration": "1-2 semaines",
+       "availability_note": "Disponible"
+      },
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Panicule blanche (white ear) : panicule stérile blanche, trou de pénétration à la base",
+       "stages": "Montaison – épiaison",
+       "urgency": "soon",
+       "intervention_delay": "Sous 48-72 h",
+       "prevention": "Rotation, brûlage ou enfouissement des pailles après récolte",
+       "cultural_control": "Traiter dès 5 % talles mortes ; favoriser prédateurs naturels",
+       "biological_option": "",
+       "chemical_option": "[Biologique + Chimique] Bt + Chlorpyrifos-éthyl 48 EC / Profenofos",
+       "dose_note": "Chlorpyrifos : 1-1,5 L/ha",
+       "application_method": "Bt préventif + insecticide chimique dès 5 % talles mortes",
+       "safety_note": "",
+       "monitoring": "Tous les 3-5 jours",
+       "treatment_duration": "2-3 semaines",
+       "availability_note": "Disponible"
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Plus de 20 % panicules blanches, effondrement de la récolte",
+       "stages": "Épiaison",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Destruction des chaumes, labour profond, éviter repousses",
+       "cultural_control": "Traitement intensif immédiat ; récolte anticipée si >40 % pertes",
+       "biological_option": "",
+       "chemical_option": "Chlorpyrifos-éthyl 48 EC + Lambda-cyhalothrine / Fipronil 5 SC",
+       "dose_note": "Chlorpyrifos : 1,5 L/ha ; Lambda-cyhalothrine : 0,3 L/ha",
+       "application_method": "2-3 traitements intensifs ; pulvérisation à la base des tiges",
+       "safety_note": "",
+       "monitoring": "Quotidien",
+       "treatment_duration": "3-6 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "fusariose-epi-mais",
+   "name_fr": "Fusariose de l'épi",
+   "scientific_name": "Fusarium verticillioides (syn. F. moniliforme)",
+   "issue_type": "fungus",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "maize",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Grains roses/rougeâtres à la pointe de l'épi, mycélium blanc-rose, 20-40 % grains atteints",
+     "distinguishing": "",
+     "sensitive_stages": "R3-R6 (remplissage – maturité) ; Récolte",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "unknown",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Risque fumonisines (mycotoxines) ; dangereux pour animaux et humains\nALERTE SÉCURITÉ ALIMENTAIRE : ne pas utiliser les grains très contaminés"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Grains roses/rougeâtres à la pointe de l'épi, mycélium blanc-rose, 20-40 % grains atteints",
+       "stages": "R3-R6 (remplissage – maturité)",
+       "urgency": "soon",
+       "intervention_delay": "Récolte anticipée si possible",
+       "prevention": "Rotation, insecticide à la floraison contre les vecteurs, variétés tolérantes",
+       "cultural_control": "Éliminer épis très atteints, séchage urgent à < 12 % humidité",
+       "biological_option": "",
+       "chemical_option": "[Biologique + Chimique] Trichoderma (prévention) + Propiconazole à la floraison (R1)",
+       "dose_note": "Propiconazole : 0,5 L/ha à R1",
+       "application_method": "Fongicide au stade soie (R1) en préventif ; séchage urgent post-récolte",
+       "safety_note": "",
+       "monitoring": "Tous les 7 jours",
+       "treatment_duration": "3-4 semaines",
+       "availability_note": "Disponible"
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "> 50 % grains atteints, contamination fumonisines dépassant les normes",
+       "stages": "Récolte",
+       "urgency": "immediate",
+       "intervention_delay": "Récolte et triage urgents",
+       "prevention": "Rotation, hybrides résistants, insecticide à la floraison",
+       "cultural_control": "Aucun traitement curatif sur grain. Triage urgent, déclassement du lot, ne pas nourrir monogastriques (porcs, volailles)",
+       "biological_option": "",
+       "chemical_option": "",
+       "dose_note": "",
+       "application_method": "Séchage rapide, triage, destruction des épis fortement atteints",
+       "safety_note": "",
+       "monitoring": "Quotidien",
+       "treatment_duration": "Irréversible",
+       "availability_note": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "fusariose-oignon",
+   "name_fr": "Fusariose du plateau",
+   "scientific_name": "Fusarium oxysporum f. sp. cepae",
+   "issue_type": "fungus",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "onion",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Flétrissement 20-30 % plants, pourriture molle rose-rouge à la base du bulbe",
+     "distinguishing": "",
+     "sensitive_stages": "Bulbaison",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Violet de Galmi (variété locale) présente une tolérance relative"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Flétrissement 20-30 % plants, pourriture molle rose-rouge à la base du bulbe",
+       "stages": "Bulbaison",
+       "urgency": "soon",
+       "intervention_delay": "Sous 72 h",
+       "prevention": "Rotation, Violet de Galmi (tolérant), gestion eau",
+       "cultural_control": "Traitement fongicide, arracher et incinérer plants atteints",
+       "biological_option": "",
+       "chemical_option": "Propiconazole / Tébuconazole / Carbendazime",
+       "dose_note": "Propiconazole : 0,5 L/ha",
+       "application_method": "Application sol + foliaire basal ; 2-3 traitements",
+       "safety_note": "",
+       "monitoring": "Tous les 5 jours",
+       "treatment_duration": "2-4 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "helminthosporiose-mais",
+   "name_fr": "Helminthosporiose du maïs",
+   "scientific_name": "Exserohilum turcicum",
+   "issue_type": "fungus",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "maize",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Lésions elliptiques gris-verdâtres à brunes (2-15 cm) sur feuilles inférieures, sporulation sombre",
+     "distinguishing": "",
+     "sensitive_stages": "V6-V10 ; R1-R3 (remplissage)",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Favorisé par rosée matinale et nuits fraîches en VFS\nPertes 20-50 % en attaque tardive sur flag leaf"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Lésions elliptiques gris-verdâtres à brunes (2-15 cm) sur feuilles inférieures, sporulation sombre",
+       "stages": "V6-V10",
+       "urgency": "watch",
+       "intervention_delay": "Sous 7 jours",
+       "prevention": "Rotation, hybrides résistants, gestion des résidus",
+       "cultural_control": "Surveiller les feuilles inférieures, améliorer l'aération",
+       "biological_option": "Mancozèbe 80 WP (préventif) / Trichoderma",
+       "chemical_option": "",
+       "dose_note": "Mancozèbe : 2-2,5 kg/ha",
+       "application_method": "Pulvérisation foliaire préventive",
+       "safety_note": "",
+       "monitoring": "Tous les 7 jours",
+       "treatment_duration": "1-2 semaines",
+       "availability_note": ""
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Destruction du feuillage supérieur dont le flag leaf, remplissage grain compromis",
+       "stages": "R1-R3 (remplissage)",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Variétés hybrides résistantes pour la saison suivante",
+       "cultural_control": "Traitement immédiat",
+       "biological_option": "",
+       "chemical_option": "Propiconazole 25 EC / Tébuconazole / Azoxystrobine + Propiconazole",
+       "dose_note": "Propiconazole : 0,5-0,75 L/ha",
+       "application_method": "3 traitements rapprochés ; insister sur le flag leaf",
+       "safety_note": "",
+       "monitoring": "Tous les 3 jours",
+       "treatment_duration": "3-5 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "helminthosporiose-riz",
+   "name_fr": "Helminthosporiose du riz",
+   "scientific_name": "Bipolaris oryzae",
+   "issue_type": "fungus",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "rice",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Taches ovales brun foncé à centre grisâtre sur feuilles ; grain brun possible",
+     "distinguishing": "",
+     "sensitive_stages": "Plantule – tallage ; Tallage – montaison ; Épiaison – remplissage",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Indicateur de carence en potassium ; fréquent sur sols dégradés VFS\nAggravée par sols salins/sodiques fréquents dans le delta\nSouvent confondu avec la pyriculariose ; diagnostic microscopique conseillé"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Taches ovales brun foncé à centre grisâtre sur feuilles ; grain brun possible",
+       "stages": "Plantule – tallage",
+       "urgency": "watch",
+       "intervention_delay": "Sous 5-7 jours",
+       "prevention": "Semences traitées, fertilisation équilibrée, éviter stress hydrique",
+       "cultural_control": "Surveiller plantules, améliorer fertilité du sol (K, P)",
+       "biological_option": "Trichoderma harzianum / Bacillus subtilis",
+       "chemical_option": "",
+       "dose_note": "Trichoderma : 4-5 kg/ha (sol) ; Bacillus : 2 L/ha (foliaire)",
+       "application_method": "Traitement semences + pulvérisation préventive",
+       "safety_note": "",
+       "monitoring": "Tous les 7 jours",
+       "treatment_duration": "1-2 semaines",
+       "availability_note": "Disponible"
+      },
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Nombreuses taches confluentes, dessèchement prématuré des feuilles, grain brun fréquent",
+       "stages": "Tallage – montaison",
+       "urgency": "soon",
+       "intervention_delay": "Sous 48-72 h",
+       "prevention": "Apport de potasse, semences traitées, éviter densités excessives",
+       "cultural_control": "Traiter et corriger fertilité (apport K2O)",
+       "biological_option": "",
+       "chemical_option": "[Biologique + Chimique] Mancozèbe 80 WP / Iprodione / Propiconazole",
+       "dose_note": "Mancozèbe : 2,5 kg/ha",
+       "application_method": "Pulvérisation foliaire 2-3 fois à 7-10 j d'intervalle",
+       "safety_note": "",
+       "monitoring": "Tous les 5 jours",
+       "treatment_duration": "2-3 semaines",
+       "availability_note": "Disponible"
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Dessèchement sévère du feuillage, grain brun généralisé, pertes de qualité commerciale importantes",
+       "stages": "Épiaison – remplissage",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Semences saines, rotation, apport équilibré NPK",
+       "cultural_control": "Traitement intensif + correction de fertilité urgente",
+       "biological_option": "",
+       "chemical_option": "Propiconazole 25 EC / Tébuconazole / Mancozèbe + Cymoxanil",
+       "dose_note": "Propiconazole : 0,5 L/ha",
+       "application_method": "2-3 passages intensifs ; respecter DAR (délai avant récolte)",
+       "safety_note": "",
+       "monitoring": "Tous les 3 jours",
+       "treatment_duration": "3-5 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "tylcv",
+   "name_fr": "Maladie des feuilles jaunes en cuillère (TYLCV)",
+   "scientific_name": "Tomato yellow leaf curl virus (vecteur : Bemisia tabaci)",
+   "issue_type": "virus",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "tomato",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Enroulement marginal des folioles, chlorose en V, feuilles petites et coriaces ; transmis par aleurodes",
+     "distinguishing": "",
+     "sensitive_stages": "Végétation (30-40 jours) ; Végétation – floraison ; Floraison – fructification",
+     "photo_guidance": "",
+     "look_alikes": [
+      "acarien-bronzage"
+     ],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "major",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Maladie majeure de la tomate en VFS ; Bemisia tabaci vecteur principal\nLe filet insect-proof est l'outil le plus efficace en VFS\nPriorité absolue : variétés résistantes + filets insect-proof"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Enroulement marginal des folioles, chlorose en V, feuilles petites et coriaces ; transmis par aleurodes",
+       "stages": "Végétation (30-40 jours)",
+       "urgency": "watch",
+       "intervention_delay": "Sous 7 jours",
+       "prevention": "Variétés résistantes TYLCV (Mongal F1, Cobra F1), filets insect-proof",
+       "cultural_control": "Surveiller les aleurodes, retirer plants fortement atteints",
+       "biological_option": "Neem / Pièges jaunes englués / Beauveria bassiana",
+       "chemical_option": "",
+       "dose_note": "Neem 0,3 % : 2-3 L/ha",
+       "application_method": "Pièges + traitement anti-aleurodes (Bemisia tabaci)",
+       "safety_note": "",
+       "monitoring": "Tous les 5-7 jours",
+       "treatment_duration": "Pas de traitement viral curatif",
+       "availability_note": ""
+      },
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Enroulement foliaire 30-50 % plants, avortement floral, retard de croissance",
+       "stages": "Végétation – floraison",
+       "urgency": "soon",
+       "intervention_delay": "Sous 72 h",
+       "prevention": "Variétés résistantes TYLCV, filets 40 mesh, éliminer plantes hôtes sauvages",
+       "cultural_control": "Traiter contre Bemisia tabaci, retirer plants très atteints",
+       "biological_option": "",
+       "chemical_option": "[Chimique (insecticide vecteur)] Imidaclopride 70 WS (semences) + Lambda-cyhalothrine / Thiamethoxam",
+       "dose_note": "Imidaclopride semences : 0,35 g/kg ; Lambda-cyhalothrine : 0,3 L/ha",
+       "application_method": "Traitement semences + insecticide foliaire anti-aleurodes dès plantation",
+       "safety_note": "",
+       "monitoring": "Tous les 3-5 jours",
+       "treatment_duration": "Pas de traitement curatif",
+       "availability_note": "Disponible"
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Plants systémiquement infectés, quasi-absence de fruits, pertes > 60 %",
+       "stages": "Floraison – fructification",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h – resemis",
+       "prevention": "Variétés TYLCV-résistantes obligatoires, filets insect-proof",
+       "cultural_control": "Destruction foyers, resemis avec variétés résistantes obligatoire",
+       "biological_option": "",
+       "chemical_option": "Imidaclopride + Spirotétramate / Thiamethoxam + Lambda-cyhalothrine",
+       "dose_note": "Imidaclopride : 0,2-0,3 L/ha",
+       "application_method": "Insecticide intensif + destruction des foyers",
+       "safety_note": "",
+       "monitoring": "Quotidien",
+       "treatment_duration": "Irréversible",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "adventices-riz",
+   "name_fr": "Mauvaises herbes du riz (dont riz sauvage)",
+   "scientific_name": "Oryza longistaminata, Echinochloa spp., Cyperus spp.",
+   "issue_type": "weed",
+   "description": "",
+   "sources": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome.",
+   "crops": [
+    {
+     "crop": "rice",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Concurrence d'herbes ou de riz sauvage (plus haut, grains qui tombent) dans les lignes de riz.",
+     "distinguishing": "",
+     "sensitive_stages": "",
+     "photo_guidance": "Photographier la plante entière de l'herbe, avec la panicule si elle est sortie.",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome."
+      }
+     ],
+     "protocols": []
+    }
+   ]
+  },
+  {
+   "code": "mildiou-oignon",
+   "name_fr": "Mildiou de l'oignon",
+   "scientific_name": "Peronospora destructor",
+   "issue_type": "fungus",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "onion",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Taches vert pâle virant jaune puis violet-grisâtre avec sporulation laineuse sur le dessus des feuilles",
+     "distinguishing": "",
+     "sensitive_stages": "4-6 feuilles ; 6-8 feuilles – bulbaison ; Bulbaison",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Favorisé par nuits fraîches et humides (oct-janv en VFS)\nAlternance obligatoire des fongicides pour éviter la résistance\nRisque résistance au métalaxyl ; alterner avec d'autres familles"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Taches vert pâle virant jaune puis violet-grisâtre avec sporulation laineuse sur le dessus des feuilles",
+       "stages": "4-6 feuilles",
+       "urgency": "watch",
+       "intervention_delay": "Sous 5-7 jours",
+       "prevention": "Rotation 3-4 ans sans Allium, écartement suffisant, irrigation raisonnée",
+       "cultural_control": "Surveiller en période humide, améliorer la ventilation",
+       "biological_option": "Bouillie bordelaise 20 % / Bacillus subtilis",
+       "chemical_option": "",
+       "dose_note": "Bouillie bordelaise : 2-3 kg/ha",
+       "application_method": "Pulvérisation préventive tous les 7-10 jours",
+       "safety_note": "",
+       "monitoring": "Tous les 5-7 jours",
+       "treatment_duration": "1-2 semaines",
+       "availability_note": "Disponible"
+      },
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Sporulation dense violet-grisâtre, feuilles courbées et jaunissant rapidement, 20-40 % plants",
+       "stages": "6-8 feuilles – bulbaison",
+       "urgency": "soon",
+       "intervention_delay": "Sous 48-72 h",
+       "prevention": "Rotation longue, élimination résidus, éviter irrigation par aspersion",
+       "cultural_control": "Fongicide systémique + de contact ; alterner les modes d'action",
+       "biological_option": "",
+       "chemical_option": "Cymoxanil + Mancozèbe (Curzate) / Métalaxyl + Mancozèbe (Ridomil Gold)",
+       "dose_note": "Ridomil Gold : 2,5 kg/ha ; Curzate : 2 kg/ha",
+       "application_method": "2 applications à 7-10 j d'intervalle",
+       "safety_note": "",
+       "monitoring": "Tous les 3-5 jours",
+       "treatment_duration": "2-3 semaines",
+       "availability_note": "Disponible"
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Dépérissement massif du feuillage, sporulation généralisée, bulbes sous-développés",
+       "stages": "Bulbaison",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Rotation obligatoire 3-4 ans, variétés tolérantes si disponibles",
+       "cultural_control": "Traitement immédiat, arrêt irrigation par aspersion",
+       "biological_option": "",
+       "chemical_option": "Métalaxyl-M + Mancozèbe (Ridomil Gold MZ) / Cymoxanil + Famoxadone",
+       "dose_note": "Ridomil Gold MZ : 2,5 kg/ha",
+       "application_method": "3 traitements à 5-7 j ; couvrir toute la surface foliaire",
+       "safety_note": "",
+       "monitoring": "Quotidien",
+       "treatment_duration": "3-6 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "mildiou-tomate",
+   "name_fr": "Mildiou de la tomate",
+   "scientific_name": "Phytophthora infestans",
+   "issue_type": "fungus",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "tomato",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Taches vertes puis brunes huileuses sur feuilles, sporulation blanche en dessous par temps humide",
+     "distinguishing": "",
+     "sensitive_stages": "Croissance végétative ; Floraison – fructification ; Fructification",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Peu agressive en saison sèche VFS ; à surveiller en hivernage\nAlternance des matières actives obligatoire\nRisque résistance au métalaxyl ; alterner systématiquement"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Taches vertes puis brunes huileuses sur feuilles, sporulation blanche en dessous par temps humide",
+       "stages": "Croissance végétative",
+       "urgency": "watch",
+       "intervention_delay": "Sous 5-7 jours",
+       "prevention": "Rotation 3-4 ans sans Solanacées, variétés résistantes",
+       "cultural_control": "Surveiller en période fraîche et humide, éviter aspersion",
+       "biological_option": "Bouillie bordelaise 20 % / Bacillus subtilis",
+       "chemical_option": "",
+       "dose_note": "Bouillie bordelaise : 2-3 kg/ha",
+       "application_method": "Pulvérisation préventive tous les 7 jours",
+       "safety_note": "",
+       "monitoring": "Tous les 5-7 jours",
+       "treatment_duration": "1-2 semaines",
+       "availability_note": "Disponible"
+      },
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Taches sur tiges et fruits (pourriture brune), sporulation dense, 20-40 % plants",
+       "stages": "Floraison – fructification",
+       "urgency": "soon",
+       "intervention_delay": "Sous 48 h",
+       "prevention": "Rotation, variétés résistantes, espacement pour aération",
+       "cultural_control": "Fongicide systémique + de contact, arrêt irrigation par aspersion",
+       "biological_option": "",
+       "chemical_option": "Métalaxyl + Mancozèbe (Ridomil Gold MZ) / Cymoxanil + Mancozèbe",
+       "dose_note": "Ridomil Gold MZ : 2,5 kg/ha",
+       "application_method": "2 traitements à 5-7 j d'intervalle",
+       "safety_note": "",
+       "monitoring": "Tous les 3-5 jours",
+       "treatment_duration": "2-3 semaines",
+       "availability_note": "Disponible"
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Dépérissement complet, fruits pourris, pertes > 50 %",
+       "stages": "Fructification",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Rotation 4+ ans sans Solanacées, variétés résistantes",
+       "cultural_control": "Traitement immédiat, récolte des fruits sains",
+       "biological_option": "",
+       "chemical_option": "Métalaxyl-M + Mancozèbe / Dimétomorphe + Mancozèbe",
+       "dose_note": "Ridomil Gold MZ : 2,5-3 kg/ha",
+       "application_method": "3 traitements rapprochés à 5 j + destruction parties atteintes",
+       "safety_note": "",
+       "monitoring": "Quotidien",
+       "treatment_duration": "3-6 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "mildiou-sorgho",
+   "name_fr": "Mildiou du sorgho",
+   "scientific_name": "Peronosclerospora sorghi",
+   "issue_type": "fungus",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "sorghum",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Chlorose en stries, sporulation blanche/grisâtre en dessous des feuilles ; nanisme",
+     "distinguishing": "",
+     "sensitive_stages": "Plantule – V4 ; V4 – montaison",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Maladie véhiculée par les semences ; prévention = traitement semences\nVariétés résistantes disponibles à l'ISRA ; consulter CERAAS"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Chlorose en stries, sporulation blanche/grisâtre en dessous des feuilles ; nanisme",
+       "stages": "Plantule – V4",
+       "urgency": "watch",
+       "intervention_delay": "Sous 7 jours",
+       "prevention": "Semences traitées, rotation, variétés résistantes",
+       "cultural_control": "Arracher et incinérer les plants malades",
+       "biological_option": "Métalaxyl (traitement semences) / Bacillus subtilis",
+       "chemical_option": "",
+       "dose_note": "Métalaxyl : 4-6 g/kg de semences",
+       "application_method": "Traitement préventif des semences",
+       "safety_note": "",
+       "monitoring": "Tous les 7 jours",
+       "treatment_duration": "1-2 semaines",
+       "availability_note": ""
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Nanisme généralisé, feuilles blanches à sporulation dense, effondrement de la culture",
+       "stages": "V4 – montaison",
+       "urgency": "immediate",
+       "intervention_delay": "Destruction plants sous 24 h",
+       "prevention": "Semences certifiées traitées OBLIGATOIRES, rotation, variétés résistantes ISRA",
+       "cultural_control": "Arrachage et incinération immédiats des plants malades",
+       "biological_option": "",
+       "chemical_option": "Métalaxyl-M (traitement semences) / Dimétomorphe",
+       "dose_note": "Métalaxyl-M : 4-6 g/kg de semences",
+       "application_method": "Traitement semences systématique + arrachage des foyers",
+       "safety_note": "",
+       "monitoring": "Quotidien",
+       "treatment_duration": "Irréversible",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "mineuse-tomate",
+   "name_fr": "Mineuse de la tomate",
+   "scientific_name": "Tuta absoluta (Phthorimaea absoluta)",
+   "issue_type": "insect",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "tomato",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Mines irrégulières dans les folioles, déjections noires, chenilles vert clair dans les galeries",
+     "distinguishing": "",
+     "sensitive_stages": "Végétation (4-6 feuilles) ; Végétation – fructification ; Fructification",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "major",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Ravageur invasif catastrophique pour la tomate au Sénégal\nTraiter tôt le matin ou en soirée pour efficacité maximale\nRotation obligatoire des matières actives contre la résistance"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Mines irrégulières dans les folioles, déjections noires, chenilles vert clair dans les galeries",
+       "stages": "Végétation (4-6 feuilles)",
+       "urgency": "watch",
+       "intervention_delay": "Sous 5-7 jours",
+       "prevention": "Variétés moins sensibles, éviter monocultures Solanacées",
+       "cultural_control": "Surveiller les feuilles, installer pièges à phéromones",
+       "biological_option": "Bacillus thuringiensis var. kurstaki / Neem / Pièges à phéromones",
+       "chemical_option": "",
+       "dose_note": "Bt : 0,5-1 kg/ha",
+       "application_method": "Bt foliaire + pièges delta pour surveillance (1 piège/500 m²)",
+       "safety_note": "",
+       "monitoring": "Tous les 3-5 jours",
+       "treatment_duration": "1-2 semaines",
+       "availability_note": ""
+      },
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "20-40 % folioles minées, attaque des fruits (galeries dans la chair)",
+       "stages": "Végétation – fructification",
+       "urgency": "soon",
+       "intervention_delay": "Sous 48 h",
+       "prevention": "Filets insect-proof, rotation Solanacées, pièges à phéromones",
+       "cultural_control": "Traiter dès 20 % folioles minées",
+       "biological_option": "",
+       "chemical_option": "[Biologique + Chimique] Bt + Spinosad 48 SC / Emamectine benzoate / Chlorantraniliprole",
+       "dose_note": "Spinosad : 0,15 L/ha ; Emamectine : 0,4 L/ha",
+       "application_method": "Bt en alternance avec chimique ; 2-3 traitements à 5-7 j",
+       "safety_note": "",
+       "monitoring": "Tous les 2-3 jours",
+       "treatment_duration": "2-3 semaines",
+       "availability_note": "Disponible"
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Mines généralisées, galeries dans les fruits, > 50 % fruits non commercialisables",
+       "stages": "Fructification",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Filets insect-proof, piégeage massif, rotation obligatoire",
+       "cultural_control": "Traitement immédiat, récolte fruits sains, destruction parties très atteintes",
+       "biological_option": "",
+       "chemical_option": "Chlorantraniliprole 20 SC / Cyantraniliprole / Indoxacarbe",
+       "dose_note": "Chlorantraniliprole : 0,3 L/ha",
+       "application_method": "3 traitements à 5 j d'intervalle ; alterner les matières actives",
+       "safety_note": "",
+       "monitoring": "Quotidien",
+       "treatment_duration": "3-6 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "moisissure-noire-oignon",
+   "name_fr": "Moisissure noire (stockage)",
+   "scientific_name": "Aspergillus niger",
+   "issue_type": "fungus",
+   "description": "",
+   "sources": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome.",
+   "crops": [
+    {
+     "crop": "onion",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "Poudre noire sous les écailles sèches du bulbe, surtout au col et entre les écailles.",
+     "symptoms_roots": "",
+     "symptoms_plant": "",
+     "distinguishing": "",
+     "sensitive_stages": "Récolte et stockage",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome."
+      }
+     ],
+     "protocols": []
+    }
+   ]
+  },
+  {
+   "code": "mouche-oignon",
+   "name_fr": "Mouche de l'oignon",
+   "scientific_name": "Delia antiqua",
+   "issue_type": "insect",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "onion",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Flétrissement 20-30 % plants, larves blanches dans le bulbe, jaunissement de la base",
+     "distinguishing": "",
+     "sensitive_stages": "Repiquage – 8 feuilles",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "doubtful",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "À vérifier : espèce surtout décrite hors de la Vallée (Asie ou climat tempéré) ; présence locale non établie.\nPièges à phéromones utiles pour suivi population adulte"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Flétrissement 20-30 % plants, larves blanches dans le bulbe, jaunissement de la base",
+       "stages": "Repiquage – 8 feuilles",
+       "urgency": "soon",
+       "intervention_delay": "Sous 48-72 h",
+       "prevention": "Rotation, destruction résidus, pièges à phéromones",
+       "cultural_control": "Traiter le sol au repiquage, éliminer plants infestés",
+       "biological_option": "",
+       "chemical_option": "Chlorpyrifos-éthyl (sol) / Imidaclopride (drench)",
+       "dose_note": "Chlorpyrifos sol : 2 L/ha",
+       "application_method": "Application insecticide sol au repiquage ou drench",
+       "safety_note": "",
+       "monitoring": "Tous les 5 jours",
+       "treatment_duration": "2-3 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "mouche-des-fruits",
+   "name_fr": "Mouche des fruits",
+   "scientific_name": "Bactrocera dorsalis",
+   "issue_type": "insect",
+   "description": "",
+   "sources": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome.",
+   "crops": [
+    {
+     "crop": "chili",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "Piqûres sur les fruits, puis fruits mous qui pourrissent et tombent ; asticots à l'intérieur.",
+     "symptoms_roots": "",
+     "symptoms_plant": "",
+     "distinguishing": "",
+     "sensitive_stages": "",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome."
+      }
+     ],
+     "protocols": []
+    }
+   ]
+  },
+  {
+   "code": "noctuelle-helicoverpa",
+   "name_fr": "Noctuelle de la tomate (ver de la capsule)",
+   "scientific_name": "Helicoverpa armigera",
+   "issue_type": "insect",
+   "description": "",
+   "sources": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome.",
+   "crops": [
+    {
+     "crop": "tomato",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "Fruits percés d'un trou rond, souvent près du pédoncule ; chenille à l'intérieur, déjections.",
+     "symptoms_roots": "",
+     "symptoms_plant": "",
+     "distinguishing": "",
+     "sensitive_stages": "Floraison à fructification",
+     "photo_guidance": "",
+     "look_alikes": [
+      "mineuse-tomate"
+     ],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome."
+      }
+     ],
+     "protocols": []
+    },
+    {
+     "crop": "chili",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "Fruits percés d'un trou rond, chenille à l'intérieur.",
+     "symptoms_roots": "",
+     "symptoms_plant": "",
+     "distinguishing": "",
+     "sensitive_stages": "Fructification",
+     "photo_guidance": "",
+     "look_alikes": [
+      "mineuse-tomate"
+     ],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome."
+      }
+     ],
+     "protocols": []
+    },
+    {
+     "crop": "onion",
+     "symptoms_leaves": "Feuilles rongées et percées par de grosses chenilles.",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "",
+     "distinguishing": "",
+     "sensitive_stages": "",
+     "photo_guidance": "",
+     "look_alikes": [
+      "mineuse-tomate"
+     ],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome."
+      }
+     ],
+     "protocols": []
+    }
+   ]
+  },
+  {
+   "code": "necrose-apicale",
+   "name_fr": "Nécrose apicale (cul noir)",
+   "scientific_name": "Trouble physiologique lié au calcium et à l'irrigation",
+   "issue_type": "abiotic",
+   "description": "",
+   "sources": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome.",
+   "crops": [
+    {
+     "crop": "tomato",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "Tache brune puis noire, sèche et enfoncée, à l'opposé du pédoncule du fruit.",
+     "symptoms_roots": "",
+     "symptoms_plant": "",
+     "distinguishing": "Pas de champignon ni de trou ; touche surtout les premiers fruits en période d'irrigation irrégulière.",
+     "sensitive_stages": "",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome."
+      }
+     ],
+     "protocols": []
+    },
+    {
+     "crop": "chili",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "Tache claire puis brune, sèche, à l'extrémité du fruit.",
+     "symptoms_roots": "",
+     "symptoms_plant": "",
+     "distinguishing": "",
+     "sensitive_stages": "",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome."
+      }
+     ],
+     "protocols": []
+    }
+   ]
+  },
+  {
+   "code": "nematode-tige-oignon",
+   "name_fr": "Nématode des tiges et bulbes",
+   "scientific_name": "Ditylenchus dipsaci",
+   "issue_type": "nematode",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "onion",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Bulbes déformés, fissurés, jaunissement 20-30 % plants, pourriture interne possible",
+     "distinguishing": "",
+     "sensitive_stages": "Bulbaison",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "unknown",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Traitement eau chaude des bulbes-semences très efficace"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Bulbes déformés, fissurés, jaunissement 20-30 % plants, pourriture interne possible",
+       "stages": "Bulbaison",
+       "urgency": "soon",
+       "intervention_delay": "Sous 72 h",
+       "prevention": "Rotation, désinfecter bulbes-semences à l'eau chaude (44°C, 30 min)",
+       "cultural_control": "Nématicide sol, arracher et incinérer plants atteints",
+       "biological_option": "",
+       "chemical_option": "Carbofuran 3G / Fosthiazate",
+       "dose_note": "Carbofuran : 30 kg/ha",
+       "application_method": "Application granulés au repiquage",
+       "safety_note": "",
+       "monitoring": "Tous les 7 jours",
+       "treatment_duration": "3-4 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "nematodes-racinaires-riz",
+   "name_fr": "Nématodes racinaires du riz",
+   "scientific_name": "Hirschmanniella oryzae",
+   "issue_type": "nematode",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "rice",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Jaunissement diffus, retard de croissance, racines brunies à nœuds visibles, pas de galles",
+     "distinguishing": "",
+     "sensitive_stages": "Repiquage – tallage ; Tallage – montaison",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "unknown",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "H. oryzae endoparasite racinaire ; préférer la lutte préventive\nDommages irréversibles si tardif ; privilégier l'analyse nématologique"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Jaunissement diffus, retard de croissance, racines brunies à nœuds visibles, pas de galles",
+       "stages": "Repiquage – tallage",
+       "urgency": "watch",
+       "intervention_delay": "Sous 7 jours",
+       "prevention": "Rotation avec cultures non-hôtes (oignon, maïs), jachère",
+       "cultural_control": "Améliorer la matière organique, drainage entre cycles",
+       "biological_option": "Trichoderma harzianum / Neem (solution sol) / Compost",
+       "chemical_option": "",
+       "dose_note": "Trichoderma : 4 kg/ha ; Neem sol : 3 L/ha",
+       "application_method": "Application sol avant repiquage ; incorporation de compost",
+       "safety_note": "",
+       "monitoring": "Tous les 10 jours",
+       "treatment_duration": "2-3 semaines",
+       "availability_note": ""
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Jaunissement généralisé, nanisme sévère, effondrement de parcelles entières",
+       "stages": "Tallage – montaison",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Rotation obligatoire, variétés tolérantes, gestion eau",
+       "cultural_control": "Traitement urgent, jachère inondée entre cycles, analyse de sol recommandée",
+       "biological_option": "",
+       "chemical_option": "Fosthiazate / Oxamyl / Carbofuran 3G",
+       "dose_note": "Fosthiazate : 10-15 L/ha",
+       "application_method": "Traitement sol intensif + assainissement parcelle",
+       "safety_note": "",
+       "monitoring": "Tous les 5 jours",
+       "treatment_duration": "4-6 semaines",
+       "availability_note": "Disponible à Saint-Louis"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "nematodes-a-galles",
+   "name_fr": "Nématodes à galles",
+   "scientific_name": "Meloidogyne spp.",
+   "issue_type": "nematode",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "maize",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Retard de levée, nanisme, galles (nodules) sur racines, jaunissement 20-40 %",
+     "distinguishing": "",
+     "sensitive_stages": "Levée – V8",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Sols alluviaux sableux de la VFS favorables aux nématodes"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Retard de levée, nanisme, galles (nodules) sur racines, jaunissement 20-40 %",
+       "stages": "Levée – V8",
+       "urgency": "soon",
+       "intervention_delay": "Sous 72 h",
+       "prevention": "Rotation avec sorgho / légumineuses, désinfestation sol",
+       "cultural_control": "Nématicide sol, rotation, améliorer matière organique",
+       "biological_option": "",
+       "chemical_option": "[Biologique + Chimique] Trichoderma harzianum / Carbofuran 3G / Fosthiazate",
+       "dose_note": "Carbofuran : 30 kg/ha",
+       "application_method": "Application granulés au semis",
+       "safety_note": "",
+       "monitoring": "Tous les 7 jours",
+       "treatment_duration": "3-4 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    },
+    {
+     "crop": "tomato",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Galles importantes sur racines, 20-40 % plants chétifs, symptômes de stress hydrique",
+     "distinguishing": "",
+     "sensitive_stages": "Végétation ; Tous stades",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Greffage sur Solanum torvum ou KNVF-F1 très efficace en VFS\nBiosolarisation : couvrir sol humide avec plastique transparent 6 semaines"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Galles importantes sur racines, 20-40 % plants chétifs, symptômes de stress hydrique",
+       "stages": "Végétation",
+       "urgency": "soon",
+       "intervention_delay": "Sous 72 h",
+       "prevention": "Rotation obligatoire avec cultures non-hôtes",
+       "cultural_control": "Nématicide sol, rotation, greffage sur porte-greffe résistant",
+       "biological_option": "",
+       "chemical_option": "[Biologique + Chimique] Trichoderma / Pochonia chlamydosporia / Carbofuran 3G / Fosthiazate",
+       "dose_note": "Carbofuran : 30 kg/ha",
+       "application_method": "Application granulés au repiquage",
+       "safety_note": "",
+       "monitoring": "Tous les 7 jours",
+       "treatment_duration": "3-4 semaines",
+       "availability_note": "Disponible"
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Effondrement de parcelles entières, galles massives, flétrissement généralisé",
+       "stages": "Tous stades",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Biosolarisation 6-8 semaines avant plantation, greffage obligatoire",
+       "cultural_control": "Traitement urgent, jachère inondée, biosolarisation",
+       "biological_option": "",
+       "chemical_option": "Fosthiazate / Oxamyl / Carbofuran",
+       "dose_note": "Fosthiazate : 10-15 L/ha",
+       "application_method": "Traitement sol intensif + jachère",
+       "safety_note": "",
+       "monitoring": "Quotidien",
+       "treatment_duration": "4-6 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    },
+    {
+     "crop": "sorghum",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Retard de croissance, galles sur racines, jaunissement diffus, 20-30 % plants affectés",
+     "distinguishing": "",
+     "sensitive_stages": "Levée – montaison",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Sols alluviaux VFS favorables aux nématodes"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Retard de croissance, galles sur racines, jaunissement diffus, 20-30 % plants affectés",
+       "stages": "Levée – montaison",
+       "urgency": "soon",
+       "intervention_delay": "Sous 72 h",
+       "prevention": "Rotation avec oignon/légumineuses",
+       "cultural_control": "Nématicide sol, rotation, matière organique",
+       "biological_option": "",
+       "chemical_option": "[Biologique + Chimique] Trichoderma harzianum / Carbofuran 3G / Neem sol",
+       "dose_note": "Carbofuran : 30 kg/ha",
+       "application_method": "Application granulés au semis",
+       "safety_note": "",
+       "monitoring": "Tous les 7-10 jours",
+       "treatment_duration": "3-4 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    },
+    {
+     "crop": "chili",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "Renflements (galles) sur les racines.",
+     "symptoms_plant": "Plants qui fanent aux heures chaudes malgré l'irrigation, croissance réduite.",
+     "distinguishing": "",
+     "sensitive_stages": "",
+     "photo_guidance": "Arracher un plant et photographier les racines lavées.",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome."
+      }
+     ],
+     "protocols": []
+    }
+   ]
+  },
+  {
+   "code": "oiseaux-granivores",
+   "name_fr": "Oiseaux granivores",
+   "scientific_name": "Quelea quelea, Ploceus spp., Passer luteus",
+   "issue_type": "bird",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "sorghum",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Grains rongés et éparpillés, présence de fientes, vols importants aux heures fraîches",
+     "distinguishing": "",
+     "sensitive_stages": "Remplissage laiteux – maturité ; Maturité",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "major",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Quelea quelea : oiseau en colonies de millions d'individus ; intervention collective nécessaire\nTraitement avicide UNIQUEMENT par services officiels DPV ; ne pas traiter soi-même"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Grains rongés et éparpillés, présence de fientes, vols importants aux heures fraîches",
+       "stages": "Remplissage laiteux – maturité",
+       "urgency": "watch",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Récolter rapidement à la maturité, variétés à tanins élevés",
+       "cultural_control": "Surveiller les parcelles à la maturation, renforcer le gardiennage",
+       "biological_option": "Effaroucheurs / Filets / Gardiennage / Épouventails",
+       "chemical_option": "",
+       "dose_note": "",
+       "application_method": "Présence humaine, effaroucheurs sonores, filets de protection",
+       "safety_note": "",
+       "monitoring": "Quotidien en période de maturité",
+       "treatment_duration": "Jusqu'à la récolte",
+       "availability_note": ""
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Destruction > 50 % de la récolte, vols massifs, épis totalement égrainés",
+       "stages": "Maturité",
+       "urgency": "immediate",
+       "intervention_delay": "Récolte urgente + alerte DPV",
+       "prevention": "Récolte précoce dès maturité, variétés à panicules compactes et tanins élevés",
+       "cultural_control": "Récolte immédiate si possible, alerter DPV pour traitement avicide coordonné",
+       "biological_option": "",
+       "chemical_option": "[Chimique (avicide)] Fenthion ULV (si autorisé) / Queletox (traitement coordonné FAO/DPV)",
+       "dose_note": "Selon protocole FAO/DPV",
+       "application_method": "Traitement avicide coordonné uniquement par les services officiels (DPV)",
+       "safety_note": "",
+       "monitoring": "Quotidien",
+       "treatment_duration": "Jusqu'à récolte complète",
+       "availability_note": "Via DPV Dakar"
+      }
+     ]
+    },
+    {
+     "crop": "rice",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "Panicules vidées ou grains écrasés au stade laiteux à pâteux ; vols d'oiseaux au-dessus de la parcelle.",
+     "symptoms_roots": "",
+     "symptoms_plant": "",
+     "distinguishing": "",
+     "sensitive_stages": "Grain laiteux à maturité",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome."
+      }
+     ],
+     "protocols": []
+    }
+   ]
+  },
+  {
+   "code": "oidium-leveillula",
+   "name_fr": "Oïdium",
+   "scientific_name": "Leveillula taurica",
+   "issue_type": "fungus",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "tomato",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Poudre blanche sur les deux faces des feuilles, dessèchement progressif",
+     "distinguishing": "",
+     "sensitive_stages": "Floraison",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Ne pas appliquer le soufre par T° > 35°C (phytotoxicité)"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Poudre blanche sur les deux faces des feuilles, dessèchement progressif",
+       "stages": "Floraison",
+       "urgency": "soon",
+       "intervention_delay": "Sous 72 h",
+       "prevention": "Espacement, rotation, variétés tolérantes",
+       "cultural_control": "Fongicide anti-oïdium",
+       "biological_option": "",
+       "chemical_option": "Soufre + Azoxystrobine / Tétraconazole / Trifloxystrobine",
+       "dose_note": "Soufre : 3 kg/ha + Azoxystrobine : 0,5 L/ha",
+       "application_method": "2-3 traitements à 7-10 j d'intervalle",
+       "safety_note": "",
+       "monitoring": "Tous les 5 jours",
+       "treatment_duration": "2-3 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "panachure-jaune-riz",
+   "name_fr": "Panachure jaune du riz (RYMV)",
+   "scientific_name": "Rice yellow mottle virus",
+   "issue_type": "virus",
+   "description": "",
+   "sources": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome.",
+   "crops": [
+    {
+     "crop": "rice",
+     "symptoms_leaves": "Marbrures et stries jaune-orangé sur les jeunes feuilles.",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Plants rabougris, tallage réduit, panicules mal remplies ; foyers en taches dans la parcelle.",
+     "distinguishing": "",
+     "sensitive_stages": "Pépinière ; tallage",
+     "photo_guidance": "",
+     "look_alikes": [
+      "carence-zinc-riz"
+     ],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome."
+      }
+     ],
+     "protocols": []
+    }
+   ]
+  },
+  {
+   "code": "pourriture-blanche-oignon",
+   "name_fr": "Pourriture blanche de l'oignon",
+   "scientific_name": "Sclerotium cepivorum",
+   "issue_type": "fungus",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "onion",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Jaunissement des feuilles basales, flétrissement, mycélium blanc cotonneux sur bulbe, sclérotes noirs",
+     "distinguishing": "",
+     "sensitive_stages": "Repiquage – 6 feuilles ; Bulbaison – pré-récolte",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "doubtful",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "À vérifier : maladie surtout de climat frais ; présence dans la Vallée non établie.\nSclérotes persistants > 20 ans dans le sol ; rotation la seule solution durable\nDéconseiller la culture d'oignon sur cette parcelle pendant 5+ ans"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Jaunissement des feuilles basales, flétrissement, mycélium blanc cotonneux sur bulbe, sclérotes noirs",
+       "stages": "Repiquage – 6 feuilles",
+       "urgency": "watch",
+       "intervention_delay": "Sous 7 jours",
+       "prevention": "Rotation longue (5-7 ans sans Allium), élimination des sclérotes",
+       "cultural_control": "Surveiller les zones humides, améliorer drainage",
+       "biological_option": "Trichoderma harzianum / Bacillus subtilis",
+       "chemical_option": "",
+       "dose_note": "Trichoderma : 4-5 kg/ha",
+       "application_method": "Incorporation sol avant repiquage",
+       "safety_note": "",
+       "monitoring": "Tous les 7 jours",
+       "treatment_duration": "2-3 semaines",
+       "availability_note": ""
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Pertes > 40 %, foyers de dépérissement en taches, sclérotes abondants",
+       "stages": "Bulbaison – pré-récolte",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Rotation 7+ ans, biosolarisation, éviter Allium plusieurs cycles",
+       "cultural_control": "Incinération des plants atteints, isolement parcelle, arrêt culture Allium",
+       "biological_option": "",
+       "chemical_option": "Tébuconazole + Iprodione / Boscalid + Fluopyram",
+       "dose_note": "Tébuconazole : 0,5-0,75 L/ha",
+       "application_method": "3 traitements + destruction obligatoire des plants atteints",
+       "safety_note": "",
+       "monitoring": "Quotidien",
+       "treatment_duration": "Irréversible si avancé",
+       "availability_note": "Disponible à Saint-Louis"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "pourriture-gaine-riz",
+   "name_fr": "Pourriture de la gaine",
+   "scientific_name": "Rhizoctonia solani",
+   "issue_type": "fungus",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "rice",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Taches elliptiques gris-verdâtre à bordure brune sur la gaine foliaire basale",
+     "distinguishing": "",
+     "sensitive_stages": "Tallage – début montaison ; Montaison – épiaison ; Épiaison",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "unknown",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Favorisée par densité élevée et eau stagnante chaude (>28°C)\n2e maladie fongique en importance en VFS après la pyriculariose\nFavorisée par les fortes densités de semis pratiquées en VFS"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Taches elliptiques gris-verdâtre à bordure brune sur la gaine foliaire basale",
+       "stages": "Tallage – début montaison",
+       "urgency": "watch",
+       "intervention_delay": "Sous 5-7 jours",
+       "prevention": "Densité de semis contrôlée, drainage, rotation",
+       "cultural_control": "Réduire densité de semis, améliorer drainage basal",
+       "biological_option": "Trichoderma harzianum / Bacillus subtilis",
+       "chemical_option": "",
+       "dose_note": "Trichoderma : 4-5 kg/ha ; Bacillus : 2-3 L/ha",
+       "application_method": "Application sol + pulvérisation à la base des tiges",
+       "safety_note": "",
+       "monitoring": "Tous les 7 jours",
+       "treatment_duration": "1-2 semaines",
+       "availability_note": "Disponible"
+      },
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Taches remontant sur plusieurs entre-nœuds, blanchiment des gaines, réduction du tallage",
+       "stages": "Montaison – épiaison",
+       "urgency": "soon",
+       "intervention_delay": "Sous 48-72 h",
+       "prevention": "Éviter monoculture intensive, réduire densité, fertilisation N raisonnée",
+       "cultural_control": "Réduire les doses d'azote, traitement fongicide basal",
+       "biological_option": "",
+       "chemical_option": "Azoxystrobine 25 SC / Hexaconazole / Iprodione 50 WP",
+       "dose_note": "Azoxystrobine : 0,75 L/ha ; Hexaconazole : 0,5 L/ha",
+       "application_method": "Pulvérisation à la base des plantes ; 2 applications à 10 j",
+       "safety_note": "",
+       "monitoring": "Tous les 5 jours",
+       "treatment_duration": "2-3 semaines",
+       "availability_note": "Disponible"
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Remontée jusqu'au flag leaf, effondrement des talles, panicules avortées",
+       "stages": "Épiaison",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Rotation maïs/riz, variétés tolérantes (Sahel 108)",
+       "cultural_control": "Traitement immédiat, réduction urgente de l'irrigation",
+       "biological_option": "",
+       "chemical_option": "Azoxystrobine + Propiconazole (Amistar Xtra) / Tébuconazole 25 WG",
+       "dose_note": "Amistar Xtra : 0,75-1 L/ha",
+       "application_method": "3 passages à 5-7 j ; viser la base des tiges",
+       "safety_note": "",
+       "monitoring": "Tous les 3 jours",
+       "treatment_duration": "3-6 semaines",
+       "availability_note": "Disponible à Saint-Louis"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "botrytis-oignon",
+   "name_fr": "Pourriture du col (Botrytis)",
+   "scientific_name": "Botrytis allii",
+   "issue_type": "fungus",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "onion",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Moisissure grise généralisée sur les feuilles, nécrose des gaines, bulbes décolorés",
+     "distinguishing": "",
+     "sensitive_stages": "Bulbaison",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "unknown",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Favorisé par humidité élevée et températures fraîches (oct-janv VFS)"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Moisissure grise généralisée sur les feuilles, nécrose des gaines, bulbes décolorés",
+       "stages": "Bulbaison",
+       "urgency": "soon",
+       "intervention_delay": "Sous 72 h",
+       "prevention": "Améliorer drainage, espacement, rotation ; arrêt irrigation 2 sem avant récolte",
+       "cultural_control": "Fongicide spécifique Botrytis",
+       "biological_option": "",
+       "chemical_option": "Iprodione / Boscalid / Fenhexamide",
+       "dose_note": "Iprodione : 1,5 L/ha",
+       "application_method": "2-3 traitements à 7-10 j d'intervalle",
+       "safety_note": "",
+       "monitoring": "Tous les 5 jours",
+       "treatment_duration": "2-3 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "phytophthora-capsici",
+   "name_fr": "Pourriture du collet (Phytophthora)",
+   "scientific_name": "Phytophthora capsici",
+   "issue_type": "fungus",
+   "description": "",
+   "sources": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome.",
+   "crops": [
+    {
+     "crop": "chili",
+     "symptoms_leaves": "",
+     "symptoms_stems": "Collet noirci et pourri.",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Flétrissement brutal du plant entier, surtout dans les zones trop arrosées.",
+     "distinguishing": "",
+     "sensitive_stages": "",
+     "photo_guidance": "",
+     "look_alikes": [
+      "nematodes-a-galles"
+     ],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome."
+      }
+     ],
+     "protocols": []
+    }
+   ]
+  },
+  {
+   "code": "puceron-sorgho",
+   "name_fr": "Puceron jaune du sorgho",
+   "scientific_name": "Melanaphis sacchari",
+   "issue_type": "insect",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "sorghum",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Colonies brun-rougeâtres sur la face inférieure des feuilles et les panicules, fumagine légère",
+     "distinguishing": "",
+     "sensitive_stages": "Floraison – remplissage ; Remplissage – maturité",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Melanaphis sacchari : espèce spécifique du sorgho\nInvasion de M. sacchari observée dans de nombreux pays sahéliens"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Colonies brun-rougeâtres sur la face inférieure des feuilles et les panicules, fumagine légère",
+       "stages": "Floraison – remplissage",
+       "urgency": "watch",
+       "intervention_delay": "Sous 7 jours",
+       "prevention": "Éviter excès N, rotation",
+       "cultural_control": "Surveiller les panicules, favoriser les auxiliaires",
+       "biological_option": "Neem / Savon insecticide / Chrysoperla (prédateur)",
+       "chemical_option": "",
+       "dose_note": "Neem 0,3 % : 2 L/ha",
+       "application_method": "Pulvérisation foliaire ciblée",
+       "safety_note": "",
+       "monitoring": "Tous les 7 jours",
+       "treatment_duration": "1-2 semaines",
+       "availability_note": ""
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Fumagine généralisée, dessiccation des feuilles, panicules noires, grains avortés",
+       "stages": "Remplissage – maturité",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Rotation, variétés tolérantes",
+       "cultural_control": "Traitement systémique immédiat",
+       "biological_option": "",
+       "chemical_option": "Imidaclopride / Thiamethoxam / Lambda-cyhalothrine",
+       "dose_note": "Imidaclopride : 0,2 L/ha",
+       "application_method": "2 traitements à 5-7 j d'intervalle",
+       "safety_note": "",
+       "monitoring": "Tous les 3 jours",
+       "treatment_duration": "2-3 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "pucerons",
+   "name_fr": "Pucerons",
+   "scientific_name": "Aphis gossypii, Myzus persicae, Macrosiphum euphorbiae",
+   "issue_type": "insect",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "onion",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Colonies jaunes ou verdâtres sur jeunes feuilles, enroulement, fumagine légère, vecteur OYDV",
+     "distinguishing": "",
+     "sensitive_stages": "4-8 feuilles",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "doubtful",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Le fichier citait Myzus ascalonicus (puceron de l'échalote, climat tempéré) : espèce à vérifier sur oignon.\nVecteur de la mosaïque de l'oignon (OYDV)"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Colonies jaunes ou verdâtres sur jeunes feuilles, enroulement, fumagine légère, vecteur OYDV",
+       "stages": "4-8 feuilles",
+       "urgency": "soon",
+       "intervention_delay": "Sous 72 h",
+       "prevention": "Gestion N, rotation",
+       "cultural_control": "Traitement systémique, éviter insecticides larges spectre",
+       "biological_option": "",
+       "chemical_option": "Imidaclopride / Pymetrozine",
+       "dose_note": "Imidaclopride : 0,15 L/ha",
+       "application_method": "Pulvérisation systémique",
+       "safety_note": "",
+       "monitoring": "Tous les 5 jours",
+       "treatment_duration": "1-2 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    },
+    {
+     "crop": "tomato",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Colonies sur apex et jeunes feuilles, fumagine visible, vecteurs CMV et PVY",
+     "distinguishing": "",
+     "sensitive_stages": "Floraison",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Vecteur du CMV (mosaïque du concombre) et PVY"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Colonies sur apex et jeunes feuilles, fumagine visible, vecteurs CMV et PVY",
+       "stages": "Floraison",
+       "urgency": "soon",
+       "intervention_delay": "Sous 72 h",
+       "prevention": "Rotation, paillis réfléchissant",
+       "cultural_control": "Traitement systémique",
+       "biological_option": "",
+       "chemical_option": "Imidaclopride / Pymetrozine / Flonicamid",
+       "dose_note": "Imidaclopride : 0,15 L/ha",
+       "application_method": "Pulvérisation systémique",
+       "safety_note": "",
+       "monitoring": "Tous les 5 jours",
+       "treatment_duration": "1-2 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    },
+    {
+     "crop": "chili",
+     "symptoms_leaves": "Colonies sous les jeunes feuilles, miellat collant, fumagine noire ; feuilles enroulées.",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "",
+     "distinguishing": "",
+     "sensitive_stages": "",
+     "photo_guidance": "Photographier le dessous des jeunes feuilles.",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome."
+      }
+     ],
+     "protocols": []
+    }
+   ]
+  },
+  {
+   "code": "pyriculariose-riz",
+   "name_fr": "Pyriculariose du riz",
+   "scientific_name": "Magnaporthe oryzae (Pyricularia oryzae)",
+   "issue_type": "fungus",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "rice",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Taches rhomboïdes gris-blanc à bordure brune sur feuilles ; brûlure possible du col de panicule",
+     "distinguishing": "",
+     "sensitive_stages": "Tallage – montaison ; Tallage – épiaison ; Épiaison – remplissage",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Fréquent en hivernage (juil-sept) ; favorisé par humidité nocturne\nPertes 20-40 % si non traité ; surveiller les nuits fraîches\nMaladie la plus dévastatrice du riz en VFS ; risque épidémique en CS chaude"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Taches rhomboïdes gris-blanc à bordure brune sur feuilles ; brûlure possible du col de panicule",
+       "stages": "Tallage – montaison",
+       "urgency": "watch",
+       "intervention_delay": "Sous 5-7 jours",
+       "prevention": "Variétés résistantes (Sahel 108, Sahel 305), semences certifiées, éviter excès d'azote",
+       "cultural_control": "Surveiller, isoler les foyers, renforcer la prophylaxie",
+       "biological_option": "Bacillus subtilis (Serenade) / Trichoderma harzianum",
+       "chemical_option": "",
+       "dose_note": "Bacillus subtilis 1,34 % : 2-3 L/ha",
+       "application_method": "Pulvérisation foliaire préventive tous les 7-10 jours",
+       "safety_note": "",
+       "monitoring": "Tous les 5-7 jours",
+       "treatment_duration": "1-2 semaines",
+       "availability_note": "Disponible"
+      },
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Taches coalescentes, cou cassé (panicule blanche), remplissage partiel des grains",
+       "stages": "Tallage – épiaison",
+       "urgency": "soon",
+       "intervention_delay": "Sous 48-72 h",
+       "prevention": "Rotation, densité raisonnée, azote fractionné",
+       "cultural_control": "Traiter les zones atteintes, réduire l'irrigation par aspersion",
+       "biological_option": "",
+       "chemical_option": "Tricyclazole 75 WP / Isoprothiolane 40 EC / Azoxystrobine",
+       "dose_note": "Tricyclazole : 0,5-0,6 kg/ha ; Isoprothiolane : 1,5 L/ha",
+       "application_method": "Pulvérisation ciblée dès symptômes ; 2 applications à 7 j d'intervalle",
+       "safety_note": "",
+       "monitoring": "Tous les 3-5 jours",
+       "treatment_duration": "2-3 semaines",
+       "availability_note": "Disponible"
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Cou cassé généralisé, panicules blanchies, perte totale du remplissage",
+       "stages": "Épiaison – remplissage",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Semences certifiées résistantes, éviter excès N, espacer les irrigations",
+       "cultural_control": "Traitement immédiat, retrait plants très atteints, signalement SAED",
+       "biological_option": "",
+       "chemical_option": "Tricyclazole 75 WP + Isoprothiolane / Propiconazole 25 EC",
+       "dose_note": "Tricyclazole : 0,6 kg/ha ; Propiconazole : 0,5 L/ha",
+       "application_method": "2-3 passages à 5-7 j ; EPI obligatoires (masque, gants, combinaison)",
+       "safety_note": "",
+       "monitoring": "Tous les 2-3 jours",
+       "treatment_duration": "3-6 semaines",
+       "availability_note": "Disponible à Saint-Louis"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "rongeurs",
+   "name_fr": "Rongeurs (rats)",
+   "scientific_name": "Arvicanthis niloticus, Mastomys spp.",
+   "issue_type": "rodent",
+   "description": "",
+   "sources": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome.",
+   "crops": [
+    {
+     "crop": "rice",
+     "symptoms_leaves": "",
+     "symptoms_stems": "Tiges coupées en biais à la base ; terriers dans les diguettes.",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Plages de plants couchés ou coupés, surtout près des diguettes.",
+     "distinguishing": "",
+     "sensitive_stages": "Tallage à récolte",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome."
+      }
+     ],
+     "protocols": []
+    }
+   ]
+  },
+  {
+   "code": "rouille-mais",
+   "name_fr": "Rouille du maïs",
+   "scientific_name": "Puccinia sorghi, Puccinia polysora",
+   "issue_type": "fungus",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "maize",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Pustules brun-orangé sur les deux faces foliaires, poudre caractéristique",
+     "distinguishing": "",
+     "sensitive_stages": "V6-V10 ; V8-VT ; VT-R1 (floraison)",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Moins agressive que P. polysora (rouille polysora) ; ne pas confondre\nSévérité accrue en saison fraîche de la VFS (nov-janv)\nPeut réduire les rendements de 30-50 % si attaque précoce"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Pustules brun-orangé sur les deux faces foliaires, poudre caractéristique",
+       "stages": "V6-V10",
+       "urgency": "watch",
+       "intervention_delay": "Sous 7 jours",
+       "prevention": "Variétés résistantes, rotation, espacement correct",
+       "cultural_control": "Surveiller surtout en période fraîche et humide",
+       "biological_option": "Soufre mouillable 80 % / Extrait de neem",
+       "chemical_option": "",
+       "dose_note": "Soufre 80 % : 3 kg/ha",
+       "application_method": "Pulvérisation foliaire préventive",
+       "safety_note": "",
+       "monitoring": "Tous les 7 jours",
+       "treatment_duration": "1-2 semaines",
+       "availability_note": ""
+      },
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Pustules abondantes sur feuillage supérieur, jaunissement prématuré",
+       "stages": "V8-VT",
+       "urgency": "soon",
+       "intervention_delay": "Sous 72 h",
+       "prevention": "Variétés résistantes, espacement pour aération",
+       "cultural_control": "Traitement fongicide, réduire l'humidité foliaire",
+       "biological_option": "",
+       "chemical_option": "Azoxystrobine 25 SC / Propiconazole 25 EC / Mancozèbe",
+       "dose_note": "Azoxystrobine : 0,75 L/ha ; Propiconazole : 0,5 L/ha",
+       "application_method": "2 pulvérisations à 10 j d'intervalle",
+       "safety_note": "",
+       "monitoring": "Tous les 5 jours",
+       "treatment_duration": "2-3 semaines",
+       "availability_note": "Disponible"
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Feuillage brûlé, dessèchement prématuré, remplissage grain compromis",
+       "stages": "VT-R1 (floraison)",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Variétés résistantes obligatoires pour les prochains cycles",
+       "cultural_control": "Traitement immédiat",
+       "biological_option": "",
+       "chemical_option": "Propiconazole 25 EC / Tébuconazole / Azoxystrobine + Propiconazole",
+       "dose_note": "Propiconazole : 0,5-0,75 L/ha",
+       "application_method": "3 traitements à 7 j ; ne pas attendre",
+       "safety_note": "",
+       "monitoring": "Tous les 3 jours",
+       "treatment_duration": "3-4 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "salinite",
+   "name_fr": "Salinité du sol",
+   "scientific_name": "",
+   "issue_type": "abiotic",
+   "description": "",
+   "sources": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome.",
+   "crops": [
+    {
+     "crop": "rice",
+     "symptoms_leaves": "Pointes des feuilles blanchies puis brûlées, en commençant par les vieilles feuilles.",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Croissance réduite par plages ; croûtes ou taches blanches à la surface du sol.",
+     "distinguishing": "",
+     "sensitive_stages": "",
+     "photo_guidance": "Photographier aussi le sol entre les plants.",
+     "look_alikes": [
+      "carence-zinc-riz"
+     ],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome."
+      }
+     ],
+     "protocols": []
+    }
+   ]
+  },
+  {
+   "code": "sauteriaux",
+   "name_fr": "Sauteriaux et criquets",
+   "scientific_name": "Kraussaria angulifera, Oedaleus senegalensis",
+   "issue_type": "insect",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "rice",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Défoliation > 50 %, vols de criquets détectés, menace sur plusieurs parcelles",
+     "distinguishing": "",
+     "sensitive_stages": "Tous stades",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Contacter immédiatement la DPV Dakar et la DRDR Saint-Louis"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Défoliation > 50 %, vols de criquets détectés, menace sur plusieurs parcelles",
+       "stages": "Tous stades",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Réduction adventices, surveillance signaux alerte FAO/CLCPRO",
+       "cultural_control": "Alerte immédiate DRDR + DPV Dakar si Criquet pèlerin impliqué",
+       "biological_option": "",
+       "chemical_option": "Lambda-cyhalothrine 2,5 EC / Deltaméthrine / Chlorpyrifos ULV",
+       "dose_note": "Lambda-cyhalothrine : 0,5 L/ha (application rapide)",
+       "application_method": "Traitement d'urgence ULV terrestre ou aérien ; coordination collective",
+       "safety_note": "",
+       "monitoring": "Quotidien",
+       "treatment_duration": "Selon ampleur de l'invasion",
+       "availability_note": "Disponible (stocks nationaux)"
+      }
+     ]
+    },
+    {
+     "crop": "sorghum",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Défoliation 20-40 %, présence de bandes de juvéniles, dégâts en lisières",
+     "distinguishing": "",
+     "sensitive_stages": "Végétation – montaison ; Tous stades",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Signaler à la DRDR Saint-Louis pour coordination des traitements collectifs\nContacter immédiatement DPV Dakar si Criquet pèlerin impliqué"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Défoliation 20-40 %, présence de bandes de juvéniles, dégâts en lisières",
+       "stages": "Végétation – montaison",
+       "urgency": "soon",
+       "intervention_delay": "Sous 48-72 h",
+       "prevention": "Coordination avec services phytosanitaires régionaux (DRDR)",
+       "cultural_control": "Traitement rapide des bandes avant dispersion",
+       "biological_option": "",
+       "chemical_option": "Lambda-cyhalothrine 2,5 EC / Malathion ULV",
+       "dose_note": "Lambda-cyhalothrine : 0,3-0,5 L/ha",
+       "application_method": "Pulvérisation ULV sur les bandes larvaires",
+       "safety_note": "",
+       "monitoring": "Tous les 3-5 jours",
+       "treatment_duration": "1-2 semaines",
+       "availability_note": "Disponible"
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Défoliation > 50 %, vols de criquets, menace sur plusieurs parcelles",
+       "stages": "Tous stades",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Surveillance FAO/CLCPRO, réduction adventices",
+       "cultural_control": "Alerte DRDR + DPV Dakar ; traitement collectif",
+       "biological_option": "",
+       "chemical_option": "Lambda-cyhalothrine / Deltaméthrine / Chlorpyrifos ULV",
+       "dose_note": "Lambda-cyhalothrine : 0,5 L/ha",
+       "application_method": "Traitement d'urgence ULV coordonné",
+       "safety_note": "",
+       "monitoring": "Quotidien",
+       "treatment_duration": "Selon ampleur de l'invasion",
+       "availability_note": "Disponible (stocks nationaux)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "striga",
+   "name_fr": "Striga",
+   "scientific_name": "Striga hermonthica",
+   "issue_type": "parasitic_plant",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "sorghum",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Émergence de plantules violettes-rouges parasites à la base du sorgho, jaunissement de la plante hôte",
+     "distinguishing": "",
+     "sensitive_stages": "V3-V6 ; V4 – montaison",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Parasite racinaire obligatoire ; graines viables > 20 ans dans le sol\nGestion à long terme indispensable ; contacter ISRA Saint-Louis pour variétés IR"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Émergence de plantules violettes-rouges parasites à la base du sorgho, jaunissement de la plante hôte",
+       "stages": "V3-V6",
+       "urgency": "watch",
+       "intervention_delay": "Sous 7 jours",
+       "prevention": "Rotation avec légumineuses, utiliser variétés IRAT + Striga-résistantes",
+       "cultural_control": "Arracher les plants de Striga avant leur floraison pour éviter la dispersion des graines",
+       "biological_option": "Imazapyr (traitement semences Imazapyr-Resistant Sorghum) / Trichoderma",
+       "chemical_option": "",
+       "dose_note": "Imazapyr : 0,75-1 kg/ha (semences IR seulement !)",
+       "application_method": "Semences enrobées à l'imazapyr (variétés IR) ; traitement préventif",
+       "safety_note": "",
+       "monitoring": "Tous les 5-7 jours",
+       "treatment_duration": "Plusieurs saisons (gestion long terme)",
+       "availability_note": "Disponible (programme ISRA)"
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Nombreux Striga émergés, sorgho nain et chlorotique, perte de rendement 40-80 %",
+       "stages": "V4 – montaison",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24-48 h",
+       "prevention": "Variétés Striga-résistantes IR, rotation obligatoire avec niébé/arachide, labour profond",
+       "cultural_control": "Traitement herbicide sur les Striga + renforcement fertilité (N, P)",
+       "biological_option": "",
+       "chemical_option": "Imazapyr (variétés IR) / 2,4-D amine (sélectif si variétés tolérantes) / Glyphosate micro-dose",
+       "dose_note": "Glyphosate micro-dose : 0,5-1 ml/L en application ciblée",
+       "application_method": "Micro-dose de glyphosate (1 goutte/plant de Striga) ou herbicide systémique sur Striga",
+       "safety_note": "",
+       "monitoring": "Quotidien pendant la période d'émergence",
+       "treatment_duration": "Gestion pluriannuelle",
+       "availability_note": "Disponible (ISRA / CERAAS)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "striure-mais",
+   "name_fr": "Striure du maïs (MSV)",
+   "scientific_name": "Maize streak virus (vecteur : Cicadulina spp.)",
+   "issue_type": "virus",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "maize",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Striures jaunes discontinues parallèles aux nervures, nanisme, feuilles réduites",
+     "distinguishing": "",
+     "sensitive_stages": "V1-V8",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Cicadulina mbila présente en VFS ; aucun traitement viral possible"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Striures jaunes discontinues parallèles aux nervures, nanisme, feuilles réduites",
+       "stages": "V1-V8",
+       "urgency": "soon",
+       "intervention_delay": "Sous 72 h",
+       "prevention": "Variétés résistantes MSV (hybrides CIMMYT/IITA), semences traitées",
+       "cultural_control": "Traiter contre le vecteur (Cicadulina mbila), arracher plants fortement atteints",
+       "biological_option": "",
+       "chemical_option": "[Chimique (insecticide vecteur)] Imidaclopride 70 WS (semences) / Lambda-cyhalothrine (foliaire)",
+       "dose_note": "Imidaclopride semences : 0,35-0,7 g/kg",
+       "application_method": "Traitement semences systématique + insecticide foliaire anti-cicadelles",
+       "safety_note": "",
+       "monitoring": "Tous les 3-5 jours",
+       "treatment_duration": "Maladie non curable – lutte sur vecteur",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "striure-virale-riz-rsv",
+   "name_fr": "Striure virale du riz (RSV)",
+   "scientific_name": "Rice stripe virus",
+   "issue_type": "virus",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "rice",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Stries jaunes parallèles aux nervures, chlorose, nanisme, transmission par cicadelles (Laodelphax)",
+     "distinguishing": "",
+     "sensitive_stages": "Tallage",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "doubtful",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "À vérifier : espèce surtout décrite hors de la Vallée (Asie ou climat tempéré) ; présence locale non établie. Le virus majeur du riz en Afrique de l'Ouest est la panachure jaune (RYMV).\nVirus non traitable directement ; priorité absolue à la lutte contre Laodelphax"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Stries jaunes parallèles aux nervures, chlorose, nanisme, transmission par cicadelles (Laodelphax)",
+       "stages": "Tallage",
+       "urgency": "soon",
+       "intervention_delay": "Sous 48-72 h",
+       "prevention": "Rotation, gestion adventices hôtes, traitement semences systématique",
+       "cultural_control": "Traiter contre le vecteur, détruire les plants très atteints",
+       "biological_option": "",
+       "chemical_option": "[Chimique (insecticide vecteur)] Imidaclopride 70 WS (semences) / Lambda-cyhalothrine 2,5 EC (foliaire)",
+       "dose_note": "Imidaclopride semences : 0,35-0,7 g/kg ; Lambda-cyhalothrine : 0,3 L/ha",
+       "application_method": "Traitement semences + pulvérisation foliaire dès détection vecteurs",
+       "safety_note": "",
+       "monitoring": "Tous les 3-5 jours",
+       "treatment_duration": "2-3 semaines (non curable)",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "tache-bacterienne",
+   "name_fr": "Tache bactérienne",
+   "scientific_name": "Xanthomonas euvesicatoria et espèces voisines",
+   "issue_type": "bacterium",
+   "description": "",
+   "sources": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome.",
+   "crops": [
+    {
+     "crop": "chili",
+     "symptoms_leaves": "Petites taches brunes à bord jaune, qui deviennent liégeuses ; chute des feuilles.",
+     "symptoms_stems": "",
+     "symptoms_fruits": "Petites taches liégeuses en relief.",
+     "symptoms_roots": "",
+     "symptoms_plant": "",
+     "distinguishing": "",
+     "sensitive_stages": "",
+     "photo_guidance": "",
+     "look_alikes": [],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome."
+      }
+     ],
+     "protocols": []
+    }
+   ]
+  },
+  {
+   "code": "thrips-oignon",
+   "name_fr": "Thrips de l'oignon",
+   "scientific_name": "Thrips tabaci",
+   "issue_type": "insect",
+   "description": "",
+   "sources": "Fichier PEST_AI_VFS_v3 (fondateur, base Riz, Maïs, Oignon, Tomate, Sorgho).",
+   "crops": [
+    {
+     "crop": "onion",
+     "symptoms_leaves": "",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Stries argentées sur feuilles, petits insectes jaune pâle < 1,5 mm dans les aisselles foliaires",
+     "distinguishing": "",
+     "sensitive_stages": "4-6 feuilles ; 6 feuilles – bulbaison ; Bulbaison",
+     "photo_guidance": "",
+     "look_alikes": [
+      "alternariose-oignon"
+     ],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "major",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Ravageur n°1 de l'oignon en VFS ; favorisé par la chaleur sèche\nRésistances aux pyréthrinoïdes documentées en Afrique de l'Ouest\nPertes pouvant atteindre 80 % ; alterner impérativement les matières actives"
+      }
+     ],
+     "protocols": [
+      {
+       "zone": "vfs",
+       "severity": "low",
+       "severity_signs": "Stries argentées sur feuilles, petits insectes jaune pâle < 1,5 mm dans les aisselles foliaires",
+       "stages": "4-6 feuilles",
+       "urgency": "watch",
+       "intervention_delay": "Sous 5-7 jours",
+       "prevention": "Irrigation raisonnée, éviter excès d'azote, paillis",
+       "cultural_control": "Surveiller les aisselles foliaires (seuil : 1 adulte/feuille)",
+       "biological_option": "Neem (azadirachtine) / Beauveria bassiana / Spinosad",
+       "chemical_option": "",
+       "dose_note": "Neem 0,3 % : 2-3 L/ha ; Spinosad : 0,1 L/ha",
+       "application_method": "Pulvérisation foliaire avec pénétration dans les aisselles",
+       "safety_note": "",
+       "monitoring": "Tous les 5-7 jours",
+       "treatment_duration": "1-2 semaines",
+       "availability_note": ""
+      },
+      {
+       "zone": "vfs",
+       "severity": "medium",
+       "severity_signs": "Feuilles argentées-décolorées 30-50 % surface, déformation foliaire, excréments noirs",
+       "stages": "6 feuilles – bulbaison",
+       "urgency": "soon",
+       "intervention_delay": "Sous 48 h",
+       "prevention": "Irrigation pour réduire stress hydrique, éviter monocultures d'oignon",
+       "cultural_control": "Traitement insecticide ciblé, rotation des matières actives",
+       "biological_option": "",
+       "chemical_option": "Spinosad 48 SC / Imidaclopride / Abamectine",
+       "dose_note": "Spinosad : 0,15 L/ha ; Imidaclopride : 0,15 L/ha",
+       "application_method": "Pulvérisation à haute pression pour pénétrer les aisselles ; 2-3 traitements à 5 j",
+       "safety_note": "",
+       "monitoring": "Tous les 3-5 jours",
+       "treatment_duration": "2-3 semaines",
+       "availability_note": "Disponible"
+      },
+      {
+       "zone": "vfs",
+       "severity": "high",
+       "severity_signs": "Dépérissement foliaire > 50 %, bulbes sous-développés, > 50 thrips/feuille",
+       "stages": "Bulbaison",
+       "urgency": "immediate",
+       "intervention_delay": "Sous 24 h",
+       "prevention": "Réduire densités, irrigation régulière, paillis",
+       "cultural_control": "Traitement intensif, rotation absolue des matières actives",
+       "biological_option": "",
+       "chemical_option": "Spinosad + Abamectine / Chlorpyrifos + Cyperméthrine",
+       "dose_note": "Spinosad : 0,15 L/ha + Abamectine : 0,5 L/ha",
+       "application_method": "3 traitements à 3-5 j ; mouiller abondamment les aisselles",
+       "safety_note": "",
+       "monitoring": "Tous les 2-3 jours",
+       "treatment_duration": "3-4 semaines",
+       "availability_note": "Disponible"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "thrips-piment",
+   "name_fr": "Thrips du piment",
+   "scientific_name": "Scirtothrips dorsalis, Frankliniella spp.",
+   "issue_type": "insect",
+   "description": "",
+   "sources": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome.",
+   "crops": [
+    {
+     "crop": "chili",
+     "symptoms_leaves": "Jeunes feuilles recroquevillées vers le haut, bords argentés ou bronzés ; fleurs qui tombent.",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "",
+     "distinguishing": "",
+     "sensitive_stages": "",
+     "photo_guidance": "Photographier les jeunes feuilles et les fleurs.",
+     "look_alikes": [
+      "acarien-tarsoneme",
+      "viroses-piment"
+     ],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome."
+      }
+     ],
+     "protocols": []
+    }
+   ]
+  },
+  {
+   "code": "viroses-piment",
+   "name_fr": "Viroses du piment",
+   "scientific_name": "Pepper veinal mottle virus, Cucumber mosaic virus et autres",
+   "issue_type": "virus",
+   "description": "",
+   "sources": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome.",
+   "crops": [
+    {
+     "crop": "chili",
+     "symptoms_leaves": "Mosaïque vert clair et vert foncé, feuilles gaufrées ou déformées.",
+     "symptoms_stems": "",
+     "symptoms_fruits": "",
+     "symptoms_roots": "",
+     "symptoms_plant": "Plant rabougri, fruits déformés et marbrés.",
+     "distinguishing": "Transmis par les pucerons et aleurodes ; arracher les plants atteints, ils ne guérissent pas.",
+     "sensitive_stages": "",
+     "photo_guidance": "",
+     "look_alikes": [
+      "acarien-tarsoneme",
+      "thrips-piment"
+     ],
+     "zones": [
+      {
+       "zone": "vfs",
+       "presence": "likely",
+       "importance": "unknown",
+       "risk_seasons": [],
+       "risk_months": [],
+       "favorable_conditions": "",
+       "field_notes": "Proposé par Claude le 30/11/2026 d'après la littérature agronomique générale ; à confirmer par l'agronome."
+      }
+     ],
+     "protocols": []
+    }
+   ]
+  }
+ ]
+}

@@ -429,6 +429,462 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/knowledge/access/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mes droits
+         * @description Droits de l'utilisateur sur la base de connaissances (pour afficher les pages et boutons).
+         */
+        get: operations["knowledge_access_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/crops/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cultures du référentiel
+         * @description Toutes les cultures du référentiel, y compris hors MVP (`is_active` faux) ; `is_ai_supported` : couvertes par le diagnostic IA du MVP.
+         */
+        get: operations["knowledge_crops_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/import-initial/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Charger la base initiale
+         * @description Ajoute ce qui manque, ne réécrit jamais une fiche existante ; tout arrive « à valider ».
+         */
+        post: operations["knowledge_import_initial_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/issue-crops/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajouter une culture */
+        post: operations["knowledge_issue_crops_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/issue-crops/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Problème sur une culture */
+        get: operations["knowledge_issue_crops_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier la reconnaissance */
+        patch: operations["knowledge_issue_crops_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/knowledge/issue-crops/{id}/restore/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remettre à valider un élément retiré */
+        post: operations["knowledge_issue_crops_restore_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/issue-crops/{id}/retire/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retirer */
+        post: operations["knowledge_issue_crops_retire_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/issue-crops/{id}/validate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Valider */
+        post: operations["knowledge_issue_crops_validate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/issues/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Problèmes phytosanitaires */
+        get: operations["knowledge_issues_list"];
+        put?: never;
+        /** Nouveau problème */
+        post: operations["knowledge_issues_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/issues/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fiche complète */
+        get: operations["knowledge_issues_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier */
+        patch: operations["knowledge_issues_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/knowledge/issues/{id}/history/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Historique de la fiche */
+        get: operations["knowledge_issues_history_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/issues/{id}/restore/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remettre à valider un élément retiré */
+        post: operations["knowledge_issues_restore_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/issues/{id}/retire/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retirer */
+        post: operations["knowledge_issues_retire_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/issues/{id}/validate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Valider */
+        post: operations["knowledge_issues_validate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/protocols/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajouter une conduite à tenir */
+        post: operations["knowledge_protocols_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/protocols/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Conduite à tenir */
+        get: operations["knowledge_protocols_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier la conduite à tenir */
+        patch: operations["knowledge_protocols_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/knowledge/protocols/{id}/restore/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remettre à valider un élément retiré */
+        post: operations["knowledge_protocols_restore_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/protocols/{id}/retire/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retirer */
+        post: operations["knowledge_protocols_retire_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/protocols/{id}/validate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Valider */
+        post: operations["knowledge_protocols_validate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Synthèse */
+        get: operations["knowledge_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/zone-contexts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajouter une zone */
+        post: operations["knowledge_zone_contexts_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/zone-contexts/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contexte de zone */
+        get: operations["knowledge_zone_contexts_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier le contexte */
+        patch: operations["knowledge_zone_contexts_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/knowledge/zone-contexts/{id}/restore/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remettre à valider un élément retiré */
+        post: operations["knowledge_zone_contexts_restore_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/zone-contexts/{id}/retire/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retirer */
+        post: operations["knowledge_zone_contexts_retire_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/zone-contexts/{id}/validate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Valider */
+        post: operations["knowledge_zone_contexts_validate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/zones/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Zones agro-écologiques */
+        get: operations["knowledge_zones_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/": {
         parameters: {
             query?: never;
@@ -1834,6 +2290,14 @@ export interface components {
             /** @description Motif de l'archivage. */
             reason: string;
         };
+        AgroZone: {
+            /** Format: uuid */
+            readonly id: string;
+            /** @description vfs, niayes… */
+            code: string;
+            name: string;
+            description?: string;
+        };
         ArchiveRequest: {
             reason: string;
         };
@@ -2213,6 +2677,10 @@ export interface components {
          * @enum {string}
          */
         DecisionEnum: "valid" | "rejected";
+        DecisionRequest: {
+            /** @default  */
+            comment: string;
+        };
         DetachProducerRequest: {
             /**
              * Format: date
@@ -2415,6 +2883,12 @@ export interface components {
              */
             include_flagged: boolean;
         };
+        ImportCounts: {
+            issues: number;
+            crops: number;
+            zones: number;
+            protocols: number;
+        };
         /**
          * @description * `ok` - ok
          *     * `flagged` - flagged
@@ -2514,6 +2988,14 @@ export interface components {
              */
             file: string;
         };
+        /**
+         * @description * `major` - Majeur
+         *     * `moderate` - Modéré
+         *     * `minor` - Secondaire
+         *     * `unknown` - Inconnu
+         * @enum {string}
+         */
+        ImportanceEnum: "major" | "moderate" | "minor" | "unknown";
         /** @description Adhésion créée, avec le code d'activation à transmettre (affiché une seule fois). */
         InvitationResult: {
             /** Format: uuid */
@@ -2552,9 +3034,180 @@ export interface components {
          * @enum {string}
          */
         IrrigationMethodEnum: "gravity" | "pump_gravity" | "sprinkler" | "drip" | "manual" | "none" | "unknown";
+        /** @description Statut de validation (D-24) et qui a validé. */
+        IssueCrop: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly crop: components["schemas"]["KnowledgeCrop"];
+            /** @description Feuilles. */
+            symptoms_leaves?: string;
+            /** @description Tiges, collet, gaines. */
+            symptoms_stems?: string;
+            /** @description Fruits, grains, bulbes, panicules. */
+            symptoms_fruits?: string;
+            /** @description Racines. */
+            symptoms_roots?: string;
+            /** @description Plante entière, parcelle. */
+            symptoms_plant?: string;
+            readonly look_alikes: components["schemas"]["KnowledgeRef"][];
+            /** @description Comment le distinguer des problèmes qui lui ressemblent. */
+            distinguishing?: string;
+            /** @description Stades sensibles. */
+            sensitive_stages?: string;
+            /** @description Quelle photo prendre pour le reconnaître. */
+            photo_guidance?: string;
+            readonly zones: components["schemas"]["ZoneContext"][];
+            readonly protocols: components["schemas"]["Protocol"][];
+            readonly validation_status: components["schemas"]["ValidationStatusEnum"];
+            readonly validated_by: string | null;
+            /** Format: date-time */
+            readonly validated_at: string | null;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        IssueCropWriteRequest: {
+            /**
+             * @description Valider en même temps.
+             * @default false
+             */
+            validate: boolean;
+            /** @default  */
+            comment: string;
+            /** Format: uuid */
+            issue?: string;
+            /** Format: uuid */
+            crop?: string;
+            symptoms_leaves?: string;
+            symptoms_stems?: string;
+            symptoms_fruits?: string;
+            symptoms_roots?: string;
+            symptoms_plant?: string;
+            distinguishing?: string;
+            sensitive_stages?: string;
+            photo_guidance?: string;
+            look_alikes?: string[];
+        };
+        /** @description Statut de validation (D-24) et qui a validé. */
+        IssueDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            /** @description Identifiant stable, utilisé par les modèles d'IA (label_map). Ne change jamais. */
+            code: string;
+            /** @description Nom courant en français. */
+            name_fr: string;
+            scientific_name?: string;
+            issue_type: components["schemas"]["IssueTypeEnum"];
+            readonly crops: components["schemas"]["IssueCrop"][];
+            readonly zones: string[];
+            /** @description Éléments de la fiche encore à valider (problème, cultures, zones, conduites). */
+            readonly to_review: number;
+            readonly validation_status: components["schemas"]["ValidationStatusEnum"];
+            readonly validated_by: string | null;
+            /** Format: date-time */
+            readonly validated_at: string | null;
+            /** Format: date-time */
+            readonly updated_at: string;
+            /** @description Nom en wolof. */
+            name_wo?: string;
+            /** @description Nom en pulaar. */
+            name_ff?: string;
+            description?: string;
+            /** @description Références, observations de terrain, auteur de la fiche. */
+            sources?: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly created_by: string | null;
+        };
+        /** @description Statut de validation (D-24) et qui a validé. */
+        IssueList: {
+            /** Format: uuid */
+            readonly id: string;
+            /** @description Identifiant stable, utilisé par les modèles d'IA (label_map). Ne change jamais. */
+            code: string;
+            /** @description Nom courant en français. */
+            name_fr: string;
+            scientific_name?: string;
+            issue_type: components["schemas"]["IssueTypeEnum"];
+            readonly crops: components["schemas"]["KnowledgeRef"][];
+            readonly zones: string[];
+            /** @description Éléments de la fiche encore à valider (problème, cultures, zones, conduites). */
+            readonly to_review: number;
+            readonly validation_status: components["schemas"]["ValidationStatusEnum"];
+            readonly validated_by: string | null;
+            /** Format: date-time */
+            readonly validated_at: string | null;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        /**
+         * @description * `fungus` - Champignon
+         *     * `bacterium` - Bactérie
+         *     * `virus` - Virus
+         *     * `insect` - Insecte
+         *     * `mite` - Acarien
+         *     * `nematode` - Nématode
+         *     * `bird` - Oiseau
+         *     * `rodent` - Rongeur
+         *     * `weed` - Mauvaise herbe
+         *     * `parasitic_plant` - Plante parasite
+         *     * `deficiency` - Carence nutritive
+         *     * `abiotic` - Stress du milieu (sel, eau, chaleur…)
+         *     * `other` - Autre
+         * @enum {string}
+         */
+        IssueTypeEnum: "fungus" | "bacterium" | "virus" | "insect" | "mite" | "nematode" | "bird" | "rodent" | "weed" | "parasitic_plant" | "deficiency" | "abiotic" | "other";
+        IssueWriteRequest: {
+            /**
+             * @description Valider en même temps.
+             * @default false
+             */
+            validate: boolean;
+            /** @default  */
+            comment: string;
+            code?: string;
+            name_fr?: string;
+            scientific_name?: string;
+            name_wo?: string;
+            name_ff?: string;
+            issue_type?: components["schemas"]["IssueTypeEnum"];
+            description?: string;
+            sources?: string;
+        };
         Item: {
             value: string;
             label: string;
+        };
+        KnowledgeAccess: {
+            can_view: boolean;
+            can_manage: boolean;
+        };
+        KnowledgeCrop: {
+            /** Format: uuid */
+            readonly id: string;
+            /** @description rice, onion, tomato, maize, chili… */
+            code: string;
+            name_fr: string;
+            /** @description Vrai pour les 5 cultures du diagnostic MVP. */
+            is_ai_supported?: boolean;
+            is_active?: boolean;
+        };
+        KnowledgeRef: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+        };
+        KnowledgeSummary: {
+            issues: number;
+            validated: number;
+            to_review: number;
+            retired: number;
+            protocols: number;
+            by_crop: {
+                [key: string]: unknown;
+            }[];
+            by_zone: {
+                [key: string]: unknown;
+            }[];
         };
         /** @description Conditions d'une location, d'un métayage ou d'un prêt (J18d). */
         LeaseTermsRequest: {
@@ -3114,6 +3767,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Harvest"][];
         };
+        PaginatedIssueListList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["IssueList"][];
+        };
         PaginatedMembershipList: {
             /** @example 123 */
             count: number;
@@ -3461,6 +4129,45 @@ export interface components {
             declared_area_m2?: string | null;
             status?: components["schemas"]["CropCycleStatusEnum"];
         };
+        PatchedIssueCropWriteRequest: {
+            /**
+             * @description Valider en même temps.
+             * @default false
+             */
+            validate: boolean;
+            /** @default  */
+            comment: string;
+            /** Format: uuid */
+            issue?: string;
+            /** Format: uuid */
+            crop?: string;
+            symptoms_leaves?: string;
+            symptoms_stems?: string;
+            symptoms_fruits?: string;
+            symptoms_roots?: string;
+            symptoms_plant?: string;
+            distinguishing?: string;
+            sensitive_stages?: string;
+            photo_guidance?: string;
+            look_alikes?: string[];
+        };
+        PatchedIssueWriteRequest: {
+            /**
+             * @description Valider en même temps.
+             * @default false
+             */
+            validate: boolean;
+            /** @default  */
+            comment: string;
+            code?: string;
+            name_fr?: string;
+            scientific_name?: string;
+            name_wo?: string;
+            name_ff?: string;
+            issue_type?: components["schemas"]["IssueTypeEnum"];
+            description?: string;
+            sources?: string;
+        };
         /** @description Profil de l'utilisateur connecté. Le numéro de téléphone n'est pas modifiable ici. */
         PatchedMeRequest: {
             /** Prénom */
@@ -3524,6 +4231,53 @@ export interface components {
             membership_number?: string;
             /** @description Section, groupement ou village de rattachement dans l'organisation. */
             section?: string;
+        };
+        PatchedProtocolWriteRequest: {
+            /**
+             * @description Valider en même temps.
+             * @default false
+             */
+            validate: boolean;
+            /** @default  */
+            comment: string;
+            /** Format: uuid */
+            issue_crop?: string;
+            /** Format: uuid */
+            zone?: string | null;
+            severity?: components["schemas"]["SeverityEnum"];
+            severity_signs?: string;
+            stages?: string;
+            urgency?: components["schemas"]["UrgencyEnum"];
+            intervention_delay?: string;
+            prevention?: string;
+            cultural_control?: string;
+            biological_option?: string;
+            chemical_option?: string;
+            dose_note?: string;
+            application_method?: string;
+            safety_note?: string;
+            monitoring?: string;
+            treatment_duration?: string;
+            availability_note?: string;
+        };
+        PatchedZoneContextWriteRequest: {
+            /**
+             * @description Valider en même temps.
+             * @default false
+             */
+            validate: boolean;
+            /** @default  */
+            comment: string;
+            /** Format: uuid */
+            issue_crop?: string;
+            /** Format: uuid */
+            zone?: string;
+            presence?: components["schemas"]["PresenceEnum"];
+            importance?: components["schemas"]["ImportanceEnum"];
+            risk_seasons?: components["schemas"]["RiskSeasonsEnum"][];
+            risk_months?: number[];
+            favorable_conditions?: string;
+            field_notes?: string;
         };
         PendingLink: {
             /** Format: uuid */
@@ -3703,6 +4457,15 @@ export interface components {
          * @enum {string}
          */
         PreferredLanguageEnum: "fr" | "wo" | "ff";
+        /**
+         * @description * `confirmed` - Présent (confirmé)
+         *     * `likely` - Probable
+         *     * `doubtful` - Douteux, à vérifier
+         *     * `absent` - Absent de la zone
+         *     * `unknown` - Inconnu
+         * @enum {string}
+         */
+        PresenceEnum: "confirmed" | "likely" | "doubtful" | "absent" | "unknown";
         /** @description Fiche producteur vue par l'organisation du contexte. */
         Producer: {
             /** Format: uuid */
@@ -3791,6 +4554,70 @@ export interface components {
          * @enum {string}
          */
         ProducerStatusEnum: "active" | "inactive";
+        /** @description Statut de validation (D-24) et qui a validé. */
+        Protocol: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly zone: components["schemas"]["AgroZone"] | null;
+            severity: components["schemas"]["SeverityEnum"];
+            /** @description Signes de ce niveau de gravité. */
+            severity_signs?: string;
+            /** @description Stades concernés. */
+            stages?: string;
+            urgency?: components["schemas"]["UrgencyEnum"];
+            intervention_delay?: string;
+            prevention?: string;
+            /** @description Mesures culturales et mécaniques. */
+            cultural_control?: string;
+            /** @description Option biologique (prioritaire). */
+            biological_option?: string;
+            /** @description Matière active. Le produit commercial sera choisi dans le catalogue homologué. */
+            chemical_option?: string;
+            /** @description Dose indicative, à confirmer. */
+            dose_note?: string;
+            application_method?: string;
+            /** @description Délai avant récolte, équipements de protection, précautions. */
+            safety_note?: string;
+            /** @description Fréquence de suivi. */
+            monitoring?: string;
+            treatment_duration?: string;
+            /** @description Disponibilité locale. */
+            availability_note?: string;
+            readonly validation_status: components["schemas"]["ValidationStatusEnum"];
+            readonly validated_by: string | null;
+            /** Format: date-time */
+            readonly validated_at: string | null;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        ProtocolWriteRequest: {
+            /**
+             * @description Valider en même temps.
+             * @default false
+             */
+            validate: boolean;
+            /** @default  */
+            comment: string;
+            /** Format: uuid */
+            issue_crop?: string;
+            /** Format: uuid */
+            zone?: string | null;
+            severity?: components["schemas"]["SeverityEnum"];
+            severity_signs?: string;
+            stages?: string;
+            urgency?: components["schemas"]["UrgencyEnum"];
+            intervention_delay?: string;
+            prevention?: string;
+            cultural_control?: string;
+            biological_option?: string;
+            chemical_option?: string;
+            dose_note?: string;
+            application_method?: string;
+            safety_note?: string;
+            monitoring?: string;
+            treatment_duration?: string;
+            availability_note?: string;
+        };
         /**
          * @description * `individual` - Individuelle
          *     * `collective` - Collective (GIE, groupement)
@@ -3863,6 +4690,28 @@ export interface components {
             decision: components["schemas"]["DecisionEnum"];
             note?: string;
         };
+        Revision: {
+            id: number;
+            entity: string;
+            /** Format: uuid */
+            object_id: string;
+            action: string;
+            action_label: string;
+            readonly author: string | null;
+            /** Format: date-time */
+            at: string;
+            comment: string;
+            changes: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * @description * `rainy` - Hivernage
+         *     * `cold_dry` - Contre-saison froide
+         *     * `hot_dry` - Contre-saison chaude
+         * @enum {string}
+         */
+        RiskSeasonsEnum: "rainy" | "cold_dry" | "hot_dry";
         /**
          * @description * `all_season` - En toute saison
          *     * `dry_season` - En saison sèche seulement
@@ -4188,6 +5037,21 @@ export interface components {
             id: string;
             code: string;
         };
+        /**
+         * @description * `watch` - Surveiller
+         *     * `soon` - Intervenir sous quelques jours
+         *     * `urgent` - Intervenir sous 48 h
+         *     * `immediate` - Intervenir immédiatement
+         * @enum {string}
+         */
+        UrgencyEnum: "watch" | "soon" | "urgent" | "immediate";
+        /**
+         * @description * `draft` - À valider
+         *     * `validated` - Validé
+         *     * `retired` - Retiré
+         * @enum {string}
+         */
+        ValidationStatusEnum: "draft" | "validated" | "retired";
         ValidationSummary: {
             /** @description pending, valid, flagged ou rejected. */
             status: string;
@@ -4289,6 +5153,46 @@ export interface components {
          * @enum {string}
          */
         WorkspaceContextKindEnum: "organization" | "personal";
+        /** @description Statut de validation (D-24) et qui a validé. */
+        ZoneContext: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly zone: components["schemas"]["AgroZone"];
+            presence?: components["schemas"]["PresenceEnum"];
+            importance?: components["schemas"]["ImportanceEnum"];
+            /** @description Saisons à risque : rainy, cold_dry, hot_dry (D-18). */
+            risk_seasons?: unknown;
+            /** @description Mois à risque (1 à 12). */
+            risk_months?: unknown;
+            favorable_conditions?: string;
+            /** @description Notes de terrain propres à la zone. */
+            field_notes?: string;
+            readonly validation_status: components["schemas"]["ValidationStatusEnum"];
+            readonly validated_by: string | null;
+            /** Format: date-time */
+            readonly validated_at: string | null;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        ZoneContextWriteRequest: {
+            /**
+             * @description Valider en même temps.
+             * @default false
+             */
+            validate: boolean;
+            /** @default  */
+            comment: string;
+            /** Format: uuid */
+            issue_crop?: string;
+            /** Format: uuid */
+            zone?: string;
+            presence?: components["schemas"]["PresenceEnum"];
+            importance?: components["schemas"]["ImportanceEnum"];
+            risk_seasons?: components["schemas"]["RiskSeasonsEnum"][];
+            risk_months?: number[];
+            favorable_conditions?: string;
+            field_notes?: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -5142,6 +6046,790 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    knowledge_access_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnowledgeAccess"];
+                };
+            };
+        };
+    };
+    knowledge_crops_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnowledgeCrop"][];
+                };
+            };
+        };
+    };
+    knowledge_import_initial_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportCounts"];
+                };
+            };
+        };
+    };
+    knowledge_issue_crops_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["IssueCropWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["IssueCropWriteRequest"];
+                "multipart/form-data": components["schemas"]["IssueCropWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueCrop"];
+                };
+            };
+        };
+    };
+    knowledge_issue_crops_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) problème sur une culture. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueCrop"];
+                };
+            };
+        };
+    };
+    knowledge_issue_crops_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) problème sur une culture. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedIssueCropWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedIssueCropWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedIssueCropWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueCrop"];
+                };
+            };
+        };
+    };
+    knowledge_issue_crops_restore_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) problème sur une culture. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DecisionRequest"];
+                "multipart/form-data": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueCrop"];
+                };
+            };
+        };
+    };
+    knowledge_issue_crops_retire_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) problème sur une culture. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DecisionRequest"];
+                "multipart/form-data": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueCrop"];
+                };
+            };
+        };
+    };
+    knowledge_issue_crops_validate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) problème sur une culture. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DecisionRequest"];
+                "multipart/form-data": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueCrop"];
+                };
+            };
+        };
+    };
+    knowledge_issues_list: {
+        parameters: {
+            query?: {
+                /** @description Code de culture (rice, onion…). */
+                crop?: string;
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                /** @description Nom, nom scientifique, nom local ou code. */
+                q?: string;
+                /** @description Statut du problème ; `to_review` : fiche dont au moins un élément est à valider. */
+                status?: "draft" | "retired" | "to_review" | "validated";
+                type?: "abiotic" | "bacterium" | "bird" | "deficiency" | "fungus" | "insect" | "mite" | "nematode" | "other" | "parasitic_plant" | "rodent" | "virus" | "weed";
+                /** @description Code de zone (vfs, niayes) : problèmes renseignés pour la zone. */
+                zone?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedIssueListList"];
+                };
+            };
+        };
+    };
+    knowledge_issues_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["IssueWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["IssueWriteRequest"];
+                "multipart/form-data": components["schemas"]["IssueWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueDetail"];
+                };
+            };
+        };
+    };
+    knowledge_issues_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) problème phytosanitaire. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueDetail"];
+                };
+            };
+        };
+    };
+    knowledge_issues_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) problème phytosanitaire. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedIssueWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedIssueWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedIssueWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueDetail"];
+                };
+            };
+        };
+    };
+    knowledge_issues_history_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) problème phytosanitaire. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Revision"][];
+                };
+            };
+        };
+    };
+    knowledge_issues_restore_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) problème phytosanitaire. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DecisionRequest"];
+                "multipart/form-data": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueDetail"];
+                };
+            };
+        };
+    };
+    knowledge_issues_retire_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) problème phytosanitaire. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DecisionRequest"];
+                "multipart/form-data": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueDetail"];
+                };
+            };
+        };
+    };
+    knowledge_issues_validate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) problème phytosanitaire. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DecisionRequest"];
+                "multipart/form-data": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueDetail"];
+                };
+            };
+        };
+    };
+    knowledge_protocols_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ProtocolWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ProtocolWriteRequest"];
+                "multipart/form-data": components["schemas"]["ProtocolWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Protocol"];
+                };
+            };
+        };
+    };
+    knowledge_protocols_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) conduite à tenir. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Protocol"];
+                };
+            };
+        };
+    };
+    knowledge_protocols_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) conduite à tenir. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedProtocolWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedProtocolWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedProtocolWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Protocol"];
+                };
+            };
+        };
+    };
+    knowledge_protocols_restore_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) conduite à tenir. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DecisionRequest"];
+                "multipart/form-data": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Protocol"];
+                };
+            };
+        };
+    };
+    knowledge_protocols_retire_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) conduite à tenir. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DecisionRequest"];
+                "multipart/form-data": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Protocol"];
+                };
+            };
+        };
+    };
+    knowledge_protocols_validate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) conduite à tenir. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DecisionRequest"];
+                "multipart/form-data": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Protocol"];
+                };
+            };
+        };
+    };
+    knowledge_summary_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnowledgeSummary"];
+                };
+            };
+        };
+    };
+    knowledge_zone_contexts_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ZoneContextWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ZoneContextWriteRequest"];
+                "multipart/form-data": components["schemas"]["ZoneContextWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneContext"];
+                };
+            };
+        };
+    };
+    knowledge_zone_contexts_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) contexte de zone. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneContext"];
+                };
+            };
+        };
+    };
+    knowledge_zone_contexts_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) contexte de zone. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedZoneContextWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedZoneContextWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedZoneContextWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneContext"];
+                };
+            };
+        };
+    };
+    knowledge_zone_contexts_restore_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) contexte de zone. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DecisionRequest"];
+                "multipart/form-data": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneContext"];
+                };
+            };
+        };
+    };
+    knowledge_zone_contexts_retire_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) contexte de zone. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DecisionRequest"];
+                "multipart/form-data": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneContext"];
+                };
+            };
+        };
+    };
+    knowledge_zone_contexts_validate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) contexte de zone. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DecisionRequest"];
+                "multipart/form-data": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneContext"];
+                };
+            };
+        };
+    };
+    knowledge_zones_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgroZone"][];
+                };
             };
         };
     };

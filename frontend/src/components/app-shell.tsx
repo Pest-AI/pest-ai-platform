@@ -20,8 +20,7 @@ import {
   ShieldCheck,
   UsersRound,
   Users,
-  Wheat,
-} from "lucide-react";
+  Wheat, BookOpen } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type * as React from "react";
@@ -31,7 +30,8 @@ import { MobileNav } from "@/components/mobile-nav";
 import { UserMenu } from "@/components/user-menu";
 import { CampaignSwitcher } from "@/components/campaign-switcher";
 import { getCampaignScope } from "@/lib/campaign";
-import { ADMIN_NAV, type NavIcon, type NavSection } from "@/lib/navigation";
+import { getKnowledgeAccess } from "@/lib/knowledge";
+import { ADMIN_NAV, KNOWLEDGE_ITEM, type NavIcon, type NavSection } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<NavIcon, React.ComponentType<{ className?: string }>> = {
@@ -51,7 +51,15 @@ const ICONS: Record<NavIcon, React.ComponentType<{ className?: string }>> = {
   scroll: ScrollText,
   map: Map,
   team: UsersRound,
+  book: BookOpen,
 };
+
+function withKnowledge(nav: NavSection[]): NavSection[] {
+  if (nav.some((s) => s.items.some((i) => i.href === KNOWLEDGE_ITEM.href))) return nav;
+  const index = nav.findIndex((s) => s.title === "Production");
+  if (index < 0) return [...nav, { title: "Agronomie", items: [KNOWLEDGE_ITEM] }];
+  return nav.map((s, i) => (i === index ? { ...s, items: [...s.items, KNOWLEDGE_ITEM] } : s));
+}
 
 export type ShellUser = { firstName: string; lastName: string; roleLabel: string };
 export type ShellWorkspace = { name: string; roleLabel: string; initials: string; dark?: boolean };
@@ -194,6 +202,8 @@ export async function AppShell({
   const label = spaceLabel ?? `Espace ${workspace.roleLabel}`;
   // Console d'administration : pas de campagne. Ailleurs : campagne choisie dans la barre du haut.
   const campaign = nav === ADMIN_NAV ? null : await getCampaignScope();
+  // Agronome : la base de connaissances (référentiel PEST AI) s'ajoute à la section Production.
+  if (nav !== ADMIN_NAV && (await getKnowledgeAccess()).can_view) nav = withKnowledge(nav);
   const sidebar = <SidebarContent nav={nav} activeHref={activeHref} workspace={workspace} spaceLabel={label} />;
   return (
     <div className="min-h-dvh lg:pl-[256px]">

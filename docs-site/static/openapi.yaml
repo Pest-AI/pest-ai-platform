@@ -1047,6 +1047,917 @@ paths:
       responses:
         '200':
           description: Contenu brut.
+  /api/v1/knowledge/access/:
+    get:
+      operationId: knowledge_access_retrieve
+      description: Droits de l'utilisateur sur la base de connaissances (pour afficher
+        les pages et boutons).
+      summary: Mes droits
+      tags:
+      - Base de connaissances
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnowledgeAccess'
+          description: ''
+  /api/v1/knowledge/crops/:
+    get:
+      operationId: knowledge_crops_list
+      description: 'Toutes les cultures du référentiel, y compris hors MVP (`is_active`
+        faux) ; `is_ai_supported` : couvertes par le diagnostic IA du MVP.'
+      summary: Cultures du référentiel
+      tags:
+      - Base de connaissances
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/KnowledgeCrop'
+          description: ''
+  /api/v1/knowledge/import-initial/:
+    post:
+      operationId: knowledge_import_initial_create
+      description: Ajoute ce qui manque, ne réécrit jamais une fiche existante ; tout
+        arrive « à valider ».
+      summary: Charger la base initiale
+      tags:
+      - Base de connaissances
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportCounts'
+          description: ''
+  /api/v1/knowledge/issue-crops/:
+    post:
+      operationId: knowledge_issue_crops_create
+      summary: Ajouter une culture
+      tags:
+      - Base de connaissances
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssueCropWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IssueCropWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IssueCropWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueCrop'
+          description: ''
+  /api/v1/knowledge/issue-crops/{id}/:
+    get:
+      operationId: knowledge_issue_crops_retrieve
+      summary: Problème sur une culture
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) problème sur une culture.
+        required: true
+      tags:
+      - Base de connaissances
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueCrop'
+          description: ''
+    patch:
+      operationId: knowledge_issue_crops_partial_update
+      summary: Modifier la reconnaissance
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) problème sur une culture.
+        required: true
+      tags:
+      - Base de connaissances
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedIssueCropWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedIssueCropWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedIssueCropWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueCrop'
+          description: ''
+  /api/v1/knowledge/issue-crops/{id}/restore/:
+    post:
+      operationId: knowledge_issue_crops_restore_create
+      summary: Remettre à valider un élément retiré
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) problème sur une culture.
+        required: true
+      tags:
+      - Base de connaissances
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueCrop'
+          description: ''
+  /api/v1/knowledge/issue-crops/{id}/retire/:
+    post:
+      operationId: knowledge_issue_crops_retire_create
+      summary: Retirer
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) problème sur une culture.
+        required: true
+      tags:
+      - Base de connaissances
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueCrop'
+          description: ''
+  /api/v1/knowledge/issue-crops/{id}/validate/:
+    post:
+      operationId: knowledge_issue_crops_validate_create
+      summary: Valider
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) problème sur une culture.
+        required: true
+      tags:
+      - Base de connaissances
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueCrop'
+          description: ''
+  /api/v1/knowledge/issues/:
+    get:
+      operationId: knowledge_issues_list
+      summary: Problèmes phytosanitaires
+      parameters:
+      - in: query
+        name: crop
+        schema:
+          type: string
+        description: Code de culture (rice, onion…).
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Nom, nom scientifique, nom local ou code.
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - draft
+          - retired
+          - to_review
+          - validated
+        description: 'Statut du problème ; `to_review` : fiche dont au moins un élément
+          est à valider.'
+      - in: query
+        name: type
+        schema:
+          type: string
+          enum:
+          - abiotic
+          - bacterium
+          - bird
+          - deficiency
+          - fungus
+          - insect
+          - mite
+          - nematode
+          - other
+          - parasitic_plant
+          - rodent
+          - virus
+          - weed
+      - in: query
+        name: zone
+        schema:
+          type: string
+        description: 'Code de zone (vfs, niayes) : problèmes renseignés pour la zone.'
+      tags:
+      - Base de connaissances
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedIssueListList'
+          description: ''
+    post:
+      operationId: knowledge_issues_create
+      summary: Nouveau problème
+      tags:
+      - Base de connaissances
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssueWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IssueWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IssueWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueDetail'
+          description: ''
+  /api/v1/knowledge/issues/{id}/:
+    get:
+      operationId: knowledge_issues_retrieve
+      summary: Fiche complète
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) problème phytosanitaire.
+        required: true
+      tags:
+      - Base de connaissances
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueDetail'
+          description: ''
+    patch:
+      operationId: knowledge_issues_partial_update
+      summary: Modifier
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) problème phytosanitaire.
+        required: true
+      tags:
+      - Base de connaissances
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedIssueWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedIssueWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedIssueWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueDetail'
+          description: ''
+  /api/v1/knowledge/issues/{id}/history/:
+    get:
+      operationId: knowledge_issues_history_list
+      summary: Historique de la fiche
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) problème phytosanitaire.
+        required: true
+      tags:
+      - Base de connaissances
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Revision'
+          description: ''
+  /api/v1/knowledge/issues/{id}/restore/:
+    post:
+      operationId: knowledge_issues_restore_create
+      summary: Remettre à valider un élément retiré
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) problème phytosanitaire.
+        required: true
+      tags:
+      - Base de connaissances
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueDetail'
+          description: ''
+  /api/v1/knowledge/issues/{id}/retire/:
+    post:
+      operationId: knowledge_issues_retire_create
+      summary: Retirer
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) problème phytosanitaire.
+        required: true
+      tags:
+      - Base de connaissances
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueDetail'
+          description: ''
+  /api/v1/knowledge/issues/{id}/validate/:
+    post:
+      operationId: knowledge_issues_validate_create
+      summary: Valider
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) problème phytosanitaire.
+        required: true
+      tags:
+      - Base de connaissances
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueDetail'
+          description: ''
+  /api/v1/knowledge/protocols/:
+    post:
+      operationId: knowledge_protocols_create
+      summary: Ajouter une conduite à tenir
+      tags:
+      - Base de connaissances
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProtocolWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProtocolWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProtocolWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Protocol'
+          description: ''
+  /api/v1/knowledge/protocols/{id}/:
+    get:
+      operationId: knowledge_protocols_retrieve
+      summary: Conduite à tenir
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) conduite à tenir.
+        required: true
+      tags:
+      - Base de connaissances
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Protocol'
+          description: ''
+    patch:
+      operationId: knowledge_protocols_partial_update
+      summary: Modifier la conduite à tenir
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) conduite à tenir.
+        required: true
+      tags:
+      - Base de connaissances
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProtocolWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedProtocolWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedProtocolWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Protocol'
+          description: ''
+  /api/v1/knowledge/protocols/{id}/restore/:
+    post:
+      operationId: knowledge_protocols_restore_create
+      summary: Remettre à valider un élément retiré
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) conduite à tenir.
+        required: true
+      tags:
+      - Base de connaissances
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Protocol'
+          description: ''
+  /api/v1/knowledge/protocols/{id}/retire/:
+    post:
+      operationId: knowledge_protocols_retire_create
+      summary: Retirer
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) conduite à tenir.
+        required: true
+      tags:
+      - Base de connaissances
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Protocol'
+          description: ''
+  /api/v1/knowledge/protocols/{id}/validate/:
+    post:
+      operationId: knowledge_protocols_validate_create
+      summary: Valider
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) conduite à tenir.
+        required: true
+      tags:
+      - Base de connaissances
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Protocol'
+          description: ''
+  /api/v1/knowledge/summary/:
+    get:
+      operationId: knowledge_summary_retrieve
+      summary: Synthèse
+      tags:
+      - Base de connaissances
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnowledgeSummary'
+          description: ''
+  /api/v1/knowledge/zone-contexts/:
+    post:
+      operationId: knowledge_zone_contexts_create
+      summary: Ajouter une zone
+      tags:
+      - Base de connaissances
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ZoneContextWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ZoneContextWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ZoneContextWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ZoneContext'
+          description: ''
+  /api/v1/knowledge/zone-contexts/{id}/:
+    get:
+      operationId: knowledge_zone_contexts_retrieve
+      summary: Contexte de zone
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) contexte de zone.
+        required: true
+      tags:
+      - Base de connaissances
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ZoneContext'
+          description: ''
+    patch:
+      operationId: knowledge_zone_contexts_partial_update
+      summary: Modifier le contexte
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) contexte de zone.
+        required: true
+      tags:
+      - Base de connaissances
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedZoneContextWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedZoneContextWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedZoneContextWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ZoneContext'
+          description: ''
+  /api/v1/knowledge/zone-contexts/{id}/restore/:
+    post:
+      operationId: knowledge_zone_contexts_restore_create
+      summary: Remettre à valider un élément retiré
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) contexte de zone.
+        required: true
+      tags:
+      - Base de connaissances
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ZoneContext'
+          description: ''
+  /api/v1/knowledge/zone-contexts/{id}/retire/:
+    post:
+      operationId: knowledge_zone_contexts_retire_create
+      summary: Retirer
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) contexte de zone.
+        required: true
+      tags:
+      - Base de connaissances
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ZoneContext'
+          description: ''
+  /api/v1/knowledge/zone-contexts/{id}/validate/:
+    post:
+      operationId: knowledge_zone_contexts_validate_create
+      summary: Valider
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) contexte de zone.
+        required: true
+      tags:
+      - Base de connaissances
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ZoneContext'
+          description: ''
+  /api/v1/knowledge/zones/:
+    get:
+      operationId: knowledge_zones_list
+      summary: Zones agro-écologiques
+      tags:
+      - Base de connaissances
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AgroZone'
+          description: ''
   /api/v1/me/:
     get:
       operationId: me_retrieve
@@ -4174,6 +5085,27 @@ components:
           maxLength: 500
       required:
       - reason
+    AgroZone:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          description: vfs, niayes…
+          maxLength: 32
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+      required:
+      - code
+      - id
+      - name
     ArchiveRequest:
       type: object
       properties:
@@ -5166,6 +6098,13 @@ components:
       description: |-
         * `valid` - valid
         * `rejected` - rejected
+    DecisionRequest:
+      type: object
+      properties:
+        comment:
+          type: string
+          default: ''
+          maxLength: 2000
     DetachProducerRequest:
       type: object
       properties:
@@ -5634,6 +6573,22 @@ components:
           type: boolean
           default: false
           description: Créer aussi les lignes signalées (à vérifier).
+    ImportCounts:
+      type: object
+      properties:
+        issues:
+          type: integer
+        crops:
+          type: integer
+        zones:
+          type: integer
+        protocols:
+          type: integer
+      required:
+      - crops
+      - issues
+      - protocols
+      - zones
     ImportLineStatusEnum:
       enum:
       - ok
@@ -5850,6 +6805,18 @@ components:
             latitude » et « longitude ». 10 Mo et 1 000 lignes au plus.'
       required:
       - file
+    ImportanceEnum:
+      enum:
+      - major
+      - moderate
+      - minor
+      - unknown
+      type: string
+      description: |-
+        * `major` - Majeur
+        * `moderate` - Modéré
+        * `minor` - Secondaire
+        * `unknown` - Inconnu
     InvitationResult:
       type: object
       description: Adhésion créée, avec le code d'activation à transmettre (affiché
@@ -5948,6 +6915,348 @@ components:
         * `manual` - Manuel (arrosoir)
         * `none` - Aucune
         * `unknown` - Ne sait pas
+    IssueCrop:
+      type: object
+      description: Statut de validation (D-24) et qui a validé.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        crop:
+          allOf:
+          - $ref: '#/components/schemas/KnowledgeCrop'
+          readOnly: true
+        symptoms_leaves:
+          type: string
+          description: Feuilles.
+        symptoms_stems:
+          type: string
+          description: Tiges, collet, gaines.
+        symptoms_fruits:
+          type: string
+          description: Fruits, grains, bulbes, panicules.
+        symptoms_roots:
+          type: string
+          description: Racines.
+        symptoms_plant:
+          type: string
+          description: Plante entière, parcelle.
+        look_alikes:
+          type: array
+          items:
+            $ref: '#/components/schemas/KnowledgeRef'
+          readOnly: true
+        distinguishing:
+          type: string
+          description: Comment le distinguer des problèmes qui lui ressemblent.
+        sensitive_stages:
+          type: string
+          description: Stades sensibles.
+        photo_guidance:
+          type: string
+          description: Quelle photo prendre pour le reconnaître.
+        zones:
+          type: array
+          items:
+            $ref: '#/components/schemas/ZoneContext'
+          readOnly: true
+        protocols:
+          type: array
+          items:
+            $ref: '#/components/schemas/Protocol'
+          readOnly: true
+        validation_status:
+          allOf:
+          - $ref: '#/components/schemas/ValidationStatusEnum'
+          readOnly: true
+        validated_by:
+          type: string
+          nullable: true
+          readOnly: true
+        validated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - crop
+      - id
+      - look_alikes
+      - protocols
+      - updated_at
+      - validated_at
+      - validated_by
+      - validation_status
+      - zones
+    IssueCropWriteRequest:
+      type: object
+      properties:
+        validate:
+          type: boolean
+          writeOnly: true
+          default: false
+          description: Valider en même temps.
+        comment:
+          type: string
+          writeOnly: true
+          default: ''
+          maxLength: 2000
+        issue:
+          type: string
+          format: uuid
+        crop:
+          type: string
+          format: uuid
+        symptoms_leaves:
+          type: string
+        symptoms_stems:
+          type: string
+        symptoms_fruits:
+          type: string
+        symptoms_roots:
+          type: string
+        symptoms_plant:
+          type: string
+        distinguishing:
+          type: string
+        sensitive_stages:
+          type: string
+        photo_guidance:
+          type: string
+        look_alikes:
+          type: array
+          items:
+            type: string
+            format: uuid
+    IssueDetail:
+      type: object
+      description: Statut de validation (D-24) et qui a validé.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          description: Identifiant stable, utilisé par les modèles d'IA (label_map).
+            Ne change jamais.
+          maxLength: 64
+          pattern: ^[-a-zA-Z0-9_]+$
+        name_fr:
+          type: string
+          description: Nom courant en français.
+          maxLength: 150
+        scientific_name:
+          type: string
+          maxLength: 200
+        issue_type:
+          $ref: '#/components/schemas/IssueTypeEnum'
+        crops:
+          type: array
+          items:
+            $ref: '#/components/schemas/IssueCrop'
+          readOnly: true
+        zones:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        to_review:
+          type: integer
+          description: Éléments de la fiche encore à valider (problème, cultures,
+            zones, conduites).
+          readOnly: true
+        validation_status:
+          allOf:
+          - $ref: '#/components/schemas/ValidationStatusEnum'
+          readOnly: true
+        validated_by:
+          type: string
+          nullable: true
+          readOnly: true
+        validated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        name_wo:
+          type: string
+          description: Nom en wolof.
+          maxLength: 150
+        name_ff:
+          type: string
+          description: Nom en pulaar.
+          maxLength: 150
+        description:
+          type: string
+        sources:
+          type: string
+          description: Références, observations de terrain, auteur de la fiche.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_by:
+          type: string
+          nullable: true
+          readOnly: true
+      required:
+      - code
+      - created_at
+      - created_by
+      - crops
+      - id
+      - issue_type
+      - name_fr
+      - to_review
+      - updated_at
+      - validated_at
+      - validated_by
+      - validation_status
+      - zones
+    IssueList:
+      type: object
+      description: Statut de validation (D-24) et qui a validé.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          description: Identifiant stable, utilisé par les modèles d'IA (label_map).
+            Ne change jamais.
+          maxLength: 64
+          pattern: ^[-a-zA-Z0-9_]+$
+        name_fr:
+          type: string
+          description: Nom courant en français.
+          maxLength: 150
+        scientific_name:
+          type: string
+          maxLength: 200
+        issue_type:
+          $ref: '#/components/schemas/IssueTypeEnum'
+        crops:
+          type: array
+          items:
+            $ref: '#/components/schemas/KnowledgeRef'
+          readOnly: true
+        zones:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        to_review:
+          type: integer
+          description: Éléments de la fiche encore à valider (problème, cultures,
+            zones, conduites).
+          readOnly: true
+        validation_status:
+          allOf:
+          - $ref: '#/components/schemas/ValidationStatusEnum'
+          readOnly: true
+        validated_by:
+          type: string
+          nullable: true
+          readOnly: true
+        validated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - code
+      - crops
+      - id
+      - issue_type
+      - name_fr
+      - to_review
+      - updated_at
+      - validated_at
+      - validated_by
+      - validation_status
+      - zones
+    IssueTypeEnum:
+      enum:
+      - fungus
+      - bacterium
+      - virus
+      - insect
+      - mite
+      - nematode
+      - bird
+      - rodent
+      - weed
+      - parasitic_plant
+      - deficiency
+      - abiotic
+      - other
+      type: string
+      description: |-
+        * `fungus` - Champignon
+        * `bacterium` - Bactérie
+        * `virus` - Virus
+        * `insect` - Insecte
+        * `mite` - Acarien
+        * `nematode` - Nématode
+        * `bird` - Oiseau
+        * `rodent` - Rongeur
+        * `weed` - Mauvaise herbe
+        * `parasitic_plant` - Plante parasite
+        * `deficiency` - Carence nutritive
+        * `abiotic` - Stress du milieu (sel, eau, chaleur…)
+        * `other` - Autre
+    IssueWriteRequest:
+      type: object
+      properties:
+        validate:
+          type: boolean
+          writeOnly: true
+          default: false
+          description: Valider en même temps.
+        comment:
+          type: string
+          writeOnly: true
+          default: ''
+          maxLength: 2000
+        code:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: ^[-a-zA-Z0-9_]+$
+        name_fr:
+          type: string
+          minLength: 1
+          maxLength: 150
+        scientific_name:
+          type: string
+          maxLength: 200
+        name_wo:
+          type: string
+          maxLength: 150
+        name_ff:
+          type: string
+          maxLength: 150
+        issue_type:
+          $ref: '#/components/schemas/IssueTypeEnum'
+        description:
+          type: string
+        sources:
+          type: string
     Item:
       type: object
       properties:
@@ -5958,6 +7267,81 @@ components:
       required:
       - label
       - value
+    KnowledgeAccess:
+      type: object
+      properties:
+        can_view:
+          type: boolean
+        can_manage:
+          type: boolean
+      required:
+      - can_manage
+      - can_view
+    KnowledgeCrop:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          description: rice, onion, tomato, maize, chili…
+          maxLength: 32
+        name_fr:
+          type: string
+          maxLength: 100
+        is_ai_supported:
+          type: boolean
+          description: Vrai pour les 5 cultures du diagnostic MVP.
+        is_active:
+          type: boolean
+      required:
+      - code
+      - id
+      - name_fr
+    KnowledgeRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+      required:
+      - id
+      - label
+    KnowledgeSummary:
+      type: object
+      properties:
+        issues:
+          type: integer
+        validated:
+          type: integer
+        to_review:
+          type: integer
+        retired:
+          type: integer
+        protocols:
+          type: integer
+        by_crop:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        by_zone:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - by_crop
+      - by_zone
+      - issues
+      - protocols
+      - retired
+      - to_review
+      - validated
     LeaseTermsRequest:
       type: object
       description: Conditions d'une location, d'un métayage ou d'un prêt (J18d).
@@ -7180,6 +8564,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Harvest'
+    PaginatedIssueListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/IssueList'
     PaginatedMembershipList:
       type: object
       required:
@@ -7917,6 +9324,83 @@ components:
           nullable: true
         status:
           $ref: '#/components/schemas/CropCycleStatusEnum'
+    PatchedIssueCropWriteRequest:
+      type: object
+      properties:
+        validate:
+          type: boolean
+          writeOnly: true
+          default: false
+          description: Valider en même temps.
+        comment:
+          type: string
+          writeOnly: true
+          default: ''
+          maxLength: 2000
+        issue:
+          type: string
+          format: uuid
+        crop:
+          type: string
+          format: uuid
+        symptoms_leaves:
+          type: string
+        symptoms_stems:
+          type: string
+        symptoms_fruits:
+          type: string
+        symptoms_roots:
+          type: string
+        symptoms_plant:
+          type: string
+        distinguishing:
+          type: string
+        sensitive_stages:
+          type: string
+        photo_guidance:
+          type: string
+        look_alikes:
+          type: array
+          items:
+            type: string
+            format: uuid
+    PatchedIssueWriteRequest:
+      type: object
+      properties:
+        validate:
+          type: boolean
+          writeOnly: true
+          default: false
+          description: Valider en même temps.
+        comment:
+          type: string
+          writeOnly: true
+          default: ''
+          maxLength: 2000
+        code:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: ^[-a-zA-Z0-9_]+$
+        name_fr:
+          type: string
+          minLength: 1
+          maxLength: 150
+        scientific_name:
+          type: string
+          maxLength: 200
+        name_wo:
+          type: string
+          maxLength: 150
+        name_ff:
+          type: string
+          maxLength: 150
+        issue_type:
+          $ref: '#/components/schemas/IssueTypeEnum'
+        description:
+          type: string
+        sources:
+          type: string
     PatchedMeRequest:
       type: object
       description: Profil de l'utilisateur connecté. Le numéro de téléphone n'est
@@ -8074,6 +9558,98 @@ components:
           type: string
           description: Section, groupement ou village de rattachement dans l'organisation.
           maxLength: 100
+    PatchedProtocolWriteRequest:
+      type: object
+      properties:
+        validate:
+          type: boolean
+          writeOnly: true
+          default: false
+          description: Valider en même temps.
+        comment:
+          type: string
+          writeOnly: true
+          default: ''
+          maxLength: 2000
+        issue_crop:
+          type: string
+          format: uuid
+        zone:
+          type: string
+          format: uuid
+          nullable: true
+        severity:
+          $ref: '#/components/schemas/SeverityEnum'
+        severity_signs:
+          type: string
+        stages:
+          type: string
+        urgency:
+          $ref: '#/components/schemas/UrgencyEnum'
+        intervention_delay:
+          type: string
+          maxLength: 100
+        prevention:
+          type: string
+        cultural_control:
+          type: string
+        biological_option:
+          type: string
+        chemical_option:
+          type: string
+        dose_note:
+          type: string
+        application_method:
+          type: string
+        safety_note:
+          type: string
+        monitoring:
+          type: string
+          maxLength: 150
+        treatment_duration:
+          type: string
+          maxLength: 100
+        availability_note:
+          type: string
+    PatchedZoneContextWriteRequest:
+      type: object
+      properties:
+        validate:
+          type: boolean
+          writeOnly: true
+          default: false
+          description: Valider en même temps.
+        comment:
+          type: string
+          writeOnly: true
+          default: ''
+          maxLength: 2000
+        issue_crop:
+          type: string
+          format: uuid
+        zone:
+          type: string
+          format: uuid
+        presence:
+          $ref: '#/components/schemas/PresenceEnum'
+        importance:
+          $ref: '#/components/schemas/ImportanceEnum'
+        risk_seasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/RiskSeasonsEnum'
+          maxItems: 3
+        risk_months:
+          type: array
+          items:
+            type: integer
+            maximum: 12
+            minimum: 1
+          maxItems: 12
+        favorable_conditions:
+          type: string
+        field_notes:
+          type: string
     PendingLink:
       type: object
       properties:
@@ -8510,6 +10086,20 @@ components:
         * `fr` - Français
         * `wo` - Wolof
         * `ff` - Pulaar
+    PresenceEnum:
+      enum:
+      - confirmed
+      - likely
+      - doubtful
+      - absent
+      - unknown
+      type: string
+      description: |-
+        * `confirmed` - Présent (confirmé)
+        * `likely` - Probable
+        * `doubtful` - Douteux, à vérifier
+        * `absent` - Absent de la zone
+        * `unknown` - Inconnu
     Producer:
       type: object
       description: Fiche producteur vue par l'organisation du contexte.
@@ -8742,6 +10332,140 @@ components:
       description: |-
         * `active` - Actif
         * `inactive` - Inactif
+    Protocol:
+      type: object
+      description: Statut de validation (D-24) et qui a validé.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        zone:
+          allOf:
+          - $ref: '#/components/schemas/AgroZone'
+          readOnly: true
+          nullable: true
+        severity:
+          $ref: '#/components/schemas/SeverityEnum'
+        severity_signs:
+          type: string
+          description: Signes de ce niveau de gravité.
+        stages:
+          type: string
+          description: Stades concernés.
+        urgency:
+          $ref: '#/components/schemas/UrgencyEnum'
+        intervention_delay:
+          type: string
+          maxLength: 100
+        prevention:
+          type: string
+        cultural_control:
+          type: string
+          description: Mesures culturales et mécaniques.
+        biological_option:
+          type: string
+          description: Option biologique (prioritaire).
+        chemical_option:
+          type: string
+          description: Matière active. Le produit commercial sera choisi dans le catalogue
+            homologué.
+        dose_note:
+          type: string
+          description: Dose indicative, à confirmer.
+        application_method:
+          type: string
+        safety_note:
+          type: string
+          description: Délai avant récolte, équipements de protection, précautions.
+        monitoring:
+          type: string
+          description: Fréquence de suivi.
+          maxLength: 150
+        treatment_duration:
+          type: string
+          maxLength: 100
+        availability_note:
+          type: string
+          description: Disponibilité locale.
+        validation_status:
+          allOf:
+          - $ref: '#/components/schemas/ValidationStatusEnum'
+          readOnly: true
+        validated_by:
+          type: string
+          nullable: true
+          readOnly: true
+        validated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - id
+      - severity
+      - updated_at
+      - validated_at
+      - validated_by
+      - validation_status
+      - zone
+    ProtocolWriteRequest:
+      type: object
+      properties:
+        validate:
+          type: boolean
+          writeOnly: true
+          default: false
+          description: Valider en même temps.
+        comment:
+          type: string
+          writeOnly: true
+          default: ''
+          maxLength: 2000
+        issue_crop:
+          type: string
+          format: uuid
+        zone:
+          type: string
+          format: uuid
+          nullable: true
+        severity:
+          $ref: '#/components/schemas/SeverityEnum'
+        severity_signs:
+          type: string
+        stages:
+          type: string
+        urgency:
+          $ref: '#/components/schemas/UrgencyEnum'
+        intervention_delay:
+          type: string
+          maxLength: 100
+        prevention:
+          type: string
+        cultural_control:
+          type: string
+        biological_option:
+          type: string
+        chemical_option:
+          type: string
+        dose_note:
+          type: string
+        application_method:
+          type: string
+        safety_note:
+          type: string
+        monitoring:
+          type: string
+          maxLength: 150
+        treatment_duration:
+          type: string
+          maxLength: 100
+        availability_note:
+          type: string
     PumpAccessEnum:
       enum:
       - individual
@@ -8885,6 +10609,52 @@ components:
           maxLength: 1000
       required:
       - decision
+    Revision:
+      type: object
+      properties:
+        id:
+          type: integer
+        entity:
+          type: string
+        object_id:
+          type: string
+          format: uuid
+        action:
+          type: string
+        action_label:
+          type: string
+        author:
+          type: string
+          nullable: true
+          readOnly: true
+        at:
+          type: string
+          format: date-time
+        comment:
+          type: string
+        changes:
+          type: object
+          additionalProperties: {}
+      required:
+      - action
+      - action_label
+      - at
+      - author
+      - changes
+      - comment
+      - entity
+      - id
+      - object_id
+    RiskSeasonsEnum:
+      enum:
+      - rainy
+      - cold_dry
+      - hot_dry
+      type: string
+      description: |-
+        * `rainy` - Hivernage
+        * `cold_dry` - Contre-saison froide
+        * `hot_dry` - Contre-saison chaude
     RoadAccessEnum:
       enum:
       - all_season
@@ -9598,6 +11368,28 @@ components:
       required:
       - code
       - id
+    UrgencyEnum:
+      enum:
+      - watch
+      - soon
+      - urgent
+      - immediate
+      type: string
+      description: |-
+        * `watch` - Surveiller
+        * `soon` - Intervenir sous quelques jours
+        * `urgent` - Intervenir sous 48 h
+        * `immediate` - Intervenir immédiatement
+    ValidationStatusEnum:
+      enum:
+      - draft
+      - validated
+      - retired
+      type: string
+      description: |-
+        * `draft` - À valider
+        * `validated` - Validé
+        * `retired` - Retiré
     ValidationSummary:
       type: object
       properties:
@@ -9796,6 +11588,94 @@ components:
       description: |-
         * `organization` - organization
         * `personal` - personal
+    ZoneContext:
+      type: object
+      description: Statut de validation (D-24) et qui a validé.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        zone:
+          allOf:
+          - $ref: '#/components/schemas/AgroZone'
+          readOnly: true
+        presence:
+          $ref: '#/components/schemas/PresenceEnum'
+        importance:
+          $ref: '#/components/schemas/ImportanceEnum'
+        risk_seasons:
+          description: 'Saisons à risque : rainy, cold_dry, hot_dry (D-18).'
+        risk_months:
+          description: Mois à risque (1 à 12).
+        favorable_conditions:
+          type: string
+        field_notes:
+          type: string
+          description: Notes de terrain propres à la zone.
+        validation_status:
+          allOf:
+          - $ref: '#/components/schemas/ValidationStatusEnum'
+          readOnly: true
+        validated_by:
+          type: string
+          nullable: true
+          readOnly: true
+        validated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - id
+      - updated_at
+      - validated_at
+      - validated_by
+      - validation_status
+      - zone
+    ZoneContextWriteRequest:
+      type: object
+      properties:
+        validate:
+          type: boolean
+          writeOnly: true
+          default: false
+          description: Valider en même temps.
+        comment:
+          type: string
+          writeOnly: true
+          default: ''
+          maxLength: 2000
+        issue_crop:
+          type: string
+          format: uuid
+        zone:
+          type: string
+          format: uuid
+        presence:
+          $ref: '#/components/schemas/PresenceEnum'
+        importance:
+          $ref: '#/components/schemas/ImportanceEnum'
+        risk_seasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/RiskSeasonsEnum'
+          maxItems: 3
+        risk_months:
+          type: array
+          items:
+            type: integer
+            maximum: 12
+            minimum: 1
+          maxItems: 12
+        favorable_conditions:
+          type: string
+        field_notes:
+          type: string
   securitySchemes:
     jwtAuth:
       type: http

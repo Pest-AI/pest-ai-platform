@@ -22,10 +22,14 @@ export type NavIcon =
   | "shield"
   | "scroll"
   | "map"
-  | "team";
+  | "team"
+  | "book";
 
 export type NavItem = { label: string; icon: NavIcon; href?: string };
 export type NavSection = { title?: string; items: NavItem[] };
+
+/** Entrée ajoutée à la navigation d'un agronome (voir AppShell) : référentiel tenu par PEST AI. */
+export const KNOWLEDGE_ITEM: NavItem = { label: "Base de connaissances", icon: "book", href: "/connaissances" };
 
 export const COOPERATIVE_NAV: NavSection[] = [
   {
@@ -57,6 +61,10 @@ export const ADMIN_NAV: NavSection[] = [
       { label: "Agents terrain", icon: "route", href: "/admin/agents" },
       { label: "Utilisateurs", icon: "users" },
     ],
+  },
+  {
+    title: "Agronomie",
+    items: [{ label: "Base de connaissances", icon: "book", href: "/connaissances" }],
   },
   {
     title: "Sécurité",
