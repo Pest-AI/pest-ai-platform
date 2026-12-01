@@ -4924,6 +4924,13 @@ paths:
         description: Un numéro de page de l'ensemble des résultats.
         schema:
           type: integer
+      - in: query
+        name: team
+        schema:
+          type: string
+          enum:
+          - pest_ai
+        description: 'pest_ai : seulement l''équipe agronomique PEST AI.'
       tags:
       - platform
       security:
@@ -9871,6 +9878,20 @@ components:
       - retired
       - to_review
       - validated
+    Lead:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+      required:
+      - first_name
+      - id
+      - last_name
     LeaseTermsRequest:
       type: object
       description: Conditions d'une location, d'un métayage ou d'un prêt (J18d).
@@ -12612,6 +12633,12 @@ components:
           format: uuid
           nullable: true
           description: Ex. union de coopératives. Ne donne AUCUN droit d'accès implicite.
+        lead_agronomist:
+          type: string
+          format: uuid
+          writeOnly: true
+          nullable: true
+          description: Agronome PEST AI référent (facultatif) ; null pour le retirer.
     PatchedProducerUpdateRequest:
       type: object
       properties:
@@ -13265,12 +13292,19 @@ components:
           type: string
           format: date-time
           readOnly: true
+        lead:
+          allOf:
+          - $ref: '#/components/schemas/Lead'
+          nullable: true
+          readOnly: true
+          description: Agronome référent actuel.
       required:
       - archive_reason
       - archived_at
       - created_at
       - id
       - is_archived
+      - lead
       - name
       - organization_type
     PlatformOrganizationRequest:
@@ -13321,6 +13355,12 @@ components:
           format: uuid
           nullable: true
           description: Ex. union de coopératives. Ne donne AUCUN droit d'accès implicite.
+        lead_agronomist:
+          type: string
+          format: uuid
+          writeOnly: true
+          nullable: true
+          description: Agronome PEST AI référent (facultatif) ; null pour le retirer.
       required:
       - name
       - organization_type

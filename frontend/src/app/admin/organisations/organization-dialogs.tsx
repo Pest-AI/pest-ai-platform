@@ -14,7 +14,13 @@ import { ORGANIZATION_TYPE_LABELS } from "@/lib/spaces";
 
 import { ActivationCodePanel } from "@/app/equipe/activation-code";
 
-import { type AdminResult, type DesignateState, type OrgFormState, createOrganization, designateAdmin } from "./actions";
+import {
+  type AdminResult,
+  type DesignateState,
+  type OrgFormState,
+  createOrganization,
+  designateAdmin,
+} from "./actions";
 
 const SELECT =
   "h-11 w-full rounded-lg border border-field bg-canvas px-3 text-[15px] text-ink focus:border-brand-800 focus:outline-none focus:ring-3 focus:ring-gold/35";
@@ -24,54 +30,107 @@ function AdminFields({ values }: { values?: Record<string, string> }) {
     <>
       <div className="space-y-1.5">
         <Label htmlFor="admin_phone">Numéro de téléphone</Label>
-        <PhoneField id="admin_phone" name="admin_phone" countryName="admin_phone_country" defaultValue={values?.admin_phone ? toInternationalPhone(values.admin_phone, values.admin_phone_country || "SN") : undefined} autoComplete="off" />
+        <PhoneField
+          id="admin_phone"
+          name="admin_phone"
+          countryName="admin_phone_country"
+          defaultValue={
+            values?.admin_phone
+              ? toInternationalPhone(
+                  values.admin_phone,
+                  values.admin_phone_country || "SN",
+                )
+              : undefined
+          }
+          autoComplete="off"
+        />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="admin_first_name">Prénom</Label>
-          <Input id="admin_first_name" name="admin_first_name" autoComplete="off" defaultValue={values?.admin_first_name} />
+          <Input
+            id="admin_first_name"
+            name="admin_first_name"
+            autoComplete="off"
+            defaultValue={values?.admin_first_name}
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="admin_last_name">Nom</Label>
-          <Input id="admin_last_name" name="admin_last_name" autoComplete="off" defaultValue={values?.admin_last_name} />
+          <Input
+            id="admin_last_name"
+            name="admin_last_name"
+            autoComplete="off"
+            defaultValue={values?.admin_last_name}
+          />
         </div>
       </div>
       <p className="-mt-2 text-[12px] text-muted">
-        Prénom et nom sont nécessaires si la personne n&apos;a pas encore de compte. Votre propre numéro fonctionne
-        aussi.
+        Prénom et nom sont nécessaires si la personne n&apos;a pas encore de
+        compte. Votre propre numéro fonctionne aussi.
       </p>
     </>
   );
 }
 
-function AdminOutcome({ admin, organization }: { admin: AdminResult; organization: string }) {
+function AdminOutcome({
+  admin,
+  organization,
+}: {
+  admin: AdminResult;
+  organization: string;
+}) {
   return (
     <div className="space-y-3">
       <p className="text-[13px] text-muted">
-        <span className="font-medium text-ink">{admin.name}</span> est invité comme administrateur.{" "}
+        <span className="font-medium text-ink">{admin.name}</span> est invité
+        comme administrateur.{" "}
         {admin.code
           ? "Il doit activer son compte avec ce code, se connecter, puis accepter l'invitation."
           : "Il voit l'invitation à sa prochaine connexion, sur la page de choix de l'espace."}
       </p>
       {admin.code ? (
-        <ActivationCodePanel code={admin.code} firstName={admin.name.split(" ")[0] ?? ""} phone={admin.phone} organization={organization} />
+        <ActivationCodePanel
+          code={admin.code}
+          firstName={admin.name.split(" ")[0] ?? ""}
+          phone={admin.phone}
+          organization={organization}
+        />
       ) : null}
     </div>
   );
 }
 
-function CreateForm({ onDone }: { onDone: () => void }) {
-  const [state, action, pending] = useActionState<OrgFormState, FormData>(createOrganization, { status: "idle" });
+export type AgronomistOption = { id: string; name: string };
+
+function CreateForm({
+  onDone,
+  agronomists,
+}: {
+  onDone: () => void;
+  agronomists: AgronomistOption[];
+}) {
+  const [state, action, pending] = useActionState<OrgFormState, FormData>(
+    createOrganization,
+    { status: "idle" },
+  );
 
   if (state.status === "done") {
     return (
       <div className="space-y-4 px-6 py-5">
         <div className="flex items-start gap-3">
-          <CircleCheck className="mt-0.5 size-5 shrink-0 text-success" aria-hidden />
+          <CircleCheck
+            className="mt-0.5 size-5 shrink-0 text-success"
+            aria-hidden
+          />
           <p className="font-medium">« {state.organization} » est créée.</p>
         </div>
-        {state.adminError ? <Alert>Administrateur non désigné : {state.adminError}</Alert> : null}
-        {state.admin ? <AdminOutcome admin={state.admin} organization={state.organization} /> : null}
+        {state.adminError ? (
+          <Alert>Administrateur non désigné : {state.adminError}</Alert>
+        ) : null}
+        {state.admin ? (
+          <AdminOutcome admin={state.admin} organization={state.organization} />
+        ) : null}
         <div className="flex justify-end">
           <Button type="button" onClick={onDone}>
             Terminé
@@ -83,21 +142,40 @@ function CreateForm({ onDone }: { onDone: () => void }) {
 
   const v = state.status === "error" ? state.values : undefined;
   return (
-    <form action={action} key={state.status === "error" ? state.message : "vierge"}>
+    <form
+      action={action}
+      key={state.status === "error" ? state.message : "vierge"}
+    >
       <div className="max-h-[65vh] space-y-4 overflow-y-auto px-6 py-5">
         {state.status === "error" ? <Alert>{state.message}</Alert> : null}
         <div className="space-y-1.5">
           <Label htmlFor="name">Nom de l&apos;organisation</Label>
-          <Input id="name" name="name" placeholder="Coopérative agricole de Ross Béthio" defaultValue={v?.name} required />
+          <Input
+            id="name"
+            name="name"
+            placeholder="Coopérative agricole de Ross Béthio"
+            defaultValue={v?.name}
+            required
+          />
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="short_name">Nom court (facultatif)</Label>
-            <Input id="short_name" name="short_name" placeholder="Ross Béthio" defaultValue={v?.short_name} />
+            <Input
+              id="short_name"
+              name="short_name"
+              placeholder="Ross Béthio"
+              defaultValue={v?.short_name}
+            />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="organization_type">Type</Label>
-            <select id="organization_type" name="organization_type" defaultValue={v?.organization_type || "cooperative"} className={SELECT}>
+            <select
+              id="organization_type"
+              name="organization_type"
+              defaultValue={v?.organization_type || "cooperative"}
+              className={SELECT}
+            >
               {Object.entries(ORGANIZATION_TYPE_LABELS)
                 .filter(([k]) => k !== "pest_ai")
                 .map(([k, label]) => (
@@ -109,7 +187,9 @@ function CreateForm({ onDone }: { onDone: () => void }) {
           </div>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="member_number_prefix">Préfixe des numéros d&apos;adhérent (facultatif)</Label>
+          <Label htmlFor="member_number_prefix">
+            Préfixe des numéros d&apos;adhérent (facultatif)
+          </Label>
           <Input
             id="member_number_prefix"
             name="member_number_prefix"
@@ -118,17 +198,51 @@ function CreateForm({ onDone }: { onDone: () => void }) {
             className="font-mono uppercase"
             defaultValue={v?.member_number_prefix}
           />
-          <p className="text-[12px] text-muted">Numéros proposés aux agents : PRÉFIXE-000001, PRÉFIXE-000002…</p>
+          <p className="text-[12px] text-muted">
+            Numéros proposés aux agents : PRÉFIXE-000001, PRÉFIXE-000002…
+          </p>
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="status">Statut</Label>
-          <select id="status" name="status" defaultValue={v?.status || "active"} className={SELECT}>
-            <option value="active">Active : ses membres peuvent se connecter</option>
+          <select
+            id="status"
+            name="status"
+            defaultValue={v?.status || "active"}
+            className={SELECT}
+          >
+            <option value="active">
+              Active : ses membres peuvent se connecter
+            </option>
             <option value="pending">En attente : à activer plus tard</option>
           </select>
         </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="lead_agronomist">
+            Agronome référent (facultatif)
+          </Label>
+          <select
+            id="lead_agronomist"
+            name="lead_agronomist"
+            defaultValue={v?.lead_agronomist ?? ""}
+            className={SELECT}
+          >
+            <option value="">Aucun pour l&apos;instant</option>
+            {agronomists.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+          <p className="text-[12px] text-muted">
+            Il reçoit les demandes de diagnostic de l&apos;organisation et
+            l&apos;accès à ses parcelles et fiches. Modifiable ensuite dans
+            Agronomes → Spécialités.
+          </p>
+        </div>
         <fieldset className="space-y-4 rounded-lg border border-line p-4">
-          <legend className="px-1 text-[13px] font-medium">Administrateur (facultatif)</legend>
+          <legend className="px-1 text-[13px] font-medium">
+            Administrateur (facultatif)
+          </legend>
           <AdminFields values={v} />
         </fieldset>
       </div>
@@ -144,7 +258,11 @@ function CreateForm({ onDone }: { onDone: () => void }) {
   );
 }
 
-export function CreateOrganizationDialog() {
+export function CreateOrganizationDialog({
+  agronomists,
+}: {
+  agronomists: AgronomistOption[];
+}) {
   const [open, setOpen] = useState(false);
   const [round, setRound] = useState(0);
   const close = () => {
@@ -157,15 +275,31 @@ export function CreateOrganizationDialog() {
         <Plus aria-hidden />
         Nouvelle organisation
       </Button>
-      <Modal open={open} onClose={close} title="Nouvelle organisation" description="Coopérative, ONG ou programme inscrit sur PEST AI OS.">
-        <CreateForm key={round} onDone={close} />
+      <Modal
+        open={open}
+        onClose={close}
+        title="Nouvelle organisation"
+        description="Coopérative, ONG ou programme inscrit sur PEST AI OS."
+      >
+        <CreateForm key={round} onDone={close} agronomists={agronomists} />
       </Modal>
     </>
   );
 }
 
-function DesignateForm({ organizationId, organization, onDone }: { organizationId: string; organization: string; onDone: () => void }) {
-  const [state, action, pending] = useActionState<DesignateState, FormData>(designateAdmin, { status: "idle" });
+function DesignateForm({
+  organizationId,
+  organization,
+  onDone,
+}: {
+  organizationId: string;
+  organization: string;
+  onDone: () => void;
+}) {
+  const [state, action, pending] = useActionState<DesignateState, FormData>(
+    designateAdmin,
+    { status: "idle" },
+  );
   if (state.status === "done") {
     return (
       <div className="space-y-4 px-6 py-5">
@@ -180,7 +314,10 @@ function DesignateForm({ organizationId, organization, onDone }: { organizationI
   }
   const v = state.status === "error" ? state.values : undefined;
   return (
-    <form action={action} key={state.status === "error" ? state.message : "vierge"}>
+    <form
+      action={action}
+      key={state.status === "error" ? state.message : "vierge"}
+    >
       <input type="hidden" name="organization_id" value={organizationId} />
       <div className="space-y-4 px-6 py-5">
         {state.status === "error" ? <Alert>{state.message}</Alert> : null}
@@ -198,7 +335,13 @@ function DesignateForm({ organizationId, organization, onDone }: { organizationI
   );
 }
 
-export function DesignateAdminDialog({ organizationId, organization }: { organizationId: string; organization: string }) {
+export function DesignateAdminDialog({
+  organizationId,
+  organization,
+}: {
+  organizationId: string;
+  organization: string;
+}) {
   const [open, setOpen] = useState(false);
   const [round, setRound] = useState(0);
   const close = () => {
@@ -207,12 +350,27 @@ export function DesignateAdminDialog({ organizationId, organization }: { organiz
   };
   return (
     <>
-      <Button variant="ghost" size="sm" onClick={() => setOpen(true)} title="Ajouter un administrateur">
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => setOpen(true)}
+        title="Ajouter un administrateur"
+      >
         <UserCog aria-hidden />
         Administrateur
       </Button>
-      <Modal open={open} onClose={close} title="Ajouter un administrateur" description={organization}>
-        <DesignateForm key={round} organizationId={organizationId} organization={organization} onDone={close} />
+      <Modal
+        open={open}
+        onClose={close}
+        title="Ajouter un administrateur"
+        description={organization}
+      >
+        <DesignateForm
+          key={round}
+          organizationId={organizationId}
+          organization={organization}
+          onDone={close}
+        />
       </Modal>
     </>
   );

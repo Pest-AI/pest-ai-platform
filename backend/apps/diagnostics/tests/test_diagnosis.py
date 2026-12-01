@@ -499,7 +499,14 @@ def test_agronome_referent_de_la_cooperative(
     row = next(r for r in build_overview({})["organizations"] if r["id"] == org.pk)
     assert row["lead_agronomist"] == f"{dethie.first_name} {dethie.last_name}".strip()
 
-    # Transfert à Ibrahima, puis décoché : la ligne reste, sans référent.
+    # Le référent voit l'espace de la coopérative (parcelles, fiches) sans invitation à accepter.
+    c.credentials(HTTP_X_WORKSPACE=f"org:{org.pk}")
+    assert c.get("/api/v1/parcels/").status_code == 200
+    assert c.get(f"/api/v1/parcels/{parcel['id']}/").status_code == 200
+    assert c.post("/api/v1/producers/", {}, format="json").status_code == 403  # consultation
+
+    # Ibrahima avait déjà un accès à la coopérative : il le garde quand il cesse d'être référent.
+    make_member(org, "agronomist", user=ibrahima)
     admin.put(
         f"/api/v1/platform/agronomist-profiles/{ibrahima.pk}/",
         {"organizations": [str(org.pk)]},
@@ -507,7 +514,42 @@ def test_agronome_referent_de_la_cooperative(
     )
     assert LeadAgronomist.objects.get(organization=org).agronomist == ibrahima
     assert admin.get(url).json()["organizations"] == []
+    assert c.get("/api/v1/parcels/").status_code == 403  # accès de Déthié refermé
     admin.put(
         f"/api/v1/platform/agronomist-profiles/{ibrahima.pk}/", {"organizations": []}, format="json"
     )
     assert LeadAgronomist.objects.get(organization=org).agronomist is None
+    i = APIClient()
+    i.force_authenticate(user=ibrahima)
+    i.credentials(HTTP_X_WORKSPACE=f"org:{org.pk}")
+    assert i.get("/api/v1/parcels/").status_code == 200
+
+    # Référent choisi dès la création d'une coopérative (facultatif), puis changé.
+    created = admin.post(
+        "/api/v1/platform/organizations/",
+        {
+            "name": "Union de Dagana",
+            "organization_type": "union",
+            "lead_agronomist": str(dethie.pk),
+        },
+        format="json",
+    )
+    assert created.status_code == 201, created.json()
+    assert created.json()["lead"]["id"] == str(dethie.pk)
+    new_org = created.json()["id"]
+    assert admin.get(url).json()["organizations"] == [new_org]
+    changed = admin.patch(
+        f"/api/v1/platform/organizations/{new_org}/", {"lead_agronomist": None}, format="json"
+    )
+    assert changed.status_code == 200 and changed.json()["lead"] is None
+    refused = admin.post(
+        "/api/v1/platform/organizations/",
+        {
+            "name": "Coop X",
+            "organization_type": "cooperative",
+            "lead_agronomist": str(coop_agro.pk),
+        },
+        format="json",
+    )
+    assert refused.status_code == 400
+    assert not Organization.objects.filter(name="Coop X").exists()

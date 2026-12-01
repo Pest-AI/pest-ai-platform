@@ -125,7 +125,7 @@ export default async function AgronomistHomePage() {
                 <h2 className="text-[17px]">Mes coopératives</h2>
                 <span className="text-[12.5px] text-muted">
                   Vous êtes leur agronome référent : leurs demandes vous
-                  arrivent en premier.
+                  arrivent en premier, et vous consultez leur espace.
                 </span>
               </div>
               {s.organizations.length === 0 ? (
@@ -158,6 +158,24 @@ export default async function AgronomistHomePage() {
                         {o.validated_30d} répondue
                         {o.validated_30d > 1 ? "s" : ""} en 30 jours
                       </p>
+                      <form
+                        action="/api/session/workspace"
+                        method="post"
+                        className="mt-2.5"
+                      >
+                        <input
+                          type="hidden"
+                          name="workspace"
+                          value={`org:${o.id}`}
+                        />
+                        <button
+                          type="submit"
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line-strong px-3 text-[13px] font-bold hover:bg-surface"
+                        >
+                          Parcelles et fiches{" "}
+                          <ArrowRight className="size-3.5" aria-hidden />
+                        </button>
+                      </form>
                     </li>
                   ))}
                 </ul>

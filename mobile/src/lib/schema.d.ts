@@ -4420,6 +4420,12 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
+        Lead: {
+            /** Format: uuid */
+            id: string;
+            first_name: string;
+            last_name: string;
+        };
         /** @description Conditions d'une location, d'un métayage ou d'un prêt (J18d). */
         LeaseTermsRequest: {
             rent_type?: components["schemas"]["RentTypeEnum"] | components["schemas"]["BlankEnum"];
@@ -5697,6 +5703,11 @@ export interface components {
              * @description Ex. union de coopératives. Ne donne AUCUN droit d'accès implicite.
              */
             parent_organization?: string | null;
+            /**
+             * Format: uuid
+             * @description Agronome PEST AI référent (facultatif) ; null pour le retirer.
+             */
+            lead_agronomist?: string | null;
         };
         PatchedProducerUpdateRequest: {
             first_name?: string;
@@ -5957,6 +5968,8 @@ export interface components {
             readonly archive_reason: string;
             /** Format: date-time */
             readonly created_at: string;
+            /** @description Agronome référent actuel. */
+            readonly lead: components["schemas"]["Lead"] | null;
         };
         /** @description Création et gestion par le Super Admin (portée plateforme). */
         PlatformOrganizationRequest: {
@@ -5981,6 +5994,11 @@ export interface components {
              * @description Ex. union de coopératives. Ne donne AUCUN droit d'accès implicite.
              */
             parent_organization?: string | null;
+            /**
+             * Format: uuid
+             * @description Agronome PEST AI référent (facultatif) ; null pour le retirer.
+             */
+            lead_agronomist?: string | null;
         };
         /**
          * @description * `fr` - Français
@@ -10817,6 +10835,8 @@ export interface operations {
                 organization?: string;
                 /** @description Un numéro de page de l'ensemble des résultats. */
                 page?: number;
+                /** @description pest_ai : seulement l'équipe agronomique PEST AI. */
+                team?: "pest_ai";
             };
             header?: never;
             path?: never;

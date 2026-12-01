@@ -310,13 +310,26 @@ class PlatformOrganizationViewSet(
     }
 
     def perform_create(self, serializer):
-        data = serializer.validated_data
-        serializer.instance = _run(
-            services.create_organization, created_by=self.request.user, **data
-        )
+        from apps.diagnostics.leads import set_lead
+
+        data = dict(serializer.validated_data)
+        lead = data.pop("lead_agronomist", None)
+        with transaction.atomic():
+            serializer.instance = _run(
+                services.create_organization, created_by=self.request.user, **data
+            )
+            if lead is not None:
+                set_lead(serializer.instance, lead, self.request.user)
 
     def perform_update(self, serializer):
-        serializer.save(updated_by=self.request.user)
+        from apps.diagnostics.leads import set_lead
+
+        missing = object()
+        lead = serializer.validated_data.pop("lead_agronomist", missing)
+        with transaction.atomic():
+            serializer.save(updated_by=self.request.user)
+            if lead is not missing:
+                set_lead(serializer.instance, lead, self.request.user)
 
     @action(detail=True, methods=["post"])
     def archive(self, request, pk=None):
@@ -424,6 +437,10 @@ class PlatformAgentViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, views
             except ValueError as exc:
                 raise ValidationError({"organization": "Identifiant invalide."}) from exc
             queryset = queryset.filter(organization_id=organization)
+        if self.request.query_params.get("team") == "pest_ai":
+            queryset = queryset.filter(
+                organization__organization_type=Organization.OrganizationType.PEST_AI
+            )
         return queryset
 
     def create(self, request, *args, **kwargs):
@@ -488,7 +505,16 @@ class PlatformAgentViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, views
         description="Adhésions portant le rôle agronome, toutes organisations : l'adhésion à "
         "l'organisation PEST AI donne la revue des diagnostics et la tenue de la base ; "
         "l'adhésion à une coopérative ou à une ONG, le suivi de son terrain.",
-        parameters=[OpenApiParameter("organization", str, OpenApiParameter.QUERY)],
+        parameters=[
+            OpenApiParameter("organization", str, OpenApiParameter.QUERY),
+            OpenApiParameter(
+                "team",
+                str,
+                OpenApiParameter.QUERY,
+                enum=["pest_ai"],
+                description="pest_ai : seulement l'équipe agronomique PEST AI.",
+            ),
+        ],
     ),
     create=extend_schema(
         tags=["platform"],

@@ -16,7 +16,12 @@ export type AdminResult = { name: string; phone: string; code: string | null };
 export type OrgFormState =
   | { status: "idle" }
   | { status: "error"; message: string; values: Record<string, string> }
-  | { status: "done"; organization: string; admin: AdminResult | null; adminError?: string };
+  | {
+      status: "done";
+      organization: string;
+      admin: AdminResult | null;
+      adminError?: string;
+    };
 
 function values(form: FormData) {
   return Object.fromEntries(
@@ -30,22 +35,27 @@ function values(form: FormData) {
       "admin_phone_country",
       "admin_first_name",
       "admin_last_name",
-    ].map(
-      (k) => [k, String(form.get(k) ?? "")],
-    ),
+      "lead_agronomist",
+    ].map((k) => [k, String(form.get(k) ?? "")]),
   );
 }
 
 async function designate(organizationId: string, v: Record<string, string>) {
   const api = await getApi();
-  const { data, error } = await api.POST("/api/v1/platform/organizations/{id}/admins/", {
-    params: { path: { id: organizationId } },
-    body: {
-      phone_number: toInternationalPhone(v.admin_phone ?? "", v.admin_phone_country || "SN"),
-      first_name: (v.admin_first_name ?? "").trim(),
-      last_name: (v.admin_last_name ?? "").trim(),
+  const { data, error } = await api.POST(
+    "/api/v1/platform/organizations/{id}/admins/",
+    {
+      params: { path: { id: organizationId } },
+      body: {
+        phone_number: toInternationalPhone(
+          v.admin_phone ?? "",
+          v.admin_phone_country || "SN",
+        ),
+        first_name: (v.admin_first_name ?? "").trim(),
+        last_name: (v.admin_last_name ?? "").trim(),
+      },
     },
-  });
+  );
   if (!data) return { error: apiErrorMessage(error) };
   return {
     admin: {
@@ -57,9 +67,17 @@ async function designate(organizationId: string, v: Record<string, string>) {
 }
 
 /** Crée une organisation et, si un numéro est donné, désigne son administrateur. */
-export async function createOrganization(_prev: OrgFormState, form: FormData): Promise<OrgFormState> {
+export async function createOrganization(
+  _prev: OrgFormState,
+  form: FormData,
+): Promise<OrgFormState> {
   const v = values(form);
-  if (!v.name?.trim()) return { status: "error", message: "Indiquez le nom de l'organisation.", values: v };
+  if (!v.name?.trim())
+    return {
+      status: "error",
+      message: "Indiquez le nom de l'organisation.",
+      values: v,
+    };
 
   const api = await getApi();
   const { data, error } = await api.POST("/api/v1/platform/organizations/", {
@@ -70,15 +88,25 @@ export async function createOrganization(_prev: OrgFormState, form: FormData): P
       organization_type: (v.organization_type || "cooperative") as OrgType,
       status: (v.status || "active") as OrgStatus,
       country_code: "SN",
+      ...(/^[0-9a-f-]{36}$/.test(v.lead_agronomist ?? "")
+        ? { lead_agronomist: v.lead_agronomist }
+        : {}),
     },
   });
-  if (!data) return { status: "error", message: apiErrorMessage(error), values: v };
+  if (!data)
+    return { status: "error", message: apiErrorMessage(error), values: v };
   revalidatePath("/admin/organisations");
 
-  if (!v.admin_phone?.trim()) return { status: "done", organization: data.name, admin: null };
+  if (!v.admin_phone?.trim())
+    return { status: "done", organization: data.name, admin: null };
   const result = await designate(data.id, v);
   return "error" in result
-    ? { status: "done", organization: data.name, admin: null, adminError: result.error }
+    ? {
+        status: "done",
+        organization: data.name,
+        admin: null,
+        adminError: result.error,
+      }
     : { status: "done", organization: data.name, admin: result.admin };
 }
 
@@ -88,12 +116,21 @@ export type DesignateState =
   | { status: "done"; admin: AdminResult };
 
 /** Désigne un administrateur pour une organisation existante. */
-export async function designateAdmin(_prev: DesignateState, form: FormData): Promise<DesignateState> {
+export async function designateAdmin(
+  _prev: DesignateState,
+  form: FormData,
+): Promise<DesignateState> {
   const v = values(form);
   const id = String(form.get("organization_id") ?? "");
-  if (!v.admin_phone?.trim()) return { status: "error", message: "Indiquez le numéro de téléphone.", values: v };
+  if (!v.admin_phone?.trim())
+    return {
+      status: "error",
+      message: "Indiquez le numéro de téléphone.",
+      values: v,
+    };
   const result = await designate(id, v);
-  if ("error" in result) return { status: "error", message: result.error ?? "Erreur.", values: v };
+  if ("error" in result)
+    return { status: "error", message: result.error ?? "Erreur.", values: v };
   revalidatePath("/admin/organisations");
   return { status: "done", admin: result.admin };
 }

@@ -1,4 +1,11 @@
-import { Building2, CircleCheck, CircleDashed, CirclePause, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  Building2,
+  CircleCheck,
+  CircleDashed,
+  CirclePause,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -10,12 +17,22 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
 import { ADMIN_NAV } from "@/lib/navigation";
-import { ORGANIZATION_STATUS, ORGANIZATION_TYPE_LABELS, formatDate, organizationInitials } from "@/lib/spaces";
+import {
+  ORGANIZATION_STATUS,
+  ORGANIZATION_TYPE_LABELS,
+  formatDate,
+  organizationInitials,
+} from "@/lib/spaces";
 import { cn } from "@/lib/utils";
 
-import { CreateOrganizationDialog, DesignateAdminDialog } from "./organization-dialogs";
+import {
+  CreateOrganizationDialog,
+  DesignateAdminDialog,
+} from "./organization-dialogs";
 
-export const metadata: Metadata = { title: "Organisations · Console d'administration" };
+export const metadata: Metadata = {
+  title: "Organisations · Console d'administration",
+};
 
 const TYPE_TONE: Record<string, BadgeTone> = {
   cooperative: "brand",
@@ -40,14 +57,31 @@ export default async function AdminOrganizationsPage({
   if (!me) redirect("/connexion?erreur=session");
   if (!me.is_platform_admin) redirect("/espaces?erreur=acces");
 
-  const { data, response } = await api.GET("/api/v1/platform/organizations/", { params: { query: { page } } });
+  const { data, response } = await api.GET("/api/v1/platform/organizations/", {
+    params: { query: { page } },
+  });
   if (response.status === 403) redirect("/espaces?erreur=acces");
   if (response.status === 404 && page > 1) redirect("/admin/organisations");
 
   const organizations = data?.results ?? [];
+  // Agronomes de l'équipe PEST AI : référents possibles d'une nouvelle organisation.
+  const team = await api.GET("/api/v1/platform/agronomists/", {
+    params: { query: { team: "pest_ai" } },
+  });
+  const agronomists = [
+    ...new Map(
+      (team.data?.results ?? [])
+        .filter((a) => a.status === "active")
+        .map((a) => [
+          a.user.id,
+          { id: a.user.id, name: `${a.user.first_name} ${a.user.last_name}` },
+        ]),
+    ).values(),
+  ];
   const total = data?.count ?? 0;
   const complete = !data?.next && !data?.previous;
-  const count = (status: string) => organizations.filter((o) => o.status === status && !o.is_archived).length;
+  const count = (status: string) =>
+    organizations.filter((o) => o.status === status && !o.is_archived).length;
   const pageSize = 50;
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = (page - 1) * pageSize + organizations.length;
@@ -56,8 +90,17 @@ export default async function AdminOrganizationsPage({
     <AppShell
       nav={ADMIN_NAV}
       activeHref="/admin/organisations"
-      workspace={{ name: "Console d'administration", roleLabel: "Plateforme PEST AI", initials: "PA", dark: true }}
-      user={{ firstName: me.first_name, lastName: me.last_name, roleLabel: "Super-admin" }}
+      workspace={{
+        name: "Console d'administration",
+        roleLabel: "Plateforme PEST AI",
+        initials: "PA",
+        dark: true,
+      }}
+      user={{
+        firstName: me.first_name,
+        lastName: me.last_name,
+        roleLabel: "Super-admin",
+      }}
       breadcrumbs={["Console d'administration", "Organisations"]}
       spaceLabel="Console Admin"
       search={null}
@@ -66,15 +109,28 @@ export default async function AdminOrganizationsPage({
         context="Plateforme PEST AI · Console d'administration"
         title="Organisations"
         description="Coopératives, ONG et programmes inscrits sur PEST AI OS."
-        actions={
-          <CreateOrganizationDialog />
-        }
+        actions={<CreateOrganizationDialog agronomists={agronomists} />}
       />
 
       <StatRow>
         <Stat label="Organisations" icon={Building2} value={String(total)} />
-        <Stat label="Actives" icon={CircleCheck} valueTone="success" value={complete ? String(count("active")) : "—"} hint="accès ouvert" hintTone="success" />
-        <Stat label="En attente" icon={CircleDashed} iconTone="gold" valueTone="warning" value={complete ? String(count("pending")) : "—"} hint="à activer" hintTone="warning" />
+        <Stat
+          label="Actives"
+          icon={CircleCheck}
+          valueTone="success"
+          value={complete ? String(count("active")) : "—"}
+          hint="accès ouvert"
+          hintTone="success"
+        />
+        <Stat
+          label="En attente"
+          icon={CircleDashed}
+          iconTone="gold"
+          valueTone="warning"
+          value={complete ? String(count("pending")) : "—"}
+          hint="à activer"
+          hintTone="warning"
+        />
         <Stat
           label="Suspendues ou fermées"
           icon={CirclePause}
@@ -86,8 +142,12 @@ export default async function AdminOrganizationsPage({
       <Card className="mt-5 overflow-hidden rounded-2xl">
         {organizations.length === 0 ? (
           <div className="px-6 py-14 text-center">
-            <p className="font-display text-[16px] font-semibold">Aucune organisation</p>
-            <p className="mt-1 text-[13px] text-muted">Les organisations créées apparaîtront ici.</p>
+            <p className="font-display text-[16px] font-semibold">
+              Aucune organisation
+            </p>
+            <p className="mt-1 text-[13px] text-muted">
+              Les organisations créées apparaîtront ici.
+            </p>
           </div>
         ) : (
           <>
@@ -105,7 +165,10 @@ export default async function AdminOrganizationsPage({
               {organizations.map((o) => {
                 const status = o.is_archived
                   ? { label: "Archivée", tone: "neutral" as const }
-                  : (ORGANIZATION_STATUS[o.status ?? "pending"] ?? { label: String(o.status), tone: "neutral" as const });
+                  : (ORGANIZATION_STATUS[o.status ?? "pending"] ?? {
+                      label: String(o.status),
+                      tone: "neutral" as const,
+                    });
                 return (
                   <li
                     key={o.id}
@@ -119,25 +182,46 @@ export default async function AdminOrganizationsPage({
                         {organizationInitials(o.name)}
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-[14px] font-semibold">{o.name}</span>
-                        {o.short_name ? <span className="block truncate text-[12px] text-muted">{o.short_name}</span> : null}
+                        <span className="block truncate text-[14px] font-semibold">
+                          {o.name}
+                        </span>
+                        {o.short_name ? (
+                          <span className="block truncate text-[12px] text-muted">
+                            {o.short_name}
+                          </span>
+                        ) : null}
+                        {o.organization_type !== "pest_ai" ? (
+                          <span className="block truncate text-[12px] text-muted">
+                            {o.lead
+                              ? `Référent : ${o.lead.first_name} ${o.lead.last_name}`
+                              : "Sans agronome référent"}
+                          </span>
+                        ) : null}
                       </span>
                     </span>
                     <span className="col-start-1 row-start-2 flex flex-wrap items-center gap-2 pl-12 md:col-start-auto md:row-start-auto md:pl-0">
                       <Badge tone={TYPE_TONE[o.organization_type] ?? "neutral"}>
-                        {ORGANIZATION_TYPE_LABELS[o.organization_type] ?? o.organization_type}
+                        {ORGANIZATION_TYPE_LABELS[o.organization_type] ??
+                          o.organization_type}
                       </Badge>
                       <span className="md:hidden">
-                        <StatusPill tone={status.tone}>{status.label}</StatusPill>
+                        <StatusPill tone={status.tone}>
+                          {status.label}
+                        </StatusPill>
                       </span>
                     </span>
                     <span className="hidden md:block">
                       <StatusPill tone={status.tone}>{status.label}</StatusPill>
                     </span>
-                    <span className="tabular hidden font-mono text-[13px] text-muted md:block">{formatDate(o.created_at)}</span>
+                    <span className="tabular hidden font-mono text-[13px] text-muted md:block">
+                      {formatDate(o.created_at)}
+                    </span>
                     <span className="col-start-2 row-span-2 row-start-1 text-right md:col-start-auto md:row-span-1 md:row-start-auto md:w-[150px]">
                       {!o.is_archived && o.status !== "closed" ? (
-                        <DesignateAdminDialog organizationId={o.id} organization={o.name} />
+                        <DesignateAdminDialog
+                          organizationId={o.id}
+                          organization={o.name}
+                        />
                       ) : null}
                     </span>
                   </li>

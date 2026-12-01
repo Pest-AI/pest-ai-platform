@@ -7,6 +7,7 @@ elle vient du contexte vérifié de la requête.
 import re
 
 from django.core.exceptions import ValidationError as DjangoValidationError
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.accounts.models import User
@@ -56,8 +57,44 @@ class OrganizationSerializer(serializers.ModelSerializer):
         return _validate_prefix(value)
 
 
+class LeadSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    first_name = serializers.CharField()
+    last_name = serializers.CharField()
+
+
 class PlatformOrganizationSerializer(serializers.ModelSerializer):
     """Création et gestion par le Super Admin (portée plateforme)."""
+
+    lead_agronomist = serializers.UUIDField(
+        write_only=True,
+        required=False,
+        allow_null=True,
+        help_text="Agronome PEST AI référent (facultatif) ; null pour le retirer.",
+    )
+    lead = serializers.SerializerMethodField(help_text="Agronome référent actuel.")
+
+    @extend_schema_field(LeadSerializer(allow_null=True))
+    def get_lead(self, obj):
+        from apps.diagnostics.models import LeadAgronomist
+
+        lead = (
+            LeadAgronomist.objects.filter(organization=obj, agronomist__isnull=False)
+            .select_related("agronomist")
+            .first()
+        )
+        if lead is None:
+            return None
+        a = lead.agronomist
+        return {"id": a.pk, "first_name": a.first_name, "last_name": a.last_name}
+
+    def validate_lead_agronomist(self, value):
+        if value is None:
+            return None
+        user = User.objects.filter(pk=value, is_active=True).first()
+        if user is None:
+            raise serializers.ValidationError("Agronome introuvable.")
+        return user
 
     class Meta:
         model = Organization
@@ -78,8 +115,17 @@ class PlatformOrganizationSerializer(serializers.ModelSerializer):
             "archived_at",
             "archive_reason",
             "created_at",
+            "lead_agronomist",
+            "lead",
         ]
-        read_only_fields = ["id", "is_archived", "archived_at", "archive_reason", "created_at"]
+        read_only_fields = [
+            "id",
+            "is_archived",
+            "archived_at",
+            "archive_reason",
+            "created_at",
+            "lead",
+        ]
 
     def validate_member_number_prefix(self, value):
         return _validate_prefix(value)

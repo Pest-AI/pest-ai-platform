@@ -134,34 +134,19 @@ class AgronomistProfileDetailView(APIView):
 
     @staticmethod
     def _lead(user, organization_ids, by):
-        """Référent des organisations choisies (repris à l'ancien référent s'il y en avait un) ;
-        celles qu'on décoche n'ont plus de référent."""
+        """Référent des organisations choisies (reprises à l'ancien référent s'il y en avait un) ;
+        celles qu'on décoche n'ont plus de référent. L'accès à leur espace suit."""
         from django.db import transaction
 
-        from apps.diagnostics.diagnosis import reviewers
+        from apps.diagnostics.leads import set_lead
 
-        if organization_ids and not reviewers().filter(pk=user.pk).exists():
-            raise serializers.ValidationError(
-                {"organizations": "Seul un agronome de l'équipe PEST AI peut être référent."}
-            )
         with transaction.atomic():
-            for org_id in organization_ids:
-                lead, created = LeadAgronomist.objects.select_for_update().get_or_create(
-                    organization_id=org_id,
-                    defaults={"agronomist": user, "created_by": by, "updated_by": by},
-                )
-                if not created and lead.agronomist_id != user.pk:
-                    lead.agronomist = user
-                    lead.updated_by = by
-                    lead.save(update_fields=["agronomist", "updated_by", "updated_at"])
-            for lead in (
-                LeadAgronomist.objects.select_for_update()
-                .filter(agronomist=user)
-                .exclude(organization_id__in=organization_ids)
+            for org in Organization.objects.filter(pk__in=organization_ids):
+                set_lead(org, user, by)
+            for lead in LeadAgronomist.objects.filter(agronomist=user).exclude(
+                organization_id__in=organization_ids
             ):
-                lead.agronomist = None
-                lead.updated_by = by
-                lead.save(update_fields=["agronomist", "updated_by", "updated_at"])
+                set_lead(lead.organization, None, by)
 
 
 class MyAgronomistProfileView(APIView):

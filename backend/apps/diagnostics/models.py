@@ -528,8 +528,9 @@ class LeadAgronomist(BaseModel):
     """Agronome PEST AI référent d'une organisation (pilote Vallée, 01/12/2026).
 
     Une organisation a au plus un référent ; ses demandes de diagnostic lui sont proposées en
-    premier. Fixé par l'administration PEST AI depuis la console. Retirer le référent laisse la
-    ligne (agronome vide) : l'affectation garde sa trace (qui, quand).
+    premier, et il reçoit l'accès agronome à l'espace de l'organisation (parcelles, fiches,
+    visites) tant qu'il est référent. Fixé par l'administration PEST AI depuis la console.
+    Retirer le référent laisse la ligne (agronome vide) : l'affectation garde sa trace.
     """
 
     organization = models.OneToOneField(
@@ -541,6 +542,14 @@ class LeadAgronomist(BaseModel):
         null=True,
         blank=True,
         related_name="led_organizations",
+    )
+    granted_membership = models.ForeignKey(
+        "organizations.OrganizationMembership",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text="Adhésion ouverte par cette affectation (révoquée quand elle prend fin).",
     )
 
     class Meta:
