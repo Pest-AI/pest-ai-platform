@@ -1,6 +1,5 @@
-import { bucketLabel } from "@/lib/overview";
-
 type Point = { start: string; value: number };
+const COUNT = (n: number) => n.toLocaleString("fr-FR");
 
 /**
  * Petit histogramme d'une seule série (un multiple parmi trois) : pas de légende, le titre nomme
@@ -10,12 +9,15 @@ export function ActivityChart({
   title,
   total,
   points,
-  bucket,
+  label,
+  format = COUNT,
 }: {
   title: string;
   total: number;
   points: Point[];
-  bucket: "week" | "month";
+  /** Étiquette d'un point (axe et info-bulle). */
+  label: (start: string) => string;
+  format?: (value: number) => string;
 }) {
   const W = 300;
   const H = 96;
@@ -24,20 +26,19 @@ export function ActivityChart({
   const bar = Math.max(2, Math.min(18, step - 2));
   const first = points[0];
   const last = points.at(-1);
-  const unit = bucket === "week" ? "semaine du" : "mois de";
   return (
     <figure className="min-w-0">
       <figcaption className="flex items-baseline justify-between gap-2">
         <span className="text-[13px] font-semibold">{title}</span>
         <span className="tabular font-mono text-[13px] text-muted">
-          {total.toLocaleString("fr-FR")}
+          {format(total)}
         </span>
       </figcaption>
       <svg
         viewBox={`0 0 ${W} ${H + 1}`}
         className="mt-2 h-24 w-full"
         role="img"
-        aria-label={`${title} : ${total} sur la période`}
+        aria-label={`${title} : ${format(total)} sur la période`}
       >
         <line
           x1="0"
@@ -53,7 +54,7 @@ export function ActivityChart({
           const r = Math.min(4, bar / 2, h);
           return (
             <g key={p.start}>
-              <title>{`${p.value.toLocaleString("fr-FR")} · ${unit} ${bucketLabel(p.start, bucket)}`}</title>
+              <title>{`${format(p.value)} · ${label(p.start)}`}</title>
               <rect
                 x={i * step}
                 y="0"
@@ -75,8 +76,8 @@ export function ActivityChart({
       </svg>
       {first && last ? (
         <div className="mt-1 flex justify-between text-[11px] text-muted">
-          <span>{bucketLabel(first.start, bucket)}</span>
-          <span>{bucketLabel(last.start, bucket)}</span>
+          <span>{label(first.start)}</span>
+          <span>{label(last.start)}</span>
         </div>
       ) : null}
     </figure>

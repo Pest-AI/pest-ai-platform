@@ -5068,6 +5068,199 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlatformAgronomist'
           description: ''
+  /api/v1/platform/ai-prices/:
+    get:
+      operationId: platform_ai_prices_list
+      summary: Tarifs des modèles d'IA
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AIModelPrice'
+          description: ''
+    post:
+      operationId: platform_ai_prices_create
+      description: 'Un tarif ne se modifie pas : un changement s''ajoute avec sa date
+        d''effet.'
+      summary: Ajouter un tarif
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AIModelPriceRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AIModelPriceRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AIModelPriceRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIModelPrice'
+          description: ''
+  /api/v1/platform/budgets/:
+    get:
+      operationId: platform_budgets_list
+      summary: Budgets mensuels (historique)
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MonthlyBudget'
+          description: ''
+    post:
+      operationId: platform_budgets_create
+      description: S'applique à partir du mois indiqué ; les budgets passés sont conservés.
+      summary: Fixer le budget mensuel
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MonthlyBudgetRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MonthlyBudgetRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MonthlyBudgetRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MonthlyBudget'
+          description: ''
+  /api/v1/platform/costs/:
+    get:
+      operationId: platform_costs_retrieve
+      description: Coût de l'IA (tokens × tarif du jour), coûts fixes, budget, projection,
+        répartition par modèle et par organisation, 6 derniers mois. Montants en dollars
+        US.
+      summary: Consommation et coûts du mois
+      parameters:
+      - in: query
+        name: month
+        schema:
+          type: string
+        description: AAAA-MM.
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CostReport'
+          description: ''
+  /api/v1/platform/fixed-costs/:
+    get:
+      operationId: platform_fixed_costs_list
+      summary: Coûts fixes
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FixedCost'
+          description: ''
+    post:
+      operationId: platform_fixed_costs_create
+      summary: Ajouter un coût fixe
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FixedCostRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FixedCostRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FixedCostRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FixedCost'
+          description: ''
+  /api/v1/platform/fixed-costs/{id}/end/:
+    post:
+      operationId: platform_fixed_costs_end_create
+      description: Le coût reste compté jusqu'au mois indiqué inclus ; rien n'est
+        supprimé.
+      summary: Arrêter un coût fixe
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) coût fixe.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EndFixedCostRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EndFixedCostRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EndFixedCostRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FixedCost'
+          description: ''
   /api/v1/platform/organizations/:
     get:
       operationId: platform_organizations_list
@@ -6134,6 +6327,71 @@ paths:
           description: ''
 components:
   schemas:
+    AIModelPrice:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        model:
+          type: string
+          description: Identifiant du modèle (ex. claude-sonnet-5-5) ou son début.
+          maxLength: 80
+        input_usd_per_mtok:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,4})?$
+        output_usd_per_mtok:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,4})?$
+        valid_from:
+          type: string
+          format: date
+        note:
+          type: string
+          description: Source du tarif.
+          maxLength: 200
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - input_usd_per_mtok
+      - model
+      - output_usd_per_mtok
+      - valid_from
+    AIModelPriceRequest:
+      type: object
+      properties:
+        model:
+          type: string
+          minLength: 1
+          description: Identifiant du modèle (ex. claude-sonnet-5-5) ou son début.
+          maxLength: 80
+        input_usd_per_mtok:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,4})?$
+        output_usd_per_mtok:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,4})?$
+        valid_from:
+          type: string
+          format: date
+        note:
+          type: string
+          description: Source du tarif.
+          maxLength: 200
+      required:
+      - input_usd_per_mtok
+      - model
+      - output_usd_per_mtok
+      - valid_from
     AccountActivationRequest:
       type: object
       description: 'Activation d''un compte créé par invitation : numéro, ou e-mail
@@ -6348,6 +6606,16 @@ components:
       - id
       - last_name
       - phone_number
+    AlertEnum:
+      enum:
+      - none
+      - warning
+      - exceeded
+      type: string
+      description: |-
+        * `none` - none
+        * `warning` - warning
+        * `exceeded` - exceeded
     Analysis:
       type: object
       properties:
@@ -6927,6 +7195,24 @@ components:
       required:
       - description
       - title
+    CategoryEnum:
+      enum:
+      - hosting
+      - database
+      - storage
+      - messaging
+      - domain
+      - tools
+      - other
+      type: string
+      description: |-
+        * `hosting` - Hébergement
+        * `database` - Base de données
+        * `storage` - Stockage des fichiers
+        * `messaging` - SMS et messages
+        * `domain` - Noms de domaine
+        * `tools` - Outils et licences
+        * `other` - Autre
     CodeName:
       type: object
       properties:
@@ -6983,6 +7269,253 @@ components:
         * `whatsapp` - WhatsApp
         * `email` - E-mail
         * `relay_person` - Personne relais
+    CostAI:
+      type: object
+      properties:
+        analyses:
+          type: integer
+        succeeded:
+          type: integer
+        failed:
+          type: integer
+        unpriced:
+          type: integer
+          description: Analyses d'un modèle sans tarif saisi.
+        diagnostics:
+          type: integer
+        input_tokens:
+          type: integer
+        output_tokens:
+          type: integer
+        cost_per_diagnostic_usd:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - analyses
+      - cost_per_diagnostic_usd
+      - diagnostics
+      - failed
+      - input_tokens
+      - output_tokens
+      - succeeded
+      - unpriced
+    CostBudget:
+      type: object
+      properties:
+        amount_usd:
+          type: number
+          format: double
+          nullable: true
+        used_percent:
+          type: number
+          format: double
+          nullable: true
+        projected_percent:
+          type: number
+          format: double
+          nullable: true
+        alert:
+          $ref: '#/components/schemas/AlertEnum'
+      required:
+      - alert
+      - amount_usd
+      - projected_percent
+      - used_percent
+    CostDay:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        analyses:
+          type: integer
+        cost_usd:
+          type: number
+          format: double
+      required:
+      - analyses
+      - cost_usd
+      - date
+    CostFixedRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        category:
+          type: string
+        category_label:
+          type: string
+        amount_usd:
+          type: number
+          format: double
+        recurring:
+          type: boolean
+        start_month:
+          type: string
+        end_month:
+          type: string
+          nullable: true
+      required:
+      - amount_usd
+      - category
+      - category_label
+      - end_month
+      - id
+      - label
+      - recurring
+      - start_month
+    CostModelRow:
+      type: object
+      properties:
+        model:
+          type: string
+        analyses:
+          type: integer
+        input_tokens:
+          type: integer
+        output_tokens:
+          type: integer
+        cost_usd:
+          type: number
+          format: double
+        priced:
+          type: boolean
+      required:
+      - analyses
+      - cost_usd
+      - input_tokens
+      - model
+      - output_tokens
+      - priced
+    CostMonth:
+      type: object
+      properties:
+        month:
+          type: string
+        ai_usd:
+          type: number
+          format: double
+        fixed_usd:
+          type: number
+          format: double
+        total_usd:
+          type: number
+          format: double
+      required:
+      - ai_usd
+      - fixed_usd
+      - month
+      - total_usd
+    CostOrgRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          nullable: true
+        name:
+          type: string
+        diagnostics:
+          type: integer
+        analyses:
+          type: integer
+        cost_usd:
+          type: number
+          format: double
+      required:
+      - analyses
+      - cost_usd
+      - diagnostics
+      - id
+      - name
+    CostReport:
+      type: object
+      properties:
+        month:
+          type: string
+        current:
+          type: boolean
+        days_elapsed:
+          type: integer
+        days_in_month:
+          type: integer
+        xof_per_usd:
+          type: number
+          format: double
+          nullable: true
+        budget:
+          $ref: '#/components/schemas/CostBudget'
+        totals:
+          $ref: '#/components/schemas/CostTotals'
+        ai:
+          $ref: '#/components/schemas/CostAI'
+        producers:
+          type: integer
+        cost_per_producer_usd:
+          type: number
+          format: double
+          nullable: true
+        by_model:
+          type: array
+          items:
+            $ref: '#/components/schemas/CostModelRow'
+        by_organization:
+          type: array
+          items:
+            $ref: '#/components/schemas/CostOrgRow'
+        daily:
+          type: array
+          items:
+            $ref: '#/components/schemas/CostDay'
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/CostMonth'
+        fixed_costs:
+          type: array
+          items:
+            $ref: '#/components/schemas/CostFixedRow'
+      required:
+      - ai
+      - budget
+      - by_model
+      - by_organization
+      - cost_per_producer_usd
+      - current
+      - daily
+      - days_elapsed
+      - days_in_month
+      - fixed_costs
+      - history
+      - month
+      - producers
+      - totals
+      - xof_per_usd
+    CostTotals:
+      type: object
+      properties:
+        ai_usd:
+          type: number
+          format: double
+        fixed_usd:
+          type: number
+          format: double
+        total_usd:
+          type: number
+          format: double
+        projected_usd:
+          type: number
+          format: double
+          description: Fin de mois au rythme actuel de l'IA.
+      required:
+      - ai_usd
+      - fixed_usd
+      - projected_usd
+      - total_usd
     Count:
       type: object
       properties:
@@ -7951,6 +8484,16 @@ components:
       required:
       - candidates
       - detail
+    EndFixedCostRequest:
+      type: object
+      properties:
+        end_month:
+          type: string
+          minLength: 1
+          description: Dernier mois compté (AAAA-MM).
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+      required:
+      - end_month
     EndRelationRequest:
       type: object
       properties:
@@ -8188,6 +8731,75 @@ components:
         * `in_progress` - En cours
         * `completed` - Terminée
         * `cancelled` - Annulée
+    FixedCost:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        label:
+          type: string
+          maxLength: 120
+        category:
+          $ref: '#/components/schemas/CategoryEnum'
+        category_label:
+          type: string
+          readOnly: true
+        amount_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        recurring:
+          type: boolean
+          description: 'Faux : payé une seule fois.'
+        start_month:
+          type: string
+          description: AAAA-MM.
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        end_month:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount_usd
+      - category
+      - category_label
+      - created_at
+      - end_month
+      - id
+      - label
+      - start_month
+    FixedCostRequest:
+      type: object
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 120
+        category:
+          $ref: '#/components/schemas/CategoryEnum'
+        amount_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        recurring:
+          type: boolean
+          description: 'Faux : payé une seule fois.'
+        start_month:
+          type: string
+          minLength: 1
+          description: AAAA-MM.
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+      required:
+      - amount_usd
+      - category
+      - label
+      - start_month
     FloodingEnum:
       enum:
       - never
@@ -9486,6 +10098,57 @@ components:
         * `field_kit` - Kit de terrain
         * `laboratory` - Laboratoire
         * `sensor` - Capteur installé
+    MonthlyBudget:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        amount_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        valid_from:
+          type: string
+          description: Premier mois concerné (AAAA-MM).
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        xof_per_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+          description: Taux de change saisi pour afficher les montants en FCFA (facultatif).
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount_usd
+      - created_at
+      - id
+      - valid_from
+    MonthlyBudgetRequest:
+      type: object
+      properties:
+        amount_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        valid_from:
+          type: string
+          minLength: 1
+          description: Premier mois concerné (AAAA-MM).
+          pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        xof_per_usd:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+          description: Taux de change saisi pour afficher les montants en FCFA (facultatif).
+      required:
+      - amount_usd
+      - valid_from
     MyAgronomist:
       type: object
       properties:
@@ -9667,6 +10330,7 @@ components:
       - followup_due
       - research_case
       - zone_alert
+      - budget
       type: string
       description: |-
         * `diagnostic_new` - Nouvelle demande de diagnostic
@@ -9676,6 +10340,7 @@ components:
         * `followup_due` - Suivi à faire
         * `research_case` - Cas proposé
         * `zone_alert` - Alerte de zone
+        * `budget` - Budget de la plateforme
     NullEnum:
       enum:
       - null

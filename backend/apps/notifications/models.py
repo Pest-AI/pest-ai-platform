@@ -19,6 +19,7 @@ class Kind(models.TextChoices):
     FOLLOWUP_DUE = "followup_due", "Suivi à faire"
     RESEARCH_CASE = "research_case", "Cas proposé"
     ZONE_ALERT = "zone_alert", "Alerte de zone"
+    BUDGET = "budget", "Budget de la plateforme"
 
 
 class Notification(BaseModel):

@@ -209,6 +209,10 @@ def run_analysis(diagnostic_id) -> AIAnalysis | None:
         )
         route(Diagnostic.objects.get(pk=diagnostic_id))
         announce(Diagnostic.objects.get(pk=diagnostic_id))
+    if analysis.input_tokens or analysis.output_tokens:
+        from apps.insights.costs import check_budget  # budget de la plateforme (alerte à 80 %)
+
+        check_budget()
     return analysis
 
 

@@ -17,6 +17,7 @@ import { getApi } from "@/lib/api/client";
 import { ADMIN_NAV } from "@/lib/navigation";
 import {
   PERIODS,
+  bucketLabel,
   isFiltered,
   overviewFilters,
   responseTime,
@@ -289,7 +290,7 @@ export default async function AdminOverviewPage({
           <ActivityChart
             title="Visites"
             total={activity.visits}
-            bucket={period.bucket}
+            label={(start) => bucketLabel(start, period.bucket)}
             points={data.series.map((p) => ({
               start: p.start,
               value: p.visits,
@@ -298,7 +299,7 @@ export default async function AdminOverviewPage({
           <ActivityChart
             title="Observations"
             total={activity.observations}
-            bucket={period.bucket}
+            label={(start) => bucketLabel(start, period.bucket)}
             points={data.series.map((p) => ({
               start: p.start,
               value: p.observations,
@@ -307,7 +308,7 @@ export default async function AdminOverviewPage({
           <ActivityChart
             title="Diagnostics demandés"
             total={activity.diagnostics_requested}
-            bucket={period.bucket}
+            label={(start) => bucketLabel(start, period.bucket)}
             points={data.series.map((p) => ({
               start: p.start,
               value: p.diagnostics,

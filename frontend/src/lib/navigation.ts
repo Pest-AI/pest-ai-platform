@@ -121,7 +121,7 @@ export const ADMIN_NAV: NavSection[] = [
   {
     title: "Plateforme",
     items: [
-      { label: "Consommation et coûts", icon: "chart" },
+      { label: "Consommation et coûts", icon: "chart", href: "/admin/couts" },
       { label: "Journal d'audit", icon: "scroll" },
     ],
   },

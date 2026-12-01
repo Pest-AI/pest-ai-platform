@@ -2420,6 +2420,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/ai-prices/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tarifs des modèles d'IA */
+        get: operations["platform_ai_prices_list"];
+        put?: never;
+        /**
+         * Ajouter un tarif
+         * @description Un tarif ne se modifie pas : un changement s'ajoute avec sa date d'effet.
+         */
+        post: operations["platform_ai_prices_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/budgets/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Budgets mensuels (historique) */
+        get: operations["platform_budgets_list"];
+        put?: never;
+        /**
+         * Fixer le budget mensuel
+         * @description S'applique à partir du mois indiqué ; les budgets passés sont conservés.
+         */
+        post: operations["platform_budgets_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/costs/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consommation et coûts du mois
+         * @description Coût de l'IA (tokens × tarif du jour), coûts fixes, budget, projection, répartition par modèle et par organisation, 6 derniers mois. Montants en dollars US.
+         */
+        get: operations["platform_costs_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/fixed-costs/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Coûts fixes */
+        get: operations["platform_fixed_costs_list"];
+        put?: never;
+        /** Ajouter un coût fixe */
+        post: operations["platform_fixed_costs_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/fixed-costs/{id}/end/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Arrêter un coût fixe
+         * @description Le coût reste compté jusqu'au mois indiqué inclus ; rien n'est supprimé.
+         */
+        post: operations["platform_fixed_costs_end_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/organizations/": {
         parameters: {
             query?: never;
@@ -2897,6 +2997,34 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AIModelPrice: {
+            /** Format: uuid */
+            readonly id: string;
+            /** @description Identifiant du modèle (ex. claude-sonnet-5-5) ou son début. */
+            model: string;
+            /** Format: decimal */
+            input_usd_per_mtok: string;
+            /** Format: decimal */
+            output_usd_per_mtok: string;
+            /** Format: date */
+            valid_from: string;
+            /** @description Source du tarif. */
+            note?: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        AIModelPriceRequest: {
+            /** @description Identifiant du modèle (ex. claude-sonnet-5-5) ou son début. */
+            model: string;
+            /** Format: decimal */
+            input_usd_per_mtok: string;
+            /** Format: decimal */
+            output_usd_per_mtok: string;
+            /** Format: date */
+            valid_from: string;
+            /** @description Source du tarif. */
+            note?: string;
+        };
         /** @description Activation d'un compte créé par invitation : numéro, ou e-mail pour un agronome. */
         AccountActivationRequest: {
             phone_number?: string;
@@ -2981,6 +3109,13 @@ export interface components {
              */
             readonly email: string | null;
         };
+        /**
+         * @description * `none` - none
+         *     * `warning` - warning
+         *     * `exceeded` - exceeded
+         * @enum {string}
+         */
+        AlertEnum: "none" | "warning" | "exceeded";
         Analysis: {
             /** Format: uuid */
             readonly id: string;
@@ -3211,6 +3346,17 @@ export interface components {
             description: string;
             evidence?: string[];
         };
+        /**
+         * @description * `hosting` - Hébergement
+         *     * `database` - Base de données
+         *     * `storage` - Stockage des fichiers
+         *     * `messaging` - SMS et messages
+         *     * `domain` - Noms de domaine
+         *     * `tools` - Outils et licences
+         *     * `other` - Autre
+         * @enum {string}
+         */
+        CategoryEnum: "hosting" | "database" | "storage" | "messaging" | "domain" | "tools" | "other";
         CodeName: {
             code: string;
             name: string;
@@ -3236,6 +3382,105 @@ export interface components {
          * @enum {string}
          */
         ContactTypeEnum: "phone" | "whatsapp" | "email" | "relay_person";
+        CostAI: {
+            analyses: number;
+            succeeded: number;
+            failed: number;
+            /** @description Analyses d'un modèle sans tarif saisi. */
+            unpriced: number;
+            diagnostics: number;
+            input_tokens: number;
+            output_tokens: number;
+            /** Format: double */
+            cost_per_diagnostic_usd: number | null;
+        };
+        CostBudget: {
+            /** Format: double */
+            amount_usd: number | null;
+            /** Format: double */
+            used_percent: number | null;
+            /** Format: double */
+            projected_percent: number | null;
+            alert: components["schemas"]["AlertEnum"];
+        };
+        CostDay: {
+            /** Format: date */
+            date: string;
+            analyses: number;
+            /** Format: double */
+            cost_usd: number;
+        };
+        CostFixedRow: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            category: string;
+            category_label: string;
+            /** Format: double */
+            amount_usd: number;
+            recurring: boolean;
+            start_month: string;
+            end_month: string | null;
+        };
+        CostModelRow: {
+            model: string;
+            analyses: number;
+            input_tokens: number;
+            output_tokens: number;
+            /** Format: double */
+            cost_usd: number;
+            priced: boolean;
+        };
+        CostMonth: {
+            month: string;
+            /** Format: double */
+            ai_usd: number;
+            /** Format: double */
+            fixed_usd: number;
+            /** Format: double */
+            total_usd: number;
+        };
+        CostOrgRow: {
+            /** Format: uuid */
+            id: string | null;
+            name: string;
+            diagnostics: number;
+            analyses: number;
+            /** Format: double */
+            cost_usd: number;
+        };
+        CostReport: {
+            month: string;
+            current: boolean;
+            days_elapsed: number;
+            days_in_month: number;
+            /** Format: double */
+            xof_per_usd: number | null;
+            budget: components["schemas"]["CostBudget"];
+            totals: components["schemas"]["CostTotals"];
+            ai: components["schemas"]["CostAI"];
+            producers: number;
+            /** Format: double */
+            cost_per_producer_usd: number | null;
+            by_model: components["schemas"]["CostModelRow"][];
+            by_organization: components["schemas"]["CostOrgRow"][];
+            daily: components["schemas"]["CostDay"][];
+            history: components["schemas"]["CostMonth"][];
+            fixed_costs: components["schemas"]["CostFixedRow"][];
+        };
+        CostTotals: {
+            /** Format: double */
+            ai_usd: number;
+            /** Format: double */
+            fixed_usd: number;
+            /** Format: double */
+            total_usd: number;
+            /**
+             * Format: double
+             * @description Fin de mois au rythme actuel de l'IA.
+             */
+            projected_usd: number;
+        };
         Count: {
             value: string;
             label: string;
@@ -3595,6 +3840,10 @@ export interface components {
             detail: string;
             candidates: components["schemas"]["DuplicateCandidate"][];
         };
+        EndFixedCostRequest: {
+            /** @description Dernier mois compté (AAAA-MM). */
+            end_month: string;
+        };
         EndRelationRequest: {
             /** Format: date */
             end_date: string;
@@ -3690,6 +3939,32 @@ export interface components {
          * @enum {string}
          */
         FieldVisitStatusEnum: "in_progress" | "completed" | "cancelled";
+        FixedCost: {
+            /** Format: uuid */
+            readonly id: string;
+            label: string;
+            category: components["schemas"]["CategoryEnum"];
+            readonly category_label: string;
+            /** Format: decimal */
+            amount_usd: string;
+            /** @description Faux : payé une seule fois. */
+            recurring?: boolean;
+            /** @description AAAA-MM. */
+            start_month: string;
+            readonly end_month: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        FixedCostRequest: {
+            label: string;
+            category: components["schemas"]["CategoryEnum"];
+            /** Format: decimal */
+            amount_usd: string;
+            /** @description Faux : payé une seule fois. */
+            recurring?: boolean;
+            /** @description AAAA-MM. */
+            start_month: string;
+        };
         /**
          * @description * `never` - Jamais inondée
          *     * `rainy_season` - Inondée en hivernage
@@ -4256,6 +4531,32 @@ export interface components {
          * @enum {string}
          */
         MethodEnum: "field_kit" | "laboratory" | "sensor";
+        MonthlyBudget: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: decimal */
+            amount_usd: string;
+            /** @description Premier mois concerné (AAAA-MM). */
+            valid_from: string;
+            /**
+             * Format: decimal
+             * @description Taux de change saisi pour afficher les montants en FCFA (facultatif).
+             */
+            xof_per_usd?: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        MonthlyBudgetRequest: {
+            /** Format: decimal */
+            amount_usd: string;
+            /** @description Premier mois concerné (AAAA-MM). */
+            valid_from: string;
+            /**
+             * Format: decimal
+             * @description Taux de change saisi pour afficher les montants en FCFA (facultatif).
+             */
+            xof_per_usd?: string | null;
+        };
         MyAgronomist: {
             /** Format: uuid */
             readonly user: string;
@@ -4325,9 +4626,10 @@ export interface components {
          *     * `followup_due` - Suivi à faire
          *     * `research_case` - Cas proposé
          *     * `zone_alert` - Alerte de zone
+         *     * `budget` - Budget de la plateforme
          * @enum {string}
          */
-        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert";
+        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert" | "budget";
         /** @enum {unknown} */
         NullEnum: null;
         Observation: {
@@ -10625,6 +10927,188 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlatformAgronomist"];
+                };
+            };
+        };
+    };
+    platform_ai_prices_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIModelPrice"][];
+                };
+            };
+        };
+    };
+    platform_ai_prices_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AIModelPriceRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AIModelPriceRequest"];
+                "multipart/form-data": components["schemas"]["AIModelPriceRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIModelPrice"];
+                };
+            };
+        };
+    };
+    platform_budgets_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthlyBudget"][];
+                };
+            };
+        };
+    };
+    platform_budgets_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MonthlyBudgetRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["MonthlyBudgetRequest"];
+                "multipart/form-data": components["schemas"]["MonthlyBudgetRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthlyBudget"];
+                };
+            };
+        };
+    };
+    platform_costs_retrieve: {
+        parameters: {
+            query?: {
+                /** @description AAAA-MM. */
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostReport"];
+                };
+            };
+        };
+    };
+    platform_fixed_costs_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedCost"][];
+                };
+            };
+        };
+    };
+    platform_fixed_costs_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixedCostRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["FixedCostRequest"];
+                "multipart/form-data": components["schemas"]["FixedCostRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedCost"];
+                };
+            };
+        };
+    };
+    platform_fixed_costs_end_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) coût fixe. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndFixedCostRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EndFixedCostRequest"];
+                "multipart/form-data": components["schemas"]["EndFixedCostRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedCost"];
                 };
             };
         };
