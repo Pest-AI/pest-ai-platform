@@ -17,15 +17,24 @@ export function plantPartLabel(value: string): string {
 export type DiagnosticTone = "success" | "warning" | "neutral";
 
 /** État d'une demande pour l'agent : ce qu'il doit regarder ou faire. */
-export function diagnosticState(d: { status: string; crop_check?: { status: string } | null; provisional?: unknown }): {
+export function diagnosticState(d: {
+  status: string;
+  crop_check?: { status: string } | null;
+  provisional?: unknown;
+}): {
   label: string;
   tone: DiagnosticTone;
   action: boolean;
 } {
-  if (d.status === "validated") return { label: "Réponse de l'agronome", tone: "success", action: false };
-  if (d.status === "rejected") return { label: "Close sans diagnostic", tone: "neutral", action: false };
-  if (d.crop_check?.status === "mismatch") return { label: "Culture à confirmer", tone: "warning", action: true };
-  if (d.provisional) return { label: "Premiers conseils", tone: "warning", action: false };
-  if (d.status === "queued" || d.status === "analysing") return { label: "Analyse en cours", tone: "neutral", action: false };
+  if (d.status === "validated")
+    return { label: "Réponse de l'agronome", tone: "success", action: false };
+  if (d.status === "rejected")
+    return { label: "Close sans diagnostic", tone: "neutral", action: false };
+  if (d.crop_check?.status === "mismatch")
+    return { label: "Culture à confirmer", tone: "warning", action: true };
+  if (d.provisional)
+    return { label: "Premiers conseils", tone: "warning", action: false };
+  if (d.status === "queued" || d.status === "analysing")
+    return { label: "Analyse en cours", tone: "neutral", action: false };
   return { label: "Chez l'agronome", tone: "neutral", action: false };
 }

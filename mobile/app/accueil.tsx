@@ -11,7 +11,8 @@ import { Alert, T } from "@/components/ui";
 import { type DraftMeta, loadDraft } from "@/lib/enrolment-draft";
 import type { PickedProducer } from "@/lib/field-data";
 import { roleLabel } from "@/lib/labels";
-import { cachedOnly } from "@/lib/offline-cache";
+import { api } from "@/lib/client";
+import { cachedGet, cachedOnly } from "@/lib/offline-cache";
 import { useOutbox } from "@/lib/outbox";
 import { freshness } from "@/lib/parcel-cache";
 import { useSession } from "@/lib/session";
@@ -38,6 +39,8 @@ export default function Home() {
       if (!workspace) return;
       void loadDraft(workspace).then((d) => setDraft(d?.meta ?? null));
       void cachedOnly<PickedProducer[]>("producers:all", { workspace }).then((p) => setProducerCount(p ? p.length : null));
+      // Aide de terrain : fiches gardées sur le téléphone pour servir sans réseau.
+      void cachedGet(api, "/api/v1/field-guide/", { workspace }).catch(() => undefined);
     }, [workspace]),
   );
 

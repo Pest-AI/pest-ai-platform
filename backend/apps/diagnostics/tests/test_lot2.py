@@ -222,3 +222,52 @@ def test_reponse_reservee_au_demandeur_de_l_espace(
     diag_id = ask(agent, parcel)
     stranger = APIClient()
     assert stranger.post(f"{D}{diag_id}/crop/", {"choice": "confirm"}).status_code in (401, 403)
+
+
+def test_aide_de_terrain_hors_ligne(agent, tomato_issues, settings):
+    tuta, protocol = tomato_issues["tuta"]
+    protocol.cultural_control = "Arracher les feuilles minées."
+    protocol.chemical_option = "Insecticide X à 1 L/ha"
+    protocol.save()
+    pack = agent.get("/api/v1/field-guide/")
+    assert pack.status_code == 200, pack.json()
+    data = pack.json()
+    assert {s["code"] for s in data["symptoms"]} >= {"yellowing", "larvae_seen"}
+    assert "galerie" in next(s for s in data["symptoms"] if s["code"] == "larvae_seen")["keywords"]
+    assert [z["code"] for z in data["zones"]][:1] == ["niayes"]
+    tomato = next(c for c in data["crops"] if c["code"] == "tomato")
+    codes = [i["code"] for i in tomato["issues"]]
+    assert "tuta" in codes and "brouillon" not in codes  # fiches à valider exclues en production
+    item = next(i for i in tomato["issues"] if i["code"] == "tuta")
+    assert "Arracher" in item["advice"] and "Insecticide" not in str(data)  # jamais de produit
+    assert item["symptoms"]["leaf"].startswith("Signes")
+    settings.DIAGNOSTIC_USE_DRAFT_KNOWLEDGE = True
+    assert "brouillon" in str(agent.get("/api/v1/field-guide/").json())
+    assert APIClient().get("/api/v1/field-guide/").status_code in (401, 403)
+
+
+def test_reponse_culture_par_la_file_d_envoi(agent, parcel, tomato_issues, settings, monkeypatch):
+    import uuid
+
+    ai(monkeypatch, settings, crop="onion", crop_conf=0.9)
+    diag_id = ask(agent, parcel)
+    pushed = agent.post(
+        "/api/v1/sync/push/",
+        {
+            "device": {"installation_id": str(uuid.uuid4()), "platform": "web"},
+            "operations": [
+                {
+                    "id": str(uuid.uuid4()),
+                    "entity_type": "diagnostic_crop",
+                    "operation": "create",
+                    "params": {"diagnostic": diag_id},
+                    "payload": {"choice": "confirm"},
+                    "client_created_at": "2026-12-01T10:00:00Z",
+                    "client_sequence": 1,
+                }
+            ],
+        },
+        format="json",
+    )
+    assert pushed.json()["results"][0]["status"] == "applied", pushed.json()
+    assert Diagnostic.objects.get(pk=diag_id).crop_check == "confirmed"

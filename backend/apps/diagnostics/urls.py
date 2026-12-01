@@ -8,6 +8,7 @@ from apps.diagnostics.agronomists import (
     MyAgronomistProfileView,
 )
 from apps.diagnostics.diagnosis_api import DiagnosticViewSet, ReviewQueueViewSet
+from apps.diagnostics.field_guide import FieldGuideView
 from apps.diagnostics.products_api import ProductViewSet
 from apps.diagnostics.research_api import ResearchCaseViewSet, ResearchDossierViewSet
 from apps.diagnostics.surveillance import HotspotsView, ReportView, ZoneAlertViewSet
@@ -37,6 +38,7 @@ router.register("research/dossiers", ResearchDossierViewSet, basename="research-
 
 urlpatterns = [
     path("knowledge/access/", KnowledgeAccessView.as_view(), name="knowledge-access"),
+    path("field-guide/", FieldGuideView.as_view(), name="field-guide"),
     path(
         "platform/agronomist-profiles/",
         AgronomistProfileListView.as_view(),

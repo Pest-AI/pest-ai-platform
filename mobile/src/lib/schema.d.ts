@@ -657,6 +657,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/field-guide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Aide de terrain hors ligne
+         * @description Fiches utilisables (symptômes par partie, signes distinctifs, zones et mois à risque, premiers gestes sans produit) et mots-clés des symptômes. Aucun produit, aucune dose : l'aide ne remplace pas la réponse de l'agronome.
+         */
+        get: operations["field_guide_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files/": {
         parameters: {
             query?: never;
@@ -3986,6 +4006,7 @@ export interface components {
          *     * `crop_operation` - crop_operation
          *     * `cultivation_unit` - cultivation_unit
          *     * `diagnostic` - diagnostic
+         *     * `diagnostic_crop` - diagnostic_crop
          *     * `harvest` - harvest
          *     * `parcel` - parcel
          *     * `parcel_site` - parcel_site
@@ -3994,7 +4015,7 @@ export interface components {
          *     * `visit` - visit
          * @enum {string}
          */
-        EntityTypeEnum: "attachment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "harvest" | "parcel" | "parcel_site" | "producer" | "soil_test" | "visit";
+        EntityTypeEnum: "attachment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "diagnostic_crop" | "harvest" | "parcel" | "parcel_site" | "producer" | "soil_test" | "visit";
         Evidence: {
             /** Format: uuid */
             readonly id: string;
@@ -4010,6 +4031,14 @@ export interface components {
          * @enum {string}
          */
         EvidenceEnum: "declared" | "observed" | "measured";
+        FieldGuide: {
+            /** @description Change quand une fiche change. */
+            version: string;
+            symptoms: components["schemas"]["_Symptom"][];
+            parts: components["schemas"]["_Item"][];
+            zones: components["schemas"]["_Zone"][];
+            crops: components["schemas"]["_Crop"][];
+        };
         /** @description Visite avec ses observations et photos. */
         FieldVisit: {
             /** Format: uuid */
@@ -7242,11 +7271,38 @@ export interface components {
             /** Format: double */
             median_response_hours: number | null;
         };
+        _Crop: {
+            code: string;
+            name: string;
+            issues: components["schemas"]["_Issue"][];
+        };
         _CropRow: {
             code: string;
             name: string;
             cycles: number;
             parcels: number;
+        };
+        _Issue: {
+            code: string;
+            name: string;
+            name_wo: string;
+            issue_type: string;
+            validated: boolean;
+            /** @description Par partie. */
+            symptoms: {
+                [key: string]: string;
+            };
+            distinguishing: string;
+            photo_guidance: string;
+            /** @description Premiers gestes sans produit. */
+            advice: string;
+            zones: {
+                [key: string]: components["schemas"]["_ZoneContext"];
+            };
+        };
+        _Item: {
+            code: string;
+            label: string;
         };
         _Option: {
             value: string;
@@ -7295,6 +7351,11 @@ export interface components {
             observations: number;
             diagnostics: number;
         };
+        _Symptom: {
+            code: string;
+            label: string;
+            keywords: string[];
+        };
         _Totals: {
             organizations: number;
             cooperatives: number;
@@ -7304,6 +7365,17 @@ export interface components {
             /** Format: double */
             area_m2: number;
             agents: number;
+        };
+        _Zone: {
+            code: string;
+            name: string;
+            /** @description x0, y0, x1, y1 */
+            bbox: number[];
+        };
+        _ZoneContext: {
+            presence: string;
+            importance: string;
+            risk_months: number[];
         };
         _ZoneRow: {
             /** @description null : hors des zones suivies. */
@@ -8462,6 +8534,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Diagnostic"];
+                };
+            };
+        };
+    };
+    field_guide_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldGuide"];
                 };
             };
         };
