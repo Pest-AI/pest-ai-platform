@@ -56,6 +56,23 @@ export async function reanalyseDiagnostic(form: FormData): Promise<void> {
   revalidatePath(`/diagnostics/${id}`);
 }
 
+/** Suivi à 7 jours : résultat du traitement. */
+export async function recordFollowup(_prev: FormState, form: FormData): Promise<FormState> {
+  const id = text(form, "id");
+  const outcome = text(form, "outcome");
+  if (!UUID.test(id)) return { status: "error", message: "Diagnostic introuvable." };
+  if (!outcome) return { status: "error", message: "Choisissez le résultat du traitement." };
+  const api = await getApi();
+  const { error, response } = await api.POST("/api/v1/diagnostic-reviews/{id}/followup/", {
+    params: { path: { id } },
+    body: { outcome: outcome as "resolved", note: text(form, "note") },
+  });
+  if (!response.ok) return { status: "error", message: apiErrorMessage(error, "Suivi impossible.") };
+  revalidatePath(`/diagnostics/${id}`);
+  revalidatePath("/diagnostics");
+  return { status: "done", message: "Suivi enregistré." };
+}
+
 /** « Je m'en occupe » ou « Remettre dans la file commune ». */
 export async function assignDiagnostic(form: FormData): Promise<void> {
   const id = text(form, "id");

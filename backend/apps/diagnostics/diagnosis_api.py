@@ -362,6 +362,7 @@ class QueueDetailSerializer(QueueItemSerializer):
     protocol = ProtocolBriefSerializer(read_only=True, allow_null=True)
     advice = serializers.CharField(read_only=True)
     options = serializers.SerializerMethodField()
+    followup_due = serializers.SerializerMethodField()
 
     class Meta(QueueItemSerializer.Meta):
         fields = [
@@ -374,7 +375,18 @@ class QueueDetailSerializer(QueueItemSerializer):
             "protocol",
             "advice",
             "options",
+            "followup_outcome",
+            "followup_note",
+            "followup_at",
+            "followup_due",
         ]
+
+    def get_followup_due(self, obj) -> datetime | None:
+        if obj.status != DiagnosticStatus.VALIDATED or not obj.reviewed_at:
+            return None
+        from datetime import timedelta
+
+        return obj.reviewed_at + timedelta(days=diagnosis.FOLLOWUP_DAYS)
 
     @extend_schema_field(OptionSerializer(many=True))
     def get_options(self, obj) -> list[dict]:
@@ -444,6 +456,11 @@ class QueueDetailSerializer(QueueItemSerializer):
         return AnalysisSerializer(analysis).data if analysis else None
 
 
+class FollowupSerializer(serializers.Serializer):
+    outcome = serializers.ChoiceField(choices=sorted(diagnosis.FOLLOWUP_OUTCOMES))
+    note = serializers.CharField(required=False, allow_blank=True, max_length=4000)
+
+
 class DiagnosticDecisionSerializer(serializers.Serializer):
     reject = serializers.BooleanField(required=False, default=False)
     issue = serializers.UUIDField(required=False, allow_null=True)
@@ -453,6 +470,7 @@ class DiagnosticDecisionSerializer(serializers.Serializer):
 
 
 class QueueCountsSerializer(serializers.Serializer):
+    followups = serializers.IntegerField()
     to_review = serializers.IntegerField()
     in_progress = serializers.IntegerField()
     validated = serializers.IntegerField()
@@ -580,6 +598,7 @@ class ReviewerPermission(BasePermission):
 
 
 STATUS_FILTERS = {
+    "followups": [DiagnosticStatus.VALIDATED],
     "to_review": [DiagnosticStatus.TO_REVIEW],
     "in_progress": [DiagnosticStatus.QUEUED, DiagnosticStatus.ANALYSING],
     "validated": [DiagnosticStatus.VALIDATED],
@@ -634,6 +653,26 @@ class ReviewQueueViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
     def list(self, request, *args, **kwargs):
         return super().list(request, *args, **kwargs)
 
+    @extend_schema(
+        tags=["diagnostics"],
+        summary="Suivi à 7 jours : résultat du traitement",
+        request=FollowupSerializer,
+        responses=QueueDetailSerializer,
+    )
+    @action(detail=True, methods=["post"])
+    def followup(self, request, pk=None):
+        serializer = FollowupSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        diagnosis.record_followup(
+            diagnostic=self.get_object(),
+            user=request.user,
+            outcome=serializer.validated_data["outcome"],
+            note=serializer.validated_data.get("note", ""),
+        )
+        return Response(
+            QueueDetailSerializer(self.get_queryset().get(pk=pk), context={"request": request}).data
+        )
+
     @extend_schema(tags=["diagnostics"], summary="Je m'en occupe", request=None)
     @action(detail=True, methods=["post"])
     def claim(self, request, pk=None):
@@ -663,8 +702,10 @@ class ReviewQueueViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
             **{
                 key: Count("id", filter=Q(status__in=statuses))
                 for key, statuses in STATUS_FILTERS.items()
+                if key != "followups"
             }
         )
+        rows["followups"] = diagnosis.followups_due().count()
         return Response(rows)
 
     @extend_schema(

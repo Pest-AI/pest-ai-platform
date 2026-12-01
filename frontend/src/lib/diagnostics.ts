@@ -16,6 +16,14 @@ export const QUEUE_TABS: [string, string][] = [
   ["in_progress", "Analyse en cours"],
   ["validated", "Validés"],
   ["rejected", "Rejetés"],
+  ["followups", "Suivis à faire"],
+];
+
+export const FOLLOWUP_OUTCOMES: [string, string][] = [
+  ["resolved", "Problème réglé"],
+  ["improving", "En amélioration"],
+  ["not_resolved", "Pas réglé"],
+  ["no_news", "Pas de nouvelles"],
 ];
 
 export const IMAGE_QUALITY: Record<string, string> = {

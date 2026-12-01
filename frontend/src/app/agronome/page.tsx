@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, Clock, Inbox, Leaf, TriangleAlert, UserRound } from "lucide-react";
+import { ArrowRight, BookOpen, Clock, Inbox, Leaf, RotateCcw, TriangleAlert, UserRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -49,9 +49,10 @@ export default async function AgronomistHomePage() {
 
       {s ? (
         <>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
             <Tile href="/diagnostics?assignee=me" icon={UserRound} label="Pour moi" value={s.to_review_mine} hint="demandes proposées ou prises" strong={s.to_review_mine > 0} />
             <Tile href="/diagnostics?assignee=none" icon={Inbox} label="File commune" value={s.to_review_unassigned} hint="sans agronome attribué" />
+            <Tile href="/diagnostics?statut=followups" icon={RotateCcw} label="Suivis à faire" value={s.followups_due} hint="réponses d'il y a 7 jours" tone={s.followups_due ? "warning" : undefined} />
             <Tile href="/diagnostics" icon={TriangleAlert} label="Gravité forte" value={s.urgent} hint="à traiter en priorité" tone={s.urgent ? "warning" : undefined} />
             <Tile
               href="/diagnostics"

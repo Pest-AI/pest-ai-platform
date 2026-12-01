@@ -493,6 +493,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/diagnostic-reviews/{id}/followup/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suivi à 7 jours : résultat du traitement */
+        post: operations["diagnostic_reviews_followup_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/diagnostic-reviews/{id}/photos/{file_id}/": {
         parameters: {
             query?: never;
@@ -1428,6 +1445,74 @@ export interface paths {
          *     est toujours filtré sur l'organisation vérifiée.
          */
         post: operations["memberships_suspend_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mes notifications */
+        get: operations["notifications_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/{id}/read/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Marquer comme lue */
+        post: operations["notifications_read_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/count/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nombre de non lues */
+        get: operations["notifications_count_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/read-all/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tout marquer comme lu */
+        post: operations["notifications_read_all_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2512,6 +2597,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/research/cases/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cas proposés */
+        get: operations["research_cases_list"];
+        put?: never;
+        /** Proposer un cas */
+        post: operations["research_cases_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research/cases/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un cas proposé */
+        get: operations["research_cases_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research/cases/{id}/decide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retenir ou écarter un cas */
+        post: operations["research_cases_decide_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research/dossiers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dossiers de recherche */
+        get: operations["research_dossiers_list"];
+        put?: never;
+        /** Ouvrir un dossier */
+        post: operations["research_dossiers_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research/dossiers/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un dossier de recherche */
+        get: operations["research_dossiers_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier un dossier */
+        patch: operations["research_dossiers_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/research/dossiers/{id}/notes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajouter une note au journal */
+        post: operations["research_dossiers_notes_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push/": {
         parameters: {
             query?: never;
@@ -2678,6 +2868,7 @@ export interface components {
             knowledge_to_review_mine: number;
             knowledge_to_review_total: number;
             reviewed_30d: number;
+            followups_due: number;
             /** Format: double */
             median_response_hours: number | null;
             /** Format: double */
@@ -2887,6 +3078,50 @@ export interface components {
          * @enum {string}
          */
         CaptureMethodEnum: "gps_walk" | "gps_points" | "manual_drawing" | "manual_coordinates" | "import_geojson" | "import_kml" | "import_shapefile" | "import_csv" | "import_xlsx" | "import_json" | "import_gpx";
+        Case: {
+            /** Format: uuid */
+            readonly id: string;
+            title: string;
+            readonly crop: components["schemas"]["CodeName"] | null;
+            readonly zone: components["schemas"]["CodeName"] | null;
+            description: string;
+            status?: components["schemas"]["ResearchCaseStatusEnum"];
+            readonly status_label: string;
+            readonly proposed_by_name: string;
+            readonly decided_by_name: string;
+            /** Format: date-time */
+            decided_at?: string | null;
+            decision_note?: string;
+            /** Format: uuid */
+            issue?: string | null;
+            readonly issue_name: string | null;
+            readonly evidence: components["schemas"]["Evidence"][];
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        CaseDecisionRequest: {
+            status: components["schemas"]["CaseDecisionStatusEnum"];
+            note?: string;
+            /** Format: uuid */
+            issue?: string | null;
+        };
+        /**
+         * @description * `accepted` - accepted
+         *     * `rejected` - rejected
+         * @enum {string}
+         */
+        CaseDecisionStatusEnum: "accepted" | "rejected";
+        CaseWriteRequest: {
+            title: string;
+            crop?: string;
+            zone?: string;
+            description: string;
+            evidence?: string[];
+        };
+        CodeName: {
+            code: string;
+            name: string;
+        };
         Completeness: {
             percent: number;
             blocks: components["schemas"]["CompletenessBlock"][];
@@ -3188,6 +3423,63 @@ export interface components {
          * @enum {string}
          */
         DiagnosticStatusEnum: "queued" | "analysing" | "to_review" | "validated" | "rejected";
+        Dossier: {
+            /** Format: uuid */
+            readonly id: string;
+            title: string;
+            question: string;
+            status?: components["schemas"]["DossierStatusEnum"];
+            readonly status_label: string;
+            readonly owner_name: string;
+            readonly crops: components["schemas"]["CodeName"][];
+            readonly zones: components["schemas"]["CodeName"][];
+            /** @description Synthèse, à jour. */
+            summary?: string;
+            readonly diagnostic_count: number;
+            readonly note_count: number;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        DossierDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            title: string;
+            question: string;
+            status?: components["schemas"]["DossierStatusEnum"];
+            readonly status_label: string;
+            readonly owner_name: string;
+            readonly crops: components["schemas"]["CodeName"][];
+            readonly zones: components["schemas"]["CodeName"][];
+            /** @description Synthèse, à jour. */
+            summary?: string;
+            readonly diagnostic_count: number;
+            readonly note_count: number;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+            readonly notes: components["schemas"]["Note"][];
+            readonly diagnostics: components["schemas"]["Evidence"][];
+        };
+        /**
+         * @description * `open` - Ouvert
+         *     * `in_progress` - En cours
+         *     * `published` - Publié
+         *     * `closed` - Clos
+         * @enum {string}
+         */
+        DossierStatusEnum: "open" | "in_progress" | "published" | "closed";
+        DossierWriteRequest: {
+            title: string;
+            question: string;
+            status?: components["schemas"]["DossierStatusEnum"];
+            summary?: string;
+            crops?: string[];
+            zones?: string[];
+            diagnostics?: string[];
+        };
         /** @description Doublon probable, avec le minimum d'informations (minimisation, D-08). */
         DuplicateCandidate: {
             /** Format: uuid */
@@ -3236,6 +3528,14 @@ export interface components {
          * @enum {string}
          */
         EntityTypeEnum: "attachment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "harvest" | "parcel" | "parcel_site" | "producer" | "soil_test" | "visit";
+        Evidence: {
+            /** Format: uuid */
+            readonly id: string;
+            status?: components["schemas"]["DiagnosticStatusEnum"];
+            readonly label: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
         /**
          * @description * `declared` - Déclaré par le producteur
          *     * `observed` - Constaté par l'agent
@@ -3301,6 +3601,18 @@ export interface components {
          * @enum {string}
          */
         FloodingEnum: "never" | "rainy_season" | "prolonged" | "unknown";
+        /**
+         * @description * `resolved` - Problème réglé
+         *     * `improving` - En amélioration
+         *     * `not_resolved` - Pas réglé
+         *     * `no_news` - Pas de nouvelles
+         * @enum {string}
+         */
+        FollowupOutcomeEnum: "resolved" | "improving" | "not_resolved" | "no_news";
+        FollowupRequest: {
+            outcome: components["schemas"]["OutcomeEnum"];
+            note?: string;
+        };
         /**
          * @description * `good` - Bon
          *     * `average` - Moyen
@@ -3853,6 +4165,44 @@ export interface components {
             /** Format: date-time */
             captured_at?: string | null;
         };
+        Note: {
+            /** Format: uuid */
+            readonly id: string;
+            body: string;
+            /** @description Référence, lien. */
+            source?: string;
+            readonly author_name: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        NoteWriteRequest: {
+            body: string;
+            source?: string;
+        };
+        Notification: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: components["schemas"]["NotificationKindEnum"];
+            readonly title: string;
+            readonly body: string;
+            /** @description Chemin du Web OS. */
+            readonly link: string;
+            readonly urgent: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly read_at: string | null;
+        };
+        /**
+         * @description * `diagnostic_new` - Nouvelle demande de diagnostic
+         *     * `diagnostic_urgent` - Demande de diagnostic grave
+         *     * `diagnostic_waiting` - Demande en attente
+         *     * `diagnostic_answered` - Réponse à un diagnostic
+         *     * `followup_due` - Suivi à faire
+         *     * `research_case` - Cas proposé
+         * @enum {string}
+         */
+        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case";
         /** @enum {unknown} */
         NullEnum: null;
         Observation: {
@@ -4212,6 +4562,14 @@ export interface components {
          */
         OrganizationTypeEnum: "cooperative" | "union" | "ngo" | "company" | "institution" | "public_agency" | "pest_ai";
         /**
+         * @description * `improving` - improving
+         *     * `no_news` - no_news
+         *     * `not_resolved` - not_resolved
+         *     * `resolved` - resolved
+         * @enum {string}
+         */
+        OutcomeEnum: "improving" | "no_news" | "not_resolved" | "resolved";
+        /**
          * @description * `operator` - L'exploitant
          *     * `other` - Une autre personne
          * @enum {string}
@@ -4274,6 +4632,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Campaign"][];
         };
+        PaginatedCaseList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Case"][];
+        };
         PaginatedCropCycleList: {
             /** @example 123 */
             count: number;
@@ -4303,6 +4676,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Diagnostic"][];
+        };
+        PaginatedDossierList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Dossier"][];
         };
         PaginatedFieldVisitList: {
             /** @example 123 */
@@ -4363,6 +4751,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Membership"][];
+        };
+        PaginatedNotificationList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Notification"][];
         };
         PaginatedObservationListList: {
             /** @example 123 */
@@ -4731,6 +5134,15 @@ export interface components {
             /** Format: decimal */
             declared_area_m2?: string | null;
             status?: components["schemas"]["CropCycleStatusEnum"];
+        };
+        PatchedDossierWriteRequest: {
+            title?: string;
+            question?: string;
+            status?: components["schemas"]["DossierStatusEnum"];
+            summary?: string;
+            crops?: string[];
+            zones?: string[];
+            diagnostics?: string[];
         };
         PatchedIssueCropWriteRequest: {
             /**
@@ -5325,6 +5737,7 @@ export interface components {
             results: components["schemas"]["OperationResult"][];
         };
         QueueCounts: {
+            followups: number;
             to_review: number;
             in_progress: number;
             validated: number;
@@ -5357,6 +5770,20 @@ export interface components {
             readonly protocol: components["schemas"]["ProtocolBrief"] | null;
             readonly advice: string;
             readonly options: components["schemas"]["Option"][];
+            /**
+             * @description Suivi à 7 jours : le traitement a-t-il marché ?
+             *
+             *     * `resolved` - Problème réglé
+             *     * `improving` - En amélioration
+             *     * `not_resolved` - Pas réglé
+             *     * `no_news` - Pas de nouvelles
+             */
+            followup_outcome?: components["schemas"]["FollowupOutcomeEnum"] | components["schemas"]["BlankEnum"];
+            followup_note?: string;
+            /** Format: date-time */
+            followup_at?: string | null;
+            /** Format: date-time */
+            readonly followup_due: string | null;
         };
         QueueItem: {
             /** Format: uuid */
@@ -5416,6 +5843,13 @@ export interface components {
          * @enum {string}
          */
         RentTypeEnum: "cash" | "harvest_share" | "in_kind" | "free" | "unknown";
+        /**
+         * @description * `proposed` - Proposé
+         *     * `accepted` - Retenu
+         *     * `rejected` - Écarté
+         * @enum {string}
+         */
+        ResearchCaseStatusEnum: "proposed" | "accepted" | "rejected";
         Review: {
             /** Format: uuid */
             readonly id: string;
@@ -5796,6 +6230,10 @@ export interface components {
             /** Format: uuid */
             id: string;
             code: string;
+        };
+        UnreadCount: {
+            unread: number;
+            urgent: number;
         };
         /**
          * @description * `watch` - Surveiller
@@ -6770,7 +7208,7 @@ export interface operations {
                 crop?: string;
                 /** @description Un numéro de page de l'ensemble des résultats. */
                 page?: number;
-                status?: "in_progress" | "rejected" | "to_review" | "validated";
+                status?: "followups" | "in_progress" | "rejected" | "to_review" | "validated";
                 zone?: string;
             };
             header?: never;
@@ -6848,6 +7286,34 @@ export interface operations {
                 "application/json": components["schemas"]["DiagnosticDecisionRequest"];
                 "application/x-www-form-urlencoded": components["schemas"]["DiagnosticDecisionRequest"];
                 "multipart/form-data": components["schemas"]["DiagnosticDecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueDetail"];
+                };
+            };
+        };
+    };
+    diagnostic_reviews_followup_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) diagnostic. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowupRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["FollowupRequest"];
+                "multipart/form-data": components["schemas"]["FollowupRequest"];
             };
         };
         responses: {
@@ -8329,6 +8795,89 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Membership"];
+                };
+            };
+        };
+    };
+    notifications_list: {
+        parameters: {
+            query?: {
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                unread?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedNotificationList"];
+                };
+            };
+        };
+    };
+    notifications_read_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) notification. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notification"];
+                };
+            };
+        };
+    };
+    notifications_count_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadCount"];
+                };
+            };
+        };
+    };
+    notifications_read_all_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadCount"];
                 };
             };
         };
@@ -10129,6 +10678,228 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MembershipNumberProposal"];
+                };
+            };
+        };
+    };
+    research_cases_list: {
+        parameters: {
+            query?: {
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCaseList"];
+                };
+            };
+        };
+    };
+    research_cases_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaseWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CaseWriteRequest"];
+                "multipart/form-data": components["schemas"]["CaseWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Case"];
+                };
+            };
+        };
+    };
+    research_cases_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) research case. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Case"];
+                };
+            };
+        };
+    };
+    research_cases_decide_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) research case. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaseDecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CaseDecisionRequest"];
+                "multipart/form-data": components["schemas"]["CaseDecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Case"];
+                };
+            };
+        };
+    };
+    research_dossiers_list: {
+        parameters: {
+            query?: {
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedDossierList"];
+                };
+            };
+        };
+    };
+    research_dossiers_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DossierWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DossierWriteRequest"];
+                "multipart/form-data": components["schemas"]["DossierWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DossierDetail"];
+                };
+            };
+        };
+    };
+    research_dossiers_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) research dossier. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DossierDetail"];
+                };
+            };
+        };
+    };
+    research_dossiers_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) research dossier. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedDossierWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedDossierWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedDossierWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DossierDetail"];
+                };
+            };
+        };
+    };
+    research_dossiers_notes_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) research dossier. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["NoteWriteRequest"];
+                "multipart/form-data": components["schemas"]["NoteWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Note"];
                 };
             };
         };

@@ -66,6 +66,7 @@ LOCAL_APPS = [
     "apps.field_ops",
     "apps.files",
     "apps.diagnostics",
+    "apps.notifications",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -234,6 +235,8 @@ SPECTACULAR_SETTINGS = {
         "DiagnosticStatusEnum": "apps.diagnostics.models.DiagnosticStatus",
         "AnalysisStatusEnum": "apps.diagnostics.models.AnalysisStatus",
         "DiagnosticDecisionEnum": "apps.diagnostics.models.ReviewDecision",
+        "ResearchCaseStatusEnum": "apps.diagnostics.models.CaseStatus",
+        "DossierStatusEnum": "apps.diagnostics.models.DossierStatus",
         "ObservationSourceEnum": "apps.field_ops.models.ObservationSource",
         "ProducerStatusEnum": "apps.actors.models.ProducerStatus",
         "SexEnum": "apps.actors.models.Sex",

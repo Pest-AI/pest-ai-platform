@@ -6,13 +6,14 @@ import { notFound, redirect } from "next/navigation";
 import { StatusPill } from "@/components/list-toolbar";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
-import { DIAGNOSTIC_STATUS, IMAGE_QUALITY, confidenceLabel, waited } from "@/lib/diagnostics";
+import { DIAGNOSTIC_STATUS, FOLLOWUP_OUTCOMES, IMAGE_QUALITY, confidenceLabel, waited } from "@/lib/diagnostics";
 import { getKnowledgeAccess } from "@/lib/knowledge";
 import { cn } from "@/lib/utils";
 
 import { assignDiagnostic, reanalyseDiagnostic } from "../actions";
 import { DiagnosticsShell } from "../shell";
 import { DecisionForm, type Option } from "./decision-form";
+import { FollowupForm } from "./followup-form";
 
 export const metadata: Metadata = { title: "Diagnostic à examiner" };
 
@@ -229,6 +230,27 @@ export default async function DiagnosticReviewPage({ params }: { params: Promise
               </div>
             )}
           </Card>
+
+          {d.status === "validated" ? (
+            <Card className="p-5">
+              <h2 className="text-[16px]">Suivi à 7 jours</h2>
+              {d.followup_outcome ? (
+                <p className="mt-3 text-[14px]">
+                  <span className="font-bold">{Object.fromEntries(FOLLOWUP_OUTCOMES)[d.followup_outcome] ?? d.followup_outcome}</span>
+                  {d.followup_note ? <span className="block text-muted">« {d.followup_note} »</span> : null}
+                </p>
+              ) : (
+                <>
+                  <p className="mt-2 text-[13.5px] text-muted">
+                    {d.followup_due && new Date(d.followup_due) > new Date()
+                      ? `À faire à partir du ${new Date(d.followup_due).toLocaleDateString("fr-FR")}, après des nouvelles de l'agent.`
+                      : "Demandez des nouvelles à l'agent, puis notez le résultat : il mesure l'efficacité des conduites à tenir."}
+                  </p>
+                  <FollowupForm id={d.id} />
+                </>
+              )}
+            </Card>
+          ) : null}
         </div>
       </div>
     </DiagnosticsShell>

@@ -80,8 +80,8 @@ export const AGRONOMY_NAV: NavSection[] = [
   {
     title: "Recherche",
     items: [
-      { label: "Cas proposés", icon: "eye" },
-      { label: "Dossiers de recherche", icon: "scroll" },
+      { label: "Cas proposés", icon: "eye", href: "/recherche/cas" },
+      { label: "Dossiers de recherche", icon: "scroll", href: "/recherche/dossiers" },
     ],
   },
 ];
@@ -112,6 +112,7 @@ export const ADMIN_NAV: NavSection[] = [
     items: [
       { label: "Diagnostics", icon: "leaf", href: "/diagnostics" },
       { label: "Base de connaissances", icon: "book", href: "/connaissances" },
+      { label: "Recherche", icon: "scroll", href: "/recherche/dossiers" },
     ],
   },
   {

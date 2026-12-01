@@ -208,6 +208,7 @@ def run_analysis(diagnostic_id) -> AIAnalysis | None:
             status=DiagnosticStatus.TO_REVIEW, updated_at=timezone.now()
         )
         route(Diagnostic.objects.get(pk=diagnostic_id))
+        announce(Diagnostic.objects.get(pk=diagnostic_id))
     return analysis
 
 
@@ -324,6 +325,10 @@ def review(*, diagnostic, reviewer, reject=False, issue=None, protocol=None, adv
         created_by=reviewer,
         updated_by=reviewer,
     )
+    review_row = (
+        DiagnosticReview.objects.filter(diagnostic=diagnostic).order_by("-created_at").first()
+    )
+    _answer_notice(diagnostic, issue, review_row)
     diagnostic.status = status
     diagnostic.issue = issue
     diagnostic.protocol = protocol
@@ -339,3 +344,132 @@ def reanalyse(diagnostic) -> None:
     if diagnostic.status != DiagnosticStatus.TO_REVIEW:
         raise ValidationError({"detail": "Seule une demande à examiner peut être réanalysée."})
     after_commit(lambda: schedule(diagnostic.pk))
+
+
+# --- Notifications et suivis --------------------------------------------------------------------
+
+FOLLOWUP_DAYS = 7
+WAITING_HOURS = 24
+FOLLOWUP_OUTCOMES = {"resolved", "improving", "not_resolved", "no_news"}
+
+
+def _label(diagnostic) -> str:
+    parts = [diagnostic.crop.name_fr if diagnostic.crop else "Culture non précisée"]
+    if diagnostic.zone:
+        parts.append(diagnostic.zone.name)
+    return " · ".join(parts)
+
+
+def announce(diagnostic) -> None:
+    """Nouvelle demande : à l'agronome proposé, sinon à toute l'équipe PEST AI."""
+    from apps.notifications.models import Kind
+    from apps.notifications.services import notify_many
+
+    if diagnostic.status != DiagnosticStatus.TO_REVIEW:
+        return
+    urgent = diagnostic.observation.severity == "high"
+    recipients = [diagnostic.assigned_to] if diagnostic.assigned_to_id else list(reviewers())
+    notify_many(
+        recipients,
+        kind=Kind.DIAGNOSTIC_URGENT if urgent else Kind.DIAGNOSTIC_NEW,
+        title=f"{'Demande grave' if urgent else 'Nouvelle demande'} : {_label(diagnostic)}",
+        body="Proposée pour vous." if diagnostic.assigned_to_id else "Dans la file commune.",
+        link=f"/diagnostics/{diagnostic.pk}",
+        key=f"diag-new-{diagnostic.pk}",
+        urgent=urgent,
+    )
+
+
+def _answer_notice(diagnostic, issue, review_row) -> None:
+    from apps.notifications.models import Kind
+    from apps.notifications.services import notify
+
+    title = (
+        f"Réponse validée : {issue.name_fr}"
+        if issue
+        else "Demande de diagnostic close sans réponse"
+    )
+    notify(
+        diagnostic.requested_by,
+        kind=Kind.DIAGNOSTIC_ANSWERED,
+        title=title,
+        body=_label(diagnostic),
+        link=f"/observations/{diagnostic.observation_id}",
+        key=f"diag-answer-{review_row.pk if review_row else diagnostic.pk}",
+    )
+
+
+def due_reminders(user) -> None:
+    """Rappels calculés à la lecture des notifications : demandes en attente depuis plus de
+    24 h (les siennes ou la file commune) et suivis arrivés à échéance."""
+    from datetime import timedelta
+
+    from django.db.models import Q
+
+    from apps.diagnostics.access import knowledge_access
+    from apps.notifications.models import Kind
+    from apps.notifications.services import notify
+
+    if not knowledge_access(user).manage:
+        return
+    now = timezone.now()
+    waiting = (
+        Diagnostic.objects.filter(
+            status=DiagnosticStatus.TO_REVIEW,
+            created_at__lte=now - timedelta(hours=WAITING_HOURS),
+        )
+        .filter(Q(assigned_to=user) | Q(assigned_to__isnull=True))
+        .select_related("crop", "zone")
+    )
+    for d in waiting[:50]:
+        notify(
+            user,
+            kind=Kind.DIAGNOSTIC_WAITING,
+            title=f"En attente depuis plus de 24 h : {_label(d)}",
+            link=f"/diagnostics/{d.pk}",
+            key=f"diag-wait-{d.pk}",
+            urgent=True,
+        )
+    for d in followups_due(user)[:50]:
+        notify(
+            user,
+            kind=Kind.FOLLOWUP_DUE,
+            title=f"Suivi à faire : {d.issue.name_fr if d.issue else _label(d)}",
+            body="Le traitement a-t-il marché ? Demandez des nouvelles à l'agent.",
+            link=f"/diagnostics/{d.pk}",
+            key=f"followup-{d.pk}",
+        )
+
+
+def followups_due(user=None):
+    from datetime import timedelta
+
+    queryset = Diagnostic.objects.filter(
+        status=DiagnosticStatus.VALIDATED,
+        followup_outcome="",
+        reviewed_at__lte=timezone.now() - timedelta(days=FOLLOWUP_DAYS),
+    ).select_related("issue", "crop", "zone")
+    if user is not None:
+        queryset = queryset.filter(reviewed_by=user)
+    return queryset.order_by("reviewed_at")
+
+
+def record_followup(*, diagnostic, user, outcome, note="") -> Diagnostic:
+    if diagnostic.status != DiagnosticStatus.VALIDATED:
+        raise ValidationError({"detail": "Le suivi concerne une réponse validée."})
+    if outcome not in FOLLOWUP_OUTCOMES:
+        raise ValidationError({"outcome": "Choisissez le résultat du traitement."})
+    diagnostic.followup_outcome = outcome
+    diagnostic.followup_note = (note or "").strip()[:4000]
+    diagnostic.followup_by = user
+    diagnostic.followup_at = timezone.now()
+    diagnostic.save(
+        update_fields=[
+            "followup_outcome",
+            "followup_note",
+            "followup_by",
+            "followup_at",
+            "updated_at",
+        ]
+    )
+    return diagnostic

@@ -988,6 +988,7 @@ paths:
         schema:
           type: string
           enum:
+          - followups
           - in_progress
           - rejected
           - to_review
@@ -1081,6 +1082,41 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/DiagnosticDecisionRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueueDetail'
+          description: ''
+  /api/v1/diagnostic-reviews/{id}/followup/:
+    post:
+      operationId: diagnostic_reviews_followup_create
+      summary: 'Suivi à 7 jours : résultat du traitement'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) diagnostic.
+        required: true
+      tags:
+      - diagnostics
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FollowupRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FollowupRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FollowupRequest'
+        required: true
       security:
       - jwtAuth: []
       responses:
@@ -2882,6 +2918,85 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Membership'
+          description: ''
+  /api/v1/notifications/:
+    get:
+      operationId: notifications_list
+      summary: Mes notifications
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: query
+        name: unread
+        schema:
+          type: boolean
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedNotificationList'
+          description: ''
+  /api/v1/notifications/{id}/read/:
+    post:
+      operationId: notifications_read_create
+      summary: Marquer comme lue
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) notification.
+        required: true
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+          description: ''
+  /api/v1/notifications/count/:
+    get:
+      operationId: notifications_count_retrieve
+      summary: Nombre de non lues
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnreadCount'
+          description: ''
+  /api/v1/notifications/read-all/:
+    post:
+      operationId: notifications_read_all_create
+      summary: Tout marquer comme lu
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnreadCount'
           description: ''
   /api/v1/observations/:
     get:
@@ -5411,6 +5526,251 @@ paths:
               schema:
                 $ref: '#/components/schemas/MembershipNumberProposal'
           description: ''
+  /api/v1/research/cases/:
+    get:
+      operationId: research_cases_list
+      summary: Cas proposés
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      tags:
+      - research
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCaseList'
+          description: ''
+    post:
+      operationId: research_cases_create
+      summary: Proposer un cas
+      tags:
+      - research
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CaseWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CaseWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Case'
+          description: ''
+  /api/v1/research/cases/{id}/:
+    get:
+      operationId: research_cases_retrieve
+      summary: Un cas proposé
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) research case.
+        required: true
+      tags:
+      - research
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Case'
+          description: ''
+  /api/v1/research/cases/{id}/decide/:
+    post:
+      operationId: research_cases_decide_create
+      summary: Retenir ou écarter un cas
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) research case.
+        required: true
+      tags:
+      - research
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseDecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CaseDecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CaseDecisionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Case'
+          description: ''
+  /api/v1/research/dossiers/:
+    get:
+      operationId: research_dossiers_list
+      summary: Dossiers de recherche
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      tags:
+      - research
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDossierList'
+          description: ''
+    post:
+      operationId: research_dossiers_create
+      summary: Ouvrir un dossier
+      tags:
+      - research
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DossierWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DossierWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DossierWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DossierDetail'
+          description: ''
+  /api/v1/research/dossiers/{id}/:
+    get:
+      operationId: research_dossiers_retrieve
+      summary: Un dossier de recherche
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) research dossier.
+        required: true
+      tags:
+      - research
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DossierDetail'
+          description: ''
+    patch:
+      operationId: research_dossiers_partial_update
+      summary: Modifier un dossier
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) research dossier.
+        required: true
+      tags:
+      - research
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDossierWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDossierWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDossierWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DossierDetail'
+          description: ''
+  /api/v1/research/dossiers/{id}/notes/:
+    post:
+      operationId: research_dossiers_notes_create
+      summary: Ajouter une note au journal
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) research dossier.
+        required: true
+      tags:
+      - research
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/NoteWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NoteWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+          description: ''
   /api/v1/sync/push/:
     post:
       operationId: sync_push_create
@@ -5759,6 +6119,8 @@ components:
           type: integer
         reviewed_30d:
           type: integer
+        followups_due:
+          type: integer
         median_response_hours:
           type: number
           format: double
@@ -5769,6 +6131,7 @@ components:
           nullable: true
       required:
       - ai_agreement_rate
+      - followups_due
       - knowledge_to_review_mine
       - knowledge_to_review_total
       - median_response_hours
@@ -6274,6 +6637,129 @@ components:
         * `import_xlsx` - Import Excel
         * `import_json` - Import JSON
         * `import_gpx` - Import GPX
+    Case:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 160
+        crop:
+          allOf:
+          - $ref: '#/components/schemas/CodeName'
+          nullable: true
+          readOnly: true
+        zone:
+          allOf:
+          - $ref: '#/components/schemas/CodeName'
+          nullable: true
+          readOnly: true
+        description:
+          type: string
+        status:
+          $ref: '#/components/schemas/ResearchCaseStatusEnum'
+        status_label:
+          type: string
+          readOnly: true
+        proposed_by_name:
+          type: string
+          readOnly: true
+        decided_by_name:
+          type: string
+          readOnly: true
+        decided_at:
+          type: string
+          format: date-time
+          nullable: true
+        decision_note:
+          type: string
+        issue:
+          type: string
+          format: uuid
+          nullable: true
+        issue_name:
+          type: string
+          nullable: true
+          readOnly: true
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - crop
+      - decided_by_name
+      - description
+      - evidence
+      - id
+      - issue_name
+      - proposed_by_name
+      - status_label
+      - title
+      - zone
+    CaseDecisionRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/CaseDecisionStatusEnum'
+        note:
+          type: string
+          maxLength: 4000
+        issue:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - status
+    CaseDecisionStatusEnum:
+      enum:
+      - accepted
+      - rejected
+      type: string
+      description: |-
+        * `accepted` - accepted
+        * `rejected` - rejected
+    CaseWriteRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        crop:
+          type: string
+        zone:
+          type: string
+        description:
+          type: string
+          minLength: 1
+          maxLength: 8000
+        evidence:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - description
+      - title
+    CodeName:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+      required:
+      - code
+      - name
     Completeness:
       type: object
       properties:
@@ -7061,6 +7547,182 @@ components:
         * `to_review` - À examiner
         * `validated` - Validé
         * `rejected` - Rejeté
+    Dossier:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 160
+        question:
+          type: string
+        status:
+          $ref: '#/components/schemas/DossierStatusEnum'
+        status_label:
+          type: string
+          readOnly: true
+        owner_name:
+          type: string
+          readOnly: true
+        crops:
+          type: array
+          items:
+            $ref: '#/components/schemas/CodeName'
+          readOnly: true
+        zones:
+          type: array
+          items:
+            $ref: '#/components/schemas/CodeName'
+          readOnly: true
+        summary:
+          type: string
+          description: Synthèse, à jour.
+        diagnostic_count:
+          type: integer
+          readOnly: true
+        note_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - crops
+      - diagnostic_count
+      - id
+      - note_count
+      - owner_name
+      - question
+      - status_label
+      - title
+      - updated_at
+      - zones
+    DossierDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 160
+        question:
+          type: string
+        status:
+          $ref: '#/components/schemas/DossierStatusEnum'
+        status_label:
+          type: string
+          readOnly: true
+        owner_name:
+          type: string
+          readOnly: true
+        crops:
+          type: array
+          items:
+            $ref: '#/components/schemas/CodeName'
+          readOnly: true
+        zones:
+          type: array
+          items:
+            $ref: '#/components/schemas/CodeName'
+          readOnly: true
+        summary:
+          type: string
+          description: Synthèse, à jour.
+        diagnostic_count:
+          type: integer
+          readOnly: true
+        note_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Note'
+          readOnly: true
+        diagnostics:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+          readOnly: true
+      required:
+      - created_at
+      - crops
+      - diagnostic_count
+      - diagnostics
+      - id
+      - note_count
+      - notes
+      - owner_name
+      - question
+      - status_label
+      - title
+      - updated_at
+      - zones
+    DossierStatusEnum:
+      enum:
+      - open
+      - in_progress
+      - published
+      - closed
+      type: string
+      description: |-
+        * `open` - Ouvert
+        * `in_progress` - En cours
+        * `published` - Publié
+        * `closed` - Clos
+    DossierWriteRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        question:
+          type: string
+          minLength: 1
+          maxLength: 8000
+        status:
+          $ref: '#/components/schemas/DossierStatusEnum'
+        summary:
+          type: string
+          maxLength: 20000
+        crops:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        zones:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        diagnostics:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - question
+      - title
     DuplicateCandidate:
       type: object
       description: Doublon probable, avec le minimum d'informations (minimisation,
@@ -7155,6 +7817,26 @@ components:
         * `producer` - producer
         * `soil_test` - soil_test
         * `visit` - visit
+    Evidence:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/DiagnosticStatusEnum'
+        label:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - label
     EvidenceEnum:
       enum:
       - declared
@@ -7331,6 +8013,28 @@ components:
         * `rainy_season` - Inondée en hivernage
         * `prolonged` - Inondation prolongée
         * `unknown` - Ne sait pas
+    FollowupOutcomeEnum:
+      enum:
+      - resolved
+      - improving
+      - not_resolved
+      - no_news
+      type: string
+      description: |-
+        * `resolved` - Problème réglé
+        * `improving` - En amélioration
+        * `not_resolved` - Pas réglé
+        * `no_news` - Pas de nouvelles
+    FollowupRequest:
+      type: object
+      properties:
+        outcome:
+          $ref: '#/components/schemas/OutcomeEnum'
+        note:
+          type: string
+          maxLength: 4000
+      required:
+      - outcome
     GeneralConditionEnum:
       enum:
       - good
@@ -8634,6 +9338,101 @@ components:
           nullable: true
       required:
       - geometry
+    Note:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        body:
+          type: string
+        source:
+          type: string
+          description: Référence, lien.
+          maxLength: 300
+        author_name:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author_name
+      - body
+      - created_at
+      - id
+    NoteWriteRequest:
+      type: object
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 8000
+        source:
+          type: string
+          maxLength: 300
+      required:
+      - body
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/NotificationKindEnum'
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        body:
+          type: string
+          readOnly: true
+        link:
+          type: string
+          readOnly: true
+          description: Chemin du Web OS.
+        urgent:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        read_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - body
+      - created_at
+      - id
+      - kind
+      - link
+      - read_at
+      - title
+      - urgent
+    NotificationKindEnum:
+      enum:
+      - diagnostic_new
+      - diagnostic_urgent
+      - diagnostic_waiting
+      - diagnostic_answered
+      - followup_due
+      - research_case
+      type: string
+      description: |-
+        * `diagnostic_new` - Nouvelle demande de diagnostic
+        * `diagnostic_urgent` - Demande de diagnostic grave
+        * `diagnostic_waiting` - Demande en attente
+        * `diagnostic_answered` - Réponse à un diagnostic
+        * `followup_due` - Suivi à faire
+        * `research_case` - Cas proposé
     NullEnum:
       enum:
       - null
@@ -9449,6 +10248,18 @@ components:
         * `institution` - Institution
         * `public_agency` - Agence publique
         * `pest_ai` - PEST AI
+    OutcomeEnum:
+      enum:
+      - improving
+      - no_news
+      - not_resolved
+      - resolved
+      type: string
+      description: |-
+        * `improving` - improving
+        * `no_news` - no_news
+        * `not_resolved` - not_resolved
+        * `resolved` - resolved
     OwnerEnum:
       enum:
       - operator
@@ -9588,6 +10399,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Campaign'
+    PaginatedCaseList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Case'
     PaginatedCropCycleList:
       type: object
       required:
@@ -9634,6 +10468,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Diagnostic'
+    PaginatedDossierList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Dossier'
     PaginatedFieldVisitList:
       type: object
       required:
@@ -9726,6 +10583,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Membership'
+    PaginatedNotificationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
     PaginatedObservationListList:
       type: object
       required:
@@ -10501,6 +11381,37 @@ components:
           nullable: true
         status:
           $ref: '#/components/schemas/CropCycleStatusEnum'
+    PatchedDossierWriteRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        question:
+          type: string
+          minLength: 1
+          maxLength: 8000
+        status:
+          $ref: '#/components/schemas/DossierStatusEnum'
+        summary:
+          type: string
+          maxLength: 20000
+        crops:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        zones:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        diagnostics:
+          type: array
+          items:
+            type: string
+            format: uuid
     PatchedIssueCropWriteRequest:
       type: object
       properties:
@@ -11905,6 +12816,8 @@ components:
     QueueCounts:
       type: object
       properties:
+        followups:
+          type: integer
         to_review:
           type: integer
         in_progress:
@@ -11914,6 +12827,7 @@ components:
         rejected:
           type: integer
       required:
+      - followups
       - in_progress
       - rejected
       - to_review
@@ -12011,6 +12925,28 @@ components:
           items:
             $ref: '#/components/schemas/Option'
           readOnly: true
+        followup_outcome:
+          description: |-
+            Suivi à 7 jours : le traitement a-t-il marché ?
+
+            * `resolved` - Problème réglé
+            * `improving` - En amélioration
+            * `not_resolved` - Pas réglé
+            * `no_news` - Pas de nouvelles
+          oneOf:
+          - $ref: '#/components/schemas/FollowupOutcomeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        followup_note:
+          type: string
+        followup_at:
+          type: string
+          format: date-time
+          nullable: true
+        followup_due:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
       required:
       - advice
       - analysis
@@ -12018,6 +12954,7 @@ components:
       - assigned_to_name
       - created_at
       - crop
+      - followup_due
       - id
       - issue
       - observation
@@ -12179,6 +13116,16 @@ components:
         * `in_kind` - En nature
         * `free` - Gratuit
         * `unknown` - Ne sait pas
+    ResearchCaseStatusEnum:
+      enum:
+      - proposed
+      - accepted
+      - rejected
+      type: string
+      description: |-
+        * `proposed` - Proposé
+        * `accepted` - Retenu
+        * `rejected` - Écarté
     Review:
       type: object
       properties:
@@ -13011,6 +13958,16 @@ components:
       required:
       - code
       - id
+    UnreadCount:
+      type: object
+      properties:
+        unread:
+          type: integer
+        urgent:
+          type: integer
+      required:
+      - unread
+      - urgent
     UrgencyEnum:
       enum:
       - watch

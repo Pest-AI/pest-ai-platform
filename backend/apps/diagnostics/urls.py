@@ -8,6 +8,7 @@ from apps.diagnostics.agronomists import (
     MyAgronomistProfileView,
 )
 from apps.diagnostics.diagnosis_api import DiagnosticViewSet, ReviewQueueViewSet
+from apps.diagnostics.research_api import ResearchCaseViewSet, ResearchDossierViewSet
 from apps.diagnostics.views import (
     CropListView,
     ImportInitialView,
@@ -27,6 +28,8 @@ router.register("knowledge/zone-contexts", ZoneContextViewSet, basename="knowled
 router.register("knowledge/protocols", ProtocolViewSet, basename="knowledge-protocols")
 router.register("diagnostics", DiagnosticViewSet, basename="diagnostics")
 router.register("diagnostic-reviews", ReviewQueueViewSet, basename="diagnostic-reviews")
+router.register("research/cases", ResearchCaseViewSet, basename="research-cases")
+router.register("research/dossiers", ResearchDossierViewSet, basename="research-dossiers")
 
 urlpatterns = [
     path("knowledge/access/", KnowledgeAccessView.as_view(), name="knowledge-access"),

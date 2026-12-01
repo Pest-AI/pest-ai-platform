@@ -31,6 +31,7 @@ import { UserMenu } from "@/components/user-menu";
 import { CampaignSwitcher } from "@/components/campaign-switcher";
 import { getCampaignScope } from "@/lib/campaign";
 import { getKnowledgeAccess } from "@/lib/knowledge";
+import { getUnreadCount } from "@/lib/notifications";
 import { ADMIN_NAV, AGRONOMY_NAV, COOPERATIVE_NAV, KNOWLEDGE_ITEM, type NavIcon, type NavSection } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
@@ -211,6 +212,7 @@ export async function AppShell({
   if (workspace.pestAi && nav === COOPERATIVE_NAV) nav = AGRONOMY_NAV;
   // Agronome : la base de connaissances (référentiel PEST AI) s'ajoute à la rubrique Terrain.
   if (nav !== ADMIN_NAV && (await getKnowledgeAccess()).can_view) nav = withKnowledge(nav);
+  const unread = await getUnreadCount();
   const sidebar = <SidebarContent nav={nav} activeHref={activeHref} workspace={workspace} spaceLabel={label} />;
   return (
     <div className="min-h-dvh lg:pl-[256px]">
@@ -256,15 +258,25 @@ export async function AppShell({
               <CampaignSwitcher options={campaign.options} selected={campaign.selected} />
             </Suspense>
           ) : null}
-          <button
-            type="button"
-            disabled
-            title="Notifications : bientôt disponible"
-            aria-label="Notifications (bientôt disponible)"
-            className="grid size-10 shrink-0 place-items-center rounded-xl bg-subtle text-ink/80 disabled:cursor-default"
+          <Link
+            href="/notifications"
+            title="Notifications"
+            aria-label={unread.unread ? `Notifications : ${unread.unread} non lue${unread.unread > 1 ? "s" : ""}` : "Notifications"}
+            className="relative grid size-10 shrink-0 place-items-center rounded-xl bg-subtle text-ink/80 transition-colors hover:bg-[#e8eeea]"
           >
             <Bell className="size-[18px]" aria-hidden />
-          </button>
+            {unread.unread ? (
+              <span
+                aria-hidden
+                className={cn(
+                  "tabular absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full px-1 font-mono text-[11px] font-bold",
+                  unread.urgent ? "bg-danger text-white" : "bg-gold text-deep",
+                )}
+              >
+                {unread.unread > 99 ? "99+" : unread.unread}
+              </span>
+            ) : null}
+          </Link>
           <UserMenu
             initials={initials(user.firstName, user.lastName)}
             name={`${user.firstName} ${user.lastName}`}

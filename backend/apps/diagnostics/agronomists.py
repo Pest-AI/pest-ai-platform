@@ -136,6 +136,7 @@ class AgronomistSummarySerializer(serializers.Serializer):
     knowledge_to_review_mine = serializers.IntegerField()
     knowledge_to_review_total = serializers.IntegerField()
     reviewed_30d = serializers.IntegerField()
+    followups_due = serializers.IntegerField()
     median_response_hours = serializers.FloatField(allow_null=True)
     ai_agreement_rate = serializers.FloatField(allow_null=True)
 
@@ -157,6 +158,7 @@ class AgronomistSummaryView(APIView):
         from django.db.models import Q
         from django.utils import timezone
 
+        from apps.diagnostics.diagnosis import followups_due
         from apps.diagnostics.models import (
             Diagnostic,
             DiagnosticReview,
@@ -203,6 +205,7 @@ class AgronomistSummaryView(APIView):
                 "knowledge_to_review_mine": mine.distinct().count(),
                 "knowledge_to_review_total": to_review.distinct().count(),
                 "reviewed_30d": len(hours),
+                "followups_due": followups_due(user).count(),
                 "median_response_hours": round(median(hours), 1) if hours else None,
                 "ai_agreement_rate": round(len(agreed) / len(judged), 2) if judged else None,
             }

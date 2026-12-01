@@ -130,7 +130,7 @@ async function ReviewQueue({ sp }: { sp: Record<string, string | undefined> }) {
                     <span className="tabular font-mono">{d.parcel.agroid ?? "AgroID en attente"}</span> · {d.space}
                   </span>
                   <span className="mt-2 flex flex-wrap items-center gap-2 text-[13.5px]">
-                    {tab === "validated" && d.issue ? (
+                    {(tab === "validated" || tab === "followups") && d.issue ? (
                       <span className="font-semibold text-forest">{d.issue.name_fr}</span>
                     ) : d.top_candidate ? (
                       <span className="inline-flex items-center gap-1.5 font-semibold">

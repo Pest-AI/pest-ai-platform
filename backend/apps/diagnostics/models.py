@@ -377,6 +377,23 @@ class Diagnostic(BaseModel, SpaceModel):
         help_text="Agronome PEST AI qui s'en occupe (proposé selon la zone et la culture).",
     )
     assigned_at = models.DateTimeField(null=True, blank=True)
+    followup_outcome = models.CharField(
+        max_length=16,
+        choices=[
+            ("resolved", "Problème réglé"),
+            ("improving", "En amélioration"),
+            ("not_resolved", "Pas réglé"),
+            ("no_news", "Pas de nouvelles"),
+        ],
+        blank=True,
+        default="",
+        help_text="Suivi à 7 jours : le traitement a-t-il marché ?",
+    )
+    followup_note = models.TextField(blank=True, default="")
+    followup_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    followup_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "diagnostics_diagnostic"
@@ -505,3 +522,95 @@ class AgronomistProfile(BaseModel):
 
     def __str__(self) -> str:
         return f"Agronome {self.user_id}"
+
+
+# ---------------------------------------------------------------------------------------------
+# Recherche (01/12/2026) : cas proposés par les agronomes, dossiers de recherche et leur journal.
+# Les publications qui en sortent restent agrégées et anonymes.
+# ---------------------------------------------------------------------------------------------
+
+
+class CaseStatus(models.TextChoices):
+    PROPOSED = "proposed", "Proposé"
+    ACCEPTED = "accepted", "Retenu"
+    REJECTED = "rejected", "Écarté"
+
+
+class ResearchCase(BaseModel):
+    """Problème absent de la base ou variante locale, signalé par un agronome avec ses preuves."""
+
+    title = models.CharField(max_length=160)
+    crop = models.ForeignKey(
+        "agriculture.Crop", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    zone = models.ForeignKey(
+        AgroZone, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    description = models.TextField()
+    evidence = models.ManyToManyField(Diagnostic, blank=True, related_name="research_cases")
+    status = models.CharField(
+        max_length=10, choices=CaseStatus.choices, default=CaseStatus.PROPOSED
+    )
+    proposed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.TextField(blank=True, default="")
+    issue = models.ForeignKey(
+        PlantHealthIssue, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        db_table = "diagnostics_research_case"
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class DossierStatus(models.TextChoices):
+    OPEN = "open", "Ouvert"
+    IN_PROGRESS = "in_progress", "En cours"
+    PUBLISHED = "published", "Publié"
+    CLOSED = "closed", "Clos"
+
+
+class ResearchDossier(BaseModel):
+    """Question de recherche suivie dans le temps (ex. progression d'un ravageur dans une zone)."""
+
+    title = models.CharField(max_length=160)
+    question = models.TextField()
+    status = models.CharField(
+        max_length=12, choices=DossierStatus.choices, default=DossierStatus.OPEN
+    )
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    crops = models.ManyToManyField("agriculture.Crop", blank=True, related_name="+")
+    zones = models.ManyToManyField(AgroZone, blank=True, related_name="+")
+    diagnostics = models.ManyToManyField(Diagnostic, blank=True, related_name="research_dossiers")
+    summary = models.TextField(blank=True, default="", help_text="Synthèse, à jour.")
+
+    class Meta:
+        db_table = "diagnostics_research_dossier"
+        ordering = ["-updated_at"]
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class DossierNote(BaseModel):
+    """Note datée du journal d'un dossier, en ajout seul (PostgreSQL)."""
+
+    dossier = models.ForeignKey(ResearchDossier, on_delete=models.PROTECT, related_name="notes")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    body = models.TextField()
+    source = models.CharField(max_length=300, blank=True, default="", help_text="Référence, lien.")
+
+    class Meta:
+        db_table = "diagnostics_dossier_note"
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"Note {self.pk}"
