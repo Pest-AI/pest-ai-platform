@@ -368,6 +368,15 @@ class Diagnostic(BaseModel, SpaceModel):
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
     reviewed_at = models.DateTimeField(null=True, blank=True)
+    assigned_to = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+        help_text="Agronome PEST AI qui s'en occupe (proposé selon la zone et la culture).",
+    )
+    assigned_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "diagnostics_diagnostic"

@@ -125,3 +125,85 @@ class MyAgronomistProfileView(APIView):
                 "is_reviewer": knowledge_access(request.user).manage,
             }
         )
+
+
+class AgronomistSummarySerializer(serializers.Serializer):
+    to_review_mine = serializers.IntegerField()
+    to_review_unassigned = serializers.IntegerField()
+    to_review_total = serializers.IntegerField()
+    urgent = serializers.IntegerField()
+    oldest_waiting_hours = serializers.IntegerField(allow_null=True)
+    knowledge_to_review_mine = serializers.IntegerField()
+    knowledge_to_review_total = serializers.IntegerField()
+    reviewed_30d = serializers.IntegerField()
+    median_response_hours = serializers.FloatField(allow_null=True)
+    ai_agreement_rate = serializers.FloatField(allow_null=True)
+
+
+class AgronomistSummaryView(APIView):
+    """Tableau de bord de l'agronome : ce qui l'attend et ses chiffres sur 30 jours."""
+
+    permission_classes = [IsAuthenticated, KnowledgePermission]
+
+    @extend_schema(
+        tags=["diagnostics"],
+        summary="Mon travail d'agronome",
+        responses=AgronomistSummarySerializer,
+    )
+    def get(self, request):
+        from datetime import timedelta
+        from statistics import median
+
+        from django.db.models import Q
+        from django.utils import timezone
+
+        from apps.diagnostics.models import (
+            Diagnostic,
+            DiagnosticReview,
+            DiagnosticStatus,
+            PlantHealthIssue,
+            ReviewDecision,
+            ValidationStatus,
+        )
+
+        user = request.user
+        waiting = Diagnostic.objects.filter(status=DiagnosticStatus.TO_REVIEW)
+        oldest = waiting.order_by("created_at").values_list("created_at", flat=True).first()
+        now = timezone.now()
+        draft = ValidationStatus.DRAFT
+        to_review = PlantHealthIssue.objects.filter(
+            Q(validation_status=draft)
+            | Q(crops__validation_status=draft)
+            | Q(crops__zones__validation_status=draft)
+            | Q(crops__protocols__validation_status=draft)
+        ).exclude(validation_status=ValidationStatus.RETIRED)
+        profile = AgronomistProfile.objects.filter(user=user).first()
+        mine = to_review.none()
+        if profile:
+            mine = to_review.filter(
+                Q(crops__crop__in=profile.crops.all())
+                | Q(crops__zones__zone__in=profile.zones.all())
+            )
+        since = now - timedelta(days=30)
+        reviews = DiagnosticReview.objects.filter(
+            reviewer=user, created_at__gte=since
+        ).select_related("diagnostic")
+        hours = [(r.created_at - r.diagnostic.created_at).total_seconds() / 3600 for r in reviews]
+        judged = [r for r in reviews if r.decision != ReviewDecision.REJECTED and r.analysis_id]
+        agreed = [r for r in judged if r.decision == ReviewDecision.VALIDATED]
+        return Response(
+            {
+                "to_review_mine": waiting.filter(assigned_to=user).count(),
+                "to_review_unassigned": waiting.filter(assigned_to__isnull=True).count(),
+                "to_review_total": waiting.count(),
+                "urgent": waiting.filter(observation__severity="high").count(),
+                "oldest_waiting_hours": (
+                    int((now - oldest).total_seconds() // 3600) if oldest else None
+                ),
+                "knowledge_to_review_mine": mine.distinct().count(),
+                "knowledge_to_review_total": to_review.distinct().count(),
+                "reviewed_30d": len(hours),
+                "median_response_hours": round(median(hours), 1) if hours else None,
+                "ai_agreement_rate": round(len(agreed) / len(judged), 2) if judged else None,
+            }
+        )

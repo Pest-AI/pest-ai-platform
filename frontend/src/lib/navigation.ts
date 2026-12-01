@@ -61,6 +61,31 @@ export const COOPERATIVE_NAV: NavSection[] = [
   },
 ];
 
+/** Espace de l'organisation PEST AI : agronomes qui valident diagnostics et base de connaissances. */
+export const AGRONOMY_NAV: NavSection[] = [
+  {
+    title: "Mon travail",
+    items: [
+      { label: "Tableau de bord", icon: "home", href: "/agronome" },
+      { label: "Diagnostics", icon: "leaf", href: "/diagnostics" },
+    ],
+  },
+  {
+    title: "Référentiels",
+    items: [
+      { label: "Base de connaissances", icon: "book", href: "/connaissances" },
+      { label: "Produits homologués", icon: "shield" },
+    ],
+  },
+  {
+    title: "Recherche",
+    items: [
+      { label: "Cas proposés", icon: "eye" },
+      { label: "Dossiers de recherche", icon: "scroll" },
+    ],
+  },
+];
+
 /** Console d'administration PEST AI. Les entrées sans lien sont planifiées dans le sprint en cours. */
 export const ADMIN_NAV: NavSection[] = [
   {

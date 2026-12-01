@@ -56,6 +56,18 @@ export async function reanalyseDiagnostic(form: FormData): Promise<void> {
   revalidatePath(`/diagnostics/${id}`);
 }
 
+/** « Je m'en occupe » ou « Remettre dans la file commune ». */
+export async function assignDiagnostic(form: FormData): Promise<void> {
+  const id = text(form, "id");
+  const op = text(form, "op");
+  if (!UUID.test(id) || (op !== "claim" && op !== "release")) return;
+  const api = await getApi();
+  const route = op === "claim" ? "/api/v1/diagnostic-reviews/{id}/claim/" : "/api/v1/diagnostic-reviews/{id}/release/";
+  await api.POST(route, { params: { path: { id } } });
+  revalidatePath(`/diagnostics/${id}`);
+  revalidatePath("/diagnostics");
+}
+
 /** Depuis la fiche d'une observation : demande dans l'espace courant. */
 export async function requestDiagnostic(_prev: FormState, form: FormData): Promise<FormState> {
   const observation = text(form, "observation");

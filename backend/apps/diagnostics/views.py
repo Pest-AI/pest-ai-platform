@@ -286,6 +286,11 @@ ISSUE_FILTERS = [
             "Statut du problème ; `to_review` : fiche dont au moins un élément est à valider."
         ),
     ),
+    OpenApiParameter(
+        "mine",
+        bool,
+        description="Seulement les cultures et zones suivies par l'agronome connecté.",
+    ),
 ]
 
 
@@ -347,6 +352,13 @@ class IssueViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, EntityViewS
                 | Q(crops__zones__validation_status=draft)
                 | Q(crops__protocols__validation_status=draft)
             )
+        if p.get("mine") in ("1", "true"):
+            from apps.diagnostics.models import AgronomistProfile
+
+            profile = AgronomistProfile.objects.filter(user=self.request.user).first()
+            crops = list(profile.crops.values_list("pk", flat=True)) if profile else []
+            zones = list(profile.zones.values_list("pk", flat=True)) if profile else []
+            qs = qs.filter(Q(crops__crop__in=crops) | Q(crops__zones__zone__in=zones))
         return qs.distinct().order_by("name_fr")
 
     @extend_schema(

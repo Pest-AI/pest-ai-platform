@@ -33,7 +33,12 @@ export async function loadOrgContext() {
     typeLabel,
     can: (code: string) => permissions.has(code),
     shell: {
-      workspace: { name: org.short_name || org.name, roleLabel: typeLabel, initials: organizationInitials(org.name) },
+      workspace: {
+        name: org.short_name || org.name,
+        roleLabel: typeLabel,
+        initials: organizationInitials(org.name),
+        pestAi: org.organization_type === "pest_ai",
+      },
       user: { firstName: me.first_name, lastName: me.last_name, roleLabel: primaryRoleLabel(roles) },
     },
   };

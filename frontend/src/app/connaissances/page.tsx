@@ -37,6 +37,7 @@ export default async function KnowledgePage({ searchParams }: { searchParams: Pr
   const type = sp.type && sp.type in ISSUE_TYPES ? sp.type : "";
   const status = STATUS_FILTERS.some(([v]) => v === sp.statut) ? (sp.statut as string) : "";
   const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
+  const mine = sp.mes === "1";
 
   const api = await getApi();
   const access = await getKnowledgeAccess();
@@ -51,6 +52,7 @@ export default async function KnowledgePage({ searchParams }: { searchParams: Pr
           zone: zone || undefined,
           type: (type || undefined) as never,
           status: (status || undefined) as never,
+          mine: mine || undefined,
           page,
         },
       },
@@ -58,10 +60,10 @@ export default async function KnowledgePage({ searchParams }: { searchParams: Pr
   ]);
   const s = summary.data;
   const data = list.data;
-  const filtered = Boolean(q || crop || zone || type || status);
+  const filtered = Boolean(q || crop || zone || type || status || mine);
   const href = (over: Record<string, string | number | undefined>) => {
     const u = new URLSearchParams();
-    const all = { q, culture: crop, zone, type, statut: status, page: page > 1 ? page : undefined, ...over };
+    const all = { q, culture: crop, zone, type, statut: status, mes: mine ? 1 : undefined, page: page > 1 ? page : undefined, ...over };
     for (const [k, v] of Object.entries(all)) if (v) u.set(k, String(v));
     return `/connaissances${u.size ? `?${u}` : ""}`;
   };
@@ -162,7 +164,7 @@ export default async function KnowledgePage({ searchParams }: { searchParams: Pr
           count={data?.count ?? 0}
           total={s?.issues ?? 0}
           noun="problèmes"
-          hidden={Object.fromEntries(Object.entries({ culture: crop }).filter(([, v]) => v))}
+          hidden={Object.fromEntries(Object.entries({ culture: crop, mes: mine ? "1" : "" }).filter(([, v]) => v))}
           filters={
             <>
               <AutoSubmitSelect
@@ -173,6 +175,16 @@ export default async function KnowledgePage({ searchParams }: { searchParams: Pr
               />
               <AutoSubmitSelect name="type" label="Type" value={type} options={[["", "Type : tous"], ...Object.entries(ISSUE_TYPES)]} />
               <AutoSubmitSelect name="statut" label="Statut" value={status} options={STATUS_FILTERS} />
+              <Link
+                href={href({ mes: mine ? undefined : 1, page: undefined })}
+                aria-current={mine ? "true" : undefined}
+                className={cn(
+                  "inline-flex h-9 items-center rounded-xl px-3 text-[13px] font-semibold transition-colors",
+                  mine ? "bg-deep text-white" : "border border-line bg-surface hover:border-line-strong",
+                )}
+              >
+                Mes cultures et zones
+              </Link>
               {filtered ? (
                 <Link href="/connaissances" className="text-[13px] font-bold text-forest hover:underline">
                   Effacer les filtres

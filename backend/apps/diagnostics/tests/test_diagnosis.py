@@ -395,3 +395,48 @@ def test_reprise_des_demandes_en_attente(agent, parcel, monkeypatch):
     )
     call_command("run_diagnostics")
     assert Diagnostic.objects.get(pk=diag["id"]).status == "to_review"
+
+
+def test_repartition_entre_agronomes(agent, parcel, make_org, make_member, tomato_issues):
+    from apps.diagnostics.models import AgronomistProfile, AgroZone
+
+    pest_ai = make_org("PEST AI", organization_type=Organization.OrganizationType.PEST_AI)
+    vallee = make_member(pest_ai, "agronomist")[0]
+    niayes = make_member(pest_ai, "agronomist")[0]
+    tomato = Crop.objects.get(code="tomato")
+    p1 = AgronomistProfile.objects.create(user=vallee)
+    p1.zones.set([AgroZone.objects.get(code="vfs")])
+    p2 = AgronomistProfile.objects.create(user=niayes)
+    p2.zones.set([AgroZone.objects.get(code="niayes")])
+    p2.crops.set([tomato])
+
+    obs = observation_with_photo(agent, parcel)  # parcelle à Podor : Vallée du Fleuve
+    diag = agent.post(D, {"observation": obs}, format="json").json()
+    assert Diagnostic.objects.get(pk=diag["id"]).assigned_to == vallee  # zone > culture
+
+    c_vallee, c_niayes = APIClient(), APIClient()
+    c_vallee.force_authenticate(user=vallee)
+    c_niayes.force_authenticate(user=niayes)
+    mine = c_vallee.get(Q, {"assignee": "me"}).json()["results"]
+    assert [d["id"] for d in mine] == [diag["id"]] and mine[0]["assigned_to_me"] is True
+    assert c_niayes.get(Q, {"assignee": "me"}).json()["count"] == 0
+    released = c_vallee.post(f"{Q}{diag['id']}/release/")
+    assert released.status_code == 200 and released.json()["assigned_to_name"] is None
+    assert c_niayes.get(Q, {"assignee": "none"}).json()["count"] == 1
+    claimed = c_niayes.post(f"{Q}{diag['id']}/claim/").json()
+    assert claimed["assigned_to_me"] is True
+
+    summary = c_niayes.get("/api/v1/agronomist/summary/").json()
+    assert summary["to_review_mine"] == 1 and summary["to_review_total"] == 1
+    # Base de connaissances : « mes » fiches à valider (tomate pour l'agronome des Niayes).
+    mine_kb = c_niayes.get(
+        "/api/v1/knowledge/issues/", {"status": "to_review", "mine": "true"}
+    ).json()
+    assert [i["code"] for i in mine_kb["results"]] == ["brouillon"]
+    assert summary["knowledge_to_review_mine"] == 1
+
+    tuta, _ = tomato_issues["tuta"]
+    c_niayes.post(f"{Q}{diag['id']}/decision/", {"issue": str(tuta.pk)}, format="json")
+    after = c_niayes.get("/api/v1/agronomist/summary/").json()
+    assert after["reviewed_30d"] == 1 and after["median_response_hours"] is not None
+    assert c_niayes.post(f"{Q}{diag['id']}/claim/").status_code == 400  # déjà tranchée

@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agronomist/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mon travail d'agronome
+         * @description Tableau de bord de l'agronome : ce qui l'attend et ses chiffres sur 30 jours.
+         */
+        get: operations["agronomist_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/activate/": {
         parameters: {
             query?: never;
@@ -436,6 +456,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/diagnostic-reviews/{id}/claim/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Je m'en occupe */
+        post: operations["diagnostic_reviews_claim_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/diagnostic-reviews/{id}/decision/": {
         parameters: {
             query?: never;
@@ -484,6 +521,23 @@ export interface paths {
         put?: never;
         /** Relancer l'analyse IA */
         post: operations["diagnostic_reviews_reanalyse_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostic-reviews/{id}/release/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remettre dans la file commune */
+        post: operations["diagnostic_reviews_release_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2608,6 +2662,20 @@ export interface components {
             title?: string;
             crops?: string[];
             zones?: string[];
+        };
+        AgronomistSummary: {
+            to_review_mine: number;
+            to_review_unassigned: number;
+            to_review_total: number;
+            urgent: number;
+            oldest_waiting_hours: number | null;
+            knowledge_to_review_mine: number;
+            knowledge_to_review_total: number;
+            reviewed_30d: number;
+            /** Format: double */
+            median_response_hours: number | null;
+            /** Format: double */
+            ai_agreement_rate: number | null;
         };
         Analysis: {
             /** Format: uuid */
@@ -5188,6 +5256,9 @@ export interface components {
             readonly created_at: string;
             /** Format: date-time */
             reviewed_at?: string | null;
+            readonly severity: string;
+            readonly assigned_to_name: string | null;
+            readonly assigned_to_me: boolean;
             readonly observation: components["schemas"]["ObservationBrief"];
             readonly question: string;
             readonly requested_by_name: string;
@@ -5213,6 +5284,9 @@ export interface components {
             readonly created_at: string;
             /** Format: date-time */
             reviewed_at?: string | null;
+            readonly severity: string;
+            readonly assigned_to_name: string | null;
+            readonly assigned_to_me: boolean;
         };
         ReasonRequest: {
             reason: string;
@@ -5808,6 +5882,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyAgronomist"];
+                };
+            };
+        };
+    };
+    agronomist_summary_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgronomistSummary"];
                 };
             };
         };
@@ -6578,6 +6671,7 @@ export interface operations {
     diagnostic_reviews_list: {
         parameters: {
             query?: {
+                assignee?: "me" | "none";
                 crop?: string;
                 /** @description Un numéro de page de l'ensemble des résultats. */
                 page?: number;
@@ -6618,6 +6712,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QueueDetail"];
+                };
+            };
+        };
+    };
+    diagnostic_reviews_claim_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) diagnostic. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueItem"];
                 };
             };
         };
@@ -6690,6 +6806,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    diagnostic_reviews_release_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) diagnostic. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueItem"];
+                };
             };
         };
     };
@@ -7097,6 +7235,8 @@ export interface operations {
             query?: {
                 /** @description Code de culture (rice, onion…). */
                 crop?: string;
+                /** @description Seulement les cultures et zones suivies par l'agronome connecté. */
+                mine?: boolean;
                 /** @description Un numéro de page de l'ensemble des résultats. */
                 page?: number;
                 /** @description Nom, nom scientifique, nom local ou code. */

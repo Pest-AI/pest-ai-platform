@@ -207,7 +207,72 @@ def run_analysis(diagnostic_id) -> AIAnalysis | None:
         Diagnostic.objects.filter(pk=diagnostic_id, status=DiagnosticStatus.ANALYSING).update(
             status=DiagnosticStatus.TO_REVIEW, updated_at=timezone.now()
         )
+        route(Diagnostic.objects.get(pk=diagnostic_id))
     return analysis
+
+
+# --- Répartition entre agronomes ----------------------------------------------------------------
+
+
+def reviewers():
+    """Agronomes PEST AI en activité : rôle agronome actif dans l'organisation PEST AI."""
+    from django.contrib.auth import get_user_model
+
+    from apps.organizations import constants as C
+    from apps.organizations.models import Organization, OrganizationMembership
+
+    return (
+        get_user_model()
+        .objects.filter(
+            is_active=True,
+            memberships__status=OrganizationMembership.Status.ACTIVE,
+            memberships__organization__organization_type=Organization.OrganizationType.PEST_AI,
+            memberships__organization__status=Organization.Status.ACTIVE,
+            memberships__role_assignments__role__code=C.AGRONOMIST,
+            memberships__role_assignments__revoked_at__isnull=True,
+        )
+        .distinct()
+    )
+
+
+def route(diagnostic) -> None:
+    """Propose un agronome selon la zone (2 points) et la culture (1 point) qu'il suit ; à
+    égalité, le moins chargé. Personne ne correspond : la demande reste à tous."""
+    from django.db.models import Count, Q
+
+    from apps.diagnostics.models import AgronomistProfile
+
+    if diagnostic.assigned_to_id or diagnostic.status != DiagnosticStatus.TO_REVIEW:
+        return
+    candidates = []
+    open_load = dict(
+        Diagnostic.objects.filter(status=DiagnosticStatus.TO_REVIEW, assigned_to__isnull=False)
+        .values_list("assigned_to")
+        .annotate(n=Count("id"))
+    )
+    profiles = AgronomistProfile.objects.filter(user__in=reviewers()).annotate(
+        zone_match=Count("zones", filter=Q(zones=diagnostic.zone_id), distinct=True),
+        crop_match=Count("crops", filter=Q(crops=diagnostic.crop_id), distinct=True),
+    )
+    for p in profiles:
+        score = 2 * p.zone_match + p.crop_match
+        if score:
+            candidates.append((-score, open_load.get(p.user_id, 0), str(p.user_id), p.user_id))
+    if not candidates:
+        return
+    candidates.sort()
+    Diagnostic.objects.filter(pk=diagnostic.pk, assigned_to__isnull=True).update(
+        assigned_to_id=candidates[0][3], assigned_at=timezone.now()
+    )
+
+
+def assign(diagnostic, user) -> None:
+    """« Je m'en occupe » (user) ou « Remettre dans la file » (None)."""
+    if diagnostic.status not in OPEN:
+        raise ValidationError({"detail": "Cette demande est déjà tranchée."})
+    diagnostic.assigned_to = user
+    diagnostic.assigned_at = timezone.now() if user else None
+    diagnostic.save(update_fields=["assigned_to", "assigned_at", "updated_at"])
 
 
 def _month(moment: datetime) -> int:

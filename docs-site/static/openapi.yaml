@@ -24,6 +24,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/MyAgronomist'
           description: ''
+  /api/v1/agronomist/summary/:
+    get:
+      operationId: agronomist_summary_retrieve
+      description: 'Tableau de bord de l''agronome : ce qui l''attend et ses chiffres
+        sur 30 jours.'
+      summary: Mon travail d'agronome
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgronomistSummary'
+          description: ''
   /api/v1/auth/activate/:
     post:
       operationId: auth_activate_create
@@ -950,6 +967,13 @@ paths:
       summary: File d'attente des diagnostics (équipe PEST AI)
       parameters:
       - in: query
+        name: assignee
+        schema:
+          type: string
+          enum:
+          - me
+          - none
+      - in: query
         name: crop
         schema:
           type: string
@@ -1005,6 +1029,29 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/QueueDetail'
+          description: ''
+  /api/v1/diagnostic-reviews/{id}/claim/:
+    post:
+      operationId: diagnostic_reviews_claim_create
+      summary: Je m'en occupe
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) diagnostic.
+        required: true
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueueItem'
           description: ''
   /api/v1/diagnostic-reviews/{id}/decision/:
     post:
@@ -1087,6 +1134,29 @@ paths:
       responses:
         '202':
           description: Analyse relancée.
+  /api/v1/diagnostic-reviews/{id}/release/:
+    post:
+      operationId: diagnostic_reviews_release_create
+      summary: Remettre dans la file commune
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) diagnostic.
+        required: true
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueueItem'
+          description: ''
   /api/v1/diagnostic-reviews/counts/:
     get:
       operationId: diagnostic_reviews_counts_retrieve
@@ -1574,6 +1644,11 @@ paths:
         schema:
           type: string
         description: Code de culture (rice, onion…).
+      - in: query
+        name: mine
+        schema:
+          type: boolean
+        description: Seulement les cultures et zones suivies par l'agronome connecté.
       - name: page
         required: false
         in: query
@@ -5655,6 +5730,45 @@ components:
             type: string
             minLength: 1
             maxLength: 32
+    AgronomistSummary:
+      type: object
+      properties:
+        to_review_mine:
+          type: integer
+        to_review_unassigned:
+          type: integer
+        to_review_total:
+          type: integer
+        urgent:
+          type: integer
+        oldest_waiting_hours:
+          type: integer
+          nullable: true
+        knowledge_to_review_mine:
+          type: integer
+        knowledge_to_review_total:
+          type: integer
+        reviewed_30d:
+          type: integer
+        median_response_hours:
+          type: number
+          format: double
+          nullable: true
+        ai_agreement_rate:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - ai_agreement_rate
+      - knowledge_to_review_mine
+      - knowledge_to_review_total
+      - median_response_hours
+      - oldest_waiting_hours
+      - reviewed_30d
+      - to_review_mine
+      - to_review_total
+      - to_review_unassigned
+      - urgent
     Analysis:
       type: object
       properties:
@@ -11638,6 +11752,16 @@ components:
           type: string
           format: date-time
           nullable: true
+        severity:
+          type: string
+          readOnly: true
+        assigned_to_name:
+          type: string
+          nullable: true
+          readOnly: true
+        assigned_to_me:
+          type: boolean
+          readOnly: true
         observation:
           allOf:
           - $ref: '#/components/schemas/ObservationBrief'
@@ -11674,6 +11798,8 @@ components:
       required:
       - advice
       - analysis
+      - assigned_to_me
+      - assigned_to_name
       - created_at
       - crop
       - id
@@ -11686,6 +11812,7 @@ components:
       - question
       - requested_by_name
       - reviews
+      - severity
       - space
       - status_label
       - top_candidate
@@ -11740,13 +11867,26 @@ components:
           type: string
           format: date-time
           nullable: true
+        severity:
+          type: string
+          readOnly: true
+        assigned_to_name:
+          type: string
+          nullable: true
+          readOnly: true
+        assigned_to_me:
+          type: boolean
+          readOnly: true
       required:
+      - assigned_to_me
+      - assigned_to_name
       - created_at
       - crop
       - id
       - issue
       - parcel
       - photos
+      - severity
       - space
       - status_label
       - top_candidate

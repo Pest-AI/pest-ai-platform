@@ -4,6 +4,7 @@ from rest_framework.routers import DefaultRouter
 from apps.diagnostics.agronomists import (
     AgronomistProfileDetailView,
     AgronomistProfileListView,
+    AgronomistSummaryView,
     MyAgronomistProfileView,
 )
 from apps.diagnostics.diagnosis_api import DiagnosticViewSet, ReviewQueueViewSet
@@ -40,6 +41,7 @@ urlpatterns = [
         name="agronomist-profile",
     ),
     path("agronomist/me/", MyAgronomistProfileView.as_view(), name="agronomist-me"),
+    path("agronomist/summary/", AgronomistSummaryView.as_view(), name="agronomist-summary"),
     path("knowledge/zones/", ZoneListView.as_view(), name="knowledge-zones"),
     path("knowledge/crops/", CropListView.as_view(), name="knowledge-crops"),
     path("knowledge/summary/", SummaryView.as_view(), name="knowledge-summary"),

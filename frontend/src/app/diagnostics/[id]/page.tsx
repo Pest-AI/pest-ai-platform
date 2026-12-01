@@ -10,7 +10,7 @@ import { DIAGNOSTIC_STATUS, IMAGE_QUALITY, confidenceLabel, waited } from "@/lib
 import { getKnowledgeAccess } from "@/lib/knowledge";
 import { cn } from "@/lib/utils";
 
-import { reanalyseDiagnostic } from "../actions";
+import { assignDiagnostic, reanalyseDiagnostic } from "../actions";
 import { DiagnosticsShell } from "../shell";
 import { DecisionForm, type Option } from "./decision-form";
 
@@ -178,6 +178,35 @@ export default async function DiagnosticReviewPage({ params }: { params: Promise
               </>
             )}
           </Card>
+
+          {open || busy ? (
+            <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
+              <p className="text-[14px]">
+                {d.assigned_to_me ? (
+                  <span className="font-bold text-forest">Vous vous en occupez.</span>
+                ) : d.assigned_to_name ? (
+                  <>
+                    Proposée à <span className="font-bold">{d.assigned_to_name}</span>
+                  </>
+                ) : (
+                  <span className="text-muted">Personne ne s&apos;en occupe encore.</span>
+                )}
+              </p>
+              <form action={assignDiagnostic}>
+                <input type="hidden" name="id" value={d.id} />
+                <input type="hidden" name="op" value={d.assigned_to_me ? "release" : "claim"} />
+                <button
+                  type="submit"
+                  className={cn(
+                    "inline-flex h-9 items-center rounded-xl px-3.5 text-[13.5px] font-bold",
+                    d.assigned_to_me ? "border border-line-strong hover:bg-surface" : "bg-gold text-deep hover:opacity-90",
+                  )}
+                >
+                  {d.assigned_to_me ? "Remettre dans la file" : "Je m'en occupe"}
+                </button>
+              </form>
+            </Card>
+          ) : null}
 
           <Card className="p-5">
             <h2 className="text-[16px]">Votre décision</h2>

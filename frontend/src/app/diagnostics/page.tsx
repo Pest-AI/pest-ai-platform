@@ -31,11 +31,12 @@ export default async function DiagnosticsPage({ searchParams }: { searchParams: 
 
 async function ReviewQueue({ sp }: { sp: Record<string, string | undefined> }) {
   const tab = QUEUE_TABS.some(([v]) => v === sp.statut) ? (sp.statut as string) : "to_review";
+  const assignee = sp.assignee === "me" || sp.assignee === "none" ? sp.assignee : "";
   const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
   const api = await getApi();
   const [counts, list] = await Promise.all([
     api.GET("/api/v1/diagnostic-reviews/counts/"),
-    api.GET("/api/v1/diagnostic-reviews/", { params: { query: { status: tab as never, page } } }),
+    api.GET("/api/v1/diagnostic-reviews/", { params: { query: { status: tab as never, page, assignee: (assignee || undefined) as never } } }),
   ]);
   const c = (counts.data ?? {}) as Record<string, number>;
   const rows = list.data?.results ?? [];
@@ -60,7 +61,7 @@ async function ReviewQueue({ sp }: { sp: Record<string, string | undefined> }) {
           return (
             <Link
               key={value}
-              href={`/diagnostics?statut=${value}`}
+              href={`/diagnostics?statut=${value}${assignee ? `&assignee=${assignee}` : ""}`}
               aria-current={active ? "page" : undefined}
               className={cn(
                 "inline-flex h-10 items-center gap-2 rounded-xl px-4 text-[14px] font-semibold transition-colors",
@@ -73,6 +74,30 @@ async function ReviewQueue({ sp }: { sp: Record<string, string | undefined> }) {
           );
         })}
       </nav>
+
+      {tab === "to_review" || tab === "in_progress" ? (
+        <nav aria-label="Attribution" className="mt-3 flex flex-wrap gap-1.5 text-[13px]">
+          {(
+            [
+              ["", "Toutes"],
+              ["me", "Pour moi"],
+              ["none", "Sans agronome"],
+            ] as const
+          ).map(([value, label]) => (
+            <Link
+              key={value}
+              href={`/diagnostics?statut=${tab}${value ? `&assignee=${value}` : ""}`}
+              aria-current={assignee === value ? "page" : undefined}
+              className={cn(
+                "inline-flex h-8 items-center rounded-lg px-3 font-semibold",
+                assignee === value ? "bg-brand-50 text-forest ring-1 ring-brand-100" : "text-muted hover:text-ink",
+              )}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
 
       {rows.length ? (
         <ul className="mt-5 grid gap-3">
@@ -96,9 +121,10 @@ async function ReviewQueue({ sp }: { sp: Record<string, string | undefined> }) {
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span className="text-[16px] font-bold">{d.crop ?? "Culture non précisée"}</span>
-                    <span className="inline-flex items-center gap-1 text-[13px] text-muted">
+                      <span className="inline-flex items-center gap-1 text-[13px] text-muted">
                       <MapPin className="size-3.5" aria-hidden /> {d.zone ?? "Zone non déterminée"}
                     </span>
+                    {d.severity === "high" ? <span className="rounded-md bg-danger-bg px-2 py-0.5 text-[12px] font-bold text-danger">Gravité forte</span> : null}
                   </span>
                   <span className="mt-1 block truncate text-[13.5px] text-muted">
                     <span className="tabular font-mono">{d.parcel.agroid ?? "AgroID en attente"}</span> · {d.space}
@@ -120,6 +146,11 @@ async function ReviewQueue({ sp }: { sp: Record<string, string | undefined> }) {
                 <span className="hidden flex-col items-end gap-2 text-right sm:flex">
                   <StatusPill tone={DIAGNOSTIC_STATUS[d.status ?? ""]?.tone ?? "neutral"}>{DIAGNOSTIC_STATUS[d.status ?? ""]?.label ?? d.status_label}</StatusPill>
                   <span className="text-[12.5px] text-muted">{tab === "to_review" || tab === "in_progress" ? `depuis ${waited(d.created_at)}` : null}</span>
+                  {d.assigned_to_name ? (
+                    <span className={cn("text-[12.5px] font-semibold", d.assigned_to_me ? "text-forest" : "text-muted")}>
+                      {d.assigned_to_me ? "Pour moi" : d.assigned_to_name}
+                    </span>
+                  ) : null}
                 </span>
                 <ArrowRight className="size-5 shrink-0 text-muted transition-transform group-hover:translate-x-0.5" aria-hidden />
               </Link>

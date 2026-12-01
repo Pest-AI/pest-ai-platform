@@ -287,6 +287,9 @@ class QueueItemSerializer(serializers.ModelSerializer):
     photos = serializers.SerializerMethodField()
     top_candidate = serializers.SerializerMethodField()
     issue = IssueBriefSerializer(read_only=True, allow_null=True)
+    severity = serializers.SerializerMethodField()
+    assigned_to_name = serializers.SerializerMethodField()
+    assigned_to_me = serializers.SerializerMethodField()
 
     class Meta:
         model = Diagnostic
@@ -303,6 +306,9 @@ class QueueItemSerializer(serializers.ModelSerializer):
             "issue",
             "created_at",
             "reviewed_at",
+            "severity",
+            "assigned_to_name",
+            "assigned_to_me",
         ]
 
     @extend_schema_field(ParcelBriefSerializer)
@@ -314,6 +320,16 @@ class QueueItemSerializer(serializers.ModelSerializer):
 
     def get_zone(self, obj) -> str | None:
         return obj.zone.name if obj.zone else None
+
+    def get_severity(self, obj) -> str:
+        return obj.observation.severity
+
+    def get_assigned_to_name(self, obj) -> str | None:
+        return _person(obj.assigned_to) if obj.assigned_to_id else None
+
+    def get_assigned_to_me(self, obj) -> bool:
+        request = self.context.get("request")
+        return bool(request and obj.assigned_to_id == request.user.pk)
 
     def get_space(self, obj) -> str:
         if obj.organization_id:
@@ -598,6 +614,10 @@ class ReviewQueueViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
             queryset = queryset.filter(crop__code=params["crop"])
         if params.get("zone"):
             queryset = queryset.filter(zone__code=params["zone"])
+        if params.get("assignee") == "me":
+            queryset = queryset.filter(assigned_to=self.request.user)
+        elif params.get("assignee") == "none":
+            queryset = queryset.filter(assigned_to__isnull=True)
         newest_first = params.get("status") in ("validated", "rejected")
         return queryset.order_by("-reviewed_at" if newest_first else "created_at")
 
@@ -608,10 +628,27 @@ class ReviewQueueViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
             OpenApiParameter("status", str, required=False, enum=list(STATUS_FILTERS)),
             OpenApiParameter("crop", str, required=False),
             OpenApiParameter("zone", str, required=False),
+            OpenApiParameter("assignee", str, required=False, enum=["me", "none"]),
         ],
     )
     def list(self, request, *args, **kwargs):
         return super().list(request, *args, **kwargs)
+
+    @extend_schema(tags=["diagnostics"], summary="Je m'en occupe", request=None)
+    @action(detail=True, methods=["post"])
+    def claim(self, request, pk=None):
+        diagnosis.assign(self.get_object(), request.user)
+        return Response(
+            QueueDetailSerializer(self.get_queryset().get(pk=pk), context={"request": request}).data
+        )
+
+    @extend_schema(tags=["diagnostics"], summary="Remettre dans la file commune", request=None)
+    @action(detail=True, methods=["post"])
+    def release(self, request, pk=None):
+        diagnosis.assign(self.get_object(), None)
+        return Response(
+            QueueDetailSerializer(self.get_queryset().get(pk=pk), context={"request": request}).data
+        )
 
     @extend_schema(tags=["diagnostics"], summary="Fiche complète d'un diagnostic à examiner")
     def retrieve(self, request, *args, **kwargs):
@@ -664,7 +701,11 @@ class ReviewQueueViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
             advice=data.get("advice", ""),
             note=data.get("note", ""),
         )
-        return Response(QueueDetailSerializer(self.get_queryset().get(pk=diagnostic.pk)).data)
+        return Response(
+            QueueDetailSerializer(
+                self.get_queryset().get(pk=diagnostic.pk), context={"request": request}
+            ).data
+        )
 
     @extend_schema(
         tags=["diagnostics"],

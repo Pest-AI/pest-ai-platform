@@ -151,6 +151,8 @@ export default async function DashboardPage({
 
   const org = orgResult.data;
   const roles = me.memberships.find((m) => m.workspace === workspace)?.roles ?? [];
+  // Organisation PEST AI : l'espace des agronomes qui valident.
+  if (org.organization_type === "pest_ai") redirect("/agronome");
   // Agronome sans rôle de gestion : son espace de travail est l'Espace agronome.
   if (roles.includes("agronomist") && !roles.some((r) => r === "organization_admin" || r === "cooperative_manager")) {
     redirect("/agronomie");

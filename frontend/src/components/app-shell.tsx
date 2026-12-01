@@ -31,7 +31,7 @@ import { UserMenu } from "@/components/user-menu";
 import { CampaignSwitcher } from "@/components/campaign-switcher";
 import { getCampaignScope } from "@/lib/campaign";
 import { getKnowledgeAccess } from "@/lib/knowledge";
-import { ADMIN_NAV, KNOWLEDGE_ITEM, type NavIcon, type NavSection } from "@/lib/navigation";
+import { ADMIN_NAV, AGRONOMY_NAV, COOPERATIVE_NAV, KNOWLEDGE_ITEM, type NavIcon, type NavSection } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<NavIcon, React.ComponentType<{ className?: string }>> = {
@@ -62,7 +62,8 @@ function withKnowledge(nav: NavSection[]): NavSection[] {
 }
 
 export type ShellUser = { firstName: string; lastName: string; roleLabel: string };
-export type ShellWorkspace = { name: string; roleLabel: string; initials: string; dark?: boolean };
+/** `pestAi` : espace de l'organisation PEST AI, celui des agronomes qui valident. */
+export type ShellWorkspace = { name: string; roleLabel: string; initials: string; dark?: boolean; pestAi?: boolean };
 
 export function initials(first: string, last: string) {
   return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase() || "?";
@@ -206,6 +207,8 @@ export async function AppShell({
   const label = spaceLabel ?? `Espace ${workspace.roleLabel}`;
   // Console d'administration : pas de campagne. Ailleurs : campagne choisie dans la barre du haut.
   const campaign = nav === ADMIN_NAV ? null : await getCampaignScope();
+  // Espace PEST AI : navigation de l'agronome qui valide (pas de registre ni de campagnes).
+  if (workspace.pestAi && nav === COOPERATIVE_NAV) nav = AGRONOMY_NAV;
   // Agronome : la base de connaissances (référentiel PEST AI) s'ajoute à la rubrique Terrain.
   if (nav !== ADMIN_NAV && (await getKnowledgeAccess()).can_view) nav = withKnowledge(nav);
   const sidebar = <SidebarContent nav={nav} activeHref={activeHref} workspace={workspace} spaceLabel={label} />;
