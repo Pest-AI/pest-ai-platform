@@ -14,7 +14,7 @@ import { formatPhone } from "@/lib/phone";
 import { pageColumn, useLayout } from "@/lib/layout";
 import { useSession } from "@/lib/session";
 import type { Organization, Paginated, Producer, WorkspaceContext } from "@/lib/types";
-import { colors, radius, shadow } from "@/theme";
+import { colors, radius } from "@/theme";
 
 /** Producteurs de l'espace : registre (lecture), recherche, appel direct. */
 export default function ProducersScreen() {
@@ -113,16 +113,14 @@ export default function ProducersScreen() {
       <SpaceHeader
         scopeName={org?.short_name || org?.name || membership?.organization_name || "…"}
         title="Producteurs"
-        subtitle={
-          canView === false
-            ? `${TYPE_LABELS[org?.organization_type ?? ""] ?? ""} · ${roleLabel(membership?.roles ?? [])}`
-            : `${count} producteur${count === 1 ? "" : "s"} rattaché${count === 1 ? "" : "s"}`
-        }
+        subtitle={`${TYPE_LABELS[org?.organization_type ?? ""] ?? ""} · ${roleLabel(membership?.roles ?? [])}`}
       />
 
-      <View style={[pageColumn, { paddingHorizontal: layout.rail ? 24 : 16, paddingTop: 12 }]}>
+      <View style={[pageColumn, { paddingHorizontal: layout.rail ? 24 : 16, paddingTop: 16 }]}>
         {canCreate ? (
-          <Button label="Enrôler un producteur" icon={<UserPlus size={18} color="#fff" />} onPress={() => router.push("/producteurs/nouveau")} />
+          <View>
+            <Button label="Enrôler un producteur" icon={<UserPlus size={18} color="#fff" />} onPress={() => router.push("/producteurs/nouveau")} />
+          </View>
         ) : null}
 
         {error ? (
@@ -143,6 +141,11 @@ export default function ProducersScreen() {
               returnKeyType="search"
               autoCorrect={false}
             />
+            {!loading || count ? (
+              <T style={styles.count}>
+                {query ? `${count} résultat${count > 1 ? "s" : ""}` : `${count} producteur${count > 1 ? "s" : ""} rattaché${count > 1 ? "s" : ""}`}
+              </T>
+            ) : null}
           </View>
         ) : null}
         {canView === false ? (
@@ -167,29 +170,22 @@ export default function ProducersScreen() {
       refreshControl={<RefreshControl refreshing={loading && items.length > 0} onRefresh={() => load()} tintColor={colors.forest} />}
       onEndReached={more}
       onEndReachedThreshold={0.4}
-      ItemSeparatorComponent={() => (layout.columns > 1 ? <View style={{ height: 12 }} /> : null)}
+      ItemSeparatorComponent={() => <View style={{ height: layout.columns > 1 ? 12 : 10 }} />}
       ListHeaderComponentStyle={{ marginBottom: 14 }}
-      renderItem={({ item: p, index }) => (
+      renderItem={({ item: p }) => (
         <Pressable
           onPress={() => router.push(`/producteurs/${p.id}`)}
           accessibilityRole="button"
           accessibilityLabel={`${p.first_name} ${p.last_name}`}
           style={({ pressed }) => [
             styles.row,
-            layout.columns > 1
-              ? styles.tile
-              : [
-                  index === 0 && styles.first,
-                  index === items.length - 1 && styles.last,
-                  index > 0 && { borderTopWidth: 1, borderTopColor: colors.subtle },
-                ],
             layout.columns > 1 && { flex: 1, marginHorizontal: 0, maxWidth: `${100 / layout.columns}%` },
             pressed && { backgroundColor: colors.subtle },
           ]}
         >
-          <Avatar initials={initialsOf(p.first_name, p.last_name)} size={40} />
+          <Avatar initials={initialsOf(p.first_name, p.last_name)} size={48} />
           <View style={{ flex: 1 }}>
-            <T style={{ fontSize: 15, fontWeight: "500" }} numberOfLines={1}>
+            <T style={{ fontSize: 16, fontWeight: "700" }} numberOfLines={1}>
               {p.first_name} {p.last_name}
             </T>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 }}>
@@ -220,12 +216,12 @@ export default function ProducersScreen() {
         ) : canView && !error ? (
           <View style={styles.empty}>
             <UsersRound size={28} color={colors.forest} />
-            <T style={{ fontSize: 16, fontWeight: "600", marginTop: 10 }}>
+            <T style={{ fontSize: 16, fontWeight: "700", marginTop: 10 }}>
               {query ? `Aucun résultat pour « ${query} »` : "Aucun producteur pour le moment"}
             </T>
             {!query ? (
               <T style={{ fontSize: 14, color: colors.muted, textAlign: "center", marginTop: 4 }}>
-                Enrôlez le premier avec le bouton ci-dessus, même sans réseau.
+                L&apos;enregistrement depuis le téléphone arrive avec le mode hors ligne.
               </T>
             ) : null}
           </View>
@@ -237,27 +233,24 @@ export default function ProducersScreen() {
 }
 
 const styles = StyleSheet.create({
+  h1: { fontSize: 28, fontWeight: "700", marginTop: 2 },
+  count: { fontSize: 15, fontWeight: "700", marginTop: 18 },
   row: {
     marginHorizontal: 16,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     backgroundColor: colors.canvas,
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
+    borderRadius: radius.lg,
+    borderWidth: 1,
     borderColor: colors.line,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    minHeight: 64,
+    padding: 12,
   },
-  first: { borderTopWidth: 1, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
-  last: { borderBottomWidth: 1, borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg },
-  tile: { borderWidth: 1, borderRadius: radius.lg },
   call: {
     width: 40,
     height: 40,
-    borderRadius: 12,
-    backgroundColor: colors.subtle,
+    borderRadius: 20,
+    backgroundColor: colors.brand50,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -266,7 +259,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: colors.canvas,
     borderRadius: radius.lg,
-    ...shadow.card,
+    borderWidth: 1,
+    borderColor: colors.line,
     paddingVertical: 32,
     paddingHorizontal: 20,
   },

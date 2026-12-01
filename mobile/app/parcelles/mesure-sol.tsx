@@ -75,7 +75,7 @@ export default function SoilTestScreen() {
     return (
       <ScrollView style={{ flex: 1, backgroundColor: colors.canvas }} contentContainerStyle={[formColumn, { padding: 24, paddingTop: insets.top + 40, gap: 14 }]}>
         <View style={styles.badge}>{saved.pending ? <CloudUpload size={32} color={colors.forest} /> : <Check size={34} color={colors.forest} />}</View>
-        <T style={{ fontSize: 22, fontWeight: "600", textAlign: "center" }}>
+        <T style={{ fontSize: 22, fontWeight: "700", textAlign: "center" }}>
           {saved.pending ? "Mesure gardée sur le téléphone" : "Mesure enregistrée"}
         </T>
         {saved.pending ? (
@@ -104,7 +104,7 @@ export default function SoilTestScreen() {
           <ArrowLeft size={24} color={colors.ink} />
         </Pressable>
         <View style={{ flex: 1 }}>
-          <T style={{ fontSize: 20, fontWeight: "600" }} accessibilityRole="header">
+          <T style={{ fontSize: 20, fontWeight: "700" }} accessibilityRole="header">
             Mesurer le sol
           </T>
           {agroid ? (

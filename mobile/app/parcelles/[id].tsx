@@ -1,8 +1,9 @@
 import * as Linking from "expo-linking";
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, ArrowRight, CheckCircle2, ChevronRight, Circle, ClipboardCheck, CloudOff, Droplets, FlaskConical, Navigation, Ruler, ShieldCheck, Sprout, TriangleAlert, UserRound } from "lucide-react-native";
+import { ArrowLeft, ChevronRight, CloudOff, Droplets, Fingerprint, Navigation, Ruler, ShieldCheck, Sprout, TriangleAlert, UserRound, FlaskConical } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import Svg, { Circle as Ring } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ParcelMedia, ParcelVisits } from "@/components/parcel-field";
@@ -15,7 +16,7 @@ import { cachedGet } from "@/lib/offline-cache";
 import { CYCLE_STATUS } from "@/lib/agriculture";
 import { formatArea } from "@/lib/geo";
 import { agroidUrl } from "@/lib/qr";
-import { CAPTURE_LABELS, PARCEL_STATUS_LABELS, STATUS_COLORS, STATUS_TONES, VALIDATION_LABELS } from "@/lib/parcel-labels";
+import { CAPTURE_LABELS, PARCEL_STATUS_LABELS, STATUS_TONES, VALIDATION_LABELS } from "@/lib/parcel-labels";
 import { type CachedParcel, freshness, loadSnapshot } from "@/lib/parcel-cache";
 import { useSession } from "@/lib/session";
 import { formatSoilValue } from "@/lib/soil";
@@ -119,33 +120,20 @@ export default function ParcelScreen() {
         .map((f) => [FIELD_LABELS[f] ?? f, labelOf(refs, f, (site as Record<string, string>)[f])] as const)
     : [];
 
+  // Prochaine information à compléter, quand un écran de saisie existe pour elle.
+  const missing = completeness?.blocks.filter((b) => !b.done).map((b) => b.key) ?? [];
+  const nextStep: NextStep | null =
+    canEdit && (missing.includes("water") || missing.includes("soil"))
+      ? { label: "Compléter sol et eau", go: () => router.push({ pathname: "/parcelles/site", params: { id: id ?? "", agroid: agroid ?? "" } }) }
+      : canStartCycle && missing.includes("cycle") && parcelStatus !== "retired"
+        ? { label: "Démarrer un cycle", go: () => router.push({ pathname: "/cycles/nouveau", params: { parcelle: id ?? "" } }) }
+        : null;
+
   const directions = () => {
     if (!centroid) return;
     const [lon, lat] = centroid;
     void Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`);
   };
-
-  const nextBlock = completeness?.blocks.find((b) => !b.done) ?? null;
-  const remaining = completeness ? completeness.blocks.filter((b) => !b.done).length : 0;
-  const nextAction: { label: string; go: () => void } | null =
-    !nextBlock || !id
-      ? null
-      : (nextBlock.key === "water" || nextBlock.key === "soil") && canEdit
-        ? { label: "Renseigner sol et eau", go: () => router.push({ pathname: "/parcelles/site", params: { id, agroid: agroid ?? "" } }) }
-        : nextBlock.key === "cycle" && canStartCycle && parcelStatus !== "retired"
-          ? { label: "Démarrer un cycle", go: () => router.push({ pathname: "/cycles/nouveau", params: { parcelle: id } }) }
-          : null;
-  const nextHint: Record<string, string> = {
-    contour: "Relevez le contour au GPS en faisant le tour du champ.",
-    operator: "Indiquez qui cultive la parcelle.",
-    tenure: "Qui possède la parcelle, et à quelles conditions elle est exploitée. À compléter par la coopérative.",
-    water: "Accès à l'eau, irrigation et aménagements.",
-    soil: "Type de sol et texture, observés sur place.",
-    cycle: "La culture en place cette campagne.",
-    photo: "Une photo de la parcelle, ajoutée plus bas dans la fiche.",
-  };
-  const canVisit = canEdit && perms.includes("visits.create");
-  const capture = detail?.current_geometry ? CAPTURE_LABELS[detail.current_geometry.capture_method] ?? null : null;
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={[formColumn, { paddingBottom: insets.bottom + 32 }]}>
@@ -153,138 +141,74 @@ export default function ParcelScreen() {
         {geometry ? (
           <ParcelSvgMap
             parcels={[{ ...(cached as CachedParcel), id: id ?? "", status: parcelStatus, geometry }]}
-            selectedId={id}
-            height={260 + insets.top}
+            height={300 + insets.top}
             radius={0}
-            padding={72}
-            interactive={false}
+            padding={64}
+            furrows
           />
         ) : (
-          <View style={{ height: 150 + insets.top, backgroundColor: colors.mapGround }} />
+          <View style={{ height: 140 + insets.top, backgroundColor: "#16301F" }} />
         )}
-        <Pressable
-          onPress={() => router.back()}
-          accessibilityRole="button"
-          accessibilityLabel="Retour"
-          hitSlop={6}
-          style={[styles.back, { top: insets.top + 10 }]}
-        >
-          <ArrowLeft size={20} color={colors.ink} strokeWidth={2.2} />
-        </Pressable>
-        {capture ? (
-          <View style={[styles.captureChip, { top: insets.top + 16 }]}>
-            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: validation?.flags.length ? colors.gold : "#7BD389" }} />
-            <T style={{ color: "#fff", fontSize: 12, fontWeight: "500" }}>{capture}</T>
-          </View>
-        ) : null}
+        <View style={[styles.floating, { top: insets.top + 12 }]}>
+          <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Retour" hitSlop={8} style={styles.roundButton}>
+            <ArrowLeft size={22} color={colors.ink} />
+          </Pressable>
+          {centroid ? (
+            <Pressable onPress={directions} accessibilityRole="button" accessibilityLabel="Itinéraire vers la parcelle (Google Maps)" style={styles.pillButton}>
+              <Navigation size={16} color={colors.forest} />
+              <T style={{ color: colors.forest, fontWeight: "700" }}>Itinéraire</T>
+            </Pressable>
+          ) : null}
+        </View>
       </View>
 
-      {loading && !cached ? (
-        <ActivityIndicator color={colors.forest} style={{ marginTop: 32 }} />
-      ) : error && !cached ? (
-        <View style={{ padding: 16 }}>
+      <View style={styles.sheet}>
+        {loading && !cached ? (
+          <ActivityIndicator color={colors.forest} style={{ marginTop: 32 }} />
+        ) : error && !cached ? (
           <Alert>{error}</Alert>
-        </View>
-      ) : (
-        <View style={{ paddingHorizontal: 16, gap: 12, marginTop: -64 }}>
-          <View style={styles.pass} accessibilityLabel={`AgroID ${agroid ?? "en attente"}, ${name || "parcelle sans nom"}`}>
-            <View style={{ flexDirection: "row", gap: 14, paddingHorizontal: 18, paddingTop: 16 }}>
-              <View style={{ flex: 1, gap: 4 }}>
-                <T mono style={{ color: colors.gold, fontSize: 13, letterSpacing: 0.8 }} selectable>
-                  {agroid ?? "AgroID en attente"}
-                </T>
-                <T style={{ color: "#fff", fontSize: 24, lineHeight: 29, fontWeight: "600", letterSpacing: -0.6 }}>{name || "Parcelle sans nom"}</T>
-                {operators[0] || cached?.operator_name ? (
-                  <T style={{ color: colors.onDarkMuted, fontSize: 13.5 }}>Exploitée par {operators[0]?.producer_name ?? cached?.operator_name}</T>
+        ) : (
+          <View style={{ gap: 12 }}>
+            <View style={{ flexDirection: "row", gap: 14, alignItems: "flex-start", paddingHorizontal: 4, paddingBottom: 6 }}>
+              <View style={{ flex: 1, gap: 8 }}>
+                <View style={styles.agroid}>
+                  <Fingerprint size={15} color={colors.gold} />
+                  <T mono style={{ color: "#fff", fontSize: 15 }} selectable>
+                    {agroid ?? "AgroID en attente"}
+                  </T>
+                </View>
+                <T style={{ fontSize: 28, fontWeight: "700", letterSpacing: -0.4, lineHeight: 33 }}>{name || "Parcelle sans nom"}</T>
+                <View style={{ flexDirection: "row", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                  {parcelStatus ? (
+                    <StatusPill tone={STATUS_TONES[parcelStatus] ?? "neutral"} label={PARCEL_STATUS_LABELS[parcelStatus] ?? parcelStatus} />
+                  ) : null}
+                  <T style={{ color: colors.ink, fontSize: 15, fontWeight: "700" }}>{formatArea(area)}</T>
+                </View>
+                {centroid ? (
+                  <T mono style={{ color: colors.muted, fontSize: 12 }} selectable>
+                    {centroid[1].toFixed(5)}° N, {Math.abs(centroid[0]).toFixed(5)}° W
+                  </T>
                 ) : null}
               </View>
               {agroid ? (
                 <View style={styles.qr}>
-                  <QrCode value={agroidUrl(agroid)} size={64} label={`QR code de l'AgroID ${agroid}`} />
+                  <QrCode value={agroidUrl(agroid)} size={76} label={`QR code de l'AgroID ${agroid}`} />
                 </View>
               ) : null}
             </View>
-            <View style={styles.passFacts}>
-              <Fact label="Surface" value={formatArea(area)} />
-              <Fact
-                label="Statut"
-                value={parcelStatus ? PARCEL_STATUS_LABELS[parcelStatus] ?? parcelStatus : "—"}
-                dot={parcelStatus ? STATUS_COLORS[parcelStatus] : undefined}
-                line
-              />
-              {completeness ? <Fact label="Fiche" value={`${completeness.percent} %`} line /> : null}
-            </View>
-          </View>
 
-          {offline ? (
-            <View style={styles.offline}>
-              <CloudOff size={16} color={colors.warning} />
-              <T style={{ flex: 1, fontSize: 13, color: colors.warning }}>
-                {detail
-                  ? "Hors ligne : fiche de la dernière consultation. Vos saisies partiront au retour du réseau."
-                  : `Hors ligne : copie ${syncedAt ? `mise à jour ${freshness(syncedAt)}` : "locale"}. Ouvrez une fois la fiche avec du réseau pour pouvoir y saisir hors ligne.`}
-              </T>
-            </View>
-          ) : null}
+            {completeness ? <Completeness completeness={completeness} next={nextStep} /> : null}
 
-          {completeness ? (
-            <View style={styles.card}>
-              {nextBlock ? (
-                <>
-                  <T style={{ fontSize: 12.5, color: colors.muted }}>
-                    Prochaine étape · {remaining} restante{remaining > 1 ? "s" : ""}
-                  </T>
-                  <T style={[styles.h2, { fontSize: 18, marginTop: 2 }]}>{nextBlock.label}</T>
-                  <T style={{ fontSize: 14, lineHeight: 20, color: "#3F4B44", marginTop: 4 }}>{nextHint[nextBlock.key] ?? ""}</T>
-                </>
-              ) : (
-                <>
-                  <T style={{ fontSize: 12.5, color: colors.muted }}>Fiche complète</T>
-                  <T style={[styles.h2, { fontSize: 18, marginTop: 2 }]}>Tout est renseigné</T>
-                </>
-              )}
-              <View
-                style={styles.segments}
-                accessibilityRole="progressbar"
-                accessibilityLabel={`Fiche remplie à ${completeness.percent} %`}
-                accessibilityValue={{ min: 0, max: 100, now: completeness.percent }}
-              >
-                {completeness.blocks.map((b) => (
-                  <View
-                    key={b.key}
-                    style={[styles.segment, { backgroundColor: b.done ? colors.forest : b.key === nextBlock?.key ? colors.gold : colors.line }]}
-                  />
-                ))}
+            {offline ? (
+              <View style={styles.offline}>
+                <CloudOff size={16} color={colors.warning} />
+                <T style={{ flex: 1, fontSize: 13, color: colors.warning }}>
+                  {detail
+                    ? "Hors ligne : fiche de la dernière consultation. Vos saisies partiront au retour du réseau."
+                    : `Hors ligne : copie ${syncedAt ? `mise à jour ${freshness(syncedAt)}` : "locale"}. Ouvrez une fois la fiche avec du réseau pour pouvoir y saisir hors ligne.`}
+                </T>
               </View>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 10, rowGap: 4, marginTop: 8 }}>
-                {completeness.blocks.map((b) => (
-                  <View key={b.key} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                    {b.done ? <CheckCircle2 size={13} color={colors.forest} /> : <Circle size={13} color={colors.lineStrong} />}
-                    <T style={{ fontSize: 12.5, color: b.done ? colors.ink : colors.muted, fontWeight: b.key === nextBlock?.key ? "600" : "400" }}>{b.label}</T>
-                  </View>
-                ))}
-              </View>
-              {nextAction ? (
-                <Pressable onPress={nextAction.go} accessibilityRole="button" style={({ pressed }) => [styles.cta, { marginTop: 14 }, pressed && { opacity: 0.9 }]}>
-                  <T style={{ color: "#fff", fontWeight: "600" }}>{nextAction.label}</T>
-                  <ArrowRight size={18} color="#fff" strokeWidth={2.2} />
-                </Pressable>
-              ) : null}
-            </View>
-          ) : null}
-
-          <View style={styles.tiles}>
-            {centroid ? <Tile Icon={Navigation} label="Itinéraire" onPress={directions} /> : null}
-            {canVisit && id ? <Tile Icon={ClipboardCheck} label="Visite" onPress={() => router.push({ pathname: "/visites/nouvelle", params: { parcelle: id } })} /> : null}
-            {canStartCycle && parcelStatus !== "retired" && id ? (
-              <Tile Icon={Sprout} label="Cycle" onPress={() => router.push({ pathname: "/cycles/nouveau", params: { parcelle: id } })} />
             ) : null}
-          </View>
-          {centroid ? (
-            <T mono style={{ color: colors.muted, fontSize: 12, textAlign: "center" }} selectable>
-              {centroid[1].toFixed(5)}° N · {Math.abs(centroid[0]).toFixed(5)}° {centroid[0] < 0 ? "O" : "E"}
-            </T>
-          ) : null}
 
           {validation ? (
             <View style={styles.card}>
@@ -320,7 +244,7 @@ export default function ParcelScreen() {
                 units.map((u) => (
                   <View key={u.id} style={{ marginTop: 8, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8 }}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                      <T mono style={{ fontWeight: "600" }}>
+                      <T mono style={{ fontWeight: "700" }}>
                         {u.code}
                       </T>
                       <T style={{ flex: 1 }}>{u.name || ""}</T>
@@ -346,7 +270,7 @@ export default function ParcelScreen() {
                   accessibilityRole="button"
                   style={[styles.cta, { marginTop: 12, backgroundColor: colors.canvas, borderWidth: 1, borderColor: colors.forest }]}
                 >
-                  <T style={{ color: colors.forest, fontWeight: "600" }}>Ajouter une unité</T>
+                  <T style={{ color: colors.forest, fontWeight: "700" }}>Ajouter une unité</T>
                 </Pressable>
               ) : null}
             </View>
@@ -369,7 +293,7 @@ export default function ParcelScreen() {
                       style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8 }}
                     >
                       <View style={{ flex: 1 }}>
-                        <T style={{ fontWeight: "600" }}>
+                        <T style={{ fontWeight: "700" }}>
                           {c.crop.name_fr}
                           {c.cultivation_unit ? ` · ${c.cultivation_unit.code}` : ""}
                         </T>
@@ -390,7 +314,7 @@ export default function ParcelScreen() {
                   accessibilityRole="button"
                   style={[styles.cta, { marginTop: 12 }]}
                 >
-                  <T style={{ color: "#fff", fontWeight: "600" }}>Démarrer un cycle</T>
+                  <T style={{ color: "#fff", fontWeight: "700" }}>Démarrer un cycle</T>
                 </Pressable>
               ) : null}
             </View>
@@ -406,7 +330,7 @@ export default function ParcelScreen() {
                 siteLines.map(([label, value]) => (
                   <View key={label} style={{ flexDirection: "row", justifyContent: "space-between", gap: 12, marginTop: 8 }}>
                     <T style={{ color: colors.muted, fontSize: 14 }}>{label}</T>
-                    <T style={{ fontWeight: "600", fontSize: 14, flexShrink: 1, textAlign: "right" }}>{value}</T>
+                    <T style={{ fontWeight: "700", fontSize: 14, flexShrink: 1, textAlign: "right" }}>{value}</T>
                   </View>
                 ))
               ) : (
@@ -419,7 +343,7 @@ export default function ParcelScreen() {
                   accessibilityRole="button"
                   style={[styles.cta, { marginTop: 12, backgroundColor: colors.canvas, borderWidth: 1, borderColor: colors.forest }]}
                 >
-                  <T style={{ color: colors.forest, fontWeight: "600" }}>{site ? "Mettre à jour" : "Compléter sol et eau"}</T>
+                  <T style={{ color: colors.forest, fontWeight: "700" }}>{site ? "Mettre à jour" : "Compléter sol et eau"}</T>
                 </Pressable>
               ) : null}
             </View>
@@ -464,7 +388,7 @@ export default function ParcelScreen() {
                   accessibilityRole="button"
                   style={[styles.cta, { marginTop: 12, backgroundColor: colors.canvas, borderWidth: 1, borderColor: colors.forest }]}
                 >
-                  <T style={{ color: colors.forest, fontWeight: "600" }}>Mesurer le sol</T>
+                  <T style={{ color: colors.forest, fontWeight: "700" }}>Mesurer le sol</T>
                 </Pressable>
               ) : null}
             </View>
@@ -485,7 +409,7 @@ export default function ParcelScreen() {
             {operators.length ? (
               operators.map((o) => (
                 <View key={o.id} style={{ marginTop: 8 }}>
-                  <T style={{ fontWeight: "600" }}>{o.producer_name}</T>
+                  <T style={{ fontWeight: "700" }}>{o.producer_name}</T>
                   <T style={{ fontSize: 13, color: colors.muted }}>
                     {o.operator_role === "primary" ? "Exploitant principal" : "Co-exploitant"}
                   </T>
@@ -498,47 +422,88 @@ export default function ParcelScreen() {
               <View style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 10 }}>
                 <T style={{ fontSize: 13, color: colors.muted }}>Propriété</T>
                 {owners.map((o) => (
-                  <T key={o.id} style={{ fontWeight: "600", marginTop: 4 }}>
+                  <T key={o.id} style={{ fontWeight: "700", marginTop: 4 }}>
                     {o.owner_display}
                   </T>
                 ))}
               </View>
             ) : null}
           </View>
-        </View>
-      )}
+          </View>
+        )}
+      </View>
     </ScrollView>
   );
 }
 
+type NextStep = { label: string; go: () => void };
+
+/** Avancement de la fiche AgroID : anneau, ce qui reste, et l'action suivante quand elle existe. */
+function Completeness({ completeness, next }: { completeness: NonNullable<Detail["completeness"]>; next: NextStep | null }) {
+  const size = 68;
+  const stroke = 7;
+  const r = (size - stroke) / 2;
+  const length = 2 * Math.PI * r;
+  const done = completeness.percent === 100;
+  const left = completeness.blocks.filter((b) => !b.done);
+  return (
+    <View style={styles.card}>
+      <View style={{ flexDirection: "row", gap: 14, alignItems: "center" }}>
+        <View style={{ width: size, height: size }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: completeness.percent }}>
+          <Svg width={size} height={size}>
+            <Ring cx={size / 2} cy={size / 2} r={r} stroke={colors.subtle} strokeWidth={stroke} fill="none" />
+            <Ring
+              cx={size / 2}
+              cy={size / 2}
+              r={r}
+              stroke={done ? colors.leaf : colors.forest}
+              strokeWidth={stroke}
+              fill="none"
+              strokeLinecap="round"
+              strokeDasharray={`${(length * completeness.percent) / 100} ${length}`}
+              transform={`rotate(-90 ${size / 2} ${size / 2})`}
+            />
+          </Svg>
+          <View style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center" }]}>
+            <T style={{ fontSize: 17, fontWeight: "700" }}>{completeness.percent}%</T>
+          </View>
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <T style={styles.h2}>{done ? "Fiche AgroID complète" : "Fiche AgroID"}</T>
+          <T style={{ color: colors.muted, fontSize: 14, lineHeight: 19 }}>
+            {done ? "Toutes les informations sont renseignées." : `Reste : ${left.map((b) => b.label.toLowerCase()).join(", ")}.`}
+          </T>
+        </View>
+      </View>
+      {next ? (
+        <Pressable onPress={next.go} accessibilityRole="button" style={({ pressed }) => [styles.cta, { marginTop: 14 }, pressed && { opacity: 0.85 }]}>
+          <T style={{ color: "#fff", fontWeight: "700" }}>{next.label}</T>
+          <ChevronRight size={18} color="#fff" />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  sheet: { marginTop: -28, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface, padding: 16, paddingTop: 22 },
+  floating: { position: "absolute", left: 16, right: 16, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  roundButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center", ...shadow.card },
+  pillButton: { height: 44, borderRadius: 22, paddingHorizontal: 16, backgroundColor: colors.canvas, flexDirection: "row", alignItems: "center", gap: 8, ...shadow.card },
+  qr: { backgroundColor: colors.canvas, borderRadius: radius.md, padding: 8, borderWidth: 1, borderColor: colors.line },
   measure: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 10, backgroundColor: colors.subtle, minWidth: "30%" },
-  back: {
-    position: "absolute",
-    left: 16,
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: "rgba(255,255,255,0.95)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  captureChip: {
-    position: "absolute",
-    right: 16,
-    height: 30,
+  card: { backgroundColor: colors.canvas, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: 16 },
+  h2: { fontSize: 17, fontWeight: "700" },
+  agroid: {
+    alignSelf: "flex-start",
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 8,
+    backgroundColor: colors.night,
+    borderRadius: 10,
     paddingHorizontal: 10,
-    borderRadius: 999,
-    backgroundColor: "rgba(13,42,27,0.72)",
+    paddingVertical: 6,
   },
-  card: { backgroundColor: colors.canvas, borderRadius: radius.lg, padding: 16, ...shadow.card },
-  h2: { fontSize: 16, fontWeight: "600", letterSpacing: -0.2 },
-  pass: { backgroundColor: colors.deep, borderRadius: 22, overflow: "hidden", ...shadow.float, shadowOpacity: 0.3 },
-  qr: { alignSelf: "flex-start", backgroundColor: "#fff", borderRadius: 14, padding: 6 },
-  passFacts: { flexDirection: "row", marginTop: 14, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.16)", borderStyle: "dashed" },
   offline: {
     flexDirection: "row",
     gap: 8,
@@ -547,20 +512,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     padding: 12,
   },
-  segments: { flexDirection: "row", gap: 4, marginTop: 12 },
-  segment: { flex: 1, height: 6, borderRadius: 3 },
-  tiles: { flexDirection: "row", gap: 8 },
-  tile: {
-    flex: 1,
-    height: 64,
-    borderRadius: 16,
-    backgroundColor: colors.canvas,
-    borderWidth: 1,
-    borderColor: colors.line,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
-  },
   cta: {
     flexDirection: "row",
     gap: 8,
@@ -568,30 +519,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.forest,
     borderRadius: radius.md,
-    minHeight: 48,
     paddingVertical: 12,
   },
 });
-
-function Tile({ Icon, label, onPress }: { Icon: typeof Navigation; label: string; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.tile, pressed && { backgroundColor: colors.subtle }]}>
-      <Icon size={20} color={colors.forest} strokeWidth={2} />
-      <T style={{ fontSize: 12.5, fontWeight: "500" }}>{label}</T>
-    </Pressable>
-  );
-}
-
-function Fact({ label, value, dot, line }: { label: string; value: string; dot?: string; line?: boolean }) {
-  return (
-    <View style={{ flex: 1, gap: 1, paddingVertical: 10, paddingHorizontal: 18, borderLeftWidth: line ? 1 : 0, borderLeftColor: "rgba(255,255,255,0.12)" }}>
-      <T style={{ color: colors.onDarkMuted, fontSize: 11.5 }}>{label}</T>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-        {dot ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: dot }} /> : null}
-        <T style={{ color: "#fff", fontSize: 16, fontWeight: "600" }} numberOfLines={1}>
-          {value}
-        </T>
-      </View>
-    </View>
-  );
-}

@@ -13,7 +13,7 @@ import { confirmLogout } from "@/lib/confirm";
 import { TYPE_LABELS, roleLabel } from "@/lib/labels";
 import { useSession } from "@/lib/session";
 import { formColumn } from "@/lib/layout";
-import { colors, radius, shadow } from "@/theme";
+import { colors, radius } from "@/theme";
 
 /** Choix de l'espace : organisations actives et invitations à accepter. */
 export default function WorkspacesScreen() {
@@ -60,35 +60,53 @@ export default function WorkspacesScreen() {
       contentContainerStyle={[formColumn, { paddingBottom: insets.bottom + 32 }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.forest} />}
     >
-      <View style={[styles.top, { paddingTop: insets.top + 12 }]}>
-        <View style={styles.brand}>
-          <View style={styles.mark}>
-            <Image source={require("../assets/brand/pest-ai-mark.png")} style={{ width: 22, height: 24 }} contentFit="contain" />
+      <View style={{ height: 230 + insets.top }}>
+        <Image
+          source={require("../assets/brand/espaces-panorama.jpg")}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          contentPosition={{ left: "15%", top: "50%" }}
+        />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(16,68,38,0.45)" }]} />
+        <View style={[styles.top, { paddingTop: insets.top + 10 }]}>
+          <View style={styles.brand}>
+            <View style={styles.mark}>
+              <Image source={require("../assets/brand/pest-ai-mark.png")} style={{ width: 26, height: 28 }} contentFit="contain" />
+            </View>
+            <T style={styles.brandText}>
+              PEST AI <T style={[styles.brandText, { color: colors.gold }]}>OS</T>
+            </T>
           </View>
-          <T style={styles.brandText}>PEST AI</T>
+          <Pressable
+            onPress={() => confirmLogout(signOut)}
+            accessibilityRole="button"
+            accessibilityLabel="Se déconnecter"
+            hitSlop={8}
+            style={styles.logout}
+          >
+            <LogOut size={18} color="#fff" />
+          </Pressable>
         </View>
-        <Pressable onPress={() => confirmLogout(signOut)} accessibilityRole="button" accessibilityLabel="Se déconnecter" hitSlop={8} style={styles.logout}>
-          <LogOut size={18} color={colors.ink} />
-        </Pressable>
-      </View>
-      <View style={{ paddingHorizontal: 20, paddingTop: 18, paddingBottom: 16, gap: 2 }}>
-        <T style={{ color: colors.muted, fontSize: 13.5 }}>Bonjour {me?.first_name ?? ""}</T>
-        <T style={styles.h1} accessibilityRole="header">
-          Choisissez votre espace
-        </T>
+        <View style={styles.greeting}>
+          <T style={{ color: "rgba(255,255,255,0.9)", fontSize: 16 }}>Bonjour {me?.first_name ?? ""} 👋</T>
+          <T style={styles.h1} accessibilityRole="header">
+            Choisissez votre espace
+          </T>
+          <View style={styles.goldBar} />
+        </View>
       </View>
 
-      <View style={{ paddingHorizontal: 16, gap: 10 }}>
+      <View style={{ paddingHorizontal: 16, marginTop: -18, gap: 12 }}>
         {offline ? <Alert tone="warning">Hors ligne : liste des espaces non actualisée. Tirez vers le bas pour réessayer.</Alert> : null}
         {error ? <Alert>{error}</Alert> : null}
 
         {invitations.map((inv) => (
           <View key={inv.id} style={[styles.card, { borderColor: colors.gold }]}>
             <View style={[styles.icon, { backgroundColor: colors.warningBg }]}>
-              <MailOpen size={22} color={colors.warning} />
+              <MailOpen size={26} color={colors.warning} />
             </View>
             <View style={{ flex: 1 }}>
-              <T style={{ color: colors.warning, fontSize: 12, fontWeight: "600" }}>Nouvelle invitation</T>
+              <T style={{ color: colors.warning, fontSize: 12, fontWeight: "700" }}>Nouvelle invitation</T>
               <T style={styles.name}>{inv.organization_name}</T>
               <T style={styles.meta}>{roleLabel(inv.roles)}</T>
               <Button label="Accepter" loading={accepting === inv.id} onPress={() => accept(inv.id)} style={{ marginTop: 10, minHeight: 44 }} />
@@ -106,8 +124,8 @@ export default function WorkspacesScreen() {
               accessibilityLabel={`Ouvrir ${m.organization_name}`}
               style={({ pressed }) => [styles.card, pressed && { backgroundColor: colors.surface }]}
             >
-              <View style={[styles.icon, { backgroundColor: ngo ? colors.warningBg : colors.subtle }]}>
-                {ngo ? <Globe2 size={22} color={colors.warning} /> : <Sprout size={22} color={colors.forest} />}
+              <View style={[styles.icon, { backgroundColor: ngo ? colors.warningBg : colors.brand50 }]}>
+                {ngo ? <Globe2 size={26} color={colors.warning} /> : <Sprout size={26} color={colors.forest} />}
               </View>
               <View style={{ flex: 1 }}>
                 <T style={styles.name}>{m.organization_name}</T>
@@ -122,7 +140,7 @@ export default function WorkspacesScreen() {
 
         {memberships.length === 0 && invitations.length === 0 && !offline ? (
           <View style={[styles.card, { flexDirection: "column", alignItems: "center", paddingVertical: 32 }]}>
-            <T style={{ fontSize: 17, fontWeight: "600" }}>Aucun espace pour le moment</T>
+            <T style={{ fontSize: 17, fontWeight: "700" }}>Aucun espace pour le moment</T>
             <T style={[styles.meta, { textAlign: "center", marginTop: 6 }]}>
               Demandez à l&apos;administrateur de votre organisation de vous inviter.
             </T>
@@ -140,22 +158,32 @@ export default function WorkspacesScreen() {
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20 },
+  top: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 16 },
   brand: { flexDirection: "row", alignItems: "center", gap: 10 },
-  mark: { width: 36, height: 36, borderRadius: 11, backgroundColor: colors.canvas, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
-  brandText: { fontSize: 16, fontWeight: "600" },
-  logout: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.canvas, borderWidth: 1, borderColor: colors.line },
-  h1: { fontSize: 32, lineHeight: 38, fontWeight: "600", letterSpacing: -1 },
+  mark: { width: 40, height: 40, borderRadius: 12, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
+  brandText: { color: "#fff", fontSize: 20, fontWeight: "700" },
+  logout: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(11,25,41,0.35)",
+  },
+  greeting: { position: "absolute", left: 20, right: 20, bottom: 36 },
+  h1: { color: "#fff", fontSize: 29, lineHeight: 35, fontWeight: "700", marginTop: 2 },
+  goldBar: { width: 56, height: 4, borderRadius: 2, backgroundColor: colors.gold, marginTop: 12 },
   card: {
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
     backgroundColor: colors.canvas,
     borderRadius: radius.lg,
-    ...shadow.card,
-    padding: 14,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: 16,
   },
-  icon: { width: 48, height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  name: { fontSize: 15.5, lineHeight: 21, fontWeight: "600" },
-  meta: { fontSize: 13.5, color: colors.muted, marginTop: 2 },
+  icon: { width: 56, height: 56, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  name: { fontSize: 16, lineHeight: 21, fontWeight: "700" },
+  meta: { fontSize: 14, color: colors.muted, marginTop: 2 },
 });

@@ -106,7 +106,7 @@ export default function NewUnitScreen() {
   if (created) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.canvas, padding: 24, paddingTop: insets.top + 48, gap: 14 }}>
-        <T style={{ fontSize: 22, fontWeight: "600", textAlign: "center" }}>
+        <T style={{ fontSize: 22, fontWeight: "700", textAlign: "center" }}>
           {created.pending ? "Unité gardée sur le téléphone" : `Unité ${created.code} enregistrée`}
         </T>
         <T mono style={{ textAlign: "center", color: colors.muted }}>
@@ -144,7 +144,7 @@ export default function NewUnitScreen() {
             <ArrowLeft size={24} color={colors.ink} />
           </Pressable>
           <View style={{ flex: 1 }}>
-            <T style={{ fontSize: 22, fontWeight: "600" }} accessibilityRole="header">
+            <T style={{ fontSize: 22, fontWeight: "700" }} accessibilityRole="header">
               Nouvelle unité de culture
             </T>
             {parcel?.agroid ? (
@@ -177,7 +177,7 @@ export default function NewUnitScreen() {
               accessibilityState={{ checked: mode === m.value }}
               style={[styles.segmentItem, mode === m.value && styles.segmentOn]}
             >
-              <T style={{ fontSize: 13, fontWeight: "600", color: mode === m.value ? "#fff" : colors.ink }}>{m.label}</T>
+              <T style={{ fontSize: 13, fontWeight: "700", color: mode === m.value ? "#fff" : colors.ink }}>{m.label}</T>
             </Pressable>
           ))}
         </View>
@@ -230,7 +230,7 @@ export default function NewUnitScreen() {
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: 14, fontWeight: "600" },
+  label: { fontSize: 14, fontWeight: "700" },
   segment: { flexDirection: "row", gap: 6, padding: 4, borderRadius: radius.md, backgroundColor: colors.subtle },
   segmentItem: { flex: 1, height: 42, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
   segmentOn: { backgroundColor: colors.forest },

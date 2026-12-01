@@ -218,7 +218,7 @@ export default function NewVisitScreen() {
     return (
       <ScrollView style={{ flex: 1, backgroundColor: colors.canvas }} contentContainerStyle={[formColumn, { padding: 24, paddingTop: insets.top + 48, gap: 14 }]}>
         <View style={styles.badge}>{done.pending ? <CloudUpload size={32} color={colors.forest} /> : <Check size={34} color={colors.forest} />}</View>
-        <T style={{ fontSize: 22, fontWeight: "600", textAlign: "center" }}>{done.pending ? "Visite gardée sur le téléphone" : "Visite enregistrée"}</T>
+        <T style={{ fontSize: 22, fontWeight: "700", textAlign: "center" }}>{done.pending ? "Visite gardée sur le téléphone" : "Visite enregistrée"}</T>
         <T style={{ color: colors.muted, textAlign: "center", lineHeight: 20 }}>
           {done.observations} observation{done.observations > 1 ? "s" : ""} · {done.photos} photo{done.photos > 1 ? "s" : ""}
           {done.pending ? "\nPas de réseau : tout partira au retour du réseau." : ""}
@@ -240,7 +240,7 @@ export default function NewVisitScreen() {
   const header = parcel ? (
     <View style={styles.parcel}>
       <ClipboardList size={18} color={colors.forest} />
-      <T style={{ flex: 1, fontWeight: "600" }} numberOfLines={1}>
+      <T style={{ flex: 1, fontWeight: "700" }} numberOfLines={1}>
         {parcel.agroid ?? "Parcelle en attente d'envoi"} · {parcel.local_name || "Parcelle"}
       </T>
     </View>
@@ -356,7 +356,7 @@ export default function NewVisitScreen() {
             <Pressable key={o.id} onPress={() => setEditing(i)} accessibilityRole="button" accessibilityLabel={`Modifier l'observation ${i + 1}`}>
               <Card style={{ gap: 6 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                  <T style={{ flex: 1, fontWeight: "600" }}>
+                  <T style={{ flex: 1, fontWeight: "700" }}>
                     {i + 1}. {labelOf(refs.observation_types, o.observation_type)}
                   </T>
                   <Pencil size={16} color={colors.forest} />
@@ -378,7 +378,7 @@ export default function NewVisitScreen() {
             style={({ pressed }) => [styles.add, pressed && { opacity: 0.8 }]}
           >
             <Plus size={20} color={colors.forest} />
-            <T style={{ fontWeight: "600", color: colors.forest }}>Ajouter une observation</T>
+            <T style={{ fontWeight: "700", color: colors.forest }}>Ajouter une observation</T>
           </Pressable>
         </>
       ),
@@ -445,8 +445,8 @@ export default function NewVisitScreen() {
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: 14, fontWeight: "600" },
-  kicker: { fontSize: 12, fontWeight: "600", color: colors.muted, textTransform: "uppercase", letterSpacing: 0.6 },
+  label: { fontSize: 14, fontWeight: "700" },
+  kicker: { fontSize: 12, fontWeight: "700", color: colors.muted, textTransform: "uppercase", letterSpacing: 0.6 },
   parcel: { flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderRadius: radius.md, backgroundColor: colors.brand50 },
   add: {
     flexDirection: "row",

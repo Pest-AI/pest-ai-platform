@@ -89,7 +89,7 @@ export default function SiteScreen() {
             <ArrowLeft size={24} color={colors.ink} />
           </Pressable>
           <View style={{ flex: 1 }}>
-            <T style={{ fontSize: 22, fontWeight: "600" }} accessibilityRole="header">
+            <T style={{ fontSize: 22, fontWeight: "700" }} accessibilityRole="header">
               Sol, eau et accès
             </T>
             {agroid ? (

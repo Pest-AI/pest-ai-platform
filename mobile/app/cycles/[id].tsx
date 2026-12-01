@@ -34,7 +34,7 @@ function Fact({ label, value }: { label: string; value: string }) {
   return (
     <View style={{ width: "50%", paddingVertical: 6 }}>
       <T style={{ fontSize: 12, color: colors.muted }}>{label}</T>
-      <T style={{ fontWeight: "600", marginTop: 2 }}>{value}</T>
+      <T style={{ fontWeight: "700", marginTop: 2 }}>{value}</T>
     </View>
   );
 }
@@ -180,7 +180,7 @@ export default function CycleScreen() {
           <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Retour" hitSlop={10} style={{ padding: 8 }}>
             <ArrowLeft size={22} color={colors.ink} />
           </Pressable>
-          <T style={{ color: colors.ink, fontSize: 17, fontWeight: "600" }}>Cycle de culture</T>
+          <T style={{ color: colors.ink, fontSize: 17, fontWeight: "700" }}>Cycle de culture</T>
         </View>
         <View style={{ padding: 16, gap: 12 }}>
           {notice ? <Alert tone="info">{notice}</Alert> : null}
@@ -189,7 +189,7 @@ export default function CycleScreen() {
           <Card style={{ gap: 6 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <Sprout size={20} color={colors.forest} />
-              <T style={{ fontSize: 22, fontWeight: "600", flex: 1 }}>{cycle.crop.name_fr}</T>
+              <T style={{ fontSize: 22, fontWeight: "700", flex: 1 }}>{cycle.crop.name_fr}</T>
               <StatusPill tone={st.tone === "danger" ? "warning" : st.tone} label={st.label} />
             </View>
             <T style={{ color: colors.muted }}>
@@ -299,7 +299,7 @@ export default function CycleScreen() {
             {operations.length ? (
               operations.map((o) => (
                 <View key={o.id} style={styles.row}>
-                  <T style={{ fontWeight: "600", flex: 1 }}>
+                  <T style={{ fontWeight: "700", flex: 1 }}>
                     {OPERATION_TYPES[o.operation_type] ?? o.operation_type}
                     {field?.pendingIds.has(o.id) ? <T style={styles.waiting}> · en attente d&apos;envoi</T> : null}
                   </T>
@@ -317,7 +317,7 @@ export default function CycleScreen() {
             {cycle.harvests.length ? (
               cycle.harvests.map((h) => (
                 <View key={h.id} style={styles.row}>
-                  <T style={{ fontWeight: "600", flex: 1 }}>
+                  <T style={{ fontWeight: "700", flex: 1 }}>
                     {formatKg(h.quantity_kg)}
                     {field?.pendingIds.has(h.id) ? <T style={styles.waiting}> · en attente d&apos;envoi</T> : null}
                   </T>
@@ -338,8 +338,8 @@ export default function CycleScreen() {
 
 const styles = StyleSheet.create({
   top: { backgroundColor: "transparent", paddingHorizontal: 8, paddingBottom: 12, flexDirection: "row", alignItems: "center", gap: 6 },
-  h2: { fontSize: 17, fontWeight: "600" },
-  label: { fontSize: 14, fontWeight: "600" },
+  h2: { fontSize: 17, fontWeight: "700" },
+  label: { fontSize: 14, fontWeight: "700" },
   waiting: { color: colors.warning, fontSize: 13, fontWeight: "400" },
   row: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.line, borderRadius: radius.sm },
 });

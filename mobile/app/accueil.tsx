@@ -1,16 +1,14 @@
+import { Image } from "expo-image";
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
-import { ArrowRight, ChevronRight, Plus, ScanLine, UserPlus } from "lucide-react-native";
+import { ArrowRight, ChevronRight, CloudUpload, Fingerprint, Map as MapIcon, ScanLine, UserPlus } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { ParcelShape } from "@/components/parcel-shape";
-import { ParcelSvgMap } from "@/components/parcel-svg-map";
 import { SpaceHeader } from "@/components/space-header";
 import { SyncStrip } from "@/components/sync-strip";
-import { Alert, Group, SectionTitle, T } from "@/components/ui";
+import { Alert, T } from "@/components/ui";
 import { type DraftMeta, loadDraft } from "@/lib/enrolment-draft";
-import type { MultiPolygon } from "@/lib/geo";
 import type { PickedProducer } from "@/lib/field-data";
 import { roleLabel } from "@/lib/labels";
 import { cachedOnly } from "@/lib/offline-cache";
@@ -21,10 +19,9 @@ import { pageColumn, useLayout } from "@/lib/layout";
 import { useSpaceData } from "@/lib/space-data";
 import { colors, radius, shadow } from "@/theme";
 
-/** Nombre d'étapes du parcours d'enrôlement (voir app/parcelles/nouvelle.tsx). */
-const STEPS = 6;
+const STEPS = ["Producteur", "Contour", "Foncier", "Sol et eau", "Mesures", "AgroID"];
 
-/** Accueil de l'app terrain : la carte du secteur, enrôler ou reprendre un brouillon, l'état des envois. */
+/** Accueil de l'app terrain : enrôler, reprendre un brouillon, raccourcis, état de l'espace. */
 export default function Home() {
   const { status, me, workspace } = useSession();
   const router = useRouter();
@@ -58,16 +55,6 @@ export default function Home() {
     .reverse();
   const canAddProducer = permissions.includes("producers.create");
 
-  const today = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-  const byId = new Map((snapshot?.parcels ?? []).map((p) => [p.id, p]));
-  const column = (main: boolean) => ({ flex: layout.rail ? (main ? 1.35 : 1) : undefined, width: layout.rail ? undefined : ("100%" as const), gap: 12 });
-
-  const parcelCount = snapshot ? snapshot.parcels.length : null;
-
-  const enrolLine = draft
-    ? `${draft.label || "Parcelle"} · étape ${draft.step + 1} sur ${STEPS} · ${freshness(draft.saved_at, now)}`
-    : "Fonctionne sans réseau";
-
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.surface }}
@@ -76,127 +63,106 @@ export default function Home() {
     >
       <SpaceHeader
         scopeName={scopeName}
-        title={me?.first_name ? `Bonjour, ${me.first_name}` : "Bonjour"}
-        subtitle={`${today.charAt(0).toUpperCase()}${today.slice(1)} · ${membership ? roleLabel(membership.roles) : "Espace personnel"}`}
+        title={me?.first_name ? `Bonjour ${me.first_name}` : "Bonjour"}
+        subtitle={membership ? roleLabel(membership.roles) : "Données gardées sur ce téléphone"}
       />
 
-      <View style={[pageColumn, { paddingHorizontal: layout.rail ? 24 : 16, gap: 12, marginTop: 14 }]}>
+      <View style={[pageColumn, { padding: layout.rail ? 24 : 16, gap: 16 }]}>
         <SyncStrip workspace={workspace} />
 
-        <View style={{ flexDirection: layout.rail ? "row" : "column", gap: 12, alignItems: "flex-start" }}>
-          <View style={column(true)}>
-            {canView ? (
-              <Pressable
-                onPress={() => router.replace("/parcelles")}
-                accessibilityRole="button"
-                accessibilityLabel={`Ouvrir la carte de vos ${parcelCount ?? ""} parcelles`}
-                style={({ pressed }) => [styles.hero, pressed && { opacity: 0.94 }]}
-              >
-                <ParcelSvgMap parcels={snapshot?.parcels ?? []} height={layout.rail ? 260 : 216} radius={22} interactive={false} />
-                <View style={styles.heroBand} pointerEvents="none">
-                  <View style={{ flex: 1 }}>
-                    <T style={{ color: colors.onDarkMuted, fontSize: 13 }}>{personal ? "Mes parcelles" : "Votre secteur"}</T>
-                    <T style={{ color: "#fff", fontSize: 22, fontWeight: "600", letterSpacing: -0.4 }}>
-                      {parcelCount === null ? "Parcelles" : `${parcelCount} parcelle${parcelCount > 1 ? "s" : ""}`}
-                    </T>
-                  </View>
-                  <View style={styles.heroPill}>
-                    <T style={{ fontSize: 13.5, fontWeight: "600" }}>Ouvrir la carte</T>
-                  </View>
-                </View>
-              </Pressable>
-            ) : null}
-
-            <View style={styles.stats}>
-              {personal ? null : (
-                <Stat label="Producteurs" value={producerCount === null ? "—" : String(producerCount)} onPress={() => router.replace("/producteurs")} />
-              )}
-              <Stat
-                label={waiting ? "En attente d'envoi" : "Tout est envoyé"}
-                value={String(waiting)}
-                dot={waiting ? colors.gold : colors.leaf}
-                onPress={() => router.replace("/envois")}
-                divider={!personal}
-              />
-            </View>
-
+        <View style={{ flexDirection: layout.rail ? "row" : "column", gap: 16, alignItems: "flex-start" }}>
+          <View style={{ flex: layout.rail ? 1.4 : undefined, width: layout.rail ? undefined : "100%", gap: 16 }}>
             {canCreate ? (
               <Pressable
                 onPress={() => router.push("/parcelles/nouvelle")}
                 accessibilityRole="button"
-                accessibilityLabel={draft ? `Reprendre l'enrôlement : ${enrolLine}` : "Enrôler une parcelle"}
-                style={({ pressed }) => [styles.enrol, pressed && { transform: [{ scale: 0.985 }] }]}
+                accessibilityLabel={draft ? "Reprendre l'enrôlement" : "Enrôler une parcelle"}
+                style={({ pressed }) => [styles.hero, pressed && { transform: [{ scale: 0.99 }] }]}
               >
-                <View style={{ flex: 1, gap: 2 }}>
-                  <T style={{ color: "#fff", fontSize: 16, fontWeight: "600" }}>{draft ? "Reprendre l'enrôlement" : "Enrôler une parcelle"}</T>
-                  <T style={{ color: colors.onDarkMuted, fontSize: 13 }} numberOfLines={1}>
-                    {enrolLine}
-                  </T>
+                <Image source={require("../assets/brand/connexion-champ.jpg")} style={StyleSheet.absoluteFill} contentFit="cover" />
+                <View style={styles.heroShade} />
+                <T style={styles.heroTitle}>{draft ? "Reprendre l'enrôlement" : "Enrôler une parcelle"}</T>
+                <T style={styles.heroText}>
+                  {draft
+                    ? `${draft.label || "Parcelle"} · enregistré ${freshness(draft.saved_at, now)}`
+                    : "Du producteur à l'AgroID, en 6 étapes guidées. Le réseau n'est pas nécessaire."}
+                </T>
+                <View style={styles.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: STEPS.length, now: draft ? draft.step : 0 }}>
+                  {STEPS.map((label, i) => (
+                    <View key={label} style={[styles.segment, draft && i < draft.step && styles.segmentDone, (draft ? i === draft.step : i === 0) && styles.segmentCurrent]} />
+                  ))}
                 </View>
-                <View style={styles.enrolIcon}>
-                  {draft ? <ArrowRight size={20} color={colors.deep} strokeWidth={2.6} /> : <Plus size={22} color={colors.deep} strokeWidth={2.6} />}
+                <View style={styles.heroFoot}>
+                  <T style={styles.heroStep}>
+                    {draft ? `Étape ${draft.step + 1} sur ${STEPS.length} · ${STEPS[draft.step] ?? ""}` : `Étape 1 · ${STEPS[0]}`}
+                  </T>
+                  <View style={styles.heroGo}>
+                    <ArrowRight size={22} color={colors.forest} />
+                  </View>
                 </View>
               </Pressable>
             ) : null}
 
-            <View style={styles.shortcuts}>
-              {canAddProducer && !personal ? <Shortcut Icon={UserPlus} label="Producteur" hint="Nouveau producteur" onPress={() => router.push("/producteurs/nouveau")} /> : null}
-              {canView ? <Shortcut Icon={ScanLine} label="Scanner" hint="Scanner un AgroID" onPress={() => router.push("/scanner")} /> : null}
-            </View>
-          </View>
-
-          <View style={column(false)}>
-            <View style={{ gap: 8, marginTop: layout.rail ? 0 : 8 }}>
-              <SectionTitle
-                action={
-                  canView ? (
-                    <Pressable onPress={() => router.replace("/parcelles")} accessibilityRole="link" hitSlop={8}>
-                      <T style={styles.link}>Tout voir</T>
+            {recent.length ? (
+              <View style={{ gap: 10 }}>
+                <T style={styles.section}>Dernières parcelles enrôlées</T>
+                {recent.map((o) => {
+                  const r = (o.result ?? {}) as { id?: string; agroid?: string };
+                  const sent = o.status === "applied" && r.id;
+                  return (
+                    <Pressable
+                      key={o.id}
+                      onPress={() => (sent ? router.push(`/parcelles/${r.id}`) : router.replace("/envois"))}
+                      accessibilityRole="button"
+                      style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}
+                    >
+                      <View style={styles.rowIcon}>
+                        <Fingerprint size={20} color={colors.forest} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <T style={{ fontWeight: "700" }} numberOfLines={1}>
+                          {o.label}
+                        </T>
+                        {sent && r.agroid ? (
+                          <T mono style={{ fontSize: 13, color: colors.forest }}>
+                            {r.agroid}
+                          </T>
+                        ) : (
+                          <T style={{ fontSize: 13, color: o.status === "pending" ? colors.warning : colors.danger }}>
+                            {o.status === "pending" ? "En attente d'envoi" : "À reprendre"}
+                          </T>
+                        )}
+                      </View>
+                      <ChevronRight size={18} color={colors.muted} />
                     </Pressable>
-                  ) : undefined
-                }
-              >
-                {recent.length ? "Derniers enrôlements" : "Parcelles de l'espace"}
-              </SectionTitle>
-              {recent.length ? (
-                <Group>
-                  {recent.map((o) => {
-                    const r = (o.result ?? {}) as { id?: string; agroid?: string };
-                    const sent = o.status === "applied" && r.id;
-                    const cached = r.id ? byId.get(r.id) : undefined;
-                    const geometry = (cached?.geometry ?? (o.payload.geometry as MultiPolygon | undefined)) ?? null;
-                    return (
-                      <Row
-                        key={o.id}
-                        geometry={geometry?.type === "MultiPolygon" ? geometry : null}
-                        title={cached?.local_name || o.label}
-                        sub={sent && r.agroid ? r.agroid : o.status === "pending" ? "En attente d'envoi" : "À reprendre"}
-                        mono={Boolean(sent && r.agroid)}
-                        tone={sent ? undefined : o.status === "pending" ? "warning" : "danger"}
-                        onPress={() => (sent ? router.push(`/parcelles/${r.id}`) : router.replace("/envois"))}
-                      />
-                    );
-                  })}
-                </Group>
-              ) : snapshot?.parcels.length ? (
-                <Group>
-                  {snapshot.parcels.slice(0, 5).map((p) => (
-                    <Row
-                      key={p.id}
-                      geometry={p.geometry}
-                      title={p.local_name || "Parcelle sans nom"}
-                      sub={p.agroid ?? "AgroID en attente"}
-                      mono={Boolean(p.agroid)}
-                      onPress={() => router.push(`/parcelles/${p.id}`)}
-                    />
-                  ))}
-                </Group>
-              ) : (
-                <View style={styles.empty}>
-                  <ParcelShape geometry={null} size={40} />
-                  <T style={{ flex: 1, color: colors.muted, lineHeight: 20 }}>Les parcelles enrôlées depuis ce téléphone apparaîtront ici.</T>
-                </View>
+                  );
+                })}
+              </View>
+            ) : null}
+
+          </View>
+          <View style={{ flex: layout.rail ? 1 : undefined, width: layout.rail ? undefined : "100%", gap: 20 }}>
+            <View style={{ gap: 10 }}>
+              <T style={styles.section}>Raccourcis</T>
+              <View style={styles.actions}>
+                {canAddProducer && !personal ? (
+                  <Action Icon={UserPlus} label="Nouveau producteur" onPress={() => router.push("/producteurs/nouveau")} />
+                ) : null}
+                {canView ? <Action Icon={ScanLine} label="Scanner AgroID" onPress={() => router.push("/scanner")} /> : null}
+                {canView ? <Action Icon={MapIcon} label="Carte" onPress={() => router.replace("/parcelles")} /> : null}
+                <Action Icon={CloudUpload} label="Envois" onPress={() => router.replace("/envois")} />
+              </View>
+            </View>
+
+            <View style={{ gap: 10 }}>
+            <T style={styles.section}>Votre espace</T>
+            <View style={styles.stats}>
+              <Stat label="Parcelles" value={snapshot ? String(snapshot.parcels.length) : "—"} onPress={() => router.replace("/parcelles")} />
+              {personal ? null : (
+                <Stat label="Producteurs" value={producerCount === null ? "—" : String(producerCount)} onPress={() => router.replace("/producteurs")} />
               )}
+              <Stat label="À envoyer" value={String(waiting)} tone={waiting ? "warning" : undefined} onPress={() => router.replace("/envois")} />
+            </View>
             </View>
           </View>
         </View>
@@ -206,109 +172,79 @@ export default function Home() {
   );
 }
 
-function Stat({ label, value, onPress, dot, divider }: { label: string; value: string; onPress: () => void; dot?: string; divider?: boolean }) {
+function Stat({ label, value, onPress, tone }: { label: string; value: string; onPress: () => void; tone?: "warning" }) {
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${label} : ${value}`}
-      style={({ pressed }) => [styles.stat, divider && styles.statLine, pressed && { opacity: 0.7 }]}
-    >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
-        {dot ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} /> : null}
-        <T style={{ fontSize: 22, fontWeight: "600", letterSpacing: -0.4 }}>{value}</T>
-      </View>
-      <T style={{ fontSize: 12.5, color: colors.muted }}>{label}</T>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label} : ${value}`} style={({ pressed }) => [styles.stat, pressed && { opacity: 0.6 }]}>
+      <T style={{ fontSize: 30, fontWeight: "700", color: tone ? colors.warning : colors.ink, letterSpacing: -0.5 }}>{value}</T>
+      <T style={{ fontSize: 13, color: colors.muted }}>{label}</T>
     </Pressable>
   );
 }
 
-function Shortcut({ Icon, label, hint, onPress }: { Icon: typeof UserPlus; label: string; hint: string; onPress: () => void }) {
+function Action({ Icon, label, onPress }: { Icon: typeof UserPlus; label: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={hint} style={({ pressed }) => [styles.shortcut, pressed && { backgroundColor: colors.subtle }]}>
-      <Icon size={18} color={colors.forest} strokeWidth={2} />
-      <T style={{ fontSize: 14, fontWeight: "500" }}>{label}</T>
-    </Pressable>
-  );
-}
-
-function Row({
-  geometry,
-  title,
-  sub,
-  mono,
-  tone,
-  onPress,
-}: {
-  geometry: MultiPolygon | null;
-  title: string;
-  sub: string;
-  mono?: boolean;
-  tone?: "warning" | "danger";
-  onPress: () => void;
-}) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surface }]}>
-      <ParcelShape geometry={geometry} size={40} radius={10} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <T style={{ fontWeight: "500", fontSize: 15 }} numberOfLines={1}>
-          {title}
-        </T>
-        <T mono={mono} style={{ fontSize: mono ? 12 : 12.5, color: tone ? colors[tone] : colors.muted }} numberOfLines={1}>
-          {sub}
-        </T>
-      </View>
-      <ChevronRight size={18} color={colors.lineStrong} />
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={styles.action}>
+      {({ pressed }) => (
+        <>
+          <View style={[styles.actionIcon, pressed && { backgroundColor: colors.forest }]}>
+            <Icon size={24} color={pressed ? "#fff" : colors.forest} />
+          </View>
+          <T style={styles.actionLabel} numberOfLines={2}>
+            {label}
+          </T>
+        </>
+      )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { borderRadius: 22, overflow: "hidden" },
-  heroBand: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
+  hero: { borderRadius: radius.xl, padding: 20, paddingTop: 96, gap: 8, overflow: "hidden", backgroundColor: colors.forest },
+  heroShade: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(16,48,29,0.78)" },
+  heroTitle: { color: "#fff", fontSize: 26, fontWeight: "700", letterSpacing: -0.3 },
+  heroText: { color: "rgba(255,255,255,0.85)", lineHeight: 21, fontSize: 15 },
+  track: { flexDirection: "row", gap: 4, marginTop: 10 },
+  segment: { flex: 1, height: 4, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.22)" },
+  segmentDone: { backgroundColor: colors.gold },
+  segmentCurrent: { backgroundColor: "#fff" },
+  heroFoot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 6 },
+  heroStep: { color: "rgba(255,255,255,0.85)", fontSize: 13 },
+  heroGo: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
+  stats: {
     flexDirection: "row",
-    alignItems: "flex-end",
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 12,
-    backgroundColor: "rgba(13,42,27,0.72)",
+    backgroundColor: colors.canvas,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.line,
+    paddingVertical: 16,
+    overflow: "hidden",
+    ...shadow.card,
   },
-  heroPill: { height: 34, paddingHorizontal: 14, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.95)", alignItems: "center", justifyContent: "center" },
-  stats: { flexDirection: "row", backgroundColor: colors.canvas, borderRadius: radius.lg, ...shadow.card },
-  stat: { flex: 1, paddingVertical: 12, paddingHorizontal: 16, gap: 1 },
-  statLine: { borderLeftWidth: 1, borderLeftColor: colors.line },
-  enrol: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    minHeight: 60,
-    borderRadius: 16,
-    backgroundColor: colors.deep,
-    paddingLeft: 18,
-    paddingRight: 10,
-    paddingVertical: 10,
-  },
-  enrolIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
-  shortcuts: { flexDirection: "row", gap: 8 },
-  shortcut: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    flex: 1,
-    justifyContent: "center",
-    height: 48,
-    paddingHorizontal: 14,
-    borderRadius: radius.md,
+  stat: { flex: 1, paddingHorizontal: 16, gap: 2, borderLeftWidth: 1, borderLeftColor: colors.line, marginLeft: -1 },
+  section: { fontSize: 17, fontWeight: "700", color: colors.ink },
+  actions: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
+  action: { flex: 1, alignItems: "center", gap: 8 },
+  actionIcon: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     backgroundColor: colors.canvas,
     borderWidth: 1,
     borderColor: colors.line,
+    alignItems: "center",
+    justifyContent: "center",
+    ...shadow.card,
   },
-  link: { fontSize: 14, fontWeight: "500", color: colors.forest },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, paddingHorizontal: 14, minHeight: 60 },
-  empty: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: colors.canvas, borderRadius: radius.lg, padding: 14, ...shadow.card },
+  actionLabel: { fontSize: 13, textAlign: "center", lineHeight: 17 },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: colors.canvas,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: 12,
+  },
+  rowIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
 });

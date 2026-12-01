@@ -29,7 +29,7 @@ export function Chips<V extends string>({
             accessibilityState={{ checked: on }}
             style={[styles.chip, on && styles.chipOn]}
           >
-            <T style={{ fontSize: 15, fontWeight: on ? "700" : "600", color: on ? "#fff" : colors.ink }}>{text}</T>
+            <T style={{ fontSize: 14, fontWeight: "700", color: on ? colors.forest : colors.ink }}>{text}</T>
           </Pressable>
         );
       })}
@@ -39,18 +39,8 @@ export function Chips<V extends string>({
 
 const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    minHeight: 42,
-    paddingHorizontal: 16,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.lineStrong,
-    backgroundColor: colors.canvas,
-  },
-  chipOn: { borderColor: colors.forest, backgroundColor: colors.forest },
+  chip: { paddingVertical: 9, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.canvas },
+  chipOn: { borderColor: colors.forest, backgroundColor: colors.brand50 },
 });
 
 /** Choix multiples en pastilles (ex. symptômes observés). */
@@ -78,8 +68,10 @@ export function MultiChips<V extends string>({
             accessibilityLabel={text}
             style={[styles.chip, on && styles.chipOn]}
           >
-            {on ? <T style={{ fontSize: 15, fontWeight: "600", color: colors.gold }}>✓</T> : null}
-            <T style={{ fontSize: 15, fontWeight: on ? "700" : "600", color: on ? "#fff" : colors.ink }}>{text}</T>
+            <T style={{ fontSize: 14, fontWeight: "700", color: on ? colors.forest : colors.ink }}>
+              {on ? "✓ " : ""}
+              {text}
+            </T>
           </Pressable>
         );
       })}

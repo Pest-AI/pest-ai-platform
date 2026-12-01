@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, T } from "@/components/ui";
 import { formColumn } from "@/lib/layout";
-import { colors, shadow } from "@/theme";
+import { colors, radius } from "@/theme";
 
 export const ENROLMENT_STEPS = [
   "Producteur",
@@ -59,8 +59,6 @@ export function StepShell({
   children: React.ReactNode;
 }) {
   const insets = useSafeAreaInsets();
-  // Dernière étape : l'action qui conclut (AgroID, visite) passe en or.
-  const last = step === steps.length - 1;
   return (
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: colors.surface }}
@@ -76,14 +74,14 @@ export function StepShell({
               hitSlop={10}
               style={styles.icon}
             >
-              <ArrowLeft size={22} color={colors.ink} />
+              <ArrowLeft size={24} color={colors.ink} />
             </Pressable>
             <View style={{ flex: 1 }}>
-              <T style={{ fontSize: 13, color: colors.muted }}>
+              <T style={{ fontSize: 12, color: colors.muted }}>
                 {kicker} · étape {step + 1} sur {steps.length}
               </T>
               <T
-                style={{ fontSize: 23, fontWeight: "600", letterSpacing: -0.3 }}
+                style={{ fontSize: 20, fontWeight: "700" }}
                 accessibilityRole="header"
                 numberOfLines={1}
               >
@@ -97,7 +95,7 @@ export function StepShell({
               hitSlop={10}
               style={styles.icon}
             >
-              <X size={20} color={colors.ink} />
+              <X size={22} color={colors.muted} />
             </Pressable>
           </View>
           <View
@@ -114,8 +112,9 @@ export function StepShell({
                 key={s}
                 style={[
                   styles.segment,
-                  i < step && { backgroundColor: colors.forest },
-                  i === step && { backgroundColor: colors.gold },
+                  i <= step && {
+                    backgroundColor: i === step ? colors.forest : colors.leaf,
+                  },
                 ]}
               />
             ))}
@@ -127,11 +126,11 @@ export function StepShell({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           formColumn,
-          { padding: 18, gap: 16, paddingBottom: 32 },
+          { padding: 16, gap: 14, paddingBottom: 24 },
         ]}
       >
         {hint ? (
-          <T style={{ color: colors.muted, fontSize: 15, fontWeight: "600", lineHeight: 21 }}>{hint}</T>
+          <T style={{ color: colors.muted, lineHeight: 20 }}>{hint}</T>
         ) : null}
         {children}
       </ScrollView>
@@ -158,10 +157,8 @@ export function StepShell({
             ) : null}
             <Button
               style={{ flex: next.secondary ? 1.4 : 1 }}
-              variant={last ? "gold" : "primary"}
               label={next.label}
-              icon={next.icon}
-              trailing={next.icon ? undefined : <ArrowRight size={19} color={last ? colors.deep : colors.gold} strokeWidth={2.4} />}
+              icon={next.icon ?? <ArrowRight size={18} color="#fff" />}
               disabled={next.disabled}
               loading={next.loading}
               onPress={next.onPress}
@@ -175,27 +172,28 @@ export function StepShell({
 
 const styles = StyleSheet.create({
   top: {
-    backgroundColor: colors.surface,
-    paddingHorizontal: 14,
-    paddingBottom: 10,
+    backgroundColor: colors.canvas,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+    paddingHorizontal: 12,
+    paddingBottom: 12,
     gap: 10,
   },
-  bar: { flexDirection: "row", alignItems: "center", gap: 12 },
-  icon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center", ...shadow.card },
-  progress: { flexDirection: "row", gap: 6, paddingHorizontal: 4, marginTop: 4 },
+  bar: { flexDirection: "row", alignItems: "center", gap: 8 },
+  icon: { padding: 6 },
+  progress: { flexDirection: "row", gap: 6, paddingHorizontal: 4 },
   segment: {
     flex: 1,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: "#D5DFD6",
+    height: 5,
+    borderRadius: radius.sm,
+    backgroundColor: colors.line,
   },
   footer: {
     backgroundColor: colors.canvas,
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    paddingHorizontal: 18,
-    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    paddingHorizontal: 16,
+    paddingTop: 12,
     gap: 8,
-    ...shadow.float,
   },
 });

@@ -92,7 +92,7 @@ export function CaptureStep({
             accessibilityState={{ checked: mode === m.value }}
             style={[styles.segmentItem, mode === m.value && styles.segmentOn]}
           >
-            <T style={{ fontSize: 14, fontWeight: "600", color: mode === m.value ? "#fff" : colors.ink }}>{m.label}</T>
+            <T style={{ fontSize: 14, fontWeight: "700", color: mode === m.value ? "#fff" : colors.ink }}>{m.label}</T>
           </Pressable>
         ))}
       </View>
@@ -106,7 +106,7 @@ export function CaptureStep({
 
       <View style={styles.gps}>
         <View style={[styles.dot, { backgroundColor: tone.color }]} />
-        <T style={{ flex: 1, fontWeight: "600", color: tone.color }}>{tone.label}</T>
+        <T style={{ flex: 1, fontWeight: "700", color: tone.color }}>{tone.label}</T>
         {fix ? <T mono>± {Math.round(fix.accuracy)} m</T> : null}
       </View>
 
@@ -114,7 +114,7 @@ export function CaptureStep({
         <Card style={{ gap: 10 }}>
           {position ? (
             <>
-              <T style={{ fontWeight: "600", color: colors.success }}>Position enregistrée</T>
+              <T style={{ fontWeight: "700", color: colors.success }}>Position enregistrée</T>
               <T mono style={{ color: colors.muted }}>
                 {position.position[1].toFixed(5)}, {position.position[0].toFixed(5)} · ± {Math.round(position.accuracy)} m
               </T>
@@ -181,7 +181,7 @@ export function CaptureStep({
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: 14, fontWeight: "600" },
+  label: { fontSize: 14, fontWeight: "700" },
   segment: { flexDirection: "row", gap: 6, padding: 4, borderRadius: radius.md, backgroundColor: colors.subtle },
   segmentItem: { flex: 1, height: 44, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
   segmentOn: { backgroundColor: colors.forest },

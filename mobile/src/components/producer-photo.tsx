@@ -71,12 +71,12 @@ export function ProducerPhoto({
       {canAdd && !asking ? (
         <Pressable onPress={() => setAsking(true)} accessibilityRole="button" hitSlop={6} style={styles.link}>
           <Camera size={14} color={colors.forest} />
-          <T style={{ color: colors.forest, fontWeight: "600", fontSize: 13 }}>{photo ? "Changer la photo" : "Ajouter une photo"}</T>
+          <T style={{ color: colors.forest, fontWeight: "700", fontSize: 13 }}>{photo ? "Changer la photo" : "Ajouter une photo"}</T>
         </Pressable>
       ) : null}
       {asking ? (
         <View style={styles.consent}>
-          <T style={{ fontWeight: "600" }}>Accord du producteur</T>
+          <T style={{ fontWeight: "700" }}>Accord du producteur</T>
           <T style={{ color: colors.muted, fontSize: 13, lineHeight: 18 }}>
             Demandez-lui s&apos;il accepte d&apos;être photographié. La photo reste dans sa fiche, visible seulement par son organisation.
           </T>

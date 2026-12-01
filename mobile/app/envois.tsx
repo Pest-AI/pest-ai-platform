@@ -105,32 +105,39 @@ export default function SendsScreen() {
       style={{ flex: 1, backgroundColor: colors.surface }}
       contentContainerStyle={[formColumn, { paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: insets.bottom + 32, gap: 14 }]}
     >
-      <T style={{ fontSize: 32, lineHeight: 38, fontWeight: "600", letterSpacing: -1, marginTop: 14 }} accessibilityRole="header">
+      <T style={{ fontSize: 28, fontWeight: "700", marginTop: 8 }} accessibilityRole="header">
         Envois
       </T>
 
-      <Card style={{ gap: 10 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <CloudUpload size={20} color={colors.forest} />
-          <T style={{ flex: 1, fontSize: 15, fontWeight: "600" }}>
-            {pending.length
-              ? `${pending.length} saisie${pending.length > 1 ? "s" : ""} en attente d'envoi`
-              : problems.length
-                ? "Rien en attente d'envoi"
-                : "Tout est envoyé"}
-          </T>
+      <Card style={{ alignItems: "center", paddingVertical: 28, gap: 10 }}>
+        <View style={[styles.statusIcon, pending.length ? { backgroundColor: colors.goldSoft } : null]}>
+          {pending.length ? (
+            <T style={{ fontSize: 30, fontWeight: "700", color: colors.warning }}>{pending.length}</T>
+          ) : (
+            <Check size={36} color={colors.forest} strokeWidth={2.6} />
+          )}
         </View>
-        <T style={{ color: colors.muted, lineHeight: 20 }}>
+        <T style={{ fontSize: 20, fontWeight: "700", textAlign: "center" }}>
+          {pending.length
+            ? `saisie${pending.length > 1 ? "s" : ""} en attente d'envoi`
+            : problems.length
+              ? "Rien en attente d'envoi"
+              : "Tout est envoyé"}
+        </T>
+        <T style={{ color: colors.muted, lineHeight: 20, textAlign: "center", maxWidth: 320 }}>
           Les saisies faites sans réseau restent sur ce téléphone et partent toutes seules au retour du réseau. Une saisie
           n&apos;est jamais envoyée deux fois.
         </T>
         {pending.length ? (
-          <Button
-            label={syncing ? "Envoi en cours…" : "Envoyer maintenant"}
-            onPress={() => void sendNow()}
-            loading={syncing}
-            disabled={!online}
-          />
+          <View style={{ alignSelf: "stretch", marginTop: 6 }}>
+            <Button
+              label={syncing ? "Envoi en cours…" : "Envoyer maintenant"}
+              icon={<CloudUpload size={18} color="#fff" />}
+              onPress={() => void sendNow()}
+              loading={syncing}
+              disabled={!online}
+            />
+          </View>
         ) : null}
         {!online && pending.length ? <T style={{ fontSize: 13, color: colors.warning }}>Hors ligne pour le moment.</T> : null}
       </Card>
@@ -146,7 +153,7 @@ export default function SendsScreen() {
               <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
                 <AlertTriangle size={16} color={colors.danger} style={{ marginTop: 2 }} />
                 <View style={{ flex: 1, gap: 2 }}>
-                  <T style={{ color: colors.danger, fontWeight: "600" }}>{problemLabel(op)}</T>
+                  <T style={{ color: colors.danger, fontWeight: "700" }}>{problemLabel(op)}</T>
                   {op.status === "conflict" ? (
                     <T style={{ color: colors.muted, lineHeight: 20 }}>
                       Votre changement n&apos;a pas été appliqué pour ne pas écraser celui du bureau. Le conflit est
@@ -228,7 +235,7 @@ function OpLine({ op }: { op: OutboxOp }) {
           {KIND_LABELS[op.entity_type] ?? op.entity_type}
           {op.operation === "update" ? " · modification" : ""} · saisie {freshness(op.client_created_at)}
         </T>
-        <T style={{ fontWeight: "600" }}>{op.label}</T>
+        <T style={{ fontWeight: "700" }}>{op.label}</T>
         {ref ? (
           <T mono style={{ fontSize: 13, color: colors.forest }}>
             {ref}
@@ -264,7 +271,7 @@ function DuplicateChoices({
       {candidates.map((c) => (
         <View key={c.id} style={styles.candidate}>
           <View style={{ flex: 1 }}>
-            <T style={{ fontWeight: "600" }}>{c.display_name}</T>
+            <T style={{ fontWeight: "700" }}>{c.display_name}</T>
             <T style={{ color: colors.muted, fontSize: 13 }}>
               {[c.locality, c.phone_hint ? `tél. …${c.phone_hint}` : ""].filter(Boolean).join(" · ") || "Localité non renseignée"}
             </T>
@@ -289,6 +296,7 @@ function DuplicateChoices({
 }
 
 const styles = StyleSheet.create({
-  section: { fontSize: 13, fontWeight: "600", color: colors.muted, textTransform: "uppercase", letterSpacing: 0.6 },
+  statusIcon: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
+  section: { fontSize: 13, fontWeight: "700", color: colors.muted, textTransform: "uppercase", letterSpacing: 0.6 },
   candidate: { flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: radius.sm, backgroundColor: colors.subtle },
 });

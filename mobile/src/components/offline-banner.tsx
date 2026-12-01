@@ -47,5 +47,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
   },
-  text: { color: colors.night, fontSize: 13, fontWeight: "600", flex: 1 },
+  text: { color: colors.night, fontSize: 13, fontWeight: "700", flex: 1 },
 });

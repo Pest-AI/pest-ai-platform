@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { Button, T } from "@/components/ui";
 import { useInstallPrompt } from "@/lib/pwa";
-import { colors, radius, shadow } from "@/theme";
+import { colors, radius } from "@/theme";
 
 /** Carte « Installer l'app » (version navigateur uniquement ; disparaît une fois installée). */
 export function InstallCard() {
@@ -19,7 +19,7 @@ export function InstallCard() {
         )}
       </View>
       <View style={{ flex: 1, gap: 4 }}>
-        <T style={{ fontSize: 15, fontWeight: "600" }}>Installer PEST AI sur ce téléphone</T>
+        <T style={{ fontSize: 15, fontWeight: "700" }}>Installer PEST AI sur ce téléphone</T>
         <T style={{ fontSize: 13, color: colors.muted }}>
           {state.kind === "android"
             ? "Accès direct depuis l'écran d'accueil, en plein écran."
@@ -44,8 +44,9 @@ const styles = StyleSheet.create({
     gap: 12,
     alignItems: "flex-start",
     backgroundColor: colors.brand50,
-    borderRadius: 20,
-    ...shadow.card,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.line,
     padding: 14,
   },
   icon: {

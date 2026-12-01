@@ -68,7 +68,7 @@ export function ProducerStep({
       <Card style={styles.picked}>
         <Avatar initials={initialsOf(picked.first_name, picked.last_name)} size={48} />
         <View style={{ flex: 1 }}>
-          <T style={{ fontSize: 17, fontWeight: "600" }}>
+          <T style={{ fontSize: 17, fontWeight: "700" }}>
             {picked.first_name} {picked.last_name}
           </T>
           <T style={{ color: colors.muted, fontSize: 13 }}>
@@ -90,7 +90,7 @@ export function ProducerStep({
       <Card style={{ gap: 12 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <UserPlus size={20} color={colors.forest} />
-          <T style={{ flex: 1, fontSize: 16, fontWeight: "600" }}>Nouveau producteur</T>
+          <T style={{ flex: 1, fontSize: 16, fontWeight: "700" }}>Nouveau producteur</T>
           <Pressable onPress={() => onDraft(null)} accessibilityRole="button" accessibilityLabel="Revenir à la recherche" hitSlop={10}>
             <X size={20} color={colors.muted} />
           </Pressable>
@@ -152,7 +152,7 @@ export function ProducerStep({
             <Pressable key={p.id} onPress={() => onPick(p)} accessibilityRole="button" style={({ pressed }) => [styles.option, pressed && { opacity: 0.7 }]}>
               <Avatar initials={initialsOf(p.first_name, p.last_name)} size={40} />
               <View style={{ flex: 1 }}>
-                <T style={{ fontWeight: "600" }}>
+                <T style={{ fontWeight: "700" }}>
                   {p.first_name} {p.last_name}
                 </T>
                 <T style={{ color: colors.muted, fontSize: 13 }}>
@@ -173,7 +173,7 @@ export function ProducerStep({
           <UserPlus size={20} color={colors.forest} />
         </View>
         <View style={{ flex: 1 }}>
-          <T style={{ fontWeight: "600" }}>Nouveau producteur</T>
+          <T style={{ fontWeight: "700" }}>Nouveau producteur</T>
           <T style={{ color: colors.muted, fontSize: 13 }}>Il n&apos;est pas encore enregistré : l&apos;enrôler maintenant</T>
         </View>
       </Pressable>
@@ -182,7 +182,7 @@ export function ProducerStep({
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: 14, fontWeight: "600" },
+  label: { fontSize: 14, fontWeight: "700" },
   picked: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.brand50, borderColor: "#CFE6D3" },
   option: {
     flexDirection: "row",

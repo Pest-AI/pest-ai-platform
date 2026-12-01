@@ -75,7 +75,7 @@ export default function LoginScreen() {
           </View>
           <View style={styles.headline}>
             <T style={styles.headlineText}>
-              Une agriculture plus intelligente pour l&apos;Afrique
+              Une agriculture plus <T style={[styles.headlineText, { color: colors.gold }]}>intelligente</T> pour l&apos;Afrique
             </T>
           </View>
         </View>
@@ -145,7 +145,7 @@ export default function LoginScreen() {
           >
             <Mail size={22} color={colors.forest} />
             <View style={{ flex: 1 }}>
-              <T style={{ fontSize: 15, fontWeight: "600" }}>Vous avez reçu un code d&apos;invitation ?</T>
+              <T style={{ fontSize: 15, fontWeight: "700" }}>Vous avez reçu un code d&apos;invitation ?</T>
               <T style={{ fontSize: 13, color: colors.muted, marginTop: 2, lineHeight: 18 }}>
                 Activez votre compte avec le code transmis par votre organisation.
               </T>
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 27,
     lineHeight: 33,
-    fontWeight: "600",
+    fontWeight: "700",
     textShadowColor: "rgba(0,0,0,0.35)",
     textShadowRadius: 12,
   },
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     paddingTop: 28,
   },
-  title: { fontSize: 30, fontWeight: "600", textAlign: "center" },
+  title: { fontSize: 30, fontWeight: "700", textAlign: "center" },
   subtitle: { fontSize: 15, color: colors.muted, textAlign: "center", marginTop: 4 },
   divider: { flexDirection: "row", alignItems: "center", gap: 14, marginVertical: 22 },
   rule: { flex: 1, height: 1, backgroundColor: colors.line },
@@ -194,9 +194,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    backgroundColor: colors.canvas,
-    borderWidth: 1,
-    borderColor: colors.line,
+    backgroundColor: colors.brand50,
+    borderLeftWidth: 4,
+    borderLeftColor: colors.leaf,
     borderRadius: radius.md,
     padding: 14,
   },
