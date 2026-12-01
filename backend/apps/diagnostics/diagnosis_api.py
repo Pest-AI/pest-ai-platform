@@ -30,11 +30,16 @@ from apps.diagnostics import diagnosis
 from apps.diagnostics.access import knowledge_access
 from apps.diagnostics.models import (
     AIAnalysis,
+    AITier,
     ControlProtocol,
+    CropCheck,
     Diagnostic,
     DiagnosticReview,
     DiagnosticStatus,
+    HomologatedProduct,
     PlantHealthIssue,
+    PlantPart,
+    ProductStatus,
     ValidationStatus,
 )
 from apps.field_ops.models import Observation
@@ -127,8 +132,48 @@ def _person(user) -> str:
     return name or "Utilisateur"
 
 
+class ProductBriefSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = HomologatedProduct
+        fields = [
+            "id",
+            "name",
+            "active_ingredients",
+            "formulation",
+            "registration_number",
+            "dose",
+            "pre_harvest_days",
+            "toxicity_class",
+            "safety_note",
+        ]
+
+
+class ProvisionalSerializer(serializers.Serializer):
+    issue = serializers.CharField(help_text="Problème probable (nom).")
+    advice = serializers.CharField(help_text="Premiers conseils, sans produit.")
+
+
+class CropCheckSerializer(serializers.Serializer):
+    status = serializers.CharField(help_text="ok, mismatch, confirmed, corrected, detached.")
+    label = serializers.CharField()
+    declared_crop = serializers.CharField(allow_null=True)
+    detected_crop = serializers.CharField(allow_null=True)
+    unusual_in_zone = serializers.BooleanField()
+
+
+def _crop_check(obj) -> dict:
+    return {
+        "status": obj.crop_check,
+        "label": obj.get_crop_check_display(),
+        "declared_crop": obj.declared_crop.name_fr if obj.declared_crop_id else None,
+        "detected_crop": obj.detected_crop.name_fr if obj.detected_crop_id else None,
+        "unusual_in_zone": obj.crop_unusual_in_zone,
+    }
+
+
 class DiagnosticSerializer(serializers.ModelSerializer):
-    """Vue du demandeur : statut, puis la réponse validée par l'agronome."""
+    """Vue du demandeur : statut, premiers conseils sans produit en confiance haute (marqués
+    « en attente de l'agronome »), puis la réponse validée par l'agronome."""
 
     status_label = serializers.CharField(source="get_status_display", read_only=True)
     parcel = serializers.SerializerMethodField()
@@ -139,6 +184,11 @@ class DiagnosticSerializer(serializers.ModelSerializer):
     protocol = serializers.SerializerMethodField()
     advice = serializers.SerializerMethodField()
     reviewed_at = serializers.SerializerMethodField()
+    plant_part_label = serializers.SerializerMethodField()
+    crop_check = serializers.SerializerMethodField()
+    provisional = serializers.SerializerMethodField()
+    products = serializers.SerializerMethodField()
+    waiting_label = serializers.SerializerMethodField()
 
     class Meta:
         model = Diagnostic
@@ -157,7 +207,45 @@ class DiagnosticSerializer(serializers.ModelSerializer):
             "protocol",
             "advice",
             "reviewed_at",
+            "plant_part",
+            "plant_part_label",
+            "crop_check",
+            "detached",
+            "provisional",
+            "products",
+            "waiting_label",
         ]
+
+    def get_plant_part_label(self, obj) -> str:
+        return obj.get_plant_part_display() if obj.plant_part else ""
+
+    @extend_schema_field(CropCheckSerializer)
+    def get_crop_check(self, obj) -> dict:
+        return _crop_check(obj)
+
+    @extend_schema_field(ProvisionalSerializer(allow_null=True))
+    def get_provisional(self, obj) -> dict | None:
+        if self._decided(obj) or obj.ai_tier != AITier.HIGH or not obj.provisional_issue_id:
+            return None
+        return {"issue": obj.provisional_issue.name_fr, "advice": obj.provisional_advice}
+
+    @extend_schema_field(ProductBriefSerializer(many=True))
+    def get_products(self, obj) -> list[dict]:
+        if obj.status != DiagnosticStatus.VALIDATED:
+            return []
+        return ProductBriefSerializer(obj.products.all(), many=True).data
+
+    def get_waiting_label(self, obj) -> str:
+        """Où en est la demande, en une phrase pour le demandeur."""
+        if self._decided(obj):
+            return ""
+        if obj.crop_check == CropCheck.MISMATCH:
+            return "Confirmez la culture pour continuer."
+        if obj.status in (DiagnosticStatus.QUEUED, DiagnosticStatus.ANALYSING):
+            return "Analyse des photos en cours."
+        if obj.ai_tier == AITier.HIGH:
+            return "Premiers conseils disponibles ; l'agronome confirme et précise le traitement."
+        return "En cours d'examen par un agronome."
 
     def _decided(self, obj) -> bool:
         return obj.status in (DiagnosticStatus.VALIDATED, DiagnosticStatus.REJECTED)
@@ -196,6 +284,9 @@ class DiagnosticSerializer(serializers.ModelSerializer):
 
 class DiagnosticRequestSerializer(serializers.Serializer):
     observation = serializers.UUIDField()
+    plant_part = serializers.ChoiceField(
+        choices=PlantPart.choices, required=False, allow_blank=True
+    )
     question = serializers.CharField(required=False, allow_blank=True, max_length=2000)
     consent = serializers.BooleanField(required=False, default=False)
 
@@ -220,6 +311,9 @@ class AnalysisSerializer(serializers.ModelSerializer):
             "error",
             "duration_ms",
             "created_at",
+            "plant_part",
+            "detected_crop",
+            "crop_confidence",
         ]
 
     @extend_schema_field(CandidateSerializer(many=True))
@@ -353,6 +447,13 @@ class QueueItemSerializer(serializers.ModelSerializer):
         }
 
 
+class ProductOptionSerializer(ProductBriefSerializer):
+    issues = serializers.ListField(child=serializers.UUIDField())
+
+    class Meta(ProductBriefSerializer.Meta):
+        fields = [*ProductBriefSerializer.Meta.fields, "issues"]
+
+
 class QueueDetailSerializer(QueueItemSerializer):
     observation = serializers.SerializerMethodField()
     question = serializers.CharField(read_only=True)
@@ -363,10 +464,26 @@ class QueueDetailSerializer(QueueItemSerializer):
     advice = serializers.CharField(read_only=True)
     options = serializers.SerializerMethodField()
     followup_due = serializers.SerializerMethodField()
+    plant_part_label = serializers.SerializerMethodField()
+    crop_check = serializers.SerializerMethodField()
+    ai_tier_label = serializers.CharField(source="get_ai_tier_display", read_only=True)
+    provisional_issue = IssueBriefSerializer(read_only=True, allow_null=True)
+    products = ProductBriefSerializer(many=True, read_only=True)
+    product_options = serializers.SerializerMethodField()
 
     class Meta(QueueItemSerializer.Meta):
         fields = [
             *QueueItemSerializer.Meta.fields,
+            "plant_part",
+            "plant_part_label",
+            "crop_check",
+            "detached",
+            "ai_tier",
+            "ai_tier_label",
+            "provisional_issue",
+            "provisional_advice",
+            "products",
+            "product_options",
             "observation",
             "question",
             "requested_by_name",
@@ -379,6 +496,31 @@ class QueueDetailSerializer(QueueItemSerializer):
             "followup_note",
             "followup_at",
             "followup_due",
+        ]
+
+    def get_plant_part_label(self, obj) -> str:
+        return obj.get_plant_part_display() if obj.plant_part else ""
+
+    @extend_schema_field(CropCheckSerializer)
+    def get_crop_check(self, obj) -> dict:
+        return _crop_check(obj)
+
+    @extend_schema_field(ProductOptionSerializer(many=True))
+    def get_product_options(self, obj) -> list[dict]:
+        """Produits homologués en cours de validité pour la culture, avec les problèmes visés."""
+        from django.utils import timezone
+
+        products = HomologatedProduct.objects.filter(status=ProductStatus.ACTIVE).filter(
+            Q(valid_until__isnull=True) | Q(valid_until__gte=timezone.localdate())
+        )
+        if obj.crop_id:
+            products = products.filter(crops=obj.crop_id)
+        return [
+            {
+                **ProductBriefSerializer(p).data,
+                "issues": [str(i) for i in p.issues.values_list("pk", flat=True)],
+            }
+            for p in products.distinct().prefetch_related("issues")
         ]
 
     def get_followup_due(self, obj) -> datetime | None:
@@ -467,6 +609,19 @@ class DiagnosticDecisionSerializer(serializers.Serializer):
     protocol = serializers.UUIDField(required=False, allow_null=True)
     advice = serializers.CharField(required=False, allow_blank=True, max_length=4000)
     note = serializers.CharField(required=False, allow_blank=True, max_length=4000)
+    products = serializers.ListField(
+        child=serializers.UUIDField(), required=False, default=list, max_length=5
+    )
+
+
+class CropChoiceSerializer(serializers.Serializer):
+    choice = serializers.ChoiceField(
+        choices=[
+            ("correct", "La culture reconnue est la bonne"),
+            ("confirm", "La culture déclarée est la bonne"),
+            ("detach", "Diagnostic à part"),
+        ]
+    )
 
 
 class QueueCountsSerializer(serializers.Serializer):
@@ -490,7 +645,7 @@ class DiagnosticWorkspacePermission(WorkspacePermission):
             return False
         workspace = resolve_workspace(request)
         request.workspace = workspace
-        verb = "request" if view.action == "create" else "view"
+        verb = "request" if view.action in ("create", "crop") else "view"
         code = f"diagnostics.{verb}"
         if workspace.kind == "personal":
             code = f"personal.{code}"
@@ -521,7 +676,17 @@ class DiagnosticViewSet(
             return Diagnostic.objects.none()
         queryset = (
             Diagnostic.objects.for_workspace(self.request.workspace)
-            .select_related("parcel", "crop", "zone", "requested_by", "issue", "protocol")
+            .select_related(
+                "parcel",
+                "crop",
+                "zone",
+                "requested_by",
+                "issue",
+                "protocol",
+                "provisional_issue",
+                "declared_crop",
+                "detected_crop",
+            )
             .order_by("-created_at")
         )
         params = self.request.query_params
@@ -574,9 +739,30 @@ class DiagnosticViewSet(
             observation=observation,
             question=data.get("question", ""),
             consent=data.get("consent", False),
+            plant_part=data.get("plant_part", ""),
         )
         diagnostic.refresh_from_db()
         return Response(DiagnosticSerializer(diagnostic).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(
+        tags=["diagnostics"],
+        summary="Confirmer la culture",
+        description="Quand la photo ne semble pas montrer la culture déclarée : `correct` (la "
+        "culture reconnue est la bonne, nouvelle analyse), `confirm` (la culture déclarée est "
+        "la bonne) ou `detach` (diagnostic à part, hors historique de la parcelle).",
+        request=CropChoiceSerializer,
+        responses=DiagnosticSerializer,
+    )
+    @action(detail=True, methods=["post"])
+    def crop(self, request, pk=None):
+        diagnostic = self.get_object()
+        serializer = CropChoiceSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        diagnosis.resolve_crop(
+            diagnostic, user=request.user, choice=serializer.validated_data["choice"]
+        )
+        diagnostic.refresh_from_db()
+        return Response(DiagnosticSerializer(diagnostic).data)
 
 
 # --- Équipe agronomique PEST AI ---------------------------------------------------------------
@@ -733,6 +919,11 @@ class ReviewQueueViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
                     .filter(pk=data["protocol"])
                     .first()
                 )
+        products = list(HomologatedProduct.objects.filter(pk__in=data.get("products") or []))
+        if len(products) != len(set(data.get("products") or [])):
+            from rest_framework.exceptions import ValidationError
+
+            raise ValidationError({"products": "Produit inconnu."})
         diagnosis.review(
             diagnostic=diagnostic,
             reviewer=request.user,
@@ -741,6 +932,7 @@ class ReviewQueueViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
             protocol=protocol,
             advice=data.get("advice", ""),
             note=data.get("note", ""),
+            products=products,
         )
         return Response(
             QueueDetailSerializer(

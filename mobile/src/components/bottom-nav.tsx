@@ -19,7 +19,7 @@ const TABS = [
 /** Écrans principaux : ils portent la navigation. Les fiches et formulaires s'ouvrent par-dessus. */
 export const TAB_ROUTES: readonly string[] = TABS.map((t) => t.href);
 /** Parcours guidés (plein écran, avec leur propre barre d'étapes) : sans menu latéral. */
-const FLOW_ROUTES = ["/parcelles/nouvelle", "/visites/nouvelle", "/connexion", "/activer", "/espaces", "/scanner"];
+const FLOW_ROUTES = ["/parcelles/nouvelle", "/visites/nouvelle", "/diagnostic/nouveau", "/connexion", "/activer", "/espaces", "/scanner"];
 /** Onglet d'un écran : la fiche d'une parcelle relève de « Parcelles »… */
 const tabOf = (pathname: string) => TABS.find((t) => pathname === t.href || pathname.startsWith(`${t.href}/`))?.href ?? (pathname.startsWith("/cycles") || pathname.startsWith("/visites") ? "/parcelles" : "");
 

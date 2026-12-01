@@ -1341,6 +1341,53 @@ paths:
               schema:
                 $ref: '#/components/schemas/Diagnostic'
           description: ''
+  /api/v1/diagnostics/{id}/crop/:
+    post:
+      operationId: diagnostics_crop_create
+      description: 'Quand la photo ne semble pas montrer la culture déclarée : `correct`
+        (la culture reconnue est la bonne, nouvelle analyse), `confirm` (la culture
+        déclarée est la bonne) ou `detach` (diagnostic à part, hors historique de
+        la parcelle).'
+      summary: Confirmer la culture
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) diagnostic.
+        required: true
+      tags:
+      - diagnostics
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CropChoiceRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CropChoiceRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CropChoiceRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Diagnostic'
+          description: ''
   /api/v1/files/:
     get:
       operationId: files_list
@@ -1974,6 +2021,123 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/IssueDetail'
+          description: ''
+  /api/v1/knowledge/products/:
+    get:
+      operationId: knowledge_products_list
+      summary: Produits homologués
+      parameters:
+      - in: query
+        name: crop
+        schema:
+          type: string
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Nom ou matière active.
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - active
+          - withdrawn
+      tags:
+      - knowledge
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Product'
+          description: ''
+    post:
+      operationId: knowledge_products_create
+      summary: Ajouter un produit homologué
+      tags:
+      - knowledge
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProductRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProductRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+          description: ''
+  /api/v1/knowledge/products/{id}/:
+    get:
+      operationId: knowledge_products_retrieve
+      summary: Un produit homologué
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) produit homologué.
+        required: true
+      tags:
+      - knowledge
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+          description: ''
+    patch:
+      operationId: knowledge_products_partial_update
+      description: 'Pour retirer un produit : `status` = withdrawn. Rien n''est supprimé.'
+      summary: Modifier ou retirer un produit
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) produit homologué.
+        required: true
+      tags:
+      - knowledge
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProductRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedProductRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedProductRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
           description: ''
   /api/v1/knowledge/protocols/:
     post:
@@ -6632,6 +6796,17 @@ components:
       - id
       - last_name
       - phone_number
+    AiTierEnum:
+      enum:
+      - high
+      - medium
+      - low
+      type: string
+      description: |-
+        * `` - Pas de proposition
+        * `high` - Confiance haute : premiers conseils sans produit
+        * `medium` - Confiance moyenne : en cours d'examen
+        * `low` - Confiance faible : en cours d'examen
     AlertEnum:
       enum:
       - none
@@ -6686,6 +6861,17 @@ components:
           type: string
           format: date-time
           readOnly: true
+        plant_part:
+          type: string
+          maxLength: 8
+        detected_crop:
+          type: string
+          description: Code de culture, other ou not_a_plant.
+          maxLength: 32
+        crop_confidence:
+          type: number
+          format: double
+          nullable: true
       required:
       - candidates
       - created_at
@@ -7239,6 +7425,16 @@ components:
         * `domain` - Noms de domaine
         * `tools` - Outils et licences
         * `other` - Autre
+    ChoiceEnum:
+      enum:
+      - correct
+      - confirm
+      - detach
+      type: string
+      description: |-
+        * `correct` - La culture reconnue est la bonne
+        * `confirm` - La culture déclarée est la bonne
+        * `detach` - Diagnostic à part
     CodeName:
       type: object
       properties:
@@ -7603,6 +7799,35 @@ components:
       - id
       - name_fr
       - varieties
+    CropCheck:
+      type: object
+      properties:
+        status:
+          type: string
+          description: ok, mismatch, confirmed, corrected, detached.
+        label:
+          type: string
+        declared_crop:
+          type: string
+          nullable: true
+        detected_crop:
+          type: string
+          nullable: true
+        unusual_in_zone:
+          type: boolean
+      required:
+      - declared_crop
+      - detected_crop
+      - label
+      - status
+      - unusual_in_zone
+    CropChoiceRequest:
+      type: object
+      properties:
+        choice:
+          $ref: '#/components/schemas/ChoiceEnum'
+      required:
+      - choice
     CropCycle:
       type: object
       properties:
@@ -8166,7 +8391,9 @@ components:
       - platform
     Diagnostic:
       type: object
-      description: 'Vue du demandeur : statut, puis la réponse validée par l''agronome.'
+      description: |-
+        Vue du demandeur : statut, premiers conseils sans produit en confiance haute (marqués
+        « en attente de l'agronome »), puis la réponse validée par l'agronome.
       properties:
         id:
           type: string
@@ -8222,18 +8449,62 @@ components:
           format: date-time
           nullable: true
           readOnly: true
+        plant_part:
+          description: |-
+            Partie de la plante photographiée, selon le demandeur.
+
+            * `leaf` - Feuille
+            * `stem` - Tige, collet
+            * `fruit` - Fruit, épi, bulbe
+            * `root` - Racine
+            * `flower` - Fleur
+            * `whole` - Plante entière
+            * `unknown` - Je ne sais pas
+          oneOf:
+          - $ref: '#/components/schemas/PlantPartEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        plant_part_label:
+          type: string
+          readOnly: true
+        crop_check:
+          allOf:
+          - $ref: '#/components/schemas/CropCheck'
+          readOnly: true
+        detached:
+          type: boolean
+          description: 'Diagnostic à part : examiné, mais pas rattaché à l''historique
+            de la parcelle.'
+        provisional:
+          allOf:
+          - $ref: '#/components/schemas/Provisional'
+          nullable: true
+          readOnly: true
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductBrief'
+          readOnly: true
+        waiting_label:
+          type: string
+          description: Où en est la demande, en une phrase pour le demandeur.
+          readOnly: true
       required:
       - advice
       - created_at
       - crop
+      - crop_check
       - id
       - issue
       - observation
       - parcel
+      - plant_part_label
+      - products
       - protocol
+      - provisional
       - requested_by_name
       - reviewed_at
       - status_label
+      - waiting_label
       - zone
     DiagnosticDecisionEnum:
       enum:
@@ -8265,12 +8536,22 @@ components:
         note:
           type: string
           maxLength: 4000
+        products:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 5
     DiagnosticRequestRequest:
       type: object
       properties:
         observation:
           type: string
           format: uuid
+        plant_part:
+          oneOf:
+          - $ref: '#/components/schemas/PlantPartEnum'
+          - $ref: '#/components/schemas/BlankEnum'
         question:
           type: string
           maxLength: 2000
@@ -8555,6 +8836,7 @@ components:
       - crop_cycle
       - crop_operation
       - cultivation_unit
+      - diagnostic
       - harvest
       - parcel
       - parcel_site
@@ -8567,6 +8849,7 @@ components:
         * `crop_cycle` - crop_cycle
         * `crop_operation` - crop_operation
         * `cultivation_unit` - cultivation_unit
+        * `diagnostic` - diagnostic
         * `harvest` - harvest
         * `parcel` - parcel
         * `parcel_site` - parcel_site
@@ -10520,6 +10803,10 @@ components:
           maxLength: 16
         description:
           type: string
+        crop:
+          type: string
+          description: Code de culture, quand la visite n'est pas rattachée à un cycle.
+          maxLength: 32
     ObservationList:
       type: object
       description: Observation avec son contexte (parcelle, culture, auteur, visite),
@@ -12687,6 +12974,75 @@ components:
           type: string
           description: Section, groupement ou village de rattachement dans l'organisation.
           maxLength: 100
+    PatchedProductRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          description: Nom commercial.
+          maxLength: 150
+        active_ingredients:
+          type: string
+          minLength: 1
+          description: Matière(s) active(s), teneur.
+          maxLength: 250
+        formulation:
+          type: string
+          description: EC, WP, SC…
+          maxLength: 60
+        registration_number:
+          type: string
+          description: Numéro d'homologation (CSP).
+          maxLength: 60
+        registration_holder:
+          type: string
+          maxLength: 150
+        distributor:
+          type: string
+          maxLength: 150
+        crops:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            description: rice, onion, tomato, maize, chili…
+        issues:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            description: Identifiant stable, utilisé par les modèles d'IA (label_map).
+              Ne change jamais.
+        dose:
+          type: string
+          minLength: 1
+          description: Dose homologuée, ex. 1 L/ha.
+          maxLength: 200
+        pre_harvest_days:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+          description: Délai avant récolte (jours).
+        toxicity_class:
+          type: string
+          description: Classe OMS ou étiquette.
+          maxLength: 20
+        safety_note:
+          type: string
+          description: Protection, précautions.
+        valid_until:
+          type: string
+          format: date
+          nullable: true
+          description: Fin d'homologation.
+        status:
+          $ref: '#/components/schemas/ProductStatusEnum'
+        source:
+          type: string
+          description: Liste, date.
+          maxLength: 250
     PatchedProtocolWriteRequest:
       type: object
       properties:
@@ -12924,6 +13280,24 @@ components:
       required:
       - first_name
       - last_name
+    PlantPartEnum:
+      enum:
+      - leaf
+      - stem
+      - fruit
+      - root
+      - flower
+      - whole
+      - unknown
+      type: string
+      description: |-
+        * `leaf` - Feuille
+        * `stem` - Tige, collet
+        * `fruit` - Fruit, épi, bulbe
+        * `root` - Racine
+        * `flower` - Fleur
+        * `whole` - Plante entière
+        * `unknown` - Je ne sais pas
     PlantingMethodEnum:
       enum:
       - direct_sowing
@@ -13620,6 +13994,270 @@ components:
       description: |-
         * `active` - Actif
         * `inactive` - Inactif
+    Product:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          description: Nom commercial.
+          maxLength: 150
+        active_ingredients:
+          type: string
+          description: Matière(s) active(s), teneur.
+          maxLength: 250
+        formulation:
+          type: string
+          description: EC, WP, SC…
+          maxLength: 60
+        registration_number:
+          type: string
+          description: Numéro d'homologation (CSP).
+          maxLength: 60
+        registration_holder:
+          type: string
+          maxLength: 150
+        distributor:
+          type: string
+          maxLength: 150
+        crops:
+          type: array
+          items:
+            type: string
+            description: rice, onion, tomato, maize, chili…
+        issues:
+          type: array
+          items:
+            type: string
+            description: Identifiant stable, utilisé par les modèles d'IA (label_map).
+              Ne change jamais.
+        dose:
+          type: string
+          description: Dose homologuée, ex. 1 L/ha.
+          maxLength: 200
+        pre_harvest_days:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+          description: Délai avant récolte (jours).
+        toxicity_class:
+          type: string
+          description: Classe OMS ou étiquette.
+          maxLength: 20
+        safety_note:
+          type: string
+          description: Protection, précautions.
+        valid_until:
+          type: string
+          format: date
+          nullable: true
+          description: Fin d'homologation.
+        status:
+          $ref: '#/components/schemas/ProductStatusEnum'
+        status_label:
+          type: string
+          readOnly: true
+        source:
+          type: string
+          description: Liste, date.
+          maxLength: 250
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - active_ingredients
+      - created_at
+      - dose
+      - id
+      - name
+      - status_label
+      - updated_at
+    ProductBrief:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          description: Nom commercial.
+          maxLength: 150
+        active_ingredients:
+          type: string
+          description: Matière(s) active(s), teneur.
+          maxLength: 250
+        formulation:
+          type: string
+          description: EC, WP, SC…
+          maxLength: 60
+        registration_number:
+          type: string
+          description: Numéro d'homologation (CSP).
+          maxLength: 60
+        dose:
+          type: string
+          description: Dose homologuée, ex. 1 L/ha.
+          maxLength: 200
+        pre_harvest_days:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+          description: Délai avant récolte (jours).
+        toxicity_class:
+          type: string
+          description: Classe OMS ou étiquette.
+          maxLength: 20
+        safety_note:
+          type: string
+          description: Protection, précautions.
+      required:
+      - active_ingredients
+      - dose
+      - id
+      - name
+    ProductOption:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          description: Nom commercial.
+          maxLength: 150
+        active_ingredients:
+          type: string
+          description: Matière(s) active(s), teneur.
+          maxLength: 250
+        formulation:
+          type: string
+          description: EC, WP, SC…
+          maxLength: 60
+        registration_number:
+          type: string
+          description: Numéro d'homologation (CSP).
+          maxLength: 60
+        dose:
+          type: string
+          description: Dose homologuée, ex. 1 L/ha.
+          maxLength: 200
+        pre_harvest_days:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+          description: Délai avant récolte (jours).
+        toxicity_class:
+          type: string
+          description: Classe OMS ou étiquette.
+          maxLength: 20
+        safety_note:
+          type: string
+          description: Protection, précautions.
+        issues:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - active_ingredients
+      - dose
+      - id
+      - issues
+      - name
+    ProductRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          description: Nom commercial.
+          maxLength: 150
+        active_ingredients:
+          type: string
+          minLength: 1
+          description: Matière(s) active(s), teneur.
+          maxLength: 250
+        formulation:
+          type: string
+          description: EC, WP, SC…
+          maxLength: 60
+        registration_number:
+          type: string
+          description: Numéro d'homologation (CSP).
+          maxLength: 60
+        registration_holder:
+          type: string
+          maxLength: 150
+        distributor:
+          type: string
+          maxLength: 150
+        crops:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            description: rice, onion, tomato, maize, chili…
+        issues:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            description: Identifiant stable, utilisé par les modèles d'IA (label_map).
+              Ne change jamais.
+        dose:
+          type: string
+          minLength: 1
+          description: Dose homologuée, ex. 1 L/ha.
+          maxLength: 200
+        pre_harvest_days:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+          description: Délai avant récolte (jours).
+        toxicity_class:
+          type: string
+          description: Classe OMS ou étiquette.
+          maxLength: 20
+        safety_note:
+          type: string
+          description: Protection, précautions.
+        valid_until:
+          type: string
+          format: date
+          nullable: true
+          description: Fin d'homologation.
+        status:
+          $ref: '#/components/schemas/ProductStatusEnum'
+        source:
+          type: string
+          description: Liste, date.
+          maxLength: 250
+      required:
+      - active_ingredients
+      - dose
+      - name
+    ProductStatusEnum:
+      enum:
+      - active
+      - withdrawn
+      type: string
+      description: |-
+        * `active` - Homologué
+        * `withdrawn` - Retiré
     Protocol:
       type: object
       description: Statut de validation (D-24) et qui a validé.
@@ -13806,6 +14444,18 @@ components:
           maxLength: 100
         availability_note:
           type: string
+    Provisional:
+      type: object
+      properties:
+        issue:
+          type: string
+          description: Problème probable (nom).
+        advice:
+          type: string
+          description: Premiers conseils, sans produit.
+      required:
+      - advice
+      - issue
     PumpAccessEnum:
       enum:
       - individual
@@ -13946,6 +14596,56 @@ components:
         assigned_to_me:
           type: boolean
           readOnly: true
+        plant_part:
+          description: |-
+            Partie de la plante photographiée, selon le demandeur.
+
+            * `leaf` - Feuille
+            * `stem` - Tige, collet
+            * `fruit` - Fruit, épi, bulbe
+            * `root` - Racine
+            * `flower` - Fleur
+            * `whole` - Plante entière
+            * `unknown` - Je ne sais pas
+          oneOf:
+          - $ref: '#/components/schemas/PlantPartEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        plant_part_label:
+          type: string
+          readOnly: true
+        crop_check:
+          allOf:
+          - $ref: '#/components/schemas/CropCheck'
+          readOnly: true
+        detached:
+          type: boolean
+          description: 'Diagnostic à part : examiné, mais pas rattaché à l''historique
+            de la parcelle.'
+        ai_tier:
+          oneOf:
+          - $ref: '#/components/schemas/AiTierEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        ai_tier_label:
+          type: string
+          readOnly: true
+        provisional_issue:
+          allOf:
+          - $ref: '#/components/schemas/IssueBrief'
+          readOnly: true
+          nullable: true
+        provisional_advice:
+          type: string
+          description: Premiers conseils sans produit, tirés de la base.
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductBrief'
+          readOnly: true
+        product_options:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductOption'
+          readOnly: true
         observation:
           allOf:
           - $ref: '#/components/schemas/ObservationBrief'
@@ -14003,11 +14703,13 @@ components:
           readOnly: true
       required:
       - advice
+      - ai_tier_label
       - analysis
       - assigned_to_me
       - assigned_to_name
       - created_at
       - crop
+      - crop_check
       - followup_due
       - id
       - issue
@@ -14015,7 +14717,11 @@ components:
       - options
       - parcel
       - photos
+      - plant_part_label
+      - product_options
+      - products
       - protocol
+      - provisional_issue
       - question
       - requested_by_name
       - reviews

@@ -129,9 +129,14 @@ def record_visit(
     )
     visit.full_clean()
     visit.save()
-    crop = crop_cycle.crop if crop_cycle is not None else None
+    cycle_crop = crop_cycle.crop if crop_cycle is not None else None
+    from apps.agriculture.models import Crop
+
     for data, clean in cleaned:
         obs_id = data.get("id")
+        crop = cycle_crop
+        if crop is None and data.get("crop"):
+            crop = Crop.objects.filter(code=data["crop"], is_active=True).first()
         observation = Observation(
             id=uuid.UUID(str(obs_id)) if obs_id else uuid.uuid4(),
             visit=visit,

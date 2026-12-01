@@ -38,6 +38,7 @@ const KIND_LABELS: Record<string, string> = {
   crop_cycle: "Cycle",
   crop_operation: "Opération",
   harvest: "Récolte",
+  diagnostic: "Demande de diagnostic",
 };
 
 /** Envois : saisies gardées sur le téléphone, envoyées, ou à reprendre. */

@@ -18,7 +18,7 @@ from django.conf import settings
 
 from apps.diagnostics.engine.context import KnowledgeItem
 
-PROMPT_VERSION = "2026-12-01"
+PROMPT_VERSION = "2026-12-01-lot2"
 ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 TIMEOUT_S = 90
 
@@ -43,6 +43,8 @@ class Request:
     symptoms: list[str]
     knowledge: list[KnowledgeItem]
     images: list[Image]
+    plant_part: str = ""
+    crop_options: list[tuple[str, str]] = field(default_factory=list)
 
 
 @dataclass
@@ -55,6 +57,9 @@ class Result:
     duration_ms: int = 0
     input_tokens: int | None = None
     output_tokens: int | None = None
+    plant_part: str = ""
+    detected_crop: str = ""
+    crop_confidence: float | None = None
     raw: dict = field(default_factory=dict)
 
 
@@ -82,6 +87,10 @@ Règles :
   ceux qui manquent ou la contredisent ; signale les confusions possibles de la liste.
 - Tiens compte de la zone, du mois et du stade : un problème absent de la zone ou hors
   saison est moins probable.
+- Indique la partie de la plante visible (feuille, tige, fruit, racine, fleur, plante entière).
+- Reconnais la culture sur les photos, avec un code de la liste des cultures, « other » si
+  c'est une autre plante, « not_a_plant » si ce n'est pas une plante. Dis honnêtement ta
+  confiance : une feuille isolée est souvent difficile à attribuer.
 - Ne recommande aucun produit ni dose : ce n'est pas ton rôle ici.
 - Si les photos ne permettent pas de conclure, indique quelles photos prendre.
 - Réponds en français, phrases courtes, pour un agronome."""
@@ -120,8 +129,31 @@ TOOL = {
                 "type": "string",
                 "description": "Photos complémentaires utiles, ou chaîne vide.",
             },
+            "plant_part": {
+                "type": "string",
+                "enum": ["leaf", "stem", "fruit", "root", "flower", "whole", "unknown"],
+                "description": "Partie de la plante surtout visible sur les photos.",
+            },
+            "detected_crop": {
+                "type": "string",
+                "description": "Code de la culture reconnue (liste fournie), other ou not_a_plant.",
+            },
+            "crop_confidence": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Confiance dans la culture reconnue.",
+            },
         },
-        "required": ["image_quality", "summary", "candidates", "photo_advice"],
+        "required": [
+            "image_quality",
+            "summary",
+            "candidates",
+            "photo_advice",
+            "plant_part",
+            "detected_crop",
+            "crop_confidence",
+        ],
     },
 }
 
@@ -149,6 +181,11 @@ def describe(request: Request) -> str:
     ]
     if request.stage:
         lines.append(f"Stade observé : {request.stage}")
+    if request.plant_part:
+        lines.append(f"Partie photographiée selon le demandeur : {request.plant_part}")
+    if request.crop_options:
+        options = ", ".join(f"{code} ({name})" for code, name in request.crop_options)
+        lines.append(f"Codes des cultures suivies : {options}")
     if request.symptoms:
         lines.append(f"Symptômes notés sur le terrain : {', '.join(request.symptoms)}")
     if request.question:
@@ -235,5 +272,16 @@ def _claude(request: Request) -> Result:
         duration_ms=duration,
         input_tokens=usage.get("input_tokens"),
         output_tokens=usage.get("output_tokens"),
+        plant_part=str(data.get("plant_part", "")),
+        detected_crop=str(data.get("detected_crop", "")),
+        crop_confidence=_confidence(data.get("crop_confidence")),
         raw=data,
     )
+
+
+def _confidence(value) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return min(max(number, 0.0), 1.0)

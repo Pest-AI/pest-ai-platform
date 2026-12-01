@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { Camera, ClipboardList, CloudUpload, FileText, FlaskConical, Images, X } from "lucide-react-native";
+import { Camera, ClipboardList, CloudUpload, FileText, FlaskConical, Images, Leaf, X } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 
@@ -119,6 +119,16 @@ export function ParcelVisits({ parcelId, canCreate, reload }: { parcelId: string
         >
           <ClipboardList size={18} color="#fff" />
           <T style={{ color: "#fff", fontWeight: "700" }}>Nouvelle visite</T>
+        </Pressable>
+      ) : null}
+      {canCreate ? (
+        <Pressable
+          onPress={() => router.push({ pathname: "/diagnostic/nouveau", params: { parcelle: parcelId } })}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.ctaSecondary, pressed && { opacity: 0.85 }]}
+        >
+          <Leaf size={18} color={colors.forest} />
+          <T style={{ color: colors.forest, fontWeight: "700" }}>Plante malade : demander un diagnostic</T>
         </Pressable>
       ) : null}
       <Viewer item={viewer} onClose={() => setViewer(null)} />
@@ -296,6 +306,18 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     paddingVertical: 12,
     marginTop: 14,
+  },
+  ctaSecondary: {
+    flexDirection: "row",
+    gap: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1.5,
+    borderColor: colors.forest,
+    borderRadius: radius.md,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    marginTop: 10,
   },
   secondary: {
     flexDirection: "row",

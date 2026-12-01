@@ -1,10 +1,10 @@
-import { Camera, FileText, X } from "lucide-react-native";
+import { Camera, FileText, Images, X } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Image, Pressable, StyleSheet, View } from "react-native";
 
 import { T } from "@/components/ui";
 import { api } from "@/lib/client";
-import { type LocalFile, formatSize, pickDocument, previewUri, takePhoto } from "@/lib/photos";
+import { type LocalFile, choosePhoto, formatSize, pickDocument, previewUri, takePhoto } from "@/lib/photos";
 import { useSession } from "@/lib/session";
 import { colors, radius } from "@/theme";
 
@@ -24,11 +24,11 @@ export function PhotoStrip({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const add = async () => {
+  const add = async (fromGallery = false) => {
     setError(null);
     setBusy(true);
     try {
-      const f = document ? await pickDocument() : await takePhoto();
+      const f = document ? await pickDocument() : fromGallery ? await choosePhoto() : await takePhoto();
       if (f) onChange([...files, f]);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Photo impossible.");
@@ -65,6 +65,17 @@ export function PhotoStrip({
           <Pressable onPress={() => void add()} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [styles.add, pressed && { opacity: 0.8 }]}>
             {busy ? <ActivityIndicator color={colors.forest} /> : document ? <FileText size={24} color={colors.forest} /> : <Camera size={24} color={colors.forest} />}
             <T style={{ fontSize: 12, fontWeight: "700", color: colors.forest, textAlign: "center" }}>{label}</T>
+          </Pressable>
+        ) : null}
+        {files.length < max && !document ? (
+          <Pressable
+            onPress={() => void add(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Choisir dans la galerie"
+            style={({ pressed }) => [styles.add, pressed && { opacity: 0.8 }]}
+          >
+            <Images size={24} color={colors.forest} />
+            <T style={{ fontSize: 12, fontWeight: "700", color: colors.forest, textAlign: "center" }}>Galerie</T>
           </Pressable>
         ) : null}
       </View>

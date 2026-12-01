@@ -126,6 +126,12 @@ class ObservationInputSerializer(serializers.Serializer):
     symptoms = serializers.ListField(child=serializers.CharField(max_length=32), required=False)
     affected_share = serializers.CharField(max_length=16, required=False, allow_blank=True)
     description = serializers.CharField(required=False, allow_blank=True)
+    crop = serializers.CharField(
+        max_length=32,
+        required=False,
+        allow_blank=True,
+        help_text="Code de culture, quand la visite n'est pas rattachée à un cycle.",
+    )
 
 
 class FieldVisitCreateSerializer(serializers.Serializer):

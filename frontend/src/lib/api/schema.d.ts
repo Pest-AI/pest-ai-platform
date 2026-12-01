@@ -637,6 +637,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/diagnostics/{id}/crop/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmer la culture
+         * @description Quand la photo ne semble pas montrer la culture déclarée : `correct` (la culture reconnue est la bonne, nouvelle analyse), `confirm` (la culture déclarée est la bonne) ou `detach` (diagnostic à part, hors historique de la parcelle).
+         */
+        post: operations["diagnostics_crop_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files/": {
         parameters: {
             query?: never;
@@ -929,6 +949,45 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/products/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Produits homologués */
+        get: operations["knowledge_products_list"];
+        put?: never;
+        /** Ajouter un produit homologué */
+        post: operations["knowledge_products_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/products/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un produit homologué */
+        get: operations["knowledge_products_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier ou retirer un produit
+         * @description Pour retirer un produit : `status` = withdrawn. Rien n'est supprimé.
+         */
+        patch: operations["knowledge_products_partial_update"];
         trace?: never;
     };
     "/api/v1/knowledge/protocols/": {
@@ -3115,6 +3174,14 @@ export interface components {
             readonly email: string | null;
         };
         /**
+         * @description * `` - Pas de proposition
+         *     * `high` - Confiance haute : premiers conseils sans produit
+         *     * `medium` - Confiance moyenne : en cours d'examen
+         *     * `low` - Confiance faible : en cours d'examen
+         * @enum {string}
+         */
+        AiTierEnum: "high" | "medium" | "low";
+        /**
          * @description * `none` - none
          *     * `warning` - warning
          *     * `exceeded` - exceeded
@@ -3137,6 +3204,11 @@ export interface components {
             duration_ms?: number | null;
             /** Format: date-time */
             readonly created_at: string;
+            plant_part?: string;
+            /** @description Code de culture, other ou not_a_plant. */
+            detected_crop?: string;
+            /** Format: double */
+            crop_confidence?: number | null;
         };
         /**
          * @description * `succeeded` - Réussie
@@ -3362,6 +3434,13 @@ export interface components {
          * @enum {string}
          */
         CategoryEnum: "hosting" | "database" | "storage" | "messaging" | "domain" | "tools" | "other";
+        /**
+         * @description * `correct` - La culture reconnue est la bonne
+         *     * `confirm` - La culture déclarée est la bonne
+         *     * `detach` - Diagnostic à part
+         * @enum {string}
+         */
+        ChoiceEnum: "correct" | "confirm" | "detach";
         CodeName: {
             code: string;
             name: string;
@@ -3509,6 +3588,17 @@ export interface components {
             /** @description Vrai pour les 5 cultures du diagnostic MVP. */
             is_ai_supported?: boolean;
             readonly varieties: components["schemas"]["CropVariety"][];
+        };
+        CropCheck: {
+            /** @description ok, mismatch, confirmed, corrected, detached. */
+            status: string;
+            label: string;
+            declared_crop: string | null;
+            detected_crop: string | null;
+            unusual_in_zone: boolean;
+        };
+        CropChoiceRequest: {
+            choice: components["schemas"]["ChoiceEnum"];
         };
         CropCycle: {
             /** Format: uuid */
@@ -3714,7 +3804,10 @@ export interface components {
             os_version?: string;
             model?: string;
         };
-        /** @description Vue du demandeur : statut, puis la réponse validée par l'agronome. */
+        /**
+         * @description Vue du demandeur : statut, premiers conseils sans produit en confiance haute (marqués
+         *     « en attente de l'agronome »), puis la réponse validée par l'agronome.
+         */
         Diagnostic: {
             /** Format: uuid */
             readonly id: string;
@@ -3736,6 +3829,26 @@ export interface components {
             readonly advice: string;
             /** Format: date-time */
             readonly reviewed_at: string | null;
+            /**
+             * @description Partie de la plante photographiée, selon le demandeur.
+             *
+             *     * `leaf` - Feuille
+             *     * `stem` - Tige, collet
+             *     * `fruit` - Fruit, épi, bulbe
+             *     * `root` - Racine
+             *     * `flower` - Fleur
+             *     * `whole` - Plante entière
+             *     * `unknown` - Je ne sais pas
+             */
+            plant_part?: components["schemas"]["PlantPartEnum"] | components["schemas"]["BlankEnum"];
+            readonly plant_part_label: string;
+            readonly crop_check: components["schemas"]["CropCheck"];
+            /** @description Diagnostic à part : examiné, mais pas rattaché à l'historique de la parcelle. */
+            detached?: boolean;
+            readonly provisional: components["schemas"]["Provisional"] | null;
+            readonly products: components["schemas"]["ProductBrief"][];
+            /** @description Où en est la demande, en une phrase pour le demandeur. */
+            readonly waiting_label: string;
         };
         /**
          * @description * `validated` - Validé
@@ -3753,10 +3866,12 @@ export interface components {
             protocol?: string | null;
             advice?: string;
             note?: string;
+            products?: string[];
         };
         DiagnosticRequestRequest: {
             /** Format: uuid */
             observation: string;
+            plant_part?: components["schemas"]["PlantPartEnum"] | components["schemas"]["BlankEnum"];
             question?: string;
             /** @default false */
             consent: boolean;
@@ -3870,6 +3985,7 @@ export interface components {
          *     * `crop_cycle` - crop_cycle
          *     * `crop_operation` - crop_operation
          *     * `cultivation_unit` - cultivation_unit
+         *     * `diagnostic` - diagnostic
          *     * `harvest` - harvest
          *     * `parcel` - parcel
          *     * `parcel_site` - parcel_site
@@ -3878,7 +3994,7 @@ export interface components {
          *     * `visit` - visit
          * @enum {string}
          */
-        EntityTypeEnum: "attachment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "harvest" | "parcel" | "parcel_site" | "producer" | "soil_test" | "visit";
+        EntityTypeEnum: "attachment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "harvest" | "parcel" | "parcel_site" | "producer" | "soil_test" | "visit";
         Evidence: {
             /** Format: uuid */
             readonly id: string;
@@ -4691,6 +4807,8 @@ export interface components {
             symptoms?: string[];
             affected_share?: string;
             description?: string;
+            /** @description Code de culture, quand la visite n'est pas rattachée à un cycle. */
+            crop?: string;
         };
         /** @description Observation avec son contexte (parcelle, culture, auteur, visite), pour les listes. */
         ObservationList: {
@@ -5726,6 +5844,36 @@ export interface components {
             /** @description Section, groupement ou village de rattachement dans l'organisation. */
             section?: string;
         };
+        PatchedProductRequest: {
+            /** @description Nom commercial. */
+            name?: string;
+            /** @description Matière(s) active(s), teneur. */
+            active_ingredients?: string;
+            /** @description EC, WP, SC… */
+            formulation?: string;
+            /** @description Numéro d'homologation (CSP). */
+            registration_number?: string;
+            registration_holder?: string;
+            distributor?: string;
+            crops?: string[];
+            issues?: string[];
+            /** @description Dose homologuée, ex. 1 L/ha. */
+            dose?: string;
+            /** @description Délai avant récolte (jours). */
+            pre_harvest_days?: number | null;
+            /** @description Classe OMS ou étiquette. */
+            toxicity_class?: string;
+            /** @description Protection, précautions. */
+            safety_note?: string;
+            /**
+             * Format: date
+             * @description Fin d'homologation.
+             */
+            valid_until?: string | null;
+            status?: components["schemas"]["ProductStatusEnum"];
+            /** @description Liste, date. */
+            source?: string;
+        };
         PatchedProtocolWriteRequest: {
             /**
              * @description Valider en même temps.
@@ -5827,6 +5975,17 @@ export interface components {
             household_size?: number | null;
             household_farm_workers?: number | null;
         };
+        /**
+         * @description * `leaf` - Feuille
+         *     * `stem` - Tige, collet
+         *     * `fruit` - Fruit, épi, bulbe
+         *     * `root` - Racine
+         *     * `flower` - Fleur
+         *     * `whole` - Plante entière
+         *     * `unknown` - Je ne sais pas
+         * @enum {string}
+         */
+        PlantPartEnum: "leaf" | "stem" | "fruit" | "root" | "flower" | "whole" | "unknown";
         /**
          * @description * `direct_sowing` - Semis direct
          *     * `transplanting` - Repiquage
@@ -6104,6 +6263,120 @@ export interface components {
          * @enum {string}
          */
         ProducerStatusEnum: "active" | "inactive";
+        Product: {
+            /** Format: uuid */
+            readonly id: string;
+            /** @description Nom commercial. */
+            name: string;
+            /** @description Matière(s) active(s), teneur. */
+            active_ingredients: string;
+            /** @description EC, WP, SC… */
+            formulation?: string;
+            /** @description Numéro d'homologation (CSP). */
+            registration_number?: string;
+            registration_holder?: string;
+            distributor?: string;
+            crops?: string[];
+            issues?: string[];
+            /** @description Dose homologuée, ex. 1 L/ha. */
+            dose: string;
+            /** @description Délai avant récolte (jours). */
+            pre_harvest_days?: number | null;
+            /** @description Classe OMS ou étiquette. */
+            toxicity_class?: string;
+            /** @description Protection, précautions. */
+            safety_note?: string;
+            /**
+             * Format: date
+             * @description Fin d'homologation.
+             */
+            valid_until?: string | null;
+            status?: components["schemas"]["ProductStatusEnum"];
+            readonly status_label: string;
+            /** @description Liste, date. */
+            source?: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        ProductBrief: {
+            /** Format: uuid */
+            readonly id: string;
+            /** @description Nom commercial. */
+            name: string;
+            /** @description Matière(s) active(s), teneur. */
+            active_ingredients: string;
+            /** @description EC, WP, SC… */
+            formulation?: string;
+            /** @description Numéro d'homologation (CSP). */
+            registration_number?: string;
+            /** @description Dose homologuée, ex. 1 L/ha. */
+            dose: string;
+            /** @description Délai avant récolte (jours). */
+            pre_harvest_days?: number | null;
+            /** @description Classe OMS ou étiquette. */
+            toxicity_class?: string;
+            /** @description Protection, précautions. */
+            safety_note?: string;
+        };
+        ProductOption: {
+            /** Format: uuid */
+            readonly id: string;
+            /** @description Nom commercial. */
+            name: string;
+            /** @description Matière(s) active(s), teneur. */
+            active_ingredients: string;
+            /** @description EC, WP, SC… */
+            formulation?: string;
+            /** @description Numéro d'homologation (CSP). */
+            registration_number?: string;
+            /** @description Dose homologuée, ex. 1 L/ha. */
+            dose: string;
+            /** @description Délai avant récolte (jours). */
+            pre_harvest_days?: number | null;
+            /** @description Classe OMS ou étiquette. */
+            toxicity_class?: string;
+            /** @description Protection, précautions. */
+            safety_note?: string;
+            issues: string[];
+        };
+        ProductRequest: {
+            /** @description Nom commercial. */
+            name: string;
+            /** @description Matière(s) active(s), teneur. */
+            active_ingredients: string;
+            /** @description EC, WP, SC… */
+            formulation?: string;
+            /** @description Numéro d'homologation (CSP). */
+            registration_number?: string;
+            registration_holder?: string;
+            distributor?: string;
+            crops?: string[];
+            issues?: string[];
+            /** @description Dose homologuée, ex. 1 L/ha. */
+            dose: string;
+            /** @description Délai avant récolte (jours). */
+            pre_harvest_days?: number | null;
+            /** @description Classe OMS ou étiquette. */
+            toxicity_class?: string;
+            /** @description Protection, précautions. */
+            safety_note?: string;
+            /**
+             * Format: date
+             * @description Fin d'homologation.
+             */
+            valid_until?: string | null;
+            status?: components["schemas"]["ProductStatusEnum"];
+            /** @description Liste, date. */
+            source?: string;
+        };
+        /**
+         * @description * `active` - Homologué
+         *     * `withdrawn` - Retiré
+         * @enum {string}
+         */
+        ProductStatusEnum: "active" | "withdrawn";
         /** @description Statut de validation (D-24) et qui a validé. */
         Protocol: {
             /** Format: uuid */
@@ -6192,6 +6465,12 @@ export interface components {
             treatment_duration?: string;
             availability_note?: string;
         };
+        Provisional: {
+            /** @description Problème probable (nom). */
+            issue: string;
+            /** @description Premiers conseils, sans produit. */
+            advice: string;
+        };
         /**
          * @description * `individual` - Individuelle
          *     * `collective` - Collective (GIE, groupement)
@@ -6248,6 +6527,29 @@ export interface components {
             readonly severity: string;
             readonly assigned_to_name: string | null;
             readonly assigned_to_me: boolean;
+            /**
+             * @description Partie de la plante photographiée, selon le demandeur.
+             *
+             *     * `leaf` - Feuille
+             *     * `stem` - Tige, collet
+             *     * `fruit` - Fruit, épi, bulbe
+             *     * `root` - Racine
+             *     * `flower` - Fleur
+             *     * `whole` - Plante entière
+             *     * `unknown` - Je ne sais pas
+             */
+            plant_part?: components["schemas"]["PlantPartEnum"] | components["schemas"]["BlankEnum"];
+            readonly plant_part_label: string;
+            readonly crop_check: components["schemas"]["CropCheck"];
+            /** @description Diagnostic à part : examiné, mais pas rattaché à l'historique de la parcelle. */
+            detached?: boolean;
+            ai_tier?: components["schemas"]["AiTierEnum"] | components["schemas"]["BlankEnum"];
+            readonly ai_tier_label: string;
+            readonly provisional_issue: components["schemas"]["IssueBrief"] | null;
+            /** @description Premiers conseils sans produit, tirés de la base. */
+            provisional_advice?: string;
+            readonly products: components["schemas"]["ProductBrief"][];
+            readonly product_options: components["schemas"]["ProductOption"][];
             readonly observation: components["schemas"]["ObservationBrief"];
             readonly question: string;
             readonly requested_by_name: string;
@@ -8133,6 +8435,37 @@ export interface operations {
             };
         };
     };
+    diagnostics_crop_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) diagnostic. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CropChoiceRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CropChoiceRequest"];
+                "multipart/form-data": components["schemas"]["CropChoiceRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Diagnostic"];
+                };
+            };
+        };
+    };
     files_list: {
         parameters: {
             query?: {
@@ -8643,6 +8976,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IssueDetail"];
+                };
+            };
+        };
+    };
+    knowledge_products_list: {
+        parameters: {
+            query?: {
+                crop?: string;
+                /** @description Nom ou matière active. */
+                q?: string;
+                status?: "active" | "withdrawn";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"][];
+                };
+            };
+        };
+    };
+    knowledge_products_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ProductRequest"];
+                "multipart/form-data": components["schemas"]["ProductRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"];
+                };
+            };
+        };
+    };
+    knowledge_products_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) produit homologué. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"];
+                };
+            };
+        };
+    };
+    knowledge_products_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) produit homologué. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedProductRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedProductRequest"];
+                "multipart/form-data": components["schemas"]["PatchedProductRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"];
                 };
             };
         };

@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
-import { ArrowRight, ChevronRight, CloudUpload, Fingerprint, Map as MapIcon, ScanLine, UserPlus } from "lucide-react-native";
+import { ArrowRight, ChevronRight, CloudUpload, Fingerprint, Leaf, ListChecks, Map as MapIcon, ScanLine, UserPlus } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -54,6 +54,8 @@ export default function Home() {
     .slice(-4)
     .reverse();
   const canAddProducer = permissions.includes("producers.create");
+  const canDiagnose = permissions.includes("diagnostics.request") || permissions.includes("personal.diagnostics.request");
+  const canSeeDiagnostics = canDiagnose || permissions.includes("diagnostics.view") || permissions.includes("personal.diagnostics.view");
 
   return (
     <ScrollView
@@ -148,6 +150,8 @@ export default function Home() {
                 {canAddProducer && !personal ? (
                   <Action Icon={UserPlus} label="Nouveau producteur" onPress={() => router.push("/producteurs/nouveau")} />
                 ) : null}
+                {canDiagnose ? <Action Icon={Leaf} label="Plante malade : diagnostic" onPress={() => router.push("/diagnostic/nouveau")} /> : null}
+                {canSeeDiagnostics ? <Action Icon={ListChecks} label="Mes diagnostics" onPress={() => router.push("/diagnostic")} /> : null}
                 {canView ? <Action Icon={ScanLine} label="Scanner AgroID" onPress={() => router.push("/scanner")} /> : null}
                 {canView ? <Action Icon={MapIcon} label="Carte" onPress={() => router.replace("/parcelles")} /> : null}
                 <Action Icon={CloudUpload} label="Envois" onPress={() => router.replace("/envois")} />

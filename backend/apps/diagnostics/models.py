@@ -328,6 +328,36 @@ class DiagnosticStatus(models.TextChoices):
     REJECTED = "rejected", "Rejeté"
 
 
+class PlantPart(models.TextChoices):
+    LEAF = "leaf", "Feuille"
+    STEM = "stem", "Tige, collet"
+    FRUIT = "fruit", "Fruit, épi, bulbe"
+    ROOT = "root", "Racine"
+    FLOWER = "flower", "Fleur"
+    WHOLE = "whole", "Plante entière"
+    UNKNOWN = "unknown", "Je ne sais pas"
+
+
+class CropCheck(models.TextChoices):
+    """Contrôle de la culture (lot 2, 01/12/2026) : la photo correspond-elle à la culture ?"""
+
+    NONE = "", "Pas de contrôle"
+    OK = "ok", "Conforme"
+    MISMATCH = "mismatch", "À confirmer par le demandeur"
+    CONFIRMED = "confirmed", "Culture confirmée par le demandeur"
+    CORRECTED = "corrected", "Culture corrigée"
+    DETACHED = "detached", "Diagnostic à part"
+
+
+class AITier(models.TextChoices):
+    """Seuil en trois niveaux (décision du fondateur, 01/12/2026)."""
+
+    NONE = "", "Pas de proposition"
+    HIGH = "high", "Confiance haute : premiers conseils sans produit"
+    MEDIUM = "medium", "Confiance moyenne : en cours d'examen"
+    LOW = "low", "Confiance faible : en cours d'examen"
+
+
 class Diagnostic(BaseModel, SpaceModel):
     """Demande de diagnostic sur une observation et ses photos.
 
@@ -394,6 +424,58 @@ class Diagnostic(BaseModel, SpaceModel):
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
     followup_at = models.DateTimeField(null=True, blank=True)
+    # Lot 2 : organe photographié, contrôle de la culture, seuil et premiers conseils.
+    plant_part = models.CharField(
+        max_length=8,
+        choices=PlantPart.choices,
+        blank=True,
+        default="",
+        help_text="Partie de la plante photographiée, selon le demandeur.",
+    )
+    declared_crop = models.ForeignKey(
+        "agriculture.Crop",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+        help_text="Culture de la parcelle au moment de la demande (avant correction).",
+    )
+    crop_check = models.CharField(
+        max_length=10, choices=CropCheck.choices, blank=True, default=CropCheck.NONE
+    )
+    detected_crop = models.ForeignKey(
+        "agriculture.Crop",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+        help_text="Culture reconnue sur les photos par l'IA.",
+    )
+    crop_unusual_in_zone = models.BooleanField(
+        default=False, help_text="Culture sans fiche connue dans la zone : à vérifier."
+    )
+    detached = models.BooleanField(
+        default=False,
+        help_text="Diagnostic à part : examiné, mais pas rattaché à l'historique de la parcelle.",
+    )
+    ai_tier = models.CharField(max_length=6, choices=AITier.choices, blank=True, default="")
+    provisional_issue = models.ForeignKey(
+        PlantHealthIssue,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+        help_text="Problème probable montré avant l'agronome (confiance haute seulement).",
+    )
+    provisional_advice = models.TextField(
+        blank=True, default="", help_text="Premiers conseils sans produit, tirés de la base."
+    )
+    products = models.ManyToManyField(
+        "diagnostics.HomologatedProduct",
+        blank=True,
+        related_name="+",
+        help_text="Produits homologués retenus par l'agronome.",
+    )
 
     class Meta:
         db_table = "diagnostics_diagnostic"
@@ -413,6 +495,21 @@ class Diagnostic(BaseModel, SpaceModel):
                 condition=~Q(status__in=[DiagnosticStatus.VALIDATED, DiagnosticStatus.REJECTED])
                 | (Q(reviewed_by__isnull=False) & Q(reviewed_at__isnull=False)),
                 name="diagnostic_decision_has_reviewer",
+            ),
+            models.CheckConstraint(
+                condition=Q(plant_part__in=["", *PlantPart.values]),
+                name="diagnostic_plant_part_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(crop_check__in=CropCheck.values), name="diagnostic_crop_check_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(ai_tier__in=AITier.values), name="diagnostic_ai_tier_valid"
+            ),
+            # Premiers conseils seulement en confiance haute.
+            models.CheckConstraint(
+                condition=Q(ai_tier=AITier.HIGH) | Q(provisional_advice=""),
+                name="diagnostic_provisional_only_high",
             ),
             # Une seule demande ouverte par observation.
             models.UniqueConstraint(
@@ -451,6 +548,11 @@ class AIAnalysis(BaseModel):
     duration_ms = models.PositiveIntegerField(null=True, blank=True)
     input_tokens = models.PositiveIntegerField(null=True, blank=True)
     output_tokens = models.PositiveIntegerField(null=True, blank=True)
+    plant_part = models.CharField(max_length=8, blank=True, default="")
+    detected_crop = models.CharField(
+        max_length=32, blank=True, default="", help_text="Code de culture, other ou not_a_plant."
+    )
+    crop_confidence = models.FloatField(null=True, blank=True)
 
     class Meta:
         db_table = "diagnostics_ai_analysis"
@@ -500,6 +602,57 @@ class DiagnosticReview(BaseModel):
 
     def __str__(self) -> str:
         return f"{self.get_decision_display()} · {self.diagnostic_id}"
+
+
+class ProductStatus(models.TextChoices):
+    ACTIVE = "active", "Homologué"
+    WITHDRAWN = "withdrawn", "Retiré"
+
+
+class HomologatedProduct(BaseModel):
+    """Produit phytosanitaire homologué (catalogue tenu par PEST AI, lot 2).
+
+    Vide au départ : la liste viendra des distributeurs. Un agronome ne peut recommander qu'un
+    produit de ce catalogue, homologué et autorisé pour la culture ; l'IA n'en recommande jamais.
+    Un produit n'est jamais supprimé : il est retiré (historique des recommandations).
+    """
+
+    name = models.CharField(max_length=150, help_text="Nom commercial.")
+    active_ingredients = models.CharField(max_length=250, help_text="Matière(s) active(s), teneur.")
+    formulation = models.CharField(max_length=60, blank=True, default="", help_text="EC, WP, SC…")
+    registration_number = models.CharField(
+        max_length=60, blank=True, default="", help_text="Numéro d'homologation (CSP)."
+    )
+    registration_holder = models.CharField(max_length=150, blank=True, default="")
+    distributor = models.CharField(max_length=150, blank=True, default="")
+    crops = models.ManyToManyField("agriculture.Crop", blank=True, related_name="+")
+    issues = models.ManyToManyField(PlantHealthIssue, blank=True, related_name="products")
+    dose = models.CharField(max_length=200, help_text="Dose homologuée, ex. 1 L/ha.")
+    pre_harvest_days = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="Délai avant récolte (jours)."
+    )
+    toxicity_class = models.CharField(
+        max_length=20, blank=True, default="", help_text="Classe OMS ou étiquette."
+    )
+    safety_note = models.TextField(blank=True, default="", help_text="Protection, précautions.")
+    valid_until = models.DateField(null=True, blank=True, help_text="Fin d'homologation.")
+    status = models.CharField(
+        max_length=10, choices=ProductStatus.choices, default=ProductStatus.ACTIVE
+    )
+    source = models.CharField(max_length=250, blank=True, default="", help_text="Liste, date.")
+
+    class Meta:
+        db_table = "diagnostics_homologated_product"
+        verbose_name = "produit homologué"
+        ordering = ["name"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(status__in=ProductStatus.values), name="product_status_valid"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.name
 
 
 class AgronomistProfile(BaseModel):

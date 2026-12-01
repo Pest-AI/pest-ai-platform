@@ -8,6 +8,7 @@ from apps.diagnostics.agronomists import (
     MyAgronomistProfileView,
 )
 from apps.diagnostics.diagnosis_api import DiagnosticViewSet, ReviewQueueViewSet
+from apps.diagnostics.products_api import ProductViewSet
 from apps.diagnostics.research_api import ResearchCaseViewSet, ResearchDossierViewSet
 from apps.diagnostics.surveillance import HotspotsView, ReportView, ZoneAlertViewSet
 from apps.diagnostics.views import (
@@ -27,6 +28,7 @@ router.register("knowledge/issues", IssueViewSet, basename="knowledge-issues")
 router.register("knowledge/issue-crops", IssueCropViewSet, basename="knowledge-issue-crops")
 router.register("knowledge/zone-contexts", ZoneContextViewSet, basename="knowledge-zone-contexts")
 router.register("knowledge/protocols", ProtocolViewSet, basename="knowledge-protocols")
+router.register("knowledge/products", ProductViewSet, basename="knowledge-products")
 router.register("diagnostics", DiagnosticViewSet, basename="diagnostics")
 router.register("diagnostic-reviews", ReviewQueueViewSet, basename="diagnostic-reviews")
 router.register("research/cases", ResearchCaseViewSet, basename="research-cases")

@@ -79,8 +79,17 @@ const key = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice
 
 /** Prendre une photo (appareil photo, sinon galerie). null si l'agent annule. */
 export async function takePhoto(): Promise<LocalFile | null> {
+  return photo(true);
+}
+
+/** Choisir une photo déjà prise, dans la galerie du téléphone (ou un fichier sur ordinateur). */
+export async function choosePhoto(): Promise<LocalFile | null> {
+  return photo(false);
+}
+
+async function photo(camera: boolean): Promise<LocalFile | null> {
   if (!isPhotoSupported()) throw new Error("Les photos se prennent pour l'instant dans l'app navigateur.");
-  const file = await pick("image/*", true);
+  const file = await pick("image/*", camera);
   if (!file) return null;
   const { blob, width, height } = await compress(file);
   return {

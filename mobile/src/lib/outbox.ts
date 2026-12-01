@@ -31,7 +31,8 @@ export type EntityType =
   | "cultivation_unit"
   | "crop_cycle"
   | "crop_operation"
-  | "harvest";
+  | "harvest"
+  | "diagnostic";
 
 export type OutboxStatus = "pending" | "applied" | "rejected" | "conflict";
 

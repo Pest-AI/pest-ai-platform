@@ -75,7 +75,7 @@ export const AGRONOMY_NAV: NavSection[] = [
     title: "Référentiels",
     items: [
       { label: "Base de connaissances", icon: "book", href: "/connaissances" },
-      { label: "Produits homologués", icon: "shield" },
+      { label: "Produits homologués", icon: "shield", href: "/connaissances/produits" },
     ],
   },
   {
@@ -114,6 +114,7 @@ export const ADMIN_NAV: NavSection[] = [
     items: [
       { label: "Diagnostics", icon: "leaf", href: "/diagnostics" },
       { label: "Base de connaissances", icon: "book", href: "/connaissances" },
+      { label: "Produits homologués", icon: "shield", href: "/connaissances/produits" },
       { label: "Surveillance", icon: "map", href: "/surveillance" },
       { label: "Recherche", icon: "scroll", href: "/recherche/dossiers" },
     ],

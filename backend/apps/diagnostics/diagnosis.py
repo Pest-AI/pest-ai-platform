@@ -20,15 +20,19 @@ from django.db import IntegrityError, close_old_connections, transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
+from apps.agriculture.models import Crop
 from apps.diagnostics.engine import context as ctx
 from apps.diagnostics.engine import providers
 from apps.diagnostics.engine.images import UnsupportedImage, strip_metadata
 from apps.diagnostics.models import (
     AIAnalysis,
+    AITier,
     AnalysisStatus,
+    CropCheck,
     Diagnostic,
     DiagnosticReview,
     DiagnosticStatus,
+    PlantPart,
     ReviewDecision,
     ValidationStatus,
 )
@@ -67,7 +71,9 @@ def crop_of(observation):
 
 
 @transaction.atomic
-def request_diagnostic(*, workspace, user, observation, question="", consent=False) -> Diagnostic:
+def request_diagnostic(
+    *, workspace, user, observation, question="", consent=False, plant_part=""
+) -> Diagnostic:
     if not photos_of(observation):
         raise ValidationError({"observation": "Ajoutez au moins une photo à l'observation."})
     if workspace.kind == "personal" and not consent:
@@ -77,11 +83,16 @@ def request_diagnostic(*, workspace, user, observation, question="", consent=Fal
         raise ValidationError(
             {"observation": "Un diagnostic est déjà en cours pour cette observation."}
         )
+    if plant_part and plant_part not in PlantPart.values:
+        raise ValidationError({"plant_part": "Partie de la plante inconnue."})
     parcel = observation.parcel
+    crop = crop_of(observation)
     diagnostic = Diagnostic(
         observation=observation,
         parcel=parcel,
-        crop=crop_of(observation),
+        crop=crop,
+        declared_crop=crop,
+        plant_part=plant_part,
         zone=ctx.zone_for(parcel.centroid),
         requested_by=user,
         question=question.strip()[:2000],
@@ -180,6 +191,10 @@ def run_analysis(diagnostic_id) -> AIAnalysis | None:
                 symptoms=[SYMPTOM_LABELS.get(str(s), str(s)) for s in observation.symptoms or []],
                 knowledge=knowledge,
                 images=images,
+                plant_part=PlantPart(diagnostic.plant_part).label if diagnostic.plant_part else "",
+                crop_options=list(
+                    Crop.objects.filter(is_active=True).values_list("code", "name_fr")
+                ),
             )
         )
         known = {item.code for item in knowledge}
@@ -192,6 +207,9 @@ def run_analysis(diagnostic_id) -> AIAnalysis | None:
         analysis.duration_ms = result.duration_ms
         analysis.input_tokens = result.input_tokens
         analysis.output_tokens = result.output_tokens
+        analysis.plant_part = result.plant_part if result.plant_part in PlantPart.values else ""
+        analysis.detected_crop = result.detected_crop[:32]
+        analysis.crop_confidence = result.crop_confidence
     except providers.ProviderError as exc:
         analysis.status = (
             AnalysisStatus.SKIPPED if analysis.provider == "none" else AnalysisStatus.FAILED
@@ -207,6 +225,7 @@ def run_analysis(diagnostic_id) -> AIAnalysis | None:
         Diagnostic.objects.filter(pk=diagnostic_id, status=DiagnosticStatus.ANALYSING).update(
             status=DiagnosticStatus.TO_REVIEW, updated_at=timezone.now()
         )
+        assess(Diagnostic.objects.get(pk=diagnostic_id), analysis)
         route(Diagnostic.objects.get(pk=diagnostic_id))
         announce(Diagnostic.objects.get(pk=diagnostic_id))
     if analysis.input_tokens or analysis.output_tokens:
@@ -214,6 +233,168 @@ def run_analysis(diagnostic_id) -> AIAnalysis | None:
 
         check_budget()
     return analysis
+
+
+# --- Lot 2 : contrôle de la culture et seuil en trois niveaux -----------------------------------
+
+RESOLVED_CROP = (CropCheck.CONFIRMED, CropCheck.CORRECTED, CropCheck.DETACHED)
+NON_CHEMICAL = ("prevention", "cultural_control")
+
+
+def _crop_check(diagnostic, analysis) -> tuple[str, object]:
+    if diagnostic.crop_check in RESOLVED_CROP:
+        return diagnostic.crop_check, diagnostic.detected_crop
+    if analysis is None or analysis.status != AnalysisStatus.SUCCEEDED:
+        return CropCheck.NONE, None
+    code = analysis.detected_crop
+    detected = Crop.objects.filter(code=code).first() if code else None
+    if diagnostic.crop is None or not code or code == "not_a_plant":
+        return CropCheck.NONE, detected
+    confident = (analysis.crop_confidence or 0) >= settings.DIAGNOSTIC_CROP_CHECK_CONFIDENCE
+    if code != diagnostic.crop.code and confident:
+        return CropCheck.MISMATCH, detected
+    return CropCheck.OK, detected
+
+
+def _unusual_in_zone(diagnostic) -> bool:
+    """Culture sans aucune fiche connue dans la zone, alors que la zone en a pour d'autres."""
+    from apps.diagnostics.models import IssueZoneContext
+
+    if diagnostic.zone_id is None or diagnostic.crop_id is None:
+        return False
+    in_zone = IssueZoneContext.objects.filter(zone_id=diagnostic.zone_id)
+    return in_zone.exists() and not in_zone.filter(issue_crop__crop_id=diagnostic.crop_id).exists()
+
+
+def _first_advice(diagnostic, code):
+    """Problème probable et conseils sans produit de la base (prévention, lutte culturale)."""
+    from apps.diagnostics.models import ControlProtocol, PlantHealthIssue
+
+    statuses = ctx.usable_statuses()
+    issue = PlantHealthIssue.objects.filter(code=code, validation_status__in=statuses).first()
+    if issue is None or diagnostic.crop_id is None:
+        return None, ""
+    protocols = ControlProtocol.objects.filter(
+        issue_crop__issue=issue,
+        issue_crop__crop_id=diagnostic.crop_id,
+        validation_status__in=statuses,
+    )
+    protocol = (
+        (protocols.filter(zone_id=diagnostic.zone_id).first() if diagnostic.zone_id else None)
+        or protocols.filter(zone__isnull=True).first()
+        or protocols.first()
+    )
+    if protocol is None:
+        return issue, ""
+    parts = [getattr(protocol, name).strip() for name in NON_CHEMICAL]
+    return issue, "\n\n".join(p for p in parts if p)
+
+
+def assess(diagnostic, analysis) -> Diagnostic:
+    """Après une analyse : contrôle de la culture, seuil (haut, moyen, faible) et premiers
+    conseils sans produit en confiance haute. Prévient le demandeur s'il a quelque chose à
+    lire ou à confirmer. Les produits restent toujours réservés à l'agronome."""
+    check, detected = _crop_check(diagnostic, analysis)
+    diagnostic.crop_check = check
+    diagnostic.detected_crop = detected
+    diagnostic.crop_unusual_in_zone = _unusual_in_zone(diagnostic)
+    diagnostic.ai_tier, diagnostic.provisional_issue, diagnostic.provisional_advice = "", None, ""
+    if analysis is not None and analysis.status == AnalysisStatus.SUCCEEDED:
+        top = (analysis.candidates or [{}])[0]
+        confidence = float(top.get("confidence") or 0)
+        diagnostic.ai_tier = (
+            AITier.MEDIUM if confidence >= settings.DIAGNOSTIC_MEDIUM_CONFIDENCE else AITier.LOW
+        )
+        high = (
+            confidence >= settings.DIAGNOSTIC_HIGH_CONFIDENCE
+            and analysis.image_quality in ("good", "usable")
+            and check != CropCheck.MISMATCH
+            and diagnostic.observation.severity != "high"
+        )
+        if high:
+            issue, advice = _first_advice(diagnostic, top.get("code"))
+            if issue is not None and advice:
+                diagnostic.ai_tier = AITier.HIGH
+                diagnostic.provisional_issue = issue
+                diagnostic.provisional_advice = advice
+    diagnostic.save(
+        update_fields=[
+            "crop_check",
+            "detected_crop",
+            "crop_unusual_in_zone",
+            "ai_tier",
+            "provisional_issue",
+            "provisional_advice",
+            "updated_at",
+        ]
+    )
+    _requester_notice(diagnostic)
+    return diagnostic
+
+
+def _requester_notice(diagnostic) -> None:
+    from apps.notifications.models import Kind
+    from apps.notifications.services import notify
+
+    link = f"/observations/{diagnostic.observation_id}"
+    if diagnostic.crop_check == CropCheck.MISMATCH:
+        seen = diagnostic.detected_crop.name_fr if diagnostic.detected_crop else "une autre plante"
+        notify(
+            diagnostic.requested_by,
+            kind=Kind.DIAGNOSTIC_ANSWERED,
+            title=f"Culture à confirmer : la photo semble montrer {seen.lower()}",
+            body=f"La parcelle est déclarée en {diagnostic.crop.name_fr.lower()}.",
+            link=link,
+            key=f"diag-crop-{diagnostic.pk}",
+            urgent=False,
+        )
+    elif diagnostic.ai_tier == AITier.HIGH and diagnostic.provisional_issue:
+        notify(
+            diagnostic.requested_by,
+            kind=Kind.DIAGNOSTIC_ANSWERED,
+            title=f"Premiers conseils : {diagnostic.provisional_issue.name_fr} probable",
+            body="Sans produit, en attendant la réponse de l'agronome.",
+            link=link,
+            key=f"diag-first-{diagnostic.pk}-{diagnostic.provisional_issue_id}",
+            urgent=False,
+        )
+
+
+@transaction.atomic
+def resolve_crop(diagnostic, *, user, choice: str) -> Diagnostic:
+    """Réponse du demandeur quand la photo ne montre pas la culture déclarée :
+    - correct : la culture reconnue est la bonne, la demande est réanalysée avec elle ;
+    - confirm : la culture déclarée est la bonne, la demande continue ;
+    - detach : diagnostic à part, examiné mais pas rattaché à l'historique de la parcelle."""
+    diagnostic = Diagnostic.objects.select_for_update().get(pk=diagnostic.pk)
+    if diagnostic.crop_check != CropCheck.MISMATCH or diagnostic.status not in OPEN:
+        raise ValidationError({"choice": "Rien à confirmer pour cette demande."})
+    if choice == "correct":
+        if diagnostic.detected_crop is None:
+            raise ValidationError(
+                {"choice": "Culture reconnue inconnue : confirmez ou mettez à part."}
+            )
+        diagnostic.crop = diagnostic.detected_crop
+        diagnostic.crop_check = CropCheck.CORRECTED
+        diagnostic.status = DiagnosticStatus.QUEUED
+    elif choice == "confirm":
+        diagnostic.crop_check = CropCheck.CONFIRMED
+    elif choice == "detach":
+        diagnostic.crop_check = CropCheck.DETACHED
+        diagnostic.detached = True
+        if diagnostic.detected_crop is not None:
+            diagnostic.crop = diagnostic.detected_crop
+            diagnostic.status = DiagnosticStatus.QUEUED
+    else:
+        raise ValidationError({"choice": "Choix attendu : correct, confirm ou detach."})
+    diagnostic.ai_tier, diagnostic.provisional_issue, diagnostic.provisional_advice = "", None, ""
+    diagnostic.updated_by = user
+    diagnostic.save()
+    if diagnostic.status == DiagnosticStatus.QUEUED:
+        after_commit(lambda: schedule(diagnostic.pk))
+    else:
+        assess(diagnostic, latest_analysis(diagnostic))
+    return diagnostic
 
 
 # --- Répartition entre agronomes ----------------------------------------------------------------
@@ -304,7 +485,17 @@ def latest_analysis(diagnostic) -> AIAnalysis | None:
 
 
 @transaction.atomic
-def review(*, diagnostic, reviewer, reject=False, issue=None, protocol=None, advice="", note=""):
+def review(
+    *,
+    diagnostic,
+    reviewer,
+    reject=False,
+    issue=None,
+    protocol=None,
+    advice="",
+    note="",
+    products=(),
+):
     diagnostic = Diagnostic.objects.select_for_update().get(pk=diagnostic.pk)
     if diagnostic.status in (DiagnosticStatus.QUEUED, DiagnosticStatus.ANALYSING):
         raise ValidationError({"detail": "L'analyse est en cours : réessayez dans un instant."})
@@ -332,6 +523,7 @@ def review(*, diagnostic, reviewer, reject=False, issue=None, protocol=None, adv
         top = (analysis.candidates or [{}])[0].get("code") if analysis else None
         decision = ReviewDecision.VALIDATED if top == issue.code else ReviewDecision.CORRECTED
         status = DiagnosticStatus.VALIDATED
+        _check_products(products, issue, diagnostic.crop)
     DiagnosticReview.objects.create(
         diagnostic=diagnostic,
         reviewer=reviewer,
@@ -356,7 +548,29 @@ def review(*, diagnostic, reviewer, reject=False, issue=None, protocol=None, adv
     diagnostic.reviewed_at = timezone.now()
     diagnostic.updated_by = reviewer
     diagnostic.save()
+    diagnostic.products.set([] if reject else list(products))
     return diagnostic
+
+
+def _check_products(products, issue, crop) -> None:
+    """Seuls des produits du catalogue, homologués, pour ce problème et cette culture."""
+    from apps.diagnostics.models import ProductStatus
+
+    today = timezone.localdate()
+    for product in products:
+        ok = (
+            product.status == ProductStatus.ACTIVE
+            and (product.valid_until is None or product.valid_until >= today)
+            and product.issues.filter(pk=issue.pk).exists()
+            and (crop is None or product.crops.filter(pk=crop.pk).exists())
+        )
+        if not ok:
+            raise ValidationError(
+                {
+                    "products": f"« {product.name} » n'est pas homologué pour ce problème "
+                    "et cette culture."
+                }
+            )
 
 
 def reanalyse(diagnostic) -> None:

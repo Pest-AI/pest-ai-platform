@@ -311,6 +311,12 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = env.int("DATA_UPLOAD_MAX_MEMORY_SIZE", default=8 *
 ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", default="")
 DIAGNOSTIC_AI_MODEL = env("DIAGNOSTIC_AI_MODEL", default="claude-sonnet-5-5")
 DIAGNOSTIC_USE_DRAFT_KNOWLEDGE = env.bool("DIAGNOSTIC_USE_DRAFT_KNOWLEDGE", default=False)
+# Seuil en trois niveaux (lot 2) : confiance à partir de laquelle des premiers conseils sans
+# produit sont montrés avant l'agronome, et seuil de la confiance moyenne.
+DIAGNOSTIC_HIGH_CONFIDENCE = env.float("DIAGNOSTIC_HIGH_CONFIDENCE", default=0.8)
+DIAGNOSTIC_MEDIUM_CONFIDENCE = env.float("DIAGNOSTIC_MEDIUM_CONFIDENCE", default=0.5)
+# Confiance minimale de l'IA dans la culture reconnue pour demander une confirmation.
+DIAGNOSTIC_CROP_CHECK_CONFIDENCE = env.float("DIAGNOSTIC_CROP_CHECK_CONFIDENCE", default=0.7)
 # « thread » : analyse lancée en arrière-plan après l'enregistrement ; « inline » : tests ;
 # « off » : rien de lancé (commande `run_diagnostics`).
 DIAGNOSTIC_ANALYSIS_MODE = env("DIAGNOSTIC_ANALYSIS_MODE", default="thread")
