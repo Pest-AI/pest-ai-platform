@@ -12,6 +12,7 @@ import { ISSUE_TYPES, STATUS } from "@/lib/knowledge-labels";
 import { cn } from "@/lib/utils";
 
 import { EntryDialog, ImportInitialButton } from "./entry-dialogs";
+import { KnowledgeGuide } from "./guide";
 import { KnowledgeShell } from "./shell";
 
 export const metadata: Metadata = { title: "Base de connaissances" };
@@ -85,6 +86,14 @@ export default async function KnowledgePage({ searchParams }: { searchParams: Pr
           ) : null
         }
       />
+
+      <KnowledgeGuide open={!s || s.validated === 0} />
+
+      {s && s.issues === 0 && !access.can_manage ? (
+        <Card className="mt-6 p-6 text-[14px] text-muted">
+          La base n&apos;est pas encore chargée. L&apos;équipe agronomique PEST AI la met en place ; elle apparaîtra ici.
+        </Card>
+      ) : null}
 
       {s && s.issues === 0 && access.can_manage ? (
         <Card className="mt-6 flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
