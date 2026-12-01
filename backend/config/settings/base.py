@@ -10,6 +10,9 @@ from pathlib import Path
 
 import environ
 
+from config.storage import LOCAL as LOCAL_STORAGE
+from config.storage import file_storage
+
 # backend/
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -281,11 +284,16 @@ LOGGING = {
     },
 }
 
-# Fichiers (J21) : photos et pièces jointes. Stockage Django par défaut : disque en local
-# (MEDIA_ROOT, jamais servi directement : lecture contrôlée par l'API), stockage objet S3/R2 en
-# production (à brancher : voir docs/08-sprints/sprint-4.md, J21). Taille des envois JSON :
-# une photo compressée par l'app fait 200 à 600 Ko ; plafond d'un fichier 4 Mo.
+# Fichiers (J21) : photos et pièces jointes, jamais servis directement (lecture contrôlée par
+# l'API). Cloudflare R2 si les variables R2_* sont renseignées (voir config/storage.py), sinon
+# disque local (MEDIA_ROOT). Taille des envois JSON : une photo compressée par l'app fait 200 à
+# 600 Ko ; plafond d'un fichier 4 Mo.
 MEDIA_ROOT = env("MEDIA_ROOT", default=str(BASE_DIR / "media"))
-FILES_BUCKET = env("FILES_BUCKET", default="local")
+STORAGES = {
+    "default": file_storage(env, PEST_AI_ENVIRONMENT),
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
+FILES_ON_R2 = STORAGES["default"]["BACKEND"] != LOCAL_STORAGE["BACKEND"]
+FILES_BUCKET = env("FILES_BUCKET", default="") or (env("R2_BUCKET") if FILES_ON_R2 else "local")
 FILES_MAX_BYTES = env.int("FILES_MAX_BYTES", default=4 * 1024 * 1024)
 DATA_UPLOAD_MAX_MEMORY_SIZE = env.int("DATA_UPLOAD_MAX_MEMORY_SIZE", default=8 * 1024 * 1024)

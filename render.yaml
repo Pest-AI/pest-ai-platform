@@ -2,9 +2,10 @@
 # Render lit ce fichier depuis le dépôt : New → Blueprint → choisir pest-ai-platform.
 # Référence : https://render.com/docs/blueprint-spec
 #
-# Staging (J5) : API en offre gratuite (s'endort après 15 min sans requête),
+# Staging : API en offre Starter (7 $/mois, décision du 30/11/2026 : plus de mise en veille),
 # base PostgreSQL 16 payante Basic (~6 $/mois, données conservées, PostGIS activé
 # automatiquement par la première migration). Région Francfort : la plus proche du Sénégal.
+# Fichiers (photos, documents) : Cloudflare R2, bucket privé (docs/04-devops/stockage-r2.md).
 
 databases:
   - name: pestai-staging-db
@@ -18,7 +19,7 @@ services:
   - type: web
     name: pestai-api-staging
     runtime: docker
-    plan: free
+    plan: starter
     region: frankfurt
     dockerContext: ./backend
     dockerfilePath: ./infrastructure/backend/Dockerfile
@@ -59,4 +60,14 @@ services:
       - key: INITIAL_ADMIN_FIRST_NAME
         sync: false
       - key: INITIAL_ADMIN_LAST_NAME
+        sync: false
+      # Stockage des fichiers sur Cloudflare R2 (config/storage.py). Valeurs saisies dans le
+      # tableau de bord Render, jamais dans le dépôt. Les quatre ensemble, ou aucune.
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_BUCKET
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
         sync: false

@@ -145,4 +145,8 @@ def store_and_attach(
 
 
 def open_content(asset: FileAsset):
+    """Ouvre le contenu ; FileNotFoundError s'il n'est plus dans le stockage (ex. ancien fichier
+    écrit sur le disque de Render avant le passage à R2)."""
+    if not default_storage.exists(asset.storage_key):
+        raise FileNotFoundError(asset.storage_key)
     return default_storage.open(asset.storage_key, "rb")

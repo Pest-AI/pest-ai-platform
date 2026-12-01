@@ -148,7 +148,7 @@ Parcours navigateur (11 contrôles) : enrôlement en 6 étapes avec mesures (pH 
 
 Parcours navigateur : 19 contrôles (enrôlement avec photo, visite hors ligne avec observation et photos, retour du réseau, accord du producteur, Web OS, fichier refusé sans session), 21 contrôles de mise en page (4 largeurs × 5 écrans, connecté) et 3 contrôles de documents PDF.
 
-**Avant la production : stockage des fichiers.** Les fichiers sont écrits sur le disque du serveur (`MEDIA_ROOT`) ; sur Render ce disque est effacé à chaque déploiement. Il faut un stockage objet (Cloudflare R2 ou Amazon S3) et la dépendance `django-storages` : décision du fondateur (coût).
+**Stockage des fichiers : Cloudflare R2 (branché le 01/12, décision du fondateur).** Bucket privé, lecture toujours par l'API ; `django-storages` + `boto3` ; variables `R2_*` saisies dans Render (procédure : `docs/04-devops/stockage-r2.md`). Sans R2 sur staging ou en production, avertissement `files.W001` au démarrage ; configuration incomplète refusée.
 
 À valider par l'agronome : symptômes, stades et parts touchées (`backend/apps/field_ops/referentials.py`).
 

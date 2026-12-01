@@ -10,3 +10,6 @@ django-filter==26.2
 drf-spectacular==0.30.0
 # Import de parcelles et de producteurs depuis Excel / Google Sheets (J15d) : lecture seule.
 openpyxl==3.1.5
+# Stockage des fichiers sur Cloudflare R2 (compatible S3) : config/storage.py.
+django-storages[s3]==1.14.6
+boto3==1.44.15

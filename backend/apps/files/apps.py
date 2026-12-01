@@ -7,3 +7,6 @@ class FilesConfig(AppConfig):
     name = "apps.files"
     label = "files"
     verbose_name = "Fichiers et pièces jointes"
+
+    def ready(self):
+        from apps.files import checks  # noqa: F401 — enregistre le contrôle du stockage

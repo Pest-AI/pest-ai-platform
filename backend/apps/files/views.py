@@ -1,5 +1,6 @@
 import base64
 import binascii
+import logging
 
 from django.contrib.gis.geos import Point
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -29,6 +30,8 @@ VIEW_PERMISSION = {
     "observation": "visits.view",
     "producer": "producers.view",
 }
+
+logger = logging.getLogger("pestai.files")
 
 
 def _target(workspace, name: str, pk):
@@ -171,7 +174,12 @@ class FileContentView(APIView):
         attachments = asset.attachments.filter(is_archived=False)
         if not any(_visible(workspace, a) for a in attachments):
             raise Http404
-        response = FileResponse(services.open_content(asset), content_type=asset.content_type)
+        try:
+            content = services.open_content(asset)
+        except FileNotFoundError:
+            logger.warning("Fichier absent du stockage : %s", asset.pk)
+            raise Http404("Fichier indisponible.") from None
+        response = FileResponse(content, content_type=asset.content_type)
         response["Cache-Control"] = "private, max-age=86400"
         response["X-Content-Type-Options"] = "nosniff"
         response["Content-Disposition"] = "inline"
