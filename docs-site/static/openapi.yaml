@@ -44,9 +44,9 @@ paths:
   /api/v1/auth/activate/:
     post:
       operationId: auth_activate_create
-      description: Numéro de téléphone, code d'activation reçu du gérant et mot de
-        passe choisi. Le code est valable 7 jours, à usage unique, annulé après 5
-        essais erronés.
+      description: Numéro de téléphone (ou e-mail pour un agronome), code d'activation
+        reçu et mot de passe choisi. Le code est valable 7 jours, à usage unique,
+        annulé après 5 essais erronés.
       summary: Activer mon compte
       tags:
       - auth
@@ -4792,7 +4792,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaginatedPlatformAgentList'
+                $ref: '#/components/schemas/PaginatedPlatformAgronomistList'
           description: ''
     post:
       operationId: platform_agronomists_create
@@ -4806,13 +4806,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PlatformAgentCreateRequest'
+              $ref: '#/components/schemas/PlatformAgronomistCreateRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/PlatformAgentCreateRequest'
+              $ref: '#/components/schemas/PlatformAgronomistCreateRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/PlatformAgentCreateRequest'
+              $ref: '#/components/schemas/PlatformAgronomistCreateRequest'
         required: true
       security:
       - jwtAuth: []
@@ -4821,13 +4821,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PlatformAgentResult'
+                $ref: '#/components/schemas/PlatformAgronomistResult'
           description: ''
   /api/v1/platform/agronomists/{id}/activation-code/:
     post:
       operationId: platform_agronomists_activation_code_create
-      description: Agronomes créés et affectés depuis la console PEST AI (décision
-        du 01/12/2026).
+      description: |-
+        Agronomes créés et affectés depuis la console PEST AI (décision du 01/12/2026).
+        Ils se connectent au Web OS avec l'e-mail saisi ici (ou leur numéro).
       summary: Nouveau code d'activation (agronome)
       parameters:
       - in: path
@@ -4851,8 +4852,9 @@ paths:
   /api/v1/platform/agronomists/{id}/reactivate/:
     post:
       operationId: platform_agronomists_reactivate_create
-      description: Agronomes créés et affectés depuis la console PEST AI (décision
-        du 01/12/2026).
+      description: |-
+        Agronomes créés et affectés depuis la console PEST AI (décision du 01/12/2026).
+        Ils se connectent au Web OS avec l'e-mail saisi ici (ou leur numéro).
       summary: Réactiver un agronome
       parameters:
       - in: path
@@ -4871,13 +4873,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PlatformAgent'
+                $ref: '#/components/schemas/PlatformAgronomist'
           description: ''
   /api/v1/platform/agronomists/{id}/revoke/:
     post:
       operationId: platform_agronomists_revoke_create
-      description: Agronomes créés et affectés depuis la console PEST AI (décision
-        du 01/12/2026).
+      description: |-
+        Agronomes créés et affectés depuis la console PEST AI (décision du 01/12/2026).
+        Ils se connectent au Web OS avec l'e-mail saisi ici (ou leur numéro).
       summary: Retirer l'agronome de l'organisation
       parameters:
       - in: path
@@ -4896,13 +4899,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PlatformAgent'
+                $ref: '#/components/schemas/PlatformAgronomist'
           description: ''
   /api/v1/platform/agronomists/{id}/suspend/:
     post:
       operationId: platform_agronomists_suspend_create
-      description: Agronomes créés et affectés depuis la console PEST AI (décision
-        du 01/12/2026).
+      description: |-
+        Agronomes créés et affectés depuis la console PEST AI (décision du 01/12/2026).
+        Ils se connectent au Web OS avec l'e-mail saisi ici (ou leur numéro).
       summary: Suspendre un agronome
       parameters:
       - in: path
@@ -4921,7 +4925,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PlatformAgent'
+                $ref: '#/components/schemas/PlatformAgronomist'
           description: ''
   /api/v1/platform/organizations/:
     get:
@@ -5603,12 +5607,18 @@ components:
   schemas:
     AccountActivationRequest:
       type: object
-      description: Activation d'un compte créé par invitation.
+      description: 'Activation d''un compte créé par invitation : numéro, ou e-mail
+        pour un agronome.'
       properties:
         phone_number:
           type: string
           minLength: 1
           maxLength: 32
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
         code:
           type: string
           minLength: 1
@@ -5620,7 +5630,6 @@ components:
       required:
       - code
       - new_password
-      - phone_number
     ActionEnum:
       enum:
       - create
@@ -5769,6 +5778,44 @@ components:
       - to_review_total
       - to_review_unassigned
       - urgent
+    AgronomistUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        first_name:
+          type: string
+          readOnly: true
+          title: Prénom
+        last_name:
+          type: string
+          readOnly: true
+          title: Nom
+        phone_number:
+          type: string
+          readOnly: true
+          title: Numéro de téléphone
+          description: Identifiant de connexion, format international E.164 (+221…).
+        account_activated:
+          type: boolean
+          description: Faux tant que la personne invitée n'a pas choisi son mot de
+            passe.
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+          nullable: true
+          title: E-mail
+      required:
+      - account_activated
+      - email
+      - first_name
+      - id
+      - last_name
+      - phone_number
     Analysis:
       type: object
       properties:
@@ -9817,6 +9864,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PlatformAgent'
+    PaginatedPlatformAgronomistList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlatformAgronomist'
     PaginatedPlatformOrganizationList:
       type: object
       required:
@@ -11049,6 +11119,152 @@ components:
       - roles
       - status
       - user
+    PlatformAgronomist:
+      type: object
+      description: 'Adhésion d''un agronome : l''e-mail sert à sa connexion au Web
+        OS.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        user:
+          allOf:
+          - $ref: '#/components/schemas/AgronomistUser'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/MembershipStatusEnum'
+          readOnly: true
+          default: invited
+        roles:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        invited_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        joined_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        ended_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        organization:
+          allOf:
+          - $ref: '#/components/schemas/AgentOrganization'
+          readOnly: true
+      required:
+      - created_at
+      - ended_at
+      - id
+      - invited_by
+      - joined_at
+      - organization
+      - roles
+      - status
+      - user
+    PlatformAgronomistCreateRequest:
+      type: object
+      description: 'Agronome : e-mail obligatoire (connexion au Web OS), en plus du
+        téléphone.'
+      properties:
+        phone_number:
+          type: string
+          minLength: 1
+          maxLength: 32
+        first_name:
+          type: string
+          default: ''
+          maxLength: 100
+        last_name:
+          type: string
+          default: ''
+          maxLength: 100
+        organization:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+      required:
+      - email
+      - organization
+      - phone_number
+    PlatformAgronomistResult:
+      type: object
+      description: 'Adhésion d''un agronome : l''e-mail sert à sa connexion au Web
+        OS.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        user:
+          allOf:
+          - $ref: '#/components/schemas/AgronomistUser'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/MembershipStatusEnum'
+          readOnly: true
+          default: invited
+        roles:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        invited_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        joined_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        ended_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        organization:
+          allOf:
+          - $ref: '#/components/schemas/AgentOrganization'
+          readOnly: true
+        activation_code:
+          type: string
+          readOnly: true
+          nullable: true
+      required:
+      - activation_code
+      - created_at
+      - ended_at
+      - id
+      - invited_by
+      - joined_at
+      - organization
+      - roles
+      - status
+      - user
     PlatformEnum:
       enum:
       - android
@@ -12181,6 +12397,11 @@ components:
             * `browser` - browser
             * `remember` - remember
             * `standard` - standard
+        email:
+          type: string
+          format: email
+          minLength: 1
+          description: 'Agronomes : e-mail au lieu du numéro de téléphone.'
         phone_number:
           type: string
           writeOnly: true
@@ -12191,7 +12412,6 @@ components:
           minLength: 1
       required:
       - password
-      - phone_number
     SessionLoginSessionEnum:
       enum:
       - device

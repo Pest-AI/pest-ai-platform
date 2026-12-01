@@ -141,12 +141,24 @@ def _session_field():
 def login_serializer_class():
     """Sérialiseur de connexion : identifiants + type de session."""
     from django.contrib.auth.models import update_last_login
+    from rest_framework import serializers
     from rest_framework_simplejwt.serializers import TokenObtainSerializer
+
+    from apps.accounts.email_login import phone_for_email
 
     class SessionLoginSerializer(TokenObtainSerializer):
         session = _session_field()
+        email = serializers.EmailField(
+            required=False, help_text="Agronomes : e-mail au lieu du numéro de téléphone."
+        )
+
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.fields[self.username_field].required = False
 
         def validate(self, attrs):
+            if not attrs.get(self.username_field):
+                attrs[self.username_field] = phone_for_email(attrs.get("email", ""))
             super().validate(attrs)  # identifiants vérifiés ; `self.user` renseigné
             kind = attrs.get("session")
             refresh = issue(self.user, kind)

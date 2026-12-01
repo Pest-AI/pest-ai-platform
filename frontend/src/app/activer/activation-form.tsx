@@ -11,15 +11,23 @@ import { Label } from "@/components/ui/label";
 
 import { type ActivationState, activateAccount } from "./actions";
 
-export function ActivationForm() {
-  const [state, action, pending] = useActionState<ActivationState, FormData>(activateAccount, { message: null });
+/** `byEmail` : agronome, qui active son compte avec l'e-mail saisi par PEST AI. */
+export function ActivationForm({ byEmail = false, email = "" }: { byEmail?: boolean; email?: string }) {
+  const [state, action, pending] = useActionState<ActivationState, FormData>(activateAccount, { message: null, email });
   return (
     <form action={action} className="mt-7 space-y-5" key={`${state.phone}-${state.code}-${state.message}`}>
       {state.message ? <Alert>{state.message}</Alert> : null}
-      <div className="space-y-1.5">
-        <Label htmlFor="phone_number">Numéro de téléphone</Label>
-        <PhoneField id="phone_number" defaultValue={state.phone} autoComplete="username" large required />
-      </div>
+      {byEmail ? (
+        <div className="space-y-1.5">
+          <Label htmlFor="email">E-mail</Label>
+          <Input id="email" name="email" type="email" defaultValue={state.email} autoComplete="username" className="h-[52px] rounded-xl" required />
+        </div>
+      ) : (
+        <div className="space-y-1.5">
+          <Label htmlFor="phone_number">Numéro de téléphone</Label>
+          <PhoneField id="phone_number" defaultValue={state.phone} autoComplete="username" large required />
+        </div>
+      )}
       <div className="space-y-1.5">
         <Label htmlFor="code">Code d&apos;activation</Label>
         <Input
@@ -35,7 +43,7 @@ export function ActivationForm() {
           required
         />
         <p id="code-hint" className="text-[12px] text-muted">
-          Reçu de votre organisation, valable 7 jours.
+          {byEmail ? "Code provisoire reçu de PEST AI, valable 7 jours." : "Reçu de votre organisation, valable 7 jours."}
         </p>
       </div>
       <div className="space-y-1.5">

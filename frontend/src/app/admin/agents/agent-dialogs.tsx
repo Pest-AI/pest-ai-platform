@@ -13,6 +13,8 @@ import { Modal } from "@/components/ui/modal";
 import { toInternationalPhone } from "@/lib/phone";
 import { TERRAIN_URL } from "@/lib/spaces";
 
+const WEB_URL = "https://app.pestai.africa";
+
 import { type AgentActionState, type AgentFormState, agentAction, createAgent } from "./actions";
 
 const SELECT =
@@ -42,6 +44,16 @@ const WORDING = {
   },
 } as const;
 
+/** Message pour un agronome : connexion au Web OS avec son e-mail et le code provisoire. */
+export function agronomistMessage(firstName: string, email: string, code: string) {
+  const link = `${WEB_URL}/activer?mode=email&email=${encodeURIComponent(email)}`;
+  return (
+    `Bonjour ${firstName}, PEST AI vous a créé un compte d'agronome sur PEST AI OS. ` +
+    `Ouvrez ${link}, saisissez le code provisoire ${code} (valable 7 jours), puis choisissez votre mot de passe. ` +
+    `Ensuite, connectez-vous avec votre e-mail ${email}.`
+  );
+}
+
 /** Message d'activation envoyé à l'agent (WhatsApp ou copie). Le lien préremplit son numéro. */
 export function agentMessage(firstName: string, organization: string, phone: string, code: string) {
   const link = `${TERRAIN_URL}/activer?tel=${encodeURIComponent(phone)}`;
@@ -67,13 +79,22 @@ function CreateForm({ organizations, onDone, kind }: { organizations: Organizati
               : `Son compte est déjà actif : il voit l'affectation à sa prochaine connexion dans ${kind === "agent" ? "l'application terrain" : "PEST AI OS"}.`}
           </p>
         </div>
+        {kind === "agronomist" && agent.email ? (
+          <p className="text-[14px]">
+            Connexion sur PEST AI OS avec l&apos;e-mail <span className="font-semibold">{agent.email}</span>.
+          </p>
+        ) : null}
         {agent.code ? (
           <ActivationCodePanel
             code={agent.code}
             firstName={agent.firstName}
             phone={agent.phone}
             organization={agent.organization}
-            message={kind === "agent" ? agentMessage(agent.firstName, agent.organization, agent.phone, agent.code) : undefined}
+            message={
+              kind === "agent"
+                ? agentMessage(agent.firstName, agent.organization, agent.phone, agent.code)
+                : agronomistMessage(agent.firstName, agent.email, agent.code)
+            }
           />
         ) : null}
         <div className="flex justify-end">
@@ -113,6 +134,12 @@ function CreateForm({ organizations, onDone, kind }: { organizations: Organizati
             required
           />
         </div>
+        {kind === "agronomist" ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="email">E-mail de connexion</Label>
+            <Input id="email" name="email" type="email" autoComplete="off" defaultValue={v?.email} required />
+          </div>
+        ) : null}
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="first_name">Prénom</Label>
@@ -161,6 +188,7 @@ export function NewAgentDialog({ organizations, kind = "agent" }: { organization
 
 export type AgentRow = {
   id: string;
+  email?: string;
   firstName: string;
   lastName: string;
   phone: string;
@@ -192,7 +220,11 @@ function Manage({ agent, onDone, kind }: { agent: AgentRow; onDone: () => void; 
           firstName={agent.firstName}
           phone={agent.phone}
           organization={agent.organization}
-          message={kind === "agent" ? agentMessage(agent.firstName, agent.organization, agent.phone, state.code) : undefined}
+          message={
+            kind === "agent"
+              ? agentMessage(agent.firstName, agent.organization, agent.phone, state.code)
+              : agronomistMessage(agent.firstName, agent.email ?? "", state.code)
+          }
         />
       ) : null}
       <div className="space-y-2">

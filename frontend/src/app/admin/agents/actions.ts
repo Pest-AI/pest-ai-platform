@@ -29,29 +29,31 @@ async function post(path: string, body?: unknown) {
   return fn(path, { body });
 }
 
-export type CreatedAgent = { name: string; firstName: string; phone: string; organization: string; code: string | null };
+export type CreatedAgent = { name: string; firstName: string; phone: string; email: string; organization: string; code: string | null };
 
 export type AgentFormState =
   | { status: "idle" }
   | { status: "error"; message: string; values: Record<string, string> }
   | { status: "done"; agent: CreatedAgent };
 
-const FIELDS = ["organization", "phone_number", "phone_country", "first_name", "last_name"];
+const FIELDS = ["organization", "phone_number", "phone_country", "first_name", "last_name", "email"];
 
 export async function createAgent(_prev: AgentFormState, form: FormData): Promise<AgentFormState> {
   const v = Object.fromEntries(FIELDS.map((k) => [k, String(form.get(k) ?? "")]));
   const kind = kindOf(form);
   if (!v.organization) return { status: "error", message: "Choisissez l'organisation d'affectation.", values: v };
   if (!v.phone_number?.trim()) return { status: "error", message: "Indiquez le numéro de téléphone.", values: v };
+  if (kind === "agronomist" && !v.email?.trim()) return { status: "error", message: "Indiquez l'e-mail : l'agronome s'en sert pour se connecter.", values: v };
   const { data, error } = await post(BASES[kind], {
     organization: v.organization,
     phone_number: toInternationalPhone(v.phone_number, v.phone_country || "SN"),
     first_name: (v.first_name ?? "").trim(),
     last_name: (v.last_name ?? "").trim(),
+    ...(kind === "agronomist" ? { email: (v.email ?? "").trim() } : {}),
   });
   if (!data) return { status: "error", message: apiErrorMessage(error), values: v };
   revalidatePath(PAGES[kind]);
-  const user = data.user as { first_name: string; last_name: string; phone_number: string };
+  const user = data.user as { first_name: string; last_name: string; phone_number: string; email?: string | null };
   const organization = data.organization as { name: string; short_name: string };
   return {
     status: "done",
@@ -59,6 +61,7 @@ export async function createAgent(_prev: AgentFormState, form: FormData): Promis
       name: `${user.first_name} ${user.last_name}`,
       firstName: user.first_name,
       phone: user.phone_number,
+      email: user.email ?? "",
       organization: organization.short_name || organization.name,
       code: (data.activation_code as string | null) ?? null,
     },

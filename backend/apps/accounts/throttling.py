@@ -15,10 +15,15 @@ class PhoneNumberRateThrottle(SimpleRateThrottle):
     """
 
     def get_cache_key(self, request, view):
-        phone = request.data.get("phone_number") if hasattr(request, "data") else None
-        if not isinstance(phone, str) or not phone.strip():
+        data = request.data if hasattr(request, "data") else {}
+        phone = data.get("phone_number")
+        email = data.get("email")
+        if isinstance(phone, str) and phone.strip():
+            ident = normalize_phone_number(phone).lstrip("+")
+        elif isinstance(email, str) and email.strip():  # agronome : compteur par e-mail
+            ident = "email-" + "".join(c for c in email.strip().lower() if c.isalnum())[:80]
+        else:
             return None  # Requête incomplète : refusée par le sérialiseur, sans compteur.
-        ident = normalize_phone_number(phone).lstrip("+")
         return self.cache_format % {"scope": self.scope, "ident": ident}
 
 

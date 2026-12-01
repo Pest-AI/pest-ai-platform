@@ -216,5 +216,31 @@ class PlatformAgentResultSerializer(PlatformAgentSerializer):
         read_only_fields = fields
 
 
+class AgronomistUserSerializer(MemberUserSerializer):
+    class Meta(MemberUserSerializer.Meta):
+        fields = [*MemberUserSerializer.Meta.fields, "email"]
+        read_only_fields = fields
+
+
+class PlatformAgronomistSerializer(PlatformAgentSerializer):
+    """Adhésion d'un agronome : l'e-mail sert à sa connexion au Web OS."""
+
+    user = AgronomistUserSerializer(read_only=True)
+
+
+class PlatformAgronomistResultSerializer(PlatformAgronomistSerializer):
+    activation_code = serializers.CharField(allow_null=True, read_only=True)
+
+    class Meta(PlatformAgronomistSerializer.Meta):
+        fields = [*PlatformAgronomistSerializer.Meta.fields, "activation_code"]
+        read_only_fields = fields
+
+
+class PlatformAgronomistCreateSerializer(PlatformAgentCreateSerializer):
+    """Agronome : e-mail obligatoire (connexion au Web OS), en plus du téléphone."""
+
+    email = serializers.EmailField(max_length=254)
+
+
 class ArchiveSerializer(serializers.Serializer):
     reason = serializers.CharField(min_length=3)

@@ -12,27 +12,29 @@ export async function POST(request: NextRequest) {
   // Formulaire envoyé depuis un autre site : refusé (protection CSRF).
   if (!isSameOrigin(request)) return new Response("Origine refusée.", { status: 403 });
   const form = await request.formData();
-  const phone = toInternationalPhone(String(form.get("phone_number") ?? ""), String(form.get("phone_country") ?? "SN"));
+  // Agronomes : e-mail (décision du 01/12/2026) ; autres comptes : numéro de téléphone.
+  const email = String(form.get("email") ?? "").trim().slice(0, 254);
+  const phone = email ? "" : toInternationalPhone(String(form.get("phone_number") ?? ""), String(form.get("phone_country") ?? "SN"));
   const password = String(form.get("password") ?? "");
   // « Rester connecté sur cet ordinateur » : 30 jours sans utilisation ; sinon 12 heures.
   const session = form.get("remember") ? "remember" : "standard";
   const back = (reason: string) =>
-    seeOther(request, `/connexion?erreur=${reason}`);
+    seeOther(request, email ? `/connexion?mode=email&email=${encodeURIComponent(email)}&erreur=${reason}` : `/connexion?erreur=${reason}`);
 
-  if (!phone || !password) return back("champs");
+  if ((!phone && !email) || !password) return back("champs");
 
   let res: Response;
   try {
     res = await fetch(`${API_BASE_URL}/api/v1/auth/token/`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone_number: phone, password, session }),
+      body: JSON.stringify(email ? { email, password, session } : { phone_number: phone, password, session }),
       cache: "no-store",
     });
   } catch {
     return back("serveur");
   }
-  if (res.status === 401 || res.status === 400) return back("identifiants");
+  if (res.status === 401 || res.status === 400) return back(email ? "identifiants-email" : "identifiants");
   if (res.status === 429) return back("tentatives");
   if (!res.ok) return back("serveur");
 

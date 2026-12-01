@@ -7,12 +7,14 @@ import { PasswordInput } from "@/components/password-input";
 import { Alert } from "@/components/ui/alert";
 import { PhoneField } from "@/components/phone-field";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export const metadata: Metadata = { title: "Connexion" };
 
 const ERRORS: Record<string, string> = {
   identifiants: "Numéro de téléphone ou mot de passe incorrect.",
+  "identifiants-email": "E-mail ou mot de passe incorrect. Première connexion ? Utilisez votre code provisoire.",
   champs: "Renseignez votre numéro et votre mot de passe.",
   tentatives: "Trop de tentatives. Patientez une minute avant de réessayer.",
   serveur: "Le serveur démarre ou ne répond pas. Réessayez dans un instant : vos identifiants ne sont pas en cause.",
@@ -24,9 +26,11 @@ const ERRORS: Record<string, string> = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ erreur?: string; deconnecte?: string; active?: string }>;
+  searchParams: Promise<{ erreur?: string; deconnecte?: string; active?: string; mode?: string; email?: string }>;
 }) {
-  const { erreur, deconnecte, active } = await searchParams;
+  const { erreur, deconnecte, active, mode, email } = await searchParams;
+  // Agronomes : connexion par e-mail (décision du 01/12/2026) ; tous les autres : téléphone.
+  const byEmail = mode === "email";
   const error = erreur ? (ERRORS[erreur] ?? ERRORS.serveur) : null;
 
   return (
@@ -42,9 +46,27 @@ export default async function LoginPage({
         {active ? <Alert tone="info">Compte activé. Connectez-vous avec votre nouveau mot de passe.</Alert> : null}
       </div>
 
-      <form action="/api/session/login" method="post" className="mt-7 space-y-4">
+      <nav aria-label="Identifiant" className="mt-7 grid grid-cols-2 gap-1 rounded-xl bg-subtle p-1 text-[14px] font-semibold">
+        <Link href="/connexion" aria-current={byEmail ? undefined : "page"} className={byEmail ? "rounded-lg py-2 text-center text-muted hover:text-ink" : "rounded-lg bg-canvas py-2 text-center shadow-card"}>
+          Téléphone
+        </Link>
+        <Link href="/connexion?mode=email" aria-current={byEmail ? "page" : undefined} className={byEmail ? "rounded-lg bg-canvas py-2 text-center shadow-card" : "rounded-lg py-2 text-center text-muted hover:text-ink"}>
+          E-mail (agronomes)
+        </Link>
+      </nav>
+
+      <form action="/api/session/login" method="post" className="mt-4 space-y-4">
         <div>
-          <PhoneField id="phone_number" autoComplete="username" large required />
+          {byEmail ? (
+            <>
+              <Label htmlFor="email" className="sr-only">
+                E-mail
+              </Label>
+              <Input id="email" name="email" type="email" defaultValue={email} autoComplete="username" placeholder="E-mail" className="h-[52px] rounded-xl border-line-strong" required />
+            </>
+          ) : (
+            <PhoneField id="phone_number" autoComplete="username" large required />
+          )}
         </div>
         <div>
           <Label htmlFor="password" className="sr-only">
@@ -78,14 +100,18 @@ export default async function LoginPage({
       </div>
 
       <Link
-        href="/activer"
+        href={byEmail ? `/activer?mode=email${email ? `&email=${encodeURIComponent(email)}` : ""}` : "/activer"}
         className="group flex gap-3.5 rounded-xl border-l-4 border-leaf bg-brand-50 px-4 py-4 transition-colors hover:bg-brand-100"
       >
         <Mail className="mt-0.5 size-6 shrink-0 text-brand-700" aria-hidden />
         <span>
-          <span className="block text-[15px] font-semibold text-ink">Vous avez reçu un code d&apos;invitation&nbsp;?</span>
+          <span className="block text-[15px] font-semibold text-ink">
+            {byEmail ? "Première connexion avec un code provisoire ?" : "Vous avez reçu un code d'invitation ?"}
+          </span>
           <span className="mt-0.5 block text-[13px] leading-5 text-muted">
-            Activez votre compte avec le code transmis par votre organisation ou coopérative.
+            {byEmail
+              ? "Saisissez le code reçu de PEST AI, puis choisissez votre mot de passe avant d'accéder à votre espace."
+              : "Activez votre compte avec le code transmis par votre organisation ou coopérative."}
           </span>
         </span>
       </Link>

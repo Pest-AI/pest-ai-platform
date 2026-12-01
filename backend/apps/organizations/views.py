@@ -9,6 +9,7 @@ Deux familles :
 import uuid
 
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
 from django.db.models import Prefetch
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import generics, mixins, status, viewsets
@@ -17,6 +18,8 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from apps.accounts.models import User
+from apps.accounts.validators import normalize_phone_number
 from apps.core.permissions import PlatformPermission, WorkspacePermission
 from apps.organizations import constants as C
 from apps.organizations import services
@@ -32,6 +35,9 @@ from apps.organizations.serializers import (
     PlatformAgentCreateSerializer,
     PlatformAgentResultSerializer,
     PlatformAgentSerializer,
+    PlatformAgronomistCreateSerializer,
+    PlatformAgronomistResultSerializer,
+    PlatformAgronomistSerializer,
     PlatformOrganizationSerializer,
     RoleCodeSerializer,
 )
@@ -490,8 +496,8 @@ class PlatformAgentViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, views
         description="Invite la personne comme agronome de l'organisation (PEST AI ou une "
         "coopérative suivie). Sans compte existant, le compte est créé et un code "
         "d'activation est renvoyé, une seule fois.",
-        request=PlatformAgentCreateSerializer,
-        responses={201: PlatformAgentResultSerializer},
+        request=PlatformAgronomistCreateSerializer,
+        responses={201: PlatformAgronomistResultSerializer},
     ),
     suspend=extend_schema(tags=["platform"], summary="Suspendre un agronome", request=None),
     reactivate=extend_schema(tags=["platform"], summary="Réactiver un agronome", request=None),
@@ -506,9 +512,45 @@ class PlatformAgentViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, views
     ),
 )
 class PlatformAgronomistViewSet(PlatformAgentViewSet):
-    """Agronomes créés et affectés depuis la console PEST AI (décision du 01/12/2026)."""
+    """Agronomes créés et affectés depuis la console PEST AI (décision du 01/12/2026).
+    Ils se connectent au Web OS avec l'e-mail saisi ici (ou leur numéro)."""
 
     role_code = C.AGRONOMIST
+    serializer_class = PlatformAgronomistSerializer
+
+    def create(self, request, *args, **kwargs):
+        serializer = PlatformAgronomistCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        email = User.objects.normalize_email(data["email"]).strip()
+        phone = normalize_phone_number(data["phone_number"])
+        taken = User.objects.filter(email__iexact=email).exclude(phone_number=phone).exists()
+        if taken:
+            raise ValidationError({"email": "Cet e-mail est déjà utilisé par un autre compte."})
+        existing = User.objects.filter(phone_number=phone).first()
+        if existing and existing.email and existing.email.lower() != email.lower():
+            raise ValidationError(
+                {"email": "Ce numéro a déjà un compte avec un autre e-mail : utilisez celui-là."}
+            )
+        organization = Organization.objects.filter(pk=data["organization"]).first()
+        if organization is None:
+            raise ValidationError({"organization": "Organisation introuvable."})
+        with transaction.atomic():
+            membership, code = _run(
+                services.invite_by_phone,
+                organization=organization,
+                phone_number=phone,
+                first_name=data["first_name"],
+                last_name=data["last_name"],
+                invited_by=request.user,
+                role_codes=[self.role_code],
+            )
+            User.objects.filter(pk=membership.user_id, email__isnull=True).update(email=email)
+        membership = self.get_queryset().get(pk=membership.pk)
+        membership.activation_code = code
+        return Response(
+            PlatformAgronomistResultSerializer(membership).data, status=status.HTTP_201_CREATED
+        )
 
 
 @extend_schema_view(get=extend_schema(tags=["me"], summary="Mes organisations (choix de l'espace)"))

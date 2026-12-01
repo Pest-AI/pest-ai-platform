@@ -139,6 +139,7 @@ export default async function AdminAgronomistsPage({ searchParams }: { searchPar
                   firstName: a.user.first_name,
                   lastName: a.user.last_name,
                   phone: a.user.phone_number,
+                  email: a.user.email ?? "",
                   status: a.status,
                   organization: a.organization.short_name || a.organization.name,
                   accountActivated: a.user.account_activated,
@@ -150,6 +151,7 @@ export default async function AdminAgronomistsPage({ searchParams }: { searchPar
                       <span className="block truncate text-[14px] font-semibold">
                         {a.user.first_name} {a.user.last_name}
                       </span>
+                      <span className="block truncate text-[12.5px] text-muted">{a.user.email || "E-mail à renseigner"}</span>
                       <span className="tabular block font-mono text-[12.5px] text-muted">{formatPhone(a.user.phone_number)}</span>
                       {profile?.title ? <span className="block truncate text-[12.5px] text-muted">{profile.title}</span> : null}
                     </span>

@@ -52,7 +52,7 @@ export interface paths {
         put?: never;
         /**
          * Activer mon compte
-         * @description Numéro de téléphone, code d'activation reçu du gérant et mot de passe choisi. Le code est valable 7 jours, à usage unique, annulé après 5 essais erronés.
+         * @description Numéro de téléphone (ou e-mail pour un agronome), code d'activation reçu et mot de passe choisi. Le code est valable 7 jours, à usage unique, annulé après 5 essais erronés.
          */
         post: operations["auth_activate_create"];
         delete?: never;
@@ -2242,6 +2242,7 @@ export interface paths {
         /**
          * Nouveau code d'activation (agronome)
          * @description Agronomes créés et affectés depuis la console PEST AI (décision du 01/12/2026).
+         *     Ils se connectent au Web OS avec l'e-mail saisi ici (ou leur numéro).
          */
         post: operations["platform_agronomists_activation_code_create"];
         delete?: never;
@@ -2262,6 +2263,7 @@ export interface paths {
         /**
          * Réactiver un agronome
          * @description Agronomes créés et affectés depuis la console PEST AI (décision du 01/12/2026).
+         *     Ils se connectent au Web OS avec l'e-mail saisi ici (ou leur numéro).
          */
         post: operations["platform_agronomists_reactivate_create"];
         delete?: never;
@@ -2282,6 +2284,7 @@ export interface paths {
         /**
          * Retirer l'agronome de l'organisation
          * @description Agronomes créés et affectés depuis la console PEST AI (décision du 01/12/2026).
+         *     Ils se connectent au Web OS avec l'e-mail saisi ici (ou leur numéro).
          */
         post: operations["platform_agronomists_revoke_create"];
         delete?: never;
@@ -2302,6 +2305,7 @@ export interface paths {
         /**
          * Suspendre un agronome
          * @description Agronomes créés et affectés depuis la console PEST AI (décision du 01/12/2026).
+         *     Ils se connectent au Web OS avec l'e-mail saisi ici (ou leur numéro).
          */
         post: operations["platform_agronomists_suspend_create"];
         delete?: never;
@@ -2616,9 +2620,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** @description Activation d'un compte créé par invitation. */
+        /** @description Activation d'un compte créé par invitation : numéro, ou e-mail pour un agronome. */
         AccountActivationRequest: {
-            phone_number: string;
+            phone_number?: string;
+            /** Format: email */
+            email?: string;
             code: string;
             new_password: string;
         };
@@ -2676,6 +2682,26 @@ export interface components {
             median_response_hours: number | null;
             /** Format: double */
             ai_agreement_rate: number | null;
+        };
+        AgronomistUser: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Prénom */
+            readonly first_name: string;
+            /** Nom */
+            readonly last_name: string;
+            /**
+             * Numéro de téléphone
+             * @description Identifiant de connexion, format international E.164 (+221…).
+             */
+            readonly phone_number: string;
+            /** @description Faux tant que la personne invitée n'a pas choisi son mot de passe. */
+            readonly account_activated: boolean;
+            /**
+             * E-mail
+             * Format: email
+             */
+            readonly email: string | null;
         };
         Analysis: {
             /** Format: uuid */
@@ -4428,6 +4454,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["PlatformAgent"][];
         };
+        PaginatedPlatformAgronomistList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["PlatformAgronomist"][];
+        };
         PaginatedPlatformOrganizationList: {
             /** @example 123 */
             count: number;
@@ -4949,6 +4990,55 @@ export interface components {
             readonly organization: components["schemas"]["AgentOrganization"];
             readonly activation_code: string | null;
         };
+        /** @description Adhésion d'un agronome : l'e-mail sert à sa connexion au Web OS. */
+        PlatformAgronomist: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly user: components["schemas"]["AgronomistUser"];
+            /** @default invited */
+            readonly status: components["schemas"]["MembershipStatusEnum"];
+            readonly roles: string[];
+            /** Format: uuid */
+            readonly invited_by: string | null;
+            /** Format: date-time */
+            readonly joined_at: string | null;
+            /** Format: date-time */
+            readonly ended_at: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly organization: components["schemas"]["AgentOrganization"];
+        };
+        /** @description Agronome : e-mail obligatoire (connexion au Web OS), en plus du téléphone. */
+        PlatformAgronomistCreateRequest: {
+            phone_number: string;
+            /** @default  */
+            first_name: string;
+            /** @default  */
+            last_name: string;
+            /** Format: uuid */
+            organization: string;
+            /** Format: email */
+            email: string;
+        };
+        /** @description Adhésion d'un agronome : l'e-mail sert à sa connexion au Web OS. */
+        PlatformAgronomistResult: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly user: components["schemas"]["AgronomistUser"];
+            /** @default invited */
+            readonly status: components["schemas"]["MembershipStatusEnum"];
+            readonly roles: string[];
+            /** Format: uuid */
+            readonly invited_by: string | null;
+            /** Format: date-time */
+            readonly joined_at: string | null;
+            /** Format: date-time */
+            readonly ended_at: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly organization: components["schemas"]["AgentOrganization"];
+            readonly activation_code: string | null;
+        };
         /**
          * @description * `android` - Android
          *     * `ios` - iOS
@@ -5447,7 +5537,12 @@ export interface components {
              *     * `standard` - standard
              */
             session?: components["schemas"]["SessionLoginSessionEnum"];
-            phone_number: string;
+            /**
+             * Format: email
+             * @description Agronomes : e-mail au lieu du numéro de téléphone.
+             */
+            email?: string;
+            phone_number?: string;
             password: string;
         };
         /**
@@ -9561,7 +9656,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaginatedPlatformAgentList"];
+                    "application/json": components["schemas"]["PaginatedPlatformAgronomistList"];
                 };
             };
         };
@@ -9575,9 +9670,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PlatformAgentCreateRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PlatformAgentCreateRequest"];
-                "multipart/form-data": components["schemas"]["PlatformAgentCreateRequest"];
+                "application/json": components["schemas"]["PlatformAgronomistCreateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PlatformAgronomistCreateRequest"];
+                "multipart/form-data": components["schemas"]["PlatformAgronomistCreateRequest"];
             };
         };
         responses: {
@@ -9586,7 +9681,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformAgentResult"];
+                    "application/json": components["schemas"]["PlatformAgronomistResult"];
                 };
             };
         };
@@ -9630,7 +9725,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformAgent"];
+                    "application/json": components["schemas"]["PlatformAgronomist"];
                 };
             };
         };
@@ -9652,7 +9747,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformAgent"];
+                    "application/json": components["schemas"]["PlatformAgronomist"];
                 };
             };
         };
@@ -9674,7 +9769,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformAgent"];
+                    "application/json": components["schemas"]["PlatformAgronomist"];
                 };
             };
         };

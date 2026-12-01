@@ -91,8 +91,9 @@ class PasswordChangeSerializer(serializers.Serializer):
 
 
 class AccountActivationSerializer(serializers.Serializer):
-    """Activation d'un compte créé par invitation."""
+    """Activation d'un compte créé par invitation : numéro, ou e-mail pour un agronome."""
 
-    phone_number = serializers.CharField(max_length=32)
+    phone_number = serializers.CharField(max_length=32, required=False)
+    email = serializers.EmailField(max_length=254, required=False)
     code = serializers.CharField(max_length=16, trim_whitespace=True)
     new_password = serializers.CharField(write_only=True, trim_whitespace=False)

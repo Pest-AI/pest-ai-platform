@@ -103,7 +103,8 @@ class AccountActivationView(APIView):
     @extend_schema(
         tags=["auth"],
         summary="Activer mon compte",
-        description="Numéro de téléphone, code d'activation reçu du gérant et mot de passe choisi. "
+        description="Numéro de téléphone (ou e-mail pour un agronome), code d'activation reçu "
+        "et mot de passe choisi. "
         "Le code est valable 7 jours, à usage unique, annulé après 5 essais erronés.",
         request=AccountActivationSerializer,
         responses={
@@ -116,13 +117,17 @@ class AccountActivationView(APIView):
     )
     def post(self, request):
         from apps.accounts.activation import activate_account
+        from apps.accounts.email_login import phone_for_email
 
         serializer = AccountActivationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
+        phone = data.get("phone_number") or phone_for_email(data.get("email", ""))
+        if not data.get("phone_number") and not data.get("email"):
+            raise ValidationError({"phone_number": "Indiquez votre numéro de téléphone."})
         try:
             activate_account(
-                phone_number=data["phone_number"],
+                phone_number=phone,
                 code=data["code"],
                 new_password=data["new_password"],
             )
