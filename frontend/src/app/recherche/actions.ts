@@ -86,3 +86,22 @@ export async function updateDossier(_prev: FormState, form: FormData): Promise<F
   revalidatePath(`/recherche/dossiers/${id}`);
   return { status: "done", message: "Enregistré." };
 }
+
+/** Rattacher un diagnostic à un dossier de recherche (depuis la fiche du diagnostic). */
+export async function attachToDossier(_prev: FormState, form: FormData): Promise<FormState> {
+  const dossier = text(form, "dossier");
+  const diagnostic = text(form, "diagnostic");
+  if (!UUID.test(dossier) || !UUID.test(diagnostic)) return { status: "error", message: "Choisissez un dossier." };
+  const api = await getApi();
+  const { data } = await api.GET("/api/v1/research/dossiers/{id}/", { params: { path: { id: dossier } } });
+  if (!data) return { status: "error", message: "Dossier introuvable." };
+  const ids = data.diagnostics.map((d) => d.id);
+  if (ids.includes(diagnostic)) return { status: "done", message: `Déjà dans « ${data.title} ».` };
+  const { error, response } = await api.PATCH("/api/v1/research/dossiers/{id}/", {
+    params: { path: { id: dossier } },
+    body: { diagnostics: [...ids, diagnostic] } as never,
+  });
+  if (!response.ok) return { status: "error", message: refused(response.status, error, "Rattachement impossible.") };
+  revalidatePath(`/recherche/dossiers/${dossier}`);
+  return { status: "done", message: `Rattaché à « ${data.title} ».` };
+}

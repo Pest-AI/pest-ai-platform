@@ -18,6 +18,7 @@ class Kind(models.TextChoices):
     DIAGNOSTIC_ANSWERED = "diagnostic_answered", "Réponse à un diagnostic"
     FOLLOWUP_DUE = "followup_due", "Suivi à faire"
     RESEARCH_CASE = "research_case", "Cas proposé"
+    ZONE_ALERT = "zone_alert", "Alerte de zone"
 
 
 class Notification(BaseModel):

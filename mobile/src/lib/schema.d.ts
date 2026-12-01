@@ -4,6 +4,27 @@
  */
 
 export interface paths {
+    "/api/v1/agronomist/hotspots/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Foyers (carte de surveillance)
+         * @description Foyers de la période. Équipe PEST AI : tout le territoire ; agronome de coopérative :
+         *     les parcelles suivies par ses organisations.
+         */
+        get: operations["agronomist_hotspots_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agronomist/me/": {
         parameters: {
             query?: never;
@@ -2702,6 +2723,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/research/report/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rapport périodique (agrégé, anonyme)
+         * @description Rapport agrégé et anonyme d'une période (équipe PEST AI).
+         */
+        get: operations["research_report_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push/": {
         parameters: {
             query?: never;
@@ -2800,6 +2841,32 @@ export interface paths {
         get: operations["workspace_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/zone-alerts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Alertes de zone
+         * @description Équipe PEST AI : toutes les alertes. Autres comptes : celles des zones où leurs
+         *     organisations suivent des parcelles (bandeau du tableau de bord).
+         */
+        get: operations["zone_alerts_list"];
+        put?: never;
+        /**
+         * Publier une alerte de zone
+         * @description Équipe PEST AI : toutes les alertes. Autres comptes : celles des zones où leurs
+         *     organisations suivent des parcelles (bandeau du tableau de bord).
+         */
+        post: operations["zone_alerts_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3145,6 +3212,10 @@ export interface components {
         ContactTypeEnum: "phone" | "whatsapp" | "email" | "relay_person";
         Count: {
             value: string;
+            label: string;
+            count: number;
+        };
+        CountRow: {
             label: string;
             count: number;
         };
@@ -3677,6 +3748,26 @@ export interface components {
             measurement_method: components["schemas"]["MeasurementMethodEnum"];
             notes?: string;
         };
+        Hotspot: {
+            kind: components["schemas"]["HotspotKindEnum"];
+            label: string;
+            crop: string | null;
+            zone: string | null;
+            count: number;
+            parcels: number;
+            /** Format: double */
+            longitude: number;
+            /** Format: double */
+            latitude: number;
+            /** Format: date-time */
+            last_seen: string;
+        };
+        /**
+         * @description * `confirmed` - confirmed
+         *     * `signal` - signal
+         * @enum {string}
+         */
+        HotspotKindEnum: "confirmed" | "signal";
         ImportCommitRequest: {
             /**
              * @description Créer aussi les lignes signalées (à vérifier).
@@ -4032,6 +4123,13 @@ export interface components {
             /** Format: date */
             agreement_end_date?: string | null;
         };
+        /**
+         * @description * `info` - Information
+         *     * `warning` - Vigilance
+         *     * `danger` - Alerte
+         * @enum {string}
+         */
+        LevelEnum: "info" | "warning" | "danger";
         LinkRequestRequest: {
             /** @description AgroID communiqué par le producteur. */
             agroid: string;
@@ -4200,9 +4298,10 @@ export interface components {
          *     * `diagnostic_answered` - Réponse à un diagnostic
          *     * `followup_due` - Suivi à faire
          *     * `research_case` - Cas proposé
+         *     * `zone_alert` - Alerte de zone
          * @enum {string}
          */
-        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case";
+        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert";
         /** @enum {unknown} */
         NullEnum: null;
         Observation: {
@@ -4916,6 +5015,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["QueueItem"][];
+        };
+        PaginatedZoneAlertList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ZoneAlert"][];
         };
         ParcelBrief: {
             /** Format: uuid */
@@ -5843,6 +5957,26 @@ export interface components {
          * @enum {string}
          */
         RentTypeEnum: "cash" | "harvest_share" | "in_kind" | "free" | "unknown";
+        Report: {
+            /** Format: date */
+            since: string;
+            /** Format: date */
+            until: string;
+            requests: number;
+            validated: number;
+            rejected: number;
+            /** Format: double */
+            median_response_hours: number | null;
+            /** Format: double */
+            ai_agreement_rate: number | null;
+            by_issue: components["schemas"]["CountRow"][];
+            by_zone: components["schemas"]["CountRow"][];
+            by_crop: components["schemas"]["CountRow"][];
+            followups: components["schemas"]["CountRow"][];
+            cases_proposed: number;
+            cases_accepted: number;
+            alerts: number;
+        };
         /**
          * @description * `proposed` - Proposé
          *     * `accepted` - Retenu
@@ -6351,6 +6485,37 @@ export interface components {
          * @enum {string}
          */
         WorkspaceContextKindEnum: "organization" | "personal";
+        ZoneAlert: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly zone_name: string;
+            readonly crop_name: string | null;
+            readonly issue_name: string | null;
+            level?: components["schemas"]["LevelEnum"];
+            readonly level_label: string;
+            title: string;
+            /** @description Quoi surveiller, quoi faire. Lu sur le terrain. */
+            message: string;
+            /** Format: date */
+            valid_until: string;
+            readonly published_by_name: string;
+            recipients?: number;
+            readonly active: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        ZoneAlertWriteRequest: {
+            zone: string;
+            crop?: string;
+            /** Format: uuid */
+            issue?: string | null;
+            /** @default warning */
+            level: components["schemas"]["LevelEnum"];
+            title: string;
+            message: string;
+            /** Format: date */
+            valid_until: string;
+        };
         /** @description Statut de validation (D-24) et qui a validé. */
         ZoneContext: {
             /** Format: uuid */
@@ -6400,6 +6565,28 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    agronomist_hotspots_list: {
+        parameters: {
+            query?: {
+                /** @description 7 à 90 (21). */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Hotspot"][];
+                };
+            };
+        };
+    };
     agronomist_me_retrieve: {
         parameters: {
             query?: never;
@@ -10904,6 +11091,28 @@ export interface operations {
             };
         };
     };
+    research_report_retrieve: {
+        parameters: {
+            query?: {
+                since?: string;
+                until?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+        };
+    };
     sync_push_create: {
         parameters: {
             query?: never;
@@ -11048,6 +11257,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkspaceContext"];
+                };
+            };
+        };
+    };
+    zone_alerts_list: {
+        parameters: {
+            query?: {
+                active?: boolean;
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedZoneAlertList"];
+                };
+            };
+        };
+    };
+    zone_alerts_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZoneAlertWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ZoneAlertWriteRequest"];
+                "multipart/form-data": components["schemas"]["ZoneAlertWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneAlert"];
                 };
             };
         };

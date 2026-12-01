@@ -9,6 +9,7 @@ from apps.diagnostics.agronomists import (
 )
 from apps.diagnostics.diagnosis_api import DiagnosticViewSet, ReviewQueueViewSet
 from apps.diagnostics.research_api import ResearchCaseViewSet, ResearchDossierViewSet
+from apps.diagnostics.surveillance import HotspotsView, ReportView, ZoneAlertViewSet
 from apps.diagnostics.views import (
     CropListView,
     ImportInitialView,
@@ -29,6 +30,7 @@ router.register("knowledge/protocols", ProtocolViewSet, basename="knowledge-prot
 router.register("diagnostics", DiagnosticViewSet, basename="diagnostics")
 router.register("diagnostic-reviews", ReviewQueueViewSet, basename="diagnostic-reviews")
 router.register("research/cases", ResearchCaseViewSet, basename="research-cases")
+router.register("zone-alerts", ZoneAlertViewSet, basename="zone-alerts")
 router.register("research/dossiers", ResearchDossierViewSet, basename="research-dossiers")
 
 urlpatterns = [
@@ -45,6 +47,8 @@ urlpatterns = [
     ),
     path("agronomist/me/", MyAgronomistProfileView.as_view(), name="agronomist-me"),
     path("agronomist/summary/", AgronomistSummaryView.as_view(), name="agronomist-summary"),
+    path("agronomist/hotspots/", HotspotsView.as_view(), name="agronomist-hotspots"),
+    path("research/report/", ReportView.as_view(), name="research-report"),
     path("knowledge/zones/", ZoneListView.as_view(), name="knowledge-zones"),
     path("knowledge/crops/", CropListView.as_view(), name="knowledge-crops"),
     path("knowledge/summary/", SummaryView.as_view(), name="knowledge-summary"),

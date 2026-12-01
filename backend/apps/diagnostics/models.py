@@ -614,3 +614,37 @@ class DossierNote(BaseModel):
 
     def __str__(self) -> str:
         return f"Note {self.pk}"
+
+
+class AlertLevel(models.TextChoices):
+    INFO = "info", "Information"
+    WARNING = "warning", "Vigilance"
+    DANGER = "danger", "Alerte"
+
+
+class ZoneAlert(BaseModel):
+    """Alerte rédigée par un agronome PEST AI pour une zone (ex. risque de mildiou dans les
+    Niayes) ; envoyée aux organisations qui y suivent des parcelles."""
+
+    zone = models.ForeignKey(AgroZone, on_delete=models.PROTECT, related_name="+")
+    crop = models.ForeignKey(
+        "agriculture.Crop", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    issue = models.ForeignKey(
+        PlantHealthIssue, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    level = models.CharField(max_length=8, choices=AlertLevel.choices, default=AlertLevel.WARNING)
+    title = models.CharField(max_length=160)
+    message = models.TextField(help_text="Quoi surveiller, quoi faire. Lu sur le terrain.")
+    valid_until = models.DateField()
+    published_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    recipients = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        db_table = "diagnostics_zone_alert"
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return self.title

@@ -68,6 +68,7 @@ export const AGRONOMY_NAV: NavSection[] = [
     items: [
       { label: "Tableau de bord", icon: "home", href: "/agronome" },
       { label: "Diagnostics", icon: "leaf", href: "/diagnostics" },
+      { label: "Surveillance", icon: "map", href: "/surveillance" },
     ],
   },
   {
@@ -82,6 +83,7 @@ export const AGRONOMY_NAV: NavSection[] = [
     items: [
       { label: "Cas proposés", icon: "eye", href: "/recherche/cas" },
       { label: "Dossiers de recherche", icon: "scroll", href: "/recherche/dossiers" },
+      { label: "Rapport", icon: "chart", href: "/recherche/rapport" },
     ],
   },
 ];
@@ -112,6 +114,7 @@ export const ADMIN_NAV: NavSection[] = [
     items: [
       { label: "Diagnostics", icon: "leaf", href: "/diagnostics" },
       { label: "Base de connaissances", icon: "book", href: "/connaissances" },
+      { label: "Surveillance", icon: "map", href: "/surveillance" },
       { label: "Recherche", icon: "scroll", href: "/recherche/dossiers" },
     ],
   },

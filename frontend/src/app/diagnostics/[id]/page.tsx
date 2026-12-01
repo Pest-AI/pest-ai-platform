@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { assignDiagnostic, reanalyseDiagnostic } from "../actions";
 import { DiagnosticsShell } from "../shell";
 import { DecisionForm, type Option } from "./decision-form";
+import { AttachDossier } from "./attach-dossier";
 import { FollowupForm } from "./followup-form";
 
 export const metadata: Metadata = { title: "Diagnostic à examiner" };
@@ -23,8 +24,12 @@ export default async function DiagnosticReviewPage({ params }: { params: Promise
   const access = await getKnowledgeAccess();
   if (!access.can_manage) redirect("/diagnostics");
   const api = await getApi();
-  const { data: d } = await api.GET("/api/v1/diagnostic-reviews/{id}/", { params: { path: { id } } });
+  const [{ data: d }, dossiers] = await Promise.all([
+    api.GET("/api/v1/diagnostic-reviews/{id}/", { params: { path: { id } } }),
+    api.GET("/api/v1/research/dossiers/"),
+  ]);
   if (!d) notFound();
+  const openDossiers = (dossiers.data?.results ?? []).filter((x) => x.status !== "closed").map((x) => ({ id: x.id, title: x.title }));
   const a = d.analysis;
   const o = d.observation as {
     observed_at: string;
@@ -229,6 +234,12 @@ export default async function DiagnosticReviewPage({ params }: { params: Promise
                 ))}
               </div>
             )}
+          </Card>
+
+          <Card className="p-5">
+            <h2 className="text-[16px]">Recherche</h2>
+            <p className="mt-1 text-[13px] text-muted">Rattachez ce cas à un dossier pour le suivre et le citer dans un rapport.</p>
+            <AttachDossier diagnostic={d.id} dossiers={openDossiers} />
           </Card>
 
           {d.status === "validated" ? (

@@ -146,6 +146,7 @@ export default async function DashboardPage({
     api.GET("/api/v1/campaigns/", { params: { header } }),
     api.GET("/api/v1/crops/"),
   ]);
+  const alerts = (await api.GET("/api/v1/zone-alerts/", { params: { query: { active: true } } })).data?.results ?? [];
   if (!me) redirect("/connexion?erreur=session");
   if (!orgResult.data) redirect("/espaces?erreur=acces");
 
@@ -223,6 +224,29 @@ export default async function DashboardPage({
         title={`Bonjour ${me.first_name} 👋`}
         description={`Pilotez l'activité de ${org.short_name || org.name} depuis une seule plateforme.`}
       />
+
+      {alerts.length ? (
+        <section aria-label="Alertes de zone" className="mt-5 space-y-2">
+          {alerts.map((a) => (
+            <div
+              key={a.id}
+              role="alert"
+              className={
+                a.level === "danger"
+                  ? "rounded-2xl border border-danger/30 bg-danger-bg px-5 py-4 text-danger"
+                  : "rounded-2xl border border-gold/40 bg-warning-bg px-5 py-4 text-[#7a4f00]"
+              }
+            >
+              <p className="text-[12.5px] font-bold">
+                {a.level_label} PEST AI · {a.zone_name}
+                {a.crop_name ? ` · ${a.crop_name}` : ""} · jusqu&apos;au {new Date(a.valid_until).toLocaleDateString("fr-FR")}
+              </p>
+              <p className="mt-0.5 text-[15.5px] font-bold">{a.title}</p>
+              <p className="mt-1 text-[14px] leading-6">{a.message}</p>
+            </div>
+          ))}
+        </section>
+      ) : null}
 
       <StatRow>
         <Stat

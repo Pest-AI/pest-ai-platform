@@ -9,6 +9,32 @@ info:
 
     **Espace de travail** : les routes d'organisation exigent l'en-tête `X-Workspace: org:<uuid>`.
 paths:
+  /api/v1/agronomist/hotspots/:
+    get:
+      operationId: agronomist_hotspots_list
+      description: |-
+        Foyers de la période. Équipe PEST AI : tout le territoire ; agronome de coopérative :
+        les parcelles suivies par ses organisations.
+      summary: Foyers (carte de surveillance)
+      parameters:
+      - in: query
+        name: days
+        schema:
+          type: integer
+        description: 7 à 90 (21).
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Hotspot'
+          description: ''
   /api/v1/agronomist/me/:
     get:
       operationId: agronomist_me_retrieve
@@ -5771,6 +5797,33 @@ paths:
               schema:
                 $ref: '#/components/schemas/Note'
           description: ''
+  /api/v1/research/report/:
+    get:
+      operationId: research_report_retrieve
+      description: Rapport agrégé et anonyme d'une période (équipe PEST AI).
+      summary: Rapport périodique (agrégé, anonyme)
+      parameters:
+      - in: query
+        name: since
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: until
+        schema:
+          type: string
+          format: date
+      tags:
+      - research
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+          description: ''
   /api/v1/sync/push/:
     post:
       operationId: sync_push_create
@@ -5962,6 +6015,64 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/WorkspaceContext'
+          description: ''
+  /api/v1/zone-alerts/:
+    get:
+      operationId: zone_alerts_list
+      description: |-
+        Équipe PEST AI : toutes les alertes. Autres comptes : celles des zones où leurs
+        organisations suivent des parcelles (bandeau du tableau de bord).
+      summary: Alertes de zone
+      parameters:
+      - in: query
+        name: active
+        schema:
+          type: boolean
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedZoneAlertList'
+          description: ''
+    post:
+      operationId: zone_alerts_create
+      description: |-
+        Équipe PEST AI : toutes les alertes. Autres comptes : celles des zones où leurs
+        organisations suivent des parcelles (bandeau du tableau de bord).
+      summary: Publier une alerte de zone
+      tags:
+      - diagnostics
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ZoneAlertWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ZoneAlertWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ZoneAlertWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ZoneAlert'
           description: ''
 components:
   schemas:
@@ -6819,6 +6930,16 @@ components:
       - count
       - label
       - value
+    CountRow:
+      type: object
+      properties:
+        label:
+          type: string
+        count:
+          type: integer
+      required:
+      - count
+      - label
     Crop:
       type: object
       properties:
@@ -8198,6 +8319,50 @@ components:
       - harvest_date
       - measurement_method
       - quantity_kg
+    Hotspot:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/HotspotKindEnum'
+        label:
+          type: string
+        crop:
+          type: string
+          nullable: true
+        zone:
+          type: string
+          nullable: true
+        count:
+          type: integer
+        parcels:
+          type: integer
+        longitude:
+          type: number
+          format: double
+        latitude:
+          type: number
+          format: double
+        last_seen:
+          type: string
+          format: date-time
+      required:
+      - count
+      - crop
+      - kind
+      - label
+      - last_seen
+      - latitude
+      - longitude
+      - parcels
+      - zone
+    HotspotKindEnum:
+      enum:
+      - confirmed
+      - signal
+      type: string
+      description: |-
+        * `confirmed` - confirmed
+        * `signal` - signal
     ImportCommitRequest:
       type: object
       properties:
@@ -9031,6 +9196,16 @@ components:
           type: string
           format: date
           nullable: true
+    LevelEnum:
+      enum:
+      - info
+      - warning
+      - danger
+      type: string
+      description: |-
+        * `info` - Information
+        * `warning` - Vigilance
+        * `danger` - Alerte
     LinkRequestRequest:
       type: object
       properties:
@@ -9425,6 +9600,7 @@ components:
       - diagnostic_answered
       - followup_due
       - research_case
+      - zone_alert
       type: string
       description: |-
         * `diagnostic_new` - Nouvelle demande de diagnostic
@@ -9433,6 +9609,7 @@ components:
         * `diagnostic_answered` - Réponse à un diagnostic
         * `followup_due` - Suivi à faire
         * `research_case` - Cas proposé
+        * `zone_alert` - Alerte de zone
     NullEnum:
       enum:
       - null
@@ -10836,6 +11013,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/QueueItem'
+    PaginatedZoneAlertList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ZoneAlert'
     ParcelBrief:
       type: object
       properties:
@@ -13116,6 +13316,66 @@ components:
         * `in_kind` - En nature
         * `free` - Gratuit
         * `unknown` - Ne sait pas
+    Report:
+      type: object
+      properties:
+        since:
+          type: string
+          format: date
+        until:
+          type: string
+          format: date
+        requests:
+          type: integer
+        validated:
+          type: integer
+        rejected:
+          type: integer
+        median_response_hours:
+          type: number
+          format: double
+          nullable: true
+        ai_agreement_rate:
+          type: number
+          format: double
+          nullable: true
+        by_issue:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountRow'
+        by_zone:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountRow'
+        by_crop:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountRow'
+        followups:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountRow'
+        cases_proposed:
+          type: integer
+        cases_accepted:
+          type: integer
+        alerts:
+          type: integer
+      required:
+      - ai_agreement_rate
+      - alerts
+      - by_crop
+      - by_issue
+      - by_zone
+      - cases_accepted
+      - cases_proposed
+      - followups
+      - median_response_hours
+      - rejected
+      - requests
+      - since
+      - until
+      - validated
     ResearchCaseStatusEnum:
       enum:
       - proposed
@@ -14188,6 +14448,96 @@ components:
       description: |-
         * `organization` - organization
         * `personal` - personal
+    ZoneAlert:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        zone_name:
+          type: string
+          readOnly: true
+        crop_name:
+          type: string
+          nullable: true
+          readOnly: true
+        issue_name:
+          type: string
+          nullable: true
+          readOnly: true
+        level:
+          $ref: '#/components/schemas/LevelEnum'
+        level_label:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          maxLength: 160
+        message:
+          type: string
+          description: Quoi surveiller, quoi faire. Lu sur le terrain.
+        valid_until:
+          type: string
+          format: date
+        published_by_name:
+          type: string
+          readOnly: true
+        recipients:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - active
+      - created_at
+      - crop_name
+      - id
+      - issue_name
+      - level_label
+      - message
+      - published_by_name
+      - title
+      - valid_until
+      - zone_name
+    ZoneAlertWriteRequest:
+      type: object
+      properties:
+        zone:
+          type: string
+          minLength: 1
+        crop:
+          type: string
+        issue:
+          type: string
+          format: uuid
+          nullable: true
+        level:
+          allOf:
+          - $ref: '#/components/schemas/LevelEnum'
+          default: warning
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        message:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        valid_until:
+          type: string
+          format: date
+      required:
+      - message
+      - title
+      - valid_until
+      - zone
     ZoneContext:
       type: object
       description: Statut de validation (D-24) et qui a validé.
