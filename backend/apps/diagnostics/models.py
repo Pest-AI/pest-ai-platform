@@ -524,6 +524,33 @@ class AgronomistProfile(BaseModel):
         return f"Agronome {self.user_id}"
 
 
+class LeadAgronomist(BaseModel):
+    """Agronome PEST AI référent d'une organisation (pilote Vallée, 01/12/2026).
+
+    Une organisation a au plus un référent ; ses demandes de diagnostic lui sont proposées en
+    premier. Fixé par l'administration PEST AI depuis la console. Retirer le référent laisse la
+    ligne (agronome vide) : l'affectation garde sa trace (qui, quand).
+    """
+
+    organization = models.OneToOneField(
+        "organizations.Organization", on_delete=models.PROTECT, related_name="lead_agronomist"
+    )
+    agronomist = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="led_organizations",
+    )
+
+    class Meta:
+        db_table = "diagnostics_lead_agronomist"
+        verbose_name = "agronome référent"
+
+    def __str__(self) -> str:
+        return f"Référent de {self.organization_id}"
+
+
 # ---------------------------------------------------------------------------------------------
 # Recherche (01/12/2026) : cas proposés par les agronomes, dossiers de recherche et leur journal.
 # Les publications qui en sortent restent agrégées et anonymes.

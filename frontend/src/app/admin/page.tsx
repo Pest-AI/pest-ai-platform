@@ -459,6 +459,11 @@ export default async function AdminOverviewPage({
                             </span>
                           ) : null}
                         </span>
+                        <span className="mt-0.5 block truncate text-[12px] text-muted">
+                          {o.lead_agronomist
+                            ? `Référent : ${o.lead_agronomist}`
+                            : "Sans agronome référent"}
+                        </span>
                       </span>
                     </span>
                     <dl className="grid grid-cols-4 gap-2 text-[12.5px] md:contents">

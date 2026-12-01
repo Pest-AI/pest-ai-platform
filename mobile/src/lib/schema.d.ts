@@ -3068,11 +3068,15 @@ export interface components {
             title?: string;
             crops?: string[];
             zones?: string[];
+            /** @description Organisations dont il est l'agronome référent (agronome PEST AI seulement). */
+            organizations?: string[];
         };
         AgronomistProfileRequest: {
             title?: string;
             crops?: string[];
             zones?: string[];
+            /** @description Organisations dont il est l'agronome référent (agronome PEST AI seulement). */
+            organizations?: string[];
         };
         AgronomistSummary: {
             to_review_mine: number;
@@ -3088,6 +3092,7 @@ export interface components {
             median_response_hours: number | null;
             /** Format: double */
             ai_agreement_rate: number | null;
+            organizations: components["schemas"]["LedOrganization"][];
         };
         AgronomistUser: {
             /** Format: uuid */
@@ -4424,6 +4429,13 @@ export interface components {
             /** Format: date */
             agreement_end_date?: string | null;
         };
+        LedOrganization: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            to_review: number;
+            validated_30d: number;
+        };
         /**
          * @description * `info` - Information
          *     * `warning` - Vigilance
@@ -4563,6 +4575,8 @@ export interface components {
             title?: string;
             crops?: string[];
             zones?: string[];
+            /** @description Organisations dont il est l'agronome référent (agronome PEST AI seulement). */
+            organizations?: string[];
             readonly is_reviewer: boolean;
         };
         /** @description Une adhésion de l'utilisateur connecté, avec la valeur X-Workspace à utiliser. */
@@ -6943,6 +6957,8 @@ export interface components {
             diagnostics: number;
             /** Format: date-time */
             last_activity: string | null;
+            /** @description Agronome référent. */
+            lead_agronomist: string | null;
         };
         _Period: {
             days: number;

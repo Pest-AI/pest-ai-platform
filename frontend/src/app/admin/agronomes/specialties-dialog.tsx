@@ -11,7 +11,14 @@ import { Modal } from "@/components/ui/modal";
 import { type SpecialtyState, saveSpecialties } from "./actions";
 
 export type Choice = { code: string; name: string };
-export type Specialties = { title: string; crops: string[]; zones: string[] };
+export type Specialties = {
+  title: string;
+  crops: string[];
+  zones: string[];
+  organizations: string[];
+};
+/** Organisation qu'un agronome PEST AI peut piloter, avec son référent actuel. */
+export type LeadChoice = Choice & { currentLead: string | null };
 
 /** Cultures et zones suivies : elles filtrent la file de diagnostics et les notifications. */
 export function SpecialtiesDialog({
@@ -20,38 +27,113 @@ export function SpecialtiesDialog({
   value,
   crops,
   zones,
+  leadChoices,
 }: {
   userId: string;
   name: string;
   value: Specialties;
   crops: Choice[];
   zones: Choice[];
+  /** Seulement pour un agronome de l'équipe PEST AI : coopératives dont il est référent. */
+  leadChoices?: LeadChoice[];
 }) {
   const [open, setOpen] = useState(false);
-  const [state, action, pending] = useActionState<SpecialtyState, FormData>(async (prev, form) => {
-    const next = await saveSpecialties(prev, form);
-    if (next.status === "done") setOpen(false);
-    return next;
-  }, { status: "idle" });
+  const [state, action, pending] = useActionState<SpecialtyState, FormData>(
+    async (prev, form) => {
+      const next = await saveSpecialties(prev, form);
+      if (next.status === "done") setOpen(false);
+      return next;
+    },
+    { status: "idle" },
+  );
   return (
     <>
       <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
         Spécialités
       </Button>
-      <Modal open={open} onClose={() => setOpen(false)} title={name} description="Cultures et zones suivies : elles orientent sa file de diagnostics et ses alertes.">
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title={name}
+        description="Cultures, zones et coopératives suivies : elles orientent sa file de diagnostics et ses alertes."
+      >
         <form action={action}>
           <input type="hidden" name="user_id" value={userId} />
           <div className="max-h-[65vh] space-y-5 overflow-y-auto px-6 py-5">
             {state.status === "error" ? <Alert>{state.message}</Alert> : null}
             <div className="space-y-1.5">
               <Label htmlFor={`title-${userId}`}>Fonction</Label>
-              <Input id={`title-${userId}`} name="title" defaultValue={value.title} placeholder="Ex. ingénieur agronome, phytopathologiste" />
+              <Input
+                id={`title-${userId}`}
+                name="title"
+                defaultValue={value.title}
+                placeholder="Ex. ingénieur agronome, phytopathologiste"
+              />
             </div>
-            <Group legend="Cultures" name="crops" options={crops} selected={value.crops} />
-            <Group legend="Zones" name="zones" options={zones} selected={value.zones} />
+            <Group
+              legend="Cultures"
+              name="crops"
+              options={crops}
+              selected={value.crops}
+            />
+            <Group
+              legend="Zones"
+              name="zones"
+              options={zones}
+              selected={value.zones}
+            />
+            {leadChoices ? (
+              <fieldset>
+                <input type="hidden" name="lead_field" value="1" />
+                <legend className="text-[14px] font-semibold">
+                  Coopératives pilotées
+                </legend>
+                <p className="mt-0.5 text-[12.5px] text-muted">
+                  Agronome référent : leurs demandes de diagnostic lui sont
+                  proposées en premier. Une coopérative n&apos;a qu&apos;un
+                  référent.
+                </p>
+                {leadChoices.length === 0 ? (
+                  <p className="mt-2 text-[13px] text-muted">
+                    Aucune organisation suivie pour l&apos;instant.
+                  </p>
+                ) : (
+                  <ul className="mt-2 space-y-1.5">
+                    {leadChoices.map((o) => (
+                      <li key={o.code}>
+                        <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-line px-3 py-2 text-[13.5px] has-[:checked]:border-forest has-[:checked]:bg-brand-50">
+                          <input
+                            type="checkbox"
+                            name="organizations"
+                            value={o.code}
+                            defaultChecked={value.organizations.includes(
+                              o.code,
+                            )}
+                            className="accent-forest"
+                          />
+                          <span className="min-w-0 flex-1 truncate font-semibold">
+                            {o.name}
+                          </span>
+                          {o.currentLead &&
+                          !value.organizations.includes(o.code) ? (
+                            <span className="shrink-0 text-[12px] text-muted">
+                              référent : {o.currentLead}
+                            </span>
+                          ) : null}
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </fieldset>
+            ) : null}
           </div>
           <div className="flex justify-end gap-2 border-t border-line bg-surface px-6 py-4">
-            <Button type="button" variant="secondary" onClick={() => setOpen(false)}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setOpen(false)}
+            >
               Annuler
             </Button>
             <Button type="submit" disabled={pending}>
@@ -64,7 +146,17 @@ export function SpecialtiesDialog({
   );
 }
 
-function Group({ legend, name, options, selected }: { legend: string; name: string; options: Choice[]; selected: string[] }) {
+function Group({
+  legend,
+  name,
+  options,
+  selected,
+}: {
+  legend: string;
+  name: string;
+  options: Choice[];
+  selected: string[];
+}) {
   return (
     <fieldset>
       <legend className="text-[14px] font-semibold">{legend}</legend>
@@ -74,7 +166,13 @@ function Group({ legend, name, options, selected }: { legend: string; name: stri
             key={o.code}
             className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-[13.5px] has-[:checked]:border-forest has-[:checked]:bg-brand-50 has-[:checked]:font-semibold"
           >
-            <input type="checkbox" name={name} value={o.code} defaultChecked={selected.includes(o.code)} className="accent-forest" />
+            <input
+              type="checkbox"
+              name={name}
+              value={o.code}
+              defaultChecked={selected.includes(o.code)}
+              className="accent-forest"
+            />
             {o.name}
           </label>
         ))}

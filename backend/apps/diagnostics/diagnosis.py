@@ -241,13 +241,28 @@ def reviewers():
 
 
 def route(diagnostic) -> None:
-    """Propose un agronome selon la zone (2 points) et la culture (1 point) qu'il suit ; à
-    égalité, le moins chargé. Personne ne correspond : la demande reste à tous."""
+    """Propose un agronome : d'abord le référent de l'organisation qui demande ; sinon selon la
+    zone (2 points) et la culture (1 point) qu'il suit, le moins chargé à égalité. Personne ne
+    correspond : la demande reste à tous."""
     from django.db.models import Count, Q
 
-    from apps.diagnostics.models import AgronomistProfile
+    from apps.diagnostics.models import AgronomistProfile, LeadAgronomist
 
     if diagnostic.assigned_to_id or diagnostic.status != DiagnosticStatus.TO_REVIEW:
+        return
+    lead = (
+        LeadAgronomist.objects.filter(
+            organization_id=diagnostic.organization_id, agronomist__in=reviewers()
+        )
+        .values_list("agronomist_id", flat=True)
+        .first()
+        if diagnostic.organization_id
+        else None
+    )
+    if lead:
+        Diagnostic.objects.filter(pk=diagnostic.pk, assigned_to__isnull=True).update(
+            assigned_to_id=lead, assigned_at=timezone.now()
+        )
         return
     candidates = []
     open_load = dict(

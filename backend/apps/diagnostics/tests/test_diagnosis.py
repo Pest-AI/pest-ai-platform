@@ -440,3 +440,74 @@ def test_repartition_entre_agronomes(agent, parcel, make_org, make_member, tomat
     after = c_niayes.get("/api/v1/agronomist/summary/").json()
     assert after["reviewed_30d"] == 1 and after["median_response_hours"] is not None
     assert c_niayes.post(f"{Q}{diag['id']}/claim/").status_code == 400  # déjà tranchée
+
+
+def test_agronome_referent_de_la_cooperative(
+    agent, parcel, org, make_org, make_member, make_user, tomato_issues
+):
+    """Pilote Vallée : la demande d'une coopérative va d'abord à son agronome référent."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.diagnostics.models import AgronomistProfile, AgroZone, LeadAgronomist
+    from apps.insights.overview import build_overview
+    from apps.organizations import services
+
+    pest_ai = make_org("PEST AI", organization_type=Organization.OrganizationType.PEST_AI)
+    dethie = make_member(pest_ai, "agronomist")[0]
+    ibrahima = make_member(pest_ai, "agronomist")[0]
+    # Ibrahima suit la zone et la culture : il serait choisi sans référent.
+    profile = AgronomistProfile.objects.create(user=ibrahima)
+    profile.zones.set([AgroZone.objects.get(code="vfs")])
+    profile.crops.set([Crop.objects.get(code="tomato")])
+
+    root = make_user()
+    services.grant_platform_role(
+        user=root,
+        granted_by=make_user(),
+        justification="Pilote",
+        valid_until=timezone.now() + timedelta(days=30),
+    )
+    admin = APIClient()
+    admin.force_authenticate(user=root)
+    url = f"/api/v1/platform/agronomist-profiles/{dethie.pk}/"
+    saved = admin.put(url, {"organizations": [str(org.pk)]}, format="json")
+    assert saved.status_code == 200 and saved.json()["organizations"] == [str(org.pk)]
+
+    # Un agronome de coopérative ne peut pas être référent.
+    coop_agro = make_member(org, "agronomist")[0]
+    refused = admin.put(
+        f"/api/v1/platform/agronomist-profiles/{coop_agro.pk}/",
+        {"organizations": [str(org.pk)]},
+        format="json",
+    )
+    assert refused.status_code == 400
+    # PEST AI elle-même n'est pas une organisation suivie.
+    assert admin.put(url, {"organizations": [str(pest_ai.pk)]}, format="json").status_code == 400
+
+    obs = observation_with_photo(agent, parcel)
+    diag = agent.post(D, {"observation": obs}, format="json").json()
+    assert Diagnostic.objects.get(pk=diag["id"]).assigned_to == dethie
+
+    c = APIClient()
+    c.force_authenticate(user=dethie)
+    summary = c.get("/api/v1/agronomist/summary/").json()
+    assert summary["organizations"] == [
+        {"id": str(org.pk), "name": org.name, "to_review": 1, "validated_30d": 0}
+    ]
+    row = next(r for r in build_overview({})["organizations"] if r["id"] == org.pk)
+    assert row["lead_agronomist"] == f"{dethie.first_name} {dethie.last_name}".strip()
+
+    # Transfert à Ibrahima, puis décoché : la ligne reste, sans référent.
+    admin.put(
+        f"/api/v1/platform/agronomist-profiles/{ibrahima.pk}/",
+        {"organizations": [str(org.pk)]},
+        format="json",
+    )
+    assert LeadAgronomist.objects.get(organization=org).agronomist == ibrahima
+    assert admin.get(url).json()["organizations"] == []
+    admin.put(
+        f"/api/v1/platform/agronomist-profiles/{ibrahima.pk}/", {"organizations": []}, format="json"
+    )
+    assert LeadAgronomist.objects.get(organization=org).agronomist is None

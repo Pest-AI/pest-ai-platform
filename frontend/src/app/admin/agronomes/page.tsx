@@ -11,10 +11,21 @@ import { ADMIN_NAV } from "@/lib/navigation";
 import { formatPhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 
-import { type AgentRow, ManageAgentDialog, NewAgentDialog, type OrganizationOption } from "../agents/agent-dialogs";
-import { type Choice, SpecialtiesDialog } from "./specialties-dialog";
+import {
+  type AgentRow,
+  ManageAgentDialog,
+  NewAgentDialog,
+  type OrganizationOption,
+} from "../agents/agent-dialogs";
+import {
+  type Choice,
+  type LeadChoice,
+  SpecialtiesDialog,
+} from "./specialties-dialog";
 
-export const metadata: Metadata = { title: "Agronomes · Console d'administration" };
+export const metadata: Metadata = {
+  title: "Agronomes · Console d'administration",
+};
 
 const STATUS = {
   active: { label: "Actif", tone: "success" },
@@ -23,14 +34,19 @@ const STATUS = {
   revoked: { label: "Retiré", tone: "neutral" },
 } as const;
 
-const GRID = "md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,1.4fr)_150px_170px]";
+const GRID =
+  "md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,1.4fr)_150px_170px]";
 const MAX_ORG_PAGES = 20;
 
 /**
  * Agronomes, créés et affectés par PEST AI (01/12/2026). Affectation à PEST AI : revue des
  * diagnostics et tenue de la base de connaissances ; à une coopérative : suivi de son terrain.
  */
-export default async function AdminAgronomistsPage({ searchParams }: { searchParams: Promise<{ organisation?: string }> }) {
+export default async function AdminAgronomistsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ organisation?: string }>;
+}) {
   const filter = (await searchParams).organisation ?? "";
   const me = await getMe();
   if (!me) redirect("/connexion?erreur=session");
@@ -39,20 +55,35 @@ export default async function AdminAgronomistsPage({ searchParams }: { searchPar
 
   const organizations: (OrganizationOption & { pestAi: boolean })[] = [];
   for (let page = 1; page <= MAX_ORG_PAGES; page++) {
-    const { data } = await api.GET("/api/v1/platform/organizations/", { params: { query: { page } } });
+    const { data } = await api.GET("/api/v1/platform/organizations/", {
+      params: { query: { page } },
+    });
     if (!data) break;
     for (const o of data.results) {
       if (!o.is_archived && o.status !== "closed") {
         const pestAi = o.organization_type === "pest_ai";
-        organizations.push({ id: o.id, name: pestAi ? `${o.name} (revue des diagnostics)` : o.short_name ? `${o.name} (${o.short_name})` : o.name, pestAi });
+        organizations.push({
+          id: o.id,
+          name: pestAi
+            ? `${o.name} (revue des diagnostics)`
+            : o.short_name
+              ? `${o.name} (${o.short_name})`
+              : o.name,
+          pestAi,
+        });
       }
     }
     if (!data.next) break;
   }
-  organizations.sort((a, b) => Number(b.pestAi) - Number(a.pestAi) || a.name.localeCompare(b.name, "fr"));
+  organizations.sort(
+    (a, b) =>
+      Number(b.pestAi) - Number(a.pestAi) || a.name.localeCompare(b.name, "fr"),
+  );
 
   const [list, profiles, crops, zones] = await Promise.all([
-    api.GET("/api/v1/platform/agronomists/", { params: { query: filter ? { organization: filter } : {} } }),
+    api.GET("/api/v1/platform/agronomists/", {
+      params: { query: filter ? { organization: filter } : {} },
+    }),
     api.GET("/api/v1/platform/agronomist-profiles/"),
     api.GET("/api/v1/knowledge/crops/"),
     api.GET("/api/v1/knowledge/zones/"),
@@ -60,20 +91,55 @@ export default async function AdminAgronomistsPage({ searchParams }: { searchPar
   if (list.response.status === 403) redirect("/espaces?erreur=acces");
   const rows = list.data?.results ?? [];
   const byUser = new Map((profiles.data ?? []).map((p) => [p.user, p]));
-  const cropChoices: Choice[] = (crops.data ?? []).filter((c) => c.is_active).map((c) => ({ code: c.code, name: c.name_fr }));
-  const zoneChoices: Choice[] = (zones.data ?? []).map((z) => ({ code: z.code, name: z.name }));
+  const cropChoices: Choice[] = (crops.data ?? [])
+    .filter((c) => c.is_active)
+    .map((c) => ({ code: c.code, name: c.name_fr }));
+  const zoneChoices: Choice[] = (zones.data ?? []).map((z) => ({
+    code: z.code,
+    name: z.name,
+  }));
   const cropName = Object.fromEntries(cropChoices.map((c) => [c.code, c.name]));
   const zoneName = Object.fromEntries(zoneChoices.map((z) => [z.code, z.name]));
-  const pestAiIds = new Set(organizations.filter((o) => o.pestAi).map((o) => o.id));
-  const reviewers = new Set(rows.filter((r) => pestAiIds.has(r.organization.id) && r.status === "active").map((r) => r.user.id));
+  const pestAiIds = new Set(
+    organizations.filter((o) => o.pestAi).map((o) => o.id),
+  );
+  const reviewers = new Set(
+    rows
+      .filter((r) => pestAiIds.has(r.organization.id) && r.status === "active")
+      .map((r) => r.user.id),
+  );
   const people = new Set(rows.map((r) => r.user.id));
+  const personName = new Map(
+    rows.map((r) => [r.user.id, `${r.user.first_name} ${r.user.last_name}`]),
+  );
+  const leadOf = new Map<string, string>();
+  for (const p of profiles.data ?? [])
+    for (const orgId of p.organizations ?? [])
+      leadOf.set(orgId, personName.get(p.user) ?? "un autre agronome");
+  const leadChoices: LeadChoice[] = organizations
+    .filter((o) => !o.pestAi)
+    .map((o) => ({
+      code: o.id,
+      name: o.name,
+      currentLead: leadOf.get(o.id) ?? null,
+    }));
+  const orgName = Object.fromEntries(organizations.map((o) => [o.id, o.name]));
 
   return (
     <AppShell
       nav={ADMIN_NAV}
       activeHref="/admin/agronomes"
-      workspace={{ name: "Console d'administration", roleLabel: "Plateforme PEST AI", initials: "PA", dark: true }}
-      user={{ firstName: me.first_name, lastName: me.last_name, roleLabel: "Super-admin" }}
+      workspace={{
+        name: "Console d'administration",
+        roleLabel: "Plateforme PEST AI",
+        initials: "PA",
+        dark: true,
+      }}
+      user={{
+        firstName: me.first_name,
+        lastName: me.last_name,
+        roleLabel: "Super-admin",
+      }}
       breadcrumbs={["Console d'administration", "Agronomes"]}
       spaceLabel="Console Admin"
       search={null}
@@ -82,20 +148,44 @@ export default async function AdminAgronomistsPage({ searchParams }: { searchPar
         context="Plateforme PEST AI · Console d'administration"
         title="Agronomes"
         description="Affectés à PEST AI, ils valident les diagnostics et la base de connaissances. Affectés à une coopérative, ils en suivent le terrain. Leurs cultures et zones orientent leur file et leurs alertes."
-        actions={<NewAgentDialog organizations={organizations} kind="agronomist" />}
+        actions={
+          <NewAgentDialog organizations={organizations} kind="agronomist" />
+        }
       />
 
       <StatRow>
         <Stat label="Agronomes" icon={Wheat} value={String(people.size)} />
-        <Stat label="Valident pour PEST AI" icon={ShieldCheck} valueTone="success" value={String(reviewers.size)} />
-        <Stat label="Affectations actives" icon={CircleCheck} value={String(rows.filter((r) => r.status === "active").length)} />
-        <Stat label="En attente d'activation" icon={CircleDashed} iconTone="gold" valueTone="warning" value={String(rows.filter((r) => r.status === "invited").length)} />
+        <Stat
+          label="Valident pour PEST AI"
+          icon={ShieldCheck}
+          valueTone="success"
+          value={String(reviewers.size)}
+        />
+        <Stat
+          label="Affectations actives"
+          icon={CircleCheck}
+          value={String(rows.filter((r) => r.status === "active").length)}
+        />
+        <Stat
+          label="En attente d'activation"
+          icon={CircleDashed}
+          iconTone="gold"
+          valueTone="warning"
+          value={String(rows.filter((r) => r.status === "invited").length)}
+        />
       </StatRow>
 
-      <form className="mt-5 flex flex-wrap items-end gap-2" action="/admin/agronomes">
+      <form
+        className="mt-5 flex flex-wrap items-end gap-2"
+        action="/admin/agronomes"
+      >
         <label className="space-y-1.5">
           <span className="block text-[13px] font-medium">Organisation</span>
-          <select name="organisation" defaultValue={filter} className="h-10 min-w-[260px] rounded-lg border border-field bg-canvas px-3 text-[14px]">
+          <select
+            name="organisation"
+            defaultValue={filter}
+            className="h-10 min-w-[260px] rounded-lg border border-field bg-canvas px-3 text-[14px]"
+          >
             <option value="">Toutes</option>
             {organizations.map((o) => (
               <option key={o.id} value={o.id}>
@@ -104,11 +194,17 @@ export default async function AdminAgronomistsPage({ searchParams }: { searchPar
             ))}
           </select>
         </label>
-        <button type="submit" className="h-10 rounded-lg border border-line bg-canvas px-4 text-[14px] font-semibold">
+        <button
+          type="submit"
+          className="h-10 rounded-lg border border-line bg-canvas px-4 text-[14px] font-semibold"
+        >
           Filtrer
         </button>
         {filter ? (
-          <Link href="/admin/agronomes" className="h-10 px-2 text-[14px] leading-10 text-muted underline">
+          <Link
+            href="/admin/agronomes"
+            className="h-10 px-2 text-[14px] leading-10 text-muted underline"
+          >
             Effacer
           </Link>
         ) : null}
@@ -117,12 +213,23 @@ export default async function AdminAgronomistsPage({ searchParams }: { searchPar
       <Card className="mt-4 overflow-hidden rounded-2xl">
         {rows.length === 0 ? (
           <div className="px-6 py-14 text-center">
-            <p className="font-display text-[16px] font-semibold">Aucun agronome</p>
-            <p className="mt-1 text-[13px] text-muted">Créez un agronome et affectez-le à PEST AI pour qu&apos;il valide les diagnostics.</p>
+            <p className="font-display text-[16px] font-semibold">
+              Aucun agronome
+            </p>
+            <p className="mt-1 text-[13px] text-muted">
+              Créez un agronome et affectez-le à PEST AI pour qu&apos;il valide
+              les diagnostics.
+            </p>
           </div>
         ) : (
           <>
-            <div aria-hidden className={cn("hidden gap-4 border-b border-line bg-surface px-5 py-3 text-[12px] font-semibold text-muted md:grid", GRID)}>
+            <div
+              aria-hidden
+              className={cn(
+                "hidden gap-4 border-b border-line bg-surface px-5 py-3 text-[12px] font-semibold text-muted md:grid",
+                GRID,
+              )}
+            >
               <span>Agronome</span>
               <span>Affectation</span>
               <span>Cultures et zones</span>
@@ -131,7 +238,8 @@ export default async function AdminAgronomistsPage({ searchParams }: { searchPar
             </div>
             <ul aria-label="Agronomes">
               {rows.map((a) => {
-                const status = STATUS[a.status as keyof typeof STATUS] ?? STATUS.invited;
+                const status =
+                  STATUS[a.status as keyof typeof STATUS] ?? STATUS.invited;
                 const profile = byUser.get(a.user.id);
                 const pestAi = pestAiIds.has(a.organization.id);
                 const row: AgentRow = {
@@ -141,25 +249,59 @@ export default async function AdminAgronomistsPage({ searchParams }: { searchPar
                   phone: a.user.phone_number,
                   email: a.user.email ?? "",
                   status: a.status,
-                  organization: a.organization.short_name || a.organization.name,
+                  organization:
+                    a.organization.short_name || a.organization.name,
                   accountActivated: a.user.account_activated,
                 };
-                const specialties = [...(profile?.crops ?? []).map((c) => cropName[c] ?? c), ...(profile?.zones ?? []).map((z) => zoneName[z] ?? z)];
+                const specialties = [
+                  ...(profile?.crops ?? []).map((c) => cropName[c] ?? c),
+                  ...(profile?.zones ?? []).map((z) => zoneName[z] ?? z),
+                ];
                 return (
-                  <li key={a.id} className={cn("grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-line px-4 py-3.5 last:border-0 sm:px-5 md:gap-4", GRID)}>
+                  <li
+                    key={a.id}
+                    className={cn(
+                      "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-line px-4 py-3.5 last:border-0 sm:px-5 md:gap-4",
+                      GRID,
+                    )}
+                  >
                     <span className="min-w-0">
                       <span className="block truncate text-[14px] font-semibold">
                         {a.user.first_name} {a.user.last_name}
                       </span>
-                      <span className="block truncate text-[12.5px] text-muted">{a.user.email || "E-mail à renseigner"}</span>
-                      <span className="tabular block font-mono text-[12.5px] text-muted">{formatPhone(a.user.phone_number)}</span>
-                      {profile?.title ? <span className="block truncate text-[12.5px] text-muted">{profile.title}</span> : null}
+                      <span className="block truncate text-[12.5px] text-muted">
+                        {a.user.email || "E-mail à renseigner"}
+                      </span>
+                      <span className="tabular block font-mono text-[12.5px] text-muted">
+                        {formatPhone(a.user.phone_number)}
+                      </span>
+                      {profile?.title ? (
+                        <span className="block truncate text-[12.5px] text-muted">
+                          {profile.title}
+                        </span>
+                      ) : null}
                     </span>
                     <span className="col-start-1 flex min-w-0 items-center gap-2 text-[14px] md:col-start-auto">
                       <span className="truncate">{row.organization}</span>
-                      {pestAi ? <span className="shrink-0 rounded-md bg-deep px-2 py-0.5 text-[11.5px] font-bold text-gold">Valide</span> : null}
+                      {pestAi ? (
+                        <span className="shrink-0 rounded-md bg-deep px-2 py-0.5 text-[11.5px] font-bold text-gold">
+                          Valide
+                        </span>
+                      ) : null}
                     </span>
-                    <span className="col-start-1 text-[13px] text-muted md:col-start-auto">{specialties.length ? specialties.join(" · ") : "À renseigner"}</span>
+                    <span className="col-start-1 text-[13px] text-muted md:col-start-auto">
+                      {specialties.length
+                        ? specialties.join(" · ")
+                        : "À renseigner"}
+                      {pestAi && profile?.organizations?.length ? (
+                        <span className="mt-0.5 block text-ink">
+                          Référent :{" "}
+                          {profile.organizations
+                            .map((id) => orgName[id] ?? "organisation")
+                            .join(", ")}
+                        </span>
+                      ) : null}
+                    </span>
                     <span className="col-start-1 md:col-start-auto">
                       <StatusPill tone={status.tone}>{status.label}</StatusPill>
                     </span>
@@ -167,9 +309,19 @@ export default async function AdminAgronomistsPage({ searchParams }: { searchPar
                       <SpecialtiesDialog
                         userId={a.user.id}
                         name={`${a.user.first_name} ${a.user.last_name}`}
-                        value={{ title: profile?.title ?? "", crops: profile?.crops ?? [], zones: profile?.zones ?? [] }}
+                        value={{
+                          title: profile?.title ?? "",
+                          crops: profile?.crops ?? [],
+                          zones: profile?.zones ?? [],
+                          organizations: profile?.organizations ?? [],
+                        }}
                         crops={cropChoices}
                         zones={zoneChoices}
+                        leadChoices={
+                          pestAi && reviewers.has(a.user.id)
+                            ? leadChoices
+                            : undefined
+                        }
                       />
                       <ManageAgentDialog agent={row} kind="agronomist" />
                     </span>

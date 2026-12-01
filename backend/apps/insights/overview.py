@@ -33,7 +33,7 @@ from apps.actors.models import ProducerOrganizationAssignment
 from apps.agriculture.models import Crop, CropCycle, CropCycleStatus
 from apps.core.permissions import PlatformPermission
 from apps.diagnostics.engine.context import ZONE_BOXES
-from apps.diagnostics.models import AgroZone, Diagnostic, DiagnosticStatus
+from apps.diagnostics.models import AgroZone, Diagnostic, DiagnosticStatus, LeadAgronomist
 from apps.field_ops.models import FieldVisit, Observation
 from apps.organizations import constants as C
 from apps.organizations.models import (
@@ -128,6 +128,7 @@ class _OrgRowSerializer(serializers.Serializer):
     observations = serializers.IntegerField()
     diagnostics = serializers.IntegerField()
     last_activity = serializers.DateTimeField(allow_null=True)
+    lead_agronomist = serializers.CharField(allow_null=True, help_text="Agronome référent.")
 
 
 class _OptionSerializer(serializers.Serializer):
@@ -387,6 +388,12 @@ def build_overview(params) -> dict:
         Observation.objects.filter(is_archived=False, organization__in=orgs),
         last=Max("observed_at"),
     )
+    leads = {
+        org_id: f"{first} {last}".strip()
+        for org_id, first, last in LeadAgronomist.objects.filter(
+            organization__in=orgs, agronomist__isnull=False
+        ).values_list("organization_id", "agronomist__first_name", "agronomist__last_name")
+    }
     labels = dict(OrganizationType.choices)
     rows = []
     for org in orgs.order_by("name"):
@@ -408,6 +415,7 @@ def build_overview(params) -> dict:
                 "observations": per_obs.get(pk, {}).get("n", 0),
                 "diagnostics": per_diag.get(pk, {}).get("n", 0),
                 "last_activity": max(lasts) if lasts else None,
+                "lead_agronomist": leads.get(pk),
             }
         )
     rows.sort(key=lambda r: (-r["parcels"], -r["producers"], r["name"].lower()))

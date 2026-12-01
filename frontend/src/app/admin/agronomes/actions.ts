@@ -6,20 +6,34 @@ import { revalidatePath } from "next/cache";
 import { getApi } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/errors";
 
-export type SpecialtyState = { status: "idle" | "done" } | { status: "error"; message: string };
+export type SpecialtyState =
+  { status: "idle" | "done" } | { status: "error"; message: string };
 
-export async function saveSpecialties(_prev: SpecialtyState, form: FormData): Promise<SpecialtyState> {
+export async function saveSpecialties(
+  _prev: SpecialtyState,
+  form: FormData,
+): Promise<SpecialtyState> {
   const userId = String(form.get("user_id") ?? "");
-  if (!/^[0-9a-f-]{36}$/.test(userId)) return { status: "error", message: "Agronome introuvable." };
+  if (!/^[0-9a-f-]{36}$/.test(userId))
+    return { status: "error", message: "Agronome introuvable." };
   const api = await getApi();
-  const { error, response } = await api.PUT("/api/v1/platform/agronomist-profiles/{user_id}/", {
-    params: { path: { user_id: userId } },
-    body: {
-      title: String(form.get("title") ?? "").trim().slice(0, 120),
-      crops: form.getAll("crops").map(String),
-      zones: form.getAll("zones").map(String),
+  const { error, response } = await api.PUT(
+    "/api/v1/platform/agronomist-profiles/{user_id}/",
+    {
+      params: { path: { user_id: userId } },
+      body: {
+        title: String(form.get("title") ?? "")
+          .trim()
+          .slice(0, 120),
+        crops: form.getAll("crops").map(String),
+        zones: form.getAll("zones").map(String),
+        // Coopératives pilotées : envoyées seulement si la fenêtre les proposait.
+        ...(form.get("lead_field")
+          ? { organizations: form.getAll("organizations").map(String) }
+          : {}),
+      },
     },
-  });
+  );
   if (!response.ok) return { status: "error", message: apiErrorMessage(error) };
   revalidatePath("/admin/agronomes");
   return { status: "done" };

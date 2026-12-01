@@ -11,9 +11,9 @@ from rest_framework.views import APIView
 from apps.agriculture.models import Crop
 from apps.core.permissions import PlatformPermission
 from apps.diagnostics.access import KnowledgePermission, knowledge_access
-from apps.diagnostics.models import AgronomistProfile, AgroZone
+from apps.diagnostics.models import AgronomistProfile, AgroZone, LeadAgronomist
 from apps.organizations import constants as C
-from apps.organizations.models import MembershipRole
+from apps.organizations.models import MembershipRole, Organization
 
 
 class AgronomistProfileSerializer(serializers.Serializer):
@@ -21,6 +21,20 @@ class AgronomistProfileSerializer(serializers.Serializer):
     title = serializers.CharField(required=False, allow_blank=True, max_length=120)
     crops = serializers.ListField(child=serializers.CharField(max_length=32), required=False)
     zones = serializers.ListField(child=serializers.CharField(max_length=32), required=False)
+    organizations = serializers.ListField(
+        child=serializers.UUIDField(),
+        required=False,
+        help_text="Organisations dont il est l'agronome référent (agronome PEST AI seulement).",
+    )
+
+    def validate_organizations(self, ids):
+        ids = list(dict.fromkeys(ids))
+        found = Organization.objects.filter(pk__in=ids, is_archived=False).exclude(
+            organization_type=Organization.OrganizationType.PEST_AI
+        )
+        if found.count() != len(ids):
+            raise serializers.ValidationError("Organisation inconnue ou archivée.")
+        return ids
 
     def validate_crops(self, codes):
         known = set(Crop.objects.filter(code__in=codes).values_list("code", flat=True))
@@ -47,6 +61,12 @@ def profile_data(user, profile: AgronomistProfile | None) -> dict:
         "title": profile.title if profile else "",
         "crops": sorted(profile.crops.values_list("code", flat=True)) if profile else [],
         "zones": sorted(profile.zones.values_list("code", flat=True)) if profile else [],
+        "organizations": [
+            str(pk)
+            for pk in LeadAgronomist.objects.filter(agronomist=user)
+            .order_by("organization__name")
+            .values_list("organization_id", flat=True)
+        ],
     }
 
 
@@ -108,7 +128,40 @@ class AgronomistProfileDetailView(APIView):
             profile.crops.set(Crop.objects.filter(code__in=data["crops"]))
         if "zones" in data:
             profile.zones.set(AgroZone.objects.filter(code__in=data["zones"]))
+        if "organizations" in data:
+            self._lead(user, data["organizations"], request.user)
         return Response(profile_data(user, profile))
+
+    @staticmethod
+    def _lead(user, organization_ids, by):
+        """Référent des organisations choisies (repris à l'ancien référent s'il y en avait un) ;
+        celles qu'on décoche n'ont plus de référent."""
+        from django.db import transaction
+
+        from apps.diagnostics.diagnosis import reviewers
+
+        if organization_ids and not reviewers().filter(pk=user.pk).exists():
+            raise serializers.ValidationError(
+                {"organizations": "Seul un agronome de l'équipe PEST AI peut être référent."}
+            )
+        with transaction.atomic():
+            for org_id in organization_ids:
+                lead, created = LeadAgronomist.objects.select_for_update().get_or_create(
+                    organization_id=org_id,
+                    defaults={"agronomist": user, "created_by": by, "updated_by": by},
+                )
+                if not created and lead.agronomist_id != user.pk:
+                    lead.agronomist = user
+                    lead.updated_by = by
+                    lead.save(update_fields=["agronomist", "updated_by", "updated_at"])
+            for lead in (
+                LeadAgronomist.objects.select_for_update()
+                .filter(agronomist=user)
+                .exclude(organization_id__in=organization_ids)
+            ):
+                lead.agronomist = None
+                lead.updated_by = by
+                lead.save(update_fields=["agronomist", "updated_by", "updated_at"])
 
 
 class MyAgronomistProfileView(APIView):
@@ -127,6 +180,13 @@ class MyAgronomistProfileView(APIView):
         )
 
 
+class LedOrganizationSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    to_review = serializers.IntegerField()
+    validated_30d = serializers.IntegerField()
+
+
 class AgronomistSummarySerializer(serializers.Serializer):
     to_review_mine = serializers.IntegerField()
     to_review_unassigned = serializers.IntegerField()
@@ -139,6 +199,7 @@ class AgronomistSummarySerializer(serializers.Serializer):
     followups_due = serializers.IntegerField()
     median_response_hours = serializers.FloatField(allow_null=True)
     ai_agreement_rate = serializers.FloatField(allow_null=True)
+    organizations = LedOrganizationSerializer(many=True)
 
 
 class AgronomistSummaryView(APIView):
@@ -208,5 +269,20 @@ class AgronomistSummaryView(APIView):
                 "followups_due": followups_due(user).count(),
                 "median_response_hours": round(median(hours), 1) if hours else None,
                 "ai_agreement_rate": round(len(agreed) / len(judged), 2) if judged else None,
+                "organizations": [
+                    {
+                        "id": lead.organization_id,
+                        "name": lead.organization.name,
+                        "to_review": waiting.filter(organization=lead.organization_id).count(),
+                        "validated_30d": Diagnostic.objects.filter(
+                            organization=lead.organization_id,
+                            status=DiagnosticStatus.VALIDATED,
+                            reviewed_at__gte=since,
+                        ).count(),
+                    }
+                    for lead in LeadAgronomist.objects.filter(agronomist=user)
+                    .select_related("organization")
+                    .order_by("organization__name")
+                ],
             }
         )

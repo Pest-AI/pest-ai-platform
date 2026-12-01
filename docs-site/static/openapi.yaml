@@ -6506,6 +6506,13 @@ components:
           items:
             type: string
             maxLength: 32
+        organizations:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Organisations dont il est l'agronome référent (agronome PEST
+            AI seulement).
       required:
       - user
     AgronomistProfileRequest:
@@ -6526,6 +6533,13 @@ components:
             type: string
             minLength: 1
             maxLength: 32
+        organizations:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Organisations dont il est l'agronome référent (agronome PEST
+            AI seulement).
     AgronomistSummary:
       type: object
       properties:
@@ -6556,6 +6570,10 @@ components:
           type: number
           format: double
           nullable: true
+        organizations:
+          type: array
+          items:
+            $ref: '#/components/schemas/LedOrganization'
       required:
       - ai_agreement_rate
       - followups_due
@@ -6563,6 +6581,7 @@ components:
       - knowledge_to_review_total
       - median_response_hours
       - oldest_waiting_hours
+      - organizations
       - reviewed_30d
       - to_review_mine
       - to_review_total
@@ -9874,6 +9893,23 @@ components:
           type: string
           format: date
           nullable: true
+    LedOrganization:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        to_review:
+          type: integer
+        validated_30d:
+          type: integer
+      required:
+      - id
+      - name
+      - to_review
+      - validated_30d
     LevelEnum:
       enum:
       - info
@@ -10169,6 +10205,13 @@ components:
           items:
             type: string
             maxLength: 32
+        organizations:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Organisations dont il est l'agronome référent (agronome PEST
+            AI seulement).
         is_reviewer:
           type: boolean
           readOnly: true
@@ -15515,12 +15558,17 @@ components:
           type: string
           format: date-time
           nullable: true
+        lead_agronomist:
+          type: string
+          nullable: true
+          description: Agronome référent.
       required:
       - agents
       - area_m2
       - diagnostics
       - id
       - last_activity
+      - lead_agronomist
       - name
       - observations
       - organization_type
