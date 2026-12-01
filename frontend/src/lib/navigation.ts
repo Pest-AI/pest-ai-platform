@@ -92,7 +92,7 @@ export const AGRONOMY_NAV: NavSection[] = [
 export const ADMIN_NAV: NavSection[] = [
   {
     title: "Pilotage",
-    items: [{ label: "Vue d'ensemble", icon: "home" }],
+    items: [{ label: "Vue d'ensemble", icon: "home", href: "/admin" }],
   },
   {
     title: "Réseau",

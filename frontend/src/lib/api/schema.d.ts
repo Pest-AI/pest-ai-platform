@@ -2510,6 +2510,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/overview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vue d'ensemble de la plateforme
+         * @description Chiffres agrégés du réseau. Sans filtre : toutes les organisations (hors PEST AI et organisations archivées). Aucune donnée nominative.
+         */
+        get: operations["platform_overview_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/producers/": {
         parameters: {
             query?: never;
@@ -3079,6 +3099,12 @@ export interface components {
         };
         /** @enum {unknown} */
         BlankEnum: "";
+        /**
+         * @description * `week` - week
+         *     * `month` - month
+         * @enum {string}
+         */
+        BucketEnum: "week" | "month";
         Campaign: {
             /** Format: uuid */
             readonly id: string;
@@ -4668,6 +4694,18 @@ export interface components {
          * @enum {string}
          */
         OutcomeEnum: "improving" | "no_news" | "not_resolved" | "resolved";
+        Overview: {
+            /** @description Vrai si au moins un filtre est appliqué. */
+            filtered: boolean;
+            period: components["schemas"]["_Period"];
+            totals: components["schemas"]["_Totals"];
+            activity: components["schemas"]["_Activity"];
+            series: components["schemas"]["_Point"][];
+            crops: components["schemas"]["_CropRow"][];
+            zones: components["schemas"]["_ZoneRow"][];
+            organizations: components["schemas"]["_OrgRow"][];
+            options: components["schemas"]["_Options"];
+        };
         /**
          * @description * `operator` - L'exploitant
          *     * `other` - Une autre personne
@@ -6555,6 +6593,87 @@ export interface components {
             risk_months?: number[];
             favorable_conditions?: string;
             field_notes?: string;
+        };
+        _Activity: {
+            visits: number;
+            parcels_visited: number;
+            agents_active: number;
+            observations: number;
+            diagnostics_requested: number;
+            diagnostics_answered: number;
+            /** @description En attente maintenant (hors période). */
+            diagnostics_open: number;
+            /** Format: double */
+            median_response_hours: number | null;
+        };
+        _CropRow: {
+            code: string;
+            name: string;
+            cycles: number;
+            parcels: number;
+        };
+        _Option: {
+            value: string;
+            label: string;
+            group?: string;
+        };
+        _Options: {
+            organization_types: components["schemas"]["_Option"][];
+            organizations: components["schemas"]["_Option"][];
+            zones: components["schemas"]["_Option"][];
+            crops: components["schemas"]["_Option"][];
+        };
+        _OrgRow: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            short_name: string;
+            organization_type: string;
+            type_label: string;
+            status: string;
+            producers: number;
+            parcels: number;
+            /** Format: double */
+            area_m2: number;
+            agents: number;
+            visits: number;
+            observations: number;
+            diagnostics: number;
+            /** Format: date-time */
+            last_activity: string | null;
+        };
+        _Period: {
+            days: number;
+            /** Format: date-time */
+            since: string;
+            /** Format: date-time */
+            until: string;
+            bucket: components["schemas"]["BucketEnum"];
+        };
+        _Point: {
+            /** Format: date */
+            start: string;
+            visits: number;
+            observations: number;
+            diagnostics: number;
+        };
+        _Totals: {
+            organizations: number;
+            cooperatives: number;
+            ngos: number;
+            producers: number;
+            parcels: number;
+            /** Format: double */
+            area_m2: number;
+            agents: number;
+        };
+        _ZoneRow: {
+            /** @description null : hors des zones suivies. */
+            code: string | null;
+            name: string;
+            parcels: number;
+            /** Format: double */
+            area_m2: number;
         };
     };
     responses: never;
@@ -10659,6 +10778,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlatformOrganization"];
+                };
+            };
+        };
+    };
+    platform_overview_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Code de culture. */
+                crop?: string;
+                /** @description Période d'activité en jours (30). */
+                days?: 30 | 365 | 7 | 90;
+                /** @description Identifiant. */
+                organization?: string;
+                /** @description cooperative, union, ngo… */
+                organization_type?: "company" | "cooperative" | "institution" | "ngo" | "public_agency" | "union";
+                /** @description Zone agro-écologique (contours provisoires). */
+                zone?: "niayes" | "vfs";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Overview"];
                 };
             };
         };

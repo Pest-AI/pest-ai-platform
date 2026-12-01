@@ -209,7 +209,7 @@ export default async function WorkspacesPage({
             })}
             {me.is_platform_admin ? (
               <li>
-                <Link href="/admin/organisations" className={CARD}>
+                <Link href="/admin" className={CARD}>
                   <WorkspaceCard
                     icon={<ShieldCheck className="size-7" />}
                     iconClass="bg-night text-gold"

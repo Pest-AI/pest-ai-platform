@@ -5256,6 +5256,64 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlatformOrganization'
           description: ''
+  /api/v1/platform/overview/:
+    get:
+      operationId: platform_overview_retrieve
+      description: 'Chiffres agrégés du réseau. Sans filtre : toutes les organisations
+        (hors PEST AI et organisations archivées). Aucune donnée nominative.'
+      summary: Vue d'ensemble de la plateforme
+      parameters:
+      - in: query
+        name: crop
+        schema:
+          type: string
+        description: Code de culture.
+      - in: query
+        name: days
+        schema:
+          type: integer
+          enum:
+          - 30
+          - 365
+          - 7
+          - 90
+        description: Période d'activité en jours (30).
+      - in: query
+        name: organization
+        schema:
+          type: string
+        description: Identifiant.
+      - in: query
+        name: organization_type
+        schema:
+          type: string
+          enum:
+          - company
+          - cooperative
+          - institution
+          - ngo
+          - public_agency
+          - union
+        description: cooperative, union, ngo…
+      - in: query
+        name: zone
+        schema:
+          type: string
+          enum:
+          - niayes
+          - vfs
+        description: Zone agro-écologique (contours provisoires).
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+          description: ''
   /api/v1/producers/:
     get:
       operationId: producers_list
@@ -6582,6 +6640,14 @@ components:
     BlankEnum:
       enum:
       - ''
+    BucketEnum:
+      enum:
+      - week
+      - month
+      type: string
+      description: |-
+        * `week` - week
+        * `month` - month
     Campaign:
       type: object
       properties:
@@ -10437,6 +10503,46 @@ components:
         * `no_news` - no_news
         * `not_resolved` - not_resolved
         * `resolved` - resolved
+    Overview:
+      type: object
+      properties:
+        filtered:
+          type: boolean
+          description: Vrai si au moins un filtre est appliqué.
+        period:
+          $ref: '#/components/schemas/_Period'
+        totals:
+          $ref: '#/components/schemas/_Totals'
+        activity:
+          $ref: '#/components/schemas/_Activity'
+        series:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Point'
+        crops:
+          type: array
+          items:
+            $ref: '#/components/schemas/_CropRow'
+        zones:
+          type: array
+          items:
+            $ref: '#/components/schemas/_ZoneRow'
+        organizations:
+          type: array
+          items:
+            $ref: '#/components/schemas/_OrgRow'
+        options:
+          $ref: '#/components/schemas/_Options'
+      required:
+      - activity
+      - crops
+      - filtered
+      - options
+      - organizations
+      - period
+      - series
+      - totals
+      - zones
     OwnerEnum:
       enum:
       - operator
@@ -14626,6 +14732,219 @@ components:
           type: string
         field_notes:
           type: string
+    _Activity:
+      type: object
+      properties:
+        visits:
+          type: integer
+        parcels_visited:
+          type: integer
+        agents_active:
+          type: integer
+        observations:
+          type: integer
+        diagnostics_requested:
+          type: integer
+        diagnostics_answered:
+          type: integer
+        diagnostics_open:
+          type: integer
+          description: En attente maintenant (hors période).
+        median_response_hours:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - agents_active
+      - diagnostics_answered
+      - diagnostics_open
+      - diagnostics_requested
+      - median_response_hours
+      - observations
+      - parcels_visited
+      - visits
+    _CropRow:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        cycles:
+          type: integer
+        parcels:
+          type: integer
+      required:
+      - code
+      - cycles
+      - name
+      - parcels
+    _Option:
+      type: object
+      properties:
+        value:
+          type: string
+        label:
+          type: string
+        group:
+          type: string
+      required:
+      - label
+      - value
+    _Options:
+      type: object
+      properties:
+        organization_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Option'
+        organizations:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Option'
+        zones:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Option'
+        crops:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Option'
+      required:
+      - crops
+      - organization_types
+      - organizations
+      - zones
+    _OrgRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        short_name:
+          type: string
+        organization_type:
+          type: string
+        type_label:
+          type: string
+        status:
+          type: string
+        producers:
+          type: integer
+        parcels:
+          type: integer
+        area_m2:
+          type: number
+          format: double
+        agents:
+          type: integer
+        visits:
+          type: integer
+        observations:
+          type: integer
+        diagnostics:
+          type: integer
+        last_activity:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - agents
+      - area_m2
+      - diagnostics
+      - id
+      - last_activity
+      - name
+      - observations
+      - organization_type
+      - parcels
+      - producers
+      - short_name
+      - status
+      - type_label
+      - visits
+    _Period:
+      type: object
+      properties:
+        days:
+          type: integer
+        since:
+          type: string
+          format: date-time
+        until:
+          type: string
+          format: date-time
+        bucket:
+          $ref: '#/components/schemas/BucketEnum'
+      required:
+      - bucket
+      - days
+      - since
+      - until
+    _Point:
+      type: object
+      properties:
+        start:
+          type: string
+          format: date
+        visits:
+          type: integer
+        observations:
+          type: integer
+        diagnostics:
+          type: integer
+      required:
+      - diagnostics
+      - observations
+      - start
+      - visits
+    _Totals:
+      type: object
+      properties:
+        organizations:
+          type: integer
+        cooperatives:
+          type: integer
+        ngos:
+          type: integer
+        producers:
+          type: integer
+        parcels:
+          type: integer
+        area_m2:
+          type: number
+          format: double
+        agents:
+          type: integer
+      required:
+      - agents
+      - area_m2
+      - cooperatives
+      - ngos
+      - organizations
+      - parcels
+      - producers
+    _ZoneRow:
+      type: object
+      properties:
+        code:
+          type: string
+          nullable: true
+          description: 'null : hors des zones suivies.'
+        name:
+          type: string
+        parcels:
+          type: integer
+        area_m2:
+          type: number
+          format: double
+      required:
+      - area_m2
+      - code
+      - name
+      - parcels
   securitySchemes:
     jwtAuth:
       type: http

@@ -26,5 +26,6 @@ urlpatterns = [
     path("api/v1/", include("apps.diagnostics.urls")),
     path("api/v1/", include("apps.notifications.urls")),
     path("api/v1/", include("apps.files.urls")),
+    path("api/v1/", include("apps.insights.urls")),
     path("api/v1/workspace/", WorkspaceContextView.as_view(), name="workspace-context"),
 ]
