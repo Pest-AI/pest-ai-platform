@@ -1,0 +1,241 @@
+"""Bilan de campagne d'une coopérative (lot 10) : le livrable remis en fin de saison.
+
+Tout est calculé à partir des données saisies (aucune valeur estimée hors de l'estimation de
+production du lot 6, signalée comme telle) :
+- périmètre : producteurs, parcelles, surface, cycles par culture et par état ;
+- itinéraires techniques : étapes faites à temps, en retard, pas faites ; étapes clés ;
+- calendrier : semis hors fenêtre, récoltes en retard ;
+- terrain : visites, observations, demandes d'aide ;
+- santé des cultures : diagnostics, réponses de l'agronome, délai, problèmes principaux ;
+- production : attendue, récoltée, rendement réel par culture ;
+- points d'attention tirés de ces chiffres.
+"""
+
+from __future__ import annotations
+
+import statistics
+from collections import Counter
+from datetime import date
+
+from django.utils import timezone
+
+
+def _pct(part: int, total: int) -> float | None:
+    return round(100 * part / total, 1) if total else None
+
+
+def build(organization, campaign, *, today: date | None = None) -> dict:
+    from apps.agriculture.models import CropCycle
+    from apps.diagnostics.models import Diagnostic
+    from apps.field_ops.models import FieldVisit, Observation
+    from apps.itineraries import calendars, services, yields
+    from apps.producer_space.models import HelpRequest
+
+    today = today or timezone.localdate()
+    end = min(campaign.end_date or today, today)
+    cycles = list(
+        CropCycle.objects.filter(organization=organization, campaign=campaign, is_archived=False)
+        .select_related(
+            "parcel__commune__department",
+            "declared_crop",
+            "confirmed_crop",
+            "operator",
+            "cultivation_unit",
+            "campaign",
+        )
+        .order_by("parcel__agroid")
+    )
+    crops: dict[str, dict] = {}
+    steps = Counter()
+    delays = Counter()
+    cycles_key_late: list[dict] = []
+    producers, parcels = set(), set()
+    area_total = 0
+    missing_ref = 0
+    for cycle in cycles:
+        if cycle.operator_id:
+            producers.add(cycle.operator_id)
+        parcels.add(cycle.parcel_id)
+        zone = services.zone_of(cycle)
+        crop = cycle.crop.name_fr
+        c = crops.setdefault(
+            crop,
+            {
+                "crop": crop,
+                "cycles": 0,
+                "abandoned": 0,
+                "harvested": 0,
+                "area_m2": 0,
+                "expected_kg": 0,
+                "low_kg": 0,
+                "high_kg": 0,
+                "harvested_kg": 0,
+                "final_cycles": 0,
+                "final_area_m2": 0,
+            },
+        )
+        c["cycles"] += 1
+        if cycle.status == "abandoned":
+            c["abandoned"] += 1
+            continue
+        if cycle.status == "harvested":
+            c["harvested"] += 1
+        e = yields.estimate(cycle, today=today, zone=zone)
+        area = e.area_m2 or 0
+        c["area_m2"] += area
+        area_total += area
+        c["harvested_kg"] += e.harvested_kg
+        c["expected_kg"] += e.expected_kg or 0
+        c["low_kg"] += e.low_kg or 0
+        c["high_kg"] += e.high_kg or 0
+        missing_ref += e.state == "no_reference"
+        if e.state == "final":
+            c["final_cycles"] += 1
+            c["final_area_m2"] += area
+        plan = services.plan(cycle, today=today, zone=zone)
+        if plan.itinerary is not None:
+            steps["cycles_with_itinerary"] += 1
+        key_late = 0
+        for s in plan.steps:
+            steps["total"] += 1
+            if s.step.is_key:
+                steps["key_total"] += 1
+            if s.state == "done":
+                steps["done"] += 1
+                steps["done_on_time" if not s.gap_days or s.gap_days <= 0 else "done_late"] += 1
+                if s.step.is_key:
+                    steps["key_done"] += 1
+            elif s.state == "skipped":
+                steps["skipped"] += 1
+            elif s.state == "late":
+                steps["late"] += 1
+                if s.step.is_key:
+                    key_late += 1
+        if key_late:
+            cycles_key_late.append(
+                {
+                    "agroid": cycle.parcel.agroid,
+                    "local_name": cycle.parcel.local_name,
+                    "producer": (
+                        f"{cycle.operator.first_name} {cycle.operator.last_name}".strip()
+                        if cycle.operator_id
+                        else ""
+                    ),
+                    "crop": crop,
+                    "key_steps_late": key_late,
+                }
+            )
+        for d in calendars.status_of(cycle, today=today, zone=zone, plan=plan).delays:
+            if d.code in ("sowing_late", "sowing_outside", "harvest_overdue"):
+                delays[d.code] += 1
+    for c in crops.values():
+        final_ha = float(c["final_area_m2"]) / 10_000
+        c["area_m2"] = float(c["area_m2"])
+        c["area_ha"] = round(c["area_m2"] / 10_000, 2)
+        c["real_yield_t_ha"] = (
+            round(c["harvested_kg"] / 1000 / final_ha, 2)
+            if c["final_cycles"] and final_ha
+            else None
+        )
+        for k in ("final_area_m2",):
+            c.pop(k)
+
+    # Terrain.
+    visits = FieldVisit.objects.filter(organization=organization, campaign=campaign)
+    obs = Observation.objects.filter(visit__organization=organization, campaign=campaign)
+    helps = HelpRequest.objects.filter(
+        organization=organization,
+        created_at__date__gte=campaign.start_date,
+        created_at__date__lte=end,
+    )
+    # Santé des cultures.
+    diags = list(
+        Diagnostic.objects.filter(organization=organization, observation__campaign=campaign)
+        .select_related("issue")
+        .order_by("created_at")
+    )
+    answered = [d for d in diags if d.status in ("validated", "rejected") and d.reviewed_at]
+    hours = [(d.reviewed_at - d.created_at).total_seconds() / 3600 for d in answered]
+    problems = Counter(d.issue.name_fr for d in diags if d.status == "validated" and d.issue_id)
+
+    def plural(n, one, many):
+        return f"{n} {one if n == 1 else many}"
+
+    # Points d'attention : constats tirés des chiffres, jamais de jugement inventé.
+    points = []
+    if steps["total"]:
+        on_time = round(100 * steps["done_on_time"] / steps["total"])
+        points.append(f"{on_time} % des étapes d'itinéraire faites à temps.")
+    if cycles_key_late:
+        points.append(
+            plural(len(cycles_key_late), "cycle a", "cycles ont")
+            + " au moins une étape clé en retard."
+        )
+    if delays["sowing_late"] or delays["sowing_outside"]:
+        n = delays["sowing_late"] + delays["sowing_outside"]
+        points.append(plural(n, "cycle semé", "cycles semés") + " hors de la fenêtre conseillée.")
+    if problems:
+        name, n = problems.most_common(1)[0]
+        points.append(f"Problème le plus fréquent : {name} ({plural(n, 'cas', 'cas')} validés).")
+    if steps["cycles_with_itinerary"] < len(cycles):
+        n = len(cycles) - steps["cycles_with_itinerary"]
+        points.append(plural(n, "cycle sans", "cycles sans") + " itinéraire technique validé.")
+    if missing_ref:
+        points.append(
+            plural(missing_ref, "cycle sans", "cycles sans")
+            + " rendement de référence : production attendue inconnue."
+        )
+    return {
+        "organization": {"id": str(organization.pk), "name": organization.name},
+        "campaign": {
+            "id": str(campaign.pk),
+            "name": campaign.name,
+            "season": campaign.get_season_type_display(),
+            "year": campaign.year,
+            "start_date": campaign.start_date,
+            "end_date": campaign.end_date,
+            "status": campaign.status,
+        },
+        "generated_at": timezone.now(),
+        "scope": {
+            "producers": len(producers),
+            "parcels": len(parcels),
+            "cycles": len(cycles),
+            "area_ha": round(float(area_total) / 10_000, 2),
+        },
+        "crops": sorted(crops.values(), key=lambda c: -c["area_m2"]),
+        "itinerary": {
+            "cycles_with_itinerary": steps["cycles_with_itinerary"],
+            "steps_total": steps["total"],
+            "done": steps["done"],
+            "done_on_time": steps["done_on_time"],
+            "done_late": steps["done_late"],
+            "skipped": steps["skipped"],
+            "late": steps["late"],
+            "key_total": steps["key_total"],
+            "key_done": steps["key_done"],
+            "on_time_pct": _pct(steps["done_on_time"], steps["total"]),
+            "cycles_key_late": cycles_key_late[:30],
+        },
+        "calendar": {
+            "sowing_late": delays["sowing_late"],
+            "sowing_outside": delays["sowing_outside"],
+            "harvest_overdue": delays["harvest_overdue"],
+        },
+        "field": {
+            "visits": visits.count(),
+            "observations": obs.count(),
+            "severe_observations": obs.filter(severity="high").count(),
+            "help_requests": helps.count(),
+            "help_handled": helps.filter(status="handled").count(),
+            "help_voice": helps.exclude(audio_key="").count(),
+        },
+        "health": {
+            "diagnostics": len(diags),
+            "answered": len(answered),
+            "validated": sum(1 for d in diags if d.status == "validated"),
+            "median_hours": round(statistics.median(hours), 1) if hours else None,
+            "problems": [{"name": n, "count": k} for n, k in problems.most_common(5)],
+        },
+        "attention": points,
+    }

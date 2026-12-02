@@ -125,3 +125,10 @@
     opacity: 1;
   }
 }
+
+/* Documents imprimés (fiche AgroID, bilan de campagne) : fond blanc, sans le fond de l'app. */
+@media print {
+  body {
+    background: #fff !important;
+  }
+}

@@ -270,6 +270,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/{id}/report/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bilan de campagne de la coopérative
+         * @description Périmètre, itinéraires (à temps, en retard), calendrier, terrain, santé des cultures, production attendue et réelle, points d'attention. Calculé à la demande depuis les données saisies.
+         */
+        get: operations["campaigns_report_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/communes/": {
         parameters: {
             query?: never;
@@ -4263,6 +4283,19 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+        };
+        CampaignReport: {
+            organization: components["schemas"]["ReportOrg"];
+            campaign: components["schemas"]["ReportCampaign"];
+            /** Format: date-time */
+            generated_at: string;
+            scope: components["schemas"]["ReportScope"];
+            crops: components["schemas"]["ReportCrop"][];
+            itinerary: components["schemas"]["ReportItinerary"];
+            calendar: components["schemas"]["ReportCalendar"];
+            field: components["schemas"]["ReportField"];
+            health: components["schemas"]["ReportHealth"];
+            attention: string[];
         };
         /**
          * @description * `planned` - Prévue
@@ -8296,6 +8329,91 @@ export interface components {
             cases_accepted: number;
             alerts: number;
         };
+        ReportCalendar: {
+            sowing_late: number;
+            sowing_outside: number;
+            harvest_overdue: number;
+        };
+        ReportCampaign: {
+            id: string;
+            name: string;
+            season: string;
+            year: number;
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string | null;
+            status: string;
+        };
+        ReportCrop: {
+            crop: string;
+            cycles: number;
+            abandoned: number;
+            harvested: number;
+            /** Format: double */
+            area_m2: number;
+            /** Format: double */
+            area_ha: number;
+            expected_kg: number;
+            low_kg: number;
+            high_kg: number;
+            harvested_kg: number;
+            final_cycles: number;
+            /** Format: double */
+            real_yield_t_ha: number | null;
+        };
+        ReportField: {
+            visits: number;
+            observations: number;
+            severe_observations: number;
+            help_requests: number;
+            help_handled: number;
+            help_voice: number;
+        };
+        ReportHealth: {
+            diagnostics: number;
+            answered: number;
+            validated: number;
+            /** Format: double */
+            median_hours: number | null;
+            problems: components["schemas"]["ReportProblem"][];
+        };
+        ReportItinerary: {
+            cycles_with_itinerary: number;
+            steps_total: number;
+            done: number;
+            done_on_time: number;
+            done_late: number;
+            skipped: number;
+            late: number;
+            key_total: number;
+            key_done: number;
+            /** Format: double */
+            on_time_pct: number | null;
+            cycles_key_late: components["schemas"]["ReportLateCycle"][];
+        };
+        ReportLateCycle: {
+            agroid: string;
+            local_name: string;
+            producer: string;
+            crop: string;
+            key_steps_late: number;
+        };
+        ReportOrg: {
+            id: string;
+            name: string;
+        };
+        ReportProblem: {
+            name: string;
+            count: number;
+        };
+        ReportScope: {
+            producers: number;
+            parcels: number;
+            cycles: number;
+            /** Format: double */
+            area_ha: number;
+        };
         /**
          * @description * `proposed` - Proposé
          *     * `accepted` - Retenu
@@ -9616,6 +9734,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Campaign"];
+                };
+            };
+        };
+    };
+    campaigns_report_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignReport"];
                 };
             };
         };

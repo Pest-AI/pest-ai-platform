@@ -1,6 +1,7 @@
 from django.urls import path
 from rest_framework.routers import SimpleRouter
 
+from apps.insights.campaign_report_api import CampaignReportView
 from apps.insights.costs_api import (
     AIModelPriceViewSet,
     CostReportView,
@@ -17,5 +18,6 @@ router.register("platform/budgets", MonthlyBudgetViewSet, basename="platform-bud
 urlpatterns = [
     path("platform/overview/", OverviewView.as_view(), name="platform-overview"),
     path("platform/costs/", CostReportView.as_view(), name="platform-costs"),
+    path("campaigns/<uuid:pk>/report/", CampaignReportView.as_view(), name="campaign-report"),
     *router.urls,
 ]

@@ -476,6 +476,39 @@ paths:
               schema:
                 $ref: '#/components/schemas/Campaign'
           description: ''
+  /api/v1/campaigns/{id}/report/:
+    get:
+      operationId: campaigns_report_retrieve
+      description: Périmètre, itinéraires (à temps, en retard), calendrier, terrain,
+        santé des cultures, production attendue et réelle, points d'attention. Calculé
+        à la demande depuis les données saisies.
+      summary: Bilan de campagne de la coopérative
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - bilans
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignReport'
+          description: ''
   /api/v1/communes/:
     get:
       operationId: communes_list
@@ -8946,6 +8979,45 @@ components:
       required:
       - id
       - name
+    CampaignReport:
+      type: object
+      properties:
+        organization:
+          $ref: '#/components/schemas/ReportOrg'
+        campaign:
+          $ref: '#/components/schemas/ReportCampaign'
+        generated_at:
+          type: string
+          format: date-time
+        scope:
+          $ref: '#/components/schemas/ReportScope'
+        crops:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportCrop'
+        itinerary:
+          $ref: '#/components/schemas/ReportItinerary'
+        calendar:
+          $ref: '#/components/schemas/ReportCalendar'
+        field:
+          $ref: '#/components/schemas/ReportField'
+        health:
+          $ref: '#/components/schemas/ReportHealth'
+        attention:
+          type: array
+          items:
+            type: string
+      required:
+      - attention
+      - calendar
+      - campaign
+      - crops
+      - field
+      - generated_at
+      - health
+      - itinerary
+      - organization
+      - scope
     CampaignStatusEnum:
       enum:
       - planned
@@ -18678,6 +18750,233 @@ components:
       - since
       - until
       - validated
+    ReportCalendar:
+      type: object
+      properties:
+        sowing_late:
+          type: integer
+        sowing_outside:
+          type: integer
+        harvest_overdue:
+          type: integer
+      required:
+      - harvest_overdue
+      - sowing_late
+      - sowing_outside
+    ReportCampaign:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        season:
+          type: string
+        year:
+          type: integer
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          nullable: true
+        status:
+          type: string
+      required:
+      - end_date
+      - id
+      - name
+      - season
+      - start_date
+      - status
+      - year
+    ReportCrop:
+      type: object
+      properties:
+        crop:
+          type: string
+        cycles:
+          type: integer
+        abandoned:
+          type: integer
+        harvested:
+          type: integer
+        area_m2:
+          type: number
+          format: double
+        area_ha:
+          type: number
+          format: double
+        expected_kg:
+          type: integer
+        low_kg:
+          type: integer
+        high_kg:
+          type: integer
+        harvested_kg:
+          type: integer
+        final_cycles:
+          type: integer
+        real_yield_t_ha:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - abandoned
+      - area_ha
+      - area_m2
+      - crop
+      - cycles
+      - expected_kg
+      - final_cycles
+      - harvested
+      - harvested_kg
+      - high_kg
+      - low_kg
+      - real_yield_t_ha
+    ReportField:
+      type: object
+      properties:
+        visits:
+          type: integer
+        observations:
+          type: integer
+        severe_observations:
+          type: integer
+        help_requests:
+          type: integer
+        help_handled:
+          type: integer
+        help_voice:
+          type: integer
+      required:
+      - help_handled
+      - help_requests
+      - help_voice
+      - observations
+      - severe_observations
+      - visits
+    ReportHealth:
+      type: object
+      properties:
+        diagnostics:
+          type: integer
+        answered:
+          type: integer
+        validated:
+          type: integer
+        median_hours:
+          type: number
+          format: double
+          nullable: true
+        problems:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportProblem'
+      required:
+      - answered
+      - diagnostics
+      - median_hours
+      - problems
+      - validated
+    ReportItinerary:
+      type: object
+      properties:
+        cycles_with_itinerary:
+          type: integer
+        steps_total:
+          type: integer
+        done:
+          type: integer
+        done_on_time:
+          type: integer
+        done_late:
+          type: integer
+        skipped:
+          type: integer
+        late:
+          type: integer
+        key_total:
+          type: integer
+        key_done:
+          type: integer
+        on_time_pct:
+          type: number
+          format: double
+          nullable: true
+        cycles_key_late:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportLateCycle'
+      required:
+      - cycles_key_late
+      - cycles_with_itinerary
+      - done
+      - done_late
+      - done_on_time
+      - key_done
+      - key_total
+      - late
+      - on_time_pct
+      - skipped
+      - steps_total
+    ReportLateCycle:
+      type: object
+      properties:
+        agroid:
+          type: string
+        local_name:
+          type: string
+        producer:
+          type: string
+        crop:
+          type: string
+        key_steps_late:
+          type: integer
+      required:
+      - agroid
+      - crop
+      - key_steps_late
+      - local_name
+      - producer
+    ReportOrg:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+      required:
+      - id
+      - name
+    ReportProblem:
+      type: object
+      properties:
+        name:
+          type: string
+        count:
+          type: integer
+      required:
+      - count
+      - name
+    ReportScope:
+      type: object
+      properties:
+        producers:
+          type: integer
+        parcels:
+          type: integer
+        cycles:
+          type: integer
+        area_ha:
+          type: number
+          format: double
+      required:
+      - area_ha
+      - cycles
+      - parcels
+      - producers
     ResearchCaseStatusEnum:
       enum:
       - proposed
