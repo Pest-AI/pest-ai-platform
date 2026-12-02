@@ -1,5 +1,5 @@
 import { PLANTING_METHODS, SEED_SOURCES } from "@/lib/agriculture";
-import { ArrowLeft, CalendarRange, KeyRound, Route, Sprout, TriangleAlert, Wheat } from "lucide-react";
+import { ArrowLeft, CalendarRange, KeyRound, Route, Scale, Sprout, TriangleAlert, Wheat } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -22,6 +22,7 @@ import type { components } from "@/lib/api/schema";
 import { COOPERATIVE_NAV } from "@/lib/navigation";
 import { loadOrgContext } from "@/lib/org-context";
 import { STEP_STATE, type StepState, gapLabel, lateLabel, progress } from "@/lib/itineraries";
+import { gapLabel as yieldGapLabel, formatTonnes, rangeLabel } from "@/lib/yields";
 import { formatArea } from "@/lib/parcels";
 
 import {
@@ -55,11 +56,12 @@ export default async function CyclePage({
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const justCreated = (await searchParams).nouveau === "1";
   const ctx = await loadOrgContext();
-  const [cycleResult, cropsResult, planResult, calendarResult] = await Promise.all([
+  const [cycleResult, cropsResult, planResult, calendarResult, yieldResult] = await Promise.all([
     ctx.api.GET("/api/v1/crop-cycles/{id}/", { params: { header: ctx.header, path: { id } } }),
     ctx.api.GET("/api/v1/crops/"),
     ctx.api.GET("/api/v1/crop-cycles/{id}/itinerary/", { params: { header: ctx.header, path: { id } } }),
     ctx.api.GET("/api/v1/crop-cycles/{id}/calendar/", { params: { header: ctx.header, path: { id } } }),
+    ctx.api.GET("/api/v1/crop-cycles/{id}/yield/", { params: { header: ctx.header, path: { id } } }),
   ]);
   const c = cycleResult.data;
   if (!c) notFound();
@@ -185,6 +187,7 @@ export default async function CyclePage({
 
         <div className="space-y-5">
           {calendarResult.data ? <CalendarSection crop={c.crop.name_fr} data={calendarResult.data} /> : null}
+          {yieldResult.data ? <YieldSection crop={c.crop.name_fr} data={yieldResult.data} /> : null}
           {planResult.data ? (
             <ItinerarySection cycleId={c.id} crop={c.crop.name_fr} plan={planResult.data} archived={c.is_archived} />
           ) : null}
@@ -275,6 +278,7 @@ export default async function CyclePage({
 
 type Plan = components["schemas"]["CyclePlan"];
 type CycleCalendar = components["schemas"]["CycleCalendar"];
+type CycleYield = components["schemas"]["CycleYield"];
 
 const DELAY_COLOR: Record<string, string> = { danger: "text-danger", warning: "text-[#8a5a00]", info: "text-muted" };
 
@@ -324,6 +328,93 @@ function CalendarSection({ crop, data }: { crop: string; data: CycleCalendar }) 
             ))}
           </ul>
         ) : null}
+      </Card>
+    </section>
+  );
+}
+
+/** Production attendue : référence × surface, pertes du référentiel, corrigée par les récoltes (lot 6). */
+function YieldSection({ crop, data }: { crop: string; data: CycleYield }) {
+  const ref = data.reference;
+  const final = data.state === "final";
+  return (
+    <section aria-label="Production attendue">
+      <h2 className="mb-3 flex items-center gap-2 text-[16px] font-semibold">
+        <Scale className="size-4 text-leaf" aria-hidden />
+        Production attendue
+      </h2>
+      <Card className="rounded-2xl px-5 py-4">
+        {data.state === "abandoned" ? (
+          <p className="text-[14px] text-muted">Cycle abandonné : pas d&apos;estimation.</p>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <p className="tabular font-mono text-[26px] leading-none font-semibold">
+                {data.expected_kg !== null ? formatTonnes(data.expected_kg) : "—"}
+              </p>
+              <p className="text-[13px] text-muted">
+                {final
+                  ? "récoltés"
+                  : data.state === "harvesting"
+                    ? `dont ${formatTonnes(data.harvested_kg)} déjà récoltés`
+                    : data.low_kg !== null
+                      ? `fourchette ${rangeLabel(data.low_kg, data.high_kg)}`
+                      : ""}
+              </p>
+            </div>
+            {final && data.gap_pct !== null ? (
+              <p className="mt-1 text-[13.5px] font-semibold">
+                {data.actual_t_ha !== null ? `${String(data.actual_t_ha).replace(".", ",")} t/ha · ` : ""}
+                {yieldGapLabel(data.gap_pct)} ({formatTonnes(data.estimate_kg)})
+              </p>
+            ) : null}
+            {data.state === "no_reference" ? (
+              <p className="mt-2 text-[14px] text-muted">
+                Pas encore de rendement de référence validé pour « {crop} » dans cette zone, cette saison et ce régime d&apos;eau.
+                {data.harvested_kg ? " La production affichée est celle déjà récoltée." : " Rien n'est estimé tant qu'il manque."}
+              </p>
+            ) : null}
+            {data.state === "no_area" ? (
+              <p className="mt-2 text-[14px] text-muted">
+                Surface inconnue : renseignez la surface cultivée du cycle ou mesurez l&apos;unité de culture.
+              </p>
+            ) : null}
+            {ref ? (
+              <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-line pt-3 text-[14px]">
+                <dt className="text-muted">Référence</dt>
+                <dd>
+                  {String(ref.low_t_ha).replace(".", ",")} à {String(ref.high_t_ha).replace(".", ",")} t/ha, habituel{" "}
+                  {String(ref.typical_t_ha).replace(".", ",")}
+                  <span className="block text-[13px] text-muted">
+                    {ref.scope}
+                    {ref.status === "draft" ? " · brouillon (staging)" : ""} · {ref.source}
+                  </span>
+                </dd>
+                <dt className="text-muted">Surface</dt>
+                <dd>
+                  {data.area_m2 ? formatArea(data.area_m2) : "—"}
+                  {data.area_source_label ? <span className="text-muted"> · {data.area_source_label.toLowerCase()}</span> : null}
+                </dd>
+                {data.water_regime_label ? (
+                  <>
+                    <dt className="text-muted">Eau</dt>
+                    <dd>{data.water_regime_label}</dd>
+                  </>
+                ) : null}
+              </dl>
+            ) : null}
+            {data.adjustments.length ? (
+              <ul className="mt-3 space-y-1 border-t border-line pt-3" aria-label="Pertes appliquées">
+                {data.adjustments.map((a) => (
+                  <li key={a.code} className="flex items-start gap-2 text-[13.5px] font-semibold text-[#8a5a00]">
+                    <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                    {a.label} : {a.loss_pct ? `−${a.loss_pct} %` : "pas de taux dans le référentiel, non appliqué"}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </>
+        )}
       </Card>
     </section>
   );

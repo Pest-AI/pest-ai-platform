@@ -270,3 +270,84 @@ class CalendarStage(BaseModel):
                 name="stage_days_valid",
             ),
         ]
+
+
+class YieldWaterRegime(models.TextChoices):
+    """Régime hydrique auquel s'applique un rendement de référence (vide : tous)."""
+
+    RAINFED = "rainfed", "Pluvial"
+    IRRIGATED = "irrigated", "Irrigué"
+    FLOOD_RECESSION = "flood_recession", "Décrue"
+
+
+class ReferenceYield(BaseModel):
+    """Rendement de référence (lot 6) : fourchette en t/ha par culture, saison, zone ou secteur
+    et régime hydrique, avec les pertes à appliquer en cas de semis tardif ou de problème
+    grave validé. Tenu par l'équipe agronomique PEST AI, avec sa source ; une modification
+    repasse en brouillon. Vide au départ : aucun chiffre inventé."""
+
+    crop = models.ForeignKey("agriculture.Crop", on_delete=models.PROTECT, related_name="+")
+    zone = models.ForeignKey(
+        "diagnostics.AgroZone", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    sector = models.CharField(max_length=16, blank=True, default="", help_text="Vide : tous.")
+    season_type = models.CharField(
+        max_length=32, blank=True, default="", help_text="Vide : toutes."
+    )
+    water_regime = models.CharField(
+        max_length=32, blank=True, default="", help_text="Vide : tous les régimes."
+    )
+    low_t_ha = models.DecimalField(max_digits=6, decimal_places=2)
+    typical_t_ha = models.DecimalField(max_digits=6, decimal_places=2)
+    high_t_ha = models.DecimalField(max_digits=6, decimal_places=2)
+    late_sowing_loss_pct = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="Perte en % si semé après la fenêtre (vide : aucune)."
+    )
+    severe_problem_loss_pct = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="Perte en % si un problème grave est validé."
+    )
+    source = models.CharField(max_length=255)
+    notes = models.TextField(blank=True, default="")
+    status = models.CharField(
+        max_length=12, choices=ItineraryStatus.choices, default=ItineraryStatus.DRAFT
+    )
+    validated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    validated_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "itineraries_reference_yield"
+        ordering = ["crop__name_fr", "season_type", "sector", "water_regime"]
+        verbose_name = "rendement de référence"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(status__in=ItineraryStatus.values), name="ref_yield_status_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(season_type="") | Q(season_type__in=SeasonType.values),
+                name="ref_yield_season_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(water_regime="") | Q(water_regime__in=YieldWaterRegime.values),
+                name="ref_yield_water_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(low_t_ha__gt=0)
+                & Q(low_t_ha__lte=models.F("typical_t_ha"))
+                & Q(typical_t_ha__lte=models.F("high_t_ha"))
+                & Q(high_t_ha__lte=200),
+                name="ref_yield_range_valid",
+            ),
+            models.CheckConstraint(
+                condition=(Q(late_sowing_loss_pct__isnull=True) | Q(late_sowing_loss_pct__lte=90))
+                & (Q(severe_problem_loss_pct__isnull=True) | Q(severe_problem_loss_pct__lte=90)),
+                name="ref_yield_loss_valid",
+            ),
+            models.CheckConstraint(condition=~Q(source=""), name="ref_yield_source_required"),
+            models.CheckConstraint(
+                condition=~Q(status="validated")
+                | Q(validated_by__isnull=False, validated_at__isnull=False),
+                name="ref_yield_validated_by",
+            ),
+        ]

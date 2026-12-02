@@ -242,3 +242,25 @@ export function shortDate(iso: string | null): string {
   const [y, m, d] = iso.split("-");
   return `${d}/${m}/${y?.slice(2)}`;
 }
+
+/** Tonnes avec une décimale au-delà d'une tonne, sinon kilos (même règle que le Web OS). */
+export function formatTonnes(kg: number): string {
+  if (Math.abs(kg) >= 1000)
+    return `${(kg / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} t`;
+  return `${Math.round(kg).toLocaleString("fr-FR")} kg`;
+}
+
+/** Production attendue du cycle (lot 6), ou null si rien n'est estimé ni récolté. */
+export function harvestLine(
+  h: PackCycle["harvest"] | undefined,
+): string | null {
+  if (!h || h.expected_kg === null || h.expected_kg === undefined) return null;
+  if (h.state_label === "Récolté")
+    return `Récolté : ${formatTonnes(h.expected_kg)}`;
+  const parts = [`Production attendue : ${formatTonnes(h.expected_kg)}`];
+  if (h.harvested_kg)
+    parts.push(`dont ${formatTonnes(h.harvested_kg)} récoltés`);
+  else if (h.low_kg !== null && h.high_kg !== null && h.low_kg !== h.high_kg)
+    parts.push(`entre ${formatTonnes(h.low_kg)} et ${formatTonnes(h.high_kg)}`);
+  return parts.join(", ");
+}

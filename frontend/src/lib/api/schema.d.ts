@@ -506,6 +506,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crop-cycles/{id}/yield/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Estimation de la production d'un cycle
+         * @description Rendement de référence (culture, saison, secteur ou zone, régime hydrique) × surface du cycle, fourchette basse à haute ; pertes du référentiel en cas de semis après la fenêtre ou de problème grave validé ; corrigée par les récoltes saisies (production réelle et écart une fois le cycle récolté).
+         */
+        get: operations["crop_cycles_yield_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crops/": {
         parameters: {
             query?: never;
@@ -1408,6 +1428,74 @@ export interface paths {
         put?: never;
         /** Valider */
         post: operations["knowledge_protocols_validate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/reference-yields/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rendements de référence
+         * @description Rendements de référence : lecture pour les agronomes, tenue par l'équipe PEST AI.
+         */
+        get: operations["knowledge_reference_yields_list"];
+        put?: never;
+        /**
+         * Nouveau rendement de référence (brouillon)
+         * @description Rendements de référence : lecture pour les agronomes, tenue par l'équipe PEST AI.
+         */
+        post: operations["knowledge_reference_yields_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/reference-yields/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rendement de référence
+         * @description Rendements de référence : lecture pour les agronomes, tenue par l'équipe PEST AI.
+         */
+        get: operations["knowledge_reference_yields_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier un rendement de référence
+         * @description Toute modification repasse le rendement en brouillon, à revalider.
+         */
+        patch: operations["knowledge_reference_yields_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/knowledge/reference-yields/{id}/decide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Valider ou retirer un rendement de référence
+         * @description Rendements de référence : lecture pour les agronomes, tenue par l'équipe PEST AI.
+         */
+        post: operations["knowledge_reference_yields_decide_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3404,6 +3492,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/yields/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Production attendue de l'espace
+         * @description Par culture : surface, fourchette estimée, déjà récolté, production attendue (réelle pour les cycles récoltés). Cycles abandonnés et archivés exclus.
+         */
+        get: operations["yields_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/zone-alerts/": {
         parameters: {
             query?: never;
@@ -4312,6 +4420,26 @@ export interface components {
             alternatives: components["schemas"]["PlanItinerary"][];
             can_check: boolean;
         };
+        CycleYield: {
+            /** @description no_reference, no_area, estimated, harvesting, final, abandoned. */
+            state: string;
+            state_label: string;
+            reference: components["schemas"]["YieldReferenceRef"] | null;
+            water_regime_label: string;
+            /** Format: double */
+            area_m2: number | null;
+            area_source_label: string;
+            low_kg: number | null;
+            typical_kg: number | null;
+            high_kg: number | null;
+            adjustments: components["schemas"]["YieldAdjustment"][];
+            estimate_kg: number | null;
+            harvested_kg: number;
+            expected_kg: number | null;
+            gap_pct: number | null;
+            /** Format: double */
+            actual_t_ha: number | null;
+        };
         DecisionRequest: {
             /** @default  */
             comment: string;
@@ -5176,6 +5304,7 @@ export interface components {
             kinds: components["schemas"]["Choice"][];
             anchors: components["schemas"]["Choice"][];
             sectors: components["schemas"]["Choice"][];
+            water_regimes: components["schemas"]["Choice"][];
             can_manage: boolean;
         };
         /**
@@ -5928,6 +6057,7 @@ export interface components {
             commune: string;
             stage: string;
             delays: string[];
+            harvest: components["schemas"]["PackYield"];
         };
         PackCycleStep: {
             /** Format: uuid */
@@ -5959,6 +6089,13 @@ export interface components {
             inputs: string;
             is_key: boolean;
             window_days: number;
+        };
+        PackYield: {
+            state_label: string;
+            low_kg: number | null;
+            high_kg: number | null;
+            expected_kg: number | null;
+            harvested_kg: number;
         };
         PaginatedCampaignList: {
             /** @example 123 */
@@ -6724,6 +6861,27 @@ export interface components {
             treatment_duration?: string;
             availability_note?: string;
         };
+        PatchedReferenceYieldWriteRequest: {
+            /** @description rice, onion, tomato, maize, chili… */
+            crop?: string;
+            /** @description vfs, niayes… */
+            zone?: string | null;
+            sector?: string;
+            /** @description Vide : toutes les saisons. */
+            season_type?: string;
+            /** @description Vide : tous les régimes. */
+            water_regime?: string;
+            /** Format: decimal */
+            low_t_ha?: string;
+            /** Format: decimal */
+            typical_t_ha?: string;
+            /** Format: decimal */
+            high_t_ha?: string;
+            late_sowing_loss_pct?: number | null;
+            severe_problem_loss_pct?: number | null;
+            source?: string;
+            notes?: string;
+        };
         PatchedZoneContextWriteRequest: {
             /**
              * @description Valider en même temps.
@@ -7458,6 +7616,53 @@ export interface components {
             id: string;
             label: string;
         };
+        ReferenceYield: {
+            /** Format: uuid */
+            id: string;
+            crop: components["schemas"]["ItinCropRef"];
+            zone: components["schemas"]["ItinZoneRef"] | null;
+            sector: string;
+            season_type: string;
+            water_regime: string;
+            scope_label: string;
+            /** Format: double */
+            low_t_ha: number;
+            /** Format: double */
+            typical_t_ha: number;
+            /** Format: double */
+            high_t_ha: number;
+            late_sowing_loss_pct: number | null;
+            severe_problem_loss_pct: number | null;
+            source: string;
+            notes: string;
+            status: string;
+            /** Format: date-time */
+            validated_at: string | null;
+            validated_by_name: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        ReferenceYieldWriteRequest: {
+            /** @description rice, onion, tomato, maize, chili… */
+            crop: string;
+            /** @description vfs, niayes… */
+            zone?: string | null;
+            sector?: string;
+            /** @description Vide : toutes les saisons. */
+            season_type?: string;
+            /** @description Vide : tous les régimes. */
+            water_regime?: string;
+            /** Format: decimal */
+            low_t_ha: string;
+            /** Format: decimal */
+            typical_t_ha: string;
+            /** Format: decimal */
+            high_t_ha: string;
+            late_sowing_loss_pct?: number | null;
+            severe_problem_loss_pct?: number | null;
+            source: string;
+            notes?: string;
+        };
         References: {
             /** Format: date */
             sowing: string | null;
@@ -8103,6 +8308,64 @@ export interface components {
          * @enum {string}
          */
         WorkspaceContextKindEnum: "organization" | "personal";
+        YieldAdjustment: {
+            code: string;
+            label: string;
+            /** @description Vide : cause constatée, sans taux dans le référentiel. */
+            loss_pct: number | null;
+        };
+        YieldCrop: {
+            crop: string;
+            cycles: number;
+            /** @description Cycles avec référence et surface. */
+            estimated_cycles: number;
+            final_cycles: number;
+            /** Format: double */
+            area_m2: number;
+            low_kg: number;
+            high_kg: number;
+            harvested_kg: number;
+            expected_kg: number;
+        };
+        YieldReferenceRef: {
+            /** Format: uuid */
+            id: string;
+            /** Format: double */
+            low_t_ha: number;
+            /** Format: double */
+            typical_t_ha: number;
+            /** Format: double */
+            high_t_ha: number;
+            status: string;
+            source: string;
+            scope: string;
+        };
+        YieldRow: {
+            /** Format: uuid */
+            cycle: string;
+            parcel: components["schemas"]["FollowUpParcel"];
+            unit: string;
+            operator: string;
+            crop: string;
+            status: string;
+            state: string;
+            state_label: string;
+            /** Format: double */
+            area_m2: number | null;
+            low_kg: number | null;
+            high_kg: number | null;
+            estimate_kg: number | null;
+            harvested_kg: number;
+            expected_kg: number | null;
+            gap_pct: number | null;
+            adjustments: string[];
+        };
+        YieldSummary: {
+            crops: components["schemas"]["YieldCrop"][];
+            rows: components["schemas"]["YieldRow"][];
+            missing_reference: number;
+            missing_area: number;
+        };
         ZoneAlert: {
             /** Format: uuid */
             readonly id: string;
@@ -9217,6 +9480,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Operation"];
+                };
+            };
+        };
+    };
+    crop_cycles_yield_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CycleYield"];
                 };
             };
         };
@@ -10730,6 +11017,131 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Protocol"];
+                };
+            };
+        };
+    };
+    knowledge_reference_yields_list: {
+        parameters: {
+            query?: {
+                /** @description Code de la culture. */
+                crop?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceYield"][];
+                };
+            };
+        };
+    };
+    knowledge_reference_yields_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferenceYieldWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReferenceYieldWriteRequest"];
+                "multipart/form-data": components["schemas"]["ReferenceYieldWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceYield"];
+                };
+            };
+        };
+    };
+    knowledge_reference_yields_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) rendement de référence. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceYield"];
+                };
+            };
+        };
+    };
+    knowledge_reference_yields_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) rendement de référence. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedReferenceYieldWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedReferenceYieldWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedReferenceYieldWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceYield"];
+                };
+            };
+        };
+    };
+    knowledge_reference_yields_decide_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) rendement de référence. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarDecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CalendarDecisionRequest"];
+                "multipart/form-data": components["schemas"]["CalendarDecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceYield"];
                 };
             };
         };
@@ -13909,6 +14321,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkspaceContext"];
+                };
+            };
+        };
+    };
+    yields_summary_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Identifiant de campagne. */
+                campaign?: string;
+                /** @description Code de la culture. */
+                crop?: string;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YieldSummary"];
                 };
             };
         };

@@ -28,16 +28,18 @@ from apps.core.workspace import PERSONAL
 from apps.diagnostics.access import KnowledgePermission, knowledge_access
 from apps.diagnostics.models import AgroZone
 from apps.geo.models import Sector
-from apps.itineraries import calendars, services
+from apps.itineraries import calendars, services, yields
 from apps.itineraries import serializers as S
 from apps.itineraries.models import (
     CheckSource,
     CropCalendar,
     ItineraryStatus,
+    ReferenceYield,
     StepAnchor,
     StepCheck,
     StepKind,
     TechnicalItinerary,
+    YieldWaterRegime,
 )
 
 TAG = ["itinéraires"]
@@ -204,6 +206,7 @@ class ItineraryOptionsView(APIView):
                 "kinds": ch(StepKind.choices),
                 "anchors": ch(StepAnchor.choices),
                 "sectors": ch(Sector.choices),
+                "water_regimes": ch(YieldWaterRegime.choices),
                 "can_manage": knowledge_access(request.user).manage,
             }
         )
@@ -542,6 +545,7 @@ class FieldPackView(CycleSpaceMixin, APIView):
                     "commune": cycle.parcel.commune.name if cycle.parcel.commune_id else "",
                     "stage": cal.stage,
                     "delays": [d.label for d in cal.delays if d.severity != "info"],
+                    "harvest": _pack_yield(yields.estimate(cycle, zone=zone)),
                 }
             )
         return Response(
@@ -552,6 +556,16 @@ class FieldPackView(CycleSpaceMixin, APIView):
                 "cycles": out,
             }
         )
+
+
+def _pack_yield(e) -> dict:
+    return {
+        "state_label": yields.payload(e)["state_label"],
+        "low_kg": e.low_kg,
+        "high_kg": e.high_kg,
+        "expected_kg": e.expected_kg,
+        "harvested_kg": e.harvested_kg,
+    }
 
 
 def _delay(d) -> dict:
@@ -688,3 +702,205 @@ class CalendarViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
             by=request.user,
         )
         return Response(S.CalendarSerializer.payload(self._one(cal.pk)))
+
+
+# ── Rendements de référence et estimation (lot 6) ────────────────────────
+
+YIELD_TAG = ["rendements"]
+
+
+class CycleYieldView(CycleSpaceMixin, APIView):
+    @extend_schema(
+        tags=YIELD_TAG,
+        summary="Estimation de la production d'un cycle",
+        description="Rendement de référence (culture, saison, secteur ou zone, régime "
+        "hydrique) × surface du cycle, fourchette basse à haute ; pertes du référentiel en cas "
+        "de semis après la fenêtre ou de problème grave validé ; corrigée par les récoltes "
+        "saisies (production réelle et écart une fois le cycle récolté).",
+        responses=S.CycleYieldSerializer,
+    )
+    def get(self, request, pk):
+        return Response(yields.payload(yields.estimate(self.cycle(pk))))
+
+
+class YieldSummaryView(CycleSpaceMixin, APIView):
+    @extend_schema(
+        tags=YIELD_TAG,
+        summary="Production attendue de l'espace",
+        description="Par culture : surface, fourchette estimée, déjà récolté, production "
+        "attendue (réelle pour les cycles récoltés). Cycles abandonnés et archivés exclus.",
+        parameters=[
+            OpenApiParameter("campaign", str, description="Identifiant de campagne."),
+            OpenApiParameter("crop", str, description="Code de la culture."),
+        ],
+        responses=S.YieldSummarySerializer,
+    )
+    def get(self, request):
+        qs = self.cycles().filter(is_archived=False).exclude(status="abandoned")
+        params = request.query_params
+        try:
+            if params.get("campaign"):
+                qs = qs.filter(campaign_id=params["campaign"])
+            if params.get("crop"):
+                code = params["crop"]
+                qs = qs.filter(
+                    Q(confirmed_crop__code=code)
+                    | Q(confirmed_crop__isnull=True, declared_crop__code=code)
+                )
+            cycles = list(qs.order_by("parcel__agroid"))
+        except DjangoValidationError as exc:
+            raise ValidationError({"campaign": "Identifiant invalide."}) from exc
+        zones, rows, crops = {}, [], {}
+        missing_ref = missing_area = 0
+        for cycle in cycles:
+            zone = zones.setdefault(cycle.parcel_id, services.zone_of(cycle))
+            e = yields.estimate(cycle, zone=zone)
+            data = yields.payload(e)
+            missing_ref += e.state == "no_reference"
+            missing_area += e.state == "no_area"
+            name = cycle.crop.name_fr
+            c = crops.setdefault(
+                name,
+                {
+                    "crop": name,
+                    "cycles": 0,
+                    "estimated_cycles": 0,
+                    "final_cycles": 0,
+                    "area_m2": 0,
+                    "low_kg": 0,
+                    "high_kg": 0,
+                    "harvested_kg": 0,
+                    "expected_kg": 0,
+                },
+            )
+            c["cycles"] += 1
+            c["area_m2"] += e.area_m2 or 0
+            c["harvested_kg"] += e.harvested_kg
+            c["expected_kg"] += e.expected_kg or 0
+            if e.state == "final":
+                c["final_cycles"] += 1
+                c["low_kg"] += e.harvested_kg
+                c["high_kg"] += e.harvested_kg
+            elif e.estimate_kg is not None:
+                c["estimated_cycles"] += 1
+                factor = (e.estimate_kg / e.typical_kg) if e.typical_kg else 1
+                c["low_kg"] += max(round(e.low_kg * factor), e.harvested_kg)
+                c["high_kg"] += max(round(e.high_kg * factor), e.harvested_kg)
+            else:
+                c["low_kg"] += e.harvested_kg
+                c["high_kg"] += e.harvested_kg
+            rows.append(
+                {
+                    "cycle": cycle.pk,
+                    "parcel": {
+                        "id": cycle.parcel.pk,
+                        "agroid": cycle.parcel.agroid,
+                        "local_name": cycle.parcel.local_name,
+                    },
+                    "unit": cycle.cultivation_unit.code if cycle.cultivation_unit_id else "",
+                    "operator": _name(cycle.operator),
+                    "crop": name,
+                    "status": cycle.status,
+                    "state": e.state,
+                    "state_label": data["state_label"],
+                    "area_m2": e.area_m2,
+                    "low_kg": e.low_kg,
+                    "high_kg": e.high_kg,
+                    "estimate_kg": e.estimate_kg,
+                    "harvested_kg": e.harvested_kg,
+                    "expected_kg": e.expected_kg,
+                    "gap_pct": e.gap_pct,
+                    "adjustments": [
+                        a.label + (f" (−{a.loss_pct} %)" if a.loss_pct else " (sans taux)")
+                        for a in e.adjustments
+                    ],
+                }
+            )
+        return Response(
+            {
+                "crops": sorted(crops.values(), key=lambda c: -c["expected_kg"]),
+                "rows": rows,
+                "missing_reference": missing_ref,
+                "missing_area": missing_area,
+            }
+        )
+
+
+class ReferenceYieldViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+    """Rendements de référence : lecture pour les agronomes, tenue par l'équipe PEST AI."""
+
+    permission_classes = [IsAuthenticated, KnowledgePermission]
+    serializer_class = S.ReferenceYieldSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        return ReferenceYield.objects.select_related("crop", "zone", "validated_by").order_by(
+            "crop__name_fr", "season_type", "sector", "water_regime"
+        )
+
+    def _one(self, pk):
+        item = self.get_queryset().filter(pk=pk).first()
+        if item is None:
+            raise NotFound("Rendement de référence introuvable.")
+        return item
+
+    @extend_schema(
+        tags=YIELD_TAG,
+        summary="Rendements de référence",
+        parameters=[OpenApiParameter("crop", str, description="Code de la culture.")],
+        responses=S.ReferenceYieldSerializer(many=True),
+    )
+    def list(self, request):
+        qs = self.get_queryset()
+        if request.query_params.get("crop"):
+            qs = qs.filter(crop__code=request.query_params["crop"])
+        return Response([S.ReferenceYieldSerializer.payload(r) for r in qs])
+
+    @extend_schema(
+        tags=YIELD_TAG, summary="Rendement de référence", responses=S.ReferenceYieldSerializer
+    )
+    def retrieve(self, request, pk=None):
+        return Response(S.ReferenceYieldSerializer.payload(self._one(pk)))
+
+    def _save(self, request, ref, partial):
+        s = S.ReferenceYieldWriteSerializer(data=request.data, partial=partial)
+        s.is_valid(raise_exception=True)
+        saved = _run(yields.save_reference, ref, by=request.user, **s.validated_data)
+        return S.ReferenceYieldSerializer.payload(self._one(saved.pk))
+
+    @extend_schema(
+        tags=YIELD_TAG,
+        summary="Nouveau rendement de référence (brouillon)",
+        request=S.ReferenceYieldWriteSerializer,
+        responses={201: S.ReferenceYieldSerializer},
+    )
+    def create(self, request):
+        return Response(self._save(request, None, False), status=status.HTTP_201_CREATED)
+
+    @extend_schema(
+        tags=YIELD_TAG,
+        summary="Modifier un rendement de référence",
+        description="Toute modification repasse le rendement en brouillon, à revalider.",
+        request=S.ReferenceYieldWriteSerializer,
+        responses=S.ReferenceYieldSerializer,
+    )
+    def partial_update(self, request, pk=None):
+        return Response(self._save(request, self._one(pk), True))
+
+    @extend_schema(
+        tags=YIELD_TAG,
+        summary="Valider ou retirer un rendement de référence",
+        request=S.CalendarDecisionSerializer,
+        responses=S.ReferenceYieldSerializer,
+    )
+    @action(detail=True, methods=["post"])
+    def decide(self, request, pk=None):
+        s = S.CalendarDecisionSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        ref = _run(
+            yields.decide_reference,
+            self._one(pk),
+            decision=s.validated_data["decision"],
+            by=request.user,
+        )
+        return Response(S.ReferenceYieldSerializer.payload(self._one(ref.pk)))

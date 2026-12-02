@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
@@ -156,6 +158,7 @@ class ItineraryOptionsSerializer(serializers.Serializer):
     kinds = ChoiceSerializer(many=True)
     anchors = ChoiceSerializer(many=True)
     sectors = ChoiceSerializer(many=True)
+    water_regimes = ChoiceSerializer(many=True)
     can_manage = serializers.BooleanField()
 
 
@@ -313,6 +316,14 @@ class PackCycleStepSerializer(serializers.Serializer):
     from_cycle = serializers.BooleanField(help_text="Fait d'après la date du cycle (semis…).")
 
 
+class PackYieldSerializer(serializers.Serializer):
+    state_label = serializers.CharField()
+    low_kg = serializers.IntegerField(allow_null=True)
+    high_kg = serializers.IntegerField(allow_null=True)
+    expected_kg = serializers.IntegerField(allow_null=True)
+    harvested_kg = serializers.IntegerField()
+
+
 class PackCycleSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     parcel = FollowUpParcelSerializer()
@@ -325,6 +336,7 @@ class PackCycleSerializer(serializers.Serializer):
     commune = serializers.CharField()
     stage = serializers.CharField()
     delays = serializers.ListField(child=serializers.CharField())
+    harvest = PackYieldSerializer()
 
 
 class FieldPackSerializer(serializers.Serializer):
@@ -474,3 +486,183 @@ class CycleCalendarSerializer(serializers.Serializer):
     harvest_from = serializers.DateField(allow_null=True)
     harvest_to = serializers.DateField(allow_null=True)
     delays = DelaySerializer(many=True)
+
+
+# ── Rendements de référence et estimation (lot 6) ────────────────────────
+
+
+class ReferenceYieldSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    crop = ItinCropRefSerializer()
+    zone = ItinZoneRefSerializer(allow_null=True)
+    sector = serializers.CharField()
+    season_type = serializers.CharField()
+    water_regime = serializers.CharField()
+    scope_label = serializers.CharField()
+    low_t_ha = serializers.DecimalField(max_digits=6, decimal_places=2, coerce_to_string=False)
+    typical_t_ha = serializers.DecimalField(max_digits=6, decimal_places=2, coerce_to_string=False)
+    high_t_ha = serializers.DecimalField(max_digits=6, decimal_places=2, coerce_to_string=False)
+    late_sowing_loss_pct = serializers.IntegerField(allow_null=True)
+    severe_problem_loss_pct = serializers.IntegerField(allow_null=True)
+    source = serializers.CharField()
+    notes = serializers.CharField()
+    status = serializers.CharField()
+    validated_at = serializers.DateTimeField(allow_null=True)
+    validated_by_name = serializers.CharField()
+    updated_at = serializers.DateTimeField()
+
+    @staticmethod
+    def payload(r) -> dict:
+        from apps.itineraries.yields import scope_label
+
+        v = r.validated_by
+        return {
+            "id": r.pk,
+            "crop": _crop(r.crop),
+            "zone": _zone(r.zone),
+            "sector": r.sector,
+            "season_type": r.season_type,
+            "water_regime": r.water_regime,
+            "scope_label": scope_label(r),
+            "low_t_ha": r.low_t_ha,
+            "typical_t_ha": r.typical_t_ha,
+            "high_t_ha": r.high_t_ha,
+            "late_sowing_loss_pct": r.late_sowing_loss_pct,
+            "severe_problem_loss_pct": r.severe_problem_loss_pct,
+            "source": r.source,
+            "notes": r.notes,
+            "status": r.status,
+            "validated_at": r.validated_at,
+            "validated_by_name": f"{v.first_name} {v.last_name}".strip() if v else "",
+            "updated_at": r.updated_at,
+        }
+
+
+class ReferenceYieldWriteSerializer(serializers.Serializer):
+    crop = serializers.SlugRelatedField(slug_field="code", queryset=Crop.objects.all())
+    zone = serializers.SlugRelatedField(
+        slug_field="code", queryset=AgroZone.objects.all(), allow_null=True, required=False
+    )
+    sector = serializers.CharField(max_length=16, required=False, allow_blank=True)
+    season_type = serializers.CharField(
+        max_length=32, required=False, allow_blank=True, help_text="Vide : toutes les saisons."
+    )
+    water_regime = serializers.CharField(
+        max_length=32, required=False, allow_blank=True, help_text="Vide : tous les régimes."
+    )
+    low_t_ha = serializers.DecimalField(max_digits=6, decimal_places=2, min_value=Decimal("0.01"))
+    typical_t_ha = serializers.DecimalField(
+        max_digits=6, decimal_places=2, min_value=Decimal("0.01")
+    )
+    high_t_ha = serializers.DecimalField(
+        max_digits=6, decimal_places=2, min_value=Decimal("0.01"), max_value=200
+    )
+    late_sowing_loss_pct = serializers.IntegerField(
+        min_value=0, max_value=90, allow_null=True, required=False
+    )
+    severe_problem_loss_pct = serializers.IntegerField(
+        min_value=0, max_value=90, allow_null=True, required=False
+    )
+    source = serializers.CharField(max_length=255)
+    notes = serializers.CharField(required=False, allow_blank=True)
+
+    def validate_sector(self, value):
+        from apps.geo.models import Sector
+
+        if value and value not in Sector.values:
+            raise serializers.ValidationError("Secteur inconnu.")
+        return value
+
+    def validate_season_type(self, value):
+        if value and value not in SeasonType.values:
+            raise serializers.ValidationError("Saison inconnue.")
+        return value
+
+    def validate_water_regime(self, value):
+        from apps.itineraries.models import YieldWaterRegime
+
+        if value and value not in YieldWaterRegime.values:
+            raise serializers.ValidationError("Régime hydrique inconnu.")
+        return value
+
+
+class YieldReferenceRefSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    low_t_ha = serializers.DecimalField(max_digits=6, decimal_places=2, coerce_to_string=False)
+    typical_t_ha = serializers.DecimalField(max_digits=6, decimal_places=2, coerce_to_string=False)
+    high_t_ha = serializers.DecimalField(max_digits=6, decimal_places=2, coerce_to_string=False)
+    status = serializers.CharField()
+    source = serializers.CharField()
+    scope = serializers.CharField()
+
+
+class YieldAdjustmentSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    label = serializers.CharField()
+    loss_pct = serializers.IntegerField(
+        allow_null=True, help_text="Vide : cause constatée, sans taux dans le référentiel."
+    )
+
+
+class CycleYieldSerializer(serializers.Serializer):
+    state = serializers.CharField(
+        help_text="no_reference, no_area, estimated, harvesting, final, abandoned."
+    )
+    state_label = serializers.CharField()
+    reference = YieldReferenceRefSerializer(allow_null=True)
+    water_regime_label = serializers.CharField()
+    area_m2 = serializers.DecimalField(
+        max_digits=14, decimal_places=2, allow_null=True, coerce_to_string=False
+    )
+    area_source_label = serializers.CharField()
+    low_kg = serializers.IntegerField(allow_null=True)
+    typical_kg = serializers.IntegerField(allow_null=True)
+    high_kg = serializers.IntegerField(allow_null=True)
+    adjustments = YieldAdjustmentSerializer(many=True)
+    estimate_kg = serializers.IntegerField(allow_null=True)
+    harvested_kg = serializers.IntegerField()
+    expected_kg = serializers.IntegerField(allow_null=True)
+    gap_pct = serializers.IntegerField(allow_null=True)
+    actual_t_ha = serializers.DecimalField(
+        max_digits=8, decimal_places=2, allow_null=True, coerce_to_string=False
+    )
+
+
+class YieldRowSerializer(serializers.Serializer):
+    cycle = serializers.UUIDField()
+    parcel = FollowUpParcelSerializer()
+    unit = serializers.CharField()
+    operator = serializers.CharField()
+    crop = serializers.CharField()
+    status = serializers.CharField()
+    state = serializers.CharField()
+    state_label = serializers.CharField()
+    area_m2 = serializers.DecimalField(
+        max_digits=14, decimal_places=2, allow_null=True, coerce_to_string=False
+    )
+    low_kg = serializers.IntegerField(allow_null=True)
+    high_kg = serializers.IntegerField(allow_null=True)
+    estimate_kg = serializers.IntegerField(allow_null=True)
+    harvested_kg = serializers.IntegerField()
+    expected_kg = serializers.IntegerField(allow_null=True)
+    gap_pct = serializers.IntegerField(allow_null=True)
+    adjustments = serializers.ListField(child=serializers.CharField())
+
+
+class YieldCropSerializer(serializers.Serializer):
+    crop = serializers.CharField()
+    cycles = serializers.IntegerField()
+    estimated_cycles = serializers.IntegerField(help_text="Cycles avec référence et surface.")
+    final_cycles = serializers.IntegerField()
+    area_m2 = serializers.DecimalField(max_digits=16, decimal_places=2, coerce_to_string=False)
+    low_kg = serializers.IntegerField()
+    high_kg = serializers.IntegerField()
+    harvested_kg = serializers.IntegerField()
+    expected_kg = serializers.IntegerField()
+
+
+class YieldSummarySerializer(serializers.Serializer):
+    crops = YieldCropSerializer(many=True)
+    rows = YieldRowSerializer(many=True)
+    missing_reference = serializers.IntegerField()
+    missing_area = serializers.IntegerField()

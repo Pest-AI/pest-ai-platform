@@ -48,6 +48,7 @@ export const COOPERATIVE_NAV: NavSection[] = [
     items: [
       { label: "Campagnes", icon: "calendar", href: "/campagnes" }, // J16 → J17
       { label: "Itinéraires", icon: "route", href: "/itineraires" }, // lot 3
+      { label: "Production attendue", icon: "wheat", href: "/rendements" }, // lot 6
     ],
   },
   {
@@ -80,6 +81,7 @@ export const AGRONOMY_NAV: NavSection[] = [
       { label: "Base de connaissances", icon: "book", href: "/connaissances" },
       { label: "Itinéraires techniques", icon: "route", href: "/connaissances/itineraires" },
       { label: "Calendriers culturaux", icon: "calendar", href: "/connaissances/calendriers" },
+      { label: "Rendements de référence", icon: "wheat", href: "/connaissances/rendements" },
       { label: "Communes", icon: "map", href: "/connaissances/communes" },
       { label: "Produits homologués", icon: "shield", href: "/connaissances/produits" },
     ],
@@ -122,6 +124,7 @@ export const ADMIN_NAV: NavSection[] = [
       { label: "Base de connaissances", icon: "book", href: "/connaissances" },
       { label: "Itinéraires techniques", icon: "route", href: "/connaissances/itineraires" },
       { label: "Calendriers culturaux", icon: "calendar", href: "/connaissances/calendriers" },
+      { label: "Rendements de référence", icon: "wheat", href: "/connaissances/rendements" },
       { label: "Communes", icon: "map", href: "/connaissances/communes" },
       { label: "Produits homologués", icon: "shield", href: "/connaissances/produits" },
       { label: "Surveillance", icon: "map", href: "/surveillance" },

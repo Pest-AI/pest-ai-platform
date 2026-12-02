@@ -1,6 +1,7 @@
 import {
   cycleView,
   cyclesOfAgroid,
+  harvestLine,
   stateLabel,
   stepState,
   todo,
@@ -62,6 +63,13 @@ const pack: Pack = {
       commune: "Podor",
       stage: "Tallage",
       delays: [],
+      harvest: {
+        state_label: "Estimé",
+        low_kg: 2000,
+        high_kg: 4000,
+        expected_kg: 2400,
+        harvested_kg: 0,
+      },
       steps: [
         {
           step: "s1",
@@ -164,5 +172,32 @@ describe("itinéraire sur le téléphone", () => {
     expect(stateLabel({ state: "done", gap: -2 })).toBe(
       "Fait, 2 jours en avance",
     );
+  });
+});
+
+describe("production attendue (lot 6)", () => {
+  it("résume l'estimation, la récolte en cours et le réel", () => {
+    const h = {
+      state_label: "Estimé",
+      low_kg: 2000,
+      high_kg: 4000,
+      expected_kg: 2400 as number | null,
+      harvested_kg: 0,
+    };
+    expect(harvestLine(h)).toBe(
+      "Production attendue : 2,4 t, entre 2 t et 4 t",
+    );
+    expect(
+      harvestLine({
+        ...h,
+        state_label: "Récolte en cours",
+        harvested_kg: 1000,
+      }),
+    ).toBe("Production attendue : 2,4 t, dont 1 t récoltés");
+    expect(
+      harvestLine({ ...h, state_label: "Récolté", expected_kg: 1000 }),
+    ).toBe("Récolté : 1 t");
+    expect(harvestLine({ ...h, expected_kg: null })).toBeNull();
+    expect(harvestLine(undefined)).toBeNull();
   });
 });

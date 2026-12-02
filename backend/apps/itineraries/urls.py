@@ -7,15 +7,19 @@ from apps.itineraries.api import (
     CycleCheckView,
     CycleChooseView,
     CyclePlanView,
+    CycleYieldView,
     FieldPackView,
     FollowUpView,
     ItineraryOptionsView,
     ItineraryViewSet,
+    ReferenceYieldViewSet,
+    YieldSummaryView,
 )
 
 router = SimpleRouter()
 router.register("knowledge/itineraries", ItineraryViewSet, basename="itinerary")
 router.register("knowledge/calendars", CalendarViewSet, basename="crop-calendar")
+router.register("knowledge/reference-yields", ReferenceYieldViewSet, basename="reference-yield")
 
 urlpatterns = [
     path("knowledge/itinerary-options/", ItineraryOptionsView.as_view(), name="itinerary-options"),
@@ -31,6 +35,8 @@ urlpatterns = [
         name="cycle-itinerary-choose",
     ),
     path("crop-cycles/<uuid:pk>/calendar/", CycleCalendarView.as_view(), name="cycle-calendar"),
+    path("crop-cycles/<uuid:pk>/yield/", CycleYieldView.as_view(), name="cycle-yield"),
+    path("yields/summary/", YieldSummaryView.as_view(), name="yield-summary"),
     path("itineraries/follow-up/", FollowUpView.as_view(), name="itinerary-follow-up"),
     path("itineraries/field-pack/", FieldPackView.as_view(), name="itinerary-field-pack"),
     *router.urls,

@@ -1123,6 +1123,40 @@ paths:
               schema:
                 $ref: '#/components/schemas/Operation'
           description: ''
+  /api/v1/crop-cycles/{id}/yield/:
+    get:
+      operationId: crop_cycles_yield_retrieve
+      description: Rendement de référence (culture, saison, secteur ou zone, régime
+        hydrique) × surface du cycle, fourchette basse à haute ; pertes du référentiel
+        en cas de semis après la fenêtre ou de problème grave validé ; corrigée par
+        les récoltes saisies (production réelle et écart une fois le cycle récolté).
+      summary: Estimation de la production d'un cycle
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - rendements
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CycleYield'
+          description: ''
   /api/v1/crops/:
     get:
       operationId: crops_list
@@ -2941,6 +2975,155 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Protocol'
+          description: ''
+  /api/v1/knowledge/reference-yields/:
+    get:
+      operationId: knowledge_reference_yields_list
+      description: 'Rendements de référence : lecture pour les agronomes, tenue par
+        l''équipe PEST AI.'
+      summary: Rendements de référence
+      parameters:
+      - in: query
+        name: crop
+        schema:
+          type: string
+        description: Code de la culture.
+      tags:
+      - rendements
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReferenceYield'
+          description: ''
+    post:
+      operationId: knowledge_reference_yields_create
+      description: 'Rendements de référence : lecture pour les agronomes, tenue par
+        l''équipe PEST AI.'
+      summary: Nouveau rendement de référence (brouillon)
+      tags:
+      - rendements
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReferenceYieldWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReferenceYieldWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReferenceYieldWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferenceYield'
+          description: ''
+  /api/v1/knowledge/reference-yields/{id}/:
+    get:
+      operationId: knowledge_reference_yields_retrieve
+      description: 'Rendements de référence : lecture pour les agronomes, tenue par
+        l''équipe PEST AI.'
+      summary: Rendement de référence
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) rendement de référence.
+        required: true
+      tags:
+      - rendements
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferenceYield'
+          description: ''
+    patch:
+      operationId: knowledge_reference_yields_partial_update
+      description: Toute modification repasse le rendement en brouillon, à revalider.
+      summary: Modifier un rendement de référence
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) rendement de référence.
+        required: true
+      tags:
+      - rendements
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReferenceYieldWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedReferenceYieldWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedReferenceYieldWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferenceYield'
+          description: ''
+  /api/v1/knowledge/reference-yields/{id}/decide/:
+    post:
+      operationId: knowledge_reference_yields_decide_create
+      description: 'Rendements de référence : lecture pour les agronomes, tenue par
+        l''équipe PEST AI.'
+      summary: Valider ou retirer un rendement de référence
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) rendement de référence.
+        required: true
+      tags:
+      - rendements
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalendarDecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CalendarDecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CalendarDecisionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferenceYield'
           description: ''
   /api/v1/knowledge/summary/:
     get:
@@ -7139,6 +7322,43 @@ paths:
               schema:
                 $ref: '#/components/schemas/WorkspaceContext'
           description: ''
+  /api/v1/yields/summary/:
+    get:
+      operationId: yields_summary_retrieve
+      description: 'Par culture : surface, fourchette estimée, déjà récolté, production
+        attendue (réelle pour les cycles récoltés). Cycles abandonnés et archivés
+        exclus.'
+      summary: Production attendue de l'espace
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: query
+        name: campaign
+        schema:
+          type: string
+        description: Identifiant de campagne.
+      - in: query
+        name: crop
+        schema:
+          type: string
+        description: Code de la culture.
+      tags:
+      - rendements
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/YieldSummary'
+          description: ''
   /api/v1/zone-alerts/:
     get:
       operationId: zone_alerts_list
@@ -9486,6 +9706,78 @@ components:
       - next_step
       - references
       - steps
+    CycleYield:
+      type: object
+      properties:
+        state:
+          type: string
+          description: no_reference, no_area, estimated, harvesting, final, abandoned.
+        state_label:
+          type: string
+        reference:
+          allOf:
+          - $ref: '#/components/schemas/YieldReferenceRef'
+          nullable: true
+        water_regime_label:
+          type: string
+        area_m2:
+          type: number
+          format: double
+          maximum: 1000000000000
+          minimum: -1000000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          nullable: true
+        area_source_label:
+          type: string
+        low_kg:
+          type: integer
+          nullable: true
+        typical_kg:
+          type: integer
+          nullable: true
+        high_kg:
+          type: integer
+          nullable: true
+        adjustments:
+          type: array
+          items:
+            $ref: '#/components/schemas/YieldAdjustment'
+        estimate_kg:
+          type: integer
+          nullable: true
+        harvested_kg:
+          type: integer
+        expected_kg:
+          type: integer
+          nullable: true
+        gap_pct:
+          type: integer
+          nullable: true
+        actual_t_ha:
+          type: number
+          format: double
+          maximum: 1000000
+          minimum: -1000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          nullable: true
+      required:
+      - actual_t_ha
+      - adjustments
+      - area_m2
+      - area_source_label
+      - estimate_kg
+      - expected_kg
+      - gap_pct
+      - harvested_kg
+      - high_kg
+      - low_kg
+      - reference
+      - state
+      - state_label
+      - typical_kg
+      - water_regime_label
     DecisionRequest:
       type: object
       properties:
@@ -11628,6 +11920,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Choice'
+        water_regimes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Choice'
         can_manage:
           type: boolean
       required:
@@ -11637,6 +11933,7 @@ components:
       - kinds
       - seasons
       - sectors
+      - water_regimes
       - zones
     ItineraryStatusEnum:
       enum:
@@ -13381,10 +13678,13 @@ components:
           type: array
           items:
             type: string
+        harvest:
+          $ref: '#/components/schemas/PackYield'
       required:
       - commune
       - crop
       - delays
+      - harvest
       - id
       - itinerary
       - operator
@@ -13472,6 +13772,28 @@ components:
       - position
       - title
       - window_days
+    PackYield:
+      type: object
+      properties:
+        state_label:
+          type: string
+        low_kg:
+          type: integer
+          nullable: true
+        high_kg:
+          type: integer
+          nullable: true
+        expected_kg:
+          type: integer
+          nullable: true
+        harvested_kg:
+          type: integer
+      required:
+      - expected_kg
+      - harvested_kg
+      - high_kg
+      - low_kg
+      - state_label
     PaginatedCampaignList:
       type: object
       required:
@@ -15055,6 +15377,57 @@ components:
           type: string
           maxLength: 100
         availability_note:
+          type: string
+    PatchedReferenceYieldWriteRequest:
+      type: object
+      properties:
+        crop:
+          type: string
+          minLength: 1
+          description: rice, onion, tomato, maize, chili…
+        zone:
+          type: string
+          minLength: 1
+          description: vfs, niayes…
+          nullable: true
+        sector:
+          type: string
+          maxLength: 16
+        season_type:
+          type: string
+          description: 'Vide : toutes les saisons.'
+          maxLength: 32
+        water_regime:
+          type: string
+          description: 'Vide : tous les régimes.'
+          maxLength: 32
+        low_t_ha:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+        typical_t_ha:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+        high_t_ha:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+        late_sowing_loss_pct:
+          type: integer
+          maximum: 90
+          minimum: 0
+          nullable: true
+        severe_problem_loss_pct:
+          type: integer
+          maximum: 90
+          minimum: 0
+          nullable: true
+        source:
+          type: string
+          minLength: 1
+          maxLength: 255
+        notes:
           type: string
     PatchedZoneContextWriteRequest:
       type: object
@@ -16874,6 +17247,144 @@ components:
       required:
       - id
       - label
+    ReferenceYield:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        crop:
+          $ref: '#/components/schemas/ItinCropRef'
+        zone:
+          allOf:
+          - $ref: '#/components/schemas/ItinZoneRef'
+          nullable: true
+        sector:
+          type: string
+        season_type:
+          type: string
+        water_regime:
+          type: string
+        scope_label:
+          type: string
+        low_t_ha:
+          type: number
+          format: double
+          maximum: 10000
+          minimum: -10000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        typical_t_ha:
+          type: number
+          format: double
+          maximum: 10000
+          minimum: -10000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        high_t_ha:
+          type: number
+          format: double
+          maximum: 10000
+          minimum: -10000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        late_sowing_loss_pct:
+          type: integer
+          nullable: true
+        severe_problem_loss_pct:
+          type: integer
+          nullable: true
+        source:
+          type: string
+        notes:
+          type: string
+        status:
+          type: string
+        validated_at:
+          type: string
+          format: date-time
+          nullable: true
+        validated_by_name:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - crop
+      - high_t_ha
+      - id
+      - late_sowing_loss_pct
+      - low_t_ha
+      - notes
+      - scope_label
+      - season_type
+      - sector
+      - severe_problem_loss_pct
+      - source
+      - status
+      - typical_t_ha
+      - updated_at
+      - validated_at
+      - validated_by_name
+      - water_regime
+      - zone
+    ReferenceYieldWriteRequest:
+      type: object
+      properties:
+        crop:
+          type: string
+          minLength: 1
+          description: rice, onion, tomato, maize, chili…
+        zone:
+          type: string
+          minLength: 1
+          description: vfs, niayes…
+          nullable: true
+        sector:
+          type: string
+          maxLength: 16
+        season_type:
+          type: string
+          description: 'Vide : toutes les saisons.'
+          maxLength: 32
+        water_regime:
+          type: string
+          description: 'Vide : tous les régimes.'
+          maxLength: 32
+        low_t_ha:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+        typical_t_ha:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+        high_t_ha:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+        late_sowing_loss_pct:
+          type: integer
+          maximum: 90
+          minimum: 0
+          nullable: true
+        severe_problem_loss_pct:
+          type: integer
+          maximum: 90
+          minimum: 0
+          nullable: true
+        source:
+          type: string
+          minLength: 1
+          maxLength: 255
+        notes:
+          type: string
+      required:
+      - crop
+      - high_t_ha
+      - low_t_ha
+      - source
+      - typical_t_ha
     References:
       type: object
       properties:
@@ -18250,6 +18761,185 @@ components:
       description: |-
         * `organization` - organization
         * `personal` - personal
+    YieldAdjustment:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        loss_pct:
+          type: integer
+          nullable: true
+          description: 'Vide : cause constatée, sans taux dans le référentiel.'
+      required:
+      - code
+      - label
+      - loss_pct
+    YieldCrop:
+      type: object
+      properties:
+        crop:
+          type: string
+        cycles:
+          type: integer
+        estimated_cycles:
+          type: integer
+          description: Cycles avec référence et surface.
+        final_cycles:
+          type: integer
+        area_m2:
+          type: number
+          format: double
+          maximum: 100000000000000
+          minimum: -100000000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        low_kg:
+          type: integer
+        high_kg:
+          type: integer
+        harvested_kg:
+          type: integer
+        expected_kg:
+          type: integer
+      required:
+      - area_m2
+      - crop
+      - cycles
+      - estimated_cycles
+      - expected_kg
+      - final_cycles
+      - harvested_kg
+      - high_kg
+      - low_kg
+    YieldReferenceRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        low_t_ha:
+          type: number
+          format: double
+          maximum: 10000
+          minimum: -10000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        typical_t_ha:
+          type: number
+          format: double
+          maximum: 10000
+          minimum: -10000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        high_t_ha:
+          type: number
+          format: double
+          maximum: 10000
+          minimum: -10000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        status:
+          type: string
+        source:
+          type: string
+        scope:
+          type: string
+      required:
+      - high_t_ha
+      - id
+      - low_t_ha
+      - scope
+      - source
+      - status
+      - typical_t_ha
+    YieldRow:
+      type: object
+      properties:
+        cycle:
+          type: string
+          format: uuid
+        parcel:
+          $ref: '#/components/schemas/FollowUpParcel'
+        unit:
+          type: string
+        operator:
+          type: string
+        crop:
+          type: string
+        status:
+          type: string
+        state:
+          type: string
+        state_label:
+          type: string
+        area_m2:
+          type: number
+          format: double
+          maximum: 1000000000000
+          minimum: -1000000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          nullable: true
+        low_kg:
+          type: integer
+          nullable: true
+        high_kg:
+          type: integer
+          nullable: true
+        estimate_kg:
+          type: integer
+          nullable: true
+        harvested_kg:
+          type: integer
+        expected_kg:
+          type: integer
+          nullable: true
+        gap_pct:
+          type: integer
+          nullable: true
+        adjustments:
+          type: array
+          items:
+            type: string
+      required:
+      - adjustments
+      - area_m2
+      - crop
+      - cycle
+      - estimate_kg
+      - expected_kg
+      - gap_pct
+      - harvested_kg
+      - high_kg
+      - low_kg
+      - operator
+      - parcel
+      - state
+      - state_label
+      - status
+      - unit
+    YieldSummary:
+      type: object
+      properties:
+        crops:
+          type: array
+          items:
+            $ref: '#/components/schemas/YieldCrop'
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/YieldRow'
+        missing_reference:
+          type: integer
+        missing_area:
+          type: integer
+      required:
+      - crops
+      - missing_area
+      - missing_reference
+      - rows
     ZoneAlert:
       type: object
       properties:

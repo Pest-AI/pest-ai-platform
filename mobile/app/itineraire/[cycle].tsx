@@ -30,6 +30,7 @@ import {
   type LocalCheck,
   type StepView,
   cycleView,
+  harvestLine,
   shortDate,
   stateLabel,
   todayIso,
@@ -143,6 +144,7 @@ export default function CycleItineraryScreen() {
       )
     : 0;
 
+  const harvest = harvestLine(view?.cycle.harvest);
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.surface }}
@@ -204,7 +206,7 @@ export default function CycleItineraryScreen() {
       ) : null}
       {error ? <Alert>{error}</Alert> : null}
 
-      {view && (view.stage || view.delays.length) ? (
+      {view && (view.stage || view.delays.length || harvest) ? (
         <Card style={styles.card}>
           {view.stage ? (
             <T style={{ fontSize: 15 }}>
@@ -222,6 +224,7 @@ export default function CycleItineraryScreen() {
               {d}
             </T>
           ))}
+          {harvest ? <T style={{ fontSize: 14 }}>{harvest}</T> : null}
           {view.cycle.commune ? (
             <T style={{ color: colors.muted, fontSize: 13 }}>
               Commune : {view.cycle.commune}
