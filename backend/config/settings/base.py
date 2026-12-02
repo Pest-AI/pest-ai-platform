@@ -335,7 +335,8 @@ ADIA_TTS_VOICE = env("ADIA_TTS_VOICE", default="marietou")
 ADIA_TIMEOUT_SECONDS = env.int("ADIA_TIMEOUT_SECONDS", default=150)
 ADIA_DAILY_LIMIT = env.int("ADIA_DAILY_LIMIT", default=40)
 # Lot 8 : gestion des tokens du diagnostic (plafond par réponse, quota mensuel par organisation).
-DIAGNOSTIC_AI_MAX_TOKENS = env.int("DIAGNOSTIC_AI_MAX_TOKENS", default=3000)
+# Plafond de sortie : les modèles récents réfléchissent avant de répondre (tokens comptés).
+DIAGNOSTIC_AI_MAX_TOKENS = env.int("DIAGNOSTIC_AI_MAX_TOKENS", default=8000)
 DIAGNOSTIC_AI_MONTHLY_LIMIT = env.int("DIAGNOSTIC_AI_MONTHLY_LIMIT", default=500)
 # Messages vocaux des producteurs : traitement à part (thread), "inline" en test, "off".
 PRODUCER_VOICE_MODE = env("PRODUCER_VOICE_MODE", default="thread")

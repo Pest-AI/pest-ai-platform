@@ -375,7 +375,9 @@ def test_appel_a_l_api_anthropic(settings, monkeypatch):
     )
     body = sent["body"]
     assert sent["headers"]["X-api-key"] == "cle-de-test"
-    assert body["model"] == "claude-test" and body["tool_choice"]["name"] == "report_diagnosis"
+    # Sonnet 5.5 refuse l'outil imposé (erreur 400) : choix « auto » + consigne explicite.
+    assert body["model"] == "claude-test" and body["tool_choice"] == {"type": "auto"}
+    assert "report_diagnosis" in body["messages"][0]["content"][-1]["text"]
     content = body["messages"][0]["content"]
     # Lot 8 : la liste des problèmes d'abord, en cache ; puis les photos ; puis la situation.
     assert content[0]["type"] == "text" and content[0]["cache_control"] == {"type": "ephemeral"}
@@ -384,6 +386,39 @@ def test_appel_a_l_api_anthropic(settings, monkeypatch):
     assert body["system"][0]["cache_control"] == {"type": "ephemeral"}
     assert "recommendation" in body["tools"][0]["input_schema"]["properties"]
     assert result.candidates[0]["code"] == "mildiou" and result.input_tokens == 1200
+
+
+def test_reponse_coupee_par_le_plafond(settings, monkeypatch):
+    """Réflexion puis plafond atteint, sans appel de l'outil : erreur claire."""
+    import io
+    import json
+
+    settings.ANTHROPIC_API_KEY = "cle-de-test"
+    payload = {
+        "model": "claude-test",
+        "stop_reason": "max_tokens",
+        "content": [{"type": "thinking", "thinking": "…"}, {"type": "text", "text": "Je"}],
+        "usage": {"input_tokens": 10, "output_tokens": 8000},
+    }
+    monkeypatch.setattr(
+        providers.urllib.request,
+        "urlopen",
+        lambda http, timeout: io.BytesIO(json.dumps(payload).encode()),
+    )
+    clean, media_type = strip_metadata(JPEG)
+    with pytest.raises(providers.ProviderError, match="plafond de tokens"):
+        providers.analyse(
+            providers.Request(
+                crop="Tomate",
+                zone="",
+                month=12,
+                stage="",
+                question="",
+                symptoms=[],
+                knowledge=[],
+                images=[providers.Image(clean, media_type)],
+            )
+        )
 
 
 def test_reprise_des_demandes_en_attente(agent, parcel, monkeypatch):

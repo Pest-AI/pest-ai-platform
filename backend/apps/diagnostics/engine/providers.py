@@ -279,14 +279,16 @@ def _claude(request: Request) -> Result:
         }
         for image in request.images
     ]
-    content.append({"type": "text", "text": situation})
+    content.append({"type": "text", "text": f"{situation}\n\n{ANSWER_WITH_TOOL}"})
     body = {
         "model": model,
-        "max_tokens": getattr(settings, "DIAGNOSTIC_AI_MAX_TOKENS", 3000),
+        "max_tokens": getattr(settings, "DIAGNOSTIC_AI_MAX_TOKENS", 8000),
         "system": [{"type": "text", "text": SYSTEM, "cache_control": {"type": "ephemeral"}}],
         "messages": [{"role": "user", "content": content}],
         "tools": [TOOL],
-        "tool_choice": {"type": "tool", "name": TOOL["name"]},
+        # Les modèles récents (Sonnet 5.5…) refusent l'outil imposé (« tool » ou « any ») :
+        # choix « auto » et consigne explicite d'appeler l'outil.
+        "tool_choice": {"type": "auto"},
     }
     http = urllib.request.Request(
         ANTHROPIC_URL,
@@ -310,6 +312,10 @@ def _claude(request: Request) -> Result:
     duration = int((time.monotonic() - started) * 1000)
     tool = next((b for b in payload.get("content", []) if b.get("type") == "tool_use"), None)
     if tool is None:
+        if payload.get("stop_reason") == "max_tokens":
+            raise ProviderError(
+                "Réponse de l'IA coupée : plafond de tokens atteint (DIAGNOSTIC_AI_MAX_TOKENS)."
+            )
         raise ProviderError("Réponse du fournisseur IA sans résultat structuré.")
     data = tool.get("input") or {}
     usage = payload.get("usage") or {}
@@ -332,6 +338,10 @@ def _claude(request: Request) -> Result:
     )
 
 
+ANSWER_WITH_TOOL = (
+    f"Donne ta réponse uniquement en appelant l'outil {TOOL['name']}, une seule fois, "
+    "sans texte autour."
+)
 KNOWLEDGE_HEADING = "Problèmes connus pour cette culture (seuls codes autorisés) :"
 
 

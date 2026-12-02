@@ -174,17 +174,18 @@ def summarize(text: str, topic: str) -> dict:
     model = getattr(settings, "PRODUCER_SUMMARY_MODEL", "") or settings.DIAGNOSTIC_AI_MODEL
     body = {
         "model": model,
-        "max_tokens": 400,
+        "max_tokens": 2000,
         "system": [{"type": "text", "text": SUMMARY_SYSTEM}],
         "messages": [
             {
                 "role": "user",
                 "content": f"Sujet choisi par le producteur : {HelpTopic(topic).label}\n"
-                f"Transcription : {text[:4000]}",
+                f"Transcription : {text[:4000]}\n\n"
+                f"Réponds uniquement en appelant l'outil {SUMMARY_TOOL['name']}.",
             }
         ],
         "tools": [SUMMARY_TOOL],
-        "tool_choice": {"type": "tool", "name": SUMMARY_TOOL["name"]},
+        "tool_choice": {"type": "auto"},  # outil imposé refusé par les modèles récents
     }
     http = urllib.request.Request(  # noqa: S310
         ANTHROPIC_URL,
