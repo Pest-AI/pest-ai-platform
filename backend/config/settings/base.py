@@ -236,6 +236,7 @@ SPECTACULAR_SETTINGS = {
     "SCHEMA_PATH_PREFIX": r"/api/v1",
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
+        "NotificationKindEnum": "apps.notifications.models.Kind",
         "MembershipStatusEnum": "apps.organizations.models.MembershipStatus",
         "DiagnosticStatusEnum": "apps.diagnostics.models.DiagnosticStatus",
         "AnalysisStatusEnum": "apps.diagnostics.models.AnalysisStatus",

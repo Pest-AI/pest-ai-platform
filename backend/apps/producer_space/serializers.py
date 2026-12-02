@@ -90,11 +90,24 @@ class OpenAccountSerializer(serializers.Serializer):
     pending = AdviceParcelSerializer(many=True)
 
 
+class PlatformOrgRefSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+
+
 class PlatformProducerSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     name = serializers.CharField()
     producer_code = serializers.CharField()
     phone = serializers.CharField()
-    organizations = serializers.ListField(child=serializers.CharField())
+    organizations = PlatformOrgRefSerializer(many=True)
     has_account = serializers.BooleanField()
     status = serializers.CharField()
+    created_at = serializers.DateTimeField()
+
+
+class PlatformProducerPageSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    page = serializers.IntegerField()
+    pages = serializers.IntegerField()
+    results = PlatformProducerSerializer(many=True)

@@ -22,6 +22,8 @@ class Kind(models.TextChoices):
     BUDGET = "budget", "Budget de la plateforme"
     CYCLE_DELAY = "cycle_delay", "Retard d'un cycle"
     HELP_REQUEST = "help_request", "Demande d'aide d'un producteur"
+    HELP_REPLY = "help_reply", "Réponse à une demande d'aide"
+    PRODUCER_NEW = "producer_new", "Nouveau producteur"
 
 
 class Notification(BaseModel):

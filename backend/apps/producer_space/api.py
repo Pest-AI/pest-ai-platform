@@ -13,6 +13,8 @@ Espace d'organisation :
 
 from __future__ import annotations
 
+import uuid
+
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.http import HttpResponse
 from django.utils import timezone
@@ -247,52 +249,77 @@ def _account(result) -> dict:
 
 
 class PlatformProducersView(APIView):
-    """Console PEST AI : retrouver un producteur dans tout le réseau."""
+    """Console PEST AI : producteurs de tout le réseau (lot 8 : liste par défaut)."""
 
     permission_classes = [IsAuthenticated, PlatformPermission]
     required_permissions = {"GET": "platform.organizations.view"}
+    PAGE_SIZE = 50
 
     @extend_schema(
         tags=TAG,
         summary="Producteurs du réseau (console)",
-        description="Recherche par identifiant PRD-…, téléphone, nom ou numéro d'adhérent ; "
-        "30 résultats au plus. Réservé au Super Admin.",
-        parameters=[OpenApiParameter("q", str, required=True)],
-        responses=S.PlatformProducerSerializer(many=True),
+        description="Liste paginée (50 par page), les plus récents d'abord. Recherche "
+        "facultative par identifiant PRD-…, téléphone, nom ou numéro d'adhérent ; filtres "
+        "organisation et compte. Réservé au Super Admin.",
+        parameters=[
+            OpenApiParameter("q", str, required=False),
+            OpenApiParameter("organization", str, required=False),
+            OpenApiParameter("account", str, required=False, enum=["yes", "no"]),
+            OpenApiParameter("page", int, required=False),
+        ],
+        responses=S.PlatformProducerPageSerializer,
     )
     def get(self, request):
         from django.db.models import Q
 
         from apps.actors.models import Producer
 
-        q = (request.query_params.get("q") or "").strip()
-        if len(q) < 2:
-            return Response([])
-        digits = "".join(ch for ch in q if ch.isdigit())
-        cond = (
-            Q(producer_code__iexact=q)
-            | Q(first_name__icontains=q)
-            | Q(last_name__icontains=q)
-            | Q(assignments__membership_number__iexact=q)
-        )
-        if len(digits) >= 6:
-            cond |= Q(contacts__value__contains=digits)
-        words = q.split()
-        if len(words) > 1:  # « Samba Kane » : chaque mot dans le prénom ou le nom
-            both = Q()
-            for word in words:
-                both &= Q(first_name__icontains=word) | Q(last_name__icontains=word)
-            cond |= both
-        qs = (
-            Producer.objects.filter(cond, is_archived=False)
-            .distinct()
-            .order_by("last_name", "first_name")[:30]
-        )
+        params = request.query_params
+        qs = Producer.objects.filter(is_archived=False)
+        q = (params.get("q") or "").strip()[:80]
+        if q:
+            digits = "".join(ch for ch in q if ch.isdigit())
+            cond = (
+                Q(producer_code__iexact=q)
+                | Q(first_name__icontains=q)
+                | Q(last_name__icontains=q)
+                | Q(assignments__membership_number__iexact=q)
+            )
+            if len(digits) >= 6:
+                cond |= Q(contacts__value__contains=digits)
+            words = q.split()
+            if len(words) > 1:  # « Samba Kane » : chaque mot dans le prénom ou le nom
+                both = Q()
+                for word in words:
+                    both &= Q(first_name__icontains=word) | Q(last_name__icontains=word)
+                cond |= both
+            qs = qs.filter(cond)
+        org = params.get("organization") or ""
+        if org:
+            try:
+                uuid.UUID(org)
+            except ValueError as exc:
+                raise ValidationError({"organization": "Identifiant invalide."}) from exc
+            qs = qs.filter(assignments__organization_id=org, assignments__end_date__isnull=True)
+        if params.get("account") == "yes":
+            qs = qs.filter(user__isnull=False)
+        elif params.get("account") == "no":
+            qs = qs.filter(user__isnull=True)
+        qs = qs.distinct().order_by("-created_at", "last_name")
+        total = qs.count()
+        try:
+            page = max(1, int(params.get("page") or 1))
+        except ValueError:
+            page = 1
+        start = (page - 1) * self.PAGE_SIZE
         out = []
-        for p in qs:
+        for p in qs.prefetch_related("assignments__organization", "contacts")[
+            start : start + self.PAGE_SIZE
+        ]:
             orgs = [
-                a.organization.short_name or a.organization.name
-                for a in p.assignments.filter(end_date__isnull=True).select_related("organization")
+                {"id": a.organization_id, "name": a.organization.short_name or a.organization.name}
+                for a in p.assignments.all()
+                if a.end_date is None
             ]
             out.append(
                 {
@@ -303,9 +330,17 @@ class PlatformProducersView(APIView):
                     "organizations": orgs,
                     "has_account": p.user_id is not None,
                     "status": p.status,
+                    "created_at": p.created_at,
                 }
             )
-        return Response(out)
+        return Response(
+            {
+                "count": total,
+                "page": page,
+                "pages": max(1, -(-total // self.PAGE_SIZE)),
+                "results": out,
+            }
+        )
 
 
 class PlatformOpenAccountView(APIView):

@@ -16,6 +16,7 @@ import { api } from "@/lib/client";
 import { diagnosticState } from "@/lib/diagnostics";
 import { formColumn } from "@/lib/layout";
 import { cachedGet } from "@/lib/offline-cache";
+import { markSeen } from "@/lib/badges";
 import { useOutbox } from "@/lib/outbox";
 import type { components } from "@/lib/schema";
 import { useSession } from "@/lib/session";
@@ -48,6 +49,7 @@ export default function DiagnosticsScreen() {
         workspace,
       });
       setRows(r.data.results);
+      if (!r.offline) void markSeen(api, "diagnostics");
       setOffline(r.offline);
       setError(null);
     } catch (e) {

@@ -15,6 +15,9 @@ import { api } from "@/lib/client";
 import { cachedGet, cachedOnly } from "@/lib/offline-cache";
 import { useOutbox } from "@/lib/outbox";
 import { freshness } from "@/lib/parcel-cache";
+import { type ByKind, badgeText, countOf, loadBadges, urgentOf } from "@/lib/badges";
+import { todayIso, todo } from "@/lib/itinerary";
+import { loadPack } from "@/lib/itinerary-data";
 import { useSession } from "@/lib/session";
 import { store } from "@/lib/storage";
 import { pageColumn, useLayout } from "@/lib/layout";
@@ -33,6 +36,8 @@ export default function Home() {
   const layout = useLayout();
   const [draft, setDraft] = useState<DraftMeta | null>(null);
   const [producerCount, setProducerCount] = useState<number | null>(null);
+  const [badges, setBadges] = useState<ByKind | null>(null);
+  const [lateCycles, setLateCycles] = useState(0);
 
   // Brouillon et copies relus à chaque retour sur l'accueil.
   useFocusEffect(
@@ -42,8 +47,12 @@ export default function Home() {
       void cachedOnly<PickedProducer[]>("producers:all", { workspace }).then((p) => setProducerCount(p ? p.length : null));
       // Aide de terrain : fiches gardées sur le téléphone pour servir sans réseau.
       void cachedGet(api, "/api/v1/field-guide/", { workspace }).catch(() => undefined);
-      // Itinéraires des cycles en cours : cochés ensuite sans réseau.
-      void cachedGet(api, "/api/v1/itineraries/field-pack/", { workspace }).catch(() => undefined);
+      // Itinéraires des cycles en cours : cochés ensuite sans réseau ; pastille des retards.
+      void loadPack(workspace)
+        .then((r) => setLateCycles(r.pack ? todo(r.pack, [], todayIso()).length : 0))
+        .catch(() => undefined);
+      // Pastilles des raccourcis (lot 8) : nouveautés non lues par type.
+      void loadBadges(api).then(setBadges);
       void cachedGet(api, "/api/v1/communes/", { workspace }).catch(() => undefined);
       // Espace producteur (lot 7) : conseils du jour gardés pour une lecture sans réseau.
       if (workspace === "personal") {
@@ -180,20 +189,37 @@ export default function Home() {
           <View style={{ flex: layout.rail ? 1 : undefined, width: layout.rail ? undefined : "100%", gap: 20 }}>
             <View style={{ gap: 10 }}>
               <T style={styles.section}>Raccourcis</T>
-              <View style={styles.actions}>
+              <View style={styles.grid}>
                 {canAddProducer && !personal ? (
-                  <Action Icon={UserPlus} label="Nouveau producteur" onPress={() => router.push("/producteurs/nouveau")} />
+                  <Tile Icon={UserPlus} label="Nouveau producteur" onPress={() => router.push("/producteurs/nouveau")} />
                 ) : null}
-                {canDiagnose ? <Action Icon={Leaf} label="Plante malade : diagnostic" onPress={() => router.push("/diagnostic/nouveau")} /> : null}
-                {canSeeDiagnostics ? <Action Icon={ListChecks} label="Mes diagnostics" onPress={() => router.push("/diagnostic")} /> : null}
-                {canFollowItinerary && !personal ? <Action Icon={Route} label="Itinéraire : cocher une étape" onPress={() => router.push("/itineraire")} /> : null}
-                {personal ? <Action Icon={LifeBuoy} label="Besoin d'aide ?" onPress={() => router.push("/aide")} /> : null}
+                {canDiagnose ? <Tile Icon={Leaf} label="Plante malade" onPress={() => router.push("/diagnostic/nouveau")} /> : null}
+                {canSeeDiagnostics ? (
+                  <Tile
+                    Icon={ListChecks}
+                    label="Mes diagnostics"
+                    count={countOf(badges, ["diagnostic_answered"])}
+                    onPress={() => router.push("/diagnostic")}
+                  />
+                ) : null}
                 {!personal && permissions.includes("producers.view") ? (
-                  <Action Icon={LifeBuoy} label="Demandes d'aide" onPress={() => router.push("/demandes")} />
+                  <Tile
+                    Icon={LifeBuoy}
+                    label="Demandes d'aide"
+                    count={countOf(badges, ["help_request"])}
+                    urgent={urgentOf(badges, ["help_request"])}
+                    onPress={() => router.push("/demandes")}
+                  />
                 ) : null}
-                {canView && !personal ? <Action Icon={ScanLine} label="Scanner AgroID" onPress={() => router.push("/scanner")} /> : null}
-                {canView ? <Action Icon={MapIcon} label="Carte" onPress={() => router.replace("/parcelles")} /> : null}
-                <Action Icon={CloudUpload} label="Envois" onPress={() => router.replace("/envois")} />
+                {personal ? (
+                  <Tile Icon={LifeBuoy} label="Mon agent, aide" count={countOf(badges, ["help_reply"])} onPress={() => router.push("/aide")} />
+                ) : null}
+                {canFollowItinerary && !personal ? (
+                  <Tile Icon={Route} label="Itinéraires" count={lateCycles} onPress={() => router.push("/itineraire")} />
+                ) : null}
+                {canView && !personal ? <Tile Icon={ScanLine} label="Scanner AgroID" onPress={() => router.push("/scanner")} /> : null}
+                {canView ? <Tile Icon={MapIcon} label="Carte" onPress={() => router.replace("/parcelles")} /> : null}
+                <Tile Icon={CloudUpload} label="Envois" count={waiting} onPress={() => router.replace("/envois")} />
               </View>
             </View>
 
@@ -224,19 +250,39 @@ function Stat({ label, value, onPress, tone }: { label: string; value: string; o
   );
 }
 
-function Action({ Icon, label, onPress }: { Icon: typeof UserPlus; label: string; onPress: () => void }) {
+/** Raccourci en tuile (lot 8) : icône, libellé sur deux lignes, pastille or des nouveautés. */
+function Tile({
+  Icon,
+  label,
+  onPress,
+  count = 0,
+  urgent = false,
+}: {
+  Icon: typeof UserPlus;
+  label: string;
+  onPress: () => void;
+  count?: number;
+  urgent?: boolean;
+}) {
+  const badge = badgeText(count);
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={styles.action}>
-      {({ pressed }) => (
-        <>
-          <View style={[styles.actionIcon, pressed && { backgroundColor: colors.forest }]}>
-            <Icon size={24} color={pressed ? "#fff" : colors.forest} />
-          </View>
-          <T style={styles.actionLabel} numberOfLines={2}>
-            {label}
-          </T>
-        </>
-      )}
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={badge ? `${label}, ${count} nouveau${count > 1 ? "x" : ""}` : label}
+      style={({ pressed }) => [styles.tile, pressed && { backgroundColor: colors.surface, transform: [{ scale: 0.98 }] }]}
+    >
+      <View style={styles.tileIcon}>
+        <Icon size={22} color={colors.forest} />
+      </View>
+      <T style={styles.tileLabel} numberOfLines={2}>
+        {label}
+      </T>
+      {badge ? (
+        <View style={[styles.badge, urgent && styles.badgeUrgent]} accessibilityElementsHidden importantForAccessibility="no">
+          <T style={styles.badgeText}>{badge}</T>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -277,6 +323,37 @@ const styles = StyleSheet.create({
   },
   stat: { flex: 1, paddingHorizontal: 16, gap: 2, borderLeftWidth: 1, borderLeftColor: colors.line, marginLeft: -1 },
   section: { fontSize: 17, fontWeight: "700", color: colors.ink },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  tile: {
+    width: "31%",
+    minHeight: 104,
+    backgroundColor: colors.canvas,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: 12,
+    gap: 10,
+    justifyContent: "space-between",
+    ...shadow.card,
+  },
+  tileIcon: { width: 42, height: 42, borderRadius: 12, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
+  tileLabel: { fontSize: 14, fontWeight: "700", lineHeight: 18, color: colors.ink },
+  badge: {
+    position: "absolute",
+    top: 10,
+    right: 10,
+    minWidth: 24,
+    height: 24,
+    paddingHorizontal: 6,
+    borderRadius: 12,
+    backgroundColor: colors.gold,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: colors.canvas,
+  },
+  badgeUrgent: { borderColor: colors.danger },
+  badgeText: { fontSize: 12, fontWeight: "700", color: colors.forest },
   actions: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
   action: { flex: 1, alignItems: "center", gap: 8 },
   actionIcon: {

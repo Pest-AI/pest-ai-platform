@@ -172,6 +172,12 @@ def test_contacts_et_demande_d_aide(opened, farmer, agent, org, make_member):
     assert done.status_code == 200 and done.json()["status"] == "handled"
     mine = me.get("/api/v1/me/help/").json()
     assert mine[0]["reply"] == "Je passe demain" and mine[0]["handled_by"]
+    # Pastilles (lot 8) : réponse non lue pour le producteur, puis lue à l'ouverture de l'écran.
+    badges = me.get("/api/v1/notifications/by-kind/").json()
+    assert badges["unread"] == {"help_reply": 1}
+    me.post("/api/v1/notifications/read-kinds/", {"kinds": ["help_reply"]}, format="json")
+    assert me.get("/api/v1/notifications/by-kind/").json()["unread"] == {}
+    assert agent.get("/api/v1/notifications/by-kind/").json()["urgent"] == {"help_request": 1}
     # Par la file d'envoi de l'app (hors connexion).
     pushed = me.post(
         "/api/v1/sync/push/",
@@ -211,10 +217,16 @@ def test_console_pest_ai(farmer, roles, make_user):
     )
     c = APIClient()
     c.force_authenticate(user=admin)
-    found = c.get("/api/v1/platform/producers/?q=771234567").json()
+    listed = c.get("/api/v1/platform/producers/").json()  # liste sans recherche
+    assert listed["count"] >= 1 and listed["results"][0]["name"] == "Awa Sow"
+    found = c.get("/api/v1/platform/producers/?q=771234567").json()["results"]
     assert found[0]["name"] == "Awa Sow" and found[0]["has_account"] is False
-    assert c.get(f"/api/v1/platform/producers/?q={farmer.producer_code}").json()[0]["id"]
-    assert c.get("/api/v1/platform/producers/?q=Awa Sow").json()[0]["name"] == "Awa Sow"
+    assert c.get(f"/api/v1/platform/producers/?q={farmer.producer_code}").json()["count"] == 1
+    assert c.get("/api/v1/platform/producers/?q=Awa Sow").json()["results"][0]["name"] == "Awa Sow"
+    org_id = found[0]["organizations"][0]["id"]
+    by_org = c.get(f"/api/v1/platform/producers/?organization={org_id}&account=no").json()
+    assert by_org["count"] == 1
+    assert c.get("/api/v1/platform/producers/?account=yes").json()["count"] == 0
     out = c.post(f"/api/v1/platform/producers/{farmer.pk}/account/")
     assert out.status_code == 201 and out.json()["activation_code"]
     farmer.refresh_from_db()
@@ -222,3 +234,9 @@ def test_console_pest_ai(farmer, roles, make_user):
     other = APIClient()
     other.force_authenticate(user=make_user())
     assert other.get("/api/v1/platform/producers/?q=Awa").status_code == 403
+    # L'administration PEST AI est prévenue des nouveaux producteurs (lot 8).
+    from apps.producer_space.services import notify_new_producer
+
+    notify_new_producer(farmer, farmer.assignments.get().organization, by=None)
+    note = Notification.objects.get(recipient=admin, kind="producer_new")
+    assert note.title.startswith("Nouveau producteur : Awa Sow")

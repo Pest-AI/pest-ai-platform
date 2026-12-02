@@ -23,12 +23,14 @@ export function ProducerAccount({
   hasAccount,
   workspace,
   onExpired,
+  title = "Compte PEST AI du producteur",
 }: {
   producerId: string;
   firstName: string;
   hasAccount: boolean;
   workspace: string;
   onExpired: () => void;
+  title?: string;
 }) {
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
@@ -50,7 +52,7 @@ export function ProducerAccount({
 
   return (
     <View style={styles.card}>
-      <T style={{ fontSize: 16, fontWeight: "700" }}>Compte PEST AI du producteur</T>
+      <T style={{ fontSize: 16, fontWeight: "700" }}>{title}</T>
       {!result ? (
         <>
           <T style={{ color: colors.muted, lineHeight: 20 }}>

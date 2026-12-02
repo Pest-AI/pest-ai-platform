@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Alert, Button, Card, Input, T } from "@/components/ui";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
+import { markSeen } from "@/lib/badges";
 import { api } from "@/lib/client";
 import { formColumn } from "@/lib/layout";
 import { cachedGet } from "@/lib/offline-cache";
@@ -48,6 +49,7 @@ export default function HelpRequestsScreen() {
       });
       setRows(r.data);
       setOffline(r.offline);
+      if (!r.offline) void markSeen(api, "demandes");
     } catch (e) {
       if (e instanceof SessionExpiredError) expire();
       else setRows([]);

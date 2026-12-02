@@ -4198,6 +4198,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/Notification'
           description: ''
+  /api/v1/notifications/by-kind/:
+    get:
+      operationId: notifications_by_kind_retrieve
+      description: 'Pastilles des raccourcis de l''app terrain (lot 8) : nombre de
+        non lues par type, et parmi elles les urgentes.'
+      summary: Non lues par type
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ByKind'
+          description: ''
   /api/v1/notifications/count/:
     get:
       operationId: notifications_count_retrieve
@@ -4219,6 +4236,34 @@ paths:
       summary: Tout marquer comme lu
       tags:
       - notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnreadCount'
+          description: ''
+  /api/v1/notifications/read-kinds/:
+    post:
+      operationId: notifications_read_kinds_create
+      description: Appelé à l'ouverture d'un écran de l'app (ex. Demandes d'aide).
+      summary: Marquer lus des types
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReadKindsRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReadKindsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReadKindsRequest'
+        required: true
       security:
       - jwtAuth: []
       responses:
@@ -6802,16 +6847,31 @@ paths:
           description: ''
   /api/v1/platform/producers/:
     get:
-      operationId: platform_producers_list
-      description: Recherche par identifiant PRD-…, téléphone, nom ou numéro d'adhérent
-        ; 30 résultats au plus. Réservé au Super Admin.
+      operationId: platform_producers_retrieve
+      description: Liste paginée (50 par page), les plus récents d'abord. Recherche
+        facultative par identifiant PRD-…, téléphone, nom ou numéro d'adhérent ; filtres
+        organisation et compte. Réservé au Super Admin.
       summary: Producteurs du réseau (console)
       parameters:
+      - in: query
+        name: account
+        schema:
+          type: string
+          enum:
+          - 'no'
+          - 'yes'
+      - in: query
+        name: organization
+        schema:
+          type: string
+      - in: query
+        name: page
+        schema:
+          type: integer
       - in: query
         name: q
         schema:
           type: string
-        required: true
       tags:
       - espace producteur
       security:
@@ -6821,9 +6881,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/PlatformProducer'
+                $ref: '#/components/schemas/PlatformProducerPage'
           description: ''
   /api/v1/platform/producers/{id}/account/:
     post:
@@ -8449,6 +8507,20 @@ components:
       description: |-
         * `week` - week
         * `month` - month
+    ByKind:
+      type: object
+      properties:
+        unread:
+          type: object
+          additionalProperties:
+            type: integer
+        urgent:
+          type: object
+          additionalProperties:
+            type: integer
+      required:
+      - unread
+      - urgent
     Calendar:
       type: object
       properties:
@@ -13166,6 +13238,8 @@ components:
       - budget
       - cycle_delay
       - help_request
+      - help_reply
+      - producer_new
       type: string
       description: |-
         * `diagnostic_new` - Nouvelle demande de diagnostic
@@ -13178,6 +13252,8 @@ components:
         * `budget` - Budget de la plateforme
         * `cycle_delay` - Retard d'un cycle
         * `help_request` - Demande d'aide d'un producteur
+        * `help_reply` - Réponse à une demande d'aide
+        * `producer_new` - Nouveau producteur
     NullEnum:
       enum:
       - null
@@ -16562,6 +16638,17 @@ components:
         * `android` - Android
         * `ios` - iOS
         * `web` - Navigateur (PWA)
+    PlatformOrgRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
     PlatformOrganization:
       type: object
       description: Création et gestion par le Super Admin (portée plateforme).
@@ -16714,12 +16801,16 @@ components:
         organizations:
           type: array
           items:
-            type: string
+            $ref: '#/components/schemas/PlatformOrgRef'
         has_account:
           type: boolean
         status:
           type: string
+        created_at:
+          type: string
+          format: date-time
       required:
+      - created_at
       - has_account
       - id
       - name
@@ -16727,6 +16818,24 @@ components:
       - phone
       - producer_code
       - status
+    PlatformProducerPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        page:
+          type: integer
+        pages:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlatformProducer'
+      required:
+      - count
+      - page
+      - pages
+      - results
     PreferredLanguageEnum:
       enum:
       - fr
@@ -17793,6 +17902,16 @@ components:
       - status_label
       - top_candidate
       - zone
+    ReadKindsRequest:
+      type: object
+      properties:
+        kinds:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationKindEnum'
+          maxItems: 20
+      required:
+      - kinds
     ReasonRequest:
       type: object
       properties:

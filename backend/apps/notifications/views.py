@@ -7,7 +7,7 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from apps.notifications.models import Notification
+from apps.notifications.models import Kind, Notification
 
 
 class NotificationSerializer(serializers.ModelSerializer):
@@ -20,6 +20,17 @@ class NotificationSerializer(serializers.ModelSerializer):
 class UnreadCountSerializer(serializers.Serializer):
     unread = serializers.IntegerField()
     urgent = serializers.IntegerField()
+
+
+class ByKindSerializer(serializers.Serializer):
+    unread = serializers.DictField(child=serializers.IntegerField())
+    urgent = serializers.DictField(child=serializers.IntegerField())
+
+
+class ReadKindsSerializer(serializers.Serializer):
+    kinds = serializers.ListField(
+        child=serializers.ChoiceField(choices=Kind.choices), max_length=20
+    )
 
 
 def refresh(user) -> None:
@@ -59,6 +70,47 @@ class NotificationViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     @action(detail=False, methods=["get"])
     def count(self, request):
         refresh(request.user)
+        unread = Notification.objects.filter(recipient=request.user, read_at__isnull=True)
+        return Response({"unread": unread.count(), "urgent": unread.filter(urgent=True).count()})
+
+    @extend_schema(
+        tags=["notifications"],
+        summary="Non lues par type",
+        description="Pastilles des raccourcis de l'app terrain (lot 8) : nombre de non lues "
+        "par type, et parmi elles les urgentes.",
+        responses=ByKindSerializer,
+    )
+    @action(detail=False, methods=["get"], url_path="by-kind")
+    def by_kind(self, request):
+        from django.db.models import Count, Q
+
+        refresh(request.user)
+        rows = (
+            Notification.objects.filter(recipient=request.user, read_at__isnull=True)
+            .values("kind")
+            .annotate(n=Count("id"), u=Count("id", filter=Q(urgent=True)))
+        )
+        return Response(
+            {
+                "unread": {r["kind"]: r["n"] for r in rows},
+                "urgent": {r["kind"]: r["u"] for r in rows if r["u"]},
+            }
+        )
+
+    @extend_schema(
+        tags=["notifications"],
+        summary="Marquer lus des types",
+        description="Appelé à l'ouverture d'un écran de l'app (ex. Demandes d'aide).",
+        request=ReadKindsSerializer,
+        responses=UnreadCountSerializer,
+    )
+    @action(detail=False, methods=["post"], url_path="read-kinds")
+    def read_kinds(self, request):
+        s = ReadKindsSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        Notification.objects.filter(
+            recipient=request.user, read_at__isnull=True, kind__in=s.validated_data["kinds"]
+        ).update(read_at=timezone.now())
         unread = Notification.objects.filter(recipient=request.user, read_at__isnull=True)
         return Response({"unread": unread.count(), "urgent": unread.filter(urgent=True).count()})
 

@@ -2109,6 +2109,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications/by-kind/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Non lues par type
+         * @description Pastilles des raccourcis de l'app terrain (lot 8) : nombre de non lues par type, et parmi elles les urgentes.
+         */
+        get: operations["notifications_by_kind_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications/count/": {
         parameters: {
             query?: never;
@@ -2137,6 +2157,26 @@ export interface paths {
         put?: never;
         /** Tout marquer comme lu */
         post: operations["notifications_read_all_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/read-kinds/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Marquer lus des types
+         * @description Appelé à l'ouverture d'un écran de l'app (ex. Demandes d'aide).
+         */
+        post: operations["notifications_read_kinds_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3282,9 +3322,9 @@ export interface paths {
         };
         /**
          * Producteurs du réseau (console)
-         * @description Recherche par identifiant PRD-…, téléphone, nom ou numéro d'adhérent ; 30 résultats au plus. Réservé au Super Admin.
+         * @description Liste paginée (50 par page), les plus récents d'abord. Recherche facultative par identifiant PRD-…, téléphone, nom ou numéro d'adhérent ; filtres organisation et compte. Réservé au Super Admin.
          */
-        get: operations["platform_producers_list"];
+        get: operations["platform_producers_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4011,6 +4051,14 @@ export interface components {
          * @enum {string}
          */
         BucketEnum: "week" | "month";
+        ByKind: {
+            unread: {
+                [key: string]: number;
+            };
+            urgent: {
+                [key: string]: number;
+            };
+        };
         Calendar: {
             /** Format: uuid */
             id: string;
@@ -5869,9 +5917,11 @@ export interface components {
          *     * `budget` - Budget de la plateforme
          *     * `cycle_delay` - Retard d'un cycle
          *     * `help_request` - Demande d'aide d'un producteur
+         *     * `help_reply` - Réponse à une demande d'aide
+         *     * `producer_new` - Nouveau producteur
          * @enum {string}
          */
-        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert" | "budget" | "cycle_delay" | "help_request";
+        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert" | "budget" | "cycle_delay" | "help_request" | "help_reply" | "producer_new";
         /** @enum {unknown} */
         NullEnum: null;
         Observation: {
@@ -7370,6 +7420,11 @@ export interface components {
          * @enum {string}
          */
         PlatformEnum: "android" | "ios" | "web";
+        PlatformOrgRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         /** @description Création et gestion par le Super Admin (portée plateforme). */
         PlatformOrganization: {
             /** Format: uuid */
@@ -7439,9 +7494,17 @@ export interface components {
             name: string;
             producer_code: string;
             phone: string;
-            organizations: string[];
+            organizations: components["schemas"]["PlatformOrgRef"][];
             has_account: boolean;
             status: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        PlatformProducerPage: {
+            count: number;
+            page: number;
+            pages: number;
+            results: components["schemas"]["PlatformProducer"][];
         };
         /**
          * @description * `fr` - Français
@@ -7876,6 +7939,9 @@ export interface components {
             readonly severity: string;
             readonly assigned_to_name: string | null;
             readonly assigned_to_me: boolean;
+        };
+        ReadKindsRequest: {
+            kinds: components["schemas"]["NotificationKindEnum"][];
         };
         ReasonRequest: {
             reason: string;
@@ -12289,6 +12355,25 @@ export interface operations {
             };
         };
     };
+    notifications_by_kind_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ByKind"];
+                };
+            };
+        };
+    };
     notifications_count_retrieve: {
         parameters: {
             query?: never;
@@ -12316,6 +12401,31 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadCount"];
+                };
+            };
+        };
+    };
+    notifications_read_kinds_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadKindsRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReadKindsRequest"];
+                "multipart/form-data": components["schemas"]["ReadKindsRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -14190,10 +14300,13 @@ export interface operations {
             };
         };
     };
-    platform_producers_list: {
+    platform_producers_retrieve: {
         parameters: {
-            query: {
-                q: string;
+            query?: {
+                account?: "no" | "yes";
+                organization?: string;
+                page?: number;
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -14206,7 +14319,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlatformProducer"][];
+                    "application/json": components["schemas"]["PlatformProducerPage"];
                 };
             };
         };

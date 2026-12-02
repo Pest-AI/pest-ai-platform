@@ -18,6 +18,31 @@ def primary_phone(producer) -> str:
 
 
 @transaction.atomic
+def notify_new_producer(producer, organization, *, by) -> None:
+    """Prévient l'administration PEST AI qu'un producteur rejoint une organisation (lot 8)."""
+    from apps.notifications.models import Kind
+    from apps.notifications.services import notify_many
+    from apps.organizations.models import PlatformRoleAssignment
+
+    admins = [
+        a.user
+        for a in PlatformRoleAssignment.objects.active()
+        .filter(role__code=C.SUPER_ADMIN, user__is_active=True)
+        .select_related("user")
+        if a.user_id != getattr(by, "pk", None)
+    ]
+    name = f"{producer.first_name} {producer.last_name}".strip()
+    who = f"{by.first_name} {by.last_name}".strip() if by else ""
+    notify_many(
+        admins,
+        kind=Kind.PRODUCER_NEW,
+        title=f"Nouveau producteur : {name} ({organization.short_name or organization.name})",
+        body=f"Enregistré par {who}." if who else "",
+        link=f"/admin/producteurs?organisation={organization.pk}",
+        key=f"producer-new:{producer.pk}:{organization.pk}",
+    )
+
+
 def open_account(producer, *, organizations, by) -> dict:
     """Ouvre (ou rouvre) le compte du producteur sur son numéro principal et émet un code
     d'activation, renvoyé une seule fois. Les parcelles qu'il exploite et que ces
@@ -198,4 +223,16 @@ def handle_help(req: HelpRequest, *, by, reply: str = "") -> HelpRequest:
     req.reply = (reply or "").strip()[:2000]
     req.updated_by = by
     req.save()
+    from apps.notifications.models import Kind
+    from apps.notifications.services import notify
+
+    if req.producer.user_id:
+        notify(
+            req.producer.user,
+            kind=Kind.HELP_REPLY,
+            title=f"Réponse à votre demande : {req.get_topic_display().lower()}",
+            body=req.reply[:300],
+            link="/aide",
+            key=f"help-reply:{req.pk}",
+        )
     return req

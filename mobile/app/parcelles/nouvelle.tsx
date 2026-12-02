@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { type CaptureMode, CaptureStep } from "@/components/enrolment/capture-step";
 import { EMPTY_LAND, type Land, LandStep, OWNERS, TENURES, landBody, ARRANGEMENTS, RENTS } from "@/components/enrolment/land-step";
 import { type NewProducer, ProducerStep } from "@/components/enrolment/producer-step";
+import { ProducerAccount } from "@/components/producer-account";
 import { StepShell } from "@/components/enrolment/step-shell";
 import { PhotoStrip } from "@/components/photos";
 import { QrCode } from "@/components/qr-code";
@@ -66,7 +67,7 @@ const EMPTY: Draft = {
   soil: EMPTY_SOIL,
 };
 
-type Done = { id: string; agroid: string | null; status: string; pending: boolean; area: number | null; who: string };
+type Done = { id: string; agroid: string | null; status: string; pending: boolean; area: number | null; who: string; producer: string | null; firstName: string };
 
 const label = (pairs: readonly (readonly [string, string])[], v: string) => pairs.find(([k]) => k === v)?.[1] ?? v;
 
@@ -294,8 +295,17 @@ export default function EnrolmentScreen() {
       await clearDraft(workspace as string);
       setDone(
         sent.kind === "applied"
-          ? { id: sent.id, agroid: String(sent.result.agroid ?? ""), status: String(sent.result.status ?? ""), pending: false, area, who }
-          : { id: `@op:${sent.op.id}`, agroid: null, status: "", pending: true, area, who },
+          ? {
+              id: sent.id,
+              agroid: String(sent.result.agroid ?? ""),
+              status: String(sent.result.status ?? ""),
+              pending: false,
+              area,
+              who,
+              producer: operator && !operator.startsWith("@op:") ? operator : null,
+              firstName: d.producer?.first_name ?? np?.first.trim() ?? "",
+            }
+          : { id: `@op:${sent.op.id}`, agroid: null, status: "", pending: true, area, who, producer: null, firstName: "" },
       );
     } catch (e) {
       if (e instanceof SessionExpiredError) return expire();
@@ -360,6 +370,20 @@ export default function EnrolmentScreen() {
           </View>
         </Card>
         {flagged ? <Alert tone="warning">Contour à vérifier (précision, surface ou chevauchement) : un agronome le contrôlera.</Alert> : null}
+
+        {/* Lot 8 : le producteur a un smartphone ? Son compte s'ouvre ici, avec lui. */}
+        {!personal && done.producer && workspace ? (
+          <ProducerAccount
+            producerId={done.producer}
+            firstName={done.firstName}
+            hasAccount={false}
+            workspace={workspace}
+            onExpired={expire}
+            title="Le producteur a un smartphone ?"
+          />
+        ) : !personal && done.pending && done.who ? (
+          <Alert tone="info">Son compte PEST AI s&apos;ouvrira depuis sa fiche producteur, une fois l&apos;enrôlement envoyé.</Alert>
+        ) : null}
 
         <View style={{ gap: 10 }}>
           {!done.pending ? (

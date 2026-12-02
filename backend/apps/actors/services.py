@@ -168,6 +168,9 @@ def register_producer(
         change="registered",
         producer_id=producer.pk,
     )
+    from apps.producer_space.services import notify_new_producer
+
+    transaction.on_commit(lambda: notify_new_producer(producer, organization, by=registered_by))
     return producer
 
 
