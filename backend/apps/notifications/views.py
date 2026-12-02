@@ -1,11 +1,13 @@
 """API des notifications de la personne connectée (aucun en-tête X-Workspace)."""
 
+from django.conf import settings
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from apps.notifications.models import Kind, Notification
 
@@ -140,3 +142,109 @@ class NotificationViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
             read_at=timezone.now()
         )
         return Response({"unread": 0, "urgent": 0})
+
+
+# ── Notifications sur le téléphone (Web Push, lot 8) ─────────────────────
+
+
+class PushKeySerializer(serializers.Serializer):
+    enabled = serializers.BooleanField(
+        help_text="Faux tant que les clés VAPID ne sont pas saisies."
+    )
+    public_key = serializers.CharField(help_text="Clé publique VAPID (applicationServerKey).")
+    subscribed = serializers.IntegerField(help_text="Appareils abonnés de la personne.")
+
+
+class PushKeysInputSerializer(serializers.Serializer):
+    p256dh = serializers.CharField(max_length=200)
+    auth = serializers.CharField(max_length=60)
+
+
+class PushSubscribeSerializer(serializers.Serializer):
+    endpoint = serializers.URLField(max_length=1000)
+    keys = PushKeysInputSerializer()
+
+    def validate_endpoint(self, value):
+        if not value.startswith("https://"):
+            raise serializers.ValidationError("Adresse d'abonnement invalide.")
+        return value
+
+
+class PushUnsubscribeSerializer(serializers.Serializer):
+    endpoint = serializers.URLField(max_length=1000)
+
+
+class PushKeyView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=["notifications"],
+        summary="Clé des notifications sur le téléphone",
+        responses=PushKeySerializer,
+    )
+    def get(self, request):
+        from apps.notifications import push
+        from apps.notifications.models import PushSubscription
+
+        return Response(
+            {
+                "enabled": push.enabled(),
+                "public_key": settings.VAPID_PUBLIC_KEY if push.enabled() else "",
+                "subscribed": PushSubscription.objects.filter(
+                    user=request.user, revoked_at__isnull=True
+                ).count(),
+            }
+        )
+
+
+class PushSubscribeView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=["notifications"],
+        summary="Abonner ce téléphone",
+        description="Abonnement Web Push du navigateur (PushSubscription.toJSON()). Un même "
+        "appareil réabonné est mis à jour, jamais dupliqué.",
+        request=PushSubscribeSerializer,
+        responses={204: None},
+    )
+    def post(self, request):
+        from apps.notifications.models import PushSubscription
+
+        s = PushSubscribeSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        PushSubscription.objects.update_or_create(
+            endpoint=d["endpoint"],
+            defaults={
+                "user": request.user,
+                "p256dh": d["keys"]["p256dh"],
+                "auth": d["keys"]["auth"],
+                "user_agent": request.headers.get("User-Agent", "")[:300],
+                "revoked_at": None,
+                "failures": 0,
+                "created_by": request.user,
+                "updated_by": request.user,
+            },
+        )
+        return Response(status=204)
+
+
+class PushUnsubscribeView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        tags=["notifications"],
+        summary="Désabonner ce téléphone",
+        request=PushUnsubscribeSerializer,
+        responses={204: None},
+    )
+    def post(self, request):
+        from apps.notifications.models import PushSubscription
+
+        s = PushUnsubscribeSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        PushSubscription.objects.filter(
+            user=request.user, endpoint=s.validated_data["endpoint"], revoked_at__isnull=True
+        ).update(revoked_at=timezone.now(), updated_by=request.user)
+        return Response(status=204)

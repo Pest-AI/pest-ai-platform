@@ -123,6 +123,46 @@ def parse_open_meteo(payload: dict) -> list[dict]:
     return out
 
 
+def parse_current(payload: dict) -> dict:
+    cur = payload.get("current") or {}
+    when = cur.get("time")
+    try:
+        observed = datetime.fromisoformat(when) if when else None
+    except ValueError:
+        observed = None
+    if observed is None:
+        raise WeatherError("Réponse Open-Meteo sans heure de mesure.")
+    code = cur.get("weather_code")
+    return {
+        "observed_at": observed,
+        "temperature_c": _num(cur.get("temperature_2m"), fill=-200),
+        "feels_like_c": _num(cur.get("apparent_temperature"), fill=-200),
+        "humidity_pct": _num(cur.get("relative_humidity_2m")),
+        "wind_kmh": _num(cur.get("wind_speed_10m")),
+        "rain_mm": _num(cur.get("precipitation")),
+        "weather_code": int(code) if isinstance(code, (int, float)) and 0 <= code < 100 else None,
+    }
+
+
+def open_meteo_current(lat: float, lon: float) -> dict:
+    """Conditions du moment (heure de Dakar). Même abonnement que les prévisions."""
+    key = getattr(settings, "OPEN_METEO_API_KEY", "")
+    if not key:
+        raise WeatherError("Temps réel non activé (clé Open-Meteo absente).")
+    query = urllib.parse.urlencode(
+        {
+            "latitude": f"{lat:.1f}",
+            "longitude": f"{lon:.1f}",
+            "current": "temperature_2m,apparent_temperature,relative_humidity_2m,"
+            "precipitation,weather_code,wind_speed_10m",
+            "timezone": "Africa/Dakar",
+            "wind_speed_unit": "kmh",
+            "apikey": key,
+        }
+    )
+    return parse_current(_get(f"{getattr(settings, 'OPEN_METEO_URL', OPEN_METEO_URL)}?{query}"))
+
+
 def open_meteo(lat: float, lon: float, days: int = 7) -> list[dict]:
     key = getattr(settings, "OPEN_METEO_API_KEY", "")
     if not key:

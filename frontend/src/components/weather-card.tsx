@@ -58,6 +58,24 @@ export function WeatherCard({ weather }: { weather: ParcelWeather }) {
         <CloudRain className="size-4 text-leaf" aria-hidden />
         Météo
       </h2>
+      {weather.current ? (
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-3 text-[13.5px]">
+          <span className="tabular font-mono text-[24px] font-semibold">
+            {weather.current.temperature_c == null
+              ? "—"
+              : `${Math.round(weather.current.temperature_c)} °C`}
+          </span>
+          <span>{weather.current.label}</span>
+          <span className="text-muted">
+            {weather.current.stale ? "dernière mesure" : "mesure"} de{" "}
+            {new Date(weather.current.observed_at).toLocaleTimeString("fr-FR", {
+              hour: "2-digit",
+              minute: "2-digit",
+              timeZone: "Africa/Dakar",
+            })}
+          </span>
+        </p>
+      ) : null}
       {!weather.available ? (
         <p className="mt-3 rounded-xl bg-surface px-4 py-4 text-center text-[13px] text-muted">
           La parcelle n&apos;a pas encore de position : la météo

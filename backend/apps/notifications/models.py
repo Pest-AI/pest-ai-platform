@@ -24,6 +24,9 @@ class Kind(models.TextChoices):
     HELP_REQUEST = "help_request", "Demande d'aide d'un producteur"
     HELP_REPLY = "help_reply", "Réponse à une demande d'aide"
     PRODUCER_NEW = "producer_new", "Nouveau producteur"
+    WEATHER_ALERT = "weather_alert", "Alerte météo"
+    CROP_ALERT = "crop_alert", "Alerte sur une culture"
+    WEEKLY_SUMMARY = "weekly_summary", "Résumé de la semaine"
 
 
 class Notification(BaseModel):
@@ -52,3 +55,30 @@ class Notification(BaseModel):
 
     def __str__(self) -> str:
         return self.title
+
+
+class PushSubscription(BaseModel):
+    """Téléphone (ou navigateur) abonné aux notifications Web Push de l'app terrain (lot 8).
+
+    L'adresse ``endpoint`` est donnée par le service du navigateur (Google, Apple, Mozilla) ;
+    les clés ``p256dh`` et ``auth`` servent à chiffrer le message pour ce seul appareil.
+    Un abonnement refusé par le service (404, 410) est arrêté, jamais réutilisé.
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="push_subscriptions"
+    )
+    endpoint = models.URLField(max_length=1000, unique=True)
+    p256dh = models.CharField(max_length=200)
+    auth = models.CharField(max_length=60)
+    user_agent = models.CharField(max_length=300, blank=True, default="")
+    last_success_at = models.DateTimeField(null=True, blank=True)
+    failures = models.PositiveSmallIntegerField(default=0)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "notifications_push_subscription"
+        indexes = [models.Index(fields=["user", "revoked_at"])]
+
+    def __str__(self) -> str:
+        return f"Abonnement push de {self.user_id}"

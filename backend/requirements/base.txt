@@ -13,3 +13,7 @@ openpyxl==3.1.5
 # Stockage des fichiers sur Cloudflare R2 (compatible S3) : config/storage.py.
 django-storages[s3]==1.14.6
 boto3==1.44.15
+# Notifications sur le téléphone (Web Push, lot 8) : chiffrement RFC 8291 et signature VAPID.
+http-ece==1.2.1
+py-vapid==1.9.2
+cryptography==51.0.0

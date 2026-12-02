@@ -37,6 +37,18 @@ class WeatherSummarySerializer(serializers.Serializer):
     forecast_rain_mm = serializers.FloatField(allow_null=True)
 
 
+class CurrentWeatherSerializer(serializers.Serializer):
+    observed_at = serializers.DateTimeField()
+    temperature_c = serializers.FloatField(allow_null=True)
+    feels_like_c = serializers.FloatField(allow_null=True)
+    humidity_pct = serializers.FloatField(allow_null=True)
+    wind_kmh = serializers.FloatField(allow_null=True)
+    rain_mm = serializers.FloatField(allow_null=True)
+    weather_code = serializers.IntegerField(allow_null=True)
+    label = serializers.CharField(help_text="Ciel en mots simples (code météo WMO).")
+    stale = serializers.BooleanField(help_text="Valeur de plus de 2 heures (service injoignable).")
+
+
 class ParcelWeatherSerializer(serializers.Serializer):
     available = serializers.BooleanField(help_text="Faux si la parcelle n'a pas de position.")
     cell = serializers.ListField(child=serializers.FloatField(), help_text="[latitude, longitude]")
@@ -47,6 +59,9 @@ class ParcelWeatherSerializer(serializers.Serializer):
     updated_at = serializers.DateTimeField(allow_null=True)
     unavailable = serializers.BooleanField(help_text="Service injoignable au dernier essai.")
     sources = serializers.ListField(child=serializers.CharField())
+    current = CurrentWeatherSerializer(
+        allow_null=True, help_text="Conditions du moment (Open-Meteo, avec l'abonnement)."
+    )
 
 
 def _f(v):
@@ -64,7 +79,7 @@ def _day(d) -> dict:
     }
 
 
-def payload(w: services.Weather) -> dict:
+def payload(w: services.Weather, now=None) -> dict:
     summary = {
         k: (_f(v) if k.endswith(("_mm", "_avg", "_peak")) else v) for k, v in w.summary.items()
     }
@@ -77,7 +92,8 @@ def payload(w: services.Weather) -> dict:
         "summary": summary,
         "updated_at": w.updated_at,
         "unavailable": bool(w.errors) and not (w.observed or w.forecast),
-        "sources": [ATTRIBUTION] + ([FORECAST_ATTRIBUTION] if w.forecast else []),
+        "sources": [ATTRIBUTION] + ([FORECAST_ATTRIBUTION] if w.forecast or now else []),
+        "current": services.current_payload(now),
     }
 
 
@@ -112,4 +128,5 @@ class ParcelWeatherView(APIView):
         parcel = scope.filter(pk=pk).first()
         if parcel is None:
             raise NotFound("Parcelle introuvable dans cet espace.")
-        return Response(payload(services.for_point(parcel.centroid)))
+        w = services.for_point(parcel.centroid)
+        return Response(payload(w, services.current(w.cell)))

@@ -1907,6 +1907,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/weather/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Météo du moment et alertes
+         * @description Pour chaque lieu de ses cultures en cours (maille de 0,1°) : température du moment (Open-Meteo, toutes les 15 minutes au plus), journée annoncée, alertes météo et cultures du jour.
+         */
+        get: operations["me_weather_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/memberships/": {
         parameters: {
             query?: never;
@@ -3498,6 +3518,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/push/key/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Clé des notifications sur le téléphone */
+        get: operations["push_key_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/push/subscribe/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Abonner ce téléphone
+         * @description Abonnement Web Push du navigateur (PushSubscription.toJSON()). Un même appareil réabonné est mis à jour, jamais dupliqué.
+         */
+        post: operations["push_subscribe_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/push/unsubscribe/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Désabonner ce téléphone */
+        post: operations["push_unsubscribe_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/research/cases/": {
         parameters: {
             query?: never;
@@ -3935,6 +4009,13 @@ export interface components {
          * @enum {string}
          */
         AlertEnum: "none" | "warning" | "exceeded";
+        AlertItem: {
+            /** @description alert_heavy_rain, alert_heat, alert_dry */
+            kind: string;
+            urgent: boolean;
+            title: string;
+            text: string;
+        };
         Analysis: {
             /** Format: uuid */
             readonly id: string;
@@ -4692,6 +4773,25 @@ export interface components {
          * @enum {string}
          */
         CultivationUnitStatusEnum: "active" | "retired";
+        CurrentWeather: {
+            /** Format: date-time */
+            observed_at: string;
+            /** Format: double */
+            temperature_c: number | null;
+            /** Format: double */
+            feels_like_c: number | null;
+            /** Format: double */
+            humidity_pct: number | null;
+            /** Format: double */
+            wind_kmh: number | null;
+            /** Format: double */
+            rain_mm: number | null;
+            weather_code: number | null;
+            /** @description Ciel en mots simples (code météo WMO). */
+            label: string;
+            /** @description Valeur de plus de 2 heures (service injoignable). */
+            stale: boolean;
+        };
         CycleCalendar: {
             calendar: components["schemas"]["CycleCalendarRef"] | null;
             commune: components["schemas"]["CycleCommune"] | null;
@@ -5922,6 +6022,12 @@ export interface components {
             readonly workspace: string;
             readonly roles: string[];
         };
+        MyWeather: {
+            places: components["schemas"]["WeatherPlace"][];
+            alerts: components["schemas"]["AlertItem"][];
+            realtime_enabled: boolean;
+            sources: string[];
+        };
         NewGeometryRequest: {
             /** @description Contour GeoJSON : Polygon, MultiPolygon ou Feature, coordonnées [longitude, latitude] en WGS 84, anneau fermé (le dernier point répète le premier). */
             geometry: unknown;
@@ -5981,9 +6087,12 @@ export interface components {
          *     * `help_request` - Demande d'aide d'un producteur
          *     * `help_reply` - Réponse à une demande d'aide
          *     * `producer_new` - Nouveau producteur
+         *     * `weather_alert` - Alerte météo
+         *     * `crop_alert` - Alerte sur une culture
+         *     * `weekly_summary` - Résumé de la semaine
          * @enum {string}
          */
-        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert" | "budget" | "cycle_delay" | "help_request" | "help_reply" | "producer_new";
+        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert" | "budget" | "cycle_delay" | "help_request" | "help_reply" | "producer_new" | "weather_alert" | "crop_alert" | "weekly_summary";
         /** @enum {unknown} */
         NullEnum: null;
         Observation: {
@@ -6995,6 +7104,8 @@ export interface components {
             /** @description Service injoignable au dernier essai. */
             unavailable: boolean;
             sources: string[];
+            /** @description Conditions du moment (Open-Meteo, avec l'abonnement). */
+            current: components["schemas"]["CurrentWeather"] | null;
         };
         PasswordChangeRequest: {
             current_password: string;
@@ -7900,6 +8011,18 @@ export interface components {
          * @enum {string}
          */
         PurposeEnum: "photo_symptom" | "photo_overview" | "photo_harvest" | "photo_producer" | "tenure_document" | "report" | "other";
+        PushKey: {
+            /** @description Faux tant que les clés VAPID ne sont pas saisies. */
+            enabled: boolean;
+            /** @description Clé publique VAPID (applicationServerKey). */
+            public_key: string;
+            /** @description Appareils abonnés de la personne. */
+            subscribed: number;
+        };
+        PushKeysInputRequest: {
+            p256dh: string;
+            auth: string;
+        };
         PushRequestRequest: {
             device: components["schemas"]["DeviceInfoRequest"];
             operations: components["schemas"]["OperationInputRequest"][];
@@ -7909,6 +8032,15 @@ export interface components {
             session: string;
             status: string;
             results: components["schemas"]["OperationResult"][];
+        };
+        PushSubscribeRequest: {
+            /** Format: uri */
+            endpoint: string;
+            keys: components["schemas"]["PushKeysInputRequest"];
+        };
+        PushUnsubscribeRequest: {
+            /** Format: uri */
+            endpoint: string;
         };
         QueueCounts: {
             followups: number;
@@ -8665,6 +8797,13 @@ export interface components {
             /** Format: double */
             humidity_pct: number | null;
             rain_chance_pct: number | null;
+        };
+        WeatherPlace: {
+            /** @description Commune, sinon nom de la parcelle. */
+            place: string;
+            parcels: components["schemas"]["AdviceParcel"][];
+            current: components["schemas"]["CurrentWeather"] | null;
+            today: components["schemas"]["WeatherDay"] | null;
         };
         WeatherSummary: {
             days: number;
@@ -12180,6 +12319,28 @@ export interface operations {
             };
         };
     };
+    me_weather_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyWeather"];
+                };
+            };
+        };
+    };
     memberships_list: {
         parameters: {
             query?: {
@@ -14677,6 +14838,73 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MembershipNumberProposal"];
                 };
+            };
+        };
+    };
+    push_key_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushKey"];
+                };
+            };
+        };
+    };
+    push_subscribe_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscribeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PushSubscribeRequest"];
+                "multipart/form-data": components["schemas"]["PushSubscribeRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    push_unsubscribe_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushUnsubscribeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PushUnsubscribeRequest"];
+                "multipart/form-data": components["schemas"]["PushUnsubscribeRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

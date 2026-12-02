@@ -12,12 +12,13 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.weather import providers
-from apps.weather.models import WeatherDay, WeatherFetch, WeatherKind, WeatherSource
+from apps.weather.models import WeatherDay, WeatherFetch, WeatherKind, WeatherNow, WeatherSource
 
 PAST_DAYS = 14
 FORECAST_DAYS = 7
 OBSERVED_TTL = timedelta(hours=6)
 FORECAST_TTL = timedelta(hours=3)
+NOW_TTL = timedelta(minutes=15)
 RETRY_AFTER = timedelta(minutes=30)
 RAIN_DAY_MM = Decimal("1.0")
 TENTH = Decimal("0.1")
@@ -197,6 +198,83 @@ def for_point(point, *, fetch: bool = True, today: date | None = None) -> Weathe
     )
     stamps = [d.fetched_at for d in observed + forecast]
     return Weather(cell, observed, forecast, max(stamps) if stamps else None, errors)
+
+
+# Codes météo de l'OMS (WMO) utilisés par Open-Meteo, en mots simples.
+WEATHER_WORDS = {
+    0: "Ciel dégagé",
+    1: "Peu nuageux",
+    2: "Partiellement nuageux",
+    3: "Couvert",
+    45: "Brouillard",
+    48: "Brouillard",
+    51: "Bruine",
+    53: "Bruine",
+    55: "Bruine",
+    61: "Pluie faible",
+    63: "Pluie",
+    65: "Forte pluie",
+    80: "Averses",
+    81: "Averses",
+    82: "Fortes averses",
+    95: "Orage",
+    96: "Orage avec grêle",
+    99: "Orage avec grêle",
+}
+
+
+def current(cell, *, fetch: bool = True) -> WeatherNow | None:
+    """Conditions du moment de la maille (rafraîchies toutes les 15 minutes au plus).
+    Sans abonnement ou en panne : la dernière valeur connue, ou rien."""
+    if cell is None:
+        return None
+    row = WeatherNow.objects.filter(cell_lat=cell[0], cell_lon=cell[1]).first()
+    if not (fetch and forecasts_enabled() and getattr(settings, "WEATHER_FETCH", True)):
+        return row
+    now = timezone.now()
+    if not _due(cell, WeatherSource.OPEN_METEO_NOW, NOW_TTL, now):
+        return row
+    fetch_row, _ = WeatherFetch.objects.get_or_create(
+        cell_lat=cell[0],
+        cell_lon=cell[1],
+        source=WeatherSource.OPEN_METEO_NOW,
+        defaults={"attempted_at": now},
+    )
+    fetch_row.attempted_at = now
+    try:
+        values = providers.open_meteo_current(float(cell[0]), float(cell[1]))
+    except providers.WeatherError as exc:
+        fetch_row.error = str(exc)[:300]
+        fetch_row.save(update_fields=["attempted_at", "error", "updated_at"])
+        return row
+    observed = values.pop("observed_at")
+    if timezone.is_naive(observed):
+        observed = timezone.make_aware(observed, timezone.get_default_timezone())
+    row, _ = WeatherNow.objects.update_or_create(
+        cell_lat=cell[0],
+        cell_lon=cell[1],
+        defaults={**values, "observed_at": observed, "fetched_at": now},
+    )
+    fetch_row.succeeded_at, fetch_row.error = now, ""
+    fetch_row.save(update_fields=["attempted_at", "succeeded_at", "error", "updated_at"])
+    return row
+
+
+def current_payload(row: WeatherNow | None) -> dict | None:
+    if row is None:
+        return None
+    f = lambda v: float(v) if v is not None else None  # noqa: E731
+    return {
+        "observed_at": row.observed_at,
+        "temperature_c": f(row.temperature_c),
+        "feels_like_c": f(row.feels_like_c),
+        "humidity_pct": f(row.humidity_pct),
+        "wind_kmh": f(row.wind_kmh),
+        "rain_mm": f(row.rain_mm),
+        "weather_code": row.weather_code,
+        "label": WEATHER_WORDS.get(row.weather_code, "") if row.weather_code is not None else "",
+        "stale": timezone.now() - row.fetched_at > timedelta(hours=2),
+    }
 
 
 def cells_to_refresh():

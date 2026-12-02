@@ -109,6 +109,68 @@ class AdviceAudioView(PersonalMixin, APIView):
         return response
 
 
+class MyWeatherView(PersonalMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Météo du moment et alertes",
+        description="Pour chaque lieu de ses cultures en cours (maille de 0,1°) : température "
+        "du moment (Open-Meteo, toutes les 15 minutes au plus), journée annoncée, alertes "
+        "météo et cultures du jour.",
+        responses=S.MyWeatherSerializer,
+    )
+    def get(self, request):
+        from apps.producer_space import alerts
+        from apps.producer_space.advice import producer_cycles
+        from apps.weather import api as weather_api
+        from apps.weather import services as weather
+
+        today = timezone.localdate()
+        lang = alerts.language_of(request.user)
+        places: dict = {}
+        for cycle in producer_cycles(self.producer):
+            p = cycle.parcel
+            cell = weather.cell_of(p.centroid)
+            if cell is None:
+                continue
+            entry = places.setdefault(
+                cell,
+                {
+                    "point": p.centroid,
+                    "place": (p.commune.name if p.commune_id else "") or p.local_name or p.agroid,
+                    "parcels": [],
+                },
+            )
+            ref = {"id": str(p.pk), "agroid": p.agroid, "local_name": p.local_name}
+            if ref not in entry["parcels"]:
+                entry["parcels"].append(ref)
+        out = []
+        for cell, entry in places.items():
+            w = weather.for_point(entry["point"], today=today)
+            day = next((d for d in w.forecast if d.day == today), None)
+            out.append(
+                {
+                    "place": entry["place"],
+                    "parcels": entry["parcels"],
+                    "current": weather.current_payload(weather.current(cell)),
+                    "today": weather_api._day(day) if day else None,
+                }
+            )
+        items = [
+            {"kind": a.kind, "urgent": a.urgent, "title": a.text(lang)[0], "text": a.text(lang)[1]}
+            for a in alerts.weather_alerts(self.producer, today=today, fetch=False)
+        ]
+        return Response(
+            {
+                "places": out,
+                "alerts": items,
+                "realtime_enabled": weather.forecasts_enabled(),
+                "sources": (
+                    [weather_api.FORECAST_ATTRIBUTION] if weather.forecasts_enabled() else []
+                ),
+            }
+        )
+
+
 class ContactsView(PersonalMixin, APIView):
     @extend_schema(
         tags=TAG,

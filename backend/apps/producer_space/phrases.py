@@ -48,6 +48,39 @@ PHRASES: dict[str, dict[str, str]] = {
         "fr": "Production attendue : environ {amount}.",
         "wo": "Sa ngóob mën na tollu ci {amount}.",
     },
+    # Alertes sur le téléphone (lot 8).
+    "alert_heavy_rain": {
+        "fr": "Forte pluie annoncée {when} vers {place} : environ {mm} millimètres. "
+        "Vérifiez les canaux et protégez les récoltes.",
+        "wo": "Taw bu bari mën na ñëw {when} ci {place} : lu tollu ci {mm} milimetar. "
+        "Xoolal say kanaal te aar sa ngóob.",
+    },
+    "alert_heat": {
+        "fr": "Forte chaleur annoncée {when} vers {place} : jusqu'à {tmax} degrés. "
+        "Arrosez tôt le matin ou le soir.",
+        "wo": "Tangaay bu metti mën na am {when} ci {place} : ba {tmax} degre. "
+        "Suuxal ci suba teel walla ci ngoon.",
+    },
+    "alert_dry": {
+        "fr": "Pas de pluie depuis {days} jours vers {place}, et rien d'annoncé. "
+        "Surveillez le manque d'eau de votre {crop}.",
+        "wo": "Taw amul {days} fan ci {place}, te dara waxuñu ko. "
+        "Xoolal ndox mi sa {crop} soxla.",
+    },
+    "weekly": {
+        "fr": "Cette semaine : {steps} travaux à faire. {rain}",
+        "wo": "Ayu-bis bii : {steps} liggéey ngay def. {rain}",
+    },
+    "weekly_rain": {
+        "fr": "Pluie annoncée : environ {mm} millimètres.",
+        "wo": "Taw mën na ñëw : lu tollu ci {mm} milimetar.",
+    },
+    "weekly_no_rain": {
+        "fr": "Pas de pluie annoncée.",
+        "wo": "Taw waxuñu ko.",
+    },
+    "today": {"fr": "aujourd'hui", "wo": "tey"},
+    "tomorrow": {"fr": "demain", "wo": "ëllëg"},
 }
 
 TITLES = {
@@ -56,6 +89,10 @@ TITLES = {
     "weather": {"fr": "Météo", "wo": "Taw ak tangaay"},
     "stage": {"fr": "Votre culture", "wo": "Sa mbay"},
     "production": {"fr": "Récolte", "wo": "Ngóob"},
+    "alert_heavy_rain": {"fr": "Forte pluie annoncée", "wo": "Taw bu bari"},
+    "alert_heat": {"fr": "Forte chaleur annoncée", "wo": "Tangaay bu metti"},
+    "alert_dry": {"fr": "Pas de pluie", "wo": "Taw amul"},
+    "weekly": {"fr": "Votre semaine", "wo": "Sa ayu-bis"},
 }
 
 

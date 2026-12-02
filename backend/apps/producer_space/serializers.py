@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from apps.producer_space.models import HelpTopic
+from apps.weather.api import CurrentWeatherSerializer, WeatherDaySerializer
 
 
 class AdviceParcelSerializer(serializers.Serializer):
@@ -124,3 +125,24 @@ class PlatformProducerPageSerializer(serializers.Serializer):
     page = serializers.IntegerField()
     pages = serializers.IntegerField()
     results = PlatformProducerSerializer(many=True)
+
+
+class AlertItemSerializer(serializers.Serializer):
+    kind = serializers.CharField(help_text="alert_heavy_rain, alert_heat, alert_dry")
+    urgent = serializers.BooleanField()
+    title = serializers.CharField()
+    text = serializers.CharField()
+
+
+class WeatherPlaceSerializer(serializers.Serializer):
+    place = serializers.CharField(help_text="Commune, sinon nom de la parcelle.")
+    parcels = AdviceParcelSerializer(many=True)
+    current = CurrentWeatherSerializer(allow_null=True)
+    today = WeatherDaySerializer(allow_null=True)
+
+
+class MyWeatherSerializer(serializers.Serializer):
+    places = WeatherPlaceSerializer(many=True)
+    alerts = AlertItemSerializer(many=True)
+    realtime_enabled = serializers.BooleanField()
+    sources = serializers.ListField(child=serializers.CharField())

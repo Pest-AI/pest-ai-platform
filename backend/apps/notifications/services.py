@@ -6,7 +6,7 @@ from apps.notifications.models import Notification
 def notify(recipient, *, kind, title, body="", link="", key, urgent=False) -> None:
     if recipient is None:
         return
-    Notification.objects.get_or_create(
+    notification, created = Notification.objects.get_or_create(
         recipient=recipient,
         dedupe_key=key[:120],
         defaults={
@@ -17,6 +17,10 @@ def notify(recipient, *, kind, title, body="", link="", key, urgent=False) -> No
             "urgent": urgent,
         },
     )
+    if created:
+        from apps.notifications import push
+
+        push.schedule(notification)
 
 
 def notify_many(recipients, **kwargs) -> None:

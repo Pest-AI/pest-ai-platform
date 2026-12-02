@@ -3841,6 +3841,33 @@ paths:
               schema:
                 $ref: '#/components/schemas/PersonalProfile'
           description: ''
+  /api/v1/me/weather/:
+    get:
+      operationId: me_weather_retrieve
+      description: 'Pour chaque lieu de ses cultures en cours (maille de 0,1°) : température
+        du moment (Open-Meteo, toutes les 15 minutes au plus), journée annoncée, alertes
+        météo et cultures du jour.'
+      summary: Météo du moment et alertes
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - espace producteur
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyWeather'
+          description: ''
   /api/v1/memberships/:
     get:
       operationId: memberships_list
@@ -7269,6 +7296,69 @@ paths:
               schema:
                 $ref: '#/components/schemas/MembershipNumberProposal'
           description: ''
+  /api/v1/push/key/:
+    get:
+      operationId: push_key_retrieve
+      summary: Clé des notifications sur le téléphone
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushKey'
+          description: ''
+  /api/v1/push/subscribe/:
+    post:
+      operationId: push_subscribe_create
+      description: Abonnement Web Push du navigateur (PushSubscription.toJSON()).
+        Un même appareil réabonné est mis à jour, jamais dupliqué.
+      summary: Abonner ce téléphone
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushSubscribeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PushSubscribeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PushSubscribeRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/push/unsubscribe/:
+    post:
+      operationId: push_unsubscribe_create
+      summary: Désabonner ce téléphone
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushUnsubscribeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PushUnsubscribeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PushUnsubscribeRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/research/cases/:
     get:
       operationId: research_cases_list
@@ -8215,6 +8305,23 @@ components:
         * `none` - none
         * `warning` - warning
         * `exceeded` - exceeded
+    AlertItem:
+      type: object
+      properties:
+        kind:
+          type: string
+          description: alert_heavy_rain, alert_heat, alert_dry
+        urgent:
+          type: boolean
+        title:
+          type: string
+        text:
+          type: string
+      required:
+      - kind
+      - text
+      - title
+      - urgent
     Analysis:
       type: object
       properties:
@@ -10180,6 +10287,51 @@ components:
       description: |-
         * `active` - Active
         * `retired` - Retirée
+    CurrentWeather:
+      type: object
+      properties:
+        observed_at:
+          type: string
+          format: date-time
+        temperature_c:
+          type: number
+          format: double
+          nullable: true
+        feels_like_c:
+          type: number
+          format: double
+          nullable: true
+        humidity_pct:
+          type: number
+          format: double
+          nullable: true
+        wind_kmh:
+          type: number
+          format: double
+          nullable: true
+        rain_mm:
+          type: number
+          format: double
+          nullable: true
+        weather_code:
+          type: integer
+          nullable: true
+        label:
+          type: string
+          description: Ciel en mots simples (code météo WMO).
+        stale:
+          type: boolean
+          description: Valeur de plus de 2 heures (service injoignable).
+      required:
+      - feels_like_c
+      - humidity_pct
+      - label
+      - observed_at
+      - rain_mm
+      - stale
+      - temperature_c
+      - weather_code
+      - wind_kmh
     CycleCalendar:
       type: object
       properties:
@@ -13244,6 +13396,28 @@ components:
       - roles
       - status
       - workspace
+    MyWeather:
+      type: object
+      properties:
+        places:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeatherPlace'
+        alerts:
+          type: array
+          items:
+            $ref: '#/components/schemas/AlertItem'
+        realtime_enabled:
+          type: boolean
+        sources:
+          type: array
+          items:
+            type: string
+      required:
+      - alerts
+      - places
+      - realtime_enabled
+      - sources
     NewGeometryRequest:
       type: object
       properties:
@@ -13378,6 +13552,9 @@ components:
       - help_request
       - help_reply
       - producer_new
+      - weather_alert
+      - crop_alert
+      - weekly_summary
       type: string
       description: |-
         * `diagnostic_new` - Nouvelle demande de diagnostic
@@ -13392,6 +13569,9 @@ components:
         * `help_request` - Demande d'aide d'un producteur
         * `help_reply` - Réponse à une demande d'aide
         * `producer_new` - Nouveau producteur
+        * `weather_alert` - Alerte météo
+        * `crop_alert` - Alerte sur une culture
+        * `weekly_summary` - Résumé de la semaine
     NullEnum:
       enum:
       - null
@@ -15567,9 +15747,15 @@ components:
           type: array
           items:
             type: string
+        current:
+          allOf:
+          - $ref: '#/components/schemas/CurrentWeather'
+          nullable: true
+          description: Conditions du moment (Open-Meteo, avec l'abonnement).
       required:
       - available
       - cell
+      - current
       - forecast
       - forecast_enabled
       - observed
@@ -17724,6 +17910,36 @@ components:
         * `tenure_document` - Document foncier
         * `report` - Rapport (laboratoire, autre)
         * `other` - Autre
+    PushKey:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          description: Faux tant que les clés VAPID ne sont pas saisies.
+        public_key:
+          type: string
+          description: Clé publique VAPID (applicationServerKey).
+        subscribed:
+          type: integer
+          description: Appareils abonnés de la personne.
+      required:
+      - enabled
+      - public_key
+      - subscribed
+    PushKeysInputRequest:
+      type: object
+      properties:
+        p256dh:
+          type: string
+          minLength: 1
+          maxLength: 200
+        auth:
+          type: string
+          minLength: 1
+          maxLength: 60
+      required:
+      - auth
+      - p256dh
     PushRequestRequest:
       type: object
       properties:
@@ -17753,6 +17969,29 @@ components:
       - results
       - session
       - status
+    PushSubscribeRequest:
+      type: object
+      properties:
+        endpoint:
+          type: string
+          format: uri
+          minLength: 1
+          maxLength: 1000
+        keys:
+          $ref: '#/components/schemas/PushKeysInputRequest'
+      required:
+      - endpoint
+      - keys
+    PushUnsubscribeRequest:
+      type: object
+      properties:
+        endpoint:
+          type: string
+          format: uri
+          minLength: 1
+          maxLength: 1000
+      required:
+      - endpoint
     QueueCounts:
       type: object
       properties:
@@ -19521,6 +19760,29 @@ components:
       - rain_mm
       - tmax_c
       - tmin_c
+    WeatherPlace:
+      type: object
+      properties:
+        place:
+          type: string
+          description: Commune, sinon nom de la parcelle.
+        parcels:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdviceParcel'
+        current:
+          allOf:
+          - $ref: '#/components/schemas/CurrentWeather'
+          nullable: true
+        today:
+          allOf:
+          - $ref: '#/components/schemas/WeatherDay'
+          nullable: true
+      required:
+      - current
+      - parcels
+      - place
+      - today
     WeatherSummary:
       type: object
       properties:

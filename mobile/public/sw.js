@@ -8,7 +8,7 @@
  * - Tous les écrans (un fichier par écran, liste « precache.json » écrite au build) sont
  *   téléchargés dès la première visite : un écran jamais ouvert s'ouvre aussi hors ligne.
  */
-const VERSION = "terrain-v2";
+const VERSION = "terrain-v3";
 const SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -90,4 +90,41 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/_expo/") || url.pathname.startsWith("/assets/") || url.pathname.startsWith("/icons/")) {
     event.respondWith(cacheFirst(request));
   }
+});
+
+// Alertes sur le téléphone (Web Push, lot 8) : message chiffré par l'API pour ce téléphone.
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { title: "PEST AI", body: event.data ? event.data.text() : "" };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "PEST AI", {
+      body: data.body || "",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      tag: data.id || undefined,
+      requireInteraction: Boolean(data.urgent),
+      data: { link: typeof data.link === "string" && data.link.startsWith("/") ? data.link : "/accueil" },
+    }),
+  );
+});
+
+// Toucher la notification : ouvre l'écran concerné (dans l'app déjà ouverte si possible).
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const link = (event.notification.data && event.notification.data.link) || "/accueil";
+  const target = new URL(link, self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+      for (const w of windows) {
+        if (new URL(w.url).origin === self.location.origin && "focus" in w) {
+          return w.focus().then(() => ("navigate" in w ? w.navigate(target) : undefined));
+        }
+      }
+      return self.clients.openWindow(target);
+    }),
+  );
 });
