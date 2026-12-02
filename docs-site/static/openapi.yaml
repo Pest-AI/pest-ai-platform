@@ -1778,6 +1778,37 @@ paths:
                 items:
                   $ref: '#/components/schemas/Help'
           description: ''
+  /api/v1/help-requests/{id}/audio/:
+    get:
+      operationId: help_requests_audio_retrieve
+      summary: Écouter le message vocal d'une demande
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - espace producteur
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            audio/*:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/v1/help-requests/{id}/handle/:
     post:
       operationId: help_requests_handle_create
@@ -8239,12 +8270,18 @@ components:
           type: number
           format: double
           nullable: true
+        recommendation:
+          allOf:
+          - $ref: '#/components/schemas/Recommendation'
+          nullable: true
+          readOnly: true
       required:
       - candidates
       - created_at
       - id
       - prompt_version
       - provider
+      - recommendation
       - status
       - status_label
     AnalysisStatusEnum:
@@ -9054,6 +9091,26 @@ components:
       required:
       - status
       - step
+    ChemicalOption:
+      type: object
+      properties:
+        active_ingredient:
+          type: string
+        dose:
+          type: string
+        timing:
+          type: string
+        pre_harvest_interval_days:
+          type: integer
+          nullable: true
+        precautions:
+          type: string
+      required:
+      - active_ingredient
+      - dose
+      - pre_harvest_interval_days
+      - precautions
+      - timing
     Choice:
       type: object
       properties:
@@ -9214,16 +9271,32 @@ components:
           type: integer
         output_tokens:
           type: integer
+        cache_write_tokens:
+          type: integer
+        cache_read_tokens:
+          type: integer
+          description: Tokens servis par le cache.
+        cache_savings_usd:
+          type: number
+          format: double
+          description: Économie due au cache.
+        monthly_limit_per_org:
+          type: integer
+          description: '0 : sans limite.'
         cost_per_diagnostic_usd:
           type: number
           format: double
           nullable: true
       required:
       - analyses
+      - cache_read_tokens
+      - cache_savings_usd
+      - cache_write_tokens
       - cost_per_diagnostic_usd
       - diagnostics
       - failed
       - input_tokens
+      - monthly_limit_per_org
       - output_tokens
       - succeeded
       - unpriced
@@ -9380,6 +9453,10 @@ components:
           $ref: '#/components/schemas/CostTotals'
         ai:
           $ref: '#/components/schemas/CostAI'
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/CostServiceRow'
         producers:
           type: integer
         cost_per_producer_usd:
@@ -9420,8 +9497,44 @@ components:
       - history
       - month
       - producers
+      - services
       - totals
       - xof_per_usd
+    CostServiceRow:
+      type: object
+      properties:
+        feature:
+          type: string
+        label:
+          type: string
+        calls:
+          type: integer
+        input_tokens:
+          type: integer
+        output_tokens:
+          type: integer
+        units:
+          type: number
+          format: double
+          description: Caractères (TTS) ou secondes (ASR).
+        cost_fcfa:
+          type: number
+          format: double
+        cost_usd:
+          type: number
+          format: double
+        priced:
+          type: boolean
+      required:
+      - calls
+      - cost_fcfa
+      - cost_usd
+      - feature
+      - input_tokens
+      - label
+      - output_tokens
+      - priced
+      - units
     CostTotals:
       type: object
       properties:
@@ -11430,6 +11543,21 @@ components:
           description: open, handled
         reply:
           type: string
+        has_audio:
+          type: boolean
+        audio_seconds:
+          type: integer
+          nullable: true
+        voice_status:
+          type: string
+          description: none, pending, done, failed
+        transcript:
+          type: string
+        summary:
+          type: string
+          description: Résumé en français du message vocal (Claude).
+        voice_error:
+          type: string
         handled_by:
           type: string
         handled_at:
@@ -11440,9 +11568,11 @@ components:
           type: string
           format: date-time
       required:
+      - audio_seconds
       - created_at
       - handled_at
       - handled_by
+      - has_audio
       - id
       - message
       - organization
@@ -11450,8 +11580,12 @@ components:
       - producer
       - reply
       - status
+      - summary
       - topic
       - topic_label
+      - transcript
+      - voice_error
+      - voice_status
     HelpHandleRequest:
       type: object
       properties:
@@ -11491,6 +11625,10 @@ components:
         client_created_at:
           type: string
           format: date-time
+          nullable: true
+        audio:
+          allOf:
+          - $ref: '#/components/schemas/VoiceInputRequest'
           nullable: true
       required:
       - topic
@@ -17921,6 +18059,42 @@ components:
           maxLength: 500
       required:
       - reason
+    Recommendation:
+      type: object
+      description: 'Recommandation proposée par l''IA : visible par l''équipe agronomique
+        seulement.'
+      properties:
+        for_code:
+          type: string
+        summary:
+          type: string
+        urgency:
+          type: string
+        cultural_measures:
+          type: array
+          items:
+            type: string
+        chemical_options:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChemicalOption'
+        monitoring:
+          type: string
+        confidence:
+          type: number
+          format: double
+          nullable: true
+        caveats:
+          type: string
+      required:
+      - caveats
+      - chemical_options
+      - confidence
+      - cultural_measures
+      - for_code
+      - monitoring
+      - summary
+      - urgency
     RecordSourceEnum:
       enum:
       - field_agent
@@ -19252,6 +19426,27 @@ components:
       - severities
       - stages
       - symptoms
+    VoiceInputRequest:
+      type: object
+      properties:
+        data:
+          type: string
+          minLength: 1
+          description: Audio en base64 (3 Mo au plus).
+          maxLength: 4200000
+        mime:
+          type: string
+          minLength: 1
+          description: audio/webm, audio/ogg, audio/mp4…
+          maxLength: 60
+        seconds:
+          type: integer
+          maximum: 600
+          minimum: 0
+          nullable: true
+      required:
+      - data
+      - mime
     WaterAvailabilityEnum:
       enum:
       - year_round

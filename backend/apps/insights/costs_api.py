@@ -53,7 +53,23 @@ class CostAISerializer(serializers.Serializer):
     diagnostics = serializers.IntegerField()
     input_tokens = serializers.IntegerField()
     output_tokens = serializers.IntegerField()
+    cache_write_tokens = serializers.IntegerField()
+    cache_read_tokens = serializers.IntegerField(help_text="Tokens servis par le cache.")
+    cache_savings_usd = serializers.FloatField(help_text="Économie due au cache.")
+    monthly_limit_per_org = serializers.IntegerField(help_text="0 : sans limite.")
     cost_per_diagnostic_usd = serializers.FloatField(allow_null=True)
+
+
+class CostServiceRowSerializer(serializers.Serializer):
+    feature = serializers.CharField()
+    label = serializers.CharField()
+    calls = serializers.IntegerField()
+    input_tokens = serializers.IntegerField()
+    output_tokens = serializers.IntegerField()
+    units = serializers.FloatField(help_text="Caractères (TTS) ou secondes (ASR).")
+    cost_fcfa = serializers.FloatField()
+    cost_usd = serializers.FloatField()
+    priced = serializers.BooleanField()
 
 
 class CostModelRowSerializer(serializers.Serializer):
@@ -106,6 +122,7 @@ class CostReportSerializer(serializers.Serializer):
     budget = CostBudgetSerializer()
     totals = CostTotalsSerializer()
     ai = CostAISerializer()
+    services = CostServiceRowSerializer(many=True)
     producers = serializers.IntegerField()
     cost_per_producer_usd = serializers.FloatField(allow_null=True)
     by_model = CostModelRowSerializer(many=True)

@@ -240,3 +240,57 @@ def test_console_pest_ai(farmer, roles, make_user):
     notify_new_producer(farmer, farmer.assignments.get().organization, by=None)
     note = Notification.objects.get(recipient=admin, kind="producer_new")
     assert note.title.startswith("Nouveau producteur : Awa Sow")
+
+
+def test_demande_d_aide_vocale(
+    opened, farmer, agent, settings, monkeypatch, django_capture_on_commit_callbacks
+):
+    import base64
+
+    from apps.insights.models import ServiceUsage
+    from apps.producer_space import voice_help
+
+    settings.PRODUCER_VOICE_MODE = "inline"
+    settings.ADIA_API_KEY = "cle-de-test"
+    settings.ANTHROPIC_API_KEY = "cle-de-test"
+    monkeypatch.setattr(
+        voice_help,
+        "transcribe",
+        lambda content, mime: {
+            "text": "sama mbay mi dafa feebar",
+            "seconds": 8,
+            "cost_fcfa": Decimal("2.93"),
+            "request_id": "req_test",
+        },
+    )
+    monkeypatch.setattr(
+        voice_help,
+        "summarize",
+        lambda text, topic: {
+            "summary": "Sa culture est malade, il demande une visite.",
+            "topic": "plant",
+            "urgent": True,
+            "model": "claude-test",
+            "input_tokens": 120,
+            "output_tokens": 40,
+        },
+    )
+    me = personal(farmer.user)
+    audio = {"data": base64.b64encode(b"OggS" + b"\x00" * 500).decode(), "mime": "audio/ogg"}
+    bad = dict(audio, mime="video/mp4")
+    assert (
+        me.post("/api/v1/me/help/", {"topic": "plant", "audio": bad}, format="json").status_code
+        == 400
+    )
+    with django_capture_on_commit_callbacks(execute=True):
+        sent = me.post(
+            "/api/v1/me/help/", {"topic": "plant", "audio": dict(audio, seconds=8)}, format="json"
+        )
+    assert sent.status_code == 201, sent.json()
+    row = agent.get("/api/v1/help-requests/?status=open").json()[0]
+    assert row["has_audio"] and row["voice_status"] == "done"
+    assert row["transcript"] == "sama mbay mi dafa feebar"
+    assert row["summary"].startswith("Sa culture est malade")
+    played = agent.get(f"/api/v1/help-requests/{row['id']}/audio/")
+    assert played.status_code == 200 and b"".join(played.streaming_content).startswith(b"OggS")
+    assert set(ServiceUsage.objects.values_list("feature", flat=True)) == {"asr", "help_summary"}

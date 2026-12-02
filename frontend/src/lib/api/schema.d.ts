@@ -858,6 +858,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/help-requests/{id}/audio/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Écouter le message vocal d'une demande */
+        get: operations["help_requests_audio_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/help-requests/{id}/handle/": {
         parameters: {
             query?: never;
@@ -3939,6 +3956,7 @@ export interface components {
             detected_crop?: string;
             /** Format: double */
             crop_confidence?: number | null;
+            readonly recommendation: components["schemas"]["Recommendation"] | null;
         };
         /**
          * @description * `succeeded` - Réussie
@@ -4260,6 +4278,13 @@ export interface components {
             /** Format: date-time */
             client_created_at?: string | null;
         };
+        ChemicalOption: {
+            active_ingredient: string;
+            dose: string;
+            timing: string;
+            pre_harvest_interval_days: number | null;
+            precautions: string;
+        };
         Choice: {
             code: string;
             label: string;
@@ -4330,6 +4355,16 @@ export interface components {
             diagnostics: number;
             input_tokens: number;
             output_tokens: number;
+            cache_write_tokens: number;
+            /** @description Tokens servis par le cache. */
+            cache_read_tokens: number;
+            /**
+             * Format: double
+             * @description Économie due au cache.
+             */
+            cache_savings_usd: number;
+            /** @description 0 : sans limite. */
+            monthly_limit_per_org: number;
             /** Format: double */
             cost_per_diagnostic_usd: number | null;
         };
@@ -4398,6 +4433,7 @@ export interface components {
             budget: components["schemas"]["CostBudget"];
             totals: components["schemas"]["CostTotals"];
             ai: components["schemas"]["CostAI"];
+            services: components["schemas"]["CostServiceRow"][];
             producers: number;
             /** Format: double */
             cost_per_producer_usd: number | null;
@@ -4406,6 +4442,23 @@ export interface components {
             daily: components["schemas"]["CostDay"][];
             history: components["schemas"]["CostMonth"][];
             fixed_costs: components["schemas"]["CostFixedRow"][];
+        };
+        CostServiceRow: {
+            feature: string;
+            label: string;
+            calls: number;
+            input_tokens: number;
+            output_tokens: number;
+            /**
+             * Format: double
+             * @description Caractères (TTS) ou secondes (ASR).
+             */
+            units: number;
+            /** Format: double */
+            cost_fcfa: number;
+            /** Format: double */
+            cost_usd: number;
+            priced: boolean;
         };
         CostTotals: {
             /** Format: double */
@@ -5177,6 +5230,14 @@ export interface components {
             /** @description open, handled */
             status: string;
             reply: string;
+            has_audio: boolean;
+            audio_seconds: number | null;
+            /** @description none, pending, done, failed */
+            voice_status: string;
+            transcript: string;
+            /** @description Résumé en français du message vocal (Claude). */
+            summary: string;
+            voice_error: string;
             handled_by: string;
             /** Format: date-time */
             handled_at: string | null;
@@ -5201,6 +5262,7 @@ export interface components {
             parcel?: string | null;
             /** Format: date-time */
             client_created_at?: string | null;
+            audio?: components["schemas"]["VoiceInputRequest"] | null;
         };
         Hotspot: {
             kind: components["schemas"]["HotspotKindEnum"];
@@ -7946,6 +8008,18 @@ export interface components {
         ReasonRequest: {
             reason: string;
         };
+        /** @description Recommandation proposée par l'IA : visible par l'équipe agronomique seulement. */
+        Recommendation: {
+            for_code: string;
+            summary: string;
+            urgency: string;
+            cultural_measures: string[];
+            chemical_options: components["schemas"]["ChemicalOption"][];
+            monitoring: string;
+            /** Format: double */
+            confidence: number | null;
+            caveats: string;
+        };
         /**
          * @description * `field_agent` - Agent de terrain
          *     * `producer_declared` - Déclaré par le producteur
@@ -8544,6 +8618,13 @@ export interface components {
             affected_share: components["schemas"]["Item"][];
             stages: components["schemas"]["Item"][];
             general_conditions: components["schemas"]["Item"][];
+        };
+        VoiceInputRequest: {
+            /** @description Audio en base64 (3 Mo au plus). */
+            data: string;
+            /** @description audio/webm, audio/ogg, audio/mp4… */
+            mime: string;
+            seconds?: number | null;
         };
         /**
          * @description * `year_round` - Toute l'année
@@ -10347,6 +10428,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Help"][];
+                };
+            };
+        };
+    };
+    help_requests_audio_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/*": string;
                 };
             };
         };

@@ -1,4 +1,4 @@
-import { MessageCircle, Phone } from "lucide-react";
+import { MessageCircle, Mic, Phone } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -115,6 +115,45 @@ export default async function HelpRequestsPage({
               </div>
               {r.message ? (
                 <p className="mt-2 text-[14.5px]">« {r.message} »</p>
+              ) : null}
+              {r.has_audio ? (
+                <div className="mt-3 rounded-xl bg-surface px-3 py-3">
+                  <p className="flex items-center gap-1.5 text-[13px] font-semibold text-muted">
+                    <Mic className="size-4" aria-hidden />
+                    Message vocal
+                    {r.audio_seconds ? ` · ${r.audio_seconds} s` : ""}
+                  </p>
+                  <audio
+                    controls
+                    preload="none"
+                    src={`/demandes-aide/${r.id}/audio`}
+                    className="mt-2 w-full max-w-md"
+                  />
+                  {r.voice_status === "pending" ? (
+                    <p className="mt-2 text-[13px] text-muted">
+                      Transcription en cours…
+                    </p>
+                  ) : null}
+                  {r.summary ? (
+                    <p className="mt-2 text-[14.5px]">
+                      <span className="font-semibold">Résumé : </span>
+                      {r.summary}
+                    </p>
+                  ) : null}
+                  {r.transcript ? (
+                    <details className="mt-1 text-[13px] text-muted">
+                      <summary className="cursor-pointer">
+                        Transcription automatique (à vérifier à l&apos;écoute)
+                      </summary>
+                      <p className="mt-1">{r.transcript}</p>
+                    </details>
+                  ) : null}
+                  {r.voice_status === "failed" && r.voice_error ? (
+                    <p className="mt-2 text-[13px] text-muted">
+                      {r.voice_error}
+                    </p>
+                  ) : null}
+                </div>
               ) : null}
               {r.producer.phone ? (
                 <div className="mt-3 flex flex-wrap gap-3 text-[13.5px] font-semibold">

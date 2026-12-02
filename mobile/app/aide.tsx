@@ -1,6 +1,13 @@
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
-import { ArrowLeft, MessageCircle, Phone } from "lucide-react-native";
-import { useCallback, useEffect, useState } from "react";
+import {
+  ArrowLeft,
+  MessageCircle,
+  Mic,
+  Phone,
+  Square,
+  Trash2,
+} from "lucide-react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -23,6 +30,15 @@ import {
 } from "@/lib/producer";
 import { useSession } from "@/lib/session";
 import { store } from "@/lib/storage";
+import {
+  MAX_SECONDS,
+  type Recorder,
+  type Recording,
+  canRecord,
+  clock,
+  startRecording,
+  toBase64,
+} from "@/lib/voice-recorder";
 import { colors, radius } from "@/theme";
 
 /**
@@ -42,6 +58,37 @@ export default function HelpScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const t = UI[lang];
+  const [recording, setRecording] = useState<Recording | null>(null);
+  const [elapsed, setElapsed] = useState<number | null>(null);
+  const recorder = useRef<Recorder | null>(null);
+  const voice = canRecord();
+
+  useEffect(() => () => recorder.current?.cancel(), []);
+
+  const record = async () => {
+    setError(null);
+    setNotice(null);
+    try {
+      setElapsed(0);
+      recorder.current = await startRecording(setElapsed, (r) => {
+        recorder.current = null;
+        setElapsed(null);
+        setRecording(r);
+      });
+    } catch {
+      setElapsed(null);
+      setError(
+        lang === "wo"
+          ? "Mikoro bi du dox. Bindal sa laaj."
+          : "Micro indisponible : autorisez-le ou écrivez votre message.",
+      );
+    }
+  };
+
+  const dropRecording = () => {
+    if (recording) URL.revokeObjectURL(recording.url);
+    setRecording(null);
+  };
 
   useEffect(() => {
     void store
@@ -74,7 +121,7 @@ export default function HelpScreen() {
   if (!workspace) return <Redirect href="/espaces" />;
 
   const send = async () => {
-    if (!topic) return;
+    if (!topic || elapsed !== null) return;
     setSending(true);
     setError(null);
     setNotice(null);
@@ -87,11 +134,21 @@ export default function HelpScreen() {
           topic,
           message: message.trim().slice(0, 2000),
           client_created_at: new Date().toISOString(),
+          ...(recording
+            ? {
+                audio: {
+                  data: await toBase64(recording.blob),
+                  mime: recording.mime,
+                  seconds: recording.seconds,
+                },
+              }
+            : {}),
         },
-        label: `Demande d'aide : ${topicLabel(topic, "fr")}`,
+        label: `Demande d'aide${recording ? " vocale" : ""} : ${topicLabel(topic, "fr")}`,
       });
       setTopic("");
       setMessage("");
+      dropRecording();
       setNotice(
         r.kind === "applied"
           ? lang === "wo"
@@ -212,12 +269,58 @@ export default function HelpScreen() {
           multiline
           maxLength={2000}
         />
+        {voice ? (
+          elapsed !== null ? (
+            <View style={styles.voiceRow}>
+              <View style={styles.dot} />
+              <T
+                style={{ flex: 1, fontWeight: "700" }}
+                accessibilityLiveRegion="polite"
+              >
+                {lang === "wo" ? "Mu ngi denc" : "Enregistrement"}{" "}
+                {clock(elapsed)} / {clock(MAX_SECONDS)}
+              </T>
+              <Button
+                variant="secondary"
+                label={lang === "wo" ? "Taxawal" : "Arrêter"}
+                icon={<Square size={16} color={colors.forest} />}
+                onPress={() => recorder.current?.stop()}
+              />
+            </View>
+          ) : recording ? (
+            <View style={{ gap: 8 }}>
+              <T style={{ fontWeight: "700" }}>
+                {lang === "wo" ? "Sa baat" : "Votre message vocal"} ·{" "}
+                {clock(recording.seconds)}
+              </T>
+              {/* Lecture avant envoi : élément audio du navigateur (PWA). */}
+              <audio controls src={recording.url} style={{ width: "100%" }} />
+              <Button
+                variant="secondary"
+                label={lang === "wo" ? "Far ko" : "Effacer et recommencer"}
+                icon={<Trash2 size={16} color={colors.forest} />}
+                onPress={dropRecording}
+              />
+            </View>
+          ) : (
+            <Button
+              variant="secondary"
+              label={
+                lang === "wo"
+                  ? "Wax sa laaj (baat)"
+                  : "Parler à mon agent (message vocal)"
+              }
+              icon={<Mic size={18} color={colors.forest} />}
+              onPress={() => void record()}
+            />
+          )
+        ) : null}
         {notice ? <Alert tone="info">{notice}</Alert> : null}
         {error ? <Alert>{error}</Alert> : null}
         <Button
           label={lang === "wo" ? "Yónne" : "Envoyer à mon agent"}
           onPress={() => void send()}
-          disabled={!topic}
+          disabled={!topic || elapsed !== null}
           loading={sending}
         />
       </Card>
@@ -255,6 +358,14 @@ export default function HelpScreen() {
           {h.message ? (
             <T style={{ color: colors.muted }}>« {h.message} »</T>
           ) : null}
+          {h.has_audio ? (
+            <T style={{ color: colors.muted }}>
+              {lang === "wo"
+                ? "Baat bi yónnee nañu ko"
+                : "Message vocal envoyé"}
+              {h.audio_seconds ? ` · ${clock(h.audio_seconds)}` : ""}
+            </T>
+          ) : null}
           {h.reply ? (
             <T style={{ fontSize: 15 }}>
               {h.handled_by} : {h.reply}
@@ -289,4 +400,11 @@ const styles = StyleSheet.create({
   },
   chipOn: { backgroundColor: colors.forest, borderColor: colors.forest },
   chipText: { fontSize: 14, fontWeight: "700", color: colors.forest },
+  voiceRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  dot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: colors.danger,
+  },
 });

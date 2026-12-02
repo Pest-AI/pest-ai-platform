@@ -553,6 +553,11 @@ class AIAnalysis(BaseModel):
         max_length=32, blank=True, default="", help_text="Code de culture, other ou not_a_plant."
     )
     crop_confidence = models.FloatField(null=True, blank=True)
+    # Lot 8 : recommandation complète proposée par l'IA, montrée seulement à l'équipe
+    # agronomique (jamais au demandeur) ; tokens servis par le cache des instructions.
+    recommendation = models.JSONField(default=dict, blank=True)
+    cache_write_tokens = models.PositiveIntegerField(null=True, blank=True)
+    cache_read_tokens = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta:
         db_table = "diagnostics_ai_analysis"

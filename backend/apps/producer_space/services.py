@@ -173,7 +173,15 @@ def help_recipients(organization):
 
 @transaction.atomic
 def ask_help(
-    producer, *, by, topic, message="", organization=None, parcel=None, client_created_at=None
+    producer,
+    *,
+    by,
+    topic,
+    message="",
+    organization=None,
+    parcel=None,
+    client_created_at=None,
+    audio=None,
 ) -> HelpRequest:
     from apps.notifications.models import Kind
     from apps.notifications.services import notify_many
@@ -200,12 +208,21 @@ def ask_help(
         created_by=by,
         updated_by=by,
     )
+    from apps.producer_space import voice_help
+
+    try:
+        voice = voice_help.decode(audio)
+    except voice_help.VoiceInputError as exc:
+        raise ValidationError({"audio": str(exc)}) from exc
+    if voice is not None:
+        voice_help.save(req, *voice)
+        voice_help.start(req.pk)
     name = f"{producer.first_name} {producer.last_name}".strip()
     notify_many(
         help_recipients(organization),
         kind=Kind.HELP_REQUEST,
         title=f"Demande d'aide : {name} ({req.get_topic_display().lower()})",
-        body=req.message[:300],
+        body=req.message[:300] or ("Message vocal à écouter." if voice else ""),
         link="/demandes-aide",
         key=f"help:{req.pk}",
         urgent=topic == "plant",

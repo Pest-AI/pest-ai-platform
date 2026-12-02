@@ -60,9 +60,21 @@ class HelpSerializer(serializers.Serializer):
     message = serializers.CharField()
     status = serializers.CharField(help_text="open, handled")
     reply = serializers.CharField()
+    has_audio = serializers.BooleanField()
+    audio_seconds = serializers.IntegerField(allow_null=True)
+    voice_status = serializers.CharField(help_text="none, pending, done, failed")
+    transcript = serializers.CharField()
+    summary = serializers.CharField(help_text="Résumé en français du message vocal (Claude).")
+    voice_error = serializers.CharField()
     handled_by = serializers.CharField()
     handled_at = serializers.DateTimeField(allow_null=True)
     created_at = serializers.DateTimeField()
+
+
+class VoiceInputSerializer(serializers.Serializer):
+    data = serializers.CharField(help_text="Audio en base64 (3 Mo au plus).", max_length=4_200_000)
+    mime = serializers.CharField(max_length=60, help_text="audio/webm, audio/ogg, audio/mp4…")
+    seconds = serializers.IntegerField(required=False, allow_null=True, min_value=0, max_value=600)
 
 
 class HelpWriteSerializer(serializers.Serializer):
@@ -71,6 +83,7 @@ class HelpWriteSerializer(serializers.Serializer):
     organization = serializers.UUIDField(required=False, allow_null=True)
     parcel = serializers.UUIDField(required=False, allow_null=True)
     client_created_at = serializers.DateTimeField(required=False, allow_null=True)
+    audio = VoiceInputSerializer(required=False, allow_null=True)
 
 
 class HelpHandleSerializer(serializers.Serializer):

@@ -16,18 +16,29 @@ import logging
 from datetime import date, timedelta
 from decimal import Decimal
 
+from django.conf import settings
 from django.db.models import Count, Q, Sum
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
 from apps.actors.models import ProducerOrganizationAssignment
 from apps.diagnostics.models import AIAnalysis, AnalysisStatus
-from apps.insights.models import AIModelPrice, CostCategory, FixedCost, MonthlyBudget
+from apps.insights.models import (
+    AIModelPrice,
+    CostCategory,
+    FixedCost,
+    MonthlyBudget,
+    ServiceFeature,
+    ServiceUsage,
+)
 from apps.organizations import constants as C
 from apps.organizations.models import Organization, OrganizationType, PlatformRoleAssignment
 
 logger = logging.getLogger(__name__)
 MILLION = Decimal(1_000_000)
+# Cache des instructions (lot 8) : écriture 1,25 × le prix d'entrée, lecture 0,1 ×.
+CACHE_WRITE = Decimal("1.25")
+CACHE_READ = Decimal("0.1")
 THRESHOLDS = (80, 100)
 
 
@@ -65,14 +76,27 @@ class PriceBook:
                 return valid[-1]
         return None
 
-    def cost(self, model_name, day, tokens_in, tokens_out) -> Decimal | None:
+    def cost(
+        self, model_name, day, tokens_in, tokens_out, cache_write=0, cache_read=0
+    ) -> Decimal | None:
         price = self.find(model_name or "", day)
         if price is None:
             return None
+        effective_in = (
+            Decimal(tokens_in or 0)
+            + Decimal(cache_write or 0) * CACHE_WRITE
+            + Decimal(cache_read or 0) * CACHE_READ
+        )
         return (
-            Decimal(tokens_in or 0) * price.input_usd_per_mtok
+            effective_in * price.input_usd_per_mtok
             + Decimal(tokens_out or 0) * price.output_usd_per_mtok
         ) / MILLION
+
+    def cache_savings(self, model_name, day, cache_read) -> Decimal:
+        price = self.find(model_name or "", day)
+        if price is None or not cache_read:
+            return Decimal(0)
+        return Decimal(cache_read) * (1 - CACHE_READ) * price.input_usd_per_mtok / MILLION
 
 
 def _ai_groups(start: date, end: date):
@@ -87,8 +111,62 @@ def _ai_groups(start: date, end: date):
             ok=Count("id", filter=Q(status=AnalysisStatus.SUCCEEDED)),
             tin=Sum("input_tokens"),
             tout=Sum("output_tokens"),
+            cw=Sum("cache_write_tokens"),
+            cr=Sum("cache_read_tokens"),
         )
     )
+
+
+def services_of(month: date, book: PriceBook, xof_per_usd=None) -> tuple[list[dict], Decimal]:
+    """Services hors diagnostic du mois (lot 8) : appels, unités, coût en dollars (Claude au
+    tarif, ADIA converti depuis le FCFA si le taux du budget est saisi)."""
+    end = next_month(month)
+    rows: dict[str, dict] = {}
+    total = Decimal(0)
+    for u in ServiceUsage.objects.filter(
+        created_at__date__gte=month, created_at__date__lt=end
+    ).order_by():
+        r = rows.setdefault(
+            u.feature,
+            {
+                "feature": u.feature,
+                "label": ServiceFeature(u.feature).label,
+                "calls": 0,
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "units": Decimal(0),
+                "cost_fcfa": Decimal(0),
+                "cost_usd": Decimal(0),
+                "priced": True,
+            },
+        )
+        r["calls"] += 1
+        r["input_tokens"] += u.input_tokens
+        r["output_tokens"] += u.output_tokens
+        r["units"] += u.units
+        if u.provider == "anthropic":
+            cost = book.cost(u.model_name, u.created_at.date(), u.input_tokens, u.output_tokens)
+            r["priced"] = r["priced"] and cost is not None
+            r["cost_usd"] += cost or 0
+            total += cost or 0
+        elif u.cost_fcfa is not None:
+            r["cost_fcfa"] += u.cost_fcfa
+            if xof_per_usd:
+                usd = u.cost_fcfa / Decimal(xof_per_usd)
+                r["cost_usd"] += usd
+                total += usd
+            else:
+                r["priced"] = False
+    out = [
+        {
+            **r,
+            "units": float(r["units"]),
+            "cost_fcfa": float(round(r["cost_fcfa"], 2)),
+            "cost_usd": float(round(r["cost_usd"], 4)),
+        }
+        for r in sorted(rows.values(), key=lambda r: r["feature"])
+    ]
+    return out, total
 
 
 def fixed_costs_of(month: date):
@@ -107,8 +185,12 @@ def ai_cost_of(month: date, book: PriceBook | None = None) -> Decimal:
     book = book or PriceBook()
     total = Decimal(0)
     for row in _ai_groups(month, next_month(month)):
-        cost = book.cost(row["model_name"], row["day"], row["tin"], row["tout"])
+        cost = book.cost(
+            row["model_name"], row["day"], row["tin"], row["tout"], row["cw"], row["cr"]
+        )
         total += cost or 0
+    budget = budget_of(month)
+    total += services_of(month, book, budget.xof_per_usd if budget else None)[1]
     return total
 
 
@@ -133,10 +215,16 @@ def report(month: date) -> dict:
     by_org: dict = {}
     daily: dict[date, dict] = {}
     ai = Decimal(0)
-    analyses = succeeded = unpriced = tokens_in = tokens_out = 0
+    analyses = succeeded = unpriced = tokens_in = tokens_out = cache_write = cache_read = 0
+    savings = Decimal(0)
     for row in _ai_groups(month, end):
-        cost = book.cost(row["model_name"], row["day"], row["tin"], row["tout"])
+        cost = book.cost(
+            row["model_name"], row["day"], row["tin"], row["tout"], row["cw"], row["cr"]
+        )
         n, tin, tout = row["n"], row["tin"] or 0, row["tout"] or 0
+        cache_write += row["cw"] or 0
+        cache_read += row["cr"] or 0
+        savings += book.cache_savings(row["model_name"], row["day"], row["cr"])
         analyses += n
         succeeded += row["ok"]
         tokens_in += tin
@@ -204,6 +292,12 @@ def report(month: date) -> dict:
         ),
         key=lambda r: (-r["cost_usd"], r["name"]),
     )
+
+    budget_row = budget_of(month)
+    services, services_usd = services_of(
+        month, book, budget_row.xof_per_usd if budget_row else None
+    )
+    ai += services_usd
 
     fixed_rows = list(fixed_costs_of(month).order_by("category", "label"))
     fixed = sum((f.amount_usd for f in fixed_rows), Decimal(0))
@@ -279,8 +373,15 @@ def report(month: date) -> dict:
             "diagnostics": diagnostics,
             "input_tokens": tokens_in,
             "output_tokens": tokens_out,
-            "cost_per_diagnostic_usd": _money(ai / diagnostics) if diagnostics else None,
+            "cache_write_tokens": cache_write,
+            "cache_read_tokens": cache_read,
+            "cache_savings_usd": _money(savings),
+            "monthly_limit_per_org": getattr(settings, "DIAGNOSTIC_AI_MONTHLY_LIMIT", 0),
+            "cost_per_diagnostic_usd": (
+                _money((ai - services_usd) / diagnostics) if diagnostics else None
+            ),
         },
+        "services": services,
         "producers": producers,
         "cost_per_producer_usd": _money(total / producers) if producers else None,
         "by_model": [

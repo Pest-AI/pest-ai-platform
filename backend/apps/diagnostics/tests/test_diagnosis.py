@@ -377,7 +377,12 @@ def test_appel_a_l_api_anthropic(settings, monkeypatch):
     assert sent["headers"]["X-api-key"] == "cle-de-test"
     assert body["model"] == "claude-test" and body["tool_choice"]["name"] == "report_diagnosis"
     content = body["messages"][0]["content"]
-    assert content[0]["type"] == "image" and "décembre" in content[-1]["text"]
+    # Lot 8 : la liste des problèmes d'abord, en cache ; puis les photos ; puis la situation.
+    assert content[0]["type"] == "text" and content[0]["cache_control"] == {"type": "ephemeral"}
+    assert content[0]["text"].startswith("Problèmes connus pour cette culture")
+    assert content[1]["type"] == "image" and "décembre" in content[-1]["text"]
+    assert body["system"][0]["cache_control"] == {"type": "ephemeral"}
+    assert "recommendation" in body["tools"][0]["input_schema"]["properties"]
     assert result.candidates[0]["code"] == "mildiou" and result.input_tokens == 1200
 
 

@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { HelpVoice } from "@/components/help-voice";
 import { Alert, Button, Card, Input, T } from "@/components/ui";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
 import { markSeen } from "@/lib/badges";
@@ -149,6 +150,9 @@ export default function HelpRequestsScreen() {
             {r.parcel ? ` · ${r.parcel.local_name || r.parcel.agroid}` : ""}
           </T>
           {r.message ? <T style={{ fontSize: 15 }}>« {r.message} »</T> : null}
+          {r.has_audio && workspace ? (
+            <HelpVoice req={r} workspace={workspace} onExpired={expire} />
+          ) : null}
           {r.producer.phone ? (
             <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
               <Button

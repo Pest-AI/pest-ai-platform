@@ -30,6 +30,7 @@ import { DiagnosticsShell } from "../shell";
 import { DecisionForm, type Option, type ProductOption } from "./decision-form";
 import { AttachDossier } from "./attach-dossier";
 import { FollowupForm } from "./followup-form";
+import { RecommendationCard } from "./recommendation-card";
 
 export const metadata: Metadata = { title: "Diagnostic à examiner" };
 
@@ -337,6 +338,10 @@ export default async function DiagnosticReviewPage({
               </>
             )}
           </Card>
+
+          {a?.status === "succeeded" && a.recommendation ? (
+            <RecommendationCard rec={a.recommendation} />
+          ) : null}
 
           {open || busy ? (
             <Card className="flex flex-wrap items-center justify-between gap-3 p-4">

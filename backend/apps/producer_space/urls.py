@@ -4,6 +4,7 @@ from apps.producer_space.api import (
     AdviceAudioView,
     AdviceView,
     ContactsView,
+    HelpAudioView,
     HelpHandleView,
     HelpRequestsView,
     MyHelpView,
@@ -26,4 +27,5 @@ urlpatterns = [
     ),
     path("help-requests/", HelpRequestsView.as_view(), name="help-requests"),
     path("help-requests/<uuid:pk>/handle/", HelpHandleView.as_view(), name="help-handle"),
+    path("help-requests/<uuid:pk>/audio/", HelpAudioView.as_view(), name="help-audio"),
 ]

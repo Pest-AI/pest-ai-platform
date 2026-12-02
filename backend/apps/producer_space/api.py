@@ -151,6 +151,12 @@ def _help(r: HelpRequest) -> dict:
         "message": r.message,
         "status": r.status,
         "reply": r.reply,
+        "has_audio": bool(r.audio_key),
+        "audio_seconds": r.audio_seconds,
+        "voice_status": r.voice_status,
+        "transcript": r.transcript,
+        "summary": r.summary,
+        "voice_error": r.voice_error,
         "handled_by": _name(r.handled_by),
         "handled_at": r.handled_at,
         "created_at": r.created_at,
@@ -203,6 +209,7 @@ class MyHelpView(PersonalMixin, APIView):
             organization=org,
             parcel=parcel,
             client_created_at=d.get("client_created_at"),
+            audio=d.get("audio"),
         )
         return Response(_help(req), status=status.HTTP_201_CREATED)
 
@@ -391,6 +398,26 @@ class HelpRequestsView(OrgHelpMixin, APIView):
         if request.query_params.get("status") in ("open", "handled"):
             qs = qs.filter(status=request.query_params["status"])
         return Response([_help(r) for r in qs[:200]])
+
+
+class HelpAudioView(OrgHelpMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Écouter le message vocal d'une demande",
+        responses={(200, "audio/*"): OpenApiResponse(OpenApiTypes.BINARY)},
+    )
+    def get(self, request, pk):
+        from django.core.files.storage import default_storage
+        from django.http import FileResponse
+
+        req = self.requests().filter(pk=pk).exclude(audio_key="").first()
+        if req is None or not default_storage.exists(req.audio_key):
+            raise NotFound("Pas de message vocal.")
+        response = FileResponse(
+            default_storage.open(req.audio_key, "rb"), content_type=req.audio_mime
+        )
+        response["Cache-Control"] = "private, max-age=3600"
+        return response
 
 
 class HelpHandleView(OrgHelpMixin, APIView):

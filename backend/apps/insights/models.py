@@ -113,3 +113,77 @@ class MonthlyBudget(BaseModel):
 
     def __str__(self) -> str:
         return f"{self.amount_usd} $ dès {self.valid_from:%m/%Y}"
+
+
+class ServiceFeature(models.TextChoices):
+    HELP_SUMMARY = "help_summary", "Résumé des messages vocaux (Claude)"
+    TTS = "tts", "Lecture vocale des conseils (ADIA TTS)"
+    ASR = "asr", "Transcription des messages vocaux (ADIA ASR)"
+
+
+class ServiceUsage(models.Model):
+    """Usage d'un service d'IA hors diagnostic (lot 8) : une ligne par appel facturé.
+    Claude : tokens (prix du tarif en vigueur) ; ADIA : coût en FCFA renvoyé par le service."""
+
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    feature = models.CharField(max_length=20, choices=ServiceFeature.choices)
+    provider = models.CharField(max_length=20)
+    model_name = models.CharField(max_length=80, blank=True, default="")
+    organization = models.ForeignKey(
+        "organizations.Organization",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    input_tokens = models.PositiveIntegerField(default=0)
+    output_tokens = models.PositiveIntegerField(default=0)
+    units = models.DecimalField(
+        max_digits=12, decimal_places=2, default=0, help_text="Caractères (TTS) ou secondes (ASR)."
+    )
+    cost_fcfa = models.DecimalField(max_digits=12, decimal_places=4, null=True, blank=True)
+    request_id = models.CharField(max_length=80, blank=True, default="")
+
+    class Meta:
+        db_table = "insights_service_usage"
+        verbose_name = "usage d'un service d'IA"
+        ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(feature__in=ServiceFeature.values), name="service_feature_valid"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.feature} {self.created_at:%Y-%m-%d}"
+
+
+def record_usage(
+    feature,
+    *,
+    provider,
+    model_name="",
+    organization=None,
+    input_tokens=0,
+    output_tokens=0,
+    units=0,
+    cost_fcfa=None,
+    request_id="",
+) -> None:
+    """Enregistre un appel ; ne lève jamais (le suivi ne bloque pas le service)."""
+    try:
+        ServiceUsage.objects.create(
+            feature=feature,
+            provider=provider,
+            model_name=model_name[:80],
+            organization=organization,
+            input_tokens=input_tokens or 0,
+            output_tokens=output_tokens or 0,
+            units=units or 0,
+            cost_fcfa=cost_fcfa,
+            request_id=(request_id or "")[:80],
+        )
+    except Exception:  # noqa: BLE001
+        import logging
+
+        logging.getLogger(__name__).exception("Suivi d'usage non enregistré")

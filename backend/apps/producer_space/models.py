@@ -20,6 +20,13 @@ class HelpStatus(models.TextChoices):
     HANDLED = "handled", "Traitée"
 
 
+class VoiceStatus(models.TextChoices):
+    NONE = "none", "Pas de message vocal"
+    PENDING = "pending", "Transcription en cours"
+    DONE = "done", "Transcrit"
+    FAILED = "failed", "Transcription impossible"
+
+
 class HelpRequest(BaseModel):
     """Demande d'aide d'un producteur à l'organisation qui suit ses cultures. Vue par ses
     agents terrain (app) et ses gérants (Web OS)."""
@@ -42,6 +49,16 @@ class HelpRequest(BaseModel):
     handled_at = models.DateTimeField(null=True, blank=True)
     reply = models.TextField(blank=True, default="", help_text="Réponse lue par le producteur.")
     client_created_at = models.DateTimeField(null=True, blank=True)
+    # Lot 8 : message vocal du producteur (wolof), transcrit par ADIA puis résumé par Claude.
+    audio_key = models.CharField(max_length=255, blank=True, default="")
+    audio_mime = models.CharField(max_length=40, blank=True, default="")
+    audio_seconds = models.PositiveSmallIntegerField(null=True, blank=True)
+    voice_status = models.CharField(
+        max_length=10, choices=VoiceStatus.choices, default=VoiceStatus.NONE
+    )
+    transcript = models.TextField(blank=True, default="")
+    summary = models.TextField(blank=True, default="", help_text="Résumé en français (Claude).")
+    voice_error = models.CharField(max_length=300, blank=True, default="")
 
     class Meta:
         db_table = "producer_space_help_request"

@@ -113,6 +113,15 @@ def audio_for(text: str, *, language: str, user) -> bytes:
         raise VoiceError("Limite de lectures du jour atteinte. Réessayez demain.", status=429)
     result = _synthesize(text, voice)
     path = default_storage.save(f"voice/{key[:2]}/{key}.wav", ContentFile(result.audio))
+    from apps.insights.models import record_usage
+
+    record_usage(
+        "tts",
+        provider="adia",
+        units=len(text),
+        cost_fcfa=result.cost_fcfa,
+        request_id=result.request_id,
+    )
     VoiceClip.objects.update_or_create(
         digest=key,
         defaults={

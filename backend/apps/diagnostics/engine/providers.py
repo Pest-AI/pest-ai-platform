@@ -18,7 +18,7 @@ from django.conf import settings
 
 from apps.diagnostics.engine.context import KnowledgeItem
 
-PROMPT_VERSION = "2026-12-02-lot5"
+PROMPT_VERSION = "2026-12-02-lot8"
 ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 TIMEOUT_S = 90
 
@@ -61,6 +61,9 @@ class Result:
     plant_part: str = ""
     detected_crop: str = ""
     crop_confidence: float | None = None
+    recommendation: dict = field(default_factory=dict)
+    cache_write_tokens: int | None = None
+    cache_read_tokens: int | None = None
     raw: dict = field(default_factory=dict)
 
 
@@ -92,8 +95,15 @@ Règles :
 - Reconnais la culture sur les photos, avec un code de la liste des cultures, « other » si
   c'est une autre plante, « not_a_plant » si ce n'est pas une plante. Dis honnêtement ta
   confiance : une feuille isolée est souvent difficile à attribuer.
-- Ne recommande aucun produit ni dose : ce n'est pas ton rôle ici.
 - Si les photos ne permettent pas de conclure, indique quelles photos prendre.
+- Propose ensuite une recommandation complète pour le problème le plus probable, destinée
+  à l'agronome qui la validera ou la corrigera (elle n'est jamais montrée telle quelle au
+  terrain) : gestes sans produit d'abord (prophylaxie, lutte culturale, eau, fertilisation),
+  puis, si c'est justifié, des options de lutte chimique par MATIÈRE ACTIVE, avec dose
+  usuelle et unité, moment d'application, délai avant récolte et précautions. Ne cite pas
+  de marque commerciale. Mentionne qu'une option doit figurer sur la liste des produits
+  homologués au Sénégal (CSP du CILSS) ; si tu n'es pas sûr d'une dose, dis-le.
+- Donne une confiance honnête pour la recommandation, distincte de celle du diagnostic.
 - Réponds en français, phrases courtes, pour un agronome."""
 
 TOOL = {
@@ -144,6 +154,38 @@ TOOL = {
                 "minimum": 0,
                 "maximum": 1,
                 "description": "Confiance dans la culture reconnue.",
+            },
+            "recommendation": {
+                "type": "object",
+                "description": "Recommandation pour l'agronome (jamais montrée au terrain).",
+                "properties": {
+                    "for_code": {"type": "string", "description": "Code du problème visé."},
+                    "summary": {
+                        "type": "string",
+                        "description": "Conduite à tenir, 2 à 3 phrases.",
+                    },
+                    "urgency": {"type": "string", "enum": ["low", "medium", "high"]},
+                    "cultural_measures": {"type": "array", "items": {"type": "string"}},
+                    "chemical_options": {
+                        "type": "array",
+                        "maxItems": 3,
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "active_ingredient": {"type": "string"},
+                                "dose": {"type": "string", "description": "Dose et unité."},
+                                "timing": {"type": "string"},
+                                "pre_harvest_interval_days": {"type": "integer"},
+                                "precautions": {"type": "string"},
+                            },
+                            "required": ["active_ingredient", "dose"],
+                        },
+                    },
+                    "monitoring": {"type": "string", "description": "Ce qu'il faut surveiller."},
+                    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+                    "caveats": {"type": "string"},
+                },
+                "required": ["summary", "urgency", "cultural_measures", "confidence"],
             },
         },
         "required": [
@@ -220,8 +262,13 @@ def describe(request: Request) -> str:
 
 
 def _claude(request: Request) -> Result:
+    """Appel Claude avec cache des instructions (lot 8) : outil, consignes et liste des
+    problèmes de la culture forment un préfixe stable, servi par le cache à ~10 % du prix
+    tant que la même culture et la même zone reviennent dans les 5 minutes."""
     model = settings.DIAGNOSTIC_AI_MODEL
-    content = [
+    context, situation = _split(describe(request))
+    content = [{"type": "text", "text": context, "cache_control": {"type": "ephemeral"}}]
+    content += [
         {
             "type": "image",
             "source": {
@@ -232,11 +279,11 @@ def _claude(request: Request) -> Result:
         }
         for image in request.images
     ]
-    content.append({"type": "text", "text": describe(request)})
+    content.append({"type": "text", "text": situation})
     body = {
         "model": model,
-        "max_tokens": 1500,
-        "system": SYSTEM,
+        "max_tokens": getattr(settings, "DIAGNOSTIC_AI_MAX_TOKENS", 3000),
+        "system": [{"type": "text", "text": SYSTEM, "cache_control": {"type": "ephemeral"}}],
         "messages": [{"role": "user", "content": content}],
         "tools": [TOOL],
         "tool_choice": {"type": "tool", "name": TOOL["name"]},
@@ -278,8 +325,59 @@ def _claude(request: Request) -> Result:
         plant_part=str(data.get("plant_part", "")),
         detected_crop=str(data.get("detected_crop", "")),
         crop_confidence=_confidence(data.get("crop_confidence")),
+        recommendation=_recommendation(data.get("recommendation")),
+        cache_write_tokens=usage.get("cache_creation_input_tokens"),
+        cache_read_tokens=usage.get("cache_read_input_tokens"),
         raw=data,
     )
+
+
+KNOWLEDGE_HEADING = "Problèmes connus pour cette culture (seuls codes autorisés) :"
+
+
+def _split(text: str) -> tuple[str, str]:
+    """Sépare la liste des problèmes (stable, mise en cache) de la situation (variable)."""
+    head, sep, tail = text.partition(KNOWLEDGE_HEADING)
+    if not sep:
+        return text, ""
+    return sep + tail, "Situation observée :\n" + head.strip()
+
+
+def _recommendation(value) -> dict:
+    """Recommandation nettoyée : champs attendus seulement, textes bornés."""
+    if not isinstance(value, dict):
+        return {}
+
+    def text(v, n=600):
+        return str(v or "")[:n]
+
+    options = []
+    for o in (value.get("chemical_options") or [])[:3]:
+        if not isinstance(o, dict) or not o.get("active_ingredient"):
+            continue
+        phi = o.get("pre_harvest_interval_days")
+        options.append(
+            {
+                "active_ingredient": text(o.get("active_ingredient"), 120),
+                "dose": text(o.get("dose"), 120),
+                "timing": text(o.get("timing"), 300),
+                "pre_harvest_interval_days": (
+                    phi if isinstance(phi, int) and 0 <= phi <= 365 else None
+                ),
+                "precautions": text(o.get("precautions"), 400),
+            }
+        )
+    urgency = value.get("urgency")
+    return {
+        "for_code": text(value.get("for_code"), 64),
+        "summary": text(value.get("summary"), 1000),
+        "urgency": urgency if urgency in ("low", "medium", "high") else "medium",
+        "cultural_measures": [text(m, 300) for m in (value.get("cultural_measures") or [])[:8]],
+        "chemical_options": options,
+        "monitoring": text(value.get("monitoring")),
+        "confidence": _confidence(value.get("confidence")),
+        "caveats": text(value.get("caveats")),
+    }
 
 
 def _confidence(value) -> float | None:

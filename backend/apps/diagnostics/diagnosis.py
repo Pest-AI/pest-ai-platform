@@ -181,6 +181,10 @@ def run_analysis(diagnostic_id) -> AIAnalysis | None:
             raise providers.ProviderError(
                 "Analyse IA non configurée : la demande est transmise directement à l'agronome."
             )
+        quota = quota_reached(diagnostic.organization_id)
+        if quota:
+            analysis.provider = "none"
+            raise providers.ProviderError(quota)
         images = []
         for attachment in attachments:
             try:
@@ -221,6 +225,9 @@ def run_analysis(diagnostic_id) -> AIAnalysis | None:
         analysis.plant_part = result.plant_part if result.plant_part in PlantPart.values else ""
         analysis.detected_crop = result.detected_crop[:32]
         analysis.crop_confidence = result.crop_confidence
+        analysis.recommendation = result.recommendation
+        analysis.cache_write_tokens = result.cache_write_tokens
+        analysis.cache_read_tokens = result.cache_read_tokens
     except providers.ProviderError as exc:
         analysis.status = (
             AnalysisStatus.SKIPPED if analysis.provider == "none" else AnalysisStatus.FAILED
@@ -244,6 +251,53 @@ def run_analysis(diagnostic_id) -> AIAnalysis | None:
 
         check_budget()
     return analysis
+
+
+# --- Lot 8 : quota mensuel d'analyses IA par organisation ---------------------------------------
+
+
+def quota_reached(organization_id) -> str:
+    """Message si l'organisation a atteint son quota mensuel d'analyses IA, sinon "".
+    Réglage ``DIAGNOSTIC_AI_MONTHLY_LIMIT`` (0 : sans limite). La demande va alors
+    directement à l'agronome ; les Super Admins sont prévenus une fois par mois."""
+    limit = getattr(settings, "DIAGNOSTIC_AI_MONTHLY_LIMIT", 0)
+    if not limit:
+        return ""
+    start = timezone.localdate().replace(day=1)
+    used = (
+        AIAnalysis.objects.filter(
+            diagnostic__organization_id=organization_id, created_at__date__gte=start
+        )
+        .exclude(status=AnalysisStatus.SKIPPED)
+        .count()
+    )
+    if used < limit:
+        return ""
+    from apps.notifications.models import Kind
+    from apps.notifications.services import notify_many
+    from apps.organizations import constants as C
+    from apps.organizations.models import Organization, PlatformRoleAssignment
+
+    org = Organization.objects.filter(pk=organization_id).first()
+    name = (org.short_name or org.name) if org else "Espaces personnels"
+    notify_many(
+        [
+            a.user
+            for a in PlatformRoleAssignment.objects.active()
+            .filter(role__code=C.SUPER_ADMIN, user__is_active=True)
+            .select_related("user")
+        ],
+        kind=Kind.BUDGET,
+        title=f"Quota d'analyses IA atteint : {name} ({limit} ce mois)",
+        body="Les nouvelles demandes vont directement à l'agronome, sans proposition de l'IA.",
+        link="/admin/couts",
+        key=f"ai-quota:{organization_id}:{start:%Y-%m}",
+        urgent=True,
+    )
+    return (
+        f"Quota mensuel de {limit} analyses IA atteint pour cette organisation : "
+        "la demande est transmise directement à l'agronome."
+    )
 
 
 # --- Lot 2 : contrôle de la culture et seuil en trois niveaux -----------------------------------

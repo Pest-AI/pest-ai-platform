@@ -334,6 +334,11 @@ ADIA_API_KEY = env("ADIA_API_KEY", default="")
 ADIA_TTS_VOICE = env("ADIA_TTS_VOICE", default="marietou")
 ADIA_TIMEOUT_SECONDS = env.int("ADIA_TIMEOUT_SECONDS", default=150)
 ADIA_DAILY_LIMIT = env.int("ADIA_DAILY_LIMIT", default=40)
+# Lot 8 : gestion des tokens du diagnostic (plafond par réponse, quota mensuel par organisation).
+DIAGNOSTIC_AI_MAX_TOKENS = env.int("DIAGNOSTIC_AI_MAX_TOKENS", default=3000)
+DIAGNOSTIC_AI_MONTHLY_LIMIT = env.int("DIAGNOSTIC_AI_MONTHLY_LIMIT", default=500)
+# Messages vocaux des producteurs : traitement à part (thread), "inline" en test, "off".
+PRODUCER_VOICE_MODE = env("PRODUCER_VOICE_MODE", default="thread")
 PRODUCER_WOLOF_DRAFTS = env.bool("PRODUCER_WOLOF_DRAFTS", default=DIAGNOSTIC_USE_DRAFT_KNOWLEDGE)
 # Seuil en trois niveaux (lot 2) : confiance à partir de laquelle des premiers conseils sans
 # produit sont montrés avant l'agronome, et seuil de la confiance moyenne.

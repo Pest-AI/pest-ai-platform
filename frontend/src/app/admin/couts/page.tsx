@@ -284,6 +284,15 @@ export default async function AdminCostsPage({
               ["Échouées", String(ai.failed)],
               ["Tokens d'entrée", tokens(ai.input_tokens)],
               ["Tokens de sortie", tokens(ai.output_tokens)],
+              ["Lus en cache", tokens(ai.cache_read_tokens)],
+              ["Écrits en cache", tokens(ai.cache_write_tokens)],
+              ["Économie du cache", usd(ai.cache_savings_usd)],
+              [
+                "Plafond / coop / mois",
+                ai.monthly_limit_per_org
+                  ? `${ai.monthly_limit_per_org} analyses`
+                  : "aucun",
+              ],
             ].map(([k, v]) => (
               <div key={k}>
                 <dt className="text-[12.5px] font-semibold text-muted">{k}</dt>
@@ -324,6 +333,46 @@ export default async function AdminCostsPage({
                     )}
                   >
                     {m.priced ? usd(m.cost_usd) : "sans tarif"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <h3 className="mt-5 text-[13px] font-semibold text-muted">
+            Autres services (voix, résumés)
+          </h3>
+          {data.services.length === 0 ? (
+            <p className="mt-2 rounded-xl bg-surface px-4 py-4 text-center text-[13px] text-muted">
+              Aucun appel ce mois.
+            </p>
+          ) : (
+            <ul className="mt-1 divide-y divide-line">
+              {data.services.map((sv) => (
+                <li
+                  key={sv.feature}
+                  className="flex items-center justify-between gap-3 py-2.5 text-[13px]"
+                >
+                  <span className="min-w-0">
+                    <span className="block font-semibold">{sv.label}</span>
+                    <span className="block text-[12px] text-muted">
+                      {sv.calls} appel{sv.calls > 1 ? "s" : ""}
+                      {sv.input_tokens + sv.output_tokens
+                        ? ` · ${tokens(sv.input_tokens + sv.output_tokens)} tokens`
+                        : ""}
+                      {sv.feature === "tts"
+                        ? ` · ${tokens(sv.units)} caractères`
+                        : sv.feature === "asr"
+                          ? ` · ${tokens(sv.units)} s d'audio`
+                          : ""}
+                    </span>
+                  </span>
+                  <span
+                    className={cn(
+                      "tabular shrink-0 font-mono",
+                      !sv.priced && "text-warning",
+                    )}
+                  >
+                    {sv.priced ? usd(sv.cost_usd) : "sans tarif"}
                   </span>
                 </li>
               ))}

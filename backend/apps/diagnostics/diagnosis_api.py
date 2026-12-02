@@ -291,9 +291,31 @@ class DiagnosticRequestSerializer(serializers.Serializer):
     consent = serializers.BooleanField(required=False, default=False)
 
 
+class ChemicalOptionSerializer(serializers.Serializer):
+    active_ingredient = serializers.CharField()
+    dose = serializers.CharField()
+    timing = serializers.CharField()
+    pre_harvest_interval_days = serializers.IntegerField(allow_null=True)
+    precautions = serializers.CharField()
+
+
+class RecommendationSerializer(serializers.Serializer):
+    """Recommandation proposée par l'IA : visible par l'équipe agronomique seulement."""
+
+    for_code = serializers.CharField()
+    summary = serializers.CharField()
+    urgency = serializers.CharField()
+    cultural_measures = serializers.ListField(child=serializers.CharField())
+    chemical_options = ChemicalOptionSerializer(many=True)
+    monitoring = serializers.CharField()
+    confidence = serializers.FloatField(allow_null=True)
+    caveats = serializers.CharField()
+
+
 class AnalysisSerializer(serializers.ModelSerializer):
     status_label = serializers.CharField(source="get_status_display", read_only=True)
     candidates = serializers.SerializerMethodField()
+    recommendation = serializers.SerializerMethodField()
 
     class Meta:
         model = AIAnalysis
@@ -314,7 +336,12 @@ class AnalysisSerializer(serializers.ModelSerializer):
             "plant_part",
             "detected_crop",
             "crop_confidence",
+            "recommendation",
         ]
+
+    @extend_schema_field(RecommendationSerializer(allow_null=True))
+    def get_recommendation(self, obj) -> dict | None:
+        return obj.recommendation or None
 
     @extend_schema_field(CandidateSerializer(many=True))
     def get_candidates(self, obj) -> list[dict]:
