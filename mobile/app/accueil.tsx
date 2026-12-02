@@ -33,6 +33,7 @@ import { type DraftMeta, loadDraft } from "@/lib/enrolment-draft";
 import type { PickedProducer } from "@/lib/field-data";
 import { roleLabel } from "@/lib/labels";
 import { api } from "@/lib/client";
+import { type Eligibility, anyAllowed } from "@/lib/eligibility";
 import { cachedGet, cachedOnly } from "@/lib/offline-cache";
 import { useOutbox } from "@/lib/outbox";
 import { freshness } from "@/lib/parcel-cache";
@@ -82,6 +83,7 @@ export default function Home() {
   const [producerCount, setProducerCount] = useState<number | null>(null);
   const [badges, setBadges] = useState<ByKind | null>(null);
   const [lateCycles, setLateCycles] = useState(0);
+  const [elig, setElig] = useState<Eligibility | null>(null);
 
   // Brouillon et copies relus à chaque retour sur l'accueil.
   useFocusEffect(
@@ -108,14 +110,18 @@ export default function Home() {
       );
       // Espace producteur (lot 7) : conseils du jour gardés pour une lecture sans réseau.
       if (workspace === "personal") {
-        void store
-          .get("pestai:producer-lang")
-          .then((lang) =>
-            cachedGet(api, "/api/v1/me/advice/", {
-              workspace,
-              query: { lang: lang === "wo" ? "wo" : "fr" },
-            }).catch(() => undefined),
-          );
+        // Lot 9 : diagnostic ouvert seulement sur une culture en place, dans la limite.
+        void cachedGet<Eligibility>(api, "/api/v1/me/diagnostic-eligibility/", {
+          workspace,
+        })
+          .then((r) => setElig(r.data))
+          .catch(() => undefined);
+        void store.get("pestai:producer-lang").then((lang) =>
+          cachedGet(api, "/api/v1/me/advice/", {
+            workspace,
+            query: { lang: lang === "wo" ? "wo" : "fr" },
+          }).catch(() => undefined),
+        );
       }
     }, [workspace]),
   );
@@ -370,7 +376,13 @@ export default function Home() {
                     onPress={() => router.push("/producteurs/nouveau")}
                   />
                 ) : null}
-                {canDiagnose ? (
+                {canDiagnose && personal && elig && !anyAllowed(elig) ? (
+                  <Tile
+                    Icon={Leaf}
+                    label="Plante malade : mon agent"
+                    onPress={() => router.push("/aide")}
+                  />
+                ) : canDiagnose ? (
                   <Tile
                     Icon={Leaf}
                     label="Plante malade"

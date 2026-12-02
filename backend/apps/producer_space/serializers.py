@@ -146,3 +146,17 @@ class MyWeatherSerializer(serializers.Serializer):
     alerts = AlertItemSerializer(many=True)
     realtime_enabled = serializers.BooleanField()
     sources = serializers.ListField(child=serializers.CharField())
+
+
+class EligibilityRowSerializer(serializers.Serializer):
+    parcel = AdviceParcelSerializer()
+    allowed = serializers.BooleanField()
+    reason = serializers.CharField(help_text="no_cycle, not_started, limit (vide si permis).")
+    message = serializers.CharField()
+    remaining = serializers.IntegerField()
+    crop = serializers.CharField()
+
+
+class EligibilitySerializer(serializers.Serializer):
+    limit = serializers.IntegerField(help_text="Diagnostics par parcelle et par mois.")
+    parcels = EligibilityRowSerializer(many=True)

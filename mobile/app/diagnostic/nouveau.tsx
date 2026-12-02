@@ -44,6 +44,7 @@ import {
 import { saveHelp } from "@/lib/field-help-store";
 import { formColumn } from "@/lib/layout";
 import { uuid4 } from "@/lib/local-db";
+import { type Eligibility, remainingLabel, ruleFor } from "@/lib/eligibility";
 import { cachedGet } from "@/lib/offline-cache";
 import { isLocalRef, submit as submitOp } from "@/lib/outbox";
 import { type CachedParcel, loadSnapshot } from "@/lib/parcel-cache";
@@ -118,6 +119,8 @@ export default function NewDiagnosticScreen() {
     help: Suggestion[];
   } | null>(null);
   const [guide, setGuide] = useState<FieldGuide | null>(null);
+  const [elig, setElig] = useState<Eligibility | null>(null);
+  const personal = workspace === "personal";
   const withPicker = !params.parcelle;
   const steps = withPicker
     ? (["Parcelle", "Photos", "Plante", "Envoi"] as const)
@@ -125,6 +128,18 @@ export default function NewDiagnosticScreen() {
   const offset = withPicker ? 1 : 0;
   const draftKey =
     workspace && parcelId ? `${workspace}:diagnostic:${parcelId}` : null;
+
+  // Producteur (lot 9) : parcelles où il peut demander un diagnostic ce mois-ci.
+  useEffect(() => {
+    if (!workspace || !personal) return;
+    void cachedGet<Eligibility>(api, "/api/v1/me/diagnostic-eligibility/", {
+      workspace,
+    })
+      .then((r) => setElig(r.data))
+      .catch(() => undefined);
+  }, [workspace, personal]);
+  const rule = personal ? ruleFor(elig, parcelId) : null;
+  const blocked = personal && rule !== null && !rule.allowed;
 
   // Parcelles du téléphone, pour choisir quand on part de l'accueil.
   useEffect(() => {
@@ -375,6 +390,32 @@ export default function NewDiagnosticScreen() {
     </View>
   ) : null;
 
+  // Producteur arrivé depuis la fiche d'une parcelle où ce n'est pas possible (lot 9).
+  if (!withPicker && blocked) {
+    return (
+      <StepShell
+        steps={steps}
+        kicker="Diagnostic"
+        step={0}
+        title="Demandez à votre agent"
+        hint={rule?.message ?? ""}
+        onBack={leave}
+        onClose={close}
+        next={{
+          label: "Demander à mon agent",
+          onPress: () => router.replace("/aide"),
+        }}
+      >
+        {header}
+        <Alert tone="info">
+          Le diagnostic par photo est ouvert quand votre culture est en place,
+          de la levée à la récolte, et dans la limite du mois. Votre agent peut
+          venir voir, ou vous pouvez lui envoyer un message vocal.
+        </Alert>
+      </StepShell>
+    );
+  }
+
   // Étape « Parcelle » (depuis l'accueil seulement).
   if (withPicker && step === 0) {
     return (
@@ -389,10 +430,24 @@ export default function NewDiagnosticScreen() {
         next={{
           label: "Continuer",
           onPress: () => setStep(1),
-          disabled: !parcel,
-          reason: parcel ? null : "Choisissez une parcelle.",
+          disabled: !parcel || blocked,
+          reason: !parcel
+            ? "Choisissez une parcelle."
+            : blocked
+              ? (rule?.message ?? null)
+              : null,
         }}
       >
+        {blocked ? (
+          <View style={{ gap: 8 }}>
+            <Alert tone="info">{rule?.message}</Alert>
+            <Button
+              variant="secondary"
+              label="Demander à mon agent"
+              onPress={() => router.replace("/aide")}
+            />
+          </View>
+        ) : null}
         <Input
           icon={<Search size={18} color={colors.muted} />}
           placeholder="AgroID, nom ou producteur"
@@ -428,6 +483,20 @@ export default function NewDiagnosticScreen() {
                   {c.local_name || "Parcelle"}
                   {c.operator_name ? ` · ${c.operator_name}` : ""}
                 </T>
+                {personal && ruleFor(elig, c.id) ? (
+                  <T
+                    style={{
+                      fontSize: 13,
+                      color: ruleFor(elig, c.id)?.allowed
+                        ? colors.success
+                        : colors.muted,
+                    }}
+                  >
+                    {ruleFor(elig, c.id)?.allowed
+                      ? remainingLabel(ruleFor(elig, c.id)!)
+                      : "Pas de diagnostic ici pour l'instant"}
+                  </T>
+                ) : null}
               </Pressable>
             );
           })}

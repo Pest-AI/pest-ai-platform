@@ -171,6 +171,34 @@ class MyWeatherView(PersonalMixin, APIView):
         )
 
 
+class DiagnosticEligibilityView(PersonalMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Où puis-je demander un diagnostic ?",
+        description="Par parcelle : culture en cours déjà semée ou repiquée, et au plus "
+        "PRODUCER_DIAGNOSTICS_PER_MONTH demandes par mois. Sinon, passer par son agent.",
+        responses=S.EligibilitySerializer,
+    )
+    def get(self, request):
+        from apps.diagnostics.producer_limits import eligibility, limit
+        from apps.parcels.selectors import personal_parcels
+
+        rows = []
+        for p in personal_parcels(self.producer).order_by("local_name", "agroid"):
+            e = eligibility(self.producer, p)
+            rows.append(
+                {
+                    "parcel": {"id": str(p.pk), "agroid": p.agroid, "local_name": p.local_name},
+                    "allowed": e.allowed,
+                    "reason": e.reason,
+                    "message": e.message,
+                    "remaining": e.remaining,
+                    "crop": e.crop,
+                }
+            )
+        return Response({"limit": limit(), "parcels": rows})
+
+
 class ContactsView(PersonalMixin, APIView):
     @extend_schema(
         tags=TAG,

@@ -290,12 +290,18 @@ export default function DiagnosticScreen() {
                   fontWeight: "700",
                 }}
               >
-                Proposition de l&apos;IA · en attente de l&apos;agronome
+                Premiers gestes proposés par l&apos;IA, sans produit
               </T>
               <T style={styles.advice}>{d.provisional.advice}</T>
-              <T style={{ color: colors.muted, fontSize: 13 }}>
-                Premiers gestes sans produit. L&apos;agronome confirme et, si
-                besoin, précise le traitement.
+              <T
+                style={{
+                  color: colors.warning,
+                  fontSize: 13.5,
+                  fontWeight: "700",
+                }}
+              >
+                En attente de la validation de l&apos;agronome. Il confirme et,
+                si besoin, précise le traitement.
               </T>
             </Card>
           ) : check?.status !== "mismatch" ? (

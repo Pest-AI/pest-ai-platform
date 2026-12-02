@@ -338,6 +338,8 @@ ADIA_DAILY_LIMIT = env.int("ADIA_DAILY_LIMIT", default=40)
 # Plafond de sortie : les modèles récents réfléchissent avant de répondre (tokens comptés).
 DIAGNOSTIC_AI_MAX_TOKENS = env.int("DIAGNOSTIC_AI_MAX_TOKENS", default=8000)
 DIAGNOSTIC_AI_MONTHLY_LIMIT = env.int("DIAGNOSTIC_AI_MONTHLY_LIMIT", default=500)
+# Diagnostics demandés par le producteur lui-même : par parcelle et par mois (lot 9).
+PRODUCER_DIAGNOSTICS_PER_MONTH = env.int("PRODUCER_DIAGNOSTICS_PER_MONTH", default=3)
 # Messages vocaux des producteurs : traitement à part (thread), "inline" en test, "off".
 PRODUCER_VOICE_MODE = env("PRODUCER_VOICE_MODE", default="thread")
 # Notifications sur le téléphone (Web Push, lot 8) : clés VAPID générées une fois par

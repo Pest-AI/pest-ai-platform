@@ -1762,6 +1762,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/diagnostic-eligibility/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Où puis-je demander un diagnostic ?
+         * @description Par parcelle : culture en cours déjà semée ou repiquée, et au plus PRODUCER_DIAGNOSTICS_PER_MONTH demandes par mois. Sinon, passer par son agent.
+         */
+        get: operations["me_diagnostic_eligibility_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/help/": {
         parameters: {
             query?: never;
@@ -5057,6 +5077,20 @@ export interface components {
         DuplicateResponse: {
             detail: string;
             candidates: components["schemas"]["DuplicateCandidate"][];
+        };
+        Eligibility: {
+            /** @description Diagnostics par parcelle et par mois. */
+            limit: number;
+            parcels: components["schemas"]["EligibilityRow"][];
+        };
+        EligibilityRow: {
+            parcel: components["schemas"]["AdviceParcel"];
+            allowed: boolean;
+            /** @description no_cycle, not_started, limit (vide si permis). */
+            reason: string;
+            message: string;
+            remaining: number;
+            crop: string;
         };
         EndFixedCostRequest: {
             /** @description Dernier mois compté (AAAA-MM). */
@@ -12106,6 +12140,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ContactOrg"][];
+                };
+            };
+        };
+    };
+    me_diagnostic_eligibility_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Eligibility"];
                 };
             };
         };

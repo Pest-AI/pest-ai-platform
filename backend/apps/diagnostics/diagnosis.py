@@ -93,6 +93,12 @@ def request_diagnostic(
         raise ValidationError(
             {"observation": "Un diagnostic est déjà en cours pour cette observation."}
         )
+    if workspace.kind == "personal":
+        from apps.diagnostics.producer_limits import eligibility
+
+        allowed = eligibility(workspace.producer, observation.parcel)
+        if not allowed.allowed:
+            raise ValidationError({"observation": allowed.message, "code": allowed.reason})
     if plant_part and plant_part not in PlantPart.values:
         raise ValidationError({"plant_part": "Partie de la plante inconnue."})
     parcel = observation.parcel
@@ -355,6 +361,35 @@ def _first_advice(diagnostic, code):
     return issue, "\n\n".join(p for p in parts if p)
 
 
+# Un produit n'est jamais conseillé avant l'agronome : une mesure qui en parle est écartée.
+CHEMICAL_WORDS = (
+    "insecticide",
+    "fongicide",
+    "herbicide",
+    "pesticide",
+    "nématicide",
+    "acaricide",
+    "produit",
+    "traitement chimique",
+    "pulvéris",
+    "matière active",
+    "g/l",
+    "ml/",
+    "l/ha",
+    "kg/ha",
+)
+
+
+def claude_measures(analysis) -> str:
+    rec = getattr(analysis, "recommendation", None) or {}
+    keep = [
+        str(m).strip()
+        for m in (rec.get("cultural_measures") or [])
+        if str(m).strip() and not any(w in str(m).lower() for w in CHEMICAL_WORDS)
+    ]
+    return "\n".join(f"• {m}" for m in keep[:6])
+
+
 def assess(diagnostic, analysis) -> Diagnostic:
     """Après une analyse : contrôle de la culture, seuil (haut, moyen, faible) et premiers
     conseils sans produit en confiance haute. Prévient le demandeur s'il a quelque chose à
@@ -378,6 +413,11 @@ def assess(diagnostic, analysis) -> Diagnostic:
         )
         if high:
             issue, advice = _first_advice(diagnostic, top.get("code"))
+            # Lot 9 : sans fiche de lutte dans la base, les mesures culturales proposées par
+            # Claude (sans produit) servent de premiers gestes, toujours « en attente de
+            # l'agronome ».
+            if issue is not None and not advice:
+                advice = claude_measures(analysis)
             if issue is not None and advice:
                 diagnostic.ai_tier = AITier.HIGH
                 diagnostic.provisional_issue = issue

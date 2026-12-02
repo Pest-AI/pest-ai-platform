@@ -3593,6 +3593,33 @@ paths:
                 items:
                   $ref: '#/components/schemas/ContactOrg'
           description: ''
+  /api/v1/me/diagnostic-eligibility/:
+    get:
+      operationId: me_diagnostic_eligibility_retrieve
+      description: 'Par parcelle : culture en cours déjà semée ou repiquée, et au
+        plus PRODUCER_DIAGNOSTICS_PER_MONTH demandes par mois. Sinon, passer par son
+        agent.'
+      summary: Où puis-je demander un diagnostic ?
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - espace producteur
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Eligibility'
+          description: ''
   /api/v1/me/help/:
     get:
       operationId: me_help_list
@@ -11016,6 +11043,42 @@ components:
       required:
       - candidates
       - detail
+    Eligibility:
+      type: object
+      properties:
+        limit:
+          type: integer
+          description: Diagnostics par parcelle et par mois.
+        parcels:
+          type: array
+          items:
+            $ref: '#/components/schemas/EligibilityRow'
+      required:
+      - limit
+      - parcels
+    EligibilityRow:
+      type: object
+      properties:
+        parcel:
+          $ref: '#/components/schemas/AdviceParcel'
+        allowed:
+          type: boolean
+        reason:
+          type: string
+          description: no_cycle, not_started, limit (vide si permis).
+        message:
+          type: string
+        remaining:
+          type: integer
+        crop:
+          type: string
+      required:
+      - allowed
+      - crop
+      - message
+      - parcel
+      - reason
+      - remaining
     EndFixedCostRequest:
       type: object
       properties:

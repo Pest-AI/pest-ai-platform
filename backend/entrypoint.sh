@@ -15,6 +15,8 @@ python manage.py ensure_initial_admin
 
 echo "[démarrage] Base de connaissances…"
 python manage.py load_knowledge_base || echo "[démarrage] Base de connaissances non chargée (voir l'erreur ci-dessus) ; le serveur démarre quand même."
+echo "[démarrage] Itinéraires de référence (brouillons)…"
+python manage.py load_reference_itineraries || echo "[démarrage] Itinéraires de référence non chargés ; le serveur démarre quand même."
 # Demandes de diagnostic restées en attente (redémarrage) : analysées en arrière-plan.
 (python manage.py run_diagnostics || echo "[démarrage] Reprise des diagnostics en attente impossible.") &
 
