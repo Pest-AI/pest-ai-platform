@@ -6800,6 +6800,56 @@ paths:
               schema:
                 $ref: '#/components/schemas/Overview'
           description: ''
+  /api/v1/platform/producers/:
+    get:
+      operationId: platform_producers_list
+      description: Recherche par identifiant PRD-…, téléphone, nom ou numéro d'adhérent
+        ; 30 résultats au plus. Réservé au Super Admin.
+      summary: Producteurs du réseau (console)
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+        required: true
+      tags:
+      - espace producteur
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlatformProducer'
+          description: ''
+  /api/v1/platform/producers/{id}/account/:
+    post:
+      operationId: platform_producers_account_create
+      description: Comme pour une coopérative ; les parcelles qu'il exploite et que
+        suivent ses organisations lui sont ouvertes en consultation. Réservé au Super
+        Admin.
+      summary: Ouvrir le compte d'un producteur (console)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - espace producteur
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenAccount'
+          description: ''
   /api/v1/producers/:
     get:
       operationId: producers_list
@@ -6996,8 +7046,7 @@ paths:
       description: Crée le compte sur le numéro principal du producteur (ou le rouvre
         s'il n'a jamais été activé) et renvoie un code d'activation, une seule fois.
         Les parcelles qu'il exploite et que l'organisation suit lui sont ouvertes
-        en consultation si l'auteur a `parcels.grant_personal_access` (D-02) ; sinon
-        elles sont listées « à ouvrir » par l'administrateur ou le gérant.
+        en consultation (l'agent terrain compris, décision du 02/12/2026).
       summary: Ouvrir le compte du producteur
       parameters:
       - in: header
@@ -16650,6 +16699,34 @@ components:
       required:
       - name
       - organization_type
+    PlatformProducer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        producer_code:
+          type: string
+        phone:
+          type: string
+        organizations:
+          type: array
+          items:
+            type: string
+        has_account:
+          type: boolean
+        status:
+          type: string
+      required:
+      - has_account
+      - id
+      - name
+      - organizations
+      - phone
+      - producer_code
+      - status
     PreferredLanguageEnum:
       enum:
       - fr

@@ -45,7 +45,18 @@ def personal(user):
 
 @pytest.fixture
 def opened(agent, farmer, parcel):
-    """Cycle de riz de la coopérative exploité par le producteur, puis compte ouvert."""
+    """Parcelle et cycle de riz exploités par le producteur, puis compte ouvert par l'agent."""
+    field = agent.post(
+        "/api/v1/parcels/",
+        {
+            "geometry": visits.square(),
+            "capture_method": "gps_walk",
+            "operator": str(farmer.pk),
+            "local_name": "Champ d'Awa",
+        },
+        format="json",
+    )
+    assert field.status_code == 201, field.json()
     res = agent.post(
         "/api/v1/crop-cycles/",
         {
@@ -67,7 +78,9 @@ def opened(agent, farmer, parcel):
 
 def test_ouverture_du_compte_par_l_agent(opened, farmer, agent, make_org, make_member):
     assert opened["phone"] == "+221771234567" and len(opened["activation_code"]) == 9
-    assert opened["granted"] == []  # l'agent n'accorde pas l'accès aux parcelles (D-02)
+    # Décision du 02/12/2026 : l'agent ouvre aussi au producteur les parcelles qu'il exploite.
+    assert [p["local_name"] for p in opened["granted"]] == ["Champ d'Awa"]
+    assert opened["pending"] == []
     farmer.refresh_from_db()
     user = farmer.user
     assert user is not None and not user.has_usable_password()
@@ -182,3 +195,30 @@ def test_contacts_et_demande_d_aide(opened, farmer, agent, org, make_member):
     assert HelpRequest.objects.count() == 2
     # Un producteur ne voit pas les demandes de l'organisation.
     assert me.get("/api/v1/help-requests/").status_code in (400, 403)
+
+
+def test_console_pest_ai(farmer, roles, make_user):
+    from django.utils import timezone
+
+    from apps.organizations import services as org_services
+
+    admin = make_user()
+    org_services.grant_platform_role(
+        user=admin,
+        granted_by=make_user(),
+        justification="Exploitation plateforme",
+        valid_until=timezone.now() + timedelta(days=30),
+    )
+    c = APIClient()
+    c.force_authenticate(user=admin)
+    found = c.get("/api/v1/platform/producers/?q=771234567").json()
+    assert found[0]["name"] == "Awa Sow" and found[0]["has_account"] is False
+    assert c.get(f"/api/v1/platform/producers/?q={farmer.producer_code}").json()[0]["id"]
+    assert c.get("/api/v1/platform/producers/?q=Awa Sow").json()[0]["name"] == "Awa Sow"
+    out = c.post(f"/api/v1/platform/producers/{farmer.pk}/account/")
+    assert out.status_code == 201 and out.json()["activation_code"]
+    farmer.refresh_from_db()
+    assert farmer.user is not None
+    other = APIClient()
+    other.force_authenticate(user=make_user())
+    assert other.get("/api/v1/platform/producers/?q=Awa").status_code == 403

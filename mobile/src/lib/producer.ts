@@ -69,3 +69,17 @@ export function groupByParcel(
   }
   return out;
 }
+
+/** Message d'activation : lien direct vers l'activation, numéro prérempli. */
+export function activationMessage(
+  firstName: string,
+  phone: string,
+  code: string,
+  origin = "https://terrain.pestai.africa",
+): string {
+  const link = `${origin}/activer?tel=${encodeURIComponent(phone)}`;
+  return (
+    `Bonjour ${firstName}, votre compte PEST AI est prêt : conseils pour vos cultures, ` +
+    `lecture en wolof et contact de votre agent. Ouvrez ${link} et saisissez le code ${code} (valable 7 jours).`
+  );
+}

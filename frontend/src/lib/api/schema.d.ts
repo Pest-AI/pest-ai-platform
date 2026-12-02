@@ -3273,6 +3273,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/producers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Producteurs du réseau (console)
+         * @description Recherche par identifiant PRD-…, téléphone, nom ou numéro d'adhérent ; 30 résultats au plus. Réservé au Super Admin.
+         */
+        get: operations["platform_producers_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/producers/{id}/account/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ouvrir le compte d'un producteur (console)
+         * @description Comme pour une coopérative ; les parcelles qu'il exploite et que suivent ses organisations lui sont ouvertes en consultation. Réservé au Super Admin.
+         */
+        post: operations["platform_producers_account_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/producers/": {
         parameters: {
             query?: never;
@@ -3332,7 +3372,7 @@ export interface paths {
         put?: never;
         /**
          * Ouvrir le compte du producteur
-         * @description Crée le compte sur le numéro principal du producteur (ou le rouvre s'il n'a jamais été activé) et renvoie un code d'activation, une seule fois. Les parcelles qu'il exploite et que l'organisation suit lui sont ouvertes en consultation si l'auteur a `parcels.grant_personal_access` (D-02) ; sinon elles sont listées « à ouvrir » par l'administrateur ou le gérant.
+         * @description Crée le compte sur le numéro principal du producteur (ou le rouvre s'il n'a jamais été activé) et renvoie un code d'activation, une seule fois. Les parcelles qu'il exploite et que l'organisation suit lui sont ouvertes en consultation (l'agent terrain compris, décision du 02/12/2026).
          */
         post: operations["producers_account_create"];
         delete?: never;
@@ -7392,6 +7432,16 @@ export interface components {
              * @description Agronome PEST AI référent (facultatif) ; null pour le retirer.
              */
             lead_agronomist?: string | null;
+        };
+        PlatformProducer: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            producer_code: string;
+            phone: string;
+            organizations: string[];
+            has_account: boolean;
+            status: string;
         };
         /**
          * @description * `fr` - Français
@@ -14136,6 +14186,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Overview"];
+                };
+            };
+        };
+    };
+    platform_producers_list: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformProducer"][];
+                };
+            };
+        };
+    };
+    platform_producers_account_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenAccount"];
                 };
             };
         };

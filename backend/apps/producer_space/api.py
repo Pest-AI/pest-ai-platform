@@ -24,7 +24,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.core.permissions import WorkspacePermission
+from apps.core.permissions import PlatformPermission, WorkspacePermission
 from apps.producer_space import advice, services, voice
 from apps.producer_space import serializers as S
 from apps.producer_space.models import HelpRequest
@@ -214,9 +214,8 @@ class OpenAccountView(APIView):
         summary="Ouvrir le compte du producteur",
         description="Crée le compte sur le numéro principal du producteur (ou le rouvre s'il "
         "n'a jamais été activé) et renvoie un code d'activation, une seule fois. Les parcelles "
-        "qu'il exploite et que l'organisation suit lui sont ouvertes en consultation si "
-        "l'auteur a `parcels.grant_personal_access` (D-02) ; sinon elles sont listées "
-        "« à ouvrir » par l'administrateur ou le gérant.",
+        "qu'il exploite et que l'organisation suit lui sont ouvertes en consultation (l'agent "
+        "terrain compris, décision du 02/12/2026).",
         request=None,
         responses={201: S.OpenAccountSerializer},
     )
@@ -228,27 +227,111 @@ class OpenAccountView(APIView):
         if producer is None:
             raise NotFound("Producteur introuvable dans cet espace.")
         result = _run(
-            services.open_account,
-            producer,
-            organization=ws.organization,
-            by=request.user,
-            can_grant=ws.has_permission("parcels.grant_personal_access"),
+            services.open_account, producer, organizations=[ws.organization], by=request.user
         )
+        return Response(_account(result), status=status.HTTP_201_CREATED)
 
-        def ref(p):
-            return {"id": p.pk, "agroid": p.agroid, "local_name": p.local_name}
 
-        return Response(
-            {
-                "phone": result["phone"],
-                "activation_code": result["activation_code"],
-                "expires_at": result["expires_at"],
-                "already_active": result["activation_code"] is None,
-                "granted": [ref(p) for p in result["granted"]],
-                "pending": [ref(p) for p in result["pending"]],
-            },
-            status=status.HTTP_201_CREATED,
+def _account(result) -> dict:
+    def ref(p):
+        return {"id": p.pk, "agroid": p.agroid, "local_name": p.local_name}
+
+    return {
+        "phone": result["phone"],
+        "activation_code": result["activation_code"],
+        "expires_at": result["expires_at"],
+        "already_active": result["activation_code"] is None,
+        "granted": [ref(p) for p in result["granted"]],
+        "pending": [ref(p) for p in result["pending"]],
+    }
+
+
+class PlatformProducersView(APIView):
+    """Console PEST AI : retrouver un producteur dans tout le réseau."""
+
+    permission_classes = [IsAuthenticated, PlatformPermission]
+    required_permissions = {"GET": "platform.organizations.view"}
+
+    @extend_schema(
+        tags=TAG,
+        summary="Producteurs du réseau (console)",
+        description="Recherche par identifiant PRD-…, téléphone, nom ou numéro d'adhérent ; "
+        "30 résultats au plus. Réservé au Super Admin.",
+        parameters=[OpenApiParameter("q", str, required=True)],
+        responses=S.PlatformProducerSerializer(many=True),
+    )
+    def get(self, request):
+        from django.db.models import Q
+
+        from apps.actors.models import Producer
+
+        q = (request.query_params.get("q") or "").strip()
+        if len(q) < 2:
+            return Response([])
+        digits = "".join(ch for ch in q if ch.isdigit())
+        cond = (
+            Q(producer_code__iexact=q)
+            | Q(first_name__icontains=q)
+            | Q(last_name__icontains=q)
+            | Q(assignments__membership_number__iexact=q)
         )
+        if len(digits) >= 6:
+            cond |= Q(contacts__value__contains=digits)
+        words = q.split()
+        if len(words) > 1:  # « Samba Kane » : chaque mot dans le prénom ou le nom
+            both = Q()
+            for word in words:
+                both &= Q(first_name__icontains=word) | Q(last_name__icontains=word)
+            cond |= both
+        qs = (
+            Producer.objects.filter(cond, is_archived=False)
+            .distinct()
+            .order_by("last_name", "first_name")[:30]
+        )
+        out = []
+        for p in qs:
+            orgs = [
+                a.organization.short_name or a.organization.name
+                for a in p.assignments.filter(end_date__isnull=True).select_related("organization")
+            ]
+            out.append(
+                {
+                    "id": p.pk,
+                    "name": f"{p.first_name} {p.last_name}".strip(),
+                    "producer_code": p.producer_code,
+                    "phone": services.primary_phone(p),
+                    "organizations": orgs,
+                    "has_account": p.user_id is not None,
+                    "status": p.status,
+                }
+            )
+        return Response(out)
+
+
+class PlatformOpenAccountView(APIView):
+    permission_classes = [IsAuthenticated, PlatformPermission]
+    required_permissions = {"POST": "platform.organizations.manage"}
+
+    @extend_schema(
+        tags=TAG,
+        summary="Ouvrir le compte d'un producteur (console)",
+        description="Comme pour une coopérative ; les parcelles qu'il exploite et que suivent "
+        "ses organisations lui sont ouvertes en consultation. Réservé au Super Admin.",
+        request=None,
+        responses={201: S.OpenAccountSerializer},
+    )
+    def post(self, request, pk):
+        from apps.actors.models import Producer
+        from apps.organizations.models import Organization
+
+        producer = Producer.objects.filter(pk=pk, is_archived=False).first()
+        if producer is None:
+            raise NotFound("Producteur introuvable.")
+        orgs = Organization.objects.filter(
+            pk__in=producer.assignments.filter(end_date__isnull=True).values("organization_id")
+        )
+        result = _run(services.open_account, producer, organizations=list(orgs), by=request.user)
+        return Response(_account(result), status=status.HTTP_201_CREATED)
 
 
 class OrgHelpMixin:

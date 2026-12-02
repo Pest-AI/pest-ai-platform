@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ProducerAccount } from "@/components/producer-account";
 import { ProducerPhoto } from "@/components/producer-photo";
 import { Alert, Button, StatusPill, T, initialsOf } from "@/components/ui";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
@@ -31,6 +32,7 @@ export default function ProducerScreen() {
   const [error, setError] = useState<string | null>(null);
   const [canEnrolParcel, setCanEnrolParcel] = useState(false);
   const [canAddPhoto, setCanAddPhoto] = useState(false);
+  const [canOpenAccount, setCanOpenAccount] = useState(false);
 
   const load = useCallback(async () => {
     if (!workspace || !id) return;
@@ -43,6 +45,7 @@ export default function ProducerScreen() {
       setProducer(data);
       setCanEnrolParcel(context.permissions.includes("parcels.create"));
       setCanAddPhoto(context.permissions.includes("files.create"));
+      setCanOpenAccount(context.permissions.includes("producers.create"));
     } catch (e) {
       if (e instanceof SessionExpiredError) return expire();
       if (e instanceof ApiError && e.status === 404) setError("Ce producteur n'est pas (ou plus) rattaché à votre organisation.");
@@ -126,6 +129,16 @@ export default function ProducerScreen() {
               label="Enrôler une parcelle"
               icon={<Footprints size={18} color="#fff" />}
               onPress={() => router.push({ pathname: "/parcelles/nouvelle", params: { producteur: p.id } })}
+            />
+          ) : null}
+
+          {canOpenAccount && p.status === "active" ? (
+            <ProducerAccount
+              producerId={p.id}
+              firstName={p.first_name}
+              hasAccount={Boolean(p.has_account)}
+              workspace={workspace}
+              onExpired={expire}
             />
           ) : null}
 

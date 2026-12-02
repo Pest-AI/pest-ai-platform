@@ -1,4 +1,10 @@
-import { groupByParcel, telLink, topicLabel, whatsappLink } from "../producer";
+import {
+  activationMessage,
+  groupByParcel,
+  telLink,
+  topicLabel,
+  whatsappLink,
+} from "../producer";
 
 const item = (id: string, parcel: string) => ({
   id,
@@ -32,4 +38,12 @@ describe("espace producteur (lot 7)", () => {
       ["Jardin", 1],
     ]);
   });
+});
+
+it("prépare le message d'activation avec le lien direct", () => {
+  const m = activationMessage("Awa", "+221771234567", "ABCD-EF12");
+  expect(m).toContain(
+    "https://terrain.pestai.africa/activer?tel=%2B221771234567",
+  );
+  expect(m).toContain("ABCD-EF12");
 });

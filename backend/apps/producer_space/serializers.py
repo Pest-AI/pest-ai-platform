@@ -88,3 +88,13 @@ class OpenAccountSerializer(serializers.Serializer):
     already_active = serializers.BooleanField()
     granted = AdviceParcelSerializer(many=True)
     pending = AdviceParcelSerializer(many=True)
+
+
+class PlatformProducerSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    producer_code = serializers.CharField()
+    phone = serializers.CharField()
+    organizations = serializers.ListField(child=serializers.CharField())
+    has_account = serializers.BooleanField()
+    status = serializers.CharField()

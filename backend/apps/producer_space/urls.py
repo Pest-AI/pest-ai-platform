@@ -8,6 +8,8 @@ from apps.producer_space.api import (
     HelpRequestsView,
     MyHelpView,
     OpenAccountView,
+    PlatformOpenAccountView,
+    PlatformProducersView,
 )
 
 urlpatterns = [
@@ -16,6 +18,12 @@ urlpatterns = [
     path("me/contacts/", ContactsView.as_view(), name="my-contacts"),
     path("me/help/", MyHelpView.as_view(), name="my-help"),
     path("producers/<uuid:pk>/account/", OpenAccountView.as_view(), name="producer-account"),
+    path("platform/producers/", PlatformProducersView.as_view(), name="platform-producers"),
+    path(
+        "platform/producers/<uuid:pk>/account/",
+        PlatformOpenAccountView.as_view(),
+        name="platform-producer-account",
+    ),
     path("help-requests/", HelpRequestsView.as_view(), name="help-requests"),
     path("help-requests/<uuid:pk>/handle/", HelpHandleView.as_view(), name="help-handle"),
 ]

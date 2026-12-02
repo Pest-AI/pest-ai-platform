@@ -107,6 +107,7 @@ export const ADMIN_NAV: NavSection[] = [
     title: "Réseau",
     items: [
       { label: "Organisations", icon: "building", href: "/admin/organisations" },
+      { label: "Producteurs", icon: "users", href: "/admin/producteurs" }, // lot 7
       { label: "Programmes", icon: "layers" },
     ],
   },

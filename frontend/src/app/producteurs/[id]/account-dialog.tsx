@@ -16,11 +16,13 @@ export function OpenAccountButton({
   firstName,
   organization,
   hasAccount,
+  scope = "org",
 }: {
   producerId: string;
   firstName: string;
   organization: string;
   hasAccount: boolean;
+  scope?: "org" | "platform";
 }) {
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<AccountResult | null>(null);
@@ -29,7 +31,7 @@ export function OpenAccountButton({
 
   const run = () =>
     start(async () => {
-      setResult(await openProducerAccount(producerId));
+      setResult(await openProducerAccount(producerId, scope));
     });
 
   return (
@@ -72,8 +74,8 @@ export function OpenAccountButton({
                   organization={organization}
                   message={
                     `Bonjour ${firstName}, ${organization} vous ouvre l'app PEST AI : conseils pour vos cultures, ` +
-                    `lecture en wolof et contact de votre agent. Ouvrez ${origin}/activer, saisissez votre numéro ` +
-                    `et le code ${result.code} (valable 7 jours).`
+                    `lecture en wolof et contact de votre agent. Ouvrez ${origin}/activer?tel=${encodeURIComponent(result.phone)} ` +
+                    `et saisissez le code ${result.code} (valable 7 jours).`
                   }
                 />
               ) : (
@@ -86,14 +88,6 @@ export function OpenAccountButton({
                 <p className="text-[13.5px]">
                   Parcelles ouvertes dans son app : {result.granted.join(", ")}.
                 </p>
-              ) : null}
-              {result.pending.length ? (
-                <Alert tone="warning">
-                  À ouvrir par l&apos;administrateur ou le gérant (fiche
-                  parcelle → accès du producteur) : {result.pending.join(", ")}.
-                  Ses conseils du jour fonctionnent déjà pour les cycles dont il
-                  est l&apos;exploitant.
-                </Alert>
               ) : null}
             </>
           )}

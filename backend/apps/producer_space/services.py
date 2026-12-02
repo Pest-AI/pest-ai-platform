@@ -18,10 +18,11 @@ def primary_phone(producer) -> str:
 
 
 @transaction.atomic
-def open_account(producer, *, organization, by, can_grant: bool) -> dict:
+def open_account(producer, *, organizations, by) -> dict:
     """Ouvre (ou rouvre) le compte du producteur sur son numéro principal et émet un code
-    d'activation, renvoyé une seule fois. Les parcelles qu'il exploite et que l'organisation
-    suit lui sont ouvertes en consultation si l'auteur a le droit de le faire (D-02)."""
+    d'activation, renvoyé une seule fois. Les parcelles qu'il exploite et que ces
+    organisations suivent lui sont ouvertes en consultation (décision du fondateur du
+    02/12/2026 : l'agent terrain et l'administration PEST AI le font aussi, D-02 élargie)."""
     from apps.accounts.activation import issue_activation_code
     from apps.parcels.models import ParcelOperatorAssignment, ParcelOrganizationLink
     from apps.parcels.services import grant_personal_access
@@ -64,25 +65,28 @@ def open_account(producer, *, organization, by, can_grant: bool) -> dict:
         code, activation = issue_activation_code(user=user, issued_by=by)
         expires = activation.expires_at
     granted, pending = [], []
-    followed = ParcelOrganizationLink.objects.filter(
-        organization=organization, status="active", end_date__isnull=True
-    ).values("parcel_id")
-    operated = (
-        ParcelOperatorAssignment.objects.filter(
-            producer=producer, end_date__isnull=True, parcel_id__in=followed
+    seen = set()
+    for organization in organizations:
+        followed = ParcelOrganizationLink.objects.filter(
+            organization=organization, status="active", end_date__isnull=True
+        ).values("parcel_id")
+        operated = (
+            ParcelOperatorAssignment.objects.filter(
+                producer=producer, end_date__isnull=True, parcel_id__in=followed
+            )
+            .select_related("parcel")
+            .order_by("parcel__agroid")
         )
-        .select_related("parcel")
-        .order_by("parcel__agroid")
-    )
-    for op in operated:
-        parcel = op.parcel
-        if parcel.personal_accesses.filter(producer=producer, end_date__isnull=True).exists():
+        for op in operated:
+            parcel = op.parcel
+            if parcel.pk in seen:
+                continue
+            seen.add(parcel.pk)
+            if not parcel.personal_accesses.filter(
+                producer=producer, end_date__isnull=True
+            ).exists():
+                grant_personal_access(parcel, producer, organization=organization, by=by)
             granted.append(parcel)
-        elif can_grant:
-            grant_personal_access(parcel, producer, organization=organization, by=by)
-            granted.append(parcel)
-        else:
-            pending.append(parcel)
     return {
         "user": user,
         "phone": phone,
