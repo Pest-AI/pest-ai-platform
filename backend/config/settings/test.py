@@ -15,3 +15,7 @@ PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 # Toléré en local et en test uniquement. La production (Docker) utilise GDAL >= 3.9
 # et ne masque pas cet avertissement. Voir ADR-0007.
 SILENCED_SYSTEM_CHECKS = ["gis.W001"]
+
+# Aucun appel réseau vers les services météo pendant les tests (fournisseurs simulés).
+WEATHER_FETCH = False
+OPEN_METEO_API_KEY = ""

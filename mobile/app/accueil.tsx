@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
-import { ArrowRight, ChevronRight, CloudUpload, Fingerprint, Leaf, ListChecks, Map as MapIcon, ScanLine, UserPlus } from "lucide-react-native";
+import { ArrowRight, ChevronRight, CloudUpload, Fingerprint, Leaf, ListChecks, Map as MapIcon, Route, ScanLine, UserPlus } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -41,6 +41,9 @@ export default function Home() {
       void cachedOnly<PickedProducer[]>("producers:all", { workspace }).then((p) => setProducerCount(p ? p.length : null));
       // Aide de terrain : fiches gardées sur le téléphone pour servir sans réseau.
       void cachedGet(api, "/api/v1/field-guide/", { workspace }).catch(() => undefined);
+      // Itinéraires des cycles en cours : cochés ensuite sans réseau.
+      void cachedGet(api, "/api/v1/itineraries/field-pack/", { workspace }).catch(() => undefined);
+      void cachedGet(api, "/api/v1/communes/", { workspace }).catch(() => undefined);
     }, [workspace]),
   );
 
@@ -57,6 +60,7 @@ export default function Home() {
     .slice(-4)
     .reverse();
   const canAddProducer = permissions.includes("producers.create");
+  const canFollowItinerary = permissions.includes("crop_cycles.manage") || permissions.includes("personal.crop_cycles.manage");
   const canDiagnose = permissions.includes("diagnostics.request") || permissions.includes("personal.diagnostics.request");
   const canSeeDiagnostics = canDiagnose || permissions.includes("diagnostics.view") || permissions.includes("personal.diagnostics.view");
 
@@ -155,6 +159,7 @@ export default function Home() {
                 ) : null}
                 {canDiagnose ? <Action Icon={Leaf} label="Plante malade : diagnostic" onPress={() => router.push("/diagnostic/nouveau")} /> : null}
                 {canSeeDiagnostics ? <Action Icon={ListChecks} label="Mes diagnostics" onPress={() => router.push("/diagnostic")} /> : null}
+                {canFollowItinerary ? <Action Icon={Route} label="Itinéraire : cocher une étape" onPress={() => router.push("/itineraire")} /> : null}
                 {canView ? <Action Icon={ScanLine} label="Scanner AgroID" onPress={() => router.push("/scanner")} /> : null}
                 {canView ? <Action Icon={MapIcon} label="Carte" onPress={() => router.replace("/parcelles")} /> : null}
                 <Action Icon={CloudUpload} label="Envois" onPress={() => router.replace("/envois")} />

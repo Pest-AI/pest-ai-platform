@@ -1,5 +1,5 @@
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Plus, Scale, Sprout, Wrench } from "lucide-react-native";
+import { ArrowLeft, Plus, Route, Scale, Sprout, Wrench } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -237,6 +237,13 @@ export default function CycleScreen() {
             ) : null}
           </Card>
 
+          {editable && (cycle.status === "planned" || cycle.status === "in_progress") ? (
+            <Button
+              label="Itinéraire : cocher les étapes"
+              icon={<Route size={18} color="#fff" />}
+              onPress={() => router.push({ pathname: "/itineraire/[cycle]", params: { cycle: id ?? "" } })}
+            />
+          ) : null}
           {editable ? (
             <View style={{ flexDirection: "row", gap: 10 }}>
               <Button style={{ flex: 1 }} variant={panel === "operation" ? "primary" : "secondary"} label="Opération" icon={<Wrench size={18} color={panel === "operation" ? "#fff" : colors.ink} />} onPress={() => setPanel(panel === "operation" ? null : "operation")} />

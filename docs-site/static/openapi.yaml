@@ -476,6 +476,31 @@ paths:
               schema:
                 $ref: '#/components/schemas/Campaign'
           description: ''
+  /api/v1/communes/:
+    get:
+      operationId: communes_list
+      description: 'Découpage officiel (recensement 2023), Vallée du Fleuve Sénégal
+        d''abord : département, région, secteur (délégation de la SAED) et zone agro-écologique.'
+      summary: Communes
+      parameters:
+      - in: query
+        name: zone
+        schema:
+          type: string
+        description: Code de zone (vfs…).
+      tags:
+      - référentiels
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Commune'
+          description: ''
   /api/v1/crop-cycles/:
     get:
       operationId: crop_cycles_list
@@ -696,6 +721,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/CropCycleDetail'
           description: ''
+  /api/v1/crop-cycles/{id}/calendar/:
+    get:
+      operationId: crop_cycles_calendar_retrieve
+      description: Calendrier cultural appliqué (culture, saison, secteur ou zone
+        de la parcelle), fenêtre de semis, stade attendu, période de récolte et retards.
+      summary: Calendrier d'un cycle
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - calendriers
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CycleCalendar'
+          description: ''
   /api/v1/crop-cycles/{id}/confirm-crop/:
     post:
       operationId: crop_cycles_confirm_crop_create
@@ -841,6 +898,127 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Harvest'
+          description: ''
+  /api/v1/crop-cycles/{id}/itinerary/:
+    get:
+      operationId: crop_cycles_itinerary_retrieve
+      description: 'Étapes datées (semis ou repiquage, sinon semis prévu : dates estimées),
+        état de chacune (fait, pas fait, en retard, à faire, à venir) et avancement.'
+      summary: Itinéraire d'un cycle
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - itinéraires
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CyclePlan'
+          description: ''
+  /api/v1/crop-cycles/{id}/itinerary/checks/:
+    post:
+      operationId: crop_cycles_itinerary_checks_create
+      description: '`done` (date du jour par défaut, jamais future), `skipped` (pas
+        fait) ou `undone` (annule la dernière saisie). Ajout seul : rien n''est effacé.
+        La première saisie fixe la version de l''itinéraire suivie par le cycle. Passe
+        aussi par la synchronisation (`itinerary_check`).'
+      summary: Cocher une étape
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - itinéraires
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CheckWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CheckWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CyclePlan'
+          description: ''
+  /api/v1/crop-cycles/{id}/itinerary/choose/:
+    post:
+      operationId: crop_cycles_itinerary_choose_create
+      description: Parmi les itinéraires applicables, tant qu'aucune étape n'est cochée.
+      summary: Choisir l'itinéraire d'un cycle
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - itinéraires
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChooseItineraryRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChooseItineraryRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChooseItineraryRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CyclePlan'
           description: ''
   /api/v1/crop-cycles/{id}/operations/:
     get:
@@ -1533,6 +1711,69 @@ paths:
       responses:
         '200':
           description: Contenu brut.
+  /api/v1/itineraries/field-pack/:
+    get:
+      operationId: itineraries_field_pack_retrieve
+      description: 'Pour l''app terrain : itinéraires suivis et cycles prévus ou en
+        cours de l''espace, avec les dates prévues et la dernière saisie de chaque
+        étape. L''app calcule l''état du jour et ajoute ses saisies pas encore envoyées.'
+      summary: Paquet hors ligne des itinéraires
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - itinéraires
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FieldPack'
+          description: ''
+  /api/v1/itineraries/follow-up/:
+    get:
+      operationId: itineraries_follow_up_retrieve
+      description: 'Cycles prévus ou en cours : itinéraire, avancement, étapes en
+        retard (étapes clés à part), prochaine étape. Les cycles en retard d''abord.'
+      summary: Suivi des itinéraires de l'espace
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: query
+        name: campaign
+        schema:
+          type: string
+        description: Identifiant de campagne.
+      - in: query
+        name: crop
+        schema:
+          type: string
+        description: Code de la culture.
+      tags:
+      - itinéraires
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FollowUp'
+          description: ''
   /api/v1/knowledge/access/:
     get:
       operationId: knowledge_access_retrieve
@@ -1549,6 +1790,156 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/KnowledgeAccess'
+          description: ''
+  /api/v1/knowledge/calendars/:
+    get:
+      operationId: knowledge_calendars_list
+      description: 'Calendriers culturaux : lecture pour les agronomes, tenue par
+        l''équipe PEST AI.'
+      summary: Calendriers culturaux
+      parameters:
+      - in: query
+        name: crop
+        schema:
+          type: string
+        description: Code de la culture.
+      tags:
+      - calendriers
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Calendar'
+          description: ''
+    post:
+      operationId: knowledge_calendars_create
+      description: 'Calendriers culturaux : lecture pour les agronomes, tenue par
+        l''équipe PEST AI.'
+      summary: Nouveau calendrier (brouillon)
+      tags:
+      - calendriers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalendarWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CalendarWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CalendarWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Calendar'
+          description: ''
+  /api/v1/knowledge/calendars/{id}/:
+    get:
+      operationId: knowledge_calendars_retrieve
+      description: 'Calendriers culturaux : lecture pour les agronomes, tenue par
+        l''équipe PEST AI.'
+      summary: Calendrier
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) calendrier cultural.
+        required: true
+      tags:
+      - calendriers
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Calendar'
+          description: ''
+    patch:
+      operationId: knowledge_calendars_partial_update
+      description: Toute modification repasse le calendrier en brouillon, à revalider.
+        `stages`, s'il est fourni, remplace tous les stades.
+      summary: Modifier un calendrier
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) calendrier cultural.
+        required: true
+      tags:
+      - calendriers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCalendarWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCalendarWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCalendarWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Calendar'
+          description: ''
+  /api/v1/knowledge/calendars/{id}/decide/:
+    post:
+      operationId: knowledge_calendars_decide_create
+      description: 'Calendriers culturaux : lecture pour les agronomes, tenue par
+        l''équipe PEST AI.'
+      summary: Valider ou retirer
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) calendrier cultural.
+        required: true
+      tags:
+      - calendriers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalendarDecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CalendarDecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CalendarDecisionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Calendar'
           description: ''
   /api/v1/knowledge/crops/:
     get:
@@ -2048,6 +2439,207 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/IssueDetail'
+          description: ''
+  /api/v1/knowledge/itineraries/:
+    get:
+      operationId: knowledge_itineraries_list
+      summary: Itinéraires techniques
+      parameters:
+      - in: query
+        name: crop
+        schema:
+          type: string
+        description: Code de la culture.
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - draft
+          - retired
+          - validated
+      tags:
+      - itinéraires
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Itinerary'
+          description: ''
+    post:
+      operationId: knowledge_itineraries_create
+      summary: Nouvel itinéraire (brouillon)
+      tags:
+      - itinéraires
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItineraryWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ItineraryWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ItineraryWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItineraryDetail'
+          description: ''
+  /api/v1/knowledge/itineraries/{id}/:
+    get:
+      operationId: knowledge_itineraries_retrieve
+      summary: Itinéraire et ses étapes
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) itinéraire technique.
+        required: true
+      tags:
+      - itinéraires
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItineraryDetail'
+          description: ''
+    patch:
+      operationId: knowledge_itineraries_partial_update
+      description: '`steps`, s''il est fourni, remplace toutes les étapes (ordre =
+        position).'
+      summary: Modifier un brouillon
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) itinéraire technique.
+        required: true
+      tags:
+      - itinéraires
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedItineraryWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedItineraryWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedItineraryWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItineraryDetail'
+          description: ''
+  /api/v1/knowledge/itineraries/{id}/new-version/:
+    post:
+      operationId: knowledge_itineraries_new_version_create
+      description: Brouillon copié d'un itinéraire validé ; sa validation retire l'ancien.
+        Les cycles déjà commencés gardent leur version.
+      summary: Ouvrir une nouvelle version
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) itinéraire technique.
+        required: true
+      tags:
+      - itinéraires
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItineraryDetail'
+          description: ''
+  /api/v1/knowledge/itineraries/{id}/retire/:
+    post:
+      operationId: knowledge_itineraries_retire_create
+      summary: Retirer
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) itinéraire technique.
+        required: true
+      tags:
+      - itinéraires
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItineraryDetail'
+          description: ''
+  /api/v1/knowledge/itineraries/{id}/validate/:
+    post:
+      operationId: knowledge_itineraries_validate_create
+      summary: Valider
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) itinéraire technique.
+        required: true
+      tags:
+      - itinéraires
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItineraryDetail'
+          description: ''
+  /api/v1/knowledge/itinerary-options/:
+    get:
+      operationId: knowledge_itinerary_options_retrieve
+      summary: Listes de l'éditeur
+      tags:
+      - itinéraires
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItineraryOptions'
           description: ''
   /api/v1/knowledge/products/:
     get:
@@ -3951,6 +4543,53 @@ paths:
               schema:
                 $ref: '#/components/schemas/ParcelDetail'
           description: ''
+  /api/v1/parcels/{id}/commune/:
+    post:
+      operationId: parcels_commune_create
+      description: Choisie par l'agent ou dans le Web OS parmi les communes du référentiel
+        (`/communes/`) ; `null` pour l'effacer. Donne la zone agro-écologique et le
+        secteur utilisés par les calendriers, les itinéraires et les diagnostics.
+        Passe aussi par la synchronisation (`parcel_commune`).
+      summary: Commune de la parcelle
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) parcelle.
+        required: true
+      tags:
+      - parcels
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParcelCommuneWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ParcelCommuneWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ParcelCommuneWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParcelDetail'
+          description: ''
   /api/v1/parcels/{id}/geometries/:
     post:
       operationId: parcels_geometries_create
@@ -4686,6 +5325,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CultivationUnit'
+          description: ''
+  /api/v1/parcels/{id}/weather/:
+    get:
+      operationId: parcels_weather_retrieve
+      description: Pluie, températures et humidité des 14 derniers jours (NASA POWER,
+        2 à 3 jours de décalage) et prévisions sur 7 jours (Open-Meteo, si l'abonnement
+        est activé). Seule la maille de 0,1° (environ 11 km) part vers les services
+        météo ; les données NASA POWER sont à l'échelle d'environ 50 km (une tendance,
+        pas une mesure).
+      summary: Météo d'une parcelle
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - météo
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParcelWeather'
           description: ''
   /api/v1/parcels/link-requests/:
     post:
@@ -7155,6 +7829,192 @@ components:
       description: |-
         * `week` - week
         * `month` - month
+    Calendar:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        crop:
+          $ref: '#/components/schemas/ItinCropRef'
+        zone:
+          allOf:
+          - $ref: '#/components/schemas/ItinZoneRef'
+          nullable: true
+        sector:
+          type: string
+        sector_label:
+          type: string
+        season_type:
+          type: string
+        season_label:
+          type: string
+        sowing_start_month:
+          type: integer
+        sowing_start_day:
+          type: integer
+        sowing_end_month:
+          type: integer
+        sowing_end_day:
+          type: integer
+        window_label:
+          type: string
+        harvest_min_days:
+          type: integer
+        harvest_max_days:
+          type: integer
+        source:
+          type: string
+        notes:
+          type: string
+        status:
+          type: string
+        validated_at:
+          type: string
+          format: date-time
+          nullable: true
+        validated_by_name:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+        stages:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarStage'
+      required:
+      - crop
+      - harvest_max_days
+      - harvest_min_days
+      - id
+      - notes
+      - season_label
+      - season_type
+      - sector
+      - sector_label
+      - source
+      - sowing_end_day
+      - sowing_end_month
+      - sowing_start_day
+      - sowing_start_month
+      - stages
+      - status
+      - updated_at
+      - validated_at
+      - validated_by_name
+      - window_label
+      - zone
+    CalendarDecisionDecisionEnum:
+      enum:
+      - validate
+      - retire
+      type: string
+      description: |-
+        * `validate` - validate
+        * `retire` - retire
+    CalendarDecisionRequest:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/CalendarDecisionDecisionEnum'
+      required:
+      - decision
+    CalendarStage:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 120
+        start_day:
+          type: integer
+          maximum: 400
+          minimum: 0
+        end_day:
+          type: integer
+          maximum: 400
+          minimum: 0
+      required:
+      - end_day
+      - name
+      - start_day
+    CalendarStageRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        start_day:
+          type: integer
+          maximum: 400
+          minimum: 0
+        end_day:
+          type: integer
+          maximum: 400
+          minimum: 0
+      required:
+      - end_day
+      - name
+      - start_day
+    CalendarWriteRequest:
+      type: object
+      properties:
+        crop:
+          type: string
+          minLength: 1
+          description: rice, onion, tomato, maize, chili…
+        zone:
+          type: string
+          minLength: 1
+          description: vfs, niayes…
+          nullable: true
+        sector:
+          type: string
+          maxLength: 16
+        season_type:
+          $ref: '#/components/schemas/SeasonTypeEnum'
+        sowing_start_month:
+          type: integer
+          maximum: 12
+          minimum: 1
+        sowing_start_day:
+          type: integer
+          maximum: 31
+          minimum: 1
+        sowing_end_month:
+          type: integer
+          maximum: 12
+          minimum: 1
+        sowing_end_day:
+          type: integer
+          maximum: 31
+          minimum: 1
+        harvest_min_days:
+          type: integer
+          maximum: 400
+          minimum: 1
+        harvest_max_days:
+          type: integer
+          maximum: 400
+          minimum: 1
+        source:
+          type: string
+          maxLength: 255
+        notes:
+          type: string
+        stages:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarStageRequest'
+      required:
+      - crop
+      - harvest_max_days
+      - harvest_min_days
+      - season_type
+      - sowing_end_day
+      - sowing_end_month
+      - sowing_start_day
+      - sowing_start_month
     Campaign:
       type: object
       properties:
@@ -7452,6 +8312,66 @@ components:
         * `domain` - Noms de domaine
         * `tools` - Outils et licences
         * `other` - Autre
+    CheckRef:
+      type: object
+      properties:
+        status:
+          type: string
+        done_on:
+          type: string
+          format: date
+          nullable: true
+        note:
+          type: string
+        by_name:
+          type: string
+        source:
+          type: string
+          description: field, web, ou cycle (date du cycle).
+        at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - at
+      - by_name
+      - done_on
+      - note
+      - source
+      - status
+    CheckWriteRequest:
+      type: object
+      properties:
+        step:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/StepCheckStatusEnum'
+        done_on:
+          type: string
+          format: date
+          nullable: true
+        note:
+          type: string
+          default: ''
+          maxLength: 500
+        client_created_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - status
+      - step
+    Choice:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+      required:
+      - code
+      - label
     ChoiceEnum:
       enum:
       - correct
@@ -7462,6 +8382,14 @@ components:
         * `correct` - La culture reconnue est la bonne
         * `confirm` - La culture déclarée est la bonne
         * `detach` - Diagnostic à part
+    ChooseItineraryRequest:
+      type: object
+      properties:
+        itinerary:
+          type: string
+          format: uuid
+      required:
+      - itinerary
     CodeName:
       type: object
       properties:
@@ -7472,6 +8400,38 @@ components:
       required:
       - code
       - name
+    Commune:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        arrondissement:
+          type: string
+        department:
+          type: string
+        department_code:
+          type: string
+        region:
+          type: string
+        sector:
+          type: string
+        sector_label:
+          type: string
+        zone:
+          type: string
+          nullable: true
+      required:
+      - arrondissement
+      - code
+      - department
+      - department_code
+      - name
+      - region
+      - sector
+      - sector_label
+      - zone
     Completeness:
       type: object
       properties:
@@ -7788,6 +8748,28 @@ components:
       required:
       - count
       - label
+    Counts:
+      type: object
+      properties:
+        total:
+          type: integer
+        done:
+          type: integer
+        skipped:
+          type: integer
+        late:
+          type: integer
+        key_late:
+          type: integer
+        now:
+          type: integer
+      required:
+      - done
+      - key_late
+      - late
+      - now
+      - skipped
+      - total
     Crop:
       type: object
       properties:
@@ -8367,6 +9349,89 @@ components:
       description: |-
         * `active` - Active
         * `retired` - Retirée
+    CycleCalendar:
+      type: object
+      properties:
+        calendar:
+          allOf:
+          - $ref: '#/components/schemas/CycleCalendarRef'
+          nullable: true
+        commune:
+          allOf:
+          - $ref: '#/components/schemas/CycleCommune'
+          nullable: true
+        zone:
+          type: string
+          nullable: true
+        window_start:
+          type: string
+          format: date
+          nullable: true
+        window_end:
+          type: string
+          format: date
+          nullable: true
+        stage:
+          type: string
+        stage_day:
+          type: integer
+          nullable: true
+        stage_estimated:
+          type: boolean
+        harvest_from:
+          type: string
+          format: date
+          nullable: true
+        harvest_to:
+          type: string
+          format: date
+          nullable: true
+        delays:
+          type: array
+          items:
+            $ref: '#/components/schemas/Delay'
+      required:
+      - calendar
+      - commune
+      - delays
+      - harvest_from
+      - harvest_to
+      - stage
+      - stage_day
+      - stage_estimated
+      - window_end
+      - window_start
+      - zone
+    CycleCalendarRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        status:
+          type: string
+        source:
+          type: string
+      required:
+      - id
+      - label
+      - source
+      - status
+    CycleCommune:
+      type: object
+      properties:
+        name:
+          type: string
+        department:
+          type: string
+        sector_label:
+          type: string
+      required:
+      - department
+      - name
+      - sector_label
     CycleOverlap:
       type: object
       properties:
@@ -8381,6 +9446,46 @@ components:
       - crop
       - id
       - status
+    CyclePlan:
+      type: object
+      properties:
+        cycle:
+          type: string
+          format: uuid
+        itinerary:
+          allOf:
+          - $ref: '#/components/schemas/PlanItinerary'
+          nullable: true
+        fixed:
+          type: boolean
+        references:
+          $ref: '#/components/schemas/References'
+        counts:
+          $ref: '#/components/schemas/Counts'
+        next_step:
+          allOf:
+          - $ref: '#/components/schemas/NextStep'
+          nullable: true
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanStep'
+        alternatives:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanItinerary'
+        can_check:
+          type: boolean
+      required:
+      - alternatives
+      - can_check
+      - counts
+      - cycle
+      - fixed
+      - itinerary
+      - next_step
+      - references
+      - steps
     DecisionRequest:
       type: object
       properties:
@@ -8388,6 +9493,44 @@ components:
           type: string
           default: ''
           maxLength: 2000
+    Delay:
+      type: object
+      properties:
+        code:
+          $ref: '#/components/schemas/DelayCodeEnum'
+        label:
+          type: string
+        days:
+          type: integer
+        severity:
+          $ref: '#/components/schemas/DelaySeverityEnum'
+      required:
+      - code
+      - days
+      - label
+      - severity
+    DelayCodeEnum:
+      enum:
+      - sowing_late
+      - sowing_outside
+      - harvest_overdue
+      - key_step_late
+      type: string
+      description: |-
+        * `sowing_late` - Semis en retard
+        * `sowing_outside` - Semé hors fenêtre
+        * `harvest_overdue` - Récolte en retard
+        * `key_step_late` - Étape clé en retard
+    DelaySeverityEnum:
+      enum:
+      - info
+      - warning
+      - danger
+      type: string
+      description: |-
+        * `info` - Information
+        * `warning` - Attention
+        * `danger` - Urgent
     DetachProducerRequest:
       type: object
       properties:
@@ -8866,7 +10009,9 @@ components:
       - diagnostic
       - diagnostic_crop
       - harvest
+      - itinerary_check
       - parcel
+      - parcel_commune
       - parcel_site
       - producer
       - soil_test
@@ -8880,7 +10025,9 @@ components:
         * `diagnostic` - diagnostic
         * `diagnostic_crop` - diagnostic_crop
         * `harvest` - harvest
+        * `itinerary_check` - itinerary_check
         * `parcel` - parcel
+        * `parcel_commune` - parcel_commune
         * `parcel_site` - parcel_site
         * `producer` - producer
         * `soil_test` - soil_test
@@ -8943,6 +10090,28 @@ components:
       - symptoms
       - version
       - zones
+    FieldPack:
+      type: object
+      properties:
+        generated_at:
+          type: string
+          format: date-time
+        today:
+          type: string
+          format: date
+        itineraries:
+          type: array
+          items:
+            $ref: '#/components/schemas/PackItinerary'
+        cycles:
+          type: array
+          items:
+            $ref: '#/components/schemas/PackCycle'
+      required:
+      - cycles
+      - generated_at
+      - itineraries
+      - today
     FieldVisit:
       type: object
       description: Visite avec ses observations et photos.
@@ -9178,6 +10347,87 @@ components:
         * `rainy_season` - Inondée en hivernage
         * `prolonged` - Inondation prolongée
         * `unknown` - Ne sait pas
+    FollowUp:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/FollowUpRow'
+        totals:
+          type: object
+          additionalProperties:
+            type: integer
+      required:
+      - rows
+      - totals
+    FollowUpParcel:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        agroid:
+          type: string
+        local_name:
+          type: string
+      required:
+      - agroid
+      - id
+      - local_name
+    FollowUpRow:
+      type: object
+      properties:
+        cycle:
+          type: string
+          format: uuid
+        parcel:
+          $ref: '#/components/schemas/FollowUpParcel'
+        unit:
+          type: string
+        operator:
+          type: string
+        crop:
+          type: string
+        status:
+          type: string
+        campaign:
+          type: string
+        itinerary:
+          type: string
+        counts:
+          $ref: '#/components/schemas/Counts'
+        next_step:
+          allOf:
+          - $ref: '#/components/schemas/NextStep'
+          nullable: true
+        last_check_at:
+          type: string
+          format: date-time
+          nullable: true
+        commune:
+          type: string
+        stage:
+          type: string
+        delays:
+          type: array
+          items:
+            $ref: '#/components/schemas/Delay'
+      required:
+      - campaign
+      - commune
+      - counts
+      - crop
+      - cycle
+      - delays
+      - itinerary
+      - last_check_at
+      - next_step
+      - operator
+      - parcel
+      - stage
+      - status
+      - unit
     FollowupOutcomeEnum:
       enum:
       - resolved
@@ -10143,6 +11393,352 @@ components:
       required:
       - label
       - value
+    ItinCropRef:
+      type: object
+      properties:
+        code:
+          type: string
+        name_fr:
+          type: string
+      required:
+      - code
+      - name_fr
+    ItinZoneRef:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+      required:
+      - code
+      - name
+    Itinerary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        crop:
+          allOf:
+          - $ref: '#/components/schemas/ItinCropRef'
+          readOnly: true
+        zone:
+          allOf:
+          - $ref: '#/components/schemas/ItinZoneRef'
+          nullable: true
+          readOnly: true
+        season_type:
+          type: string
+          readOnly: true
+          description: 'Vide : toutes les saisons.'
+        season_label:
+          type: string
+          readOnly: true
+        summary:
+          type: string
+          readOnly: true
+        source:
+          type: string
+          readOnly: true
+          description: SAED, ISRA, expérience terrain…
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ItineraryStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        previous:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        steps_count:
+          type: integer
+          readOnly: true
+          default: 0
+        cycles_count:
+          type: integer
+          readOnly: true
+          default: 0
+        validated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        validated_by_name:
+          type: string
+          readOnly: true
+        draft_successor:
+          type: string
+          nullable: true
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - crop
+      - cycles_count
+      - draft_successor
+      - id
+      - name
+      - previous
+      - season_label
+      - season_type
+      - source
+      - status
+      - status_label
+      - steps_count
+      - summary
+      - updated_at
+      - validated_at
+      - validated_by_name
+      - version
+      - zone
+    ItineraryDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        crop:
+          allOf:
+          - $ref: '#/components/schemas/ItinCropRef'
+          readOnly: true
+        zone:
+          allOf:
+          - $ref: '#/components/schemas/ItinZoneRef'
+          nullable: true
+          readOnly: true
+        season_type:
+          type: string
+          readOnly: true
+          description: 'Vide : toutes les saisons.'
+        season_label:
+          type: string
+          readOnly: true
+        summary:
+          type: string
+          readOnly: true
+        source:
+          type: string
+          readOnly: true
+          description: SAED, ISRA, expérience terrain…
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ItineraryStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        previous:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        steps_count:
+          type: integer
+          readOnly: true
+          default: 0
+        cycles_count:
+          type: integer
+          readOnly: true
+          default: 0
+        validated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        validated_by_name:
+          type: string
+          readOnly: true
+        draft_successor:
+          type: string
+          nullable: true
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItineraryStep'
+          readOnly: true
+      required:
+      - crop
+      - cycles_count
+      - draft_successor
+      - id
+      - name
+      - previous
+      - season_label
+      - season_type
+      - source
+      - status
+      - status_label
+      - steps
+      - steps_count
+      - summary
+      - updated_at
+      - validated_at
+      - validated_by_name
+      - version
+      - zone
+    ItineraryOptions:
+      type: object
+      properties:
+        crops:
+          type: array
+          items:
+            $ref: '#/components/schemas/Choice'
+        zones:
+          type: array
+          items:
+            $ref: '#/components/schemas/Choice'
+        seasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/Choice'
+        kinds:
+          type: array
+          items:
+            $ref: '#/components/schemas/Choice'
+        anchors:
+          type: array
+          items:
+            $ref: '#/components/schemas/Choice'
+        sectors:
+          type: array
+          items:
+            $ref: '#/components/schemas/Choice'
+        can_manage:
+          type: boolean
+      required:
+      - anchors
+      - can_manage
+      - crops
+      - kinds
+      - seasons
+      - sectors
+      - zones
+    ItineraryStatusEnum:
+      enum:
+      - draft
+      - validated
+      - retired
+      type: string
+      description: |-
+        * `draft` - Brouillon
+        * `validated` - Validé
+        * `retired` - Retiré
+    ItineraryStep:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        position:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        instructions:
+          type: string
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/StepKindEnum'
+          readOnly: true
+        kind_label:
+          type: string
+          readOnly: true
+        anchor:
+          allOf:
+          - $ref: '#/components/schemas/StepAnchorEnum'
+          readOnly: true
+        anchor_label:
+          type: string
+          readOnly: true
+        day_offset:
+          type: integer
+          readOnly: true
+          description: Jours après la date de référence (négatif avant).
+        window_days:
+          type: integer
+          readOnly: true
+          description: Tolérance, en jours, avant et après la date prévue.
+        is_key:
+          type: boolean
+          readOnly: true
+          description: 'Étape clé : un retard est signalé.'
+        inputs:
+          type: string
+          readOnly: true
+          description: Intrants et doses (engrais, semence). Jamais de produit phytosanitaire.
+      required:
+      - anchor
+      - anchor_label
+      - day_offset
+      - id
+      - inputs
+      - instructions
+      - is_key
+      - kind
+      - kind_label
+      - position
+      - title
+      - window_days
+    ItineraryWriteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        crop:
+          type: string
+          minLength: 1
+          description: rice, onion, tomato, maize, chili…
+        zone:
+          type: string
+          minLength: 1
+          description: vfs, niayes…
+          nullable: true
+        season_type:
+          oneOf:
+          - $ref: '#/components/schemas/SeasonTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        summary:
+          type: string
+        source:
+          type: string
+          maxLength: 255
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/StepWriteRequest'
+      required:
+      - crop
+      - name
     KnowledgeAccess:
       type: object
       properties:
@@ -10646,6 +12242,25 @@ components:
           nullable: true
       required:
       - geometry
+    NextStep:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        due:
+          type: string
+          format: date
+          nullable: true
+        state:
+          type: string
+      required:
+      - due
+      - id
+      - state
+      - title
     Note:
       type: object
       properties:
@@ -10735,6 +12350,7 @@ components:
       - research_case
       - zone_alert
       - budget
+      - cycle_delay
       type: string
       description: |-
         * `diagnostic_new` - Nouvelle demande de diagnostic
@@ -10745,6 +12361,7 @@ components:
         * `research_case` - Cas proposé
         * `zone_alert` - Alerte de zone
         * `budget` - Budget de la plateforme
+        * `cycle_delay` - Retard d'un cycle
     NullEnum:
       enum:
       - null
@@ -11732,6 +13349,129 @@ components:
         * `declared` - Déclarée
         * `documented` - Justifiée par un document
         * `disputed` - Contestée
+    PackCycle:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        parcel:
+          $ref: '#/components/schemas/FollowUpParcel'
+        unit:
+          type: string
+        operator:
+          type: string
+        crop:
+          type: string
+        status:
+          type: string
+        itinerary:
+          type: string
+          format: uuid
+          nullable: true
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/PackCycleStep'
+        commune:
+          type: string
+        stage:
+          type: string
+        delays:
+          type: array
+          items:
+            type: string
+      required:
+      - commune
+      - crop
+      - delays
+      - id
+      - itinerary
+      - operator
+      - parcel
+      - stage
+      - status
+      - steps
+      - unit
+    PackCycleStep:
+      type: object
+      properties:
+        step:
+          type: string
+          format: uuid
+        due:
+          type: string
+          format: date
+          nullable: true
+        estimated:
+          type: boolean
+        status:
+          type: string
+        done_on:
+          type: string
+          format: date
+          nullable: true
+        from_cycle:
+          type: boolean
+          description: Fait d'après la date du cycle (semis…).
+      required:
+      - done_on
+      - due
+      - estimated
+      - from_cycle
+      - status
+      - step
+    PackItinerary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        version:
+          type: integer
+        validated:
+          type: boolean
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/PackStep'
+      required:
+      - id
+      - name
+      - steps
+      - validated
+      - version
+    PackStep:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        position:
+          type: integer
+        title:
+          type: string
+        instructions:
+          type: string
+        kind_label:
+          type: string
+        inputs:
+          type: string
+        is_key:
+          type: boolean
+        window_days:
+          type: integer
+      required:
+      - id
+      - inputs
+      - instructions
+      - is_key
+      - kind_label
+      - position
+      - title
+      - window_days
     PaginatedCampaignList:
       type: object
       required:
@@ -12230,6 +13970,31 @@ components:
       - agroid
       - id
       - local_name
+    ParcelCommune:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        department:
+          type: string
+        sector:
+          type: string
+      required:
+      - code
+      - department
+      - name
+      - sector
+    ParcelCommuneWriteRequest:
+      type: object
+      properties:
+        commune:
+          type: string
+          minLength: 1
+          nullable: true
+      required:
+      - commune
     ParcelCreateRequest:
       type: object
       properties:
@@ -12343,6 +14108,12 @@ components:
           nullable: true
           readOnly: true
           description: '[longitude, latitude] ou null.'
+        commune:
+          allOf:
+          - $ref: '#/components/schemas/ParcelCommune'
+          nullable: true
+          readOnly: true
+          description: Commune (lot 4), ou null.
         primary_operator:
           type: object
           additionalProperties: {}
@@ -12429,6 +14200,7 @@ components:
       - agroid
       - agroid_assigned_at
       - centroid
+      - commune
       - completeness
       - country_code
       - cover_photo
@@ -12580,6 +14352,12 @@ components:
           nullable: true
           readOnly: true
           description: '[longitude, latitude] ou null.'
+        commune:
+          allOf:
+          - $ref: '#/components/schemas/ParcelCommune'
+          nullable: true
+          readOnly: true
+          description: Commune (lot 4), ou null.
         primary_operator:
           type: object
           additionalProperties: {}
@@ -12591,6 +14369,7 @@ components:
       required:
       - agroid
       - centroid
+      - commune
       - created_at
       - current_area_m2
       - id
@@ -12669,6 +14448,51 @@ components:
       - server_time
       - to_review
       - total_area_m2
+    ParcelWeather:
+      type: object
+      properties:
+        available:
+          type: boolean
+          description: Faux si la parcelle n'a pas de position.
+        cell:
+          type: array
+          items:
+            type: number
+            format: double
+          description: '[latitude, longitude]'
+        observed:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeatherDay'
+        forecast:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeatherDay'
+        forecast_enabled:
+          type: boolean
+        summary:
+          $ref: '#/components/schemas/WeatherSummary'
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+        unavailable:
+          type: boolean
+          description: Service injoignable au dernier essai.
+        sources:
+          type: array
+          items:
+            type: string
+      required:
+      - available
+      - cell
+      - forecast
+      - forecast_enabled
+      - observed
+      - sources
+      - summary
+      - unavailable
+      - updated_at
     PasswordChangeRequest:
       type: object
       properties:
@@ -12683,6 +14507,56 @@ components:
       required:
       - current_password
       - new_password
+    PatchedCalendarWriteRequest:
+      type: object
+      properties:
+        crop:
+          type: string
+          minLength: 1
+          description: rice, onion, tomato, maize, chili…
+        zone:
+          type: string
+          minLength: 1
+          description: vfs, niayes…
+          nullable: true
+        sector:
+          type: string
+          maxLength: 16
+        season_type:
+          $ref: '#/components/schemas/SeasonTypeEnum'
+        sowing_start_month:
+          type: integer
+          maximum: 12
+          minimum: 1
+        sowing_start_day:
+          type: integer
+          maximum: 31
+          minimum: 1
+        sowing_end_month:
+          type: integer
+          maximum: 12
+          minimum: 1
+        sowing_end_day:
+          type: integer
+          maximum: 31
+          minimum: 1
+        harvest_min_days:
+          type: integer
+          maximum: 400
+          minimum: 1
+        harvest_max_days:
+          type: integer
+          maximum: 400
+          minimum: 1
+        source:
+          type: string
+          maxLength: 255
+        notes:
+          type: string
+        stages:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarStageRequest'
     PatchedCampaignUpdateRequest:
       type: object
       properties:
@@ -12868,6 +14742,35 @@ components:
           type: string
         sources:
           type: string
+    PatchedItineraryWriteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        crop:
+          type: string
+          minLength: 1
+          description: rice, onion, tomato, maize, chili…
+        zone:
+          type: string
+          minLength: 1
+          description: vfs, niayes…
+          nullable: true
+        season_type:
+          oneOf:
+          - $ref: '#/components/schemas/SeasonTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        summary:
+          type: string
+        source:
+          type: string
+          maxLength: 255
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/StepWriteRequest'
     PatchedMeRequest:
       type: object
       description: Profil de l'utilisateur connecté. Le numéro de téléphone n'est
@@ -13337,6 +15240,86 @@ components:
       required:
       - first_name
       - last_name
+    PlanItinerary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        version:
+          type: integer
+        status:
+          type: string
+        zone:
+          allOf:
+          - $ref: '#/components/schemas/ItinZoneRef'
+          nullable: true
+        season_label:
+          type: string
+        source:
+          type: string
+      required:
+      - id
+      - name
+      - season_label
+      - source
+      - status
+      - version
+      - zone
+    PlanStep:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        position:
+          type: integer
+        title:
+          type: string
+        instructions:
+          type: string
+        kind:
+          type: string
+        kind_label:
+          type: string
+        inputs:
+          type: string
+        is_key:
+          type: boolean
+        window_days:
+          type: integer
+        due:
+          type: string
+          format: date
+          nullable: true
+        estimated:
+          type: boolean
+        state:
+          $ref: '#/components/schemas/StateEnum'
+        gap_days:
+          type: integer
+          nullable: true
+        check:
+          allOf:
+          - $ref: '#/components/schemas/CheckRef'
+          nullable: true
+      required:
+      - check
+      - due
+      - estimated
+      - gap_days
+      - id
+      - inputs
+      - instructions
+      - is_key
+      - kind
+      - kind_label
+      - position
+      - state
+      - title
+      - window_days
     PlantPartEnum:
       enum:
       - leaf
@@ -14891,6 +16874,26 @@ components:
       required:
       - id
       - label
+    References:
+      type: object
+      properties:
+        sowing:
+          type: string
+          format: date
+          nullable: true
+        sowing_estimated:
+          type: boolean
+        transplanting:
+          type: string
+          format: date
+          nullable: true
+        transplanting_estimated:
+          type: boolean
+      required:
+      - sowing
+      - sowing_estimated
+      - transplanting
+      - transplanting_estimated
     ReferentialItem:
       type: object
       properties:
@@ -15726,6 +17729,101 @@ components:
       - unit
       - unusual
       - value
+    StateEnum:
+      enum:
+      - done
+      - skipped
+      - late
+      - now
+      - upcoming
+      - undated
+      type: string
+      description: |-
+        * `done` - done
+        * `skipped` - skipped
+        * `late` - late
+        * `now` - now
+        * `upcoming` - upcoming
+        * `undated` - undated
+    StepAnchorEnum:
+      enum:
+      - sowing
+      - transplanting
+      type: string
+      description: |-
+        * `sowing` - Semis
+        * `transplanting` - Repiquage
+    StepCheckStatusEnum:
+      enum:
+      - done
+      - skipped
+      - undone
+      type: string
+      description: |-
+        * `done` - Fait
+        * `skipped` - Pas fait
+        * `undone` - Annulé
+    StepKindEnum:
+      enum:
+      - land_preparation
+      - nursery
+      - sowing
+      - transplanting
+      - irrigation
+      - fertilization
+      - weeding
+      - scouting
+      - phytosanitary
+      - harvest
+      - other
+      type: string
+      description: |-
+        * `land_preparation` - Préparation du sol
+        * `nursery` - Pépinière
+        * `sowing` - Semis
+        * `transplanting` - Repiquage
+        * `irrigation` - Irrigation
+        * `fertilization` - Fertilisation
+        * `weeding` - Désherbage
+        * `scouting` - Surveillance
+        * `phytosanitary` - Protection des cultures
+        * `harvest` - Récolte
+        * `other` - Autre
+    StepWriteRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 150
+        instructions:
+          type: string
+          default: ''
+        kind:
+          $ref: '#/components/schemas/StepKindEnum'
+        anchor:
+          $ref: '#/components/schemas/StepAnchorEnum'
+        day_offset:
+          type: integer
+          maximum: 365
+          minimum: -120
+        window_days:
+          type: integer
+          maximum: 60
+          minimum: 0
+        is_key:
+          type: boolean
+          default: false
+        inputs:
+          type: string
+          default: ''
+          maxLength: 255
+      required:
+      - anchor
+      - day_offset
+      - kind
+      - title
+      - window_days
     TenureTypeEnum:
       enum:
       - titled_property
@@ -15976,6 +18074,93 @@ components:
         * `network` - Réseau d'eau
         * `other` - Autre
         * `unknown` - Ne sait pas
+    WeatherDay:
+      type: object
+      properties:
+        day:
+          type: string
+          format: date
+        rain_mm:
+          type: number
+          format: double
+          nullable: true
+        tmax_c:
+          type: number
+          format: double
+          nullable: true
+        tmin_c:
+          type: number
+          format: double
+          nullable: true
+        humidity_pct:
+          type: number
+          format: double
+          nullable: true
+        rain_chance_pct:
+          type: integer
+          nullable: true
+      required:
+      - day
+      - humidity_pct
+      - rain_chance_pct
+      - rain_mm
+      - tmax_c
+      - tmin_c
+    WeatherSummary:
+      type: object
+      properties:
+        days:
+          type: integer
+        first_day:
+          type: string
+          format: date
+          nullable: true
+        last_day:
+          type: string
+          format: date
+          nullable: true
+        rain_total_mm:
+          type: number
+          format: double
+          nullable: true
+        rain_days:
+          type: integer
+        last_rain:
+          type: string
+          format: date
+          nullable: true
+        tmax_avg:
+          type: number
+          format: double
+          nullable: true
+        tmax_peak:
+          type: number
+          format: double
+          nullable: true
+        tmin_avg:
+          type: number
+          format: double
+          nullable: true
+        humidity_avg:
+          type: number
+          format: double
+          nullable: true
+        forecast_rain_mm:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - days
+      - first_day
+      - forecast_rain_mm
+      - humidity_avg
+      - last_day
+      - last_rain
+      - rain_days
+      - rain_total_mm
+      - tmax_avg
+      - tmax_peak
+      - tmin_avg
     WebAccessToken:
       type: object
       properties:

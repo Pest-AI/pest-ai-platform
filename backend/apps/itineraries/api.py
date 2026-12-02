@@ -1,0 +1,690 @@
+"""API des itinéraires techniques.
+
+- Base de connaissances (hors X-Workspace, `KnowledgePermission`) : `knowledge/itineraries/`.
+  Lecture : administration PEST AI et agronomes ; écriture : équipe agronomique PEST AI.
+- Cycle (X-Workspace) : `crop-cycles/{id}/itinerary/` (calendrier), `.../checks/` (cocher),
+  `.../choose/` (changer l'itinéraire proposé). Lecture : `crop_cycles.view` ; saisie :
+  `crop_cycles.manage` (agent terrain compris). Espace personnel : `personal.crop_cycles.manage`.
+- Espace : `itineraries/follow-up/` (suivi des cycles en cours) et `itineraries/field-pack/`
+  (paquet téléchargé par l'app terrain pour travailler sans réseau).
+"""
+
+from __future__ import annotations
+
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import Count, Exists, Max, OuterRef, Q
+from django.utils import timezone
+from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework import mixins, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.agriculture.models import Crop, CropCycle, SeasonType
+from apps.core.permissions import WorkspacePermission
+from apps.core.workspace import PERSONAL
+from apps.diagnostics.access import KnowledgePermission, knowledge_access
+from apps.diagnostics.models import AgroZone
+from apps.geo.models import Sector
+from apps.itineraries import calendars, services
+from apps.itineraries import serializers as S
+from apps.itineraries.models import (
+    CheckSource,
+    CropCalendar,
+    ItineraryStatus,
+    StepAnchor,
+    StepCheck,
+    StepKind,
+    TechnicalItinerary,
+)
+
+TAG = ["itinéraires"]
+CAL_TAG = ["calendriers"]
+
+
+def _run(fn, *args, **kwargs):
+    try:
+        return fn(*args, **kwargs)
+    except DjangoValidationError as exc:
+        detail = exc.message_dict if hasattr(exc, "error_dict") else exc.messages
+        raise ValidationError(detail) from exc
+
+
+# ── Base de connaissances ────────────────────────────────────────────────
+
+
+def _itinerary_queryset():
+    successor = TechnicalItinerary.objects.filter(
+        previous=OuterRef("pk"), status=ItineraryStatus.DRAFT
+    )
+    return (
+        TechnicalItinerary.objects.select_related("crop", "zone", "validated_by")
+        .annotate(
+            steps_count=Count("steps", distinct=True),
+            cycles_count=Count("cycles", distinct=True),
+            has_draft=Exists(successor),
+        )
+        .order_by("crop__name_fr", "name", "-version")
+    )
+
+
+def _with_successor(items):
+    ids = [it.pk for it in items if getattr(it, "has_draft", False)]
+    found = dict(
+        TechnicalItinerary.objects.filter(
+            previous_id__in=ids, status=ItineraryStatus.DRAFT
+        ).values_list("previous_id", "pk")
+    )
+    for it in items:
+        it._draft_successor = found.get(it.pk)
+    return items
+
+
+class ItineraryViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    permission_classes = [IsAuthenticated, KnowledgePermission]
+    serializer_class = S.ItinerarySerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        qs = _itinerary_queryset()
+        if self.action == "list":
+            p = self.request.query_params
+            if p.get("crop"):
+                qs = qs.filter(crop__code=p["crop"])
+            if p.get("status"):
+                qs = qs.filter(status=p["status"])
+        return qs
+
+    def get_serializer_class(self):
+        return S.ItineraryDetailSerializer if self.action != "list" else S.ItinerarySerializer
+
+    def _one(self, pk):
+        item = self.get_queryset().filter(pk=pk).first()
+        if item is None:
+            raise NotFound("Itinéraire introuvable.")
+        return _with_successor([item])[0]
+
+    @extend_schema(
+        tags=TAG,
+        summary="Itinéraires techniques",
+        parameters=[
+            OpenApiParameter("crop", str, description="Code de la culture."),
+            OpenApiParameter("status", str, enum=ItineraryStatus.values),
+        ],
+    )
+    def list(self, request):
+        items = _with_successor(list(self.get_queryset()))
+        return Response(S.ItinerarySerializer(items, many=True).data)
+
+    @extend_schema(tags=TAG, summary="Itinéraire et ses étapes")
+    def retrieve(self, request, pk=None):
+        return Response(S.ItineraryDetailSerializer(self._one(pk)).data)
+
+    @extend_schema(
+        tags=TAG,
+        summary="Nouvel itinéraire (brouillon)",
+        request=S.ItineraryWriteSerializer,
+        responses={201: S.ItineraryDetailSerializer},
+    )
+    def create(self, request):
+        s = S.ItineraryWriteSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        data = dict(s.validated_data)
+        steps = data.pop("steps", [])
+        item = _run(services.create_itinerary, by=request.user, steps=steps, **data)
+        return Response(
+            S.ItineraryDetailSerializer(self._one(item.pk)).data, status=status.HTTP_201_CREATED
+        )
+
+    @extend_schema(
+        tags=TAG,
+        summary="Modifier un brouillon",
+        description="`steps`, s'il est fourni, remplace toutes les étapes (ordre = position).",
+        request=S.ItineraryWriteSerializer,
+        responses=S.ItineraryDetailSerializer,
+    )
+    def partial_update(self, request, pk=None):
+        item = self._one(pk)
+        s = S.ItineraryWriteSerializer(data=request.data, partial=True)
+        s.is_valid(raise_exception=True)
+        data = dict(s.validated_data)
+        steps = data.pop("steps", None)
+        _run(services.update_itinerary, item, by=request.user, steps=steps, **data)
+        return Response(S.ItineraryDetailSerializer(self._one(pk)).data)
+
+    @extend_schema(tags=TAG, summary="Valider", request=None, responses=S.ItineraryDetailSerializer)
+    @action(detail=True, methods=["post"])
+    def validate(self, request, pk=None):
+        _run(services.validate_itinerary, self._one(pk), by=request.user)
+        return Response(S.ItineraryDetailSerializer(self._one(pk)).data)
+
+    @extend_schema(tags=TAG, summary="Retirer", request=None, responses=S.ItineraryDetailSerializer)
+    @action(detail=True, methods=["post"])
+    def retire(self, request, pk=None):
+        _run(services.retire_itinerary, self._one(pk), by=request.user)
+        return Response(S.ItineraryDetailSerializer(self._one(pk)).data)
+
+    @extend_schema(
+        tags=TAG,
+        summary="Ouvrir une nouvelle version",
+        description="Brouillon copié d'un itinéraire validé ; sa validation retire l'ancien. "
+        "Les cycles déjà commencés gardent leur version.",
+        request=None,
+        responses={201: S.ItineraryDetailSerializer},
+    )
+    @action(detail=True, methods=["post"], url_path="new-version")
+    def new_version(self, request, pk=None):
+        copy = _run(services.new_version, self._one(pk), by=request.user)
+        return Response(
+            S.ItineraryDetailSerializer(self._one(copy.pk)).data, status=status.HTTP_201_CREATED
+        )
+
+
+class ItineraryOptionsView(APIView):
+    permission_classes = [IsAuthenticated, KnowledgePermission]
+
+    @extend_schema(tags=TAG, summary="Listes de l'éditeur", responses=S.ItineraryOptionsSerializer)
+    def get(self, request):
+        def ch(choices):
+            return [{"code": c, "label": str(label)} for c, label in choices]
+
+        return Response(
+            {
+                "crops": [
+                    {"code": c.code, "label": c.name_fr}
+                    for c in Crop.objects.filter(is_active=True).order_by("name_fr")
+                ],
+                "zones": [
+                    {"code": z.code, "label": z.name}
+                    for z in AgroZone.objects.filter(is_active=True).order_by("name")
+                ],
+                "seasons": ch(SeasonType.choices),
+                "kinds": ch(StepKind.choices),
+                "anchors": ch(StepAnchor.choices),
+                "sectors": ch(Sector.choices),
+                "can_manage": knowledge_access(request.user).manage,
+            }
+        )
+
+
+# ── Espace de travail ────────────────────────────────────────────────────
+
+
+class CycleSpaceMixin:
+    permission_classes = [IsAuthenticated, WorkspacePermission]
+
+    @property
+    def required_permissions(self):
+        workspace = getattr(self.request, "workspace", None)
+        if workspace is not None and workspace.kind == PERSONAL:
+            return {"GET": "personal.crop_cycles.manage", "POST": "personal.crop_cycles.manage"}
+        return {"GET": "crop_cycles.view", "POST": "crop_cycles.manage"}
+
+    def cycles(self):
+        return CropCycle.objects.for_workspace(self.request.workspace).select_related(
+            "parcel__commune__department",
+            "campaign",
+            "declared_crop",
+            "confirmed_crop",
+            "operator",
+            "cultivation_unit",
+        )
+
+    def cycle(self, pk):
+        cycle = self.cycles().filter(pk=pk).first()
+        if cycle is None:
+            raise NotFound("Cycle introuvable dans cet espace.")
+        return cycle
+
+    def can_check(self) -> bool:
+        ws = self.request.workspace
+        code = "personal.crop_cycles.manage" if ws.kind == PERSONAL else "crop_cycles.manage"
+        return ws.has_permission(code)
+
+
+def _itin_ref(it):
+    return {
+        "id": it.pk,
+        "name": it.name,
+        "version": it.version,
+        "status": it.status,
+        "zone": S._zone(it.zone),
+        "season_label": S._season_label(it.season_type),
+        "source": it.source,
+    }
+
+
+def _check_ref(c):
+    if c is None:
+        return None
+    return {
+        "status": c.status,
+        "done_on": c.done_on,
+        "note": c.note,
+        "by_name": c.created_by.full_name if c.created_by_id else "",
+        "source": c.source,
+        "at": c.created_at,
+    }
+
+
+def _next(plan):
+    n = plan.next_step
+    return {"id": n.step.pk, "title": n.step.title, "due": n.due, "state": n.state} if n else None
+
+
+def plan_payload(cycle, plan, *, can_check: bool) -> dict:
+    refs = plan.refs
+    alternatives = []
+    if not plan.fixed:
+        alternatives = [_itin_ref(it) for it in services.candidates(cycle)]
+    return {
+        "cycle": cycle.pk,
+        "itinerary": _itin_ref(plan.itinerary) if plan.itinerary else None,
+        "fixed": plan.fixed,
+        "references": {
+            "sowing": refs.sowing,
+            "sowing_estimated": refs.sowing_estimated,
+            "transplanting": refs.transplanting,
+            "transplanting_estimated": refs.transplanting_estimated,
+        },
+        "counts": plan.counts,
+        "next_step": _next(plan),
+        "steps": [
+            {
+                "id": ps.step.pk,
+                "position": ps.step.position,
+                "title": ps.step.title,
+                "instructions": ps.step.instructions,
+                "kind": ps.step.kind,
+                "kind_label": ps.step.get_kind_display(),
+                "inputs": ps.step.inputs,
+                "is_key": ps.step.is_key,
+                "window_days": ps.step.window_days,
+                "due": ps.due,
+                "estimated": ps.estimated,
+                "state": ps.state,
+                "gap_days": ps.gap_days,
+                "check": _check_ref(ps.check),
+            }
+            for ps in plan.steps
+        ],
+        "alternatives": alternatives,
+        "can_check": can_check and plan.itinerary is not None,
+    }
+
+
+class CyclePlanView(CycleSpaceMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Itinéraire d'un cycle",
+        description="Étapes datées (semis ou repiquage, sinon semis prévu : dates estimées), "
+        "état de chacune (fait, pas fait, en retard, à faire, à venir) et avancement.",
+        responses=S.CyclePlanSerializer,
+    )
+    def get(self, request, pk):
+        cycle = self.cycle(pk)
+        return Response(plan_payload(cycle, services.plan(cycle), can_check=self.can_check()))
+
+
+class CycleCheckView(CycleSpaceMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Cocher une étape",
+        description="`done` (date du jour par défaut, jamais future), `skipped` (pas fait) ou "
+        "`undone` (annule la dernière saisie). Ajout seul : rien n'est effacé. La première "
+        "saisie fixe la version de l'itinéraire suivie par le cycle. Passe aussi par la "
+        "synchronisation (`itinerary_check`).",
+        request=S.CheckWriteSerializer,
+        responses={201: S.CyclePlanSerializer},
+    )
+    def post(self, request, pk):
+        cycle = self.cycle(pk)
+        s = S.CheckWriteSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        source = (
+            CheckSource.WEB if request.headers.get("X-Client") == "web-os" else CheckSource.FIELD
+        )
+        _run(
+            services.check_step,
+            cycle,
+            step_id=d["step"],
+            status=d["status"],
+            done_on=d.get("done_on"),
+            note=d.get("note", ""),
+            by=request.user,
+            source=source,
+            client_created_at=d.get("client_created_at"),
+        )
+        payload = plan_payload(cycle, services.plan(cycle), can_check=True)
+        return Response(payload, status=status.HTTP_201_CREATED)
+
+
+class CycleChooseView(CycleSpaceMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Choisir l'itinéraire d'un cycle",
+        description="Parmi les itinéraires applicables, tant qu'aucune étape n'est cochée.",
+        request=S.ChooseItinerarySerializer,
+        responses=S.CyclePlanSerializer,
+    )
+    def post(self, request, pk):
+        cycle = self.cycle(pk)
+        s = S.ChooseItinerarySerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        _run(services.choose_itinerary, cycle, s.validated_data["itinerary"], request.user)
+        return Response(plan_payload(cycle, services.plan(cycle), can_check=self.can_check()))
+
+
+def _active_cycles(qs, params):
+    qs = qs.filter(is_archived=False, status__in=["planned", "in_progress"])
+    if params.get("campaign"):
+        qs = qs.filter(campaign_id=params["campaign"])
+    if params.get("crop"):
+        code = params["crop"]
+        qs = qs.filter(
+            Q(confirmed_crop__code=code) | Q(confirmed_crop__isnull=True, declared_crop__code=code)
+        )
+    return qs.order_by("parcel__agroid")
+
+
+def _name(p):
+    return f"{p.first_name} {p.last_name}".strip() if p else ""
+
+
+class FollowUpView(CycleSpaceMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Suivi des itinéraires de l'espace",
+        description="Cycles prévus ou en cours : itinéraire, avancement, étapes en retard "
+        "(étapes clés à part), prochaine étape. Les cycles en retard d'abord.",
+        parameters=[
+            OpenApiParameter("campaign", str, description="Identifiant de campagne."),
+            OpenApiParameter("crop", str, description="Code de la culture."),
+        ],
+        responses=S.FollowUpSerializer,
+    )
+    def get(self, request):
+        try:
+            cycles = list(_active_cycles(self.cycles(), request.query_params))
+        except DjangoValidationError as exc:
+            raise ValidationError({"campaign": "Identifiant invalide."}) from exc
+        last = dict(
+            StepCheck.objects.filter(crop_cycle_id__in=[c.pk for c in cycles])
+            .values("crop_cycle_id")
+            .annotate(m=Max("created_at"))
+            .values_list("crop_cycle_id", "m")
+        )
+        zones = {}
+        rows = []
+        totals = {
+            "cycles": 0,
+            "with_itinerary": 0,
+            "late": 0,
+            "key_late": 0,
+            "on_track": 0,
+            "delayed": 0,
+        }
+        for cycle in cycles:
+            zone = zones.setdefault(cycle.parcel_id, services.zone_of(cycle))
+            p = services.plan(cycle, zone=zone)
+            cal = calendars.status_of(cycle, zone=zone, plan=p)
+            c = p.counts
+            totals["cycles"] += 1
+            if any(d.severity != "info" for d in cal.delays):
+                totals["delayed"] += 1
+            if p.itinerary:
+                totals["with_itinerary"] += 1
+                if c["late"]:
+                    totals["late"] += 1
+                else:
+                    totals["on_track"] += 1
+                if c["key_late"]:
+                    totals["key_late"] += 1
+            rows.append(
+                {
+                    "cycle": cycle.pk,
+                    "parcel": {
+                        "id": cycle.parcel.pk,
+                        "agroid": cycle.parcel.agroid,
+                        "local_name": cycle.parcel.local_name,
+                    },
+                    "unit": cycle.cultivation_unit.code if cycle.cultivation_unit_id else "",
+                    "operator": _name(cycle.operator),
+                    "crop": cycle.crop.name_fr,
+                    "status": cycle.status,
+                    "campaign": cycle.campaign.name if cycle.campaign_id else "",
+                    "itinerary": (
+                        f"{p.itinerary.name} (v{p.itinerary.version})" if p.itinerary else ""
+                    ),
+                    "counts": c,
+                    "next_step": _next(p),
+                    "last_check_at": last.get(cycle.pk),
+                    "commune": cycle.parcel.commune.name if cycle.parcel.commune_id else "",
+                    "stage": cal.stage,
+                    "delays": [_delay(d) for d in cal.delays],
+                }
+            )
+        rows.sort(
+            key=lambda r: (
+                -sum(1 for d in r["delays"] if d["severity"] != "info"),
+                -r["counts"]["key_late"],
+                -r["counts"]["late"],
+                r["itinerary"] == "",
+            )
+        )
+        return Response({"rows": rows, "totals": totals})
+
+
+class FieldPackView(CycleSpaceMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Paquet hors ligne des itinéraires",
+        description="Pour l'app terrain : itinéraires suivis et cycles prévus ou en cours de "
+        "l'espace, avec les dates prévues et la dernière saisie de chaque étape. L'app calcule "
+        "l'état du jour et ajoute ses saisies pas encore envoyées.",
+        responses=S.FieldPackSerializer,
+    )
+    def get(self, request):
+        cycles = list(_active_cycles(self.cycles(), {}))
+        zones, itineraries, out = {}, {}, []
+        for cycle in cycles:
+            zone = zones.setdefault(cycle.parcel_id, services.zone_of(cycle))
+            p = services.plan(cycle, zone=zone)
+            cal = calendars.status_of(cycle, zone=zone, plan=p)
+            if p.itinerary and p.itinerary.pk not in itineraries:
+                it = p.itinerary
+                itineraries[it.pk] = {
+                    "id": it.pk,
+                    "name": it.name,
+                    "version": it.version,
+                    "validated": it.status == ItineraryStatus.VALIDATED,
+                    "steps": [
+                        {
+                            "id": s.pk,
+                            "position": s.position,
+                            "title": s.title,
+                            "instructions": s.instructions,
+                            "kind_label": s.get_kind_display(),
+                            "inputs": s.inputs,
+                            "is_key": s.is_key,
+                            "window_days": s.window_days,
+                        }
+                        for s in it.steps.all()
+                    ],
+                }
+            out.append(
+                {
+                    "id": cycle.pk,
+                    "parcel": {
+                        "id": cycle.parcel.pk,
+                        "agroid": cycle.parcel.agroid,
+                        "local_name": cycle.parcel.local_name,
+                    },
+                    "unit": cycle.cultivation_unit.code if cycle.cultivation_unit_id else "",
+                    "operator": _name(cycle.operator),
+                    "crop": cycle.crop.name_fr,
+                    "status": cycle.status,
+                    "itinerary": p.itinerary.pk if p.itinerary else None,
+                    "steps": [
+                        {
+                            "step": ps.step.pk,
+                            "due": ps.due,
+                            "estimated": ps.estimated,
+                            "status": ps.check.status if ps.check else "",
+                            "done_on": ps.check.done_on if ps.check else None,
+                            "from_cycle": bool(ps.check and ps.check.source == "cycle"),
+                        }
+                        for ps in p.steps
+                    ],
+                    "commune": cycle.parcel.commune.name if cycle.parcel.commune_id else "",
+                    "stage": cal.stage,
+                    "delays": [d.label for d in cal.delays if d.severity != "info"],
+                }
+            )
+        return Response(
+            {
+                "generated_at": timezone.now(),
+                "today": timezone.localdate(),
+                "itineraries": list(itineraries.values()),
+                "cycles": out,
+            }
+        )
+
+
+def _delay(d) -> dict:
+    return {"code": d.code, "label": d.label, "days": d.days, "severity": d.severity}
+
+
+class CycleCalendarView(CycleSpaceMixin, APIView):
+    @extend_schema(
+        tags=CAL_TAG,
+        summary="Calendrier d'un cycle",
+        description="Calendrier cultural appliqué (culture, saison, secteur ou zone de la "
+        "parcelle), fenêtre de semis, stade attendu, période de récolte et retards.",
+        responses=S.CycleCalendarSerializer,
+    )
+    def get(self, request, pk):
+        cycle = self.cycle(pk)
+        zone = services.zone_of(cycle)
+        st = calendars.status_of(cycle, zone=zone, plan=services.plan(cycle, zone=zone))
+        commune = cycle.parcel.commune if cycle.parcel_id else None
+        cal = st.calendar
+        return Response(
+            {
+                "calendar": (
+                    {
+                        "id": cal.pk,
+                        "label": f"{cal.crop.name_fr} · {S._season_label(cal.season_type)} · "
+                        f"{S.window_label(cal)}",
+                        "status": cal.status,
+                        "source": cal.source,
+                    }
+                    if cal
+                    else None
+                ),
+                "commune": (
+                    {
+                        "name": commune.name,
+                        "department": commune.department.name,
+                        "sector_label": commune.get_sector_display() if commune.sector else "",
+                    }
+                    if commune
+                    else None
+                ),
+                "zone": zone.name if zone else None,
+                "window_start": st.window_start,
+                "window_end": st.window_end,
+                "stage": st.stage,
+                "stage_day": st.stage_day,
+                "stage_estimated": st.stage_estimated,
+                "harvest_from": st.harvest_from,
+                "harvest_to": st.harvest_to,
+                "delays": [_delay(d) for d in st.delays],
+            }
+        )
+
+
+class CalendarViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+    """Calendriers culturaux : lecture pour les agronomes, tenue par l'équipe PEST AI."""
+
+    permission_classes = [IsAuthenticated, KnowledgePermission]
+    serializer_class = S.CalendarSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        return (
+            CropCalendar.objects.select_related("crop", "zone", "validated_by")
+            .prefetch_related("stages")
+            .order_by("crop__name_fr", "season_type", "sector")
+        )
+
+    def _one(self, pk):
+        item = self.get_queryset().filter(pk=pk).first()
+        if item is None:
+            raise NotFound("Calendrier introuvable.")
+        return item
+
+    @extend_schema(
+        tags=CAL_TAG,
+        summary="Calendriers culturaux",
+        parameters=[OpenApiParameter("crop", str, description="Code de la culture.")],
+        responses=S.CalendarSerializer(many=True),
+    )
+    def list(self, request):
+        qs = self.get_queryset()
+        if request.query_params.get("crop"):
+            qs = qs.filter(crop__code=request.query_params["crop"])
+        return Response([S.CalendarSerializer.payload(c) for c in qs])
+
+    @extend_schema(tags=CAL_TAG, summary="Calendrier", responses=S.CalendarSerializer)
+    def retrieve(self, request, pk=None):
+        return Response(S.CalendarSerializer.payload(self._one(pk)))
+
+    def _save(self, request, cal, partial):
+        s = S.CalendarWriteSerializer(data=request.data, partial=partial)
+        s.is_valid(raise_exception=True)
+        data = dict(s.validated_data)
+        stages = data.pop("stages", None)
+        saved = _run(calendars.save_calendar, cal, by=request.user, stages=stages, **data)
+        return S.CalendarSerializer.payload(self._one(saved.pk))
+
+    @extend_schema(
+        tags=CAL_TAG,
+        summary="Nouveau calendrier (brouillon)",
+        request=S.CalendarWriteSerializer,
+        responses={201: S.CalendarSerializer},
+    )
+    def create(self, request):
+        return Response(self._save(request, None, False), status=status.HTTP_201_CREATED)
+
+    @extend_schema(
+        tags=CAL_TAG,
+        summary="Modifier un calendrier",
+        description="Toute modification repasse le calendrier en brouillon, à revalider. "
+        "`stages`, s'il est fourni, remplace tous les stades.",
+        request=S.CalendarWriteSerializer,
+        responses=S.CalendarSerializer,
+    )
+    def partial_update(self, request, pk=None):
+        return Response(self._save(request, self._one(pk), True))
+
+    @extend_schema(
+        tags=CAL_TAG,
+        summary="Valider ou retirer",
+        request=S.CalendarDecisionSerializer,
+        responses=S.CalendarSerializer,
+    )
+    @action(detail=True, methods=["post"])
+    def decide(self, request, pk=None):
+        s = S.CalendarDecisionSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        cal = _run(
+            calendars.decide_calendar,
+            self._one(pk),
+            decision=s.validated_data["decision"],
+            by=request.user,
+        )
+        return Response(S.CalendarSerializer.payload(self._one(cal.pk)))

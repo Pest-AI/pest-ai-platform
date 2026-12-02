@@ -1,0 +1,272 @@
+"""Itinéraires techniques (lot 3 du pilote Vallée).
+
+- `TechnicalItinerary` : référentiel global tenu par l'équipe agronomique PEST AI, par culture,
+  zone (facultative) et saison (facultative). Brouillon → validé → retiré ; jamais supprimé.
+  Un itinéraire validé ne change plus : on en ouvre une nouvelle version (brouillon), dont la
+  validation retire l'ancienne. Les cycles gardent la version qu'ils suivent.
+- `ItineraryStep` : étapes datées par rapport au semis ou au repiquage (jours, négatifs avant).
+  Modifiables seulement tant que l'itinéraire est un brouillon (garanti par PostgreSQL).
+- `CycleItinerary` : version suivie par un cycle, fixée à la première étape cochée.
+- `StepCheck` : étapes cochées par l'agent (fait, pas fait, annulé), en ajout seul ; la
+  dernière saisie d'une étape fait foi.
+"""
+
+from django.conf import settings
+from django.db import models
+from django.db.models import Q
+
+from apps.agriculture.models import SeasonType
+from apps.core.models import BaseModel, SpaceModel, SyncModel
+
+
+class ItineraryStatus(models.TextChoices):
+    DRAFT = "draft", "Brouillon"
+    VALIDATED = "validated", "Validé"
+    RETIRED = "retired", "Retiré"
+
+
+class StepKind(models.TextChoices):
+    LAND_PREPARATION = "land_preparation", "Préparation du sol"
+    NURSERY = "nursery", "Pépinière"
+    SOWING = "sowing", "Semis"
+    TRANSPLANTING = "transplanting", "Repiquage"
+    IRRIGATION = "irrigation", "Irrigation"
+    FERTILIZATION = "fertilization", "Fertilisation"
+    WEEDING = "weeding", "Désherbage"
+    SCOUTING = "scouting", "Surveillance"
+    PHYTOSANITARY = "phytosanitary", "Protection des cultures"
+    HARVEST = "harvest", "Récolte"
+    OTHER = "other", "Autre"
+
+
+class StepAnchor(models.TextChoices):
+    SOWING = "sowing", "Semis"
+    TRANSPLANTING = "transplanting", "Repiquage"
+
+
+class CheckStatus(models.TextChoices):
+    DONE = "done", "Fait"
+    SKIPPED = "skipped", "Pas fait"
+    UNDONE = "undone", "Annulé"
+
+
+class CheckSource(models.TextChoices):
+    FIELD = "field", "App terrain"
+    WEB = "web", "Web OS"
+
+
+class TechnicalItinerary(BaseModel):
+    crop = models.ForeignKey(
+        "agriculture.Crop", on_delete=models.PROTECT, related_name="itineraries"
+    )
+    zone = models.ForeignKey(
+        "diagnostics.AgroZone",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="itineraries",
+        help_text="Vide : toutes les zones.",
+    )
+    season_type = models.CharField(
+        max_length=32, blank=True, default="", help_text="Vide : toutes les saisons."
+    )
+    name = models.CharField(max_length=150)
+    summary = models.TextField(blank=True, default="")
+    source = models.CharField(
+        max_length=255, blank=True, default="", help_text="SAED, ISRA, expérience terrain…"
+    )
+    status = models.CharField(
+        max_length=12, choices=ItineraryStatus.choices, default=ItineraryStatus.DRAFT
+    )
+    version = models.PositiveIntegerField(default=1)
+    previous = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    validated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    validated_at = models.DateTimeField(null=True, blank=True)
+    retired_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "itineraries_itinerary"
+        ordering = ["crop__name_fr", "name", "-version"]
+        verbose_name = "itinéraire technique"
+        verbose_name_plural = "itinéraires techniques"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(status__in=ItineraryStatus.values), name="itinerary_status_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(season_type="") | Q(season_type__in=SeasonType.values),
+                name="itinerary_season_valid",
+            ),
+            models.CheckConstraint(
+                condition=~Q(status="validated")
+                | Q(validated_by__isnull=False, validated_at__isnull=False),
+                name="itinerary_validated_by",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.name} (v{self.version})"
+
+
+class ItineraryStep(BaseModel):
+    itinerary = models.ForeignKey(
+        TechnicalItinerary, on_delete=models.CASCADE, related_name="steps"
+    )
+    position = models.PositiveIntegerField()
+    title = models.CharField(max_length=150)
+    instructions = models.TextField(blank=True, default="")
+    kind = models.CharField(max_length=32, choices=StepKind.choices, default=StepKind.OTHER)
+    anchor = models.CharField(max_length=16, choices=StepAnchor.choices, default=StepAnchor.SOWING)
+    day_offset = models.IntegerField(help_text="Jours après la date de référence (négatif avant).")
+    window_days = models.PositiveSmallIntegerField(
+        default=3, help_text="Tolérance, en jours, avant et après la date prévue."
+    )
+    is_key = models.BooleanField(default=False, help_text="Étape clé : un retard est signalé.")
+    inputs = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        help_text="Intrants et doses (engrais, semence). Jamais de produit phytosanitaire.",
+    )
+
+    class Meta:
+        db_table = "itineraries_step"
+        ordering = ["itinerary", "position"]
+        verbose_name = "étape d'itinéraire"
+        constraints = [
+            models.UniqueConstraint(fields=["itinerary", "position"], name="step_position_unique"),
+            models.CheckConstraint(condition=Q(kind__in=StepKind.values), name="step_kind_valid"),
+            models.CheckConstraint(
+                condition=Q(anchor__in=StepAnchor.values), name="step_anchor_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(day_offset__gte=-120, day_offset__lte=365), name="step_offset_range"
+            ),
+            models.CheckConstraint(condition=Q(window_days__lte=60), name="step_window_range"),
+            models.CheckConstraint(
+                condition=~Q(kind="phytosanitary") | Q(inputs=""), name="step_no_phyto_product"
+            ),
+        ]
+
+
+class CycleItinerary(BaseModel, SpaceModel):
+    crop_cycle = models.OneToOneField(
+        "agriculture.CropCycle", on_delete=models.PROTECT, related_name="itinerary_link"
+    )
+    itinerary = models.ForeignKey(
+        TechnicalItinerary, on_delete=models.PROTECT, related_name="cycles"
+    )
+
+    class Meta:
+        db_table = "itineraries_cycle_itinerary"
+        verbose_name = "itinéraire suivi par un cycle"
+        constraints = [*SpaceModel.space_constraints("cycle_itinerary")]
+
+
+class StepCheck(BaseModel, SpaceModel, SyncModel):
+    crop_cycle = models.ForeignKey(
+        "agriculture.CropCycle", on_delete=models.PROTECT, related_name="step_checks"
+    )
+    step = models.ForeignKey(ItineraryStep, on_delete=models.PROTECT, related_name="checks")
+    status = models.CharField(max_length=12, choices=CheckStatus.choices)
+    done_on = models.DateField(null=True, blank=True)
+    note = models.CharField(max_length=500, blank=True, default="")
+    source = models.CharField(max_length=12, choices=CheckSource.choices)
+
+    class Meta:
+        db_table = "itineraries_step_check"
+        ordering = ["created_at"]
+        verbose_name = "étape cochée"
+        verbose_name_plural = "étapes cochées"
+        indexes = [models.Index(fields=["crop_cycle", "step", "created_at"])]
+        constraints = [
+            *SpaceModel.space_constraints("step_check"),
+            models.CheckConstraint(
+                condition=Q(status__in=CheckStatus.values), name="step_check_status_valid"
+            ),
+            models.CheckConstraint(
+                condition=~Q(status="done") | Q(done_on__isnull=False), name="step_check_done_on"
+            ),
+        ]
+
+
+class CropCalendar(BaseModel):
+    """Calendrier cultural (lot 4) : fenêtre de semis et stades, par culture, zone ou secteur
+    et saison. Tenu par l'équipe agronomique PEST AI ; une modification repasse le calendrier
+    en brouillon (à revalider). Sert au stade attendu et aux retards."""
+
+    crop = models.ForeignKey("agriculture.Crop", on_delete=models.PROTECT, related_name="calendars")
+    zone = models.ForeignKey(
+        "diagnostics.AgroZone", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    sector = models.CharField(max_length=16, blank=True, default="", help_text="Vide : tous.")
+    season_type = models.CharField(max_length=32)
+    sowing_start_month = models.PositiveSmallIntegerField()
+    sowing_start_day = models.PositiveSmallIntegerField()
+    sowing_end_month = models.PositiveSmallIntegerField()
+    sowing_end_day = models.PositiveSmallIntegerField()
+    harvest_min_days = models.PositiveSmallIntegerField(help_text="Jours du semis à la récolte.")
+    harvest_max_days = models.PositiveSmallIntegerField()
+    source = models.CharField(max_length=255, blank=True, default="")
+    notes = models.TextField(blank=True, default="")
+    status = models.CharField(
+        max_length=12, choices=ItineraryStatus.choices, default=ItineraryStatus.DRAFT
+    )
+    validated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    validated_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "itineraries_crop_calendar"
+        ordering = ["crop__name_fr", "season_type", "sector"]
+        verbose_name = "calendrier cultural"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(status__in=ItineraryStatus.values), name="calendar_status_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(season_type__in=SeasonType.values), name="calendar_season_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(sowing_start_month__gte=1, sowing_start_month__lte=12)
+                & Q(sowing_end_month__gte=1, sowing_end_month__lte=12)
+                & Q(sowing_start_day__gte=1, sowing_start_day__lte=31)
+                & Q(sowing_end_day__gte=1, sowing_end_day__lte=31),
+                name="calendar_dates_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(harvest_min_days__gte=1)
+                & Q(harvest_max_days__lte=400)
+                & Q(harvest_min_days__lte=models.F("harvest_max_days")),
+                name="calendar_harvest_valid",
+            ),
+            models.CheckConstraint(
+                condition=~Q(status="validated")
+                | Q(validated_by__isnull=False, validated_at__isnull=False),
+                name="calendar_validated_by",
+            ),
+        ]
+
+
+class CalendarStage(BaseModel):
+    calendar = models.ForeignKey(CropCalendar, on_delete=models.CASCADE, related_name="stages")
+    position = models.PositiveIntegerField()
+    name = models.CharField(max_length=120)
+    start_day = models.PositiveSmallIntegerField(help_text="Jours après le semis.")
+    end_day = models.PositiveSmallIntegerField()
+
+    class Meta:
+        db_table = "itineraries_calendar_stage"
+        ordering = ["calendar", "position"]
+        constraints = [
+            models.UniqueConstraint(fields=["calendar", "position"], name="stage_position_unique"),
+            models.CheckConstraint(
+                condition=Q(start_day__lte=models.F("end_day")) & Q(end_day__lte=400),
+                name="stage_days_valid",
+            ),
+        ]

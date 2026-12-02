@@ -68,6 +68,9 @@ LOCAL_APPS = [
     "apps.diagnostics",
     "apps.notifications",
     "apps.insights",
+    "apps.geo",
+    "apps.weather",
+    "apps.itineraries",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -238,6 +241,13 @@ SPECTACULAR_SETTINGS = {
         "DiagnosticDecisionEnum": "apps.diagnostics.models.ReviewDecision",
         "ResearchCaseStatusEnum": "apps.diagnostics.models.CaseStatus",
         "DossierStatusEnum": "apps.diagnostics.models.DossierStatus",
+        "ItineraryStatusEnum": "apps.itineraries.models.ItineraryStatus",
+        "StepKindEnum": "apps.itineraries.models.StepKind",
+        "StepAnchorEnum": "apps.itineraries.models.StepAnchor",
+        "StepCheckStatusEnum": "apps.itineraries.models.CheckStatus",
+        "DelayCodeEnum": "apps.itineraries.calendars.DELAY_CODES",
+        "DelaySeverityEnum": "apps.itineraries.calendars.DELAY_SEVERITIES",
+        "SeverityEnum": "apps.diagnostics.models.Severity",
         "ObservationSourceEnum": "apps.field_ops.models.ObservationSource",
         "ProducerStatusEnum": "apps.actors.models.ProducerStatus",
         "SexEnum": "apps.actors.models.Sex",
@@ -311,6 +321,12 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = env.int("DATA_UPLOAD_MAX_MEMORY_SIZE", default=8 *
 ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", default="")
 DIAGNOSTIC_AI_MODEL = env("DIAGNOSTIC_AI_MODEL", default="claude-sonnet-5-5")
 DIAGNOSTIC_USE_DRAFT_KNOWLEDGE = env.bool("DIAGNOSTIC_USE_DRAFT_KNOWLEDGE", default=False)
+# Itinéraires techniques en brouillon proposés aux cycles (staging, avant validation).
+ITINERARY_USE_DRAFTS = env.bool("ITINERARY_USE_DRAFTS", default=DIAGNOSTIC_USE_DRAFT_KNOWLEDGE)
+# Météo (lot 5) : NASA POWER sans clé (14 derniers jours) ; prévisions Open-Meteo seulement avec
+# l'abonnement commercial (clé saisie dans Render, jamais dans le code).
+WEATHER_FETCH = env.bool("WEATHER_FETCH", default=True)
+OPEN_METEO_API_KEY = env("OPEN_METEO_API_KEY", default="")
 # Seuil en trois niveaux (lot 2) : confiance à partir de laquelle des premiers conseils sans
 # produit sont montrés avant l'agronome, et seuil de la confiance moyenne.
 DIAGNOSTIC_HIGH_CONFIDENCE = env.float("DIAGNOSTIC_HIGH_CONFIDENCE", default=0.8)

@@ -12,6 +12,8 @@ import { QrCode } from "@/components/qr-code";
 import { Alert, StatusPill, T } from "@/components/ui";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
+import { CommunePicker } from "@/components/commune-picker";
+import { type ParcelWeather, WeatherCard } from "@/components/weather-card";
 import { cachedGet } from "@/lib/offline-cache";
 import { CYCLE_STATUS } from "@/lib/agriculture";
 import { formatArea } from "@/lib/geo";
@@ -43,6 +45,7 @@ export default function ParcelScreen() {
   const [reload, setReload] = useState(0);
   const [cycles, setCycles] = useState<CycleRow[] | null>(null);
   const [perms, setPerms] = useState<string[]>([]);
+  const [weather, setWeather] = useState<{ data: ParcelWeather; offline: boolean } | null>(null);
   const refs = useSiteReferentials(workspace);
 
   useEffect(() => {
@@ -61,13 +64,15 @@ export default function ParcelScreen() {
           setDetail(data);
           setOffline(fromCopy);
         }
-        const [context, list] = await Promise.all([
+        const [context, list, meteo] = await Promise.all([
           cachedGet<{ permissions: string[] }>(api, "/api/v1/workspace/", { workspace }).catch(() => null),
           cachedGet<{ results: CycleRow[] }>(api, "/api/v1/crop-cycles/", { workspace, query: { parcel: id } }).catch(() => null),
+          cachedGet<ParcelWeather>(api, `/api/v1/parcels/${id}/weather/`, { workspace }).catch(() => null),
         ]);
         if (!cancelled) {
           setPerms(context?.data.permissions ?? []);
           setCycles(list ? list.data.results : null);
+          if (meteo) setWeather({ data: meteo.data, offline: meteo.offline });
         }
       } catch (e) {
         if (e instanceof SessionExpiredError) return expire();
@@ -199,6 +204,20 @@ export default function ParcelScreen() {
 
             {completeness ? <Completeness completeness={completeness} next={nextStep} /> : null}
 
+            {detail && workspace ? (
+              <CommunePicker
+                workspace={workspace}
+                parcelId={id ?? ""}
+                agroid={detail.agroid ?? ""}
+                current={detail.commune ? { code: detail.commune.code, name: detail.commune.name, department: detail.commune.department } : null}
+                editable={canEdit}
+                onExpire={expire}
+                onSaved={() => setReload((n) => n + 1)}
+              />
+            ) : null}
+
+            {weather ? <WeatherCard weather={weather.data} offline={weather.offline} /> : null}
+
             {offline ? (
               <View style={styles.offline}>
                 <CloudOff size={16} color={colors.warning} />
@@ -308,6 +327,15 @@ export default function ParcelScreen() {
               ) : (
                 <T style={{ color: colors.muted, marginTop: 6 }}>Aucun cycle de culture.</T>
               )}
+              {canStartCycle && cycles.some((c) => c.status === "planned" || c.status === "in_progress") ? (
+                <Pressable
+                  onPress={() => router.push({ pathname: "/itineraire", params: { parcelle: id ?? "" } })}
+                  accessibilityRole="button"
+                  style={[styles.cta, { marginTop: 12, backgroundColor: colors.canvas, borderWidth: 1, borderColor: colors.brand100 }]}
+                >
+                  <T style={{ color: colors.forest, fontWeight: "700" }}>Itinéraire : cocher les étapes</T>
+                </Pressable>
+              ) : null}
               {canStartCycle && parcelStatus !== "retired" ? (
                 <Pressable
                   onPress={() => router.push({ pathname: "/cycles/nouveau", params: { parcelle: id ?? "" } })}

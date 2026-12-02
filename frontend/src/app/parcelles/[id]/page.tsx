@@ -1,9 +1,10 @@
-import { ArrowLeft, CalendarDays, CheckCircle2, Circle, ClipboardList, Droplets, Fingerprint, FlaskConical, History, Images, Printer, Ruler, ShieldCheck, Sprout, TriangleAlert, UserRound } from "lucide-react";
+import { ArrowLeft, CalendarDays, MapPin, CheckCircle2, Circle, ClipboardList, Droplets, Fingerprint, FlaskConical, History, Images, Printer, Ruler, ShieldCheck, Sprout, TriangleAlert, UserRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { QrCode } from "@/components/qr-code";
+import { WeatherCard } from "@/components/weather-card";
 import { AppShell } from "@/components/app-shell";
 import { StatusPill } from "@/components/list-toolbar";
 import { ParcelShape } from "@/components/parcel-shape";
@@ -28,6 +29,7 @@ import {
 } from "@/lib/parcels";
 import { ORGANIZATION_TYPE_LABELS, formatDate, organizationInitials, primaryRoleLabel } from "@/lib/spaces";
 
+import { CommuneForm } from "../commune-form";
 import { ReviewForm } from "../review-form";
 import { SiteDialog } from "../site-dialog";
 import { MediaGrid, VisitList } from "../field-visits";
@@ -72,7 +74,7 @@ export default async function ParcelPage({
   if (!workspace) redirect("/espaces");
   const api = await getApi();
   const header = { "X-Workspace": workspace };
-  const [{ data: me }, orgResult, parcelResult, historyResult, contextResult, cyclesResult, refsResult, soilResult, visitsResult, filesResult, visitRefsResult] = await Promise.all([
+  const [{ data: me }, orgResult, parcelResult, historyResult, contextResult, cyclesResult, refsResult, soilResult, visitsResult, filesResult, visitRefsResult, communesResult, weatherResult] = await Promise.all([
     api.GET("/api/v1/me/"),
     api.GET("/api/v1/organization/", { params: { header } }),
     api.GET("/api/v1/parcels/{id}/", { params: { header, path: { id } } }),
@@ -84,6 +86,8 @@ export default async function ParcelPage({
     api.GET("/api/v1/visits/", { params: { header, query: { parcel: id } } }),
     api.GET("/api/v1/files/", { params: { header, query: { parcel: id } } }),
     api.GET("/api/v1/visits/referentials/", { params: { header } }),
+    api.GET("/api/v1/communes/"),
+    api.GET("/api/v1/parcels/{id}/weather/", { params: { header, path: { id } } }),
   ]);
   if (!me) redirect("/connexion?erreur=session");
   if (!orgResult.data) redirect("/espaces?erreur=acces");
@@ -565,6 +569,20 @@ export default async function ParcelPage({
                 Ajouter une unité de culture
               </Link>
             ) : null}
+          </Section>
+
+          {weatherResult.data ? <WeatherCard weather={weatherResult.data} /> : null}
+
+          <Section title="Commune" icon={MapPin}>
+            {p.commune ? (
+              <p className="text-[14px]">
+                <span className="font-semibold">{p.commune.name}</span>
+                <span className="text-muted"> · département de {p.commune.department}{p.commune.sector ? ` · secteur ${p.commune.sector}` : ""}</span>
+              </p>
+            ) : (
+              <Empty>Commune non renseignée : elle situe la parcelle pour les calendriers culturaux et les diagnostics.</Empty>
+            )}
+            {canEditSite ? <CommuneForm parcelId={p.id} current={p.commune?.code ?? ""} communes={(communesResult.data ?? []).map((c) => ({ code: c.code, name: c.name, department: c.department, sector_label: c.sector_label }))} /> : null}
           </Section>
 
           <Section title="Identité" icon={CalendarDays}>

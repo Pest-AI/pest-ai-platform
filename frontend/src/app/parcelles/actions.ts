@@ -79,3 +79,21 @@ export async function recordSite(_prev: SiteState, form: FormData): Promise<Site
   revalidatePath(`/parcelles/${parcelId}`);
   return { status: "done" };
 }
+
+/** Commune de la parcelle (lot 4) : choisie dans le référentiel des communes. */
+export async function setCommune(_prev: SiteState, form: FormData): Promise<SiteState> {
+  const workspace = await currentWorkspace();
+  if (!workspace) return { status: "error", message: "Aucun espace de travail sélectionné." };
+  const parcelId = String(form.get("parcel_id") ?? "");
+  const code = String(form.get("commune") ?? "").trim();
+  if (!/^[0-9a-f-]{36}$/.test(parcelId) || (code && !/^[a-z0-9-]{1,60}$/.test(code)))
+    return { status: "error", message: "Choix invalide." };
+  const api = await getApi();
+  const { error, response } = await api.POST("/api/v1/parcels/{id}/commune/", {
+    params: { header: { "X-Workspace": workspace }, path: { id: parcelId } },
+    body: { commune: code || null },
+  });
+  if (!response.ok) return { status: "error", message: apiErrorMessage(error) };
+  revalidatePath(`/parcelles/${parcelId}`);
+  return { status: "done" };
+}

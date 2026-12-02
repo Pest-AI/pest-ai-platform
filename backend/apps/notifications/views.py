@@ -23,10 +23,13 @@ class UnreadCountSerializer(serializers.Serializer):
 
 
 def refresh(user) -> None:
-    """Rappels calculés à la lecture : demandes qui attendent, suivis arrivés à échéance."""
+    """Rappels calculés à la lecture : demandes qui attendent, suivis arrivés à échéance,
+    retards des cycles (lot 4)."""
     from apps.diagnostics.diagnosis import due_reminders
+    from apps.itineraries.delays import notify_delays
 
     due_reminders(user)
+    notify_delays(user)
 
 
 class NotificationViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):

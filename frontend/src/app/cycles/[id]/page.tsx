@@ -1,5 +1,5 @@
 import { PLANTING_METHODS, SEED_SOURCES } from "@/lib/agriculture";
-import { ArrowLeft, Sprout, Wheat } from "lucide-react";
+import { ArrowLeft, CalendarRange, KeyRound, Route, Sprout, TriangleAlert, Wheat } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -18,8 +18,10 @@ import {
   shortDate,
   yieldTHa,
 } from "@/lib/agriculture";
+import type { components } from "@/lib/api/schema";
 import { COOPERATIVE_NAV } from "@/lib/navigation";
 import { loadOrgContext } from "@/lib/org-context";
+import { STEP_STATE, type StepState, gapLabel, lateLabel, progress } from "@/lib/itineraries";
 import { formatArea } from "@/lib/parcels";
 
 import {
@@ -29,6 +31,7 @@ import {
   CycleStatusActions,
   EditDatesButton,
 } from "./cycle-dialogs";
+import { CheckStepButton, ChooseItinerary, UndoStepButton } from "./itinerary-card";
 
 export const metadata: Metadata = { title: "Cycle de culture" };
 
@@ -52,9 +55,11 @@ export default async function CyclePage({
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const justCreated = (await searchParams).nouveau === "1";
   const ctx = await loadOrgContext();
-  const [cycleResult, cropsResult] = await Promise.all([
+  const [cycleResult, cropsResult, planResult, calendarResult] = await Promise.all([
     ctx.api.GET("/api/v1/crop-cycles/{id}/", { params: { header: ctx.header, path: { id } } }),
     ctx.api.GET("/api/v1/crops/"),
+    ctx.api.GET("/api/v1/crop-cycles/{id}/itinerary/", { params: { header: ctx.header, path: { id } } }),
+    ctx.api.GET("/api/v1/crop-cycles/{id}/calendar/", { params: { header: ctx.header, path: { id } } }),
   ]);
   const c = cycleResult.data;
   if (!c) notFound();
@@ -179,6 +184,10 @@ export default async function CyclePage({
         </Card>
 
         <div className="space-y-5">
+          {calendarResult.data ? <CalendarSection crop={c.crop.name_fr} data={calendarResult.data} /> : null}
+          {planResult.data ? (
+            <ItinerarySection cycleId={c.id} crop={c.crop.name_fr} plan={planResult.data} archived={c.is_archived} />
+          ) : null}
           <section>
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 text-[16px] font-semibold">
@@ -261,5 +270,231 @@ export default async function CyclePage({
         </div>
       </div>
     </AppShell>
+  );
+}
+
+type Plan = components["schemas"]["CyclePlan"];
+type CycleCalendar = components["schemas"]["CycleCalendar"];
+
+const DELAY_COLOR: Record<string, string> = { danger: "text-danger", warning: "text-[#8a5a00]", info: "text-muted" };
+
+/** Calendrier cultural : stade attendu, fenêtre de semis, période de récolte et retards (lot 4). */
+function CalendarSection({ crop, data }: { crop: string; data: CycleCalendar }) {
+  return (
+    <section aria-label="Calendrier cultural">
+      <h2 className="mb-3 flex items-center gap-2 text-[16px] font-semibold">
+        <CalendarRange className="size-4 text-leaf" aria-hidden />
+        Calendrier cultural
+      </h2>
+      <Card className="rounded-2xl px-5 py-4">
+        {!data.calendar ? (
+          <p className="text-[14px] text-muted">
+            Pas encore de calendrier validé pour « {crop} »
+            {data.commune ? ` dans le secteur de ${data.commune.sector_label || data.commune.name}` : ""}.
+            {!data.commune ? " Renseignez la commune de la parcelle pour un calendrier plus précis." : ""}
+          </p>
+        ) : (
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[14px]">
+            <dt className="text-muted">Stade attendu</dt>
+            <dd className="font-semibold">
+              {data.stage || "—"}
+              {data.stage_estimated && data.stage ? <span className="font-normal text-muted"> (d&apos;après le semis prévu)</span> : null}
+            </dd>
+            <dt className="text-muted">Fenêtre de semis</dt>
+            <dd>{data.window_start && data.window_end ? `${shortDate(data.window_start)} → ${shortDate(data.window_end)}` : "—"}</dd>
+            <dt className="text-muted">Récolte prévue</dt>
+            <dd>{data.harvest_from && data.harvest_to ? `${shortDate(data.harvest_from)} → ${shortDate(data.harvest_to)}` : "après le semis"}</dd>
+            <dt className="text-muted">Lieu</dt>
+            <dd>{data.commune ? `${data.commune.name} (${data.commune.department})` : (data.zone ?? "Commune non renseignée")}</dd>
+            <dt className="text-muted">Calendrier</dt>
+            <dd className="text-[13px] text-muted">
+              {data.calendar.label}
+              {data.calendar.status === "draft" ? " · brouillon (staging)" : ""}
+              {data.calendar.source ? ` · ${data.calendar.source}` : ""}
+            </dd>
+          </dl>
+        )}
+        {data.delays.length ? (
+          <ul className="mt-3 space-y-1 border-t border-line pt-3" aria-label="Retards">
+            {data.delays.map((d) => (
+              <li key={`${d.code}-${d.label}`} className={`flex items-start gap-2 text-[13.5px] font-semibold ${DELAY_COLOR[d.severity] ?? ""}`}>
+                <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                {d.label}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </Card>
+    </section>
+  );
+}
+
+/** Itinéraire technique du cycle : étapes datées, état, cochées depuis le terrain ou ici. */
+function ItinerarySection({
+  cycleId,
+  crop,
+  plan,
+  archived,
+}: {
+  cycleId: string;
+  crop: string;
+  plan: Plan;
+  archived: boolean;
+}) {
+  const pct = progress(plan.counts);
+  const canCheck = plan.can_check && !archived;
+  return (
+    <section aria-label="Itinéraire technique">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-[16px] font-semibold">
+          <Route className="size-4 text-leaf" aria-hidden />
+          Itinéraire technique
+        </h2>
+        {canCheck &&
+        !plan.fixed &&
+        plan.itinerary &&
+        plan.alternatives.length > 1 ? (
+          <ChooseItinerary
+            cycleId={cycleId}
+            current={plan.itinerary.id}
+            choices={plan.alternatives.map((a) => ({
+              id: a.id,
+              label: `${a.name} v${a.version} · ${a.zone?.name ?? "toutes zones"} · ${a.season_label}`,
+            }))}
+          />
+        ) : null}
+      </div>
+      {!plan.itinerary ? (
+        <Card className="rounded-2xl px-5 py-6 text-center text-[14px] text-muted">
+          Pas encore d&apos;itinéraire validé pour la culture « {crop} » dans
+          cette zone et cette saison. L&apos;équipe agronomique PEST AI les
+          prépare dans la base de connaissances.
+        </Card>
+      ) : (
+        <Card className="overflow-hidden rounded-2xl">
+          <div className="border-b border-line px-5 py-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className="text-[14.5px] font-semibold">
+                {plan.itinerary.name}{" "}
+                <span className="font-mono text-[12.5px] font-normal text-muted">
+                  v{plan.itinerary.version}
+                </span>
+                {plan.itinerary.status === "draft" ? (
+                  <span className="ml-2 text-[12px] font-semibold text-[#8a5a00]">
+                    brouillon (staging)
+                  </span>
+                ) : null}
+              </span>
+              <span className="text-[13px] text-muted">
+                {plan.counts.done + plan.counts.skipped}/{plan.counts.total}{" "}
+                étapes
+                {plan.counts.late ? (
+                  <span className="font-semibold text-danger">
+                    {" "}
+                    · {plan.counts.late} en retard
+                    {plan.counts.key_late
+                      ? ` dont ${plan.counts.key_late} clé${plan.counts.key_late > 1 ? "s" : ""}`
+                      : ""}
+                  </span>
+                ) : null}
+              </span>
+            </div>
+            <div
+              className="mt-2 h-2 overflow-hidden rounded-full bg-subtle"
+              role="progressbar"
+              aria-valuenow={pct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Avancement de l'itinéraire"
+            >
+              <div
+                className="h-full rounded-full bg-leaf"
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+            {!plan.references.sowing ? (
+              <p className="mt-2 text-[13px] text-[#8a5a00]">
+                Indiquez la date de semis (ou de semis prévu) pour dater les
+                étapes.
+              </p>
+            ) : plan.references.sowing_estimated ? (
+              <p className="mt-2 text-[13px] text-muted">
+                Dates estimées depuis le semis prévu : elles se recalent dès la
+                date de semis réelle.
+              </p>
+            ) : null}
+          </div>
+          <ol aria-label="Étapes de l'itinéraire">
+            {plan.steps.map((s) => {
+              const state =
+                STEP_STATE[s.state as StepState] ?? STEP_STATE.undated;
+              const manual = s.check && s.check.source !== "cycle";
+              return (
+                <li
+                  key={s.id}
+                  className="grid grid-cols-[96px_minmax(0,1fr)_auto] items-start gap-x-4 border-b border-line px-5 py-3 last:border-0"
+                >
+                  <span className="tabular text-[13px] text-muted">
+                    {s.due ? shortDate(s.due) : "—"}
+                    {s.due && s.estimated ? (
+                      <span className="block text-[11px]">estimée</span>
+                    ) : null}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="flex flex-wrap items-center gap-2 text-[14px] font-semibold">
+                      {s.title}
+                      {s.is_key ? (
+                        <KeyRound
+                          className="size-3.5 text-[#8a5a00]"
+                          aria-label="Étape clé"
+                        />
+                      ) : null}
+                      <StatusPill tone={state.tone}>{state.label}</StatusPill>
+                    </span>
+                    <span className="block text-[13px] text-muted">
+                      {[
+                        s.kind_label.toLowerCase() === s.title.toLowerCase() ? "" : s.kind_label,
+                        s.inputs,
+                        s.state === "late" ? lateLabel(s.gap_days) : "",
+                        s.check?.status === "done" && s.check.done_on
+                          ? `fait le ${shortDate(s.check.done_on)}, ${gapLabel(s.gap_days)}`
+                          : "",
+                        s.check?.source === "cycle" ? "date du cycle" : "",
+                        manual && s.check?.by_name
+                          ? `par ${s.check.by_name}`
+                          : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                    {s.check?.note && manual ? (
+                      <span className="mt-0.5 block text-[13px]">
+                        « {s.check.note} »
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="pt-0.5">
+                    {canCheck && !s.check ? (
+                      <CheckStepButton
+                        cycleId={cycleId}
+                        stepId={s.id}
+                        title={s.title}
+                      />
+                    ) : null}
+                    {canCheck && manual ? (
+                      <UndoStepButton
+                        cycleId={cycleId}
+                        stepId={s.id}
+                        title={s.title}
+                      />
+                    ) : null}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </Card>
+      )}
+    </section>
   );
 }

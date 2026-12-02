@@ -11,6 +11,7 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.files.serializers import AttachmentSerializer
+from apps.geo.models import Commune
 from apps.parcels import geometry as geo
 from apps.parcels import site_referentials as site_ref
 from apps.parcels import soil_parameters as soil_ref
@@ -221,11 +222,27 @@ class CultivationUnitSerializer(serializers.ModelSerializer):
         return validation.check_unit(obj)
 
 
+class ParcelCommuneSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    name = serializers.CharField()
+    department = serializers.CharField()
+    sector = serializers.CharField()
+
+
+class ParcelCommuneWriteSerializer(serializers.Serializer):
+    commune = serializers.SlugRelatedField(
+        slug_field="code",
+        queryset=Commune.objects.filter(is_active=True),
+        allow_null=True,
+    )
+
+
 class ParcelListSerializer(serializers.ModelSerializer):
     """Ligne de liste (sans contour : voir /parcels/map/ pour la carte)."""
 
     centroid = serializers.SerializerMethodField(help_text="[longitude, latitude] ou null.")
     primary_operator = serializers.SerializerMethodField()
+    commune = serializers.SerializerMethodField(help_text="Commune (lot 4), ou null.")
 
     class Meta:
         model = Parcel
@@ -237,10 +254,23 @@ class ParcelListSerializer(serializers.ModelSerializer):
             "registration_channel",
             "current_area_m2",
             "centroid",
+            "commune",
             "primary_operator",
             "created_at",
         ]
         read_only_fields = fields
+
+    @extend_schema_field(ParcelCommuneSerializer(allow_null=True))
+    def get_commune(self, obj):
+        c = obj.commune
+        if c is None:
+            return None
+        return {
+            "code": c.code,
+            "name": c.name,
+            "department": c.department.name,
+            "sector": c.get_sector_display() if c.sector else "",
+        }
 
     def get_centroid(self, obj) -> list[float] | None:
         return [round(obj.centroid.x, 7), round(obj.centroid.y, 7)] if obj.centroid else None

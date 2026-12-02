@@ -40,6 +40,8 @@ const KIND_LABELS: Record<string, string> = {
   harvest: "Récolte",
   diagnostic: "Demande de diagnostic",
   diagnostic_crop: "Réponse sur la culture",
+  itinerary_check: "Étape d'itinéraire",
+  parcel_commune: "Commune de la parcelle",
 };
 
 /** Envois : saisies gardées sur le téléphone, envoyées, ou à reprendre. */

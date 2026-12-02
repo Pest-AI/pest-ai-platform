@@ -99,6 +99,7 @@ ORG_PERMISSIONS = {
     "record_site": "parcels.create",
     "soil_tests": "parcels.view",
     "record_soil_test": "parcels.create",
+    "set_commune": "parcels.create",
     "create": "parcels.create",
     "geometries": "parcels.create",
     "partial_update": "parcels.manage",
@@ -126,6 +127,7 @@ PERSONAL_PERMISSIONS = {
     "record_site": "personal.parcels.manage",
     "soil_tests": "personal.parcels.view",
     "record_soil_test": "personal.parcels.manage",
+    "set_commune": "personal.parcels.manage",
     "create": "personal.parcels.register",
     "geometries": "personal.parcels.manage",
     "partial_update": "personal.parcels.manage",
@@ -279,10 +281,14 @@ class ParcelViewSet(
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
             return Parcel.objects.none()
-        queryset = self._scope().prefetch_related(
-            Prefetch(
-                "operators",
-                queryset=ParcelOperatorAssignment.objects.select_related("producer"),
+        queryset = (
+            self._scope()
+            .select_related("commune__department")
+            .prefetch_related(
+                Prefetch(
+                    "operators",
+                    queryset=ParcelOperatorAssignment.objects.select_related("producer"),
+                )
             )
         )
         params = self.request.query_params
@@ -662,6 +668,26 @@ class ParcelViewSet(
                 "soil_test_methods": items(soil_ref.SoilTestMethod),
             }
         )
+
+    @extend_schema(
+        tags=["parcels"],
+        summary="Commune de la parcelle",
+        description="Choisie par l'agent ou dans le Web OS parmi les communes du référentiel "
+        "(`/communes/`) ; `null` pour l'effacer. Donne la zone agro-écologique et le secteur "
+        "utilisés par les calendriers, les itinéraires et les diagnostics. Passe aussi par la "
+        "synchronisation (`parcel_commune`).",
+        request=serializers.ParcelCommuneWriteSerializer,
+        responses=serializers.ParcelDetailSerializer,
+    )
+    @action(detail=True, methods=["post"], url_path="commune")
+    def set_commune(self, request, pk=None):
+        parcel = self.get_object()
+        self._writable(parcel)
+        serializer = serializers.ParcelCommuneWriteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        parcel.commune = serializer.validated_data["commune"]
+        parcel.save(update_fields=["commune", "updated_at"])
+        return self._detail(parcel)
 
     @extend_schema(
         tags=["parcels"],

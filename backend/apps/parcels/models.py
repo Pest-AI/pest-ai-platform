@@ -83,6 +83,14 @@ class Parcel(BaseModel, ArchivableModel, SyncModel):
     # Dénormalisés depuis la géométrie courante (lecture rapide, filtres de carte).
     current_area_m2 = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
     centroid = models.PointField(srid=4326, null=True, blank=True)
+    commune = models.ForeignKey(
+        "geo.Commune",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="parcels",
+        help_text="Commune (choisie par l'agent ou dans le Web OS) ; lot 4.",
+    )
     import_batch = models.ForeignKey(
         "parcels.ParcelImport",
         null=True,

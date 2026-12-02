@@ -1,4 +1,4 @@
-import { Redirect, useRouter } from "expo-router";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, Keyboard, ScanLine } from "lucide-react-native";
 import { createElement, useCallback, useEffect, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -21,6 +21,7 @@ type DetectorCtor = new (opts: { formats: string[] }) => Detector;
  */
 export default function ScannerScreen() {
   const { status, workspace, expire } = useSession();
+  const { pour } = useLocalSearchParams<{ pour?: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const video = useRef<HTMLVideoElement | null>(null);
@@ -45,7 +46,9 @@ export default function ScannerScreen() {
         const r = await resolveAgroid(workspace, agroid);
         if ("id" in r) {
           stop();
-          router.replace({ pathname: "/parcelles/[id]", params: { id: r.id } });
+          // Depuis « Itinéraires » : les cycles de la parcelle ; sinon sa fiche.
+          if (pour === "itineraire") router.replace({ pathname: "/itineraire", params: { parcelle: r.id } });
+          else router.replace({ pathname: "/parcelles/[id]", params: { id: r.id } });
           return;
         }
         setError("offline" in r ? `Pas de réseau, et ${agroid} n'est pas dans la copie locale.` : `${agroid} n'est pas suivie par votre espace.`);
@@ -58,7 +61,7 @@ export default function ScannerScreen() {
         setBusy(false);
       }
     },
-    [workspace, router, stop, expire],
+    [workspace, router, stop, expire, pour],
   );
 
   useEffect(() => {

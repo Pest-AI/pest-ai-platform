@@ -39,6 +39,7 @@ from apps.diagnostics.models import (
 from apps.field_ops import referentials as field_ref
 from apps.files.models import AttachmentPurpose, FileAttachment
 from apps.files.services import open_content
+from apps.geo.services import zone_of_parcel
 
 logger = logging.getLogger("pestai.diagnostics")
 
@@ -71,6 +72,15 @@ def crop_of(observation):
 
 
 @transaction.atomic
+def _weather_text(diagnostic) -> str:
+    """Météo déjà en base pour la maille de la parcelle (aucun appel ici, pour ne pas
+    allonger l'analyse) ; vide si inconnue."""
+    from apps.weather.services import for_point
+
+    parcel = diagnostic.parcel
+    return for_point(parcel.centroid, fetch=False).context_text() if parcel else ""
+
+
 def request_diagnostic(
     *, workspace, user, observation, question="", consent=False, plant_part=""
 ) -> Diagnostic:
@@ -93,7 +103,7 @@ def request_diagnostic(
         crop=crop,
         declared_crop=crop,
         plant_part=plant_part,
-        zone=ctx.zone_for(parcel.centroid),
+        zone=zone_of_parcel(parcel),
         requested_by=user,
         question=question.strip()[:2000],
         consent_at=timezone.now() if consent else None,
@@ -195,6 +205,7 @@ def run_analysis(diagnostic_id) -> AIAnalysis | None:
                 crop_options=list(
                     Crop.objects.filter(is_active=True).values_list("code", "name_fr")
                 ),
+                weather=_weather_text(diagnostic),
             )
         )
         known = {item.code for item in knowledge}

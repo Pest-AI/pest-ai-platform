@@ -18,7 +18,7 @@ from django.conf import settings
 
 from apps.diagnostics.engine.context import KnowledgeItem
 
-PROMPT_VERSION = "2026-12-01-lot2"
+PROMPT_VERSION = "2026-12-02-lot5"
 ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 TIMEOUT_S = 90
 
@@ -45,6 +45,7 @@ class Request:
     images: list[Image]
     plant_part: str = ""
     crop_options: list[tuple[str, str]] = field(default_factory=list)
+    weather: str = ""
 
 
 @dataclass
@@ -181,6 +182,8 @@ def describe(request: Request) -> str:
     ]
     if request.stage:
         lines.append(f"Stade observé : {request.stage}")
+    if request.weather:
+        lines.append(f"Météo de la maille (avant l'observation) : {request.weather}")
     if request.plant_part:
         lines.append(f"Partie photographiée selon le demandeur : {request.plant_part}")
     if request.crop_options:

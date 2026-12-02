@@ -20,6 +20,7 @@ class Kind(models.TextChoices):
     RESEARCH_CASE = "research_case", "Cas proposé"
     ZONE_ALERT = "zone_alert", "Alerte de zone"
     BUDGET = "budget", "Budget de la plateforme"
+    CYCLE_DELAY = "cycle_delay", "Retard d'un cycle"
 
 
 class Notification(BaseModel):

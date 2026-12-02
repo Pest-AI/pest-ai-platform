@@ -1,0 +1,168 @@
+import {
+  cycleView,
+  cyclesOfAgroid,
+  stateLabel,
+  stepState,
+  todo,
+  type Pack,
+} from "../itinerary";
+
+const pack: Pack = {
+  generated_at: "2026-12-01T10:00:00Z",
+  today: "2026-12-01",
+  itineraries: [
+    {
+      id: "it",
+      name: "Riz irrigué",
+      version: 1,
+      validated: true,
+      steps: [
+        {
+          id: "s1",
+          position: 1,
+          title: "Préparation",
+          instructions: "",
+          kind_label: "Préparation du sol",
+          inputs: "",
+          is_key: false,
+          window_days: 5,
+        },
+        {
+          id: "s2",
+          position: 2,
+          title: "Urée",
+          instructions: "",
+          kind_label: "Fertilisation",
+          inputs: "Urée 100 kg/ha",
+          is_key: true,
+          window_days: 3,
+        },
+        {
+          id: "s3",
+          position: 3,
+          title: "Désherbage",
+          instructions: "",
+          kind_label: "Désherbage",
+          inputs: "",
+          is_key: false,
+          window_days: 5,
+        },
+      ],
+    },
+  ],
+  cycles: [
+    {
+      id: "c1",
+      parcel: { id: "p1", agroid: "PAI-SN-AAAA1111", local_name: "Champ Nord" },
+      unit: "",
+      operator: "Awa Diallo",
+      crop: "Riz",
+      status: "in_progress",
+      itinerary: "it",
+      commune: "Podor",
+      stage: "Tallage",
+      delays: [],
+      steps: [
+        {
+          step: "s1",
+          due: "2026-10-22",
+          estimated: false,
+          status: "",
+          done_on: null,
+          from_cycle: false,
+        },
+        {
+          step: "s2",
+          due: "2026-11-22",
+          estimated: false,
+          status: "",
+          done_on: null,
+          from_cycle: false,
+        },
+        {
+          step: "s3",
+          due: "2026-12-16",
+          estimated: false,
+          status: "",
+          done_on: null,
+          from_cycle: false,
+        },
+      ],
+    },
+  ],
+};
+
+describe("itinéraire sur le téléphone", () => {
+  it("calcule l'état comme le serveur", () => {
+    expect(stepState("2026-11-22", 3, "", null, "2026-12-01")).toEqual({
+      state: "late",
+      gap: 9,
+    });
+    expect(stepState("2026-12-02", 3, "", null, "2026-12-01").state).toBe(
+      "now",
+    );
+    expect(stepState("2026-12-16", 3, "", null, "2026-12-01").state).toBe(
+      "upcoming",
+    );
+    expect(
+      stepState("2026-11-22", 3, "done", "2026-11-24", "2026-12-01"),
+    ).toEqual({ state: "done", gap: 0 });
+    expect(
+      stepState("2026-11-22", 3, "done", "2026-12-01", "2026-12-01"),
+    ).toEqual({ state: "done", gap: 9 });
+    expect(stepState(null, 3, "", null, "2026-12-01").state).toBe("undated");
+  });
+
+  it("ajoute les saisies pas encore envoyées", () => {
+    const before = cycleView(pack, "c1", [], "2026-12-01");
+    expect(before?.counts).toMatchObject({ late: 2, keyLate: 1, total: 3 });
+    const local = [
+      {
+        cycle: "c1",
+        step: "s2",
+        status: "done" as const,
+        done_on: "2026-12-01",
+        at: "1",
+      },
+    ];
+    const after = cycleView(pack, "c1", local, "2026-12-01");
+    const uree = after?.steps.find((s) => s.id === "s2");
+    expect(uree).toMatchObject({ state: "done", gap: 9, local: true });
+    expect(after?.counts.keyLate).toBe(0);
+    const undone = cycleView(
+      pack,
+      "c1",
+      [...local, { ...local[0]!, status: "undone", done_on: null, at: "2" }],
+      "2026-12-01",
+    );
+    expect(undone?.steps.find((s) => s.id === "s2")?.state).toBe("late");
+  });
+
+  it("met en avant les retards de semis ou de récolte", () => {
+    const late = {
+      ...pack,
+      cycles: [
+        {
+          ...pack.cycles[0]!,
+          delays: ["Récolte attendue depuis 20 jours"],
+          steps: [],
+        },
+      ],
+    };
+    const items = todo(late, [], "2026-12-01");
+    expect(items).toHaveLength(1);
+    expect(items[0]?.delays).toEqual(["Récolte attendue depuis 20 jours"]);
+    expect(cycleView(late, "c1", [], "2026-12-01")?.stage).toBe("Tallage");
+  });
+
+  it("liste ce qui est à faire et retrouve un AgroID", () => {
+    const items = todo(pack, [], "2026-12-01");
+    expect(items).toHaveLength(1);
+    expect(items[0]?.next?.id).toBe("s1");
+    expect(cyclesOfAgroid(pack, " pai-sn-aaaa1111 ")).toHaveLength(1);
+    expect(stateLabel({ state: "late", gap: 1 })).toBe("En retard de 1 jour");
+    expect(stateLabel({ state: "done", gap: -2 })).toBe(
+      "Fait, 2 jours en avance",
+    );
+  });
+});

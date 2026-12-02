@@ -270,6 +270,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/communes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Communes
+         * @description Découpage officiel (recensement 2023), Vallée du Fleuve Sénégal d'abord : département, région, secteur (délégation de la SAED) et zone agro-écologique.
+         */
+        get: operations["communes_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crop-cycles/": {
         parameters: {
             query?: never;
@@ -338,6 +358,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crop-cycles/{id}/calendar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Calendrier d'un cycle
+         * @description Calendrier cultural appliqué (culture, saison, secteur ou zone de la parcelle), fenêtre de semis, stade attendu, période de récolte et retards.
+         */
+        get: operations["crop_cycles_calendar_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crop-cycles/{id}/confirm-crop/": {
         parameters: {
             query?: never;
@@ -376,6 +416,66 @@ export interface paths {
          * @description GET : liste. POST : enregistrer une récolte (quantité normalisée en kg, unité d'origine facultative, méthode de mesure). POST exige `crop_cycles.manage`.
          */
         post: operations["crop_cycles_harvests_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crop-cycles/{id}/itinerary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Itinéraire d'un cycle
+         * @description Étapes datées (semis ou repiquage, sinon semis prévu : dates estimées), état de chacune (fait, pas fait, en retard, à faire, à venir) et avancement.
+         */
+        get: operations["crop_cycles_itinerary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crop-cycles/{id}/itinerary/checks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cocher une étape
+         * @description `done` (date du jour par défaut, jamais future), `skipped` (pas fait) ou `undone` (annule la dernière saisie). Ajout seul : rien n'est effacé. La première saisie fixe la version de l'itinéraire suivie par le cycle. Passe aussi par la synchronisation (`itinerary_check`).
+         */
+        post: operations["crop_cycles_itinerary_checks_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crop-cycles/{id}/itinerary/choose/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choisir l'itinéraire d'un cycle
+         * @description Parmi les itinéraires applicables, tant qu'aucune étape n'est cochée.
+         */
+        post: operations["crop_cycles_itinerary_choose_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -721,6 +821,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/itineraries/field-pack/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Paquet hors ligne des itinéraires
+         * @description Pour l'app terrain : itinéraires suivis et cycles prévus ou en cours de l'espace, avec les dates prévues et la dernière saisie de chaque étape. L'app calcule l'état du jour et ajoute ses saisies pas encore envoyées.
+         */
+        get: operations["itineraries_field_pack_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/itineraries/follow-up/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suivi des itinéraires de l'espace
+         * @description Cycles prévus ou en cours : itinéraire, avancement, étapes en retard (étapes clés à part), prochaine étape. Les cycles en retard d'abord.
+         */
+        get: operations["itineraries_follow_up_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/knowledge/access/": {
         parameters: {
             query?: never;
@@ -735,6 +875,74 @@ export interface paths {
         get: operations["knowledge_access_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/calendars/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Calendriers culturaux
+         * @description Calendriers culturaux : lecture pour les agronomes, tenue par l'équipe PEST AI.
+         */
+        get: operations["knowledge_calendars_list"];
+        put?: never;
+        /**
+         * Nouveau calendrier (brouillon)
+         * @description Calendriers culturaux : lecture pour les agronomes, tenue par l'équipe PEST AI.
+         */
+        post: operations["knowledge_calendars_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/calendars/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Calendrier
+         * @description Calendriers culturaux : lecture pour les agronomes, tenue par l'équipe PEST AI.
+         */
+        get: operations["knowledge_calendars_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier un calendrier
+         * @description Toute modification repasse le calendrier en brouillon, à revalider. `stages`, s'il est fourni, remplace tous les stades.
+         */
+        patch: operations["knowledge_calendars_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/knowledge/calendars/{id}/decide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Valider ou retirer
+         * @description Calendriers culturaux : lecture pour les agronomes, tenue par l'équipe PEST AI.
+         */
+        post: operations["knowledge_calendars_decide_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -965,6 +1173,116 @@ export interface paths {
         put?: never;
         /** Valider */
         post: operations["knowledge_issues_validate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/itineraries/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Itinéraires techniques */
+        get: operations["knowledge_itineraries_list"];
+        put?: never;
+        /** Nouvel itinéraire (brouillon) */
+        post: operations["knowledge_itineraries_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/itineraries/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Itinéraire et ses étapes */
+        get: operations["knowledge_itineraries_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier un brouillon
+         * @description `steps`, s'il est fourni, remplace toutes les étapes (ordre = position).
+         */
+        patch: operations["knowledge_itineraries_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/knowledge/itineraries/{id}/new-version/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ouvrir une nouvelle version
+         * @description Brouillon copié d'un itinéraire validé ; sa validation retire l'ancien. Les cycles déjà commencés gardent leur version.
+         */
+        post: operations["knowledge_itineraries_new_version_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/itineraries/{id}/retire/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retirer */
+        post: operations["knowledge_itineraries_retire_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/itineraries/{id}/validate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Valider */
+        post: operations["knowledge_itineraries_validate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/itinerary-options/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listes de l'éditeur */
+        get: operations["knowledge_itinerary_options_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1896,6 +2214,26 @@ export interface paths {
         patch: operations["parcels_partial_update"];
         trace?: never;
     };
+    "/api/v1/parcels/{id}/commune/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Commune de la parcelle
+         * @description Choisie par l'agent ou dans le Web OS parmi les communes du référentiel (`/communes/`) ; `null` pour l'effacer. Donne la zone agro-écologique et le secteur utilisés par les calendriers, les itinéraires et les diagnostics. Passe aussi par la synchronisation (`parcel_commune`).
+         */
+        post: operations["parcels_commune_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/parcels/{id}/geometries/": {
         parameters: {
             query?: never;
@@ -2166,6 +2504,26 @@ export interface paths {
         put?: never;
         /** Retirer une unité de culture */
         post: operations["parcels_units_retire_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parcels/{id}/weather/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Météo d'une parcelle
+         * @description Pluie, températures et humidité des 14 derniers jours (NASA POWER, 2 à 3 jours de décalage) et prévisions sur 7 jours (Open-Meteo, si l'abonnement est activé). Seule la maille de 0,1° (environ 11 km) part vers les services météo ; les données NASA POWER sont à l'échelle d'environ 50 km (une tendance, pas une mesure).
+         */
+        get: operations["parcels_weather_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3337,6 +3695,68 @@ export interface components {
          * @enum {string}
          */
         BucketEnum: "week" | "month";
+        Calendar: {
+            /** Format: uuid */
+            id: string;
+            crop: components["schemas"]["ItinCropRef"];
+            zone: components["schemas"]["ItinZoneRef"] | null;
+            sector: string;
+            sector_label: string;
+            season_type: string;
+            season_label: string;
+            sowing_start_month: number;
+            sowing_start_day: number;
+            sowing_end_month: number;
+            sowing_end_day: number;
+            window_label: string;
+            harvest_min_days: number;
+            harvest_max_days: number;
+            source: string;
+            notes: string;
+            status: string;
+            /** Format: date-time */
+            validated_at: string | null;
+            validated_by_name: string;
+            /** Format: date-time */
+            updated_at: string;
+            stages: components["schemas"]["CalendarStage"][];
+        };
+        /**
+         * @description * `validate` - validate
+         *     * `retire` - retire
+         * @enum {string}
+         */
+        CalendarDecisionDecisionEnum: "validate" | "retire";
+        CalendarDecisionRequest: {
+            decision: components["schemas"]["CalendarDecisionDecisionEnum"];
+        };
+        CalendarStage: {
+            name: string;
+            start_day: number;
+            end_day: number;
+        };
+        CalendarStageRequest: {
+            name: string;
+            start_day: number;
+            end_day: number;
+        };
+        CalendarWriteRequest: {
+            /** @description rice, onion, tomato, maize, chili… */
+            crop: string;
+            /** @description vfs, niayes… */
+            zone?: string | null;
+            sector?: string;
+            season_type: components["schemas"]["SeasonTypeEnum"];
+            sowing_start_month: number;
+            sowing_start_day: number;
+            sowing_end_month: number;
+            sowing_end_day: number;
+            harvest_min_days: number;
+            harvest_max_days: number;
+            source?: string;
+            notes?: string;
+            stages?: components["schemas"]["CalendarStageRequest"][];
+        };
         Campaign: {
             /** Format: uuid */
             readonly id: string;
@@ -3454,6 +3874,32 @@ export interface components {
          * @enum {string}
          */
         CategoryEnum: "hosting" | "database" | "storage" | "messaging" | "domain" | "tools" | "other";
+        CheckRef: {
+            status: string;
+            /** Format: date */
+            done_on: string | null;
+            note: string;
+            by_name: string;
+            /** @description field, web, ou cycle (date du cycle). */
+            source: string;
+            /** Format: date-time */
+            at: string | null;
+        };
+        CheckWriteRequest: {
+            /** Format: uuid */
+            step: string;
+            status: components["schemas"]["StepCheckStatusEnum"];
+            /** Format: date */
+            done_on?: string | null;
+            /** @default  */
+            note: string;
+            /** Format: date-time */
+            client_created_at?: string | null;
+        };
+        Choice: {
+            code: string;
+            label: string;
+        };
         /**
          * @description * `correct` - La culture reconnue est la bonne
          *     * `confirm` - La culture déclarée est la bonne
@@ -3461,9 +3907,24 @@ export interface components {
          * @enum {string}
          */
         ChoiceEnum: "correct" | "confirm" | "detach";
+        ChooseItineraryRequest: {
+            /** Format: uuid */
+            itinerary: string;
+        };
         CodeName: {
             code: string;
             name: string;
+        };
+        Commune: {
+            code: string;
+            name: string;
+            arrondissement: string;
+            department: string;
+            department_code: string;
+            region: string;
+            sector: string;
+            sector_label: string;
+            zone: string | null;
         };
         Completeness: {
             percent: number;
@@ -3593,6 +4054,14 @@ export interface components {
         CountRow: {
             label: string;
             count: number;
+        };
+        Counts: {
+            total: number;
+            done: number;
+            skipped: number;
+            late: number;
+            key_late: number;
+            now: number;
         };
         Crop: {
             /** Format: uuid */
@@ -3796,16 +4265,78 @@ export interface components {
          * @enum {string}
          */
         CultivationUnitStatusEnum: "active" | "retired";
+        CycleCalendar: {
+            calendar: components["schemas"]["CycleCalendarRef"] | null;
+            commune: components["schemas"]["CycleCommune"] | null;
+            zone: string | null;
+            /** Format: date */
+            window_start: string | null;
+            /** Format: date */
+            window_end: string | null;
+            stage: string;
+            stage_day: number | null;
+            stage_estimated: boolean;
+            /** Format: date */
+            harvest_from: string | null;
+            /** Format: date */
+            harvest_to: string | null;
+            delays: components["schemas"]["Delay"][];
+        };
+        CycleCalendarRef: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            status: string;
+            source: string;
+        };
+        CycleCommune: {
+            name: string;
+            department: string;
+            sector_label: string;
+        };
         CycleOverlap: {
             /** Format: uuid */
             id: string;
             crop: string;
             status: string;
         };
+        CyclePlan: {
+            /** Format: uuid */
+            cycle: string;
+            itinerary: components["schemas"]["PlanItinerary"] | null;
+            fixed: boolean;
+            references: components["schemas"]["References"];
+            counts: components["schemas"]["Counts"];
+            next_step: components["schemas"]["NextStep"] | null;
+            steps: components["schemas"]["PlanStep"][];
+            alternatives: components["schemas"]["PlanItinerary"][];
+            can_check: boolean;
+        };
         DecisionRequest: {
             /** @default  */
             comment: string;
         };
+        Delay: {
+            code: components["schemas"]["DelayCodeEnum"];
+            label: string;
+            days: number;
+            severity: components["schemas"]["DelaySeverityEnum"];
+        };
+        /**
+         * @description * `sowing_late` - Semis en retard
+         *     * `sowing_outside` - Semé hors fenêtre
+         *     * `harvest_overdue` - Récolte en retard
+         *     * `key_step_late` - Étape clé en retard
+         * @enum {string}
+         */
+        DelayCodeEnum: "sowing_late" | "sowing_outside" | "harvest_overdue" | "key_step_late";
+        /**
+         * @description * `info` - Information
+         *     * `warning` - Attention
+         *     * `danger` - Urgent
+         * @enum {string}
+         */
+        DelaySeverityEnum: "info" | "warning" | "danger";
         DetachProducerRequest: {
             /**
              * Format: date
@@ -4008,14 +4539,16 @@ export interface components {
          *     * `diagnostic` - diagnostic
          *     * `diagnostic_crop` - diagnostic_crop
          *     * `harvest` - harvest
+         *     * `itinerary_check` - itinerary_check
          *     * `parcel` - parcel
+         *     * `parcel_commune` - parcel_commune
          *     * `parcel_site` - parcel_site
          *     * `producer` - producer
          *     * `soil_test` - soil_test
          *     * `visit` - visit
          * @enum {string}
          */
-        EntityTypeEnum: "attachment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "diagnostic_crop" | "harvest" | "parcel" | "parcel_site" | "producer" | "soil_test" | "visit";
+        EntityTypeEnum: "attachment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "diagnostic_crop" | "harvest" | "itinerary_check" | "parcel" | "parcel_commune" | "parcel_site" | "producer" | "soil_test" | "visit";
         Evidence: {
             /** Format: uuid */
             readonly id: string;
@@ -4038,6 +4571,14 @@ export interface components {
             parts: components["schemas"]["_Item"][];
             zones: components["schemas"]["_Zone"][];
             crops: components["schemas"]["_Crop"][];
+        };
+        FieldPack: {
+            /** Format: date-time */
+            generated_at: string;
+            /** Format: date */
+            today: string;
+            itineraries: components["schemas"]["PackItinerary"][];
+            cycles: components["schemas"]["PackCycle"][];
         };
         /** @description Visite avec ses observations et photos. */
         FieldVisit: {
@@ -4123,6 +4664,36 @@ export interface components {
          * @enum {string}
          */
         FloodingEnum: "never" | "rainy_season" | "prolonged" | "unknown";
+        FollowUp: {
+            rows: components["schemas"]["FollowUpRow"][];
+            totals: {
+                [key: string]: number;
+            };
+        };
+        FollowUpParcel: {
+            /** Format: uuid */
+            id: string;
+            agroid: string;
+            local_name: string;
+        };
+        FollowUpRow: {
+            /** Format: uuid */
+            cycle: string;
+            parcel: components["schemas"]["FollowUpParcel"];
+            unit: string;
+            operator: string;
+            crop: string;
+            status: string;
+            campaign: string;
+            itinerary: string;
+            counts: components["schemas"]["Counts"];
+            next_step: components["schemas"]["NextStep"] | null;
+            /** Format: date-time */
+            last_check_at: string | null;
+            commune: string;
+            stage: string;
+            delays: components["schemas"]["Delay"][];
+        };
         /**
          * @description * `resolved` - Problème réglé
          *     * `improving` - En amélioration
@@ -4533,6 +5104,117 @@ export interface components {
             value: string;
             label: string;
         };
+        ItinCropRef: {
+            code: string;
+            name_fr: string;
+        };
+        ItinZoneRef: {
+            code: string;
+            name: string;
+        };
+        Itinerary: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            readonly crop: components["schemas"]["ItinCropRef"];
+            readonly zone: components["schemas"]["ItinZoneRef"] | null;
+            /** @description Vide : toutes les saisons. */
+            readonly season_type: string;
+            readonly season_label: string;
+            readonly summary: string;
+            /** @description SAED, ISRA, expérience terrain… */
+            readonly source: string;
+            readonly status: components["schemas"]["ItineraryStatusEnum"];
+            readonly status_label: string;
+            readonly version: number;
+            /** Format: uuid */
+            readonly previous: string | null;
+            /** @default 0 */
+            readonly steps_count: number;
+            /** @default 0 */
+            readonly cycles_count: number;
+            /** Format: date-time */
+            readonly validated_at: string | null;
+            readonly validated_by_name: string;
+            readonly draft_successor: string | null;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        ItineraryDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            readonly crop: components["schemas"]["ItinCropRef"];
+            readonly zone: components["schemas"]["ItinZoneRef"] | null;
+            /** @description Vide : toutes les saisons. */
+            readonly season_type: string;
+            readonly season_label: string;
+            readonly summary: string;
+            /** @description SAED, ISRA, expérience terrain… */
+            readonly source: string;
+            readonly status: components["schemas"]["ItineraryStatusEnum"];
+            readonly status_label: string;
+            readonly version: number;
+            /** Format: uuid */
+            readonly previous: string | null;
+            /** @default 0 */
+            readonly steps_count: number;
+            /** @default 0 */
+            readonly cycles_count: number;
+            /** Format: date-time */
+            readonly validated_at: string | null;
+            readonly validated_by_name: string;
+            readonly draft_successor: string | null;
+            /** Format: date-time */
+            readonly updated_at: string;
+            readonly steps: components["schemas"]["ItineraryStep"][];
+        };
+        ItineraryOptions: {
+            crops: components["schemas"]["Choice"][];
+            zones: components["schemas"]["Choice"][];
+            seasons: components["schemas"]["Choice"][];
+            kinds: components["schemas"]["Choice"][];
+            anchors: components["schemas"]["Choice"][];
+            sectors: components["schemas"]["Choice"][];
+            can_manage: boolean;
+        };
+        /**
+         * @description * `draft` - Brouillon
+         *     * `validated` - Validé
+         *     * `retired` - Retiré
+         * @enum {string}
+         */
+        ItineraryStatusEnum: "draft" | "validated" | "retired";
+        ItineraryStep: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly position: number;
+            readonly title: string;
+            readonly instructions: string;
+            readonly kind: components["schemas"]["StepKindEnum"];
+            readonly kind_label: string;
+            readonly anchor: components["schemas"]["StepAnchorEnum"];
+            readonly anchor_label: string;
+            /** @description Jours après la date de référence (négatif avant). */
+            readonly day_offset: number;
+            /** @description Tolérance, en jours, avant et après la date prévue. */
+            readonly window_days: number;
+            /** @description Étape clé : un retard est signalé. */
+            readonly is_key: boolean;
+            /** @description Intrants et doses (engrais, semence). Jamais de produit phytosanitaire. */
+            readonly inputs: string;
+        };
+        ItineraryWriteRequest: {
+            name: string;
+            /** @description rice, onion, tomato, maize, chili… */
+            crop: string;
+            /** @description vfs, niayes… */
+            zone?: string | null;
+            season_type?: components["schemas"]["SeasonTypeEnum"] | components["schemas"]["BlankEnum"];
+            summary?: string;
+            source?: string;
+            steps?: components["schemas"]["StepWriteRequest"][];
+        };
         KnowledgeAccess: {
             can_view: boolean;
             can_manage: boolean;
@@ -4755,6 +5437,14 @@ export interface components {
             /** Format: date-time */
             captured_at?: string | null;
         };
+        NextStep: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** Format: date */
+            due: string | null;
+            state: string;
+        };
         Note: {
             /** Format: uuid */
             readonly id: string;
@@ -4792,9 +5482,10 @@ export interface components {
          *     * `research_case` - Cas proposé
          *     * `zone_alert` - Alerte de zone
          *     * `budget` - Budget de la plateforme
+         *     * `cycle_delay` - Retard d'un cycle
          * @enum {string}
          */
-        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert" | "budget";
+        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert" | "budget" | "cycle_delay";
         /** @enum {unknown} */
         NullEnum: null;
         Observation: {
@@ -5223,6 +5914,52 @@ export interface components {
          * @enum {string}
          */
         OwnershipVerificationEnum: "declared" | "documented" | "disputed";
+        PackCycle: {
+            /** Format: uuid */
+            id: string;
+            parcel: components["schemas"]["FollowUpParcel"];
+            unit: string;
+            operator: string;
+            crop: string;
+            status: string;
+            /** Format: uuid */
+            itinerary: string | null;
+            steps: components["schemas"]["PackCycleStep"][];
+            commune: string;
+            stage: string;
+            delays: string[];
+        };
+        PackCycleStep: {
+            /** Format: uuid */
+            step: string;
+            /** Format: date */
+            due: string | null;
+            estimated: boolean;
+            status: string;
+            /** Format: date */
+            done_on: string | null;
+            /** @description Fait d'après la date du cycle (semis…). */
+            from_cycle: boolean;
+        };
+        PackItinerary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            version: number;
+            validated: boolean;
+            steps: components["schemas"]["PackStep"][];
+        };
+        PackStep: {
+            /** Format: uuid */
+            id: string;
+            position: number;
+            title: string;
+            instructions: string;
+            kind_label: string;
+            inputs: string;
+            is_key: boolean;
+            window_days: number;
+        };
         PaginatedCampaignList: {
             /** @example 123 */
             count: number;
@@ -5544,6 +6281,15 @@ export interface components {
             agroid: string | null;
             local_name: string;
         };
+        ParcelCommune: {
+            code: string;
+            name: string;
+            department: string;
+            sector: string;
+        };
+        ParcelCommuneWriteRequest: {
+            commune: string | null;
+        };
         ParcelCreateRequest: {
             /** @description Contour GeoJSON : Polygon, MultiPolygon ou Feature, coordonnées [longitude, latitude] en WGS 84, anneau fermé (le dernier point répète le premier). */
             geometry?: unknown;
@@ -5594,6 +6340,8 @@ export interface components {
             readonly current_area_m2: string | null;
             /** @description [longitude, latitude] ou null. */
             readonly centroid: number[] | null;
+            /** @description Commune (lot 4), ou null. */
+            readonly commune: components["schemas"]["ParcelCommune"] | null;
             readonly primary_operator: {
                 [key: string]: unknown;
             };
@@ -5672,6 +6420,8 @@ export interface components {
             readonly current_area_m2: string | null;
             /** @description [longitude, latitude] ou null. */
             readonly centroid: number[] | null;
+            /** @description Commune (lot 4), ou null. */
+            readonly commune: components["schemas"]["ParcelCommune"] | null;
             readonly primary_operator: {
                 [key: string]: unknown;
             };
@@ -5716,9 +6466,41 @@ export interface components {
              */
             server_time: string;
         };
+        ParcelWeather: {
+            /** @description Faux si la parcelle n'a pas de position. */
+            available: boolean;
+            /** @description [latitude, longitude] */
+            cell: number[];
+            observed: components["schemas"]["WeatherDay"][];
+            forecast: components["schemas"]["WeatherDay"][];
+            forecast_enabled: boolean;
+            summary: components["schemas"]["WeatherSummary"];
+            /** Format: date-time */
+            updated_at: string | null;
+            /** @description Service injoignable au dernier essai. */
+            unavailable: boolean;
+            sources: string[];
+        };
         PasswordChangeRequest: {
             current_password: string;
             new_password: string;
+        };
+        PatchedCalendarWriteRequest: {
+            /** @description rice, onion, tomato, maize, chili… */
+            crop?: string;
+            /** @description vfs, niayes… */
+            zone?: string | null;
+            sector?: string;
+            season_type?: components["schemas"]["SeasonTypeEnum"];
+            sowing_start_month?: number;
+            sowing_start_day?: number;
+            sowing_end_month?: number;
+            sowing_end_day?: number;
+            harvest_min_days?: number;
+            harvest_max_days?: number;
+            source?: string;
+            notes?: string;
+            stages?: components["schemas"]["CalendarStageRequest"][];
         };
         PatchedCampaignUpdateRequest: {
             name?: string;
@@ -5803,6 +6585,17 @@ export interface components {
             issue_type?: components["schemas"]["IssueTypeEnum"];
             description?: string;
             sources?: string;
+        };
+        PatchedItineraryWriteRequest: {
+            name?: string;
+            /** @description rice, onion, tomato, maize, chili… */
+            crop?: string;
+            /** @description vfs, niayes… */
+            zone?: string | null;
+            season_type?: components["schemas"]["SeasonTypeEnum"] | components["schemas"]["BlankEnum"];
+            summary?: string;
+            source?: string;
+            steps?: components["schemas"]["StepWriteRequest"][];
         };
         /** @description Profil de l'utilisateur connecté. Le numéro de téléphone n'est pas modifiable ici. */
         PatchedMeRequest: {
@@ -6003,6 +6796,34 @@ export interface components {
             preferred_language?: components["schemas"]["PreferredLanguageEnum"];
             household_size?: number | null;
             household_farm_workers?: number | null;
+        };
+        PlanItinerary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            version: number;
+            status: string;
+            zone: components["schemas"]["ItinZoneRef"] | null;
+            season_label: string;
+            source: string;
+        };
+        PlanStep: {
+            /** Format: uuid */
+            id: string;
+            position: number;
+            title: string;
+            instructions: string;
+            kind: string;
+            kind_label: string;
+            inputs: string;
+            is_key: boolean;
+            window_days: number;
+            /** Format: date */
+            due: string | null;
+            estimated: boolean;
+            state: components["schemas"]["StateEnum"];
+            gap_days: number | null;
+            check: components["schemas"]["CheckRef"] | null;
         };
         /**
          * @description * `leaf` - Feuille
@@ -6637,6 +7458,14 @@ export interface components {
             id: string;
             label: string;
         };
+        References: {
+            /** Format: date */
+            sowing: string | null;
+            sowing_estimated: boolean;
+            /** Format: date */
+            transplanting: string | null;
+            transplanting_estimated: boolean;
+        };
         ReferentialItem: {
             value: string;
             label: string;
@@ -7009,6 +7838,57 @@ export interface components {
             unusual: boolean;
         };
         /**
+         * @description * `done` - done
+         *     * `skipped` - skipped
+         *     * `late` - late
+         *     * `now` - now
+         *     * `upcoming` - upcoming
+         *     * `undated` - undated
+         * @enum {string}
+         */
+        StateEnum: "done" | "skipped" | "late" | "now" | "upcoming" | "undated";
+        /**
+         * @description * `sowing` - Semis
+         *     * `transplanting` - Repiquage
+         * @enum {string}
+         */
+        StepAnchorEnum: "sowing" | "transplanting";
+        /**
+         * @description * `done` - Fait
+         *     * `skipped` - Pas fait
+         *     * `undone` - Annulé
+         * @enum {string}
+         */
+        StepCheckStatusEnum: "done" | "skipped" | "undone";
+        /**
+         * @description * `land_preparation` - Préparation du sol
+         *     * `nursery` - Pépinière
+         *     * `sowing` - Semis
+         *     * `transplanting` - Repiquage
+         *     * `irrigation` - Irrigation
+         *     * `fertilization` - Fertilisation
+         *     * `weeding` - Désherbage
+         *     * `scouting` - Surveillance
+         *     * `phytosanitary` - Protection des cultures
+         *     * `harvest` - Récolte
+         *     * `other` - Autre
+         * @enum {string}
+         */
+        StepKindEnum: "land_preparation" | "nursery" | "sowing" | "transplanting" | "irrigation" | "fertilization" | "weeding" | "scouting" | "phytosanitary" | "harvest" | "other";
+        StepWriteRequest: {
+            title: string;
+            /** @default  */
+            instructions: string;
+            kind: components["schemas"]["StepKindEnum"];
+            anchor: components["schemas"]["StepAnchorEnum"];
+            day_offset: number;
+            window_days: number;
+            /** @default false */
+            is_key: boolean;
+            /** @default  */
+            inputs: string;
+        };
+        /**
          * @description * `titled_property` - Titre foncier
          *     * `communal_allocation` - Affectation communale (domaine national)
          *     * `customary_right` - Droit coutumier
@@ -7136,6 +8016,41 @@ export interface components {
          * @enum {string}
          */
         WaterSourceEnum: "river_canal" | "borehole" | "well" | "pond" | "network" | "other" | "unknown";
+        WeatherDay: {
+            /** Format: date */
+            day: string;
+            /** Format: double */
+            rain_mm: number | null;
+            /** Format: double */
+            tmax_c: number | null;
+            /** Format: double */
+            tmin_c: number | null;
+            /** Format: double */
+            humidity_pct: number | null;
+            rain_chance_pct: number | null;
+        };
+        WeatherSummary: {
+            days: number;
+            /** Format: date */
+            first_day: string | null;
+            /** Format: date */
+            last_day: string | null;
+            /** Format: double */
+            rain_total_mm: number | null;
+            rain_days: number;
+            /** Format: date */
+            last_rain: string | null;
+            /** Format: double */
+            tmax_avg: number | null;
+            /** Format: double */
+            tmax_peak: number | null;
+            /** Format: double */
+            tmin_avg: number | null;
+            /** Format: double */
+            humidity_avg: number | null;
+            /** Format: double */
+            forecast_rain_mm: number | null;
+        };
         WebAccessToken: {
             access: string;
         };
@@ -7837,6 +8752,28 @@ export interface operations {
             };
         };
     };
+    communes_list: {
+        parameters: {
+            query?: {
+                /** @description Code de zone (vfs…). */
+                zone?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Commune"][];
+                };
+            };
+        };
+    };
     crop_cycles_list: {
         parameters: {
             query?: {
@@ -7989,6 +8926,30 @@ export interface operations {
             };
         };
     };
+    crop_cycles_calendar_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CycleCalendar"];
+                };
+            };
+        };
+    };
     crop_cycles_confirm_crop_create: {
         parameters: {
             query?: never;
@@ -8094,6 +9055,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Harvest"];
+                };
+            };
+        };
+    };
+    crop_cycles_itinerary_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CyclePlan"];
+                };
+            };
+        };
+    };
+    crop_cycles_itinerary_checks_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CheckWriteRequest"];
+                "multipart/form-data": components["schemas"]["CheckWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CyclePlan"];
+                };
+            };
+        };
+    };
+    crop_cycles_itinerary_choose_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChooseItineraryRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChooseItineraryRequest"];
+                "multipart/form-data": components["schemas"]["ChooseItineraryRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CyclePlan"];
                 };
             };
         };
@@ -8644,6 +9689,55 @@ export interface operations {
             };
         };
     };
+    itineraries_field_pack_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldPack"];
+                };
+            };
+        };
+    };
+    itineraries_follow_up_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Identifiant de campagne. */
+                campaign?: string;
+                /** @description Code de la culture. */
+                crop?: string;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUp"];
+                };
+            };
+        };
+    };
     knowledge_access_retrieve: {
         parameters: {
             query?: never;
@@ -8659,6 +9753,131 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KnowledgeAccess"];
+                };
+            };
+        };
+    };
+    knowledge_calendars_list: {
+        parameters: {
+            query?: {
+                /** @description Code de la culture. */
+                crop?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calendar"][];
+                };
+            };
+        };
+    };
+    knowledge_calendars_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CalendarWriteRequest"];
+                "multipart/form-data": components["schemas"]["CalendarWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calendar"];
+                };
+            };
+        };
+    };
+    knowledge_calendars_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) calendrier cultural. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calendar"];
+                };
+            };
+        };
+    };
+    knowledge_calendars_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) calendrier cultural. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedCalendarWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedCalendarWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedCalendarWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calendar"];
+                };
+            };
+        };
+    };
+    knowledge_calendars_decide_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) calendrier cultural. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarDecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CalendarDecisionRequest"];
+                "multipart/form-data": components["schemas"]["CalendarDecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calendar"];
                 };
             };
         };
@@ -9070,6 +10289,189 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IssueDetail"];
+                };
+            };
+        };
+    };
+    knowledge_itineraries_list: {
+        parameters: {
+            query?: {
+                /** @description Code de la culture. */
+                crop?: string;
+                status?: "draft" | "retired" | "validated";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Itinerary"][];
+                };
+            };
+        };
+    };
+    knowledge_itineraries_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItineraryWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ItineraryWriteRequest"];
+                "multipart/form-data": components["schemas"]["ItineraryWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItineraryDetail"];
+                };
+            };
+        };
+    };
+    knowledge_itineraries_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) itinéraire technique. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItineraryDetail"];
+                };
+            };
+        };
+    };
+    knowledge_itineraries_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) itinéraire technique. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedItineraryWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedItineraryWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedItineraryWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItineraryDetail"];
+                };
+            };
+        };
+    };
+    knowledge_itineraries_new_version_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) itinéraire technique. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItineraryDetail"];
+                };
+            };
+        };
+    };
+    knowledge_itineraries_retire_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) itinéraire technique. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItineraryDetail"];
+                };
+            };
+        };
+    };
+    knowledge_itineraries_validate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) itinéraire technique. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItineraryDetail"];
+                };
+            };
+        };
+    };
+    knowledge_itinerary_options_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItineraryOptions"];
                 };
             };
         };
@@ -10554,6 +11956,37 @@ export interface operations {
             };
         };
     };
+    parcels_commune_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) parcelle. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParcelCommuneWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ParcelCommuneWriteRequest"];
+                "multipart/form-data": components["schemas"]["ParcelCommuneWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParcelDetail"];
+                };
+            };
+        };
+    };
     parcels_geometries_create: {
         parameters: {
             query?: never;
@@ -11041,6 +12474,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CultivationUnit"];
+                };
+            };
+        };
+    };
+    parcels_weather_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParcelWeather"];
                 };
             };
         };
