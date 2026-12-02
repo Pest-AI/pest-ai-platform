@@ -14,6 +14,7 @@ import { LANGUAGE_LABELS, RELATIONSHIP_LABELS, SEX_LABELS, approximateAge, produ
 import { ORGANIZATION_TYPE_LABELS, formatDate, organizationInitials, primaryRoleLabel } from "@/lib/spaces";
 
 import { DetachProducerDialog, EditProducerDialog } from "../producer-dialogs";
+import { OpenAccountButton } from "./account-dialog";
 
 export const metadata: Metadata = { title: "Fiche producteur" };
 
@@ -137,6 +138,14 @@ export default async function ProducerPage({
               {p.status === "inactive" ? <Badge tone="warning">Inactif</Badge> : null}
             </div>
           </div>
+          {permissions.has("producers.create") && p.status === "active" ? (
+            <OpenAccountButton
+              producerId={p.id}
+              firstName={p.first_name}
+              organization={org.short_name || org.name}
+              hasAccount={Boolean(p.has_account)}
+            />
+          ) : null}
           {canManage ? (
             <div className="flex w-full flex-wrap gap-2 sm:w-auto">
               {editable ? (

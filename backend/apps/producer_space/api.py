@@ -1,0 +1,293 @@
+"""API de l'espace producteur (lot 7).
+
+Espace personnel (X-Workspace: personal) :
+- `me/advice/` conseils du jour (français ou wolof) ; `me/advice/audio/` lecture vocale ;
+- `me/contacts/` agents des coopératives qui suivent ses cultures ;
+- `me/help/` ses demandes d'aide (aussi par la file d'envoi : `help_request`).
+
+Espace d'organisation :
+- `producers/{id}/account/` ouvrir le compte d'un producteur (`producers.create`, agent
+  terrain compris) ; code d'activation renvoyé une seule fois ;
+- `help-requests/` demandes d'aide reçues (`producers.view`), `.../handle/` (`producers.create`).
+"""
+
+from __future__ import annotations
+
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.http import HttpResponse
+from django.utils import timezone
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
+from rest_framework import status
+from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.core.permissions import WorkspacePermission
+from apps.producer_space import advice, services, voice
+from apps.producer_space import serializers as S
+from apps.producer_space.models import HelpRequest
+
+TAG = ["espace producteur"]
+PERSONAL_PERMS = {"GET": "personal.parcels.view", "POST": "personal.parcels.view"}
+
+
+def _run(fn, *args, **kwargs):
+    try:
+        return fn(*args, **kwargs)
+    except DjangoValidationError as exc:
+        detail = exc.message_dict if hasattr(exc, "error_dict") else exc.messages
+        raise ValidationError(detail) from exc
+
+
+def _name(u) -> str:
+    return f"{u.first_name} {u.last_name}".strip() if u else ""
+
+
+class PersonalMixin:
+    permission_classes = [IsAuthenticated, WorkspacePermission]
+    required_permissions = PERSONAL_PERMS
+
+    @property
+    def producer(self):
+        return self.request.workspace.producer
+
+
+def _lang(value) -> str:
+    return value if value in advice.LANGUAGES else "fr"
+
+
+class AdviceView(PersonalMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Conseils du jour",
+        description="Retards, travaux de l'itinéraire, météo, stade et production attendue de "
+        "ses cycles en cours, en français ou en wolof. Jamais de produit phytosanitaire.",
+        parameters=[OpenApiParameter("lang", str, enum=["fr", "wo"])],
+        responses=S.AdviceListSerializer,
+    )
+    def get(self, request):
+        lang = _lang(request.query_params.get("lang") or request.user.preferred_language)
+        items = advice.build(self.producer)
+        return Response(
+            {
+                "generated_at": timezone.now(),
+                "language": "wo" if lang == "wo" and advice.wolof_enabled() else "fr",
+                "wolof_available": advice.wolof_enabled(),
+                "voice_available": voice.enabled(),
+                "items": [a.payload(lang) for a in items],
+            }
+        )
+
+
+class AdviceAudioView(PersonalMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Écouter un conseil",
+        description="Audio WAV du conseil (synthèse ADIA, voix wolof ; le français est lu "
+        "aussi). Gardé après la première lecture : jamais refacturé. 503 si la voix n'est "
+        "pas activée ou ne répond pas, 429 au-delà de la limite du jour.",
+        request=S.AudioRequestSerializer,
+        responses={(200, "audio/wav"): OpenApiResponse(OpenApiTypes.BINARY)},
+    )
+    def post(self, request):
+        s = S.AudioRequestSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        item = advice.find(self.producer, s.validated_data["id"])
+        if item is None:
+            raise NotFound("Ce conseil n'est plus d'actualité : rafraîchissez la page.")
+        data = item.payload(_lang(s.validated_data.get("lang")))
+        try:
+            audio = voice.audio_for(data["text"], language=data["language"], user=request.user)
+        except voice.VoiceError as exc:
+            return Response({"detail": str(exc)}, status=exc.status)
+        response = HttpResponse(audio, content_type="audio/wav")
+        response["Cache-Control"] = "private, max-age=86400"
+        return response
+
+
+class ContactsView(PersonalMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Mes contacts",
+        description="Agents terrain des coopératives qui suivent ses cultures.",
+        responses=S.ContactOrgSerializer(many=True),
+    )
+    def get(self, request):
+        return Response(
+            [
+                {
+                    "id": org.pk,
+                    "name": org.short_name or org.name,
+                    "agents": [
+                        {"name": _name(u), "phone": u.phone_number} for u in services.agents_of(org)
+                    ],
+                }
+                for org in services.organizations_of(self.producer)
+            ]
+        )
+
+
+def _help(r: HelpRequest) -> dict:
+    p = r.producer
+    return {
+        "id": r.pk,
+        "producer": {
+            "id": p.pk,
+            "name": f"{p.first_name} {p.last_name}".strip(),
+            "phone": services.primary_phone(p),
+        },
+        "organization": r.organization.short_name or r.organization.name,
+        "parcel": (
+            {"id": r.parcel.pk, "agroid": r.parcel.agroid, "local_name": r.parcel.local_name}
+            if r.parcel
+            else None
+        ),
+        "topic": r.topic,
+        "topic_label": r.get_topic_display(),
+        "message": r.message,
+        "status": r.status,
+        "reply": r.reply,
+        "handled_by": _name(r.handled_by),
+        "handled_at": r.handled_at,
+        "created_at": r.created_at,
+    }
+
+
+class MyHelpView(PersonalMixin, APIView):
+    @extend_schema(tags=TAG, summary="Mes demandes d'aide", responses=S.HelpSerializer(many=True))
+    def get(self, request):
+        qs = HelpRequest.objects.filter(producer=self.producer).select_related(
+            "producer", "organization", "parcel", "handled_by"
+        )[:50]
+        return Response([_help(r) for r in qs])
+
+    @extend_schema(
+        tags=TAG,
+        summary="Demander de l'aide",
+        description="Prévient les agents terrain et les gérants de la coopérative qui suit ses "
+        "cultures (notification). Aussi par la file d'envoi de l'app (`help_request`).",
+        request=S.HelpWriteSerializer,
+        responses={201: S.HelpSerializer},
+    )
+    def post(self, request):
+        s = S.HelpWriteSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        org = None
+        if d.get("organization"):
+            org = next(
+                (o for o in services.organizations_of(self.producer) if o.pk == d["organization"]),
+                None,
+            )
+            if org is None:
+                raise ValidationError(
+                    {"organization": "Cette organisation ne suit pas vos cultures."}
+                )
+        parcel = None
+        if d.get("parcel"):
+            from apps.parcels.models import Parcel
+
+            parcel = Parcel.objects.filter(pk=d["parcel"]).first()
+            if parcel is None:
+                raise ValidationError({"parcel": "Parcelle inconnue."})
+        req = _run(
+            services.ask_help,
+            self.producer,
+            by=request.user,
+            topic=d["topic"],
+            message=d.get("message", ""),
+            organization=org,
+            parcel=parcel,
+            client_created_at=d.get("client_created_at"),
+        )
+        return Response(_help(req), status=status.HTTP_201_CREATED)
+
+
+class OpenAccountView(APIView):
+    permission_classes = [IsAuthenticated, WorkspacePermission]
+    required_permissions = {"POST": "producers.create"}
+
+    @extend_schema(
+        tags=TAG,
+        summary="Ouvrir le compte du producteur",
+        description="Crée le compte sur le numéro principal du producteur (ou le rouvre s'il "
+        "n'a jamais été activé) et renvoie un code d'activation, une seule fois. Les parcelles "
+        "qu'il exploite et que l'organisation suit lui sont ouvertes en consultation si "
+        "l'auteur a `parcels.grant_personal_access` (D-02) ; sinon elles sont listées "
+        "« à ouvrir » par l'administrateur ou le gérant.",
+        request=None,
+        responses={201: S.OpenAccountSerializer},
+    )
+    def post(self, request, pk):
+        from apps.actors.selectors import visible_producers
+
+        ws = request.workspace
+        producer = visible_producers(ws.organization).filter(pk=pk).first()
+        if producer is None:
+            raise NotFound("Producteur introuvable dans cet espace.")
+        result = _run(
+            services.open_account,
+            producer,
+            organization=ws.organization,
+            by=request.user,
+            can_grant=ws.has_permission("parcels.grant_personal_access"),
+        )
+
+        def ref(p):
+            return {"id": p.pk, "agroid": p.agroid, "local_name": p.local_name}
+
+        return Response(
+            {
+                "phone": result["phone"],
+                "activation_code": result["activation_code"],
+                "expires_at": result["expires_at"],
+                "already_active": result["activation_code"] is None,
+                "granted": [ref(p) for p in result["granted"]],
+                "pending": [ref(p) for p in result["pending"]],
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class OrgHelpMixin:
+    permission_classes = [IsAuthenticated, WorkspacePermission]
+    required_permissions = {"GET": "producers.view", "POST": "producers.create"}
+
+    def requests(self):
+        return HelpRequest.objects.filter(
+            organization=self.request.workspace.organization
+        ).select_related("producer", "organization", "parcel", "handled_by")
+
+
+class HelpRequestsView(OrgHelpMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Demandes d'aide reçues",
+        parameters=[OpenApiParameter("status", str, enum=["open", "handled"])],
+        responses=S.HelpSerializer(many=True),
+    )
+    def get(self, request):
+        qs = self.requests()
+        if request.query_params.get("status") in ("open", "handled"):
+            qs = qs.filter(status=request.query_params["status"])
+        return Response([_help(r) for r in qs[:200]])
+
+
+class HelpHandleView(OrgHelpMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Marquer une demande traitée",
+        description="Réponse facultative, lue par le producteur dans son app.",
+        request=S.HelpHandleSerializer,
+        responses=S.HelpSerializer,
+    )
+    def post(self, request, pk):
+        req = self.requests().filter(pk=pk).first()
+        if req is None:
+            raise NotFound("Demande introuvable.")
+        s = S.HelpHandleSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        _run(services.handle_help, req, by=request.user, reply=s.validated_data.get("reply", ""))
+        return Response(_help(self.requests().get(pk=pk)))

@@ -70,6 +70,7 @@ LOCAL_APPS = [
     "apps.insights",
     "apps.geo",
     "apps.weather",
+    "apps.producer_space",
     "apps.itineraries",
 ]
 
@@ -327,6 +328,12 @@ ITINERARY_USE_DRAFTS = env.bool("ITINERARY_USE_DRAFTS", default=DIAGNOSTIC_USE_D
 # l'abonnement commercial (clé saisie dans Render, jamais dans le code).
 WEATHER_FETCH = env.bool("WEATHER_FETCH", default=True)
 OPEN_METEO_API_KEY = env("OPEN_METEO_API_KEY", default="")
+# Lot 7 : lecture vocale ADIA (clé saisie dans Render, jamais côté client) et wolof en brouillon.
+ADIA_API_KEY = env("ADIA_API_KEY", default="")
+ADIA_TTS_VOICE = env("ADIA_TTS_VOICE", default="marietou")
+ADIA_TIMEOUT_SECONDS = env.int("ADIA_TIMEOUT_SECONDS", default=150)
+ADIA_DAILY_LIMIT = env.int("ADIA_DAILY_LIMIT", default=40)
+PRODUCER_WOLOF_DRAFTS = env.bool("PRODUCER_WOLOF_DRAFTS", default=DIAGNOSTIC_USE_DRAFT_KNOWLEDGE)
 # Seuil en trois niveaux (lot 2) : confiance à partir de laquelle des premiers conseils sans
 # produit sont montrés avant l'agronome, et seuil de la confiance moyenne.
 DIAGNOSTIC_HIGH_CONFIDENCE = env.float("DIAGNOSTIC_HIGH_CONFIDENCE", default=0.8)

@@ -1,0 +1,184 @@
+"""Lot 7 : compte du producteur ouvert par l'agent, conseils, voix, contacts, demandes d'aide."""
+
+import uuid
+from datetime import timedelta
+from decimal import Decimal
+
+import pytest
+from django.core.files.storage import default_storage
+from rest_framework.test import APIClient
+
+from apps.accounts.activation import activate_account
+from apps.accounts.models import User
+from apps.actors import services as actor_services
+from apps.field_ops.tests import test_visits as visits
+from apps.itineraries.tests import test_calendars as cals
+from apps.notifications.models import Notification
+from apps.producer_space import voice
+from apps.producer_space.models import HelpRequest, VoiceClip
+
+pytestmark = pytest.mark.django_db
+media, org, agent, parcel, reviewer = cals.media, cals.org, cals.agent, cals.parcel, cals.reviewer
+TODAY = cals.TODAY
+
+
+@pytest.fixture
+def farmer(org, make_member):
+    admin = make_member(org, "organization_admin")[0]
+    return actor_services.register_producer(
+        organization=org,
+        registered_by=admin,
+        first_name="Awa",
+        last_name="Sow",
+        phone_number="+221771234567",
+        relationship_type="member",
+        membership_number="FP-000001",
+    )
+
+
+def personal(user):
+    c = APIClient()
+    c.force_authenticate(user=user)
+    c.credentials(HTTP_X_WORKSPACE="personal")
+    return c
+
+
+@pytest.fixture
+def opened(agent, farmer, parcel):
+    """Cycle de riz de la coopérative exploité par le producteur, puis compte ouvert."""
+    res = agent.post(
+        "/api/v1/crop-cycles/",
+        {
+            "parcel": parcel["id"],
+            "declared_crop": "rice",
+            "operator": str(farmer.pk),
+            "sowing_date": str(TODAY - timedelta(days=50)),
+            "declared_area_m2": "5000",
+            "status": "in_progress",
+        },
+        format="json",
+    )
+    assert res.status_code == 201, res.json()
+    out = agent.post(f"/api/v1/producers/{farmer.pk}/account/")
+    assert out.status_code == 201, out.json()
+    farmer.refresh_from_db()
+    return out.json()
+
+
+def test_ouverture_du_compte_par_l_agent(opened, farmer, agent, make_org, make_member):
+    assert opened["phone"] == "+221771234567" and len(opened["activation_code"]) == 9
+    assert opened["granted"] == []  # l'agent n'accorde pas l'accès aux parcelles (D-02)
+    farmer.refresh_from_db()
+    user = farmer.user
+    assert user is not None and not user.has_usable_password()
+    activate_account(
+        phone_number="+221771234567", code=opened["activation_code"], new_password="Champ-Riz-2026!"
+    )
+    user.refresh_from_db()
+    assert user.has_usable_password()
+    again = agent.post(f"/api/v1/producers/{farmer.pk}/account/").json()
+    assert again["already_active"] is True and again["activation_code"] is None
+    # Un autre espace ne voit pas ce producteur.
+    other_org = make_org("Coop voisine")
+    stranger = visits.client_for(make_member(other_org, "field_agent")[0], other_org)
+    assert stranger.post(f"/api/v1/producers/{farmer.pk}/account/").status_code == 404
+
+
+def test_conseils_en_francais_et_en_wolof(opened, farmer, reviewer, settings):
+    cals.validated(
+        reviewer,
+        cals.calendar_body(TODAY - timedelta(days=120), TODAY - timedelta(days=100), sector=""),
+    )
+    me = personal(farmer.user)
+    res = me.get("/api/v1/me/advice/")
+    assert res.status_code == 200, res.json()
+    body = res.json()
+    kinds = [i["kind"] for i in body["items"]]
+    assert "stage" in kinds and body["voice_available"] is False
+    stage = next(i for i in body["items"] if i["kind"] == "stage")
+    assert stage["text"].startswith("Votre riz") and stage["language"] == "fr"
+
+    settings.PRODUCER_WOLOF_DRAFTS = False  # wolof pas encore relu : français servi
+    assert me.get("/api/v1/me/advice/?lang=wo").json()["language"] == "fr"
+    settings.PRODUCER_WOLOF_DRAFTS = True
+    wo = me.get("/api/v1/me/advice/?lang=wo").json()
+    stage_wo = next(i for i in wo["items"] if i["kind"] == "stage")
+    assert wo["language"] == "wo" and stage_wo["text"].startswith("Sa ")
+    assert stage_wo["title"] == "Sa mbay"
+
+
+def test_voix_synthetisee_une_seule_fois(opened, farmer, reviewer, settings, monkeypatch):
+    cals.validated(
+        reviewer,
+        cals.calendar_body(TODAY - timedelta(days=120), TODAY - timedelta(days=100), sector=""),
+    )
+    me = personal(farmer.user)
+    item = me.get("/api/v1/me/advice/").json()["items"][0]
+    assert me.post("/api/v1/me/advice/audio/", {"id": item["id"]}, format="json").status_code == 503
+
+    settings.ADIA_API_KEY = "cle-de-test"
+    calls = []
+
+    def fake(text, voice_name):
+        calls.append(text)
+        return voice.Synthesis(b"RIFF" + b"\x00" * 40, Decimal("1.05"), "req_test")
+
+    monkeypatch.setattr(voice, "_synthesize", fake)
+    first = me.post("/api/v1/me/advice/audio/", {"id": item["id"]}, format="json")
+    assert first.status_code == 200 and first["Content-Type"] == "audio/wav"
+    assert first.content.startswith(b"RIFF")
+    second = me.post("/api/v1/me/advice/audio/", {"id": item["id"]}, format="json")
+    assert second.status_code == 200 and len(calls) == 1  # gardé : jamais refacturé
+    clip = VoiceClip.objects.get()
+    assert clip.cost_fcfa == Decimal("1.05") and default_storage.exists(clip.storage_key)
+    assert me.post("/api/v1/me/advice/audio/", {"id": "x:y"}, format="json").status_code == 404
+    settings.ADIA_DAILY_LIMIT = 0  # conseil déjà gardé : servi malgré la limite
+    assert me.post("/api/v1/me/advice/audio/", {"id": item["id"]}, format="json").status_code == 200
+
+
+def test_contacts_et_demande_d_aide(opened, farmer, agent, org, make_member):
+    me = personal(farmer.user)
+    contacts = me.get("/api/v1/me/contacts/").json()
+    assert len(contacts) == 1 and contacts[0]["agents"][0]["phone"].startswith("+221")
+    sent = me.post(
+        "/api/v1/me/help/", {"topic": "plant", "message": "Feuilles jaunes"}, format="json"
+    )
+    assert sent.status_code == 201, sent.json()
+    req = HelpRequest.objects.get()
+    assert req.organization == org and req.status == "open"
+    agent_user = User.objects.get(
+        memberships__organization=org, memberships__role_assignments__role__code="field_agent"
+    )
+    notif = Notification.objects.get(recipient=agent_user)
+    assert notif.kind == "help_request" and notif.urgent
+    listed = agent.get("/api/v1/help-requests/?status=open").json()
+    assert listed[0]["producer"]["name"] == "Awa Sow" and listed[0]["topic_label"]
+    done = agent.post(
+        f"/api/v1/help-requests/{req.pk}/handle/", {"reply": "Je passe demain"}, format="json"
+    )
+    assert done.status_code == 200 and done.json()["status"] == "handled"
+    mine = me.get("/api/v1/me/help/").json()
+    assert mine[0]["reply"] == "Je passe demain" and mine[0]["handled_by"]
+    # Par la file d'envoi de l'app (hors connexion).
+    pushed = me.post(
+        "/api/v1/sync/push/",
+        {
+            "device": {"installation_id": str(uuid.uuid4()), "platform": "web"},
+            "operations": [
+                {
+                    "id": str(uuid.uuid4()),
+                    "entity_type": "help_request",
+                    "operation": "create",
+                    "params": {},
+                    "payload": {"topic": "water", "message": "Pompe en panne"},
+                    "client_created_at": "2026-12-02T10:00:00Z",
+                    "client_sequence": 1,
+                }
+            ],
+        },
+        format="json",
+    )
+    assert pushed.json()["results"][0]["status"] == "applied", pushed.json()
+    assert HelpRequest.objects.count() == 2
+    # Un producteur ne voit pas les demandes de l'organisation.
+    assert me.get("/api/v1/help-requests/").status_code in (400, 403)

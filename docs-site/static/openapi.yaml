@@ -1745,6 +1745,81 @@ paths:
       responses:
         '200':
           description: Contenu brut.
+  /api/v1/help-requests/:
+    get:
+      operationId: help_requests_list
+      summary: Demandes d'aide reçues
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - handled
+          - open
+      tags:
+      - espace producteur
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Help'
+          description: ''
+  /api/v1/help-requests/{id}/handle/:
+    post:
+      operationId: help_requests_handle_create
+      description: Réponse facultative, lue par le producteur dans son app.
+      summary: Marquer une demande traitée
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - espace producteur
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HelpHandleRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/HelpHandleRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/HelpHandleRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Help'
+          description: ''
   /api/v1/itineraries/field-pack/:
     get:
       operationId: itineraries_field_pack_retrieve
@@ -3386,6 +3461,169 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Me'
+          description: ''
+  /api/v1/me/advice/:
+    get:
+      operationId: me_advice_retrieve
+      description: Retards, travaux de l'itinéraire, météo, stade et production attendue
+        de ses cycles en cours, en français ou en wolof. Jamais de produit phytosanitaire.
+      summary: Conseils du jour
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: query
+        name: lang
+        schema:
+          type: string
+          enum:
+          - fr
+          - wo
+      tags:
+      - espace producteur
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdviceList'
+          description: ''
+  /api/v1/me/advice/audio/:
+    post:
+      operationId: me_advice_audio_create
+      description: 'Audio WAV du conseil (synthèse ADIA, voix wolof ; le français
+        est lu aussi). Gardé après la première lecture : jamais refacturé. 503 si
+        la voix n''est pas activée ou ne répond pas, 429 au-delà de la limite du jour.'
+      summary: Écouter un conseil
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - espace producteur
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AudioRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AudioRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AudioRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            audio/wav:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/me/contacts/:
+    get:
+      operationId: me_contacts_list
+      description: Agents terrain des coopératives qui suivent ses cultures.
+      summary: Mes contacts
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - espace producteur
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ContactOrg'
+          description: ''
+  /api/v1/me/help/:
+    get:
+      operationId: me_help_list
+      summary: Mes demandes d'aide
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - espace producteur
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Help'
+          description: ''
+    post:
+      operationId: me_help_create
+      description: Prévient les agents terrain et les gérants de la coopérative qui
+        suit ses cultures (notification). Aussi par la file d'envoi de l'app (`help_request`).
+      summary: Demander de l'aide
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - espace producteur
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HelpWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/HelpWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/HelpWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Help'
           description: ''
   /api/v1/me/memberships/{membership_id}/accept/:
     post:
@@ -6752,6 +6990,41 @@ paths:
               schema:
                 $ref: '#/components/schemas/Producer'
           description: ''
+  /api/v1/producers/{id}/account/:
+    post:
+      operationId: producers_account_create
+      description: Crée le compte sur le numéro principal du producteur (ou le rouvre
+        s'il n'a jamais été activé) et renvoie un code d'activation, une seule fois.
+        Les parcelles qu'il exploite et que l'organisation suit lui sont ouvertes
+        en consultation si l'auteur a `parcels.grant_personal_access` (D-02) ; sinon
+        elles sont listées « à ouvrir » par l'administrateur ou le gérant.
+      summary: Ouvrir le compte du producteur
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - espace producteur
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenAccount'
+          description: ''
   /api/v1/producers/{id}/detach/:
     post:
       operationId: producers_detach_create
@@ -7530,6 +7803,72 @@ components:
       required:
       - activation_code
       - expires_at
+    AdviceItem:
+      type: object
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          description: delay, step, weather, stage, production
+        title:
+          type: string
+        text:
+          type: string
+        language:
+          type: string
+        parcel:
+          $ref: '#/components/schemas/AdviceParcel'
+        cycle:
+          type: string
+          format: uuid
+        urgent:
+          type: boolean
+      required:
+      - cycle
+      - id
+      - kind
+      - language
+      - parcel
+      - text
+      - title
+      - urgent
+    AdviceList:
+      type: object
+      properties:
+        generated_at:
+          type: string
+          format: date-time
+        language:
+          type: string
+        wolof_available:
+          type: boolean
+        voice_available:
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdviceItem'
+      required:
+      - generated_at
+      - items
+      - language
+      - voice_available
+      - wolof_available
+    AdviceParcel:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        agroid:
+          type: string
+        local_name:
+          type: string
+      required:
+      - agroid
+      - id
+      - local_name
     AgentOrganization:
       type: object
       properties:
@@ -8038,6 +8377,18 @@ components:
       required:
       - content_base64
       - purpose
+    AudioRequestRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 120
+        lang:
+          type: string
+          maxLength: 2
+      required:
+      - id
     BlankEnum:
       enum:
       - ''
@@ -8686,6 +9037,32 @@ components:
           description: rice, onion, tomato, maize, chili…
       required:
       - crop
+    ContactAgent:
+      type: object
+      properties:
+        name:
+          type: string
+        phone:
+          type: string
+      required:
+      - name
+      - phone
+    ContactOrg:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        agents:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContactAgent'
+      required:
+      - agents
+      - id
+      - name
     ContactTypeEnum:
       enum:
       - phone
@@ -10301,6 +10678,7 @@ components:
       - diagnostic
       - diagnostic_crop
       - harvest
+      - help_request
       - itinerary_check
       - parcel
       - parcel_commune
@@ -10317,6 +10695,7 @@ components:
         * `diagnostic` - diagnostic
         * `diagnostic_crop` - diagnostic_crop
         * `harvest` - harvest
+        * `help_request` - help_request
         * `itinerary_check` - itinerary_check
         * `parcel` - parcel
         * `parcel_commune` - parcel_commune
@@ -10905,6 +11284,95 @@ components:
       - harvest_date
       - measurement_method
       - quantity_kg
+    Help:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        producer:
+          $ref: '#/components/schemas/HelpProducer'
+        organization:
+          type: string
+        parcel:
+          allOf:
+          - $ref: '#/components/schemas/AdviceParcel'
+          nullable: true
+        topic:
+          type: string
+        topic_label:
+          type: string
+        message:
+          type: string
+        status:
+          type: string
+          description: open, handled
+        reply:
+          type: string
+        handled_by:
+          type: string
+        handled_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - handled_at
+      - handled_by
+      - id
+      - message
+      - organization
+      - parcel
+      - producer
+      - reply
+      - status
+      - topic
+      - topic_label
+    HelpHandleRequest:
+      type: object
+      properties:
+        reply:
+          type: string
+          maxLength: 2000
+    HelpProducer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        phone:
+          type: string
+      required:
+      - id
+      - name
+      - phone
+    HelpWriteRequest:
+      type: object
+      properties:
+        topic:
+          $ref: '#/components/schemas/TopicEnum'
+        message:
+          type: string
+          maxLength: 2000
+        organization:
+          type: string
+          format: uuid
+          nullable: true
+        parcel:
+          type: string
+          format: uuid
+          nullable: true
+        client_created_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - topic
     Hotspot:
       type: object
       properties:
@@ -12648,6 +13116,7 @@ components:
       - zone_alert
       - budget
       - cycle_delay
+      - help_request
       type: string
       description: |-
         * `diagnostic_new` - Nouvelle demande de diagnostic
@@ -12659,6 +13128,7 @@ components:
         * `zone_alert` - Alerte de zone
         * `budget` - Budget de la plateforme
         * `cycle_delay` - Retard d'un cycle
+        * `help_request` - Demande d'aide d'un producteur
     NullEnum:
       enum:
       - null
@@ -12934,6 +13404,35 @@ components:
         * `crop_status` - État de la culture
         * `weather_damage` - Dégâts climatiques
         * `general` - Autre observation
+    OpenAccount:
+      type: object
+      properties:
+        phone:
+          type: string
+        activation_code:
+          type: string
+          nullable: true
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        already_active:
+          type: boolean
+        granted:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdviceParcel'
+        pending:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdviceParcel'
+      required:
+      - activation_code
+      - already_active
+      - expires_at
+      - granted
+      - pending
+      - phone
     Operation:
       type: object
       properties:
@@ -18370,6 +18869,20 @@ components:
       - code
       - confidence
       - name_fr
+    TopicEnum:
+      enum:
+      - plant
+      - water
+      - inputs
+      - harvest
+      - other
+      type: string
+      description: |-
+        * `plant` - Plante malade ou ravageurs
+        * `water` - Eau et irrigation
+        * `inputs` - Semences, engrais
+        * `harvest` - Récolte et vente
+        * `other` - Autre question
     UnitCheck:
       type: object
       properties:

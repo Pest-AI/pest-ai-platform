@@ -21,6 +21,7 @@ class Kind(models.TextChoices):
     ZONE_ALERT = "zone_alert", "Alerte de zone"
     BUDGET = "budget", "Budget de la plateforme"
     CYCLE_DELAY = "cycle_delay", "Retard d'un cycle"
+    HELP_REQUEST = "help_request", "Demande d'aide d'un producteur"
 
 
 class Notification(BaseModel):

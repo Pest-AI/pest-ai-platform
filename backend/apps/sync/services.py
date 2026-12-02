@@ -43,6 +43,7 @@ MAX_OPERATIONS = 50
 # (type d'objet, opération) → (méthode, chemin de la vue en ligne). {param} : `params` de l'op.
 ROUTES = {
     ("producer", "create"): ("POST", "/api/v1/producers/"),
+    ("help_request", "create"): ("POST", "/api/v1/me/help/"),
     ("parcel", "create"): ("POST", "/api/v1/parcels/"),
     ("parcel_site", "create"): ("POST", "/api/v1/parcels/{parcel}/site/"),
     ("cultivation_unit", "create"): ("POST", "/api/v1/parcels/{parcel}/units/"),

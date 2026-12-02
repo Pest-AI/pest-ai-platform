@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
-import { ArrowRight, ChevronRight, CloudUpload, Fingerprint, Leaf, ListChecks, Map as MapIcon, Route, ScanLine, UserPlus } from "lucide-react-native";
+import { ArrowRight, ChevronRight, CloudUpload, Fingerprint, Leaf, LifeBuoy, ListChecks, Map as MapIcon, Route, ScanLine, UserPlus, Volume2 } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,6 +16,7 @@ import { cachedGet, cachedOnly } from "@/lib/offline-cache";
 import { useOutbox } from "@/lib/outbox";
 import { freshness } from "@/lib/parcel-cache";
 import { useSession } from "@/lib/session";
+import { store } from "@/lib/storage";
 import { pageColumn, useLayout } from "@/lib/layout";
 import { useSpaceData } from "@/lib/space-data";
 import { colors, radius, shadow } from "@/theme";
@@ -44,6 +45,12 @@ export default function Home() {
       // Itinéraires des cycles en cours : cochés ensuite sans réseau.
       void cachedGet(api, "/api/v1/itineraries/field-pack/", { workspace }).catch(() => undefined);
       void cachedGet(api, "/api/v1/communes/", { workspace }).catch(() => undefined);
+      // Espace producteur (lot 7) : conseils du jour gardés pour une lecture sans réseau.
+      if (workspace === "personal") {
+        void store.get("pestai:producer-lang").then((lang) =>
+          cachedGet(api, "/api/v1/me/advice/", { workspace, query: { lang: lang === "wo" ? "wo" : "fr" } }).catch(() => undefined),
+        );
+      }
     }, [workspace]),
   );
 
@@ -81,7 +88,27 @@ export default function Home() {
 
         <View style={{ flexDirection: layout.rail ? "row" : "column", gap: 16, alignItems: "flex-start" }}>
           <View style={{ flex: layout.rail ? 1.4 : undefined, width: layout.rail ? undefined : "100%", gap: 16 }}>
-            {canCreate ? (
+            {personal ? (
+              <Pressable
+                onPress={() => router.push("/conseils")}
+                accessibilityRole="button"
+                accessibilityLabel="Mes conseils du jour"
+                style={({ pressed }) => [styles.fary, pressed && { transform: [{ scale: 0.99 }] }]}
+              >
+                <Image source={require("../assets/brand/fary.png")} style={{ width: 92, height: 94 }} contentFit="contain" />
+                <View style={{ flex: 1, gap: 6 }}>
+                  <T style={{ color: "#fff", fontSize: 21, fontWeight: "700" }}>Mes conseils du jour</T>
+                  <T style={{ color: "rgba(255,255,255,0.85)", fontSize: 14, lineHeight: 20 }}>
+                    Travaux, météo, récolte. Fary vous les lit en wolof.
+                  </T>
+                  <View style={styles.faryGo}>
+                    <Volume2 size={18} color={colors.forest} />
+                    <T style={{ color: colors.forest, fontWeight: "700", fontSize: 14 }}>Écouter</T>
+                  </View>
+                </View>
+              </Pressable>
+            ) : null}
+            {canCreate && !personal ? (
               <Pressable
                 onPress={() => router.push("/parcelles/nouvelle")}
                 accessibilityRole="button"
@@ -159,8 +186,12 @@ export default function Home() {
                 ) : null}
                 {canDiagnose ? <Action Icon={Leaf} label="Plante malade : diagnostic" onPress={() => router.push("/diagnostic/nouveau")} /> : null}
                 {canSeeDiagnostics ? <Action Icon={ListChecks} label="Mes diagnostics" onPress={() => router.push("/diagnostic")} /> : null}
-                {canFollowItinerary ? <Action Icon={Route} label="Itinéraire : cocher une étape" onPress={() => router.push("/itineraire")} /> : null}
-                {canView ? <Action Icon={ScanLine} label="Scanner AgroID" onPress={() => router.push("/scanner")} /> : null}
+                {canFollowItinerary && !personal ? <Action Icon={Route} label="Itinéraire : cocher une étape" onPress={() => router.push("/itineraire")} /> : null}
+                {personal ? <Action Icon={LifeBuoy} label="Besoin d'aide ?" onPress={() => router.push("/aide")} /> : null}
+                {!personal && permissions.includes("producers.view") ? (
+                  <Action Icon={LifeBuoy} label="Demandes d'aide" onPress={() => router.push("/demandes")} />
+                ) : null}
+                {canView && !personal ? <Action Icon={ScanLine} label="Scanner AgroID" onPress={() => router.push("/scanner")} /> : null}
                 {canView ? <Action Icon={MapIcon} label="Carte" onPress={() => router.replace("/parcelles")} /> : null}
                 <Action Icon={CloudUpload} label="Envois" onPress={() => router.replace("/envois")} />
               </View>
@@ -212,6 +243,18 @@ function Action({ Icon, label, onPress }: { Icon: typeof UserPlus; label: string
 
 const styles = StyleSheet.create({
   hero: { borderRadius: radius.xl, padding: 20, paddingTop: 96, gap: 8, overflow: "hidden", backgroundColor: colors.forest },
+  fary: { flexDirection: "row", alignItems: "center", gap: 14, borderRadius: radius.xl, padding: 16, backgroundColor: colors.forest },
+  faryGo: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    alignSelf: "flex-start",
+    backgroundColor: colors.gold,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    marginTop: 4,
+  },
   heroShade: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(16,48,29,0.78)" },
   heroTitle: { color: "#fff", fontSize: 26, fontWeight: "700", letterSpacing: -0.3 },
   heroText: { color: "rgba(255,255,255,0.85)", lineHeight: 21, fontSize: 15 },

@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { Redirect, useRouter } from "expo-router";
 import { ChevronRight, Globe2, LogOut, MailOpen, Sprout } from "lucide-react-native";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -9,6 +9,7 @@ import { InstallCard } from "@/components/install-card";
 import { Alert, Button, T } from "@/components/ui";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
+import { cachedGet } from "@/lib/offline-cache";
 import { confirmLogout } from "@/lib/confirm";
 import { TYPE_LABELS, roleLabel } from "@/lib/labels";
 import { useSession } from "@/lib/session";
@@ -22,6 +23,14 @@ export default function WorkspacesScreen() {
   const insets = useSafeAreaInsets();
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  // Espace producteur (lot 7) : compte ouvert par l'agent ou PEST AI, profil producteur lié.
+  const [producer, setProducer] = useState<{ first_name: string } | null>(null);
+  useEffect(() => {
+    if (status !== "signedIn") return;
+    cachedGet<{ first_name: string; status?: string }>(api, "/api/v1/me/producer/")
+      .then((r) => setProducer(r.data.status === "inactive" ? null : r.data))
+      .catch(() => setProducer(null));
+  }, [status, me?.id]);
   const [accepting, setAccepting] = useState<string | null>(null);
 
   if (status === "signedOut") return <Redirect href="/connexion" />;
@@ -138,7 +147,23 @@ export default function WorkspacesScreen() {
           );
         })}
 
-        {memberships.length === 0 && invitations.length === 0 && !offline ? (
+        {producer ? (
+          <Pressable
+            onPress={() => open("personal")}
+            accessibilityRole="button"
+            accessibilityLabel="Ouvrir mon espace producteur"
+            style={({ pressed }) => [styles.card, { borderColor: colors.gold }, pressed && { backgroundColor: colors.surface }]}
+          >
+            <Image source={require("../assets/brand/fary.png")} style={{ width: 52, height: 54 }} contentFit="contain" />
+            <View style={{ flex: 1 }}>
+              <T style={styles.name}>Mon espace producteur</T>
+              <T style={styles.meta}>Conseils du jour, voix en wolof, mon agent</T>
+            </View>
+            <ChevronRight size={20} color={colors.muted} />
+          </Pressable>
+        ) : null}
+
+        {memberships.length === 0 && invitations.length === 0 && !producer && !offline ? (
           <View style={[styles.card, { flexDirection: "column", alignItems: "center", paddingVertical: 32 }]}>
             <T style={{ fontSize: 17, fontWeight: "700" }}>Aucun espace pour le moment</T>
             <T style={[styles.meta, { textAlign: "center", marginTop: 6 }]}>

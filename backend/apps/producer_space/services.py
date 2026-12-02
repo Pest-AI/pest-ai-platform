@@ -1,0 +1,197 @@
+"""Compte du producteur et demandes d'aide (lot 7)."""
+
+from __future__ import annotations
+
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.utils import timezone
+
+from apps.organizations import constants as C
+from apps.producer_space.models import HelpRequest, HelpStatus
+
+
+def primary_phone(producer) -> str:
+    contact = producer.contacts.filter(contact_type="phone", is_primary=True).first()
+    contact = contact or producer.contacts.filter(contact_type="phone").first()
+    return contact.value if contact else ""
+
+
+@transaction.atomic
+def open_account(producer, *, organization, by, can_grant: bool) -> dict:
+    """Ouvre (ou rouvre) le compte du producteur sur son numéro principal et émet un code
+    d'activation, renvoyé une seule fois. Les parcelles qu'il exploite et que l'organisation
+    suit lui sont ouvertes en consultation si l'auteur a le droit de le faire (D-02)."""
+    from apps.accounts.activation import issue_activation_code
+    from apps.parcels.models import ParcelOperatorAssignment, ParcelOrganizationLink
+    from apps.parcels.services import grant_personal_access
+
+    if producer.status != "active" or producer.is_archived:
+        raise ValidationError("Ce producteur n'est pas actif.")
+    phone = primary_phone(producer)
+    if not phone:
+        raise ValidationError({"phone": "Ajoutez d'abord le numéro de téléphone du producteur."})
+    User = get_user_model()
+    user = producer.user
+    if user is None:
+        user = User.objects.filter(phone_number=phone).first()
+        if user is not None:
+            if type(producer).objects.filter(user=user).exists():
+                raise ValidationError({"phone": "Ce numéro a déjà un compte producteur."})
+            if user.memberships.exists():
+                raise ValidationError(
+                    {
+                        "phone": "Ce numéro est celui d'un compte d'équipe : "
+                        "utilisez un autre numéro."
+                    }
+                )
+        else:
+            user = User.objects.create_user(
+                phone,
+                password=None,
+                first_name=producer.first_name,
+                last_name=producer.last_name,
+                preferred_language=producer.preferred_language or "fr",
+                created_by=by,
+                updated_by=by,
+            )
+        producer.user = user
+        producer.updated_by = by
+        producer.save(update_fields=["user", "updated_by", "updated_at"])
+    if user.has_usable_password():
+        code, expires = None, None
+    else:
+        code, activation = issue_activation_code(user=user, issued_by=by)
+        expires = activation.expires_at
+    granted, pending = [], []
+    followed = ParcelOrganizationLink.objects.filter(
+        organization=organization, status="active", end_date__isnull=True
+    ).values("parcel_id")
+    operated = (
+        ParcelOperatorAssignment.objects.filter(
+            producer=producer, end_date__isnull=True, parcel_id__in=followed
+        )
+        .select_related("parcel")
+        .order_by("parcel__agroid")
+    )
+    for op in operated:
+        parcel = op.parcel
+        if parcel.personal_accesses.filter(producer=producer, end_date__isnull=True).exists():
+            granted.append(parcel)
+        elif can_grant:
+            grant_personal_access(parcel, producer, organization=organization, by=by)
+            granted.append(parcel)
+        else:
+            pending.append(parcel)
+    return {
+        "user": user,
+        "phone": phone,
+        "activation_code": code,
+        "expires_at": expires,
+        "granted": granted,
+        "pending": pending,
+    }
+
+
+def organizations_of(producer):
+    """Organisations qui suivent les cycles du producteur (ou ses parcelles ouvertes)."""
+    from apps.organizations.models import Organization
+    from apps.producer_space.advice import producer_cycles
+
+    ids = {c.organization_id for c in producer_cycles(producer) if c.organization_id}
+    ids |= set(
+        producer.assignments.filter(end_date__isnull=True).values_list("organization_id", flat=True)
+    )
+    return Organization.objects.filter(pk__in=ids, status="active").order_by("name")
+
+
+def agents_of(organization):
+    from apps.organizations.models import OrganizationMembership
+
+    return [
+        m.user
+        for m in OrganizationMembership.objects.filter(
+            organization=organization,
+            status=OrganizationMembership.Status.ACTIVE,
+            role_assignments__role__code=C.FIELD_AGENT,
+            role_assignments__revoked_at__isnull=True,
+        )
+        .select_related("user")
+        .distinct()
+        .order_by("user__first_name")
+    ]
+
+
+def help_recipients(organization):
+    from apps.organizations.models import OrganizationMembership
+
+    return [
+        m.user
+        for m in OrganizationMembership.objects.filter(
+            organization=organization,
+            status=OrganizationMembership.Status.ACTIVE,
+            role_assignments__role__code__in=[
+                C.FIELD_AGENT,
+                C.ORGANIZATION_ADMIN,
+                C.COOPERATIVE_MANAGER,
+            ],
+            role_assignments__revoked_at__isnull=True,
+        )
+        .select_related("user")
+        .distinct()
+    ]
+
+
+@transaction.atomic
+def ask_help(
+    producer, *, by, topic, message="", organization=None, parcel=None, client_created_at=None
+) -> HelpRequest:
+    from apps.notifications.models import Kind
+    from apps.notifications.services import notify_many
+
+    orgs = list(organizations_of(producer))
+    if organization is None:
+        if not orgs:
+            raise ValidationError("Aucune coopérative ne suit encore vos cultures.")
+        organization = orgs[0]
+    elif organization not in orgs:
+        raise ValidationError({"organization": "Cette organisation ne suit pas vos cultures."})
+    if parcel is not None and not (
+        parcel.operators.filter(producer=producer, end_date__isnull=True).exists()
+        or parcel.personal_accesses.filter(producer=producer, end_date__isnull=True).exists()
+    ):
+        raise ValidationError({"parcel": "Parcelle inconnue."})
+    req = HelpRequest.objects.create(
+        producer=producer,
+        organization=organization,
+        parcel=parcel,
+        topic=topic,
+        message=(message or "").strip()[:2000],
+        client_created_at=client_created_at,
+        created_by=by,
+        updated_by=by,
+    )
+    name = f"{producer.first_name} {producer.last_name}".strip()
+    notify_many(
+        help_recipients(organization),
+        kind=Kind.HELP_REQUEST,
+        title=f"Demande d'aide : {name} ({req.get_topic_display().lower()})",
+        body=req.message[:300],
+        link="/demandes-aide",
+        key=f"help:{req.pk}",
+        urgent=topic == "plant",
+    )
+    return req
+
+
+@transaction.atomic
+def handle_help(req: HelpRequest, *, by, reply: str = "") -> HelpRequest:
+    if req.status == HelpStatus.HANDLED:
+        raise ValidationError("Demande déjà traitée.")
+    req.status = HelpStatus.HANDLED
+    req.handled_by = by
+    req.handled_at = timezone.now()
+    req.reply = (reply or "").strip()[:2000]
+    req.updated_by = by
+    req.save()
+    return req

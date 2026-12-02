@@ -42,6 +42,7 @@ const KIND_LABELS: Record<string, string> = {
   diagnostic_crop: "Réponse sur la culture",
   itinerary_check: "Étape d'itinéraire",
   parcel_commune: "Commune de la parcelle",
+  help_request: "Demande d'aide",
 };
 
 /** Envois : saisies gardées sur le téléphone, envoyées, ou à reprendre. */

@@ -48,8 +48,12 @@ export function useSpaceData() {
       setError(null);
     }
     try {
+      // Espace producteur (lot 7) : pas d'organisation, seulement son propre espace.
+      const personal = workspace === "personal";
       const [{ data: organization }, { data: context }] = await Promise.all([
-        cachedGet<Organization>(api, "/api/v1/organization/", { workspace }),
+        personal
+          ? Promise.resolve({ data: { name: "Mon espace producteur", short_name: "" } as Organization })
+          : cachedGet<Organization>(api, "/api/v1/organization/", { workspace }),
         cachedGet<WorkspaceContext>(api, "/api/v1/workspace/", { workspace }),
       ]);
       setOrg(organization);

@@ -76,7 +76,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       await setOwner(profile.id); // saisies hors ligne rangées par compte
       await profileStore.set(PROFILE_KEY, JSON.stringify(profile)).catch(() => undefined);
       const saved = await api.getWorkspace();
-      const stillMember = profile.memberships.some((m) => m.workspace === saved && m.status === "active");
+      // Espace producteur (lot 7) : « personal » est gardé ; l'API refuse s'il n'y a plus de profil.
+      const stillMember =
+        saved === "personal" || profile.memberships.some((m) => m.workspace === saved && m.status === "active");
       setMe(profile);
       setWorkspace(stillMember ? saved : null);
       setOffline(false);

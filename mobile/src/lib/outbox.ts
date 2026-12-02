@@ -35,7 +35,8 @@ export type EntityType =
   | "diagnostic"
   | "diagnostic_crop"
   | "itinerary_check"
-  | "parcel_commune";
+  | "parcel_commune"
+  | "help_request";
 
 export type OutboxStatus = "pending" | "applied" | "rejected" | "conflict";
 

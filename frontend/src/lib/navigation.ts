@@ -56,6 +56,7 @@ export const COOPERATIVE_NAV: NavSection[] = [
     items: [
       { label: "Observations", icon: "eye", href: "/observations" }, // J19
       { label: "Diagnostics", icon: "leaf", href: "/diagnostics" }, // semaine 5
+      { label: "Demandes d'aide", icon: "users", href: "/demandes-aide" }, // lot 7
       { label: "Espace agronome", icon: "chart", href: "/agronomie" }, // J19
     ],
   },

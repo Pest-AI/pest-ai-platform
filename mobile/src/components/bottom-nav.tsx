@@ -1,5 +1,5 @@
 import { usePathname, useRouter } from "expo-router";
-import { CloudUpload, House, Map as MapIcon, Plus, Users } from "lucide-react-native";
+import { CloudUpload, House, LifeBuoy, Map as MapIcon, Plus, Users, Volume2 } from "lucide-react-native";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -15,6 +15,9 @@ const TABS = [
   { href: "/producteurs", label: "Producteurs", Icon: Users },
   { href: "/envois", label: "Envois", Icon: CloudUpload },
 ] as const;
+
+/** Espace producteur (lot 7) : « Aide » remplace « Producteurs », le bouton central ouvre ses conseils. */
+const PERSONAL_HELP = { href: "/aide", label: "Aide", Icon: LifeBuoy } as const;
 
 /** Écrans principaux : ils portent la navigation. Les fiches et formulaires s'ouvrent par-dessus. */
 export const TAB_ROUTES: readonly string[] = TABS.map((t) => t.href);
@@ -34,7 +37,7 @@ function useNav() {
   const visible = signed && TAB_ROUTES.includes(pathname);
   // Tablette et PC : le menu latéral reste sur les fiches ; masqué dans les parcours en étapes.
   const railVisible = signed && !FLOW_ROUTES.some((r) => pathname.startsWith(r));
-  return { pathname, visible, railVisible, badge: problems || waiting, problems };
+  return { pathname, visible, railVisible, badge: problems || waiting, problems, personal: workspace === "personal" };
 }
 
 function Badge({ count, danger }: { count: number; danger: boolean }) {
@@ -50,10 +53,10 @@ export function BottomNav() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const layout = useLayout();
-  const { pathname, visible, badge, problems } = useNav();
+  const { pathname, visible, badge, problems, personal } = useNav();
   if (!visible || layout.rail) return null;
 
-  const tab = (t: (typeof TABS)[number]) => {
+  const tab = (t: (typeof TABS)[number] | typeof PERSONAL_HELP) => {
     const active = pathname === t.href;
     return (
       <Pressable
@@ -77,13 +80,22 @@ export function BottomNav() {
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]} accessibilityRole="tablist">
       {tab(TABS[0])}
       {tab(TABS[1])}
-      <Pressable onPress={() => router.push("/parcelles/nouvelle")} accessibilityRole="button" accessibilityLabel="Enrôler une parcelle" style={styles.tab}>
-        <View style={styles.fab}>
-          <Plus size={28} color={colors.forest} strokeWidth={2.8} />
-        </View>
-        <T style={[styles.label, { color: colors.forest, fontWeight: "700" }]}>Enrôler</T>
-      </Pressable>
-      {tab(TABS[2])}
+      {personal ? (
+        <Pressable onPress={() => router.push("/conseils")} accessibilityRole="button" accessibilityLabel="Mes conseils du jour" style={styles.tab}>
+          <View style={styles.fab}>
+            <Volume2 size={26} color={colors.forest} strokeWidth={2.6} />
+          </View>
+          <T style={[styles.label, { color: colors.forest, fontWeight: "700" }]}>Conseils</T>
+        </Pressable>
+      ) : (
+        <Pressable onPress={() => router.push("/parcelles/nouvelle")} accessibilityRole="button" accessibilityLabel="Enrôler une parcelle" style={styles.tab}>
+          <View style={styles.fab}>
+            <Plus size={28} color={colors.forest} strokeWidth={2.8} />
+          </View>
+          <T style={[styles.label, { color: colors.forest, fontWeight: "700" }]}>Enrôler</T>
+        </Pressable>
+      )}
+      {tab(personal ? PERSONAL_HELP : TABS[2])}
       {tab(TABS[3])}
     </View>
   );

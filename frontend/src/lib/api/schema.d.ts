@@ -841,6 +841,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/help-requests/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Demandes d'aide reçues */
+        get: operations["help_requests_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/help-requests/{id}/handle/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Marquer une demande traitée
+         * @description Réponse facultative, lue par le producteur dans son app.
+         */
+        post: operations["help_requests_handle_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/itineraries/field-pack/": {
         parameters: {
             query?: never;
@@ -1646,6 +1683,87 @@ export interface paths {
          *     PATCH /api/v1/me/ : modifier prénom, nom, e-mail, langue.
          */
         patch: operations["me_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/me/advice/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Conseils du jour
+         * @description Retards, travaux de l'itinéraire, météo, stade et production attendue de ses cycles en cours, en français ou en wolof. Jamais de produit phytosanitaire.
+         */
+        get: operations["me_advice_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/advice/audio/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Écouter un conseil
+         * @description Audio WAV du conseil (synthèse ADIA, voix wolof ; le français est lu aussi). Gardé après la première lecture : jamais refacturé. 503 si la voix n'est pas activée ou ne répond pas, 429 au-delà de la limite du jour.
+         */
+        post: operations["me_advice_audio_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/contacts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mes contacts
+         * @description Agents terrain des coopératives qui suivent ses cultures.
+         */
+        get: operations["me_contacts_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/help/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mes demandes d'aide */
+        get: operations["me_help_list"];
+        put?: never;
+        /**
+         * Demander de l'aide
+         * @description Prévient les agents terrain et les gérants de la coopérative qui suit ses cultures (notification). Aussi par la file d'envoi de l'app (`help_request`).
+         */
+        post: operations["me_help_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/me/memberships/{membership_id}/accept/": {
@@ -3203,6 +3321,26 @@ export interface paths {
         patch: operations["producers_partial_update"];
         trace?: never;
     };
+    "/api/v1/producers/{id}/account/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ouvrir le compte du producteur
+         * @description Crée le compte sur le numéro principal du producteur (ou le rouvre s'il n'a jamais été activé) et renvoie un code d'activation, une seule fois. Les parcelles qu'il exploite et que l'organisation suit lui sont ouvertes en consultation si l'auteur a `parcels.grant_personal_access` (D-02) ; sinon elles sont listées « à ouvrir » par l'administrateur ou le gérant.
+         */
+        post: operations["producers_account_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/producers/{id}/detach/": {
         parameters: {
             query?: never;
@@ -3589,6 +3727,32 @@ export interface components {
             /** Format: date-time */
             readonly expires_at: string;
         };
+        AdviceItem: {
+            id: string;
+            /** @description delay, step, weather, stage, production */
+            kind: string;
+            title: string;
+            text: string;
+            language: string;
+            parcel: components["schemas"]["AdviceParcel"];
+            /** Format: uuid */
+            cycle: string;
+            urgent: boolean;
+        };
+        AdviceList: {
+            /** Format: date-time */
+            generated_at: string;
+            language: string;
+            wolof_available: boolean;
+            voice_available: boolean;
+            items: components["schemas"]["AdviceItem"][];
+        };
+        AdviceParcel: {
+            /** Format: uuid */
+            id: string;
+            agroid: string;
+            local_name: string;
+        };
         AgentOrganization: {
             /** Format: uuid */
             readonly id: string;
@@ -3794,6 +3958,10 @@ export interface components {
              * @default false
              */
             consent: boolean;
+        };
+        AudioRequestRequest: {
+            id: string;
+            lang?: string;
         };
         /** @enum {unknown} */
         BlankEnum: "";
@@ -4046,6 +4214,16 @@ export interface components {
         ConfirmCropRequest: {
             /** @description rice, onion, tomato, maize, chili… */
             crop: string;
+        };
+        ContactAgent: {
+            name: string;
+            phone: string;
+        };
+        ContactOrg: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            agents: components["schemas"]["ContactAgent"][];
         };
         /**
          * @description * `phone` - Téléphone
@@ -4667,6 +4845,7 @@ export interface components {
          *     * `diagnostic` - diagnostic
          *     * `diagnostic_crop` - diagnostic_crop
          *     * `harvest` - harvest
+         *     * `help_request` - help_request
          *     * `itinerary_check` - itinerary_check
          *     * `parcel` - parcel
          *     * `parcel_commune` - parcel_commune
@@ -4676,7 +4855,7 @@ export interface components {
          *     * `visit` - visit
          * @enum {string}
          */
-        EntityTypeEnum: "attachment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "diagnostic_crop" | "harvest" | "itinerary_check" | "parcel" | "parcel_commune" | "parcel_site" | "producer" | "soil_test" | "visit";
+        EntityTypeEnum: "attachment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "diagnostic_crop" | "harvest" | "help_request" | "itinerary_check" | "parcel" | "parcel_commune" | "parcel_site" | "producer" | "soil_test" | "visit";
         Evidence: {
             /** Format: uuid */
             readonly id: string;
@@ -4897,6 +5076,43 @@ export interface components {
             harvested_area_m2?: string | null;
             measurement_method: components["schemas"]["MeasurementMethodEnum"];
             notes?: string;
+        };
+        Help: {
+            /** Format: uuid */
+            id: string;
+            producer: components["schemas"]["HelpProducer"];
+            organization: string;
+            parcel: components["schemas"]["AdviceParcel"] | null;
+            topic: string;
+            topic_label: string;
+            message: string;
+            /** @description open, handled */
+            status: string;
+            reply: string;
+            handled_by: string;
+            /** Format: date-time */
+            handled_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        HelpHandleRequest: {
+            reply?: string;
+        };
+        HelpProducer: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            phone: string;
+        };
+        HelpWriteRequest: {
+            topic: components["schemas"]["TopicEnum"];
+            message?: string;
+            /** Format: uuid */
+            organization?: string | null;
+            /** Format: uuid */
+            parcel?: string | null;
+            /** Format: date-time */
+            client_created_at?: string | null;
         };
         Hotspot: {
             kind: components["schemas"]["HotspotKindEnum"];
@@ -5612,9 +5828,10 @@ export interface components {
          *     * `zone_alert` - Alerte de zone
          *     * `budget` - Budget de la plateforme
          *     * `cycle_delay` - Retard d'un cycle
+         *     * `help_request` - Demande d'aide d'un producteur
          * @enum {string}
          */
-        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert" | "budget" | "cycle_delay";
+        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert" | "budget" | "cycle_delay" | "help_request";
         /** @enum {unknown} */
         NullEnum: null;
         Observation: {
@@ -5715,6 +5932,15 @@ export interface components {
          * @enum {string}
          */
         ObservationTypeEnum: "plant_health" | "crop_status" | "weather_damage" | "general";
+        OpenAccount: {
+            phone: string;
+            activation_code: string | null;
+            /** Format: date-time */
+            expires_at: string | null;
+            already_active: boolean;
+            granted: components["schemas"]["AdviceParcel"][];
+            pending: components["schemas"]["AdviceParcel"][];
+        };
         Operation: {
             /** Format: uuid */
             readonly id: string;
@@ -8111,6 +8337,15 @@ export interface components {
             /** Format: double */
             confidence: number | null;
         };
+        /**
+         * @description * `plant` - Plante malade ou ravageurs
+         *     * `water` - Eau et irrigation
+         *     * `inputs` - Semences, engrais
+         *     * `harvest` - Récolte et vente
+         *     * `other` - Autre question
+         * @enum {string}
+         */
+        TopicEnum: "plant" | "water" | "inputs" | "harvest" | "other";
         UnitCheck: {
             status: components["schemas"]["UnitCheckStatusEnum"];
             flags: string[];
@@ -9976,6 +10211,60 @@ export interface operations {
             };
         };
     };
+    help_requests_list: {
+        parameters: {
+            query?: {
+                status?: "handled" | "open";
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Help"][];
+                };
+            };
+        };
+    };
+    help_requests_handle_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["HelpHandleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["HelpHandleRequest"];
+                "multipart/form-data": components["schemas"]["HelpHandleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Help"];
+                };
+            };
+        };
+    };
     itineraries_field_pack_retrieve: {
         parameters: {
             query?: never;
@@ -11383,6 +11672,130 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    me_advice_retrieve: {
+        parameters: {
+            query?: {
+                lang?: "fr" | "wo";
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdviceList"];
+                };
+            };
+        };
+    };
+    me_advice_audio_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AudioRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AudioRequestRequest"];
+                "multipart/form-data": components["schemas"]["AudioRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/wav": string;
+                };
+            };
+        };
+    };
+    me_contacts_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactOrg"][];
+                };
+            };
+        };
+    };
+    me_help_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Help"][];
+                };
+            };
+        };
+    };
+    me_help_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HelpWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["HelpWriteRequest"];
+                "multipart/form-data": components["schemas"]["HelpWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Help"];
                 };
             };
         };
@@ -13849,6 +14262,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Producer"];
+                };
+            };
+        };
+    };
+    producers_account_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenAccount"];
                 };
             };
         };
