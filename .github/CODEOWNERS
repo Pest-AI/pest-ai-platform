@@ -1,0 +1,17 @@
+# Approbation automatiquement demandée selon les fichiers modifiés (CONTRIBUTING.md, § 1).
+# L'équipe « fondateurs » de l'organisation GitHub Pest-AI doit exister (voir
+# docs/06-developer-guide/reglages-github.md). La dernière règle qui correspond l'emporte.
+
+*                               @Pest-AI/fondateurs
+
+# Web OS : relu aussi par l'équipe front-end.
+/frontend/                      @Pest-AI/fondateurs @Pest-AI/frontend
+
+# Fichiers sensibles : toujours le fondateur.
+/frontend/src/lib/api/          @Pest-AI/fondateurs
+/frontend/src/proxy.ts          @Pest-AI/fondateurs
+/frontend/src/app/api/session/  @Pest-AI/fondateurs
+/frontend/package.json          @Pest-AI/fondateurs
+/frontend/pnpm-lock.yaml        @Pest-AI/fondateurs
+/.github/                       @Pest-AI/fondateurs
+/render.yaml                    @Pest-AI/fondateurs
