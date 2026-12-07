@@ -5,6 +5,11 @@
   "buildCommand": "npx expo export --platform web && node scripts/precache-manifest.mjs dist",
   "outputDirectory": "dist",
   "rewrites": [
+    {
+      "source": "/api/:path(.*)",
+      "has": [{ "type": "host", "value": "terrain.pestai.africa" }],
+      "destination": "https://api.pestai.africa/api/:path"
+    },
     { "source": "/api/:path(.*)", "destination": "https://api-staging.pestai.africa/api/:path" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],

@@ -6,6 +6,13 @@
 # base PostgreSQL 16 payante Basic (~6 $/mois, données conservées, PostGIS activé
 # automatiquement par la première migration). Région Francfort : la plus proche du Sénégal.
 # Fichiers (photos, documents) : Cloudflare R2, bucket privé (docs/04-devops/stockage-r2.md).
+#
+# Production (BM-25, décision du 07/12/2026) : services séparés, déployés seulement depuis la
+# branche « production » (promotion volontaire après recette en staging). Base Basic-1gb avec
+# récupération à l'instant près (Render) et copie complète chaque nuit dans R2, gardée 30 jours.
+# Secrets : groupe « pestai-production-secrets » créé d'abord dans le tableau de bord Render
+# (un groupe déclaré ici ne peut pas demander de valeurs). Mise en service :
+# docs/04-devops/production.md.
 
 databases:
   - name: pestai-staging-db
@@ -13,6 +20,14 @@ databases:
     region: frankfurt
     postgresMajorVersion: "16"
     databaseName: pestai_staging
+    user: pestai
+
+  - name: pestai-db
+    plan: basic-1gb
+    region: frankfurt
+    postgresMajorVersion: "16"
+    diskSizeGB: 10
+    databaseName: pestai
     user: pestai
 
 services:
@@ -49,8 +64,10 @@ services:
       - key: CORS_ALLOWED_ORIGINS
         value: https://docs.pestai.africa
       # App terrain (PWA) : origine autorisée à ouvrir une session par cookie (ADR-0009).
+      # Après la mise en production, l'app terrain de staging est sur terrain-staging
+      # (terrain.pestai.africa devient celle de la production).
       - key: WEB_SESSION_ALLOWED_ORIGINS
-        value: https://terrain.pestai.africa
+        value: https://terrain-staging.pestai.africa
       # Compte d'administration initial : valeurs saisies dans le tableau de bord Render
       # au moment de l'application du Blueprint (jamais dans le dépôt).
       - key: INITIAL_ADMIN_PHONE
@@ -78,3 +95,130 @@ services:
       # connaissances, en attendant leur validation (D-24 ; la décision reste agronomique).
       - key: DIAGNOSTIC_USE_DRAFT_KNOWLEDGE
         value: "true"
+
+  # ── Production ────────────────────────────────────────────────────────────
+
+  - type: web
+    name: pestai-api
+    runtime: docker
+    plan: starter
+    region: frankfurt
+    branch: production
+    dockerContext: ./backend
+    dockerfilePath: ./infrastructure/backend/Dockerfile
+    healthCheckPath: /api/v1/health/
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - backend/**
+        - infrastructure/backend/**
+      ignoredPaths:
+        - backend/**/tests/**
+        - backend/**/*.md
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pestai-db
+          property: connectionString
+      - fromGroup: pestai-production-config
+      - fromGroup: pestai-production-secrets
+
+  # Tâches planifiées (heure UTC = heure de Dakar). Même image que l'API, sans le démarrage
+  # du serveur (ni migrations) : seule la commande indiquée tourne.
+  - type: cron
+    name: pestai-backup
+    runtime: docker
+    plan: starter
+    region: frankfurt
+    branch: production
+    schedule: "0 3 * * *"
+    dockerContext: ./backend
+    dockerfilePath: ./infrastructure/backend/Dockerfile
+    dockerCommand: python manage.py backup_database
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pestai-db
+          property: connectionString
+      - fromGroup: pestai-production-config
+      - fromGroup: pestai-production-secrets
+
+  - type: cron
+    name: pestai-weather
+    runtime: docker
+    plan: starter
+    region: frankfurt
+    branch: production
+    schedule: "0 5 * * *"
+    dockerContext: ./backend
+    dockerfilePath: ./infrastructure/backend/Dockerfile
+    dockerCommand: python manage.py refresh_weather
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pestai-db
+          property: connectionString
+      - fromGroup: pestai-production-config
+      - fromGroup: pestai-production-secrets
+
+  - type: cron
+    name: pestai-producer-alerts
+    runtime: docker
+    plan: starter
+    region: frankfurt
+    branch: production
+    schedule: "30 6 * * *"
+    dockerContext: ./backend
+    dockerfilePath: ./infrastructure/backend/Dockerfile
+    dockerCommand: python manage.py send_producer_alerts --auto-weekly
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pestai-db
+          property: connectionString
+      - fromGroup: pestai-production-config
+      - fromGroup: pestai-production-secrets
+
+  - type: cron
+    name: pestai-help-audio
+    runtime: docker
+    plan: starter
+    region: frankfurt
+    branch: production
+    schedule: "15 * * * *"
+    dockerContext: ./backend
+    dockerfilePath: ./infrastructure/backend/Dockerfile
+    dockerCommand: python manage.py process_help_audio
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pestai-db
+          property: connectionString
+      - fromGroup: pestai-production-config
+      - fromGroup: pestai-production-secrets
+
+envVarGroups:
+  # Réglages de production sans secret (gérés par ce fichier).
+  - name: pestai-production-config
+    envVars:
+      - key: PEST_AI_ENVIRONMENT
+        value: production
+      - key: DJANGO_ALLOWED_HOSTS
+        value: api.pestai.africa
+      - key: CSRF_TRUSTED_ORIGINS
+        value: https://api.pestai.africa
+      - key: WEB_SESSION_ALLOWED_ORIGINS
+        value: https://terrain.pestai.africa
+      # Production : seuls les référentiels VALIDÉS par l'équipe agronomique servent (fiches
+      # de la base, itinéraires, calendriers) ; le wolof seulement une fois relu.
+      - key: DIAGNOSTIC_USE_DRAFT_KNOWLEDGE
+        value: "false"
+      - key: ITINERARY_USE_DRAFTS
+        value: "false"
+      - key: PRODUCER_WOLOF_DRAFTS
+        value: "false"
+      - key: BACKUP_RETENTION_DAYS
+        value: "30"
+  # Le groupe « pestai-production-secrets » N'EST PAS déclaré ici : il est créé et rempli dans
+  # le tableau de bord Render avant la première synchronisation (liste des clés :
+  # docs/04-devops/production.md). Ses valeurs ne passent jamais par le dépôt.

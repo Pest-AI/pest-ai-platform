@@ -17,6 +17,22 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends gdal-bin libgdal-dev binutils libproj-dev \
     && rm -rf /var/lib/apt/lists/*
 
+# Client PostgreSQL 16 (pg_dump, pg_restore, psql) pour les sauvegardes (BM-25) : même version
+# que la base Render, depuis le dépôt officiel PostgreSQL (Debian fournit la 17, dont les
+# archives ne se restaurent pas proprement dans une base 16).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl \
+    && install -d /usr/share/postgresql-common/pgdg \
+    && curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+       https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+    && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt trixie-pgdg main" \
+       > /etc/apt/sources.list.d/pgdg.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends postgresql-client-16 \
+    && apt-get purge -y curl \
+    && rm -rf /var/lib/apt/lists/*
+ENV PATH="/usr/lib/postgresql/16/bin:${PATH}"
+
 WORKDIR /app
 
 # Dépendances d'abord : couche mise en cache tant que requirements/ ne change pas.

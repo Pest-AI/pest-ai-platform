@@ -4,7 +4,7 @@ name: Backend
 
 on:
   push:
-    branches: [main]
+    branches: [main, production]
     paths:
       - "backend/**"
       - "docs-site/static/openapi.yaml"
@@ -71,7 +71,7 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements/*.txt
       - name: Installer GDAL et GEOS
-        run: sudo apt-get update -q && sudo apt-get install -y -q gdal-bin libgeos-dev
+        run: sudo apt-get update -q && sudo apt-get install -y -q gdal-bin libgeos-dev postgresql-client
       - name: Installer les dépendances
         run: pip install -r requirements/dev.txt
       - name: Vérifier la configuration Django
@@ -130,6 +130,11 @@ jobs:
           if grep -q "gis.W001" /tmp/check.txt; then echo "::error::GDAL < 3.9 dans l'image"; exit 1; fi
       - name: Contrôles de sécurité de déploiement (aucun avertissement)
         run: docker exec api python manage.py check --deploy --fail-level WARNING
+      - name: Client PostgreSQL 16 pour les sauvegardes (BM-25)
+        run: |
+          docker exec api pg_dump --version | tee /tmp/pgdump.txt
+          grep -q "(PostgreSQL) 16\." /tmp/pgdump.txt || { echo "::error::pg_dump n'est pas en version 16"; exit 1; }
+          docker exec api sh -c 'PGPASSWORD=postgres pg_dump -h localhost -U postgres -d pestai_image --format=custom -f /tmp/ci.dump && pg_restore --list /tmp/ci.dump | grep -c "TABLE DATA"'
       - name: Journaux du conteneur
         if: always()
         run: docker logs api || true

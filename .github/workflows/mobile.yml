@@ -3,7 +3,7 @@ name: Mobile
 
 on:
   push:
-    branches: [main]
+    branches: [main, production]
     paths:
       - "mobile/**"
       - "docs-site/static/openapi.yaml"

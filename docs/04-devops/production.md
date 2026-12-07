@@ -1,0 +1,181 @@
+# Mise en production (BM-25)
+
+Décision du 07/12/2026 : production séparée du staging, adresses définitives pour la production,
+promotion volontaire par la branche `production`.
+
+| Élément | Production | Staging |
+|---|---|---|
+| Branche Git | `production` (mise à jour à la main, après recette) | `main` (chaque push) |
+| API (Render) | `pestai-api` → `https://api.pestai.africa` | `pestai-api-staging` → `https://api-staging.pestai.africa` |
+| Base (Render) | `pestai-db`, PostgreSQL 16 Basic-1gb, 10 Go | `pestai-staging-db`, Basic-256mb |
+| Web OS (Vercel) | `https://app.pestai.africa` | `https://app-staging.pestai.africa` |
+| App terrain (Vercel) | `https://terrain.pestai.africa` | `https://terrain-staging.pestai.africa` |
+| Fichiers (R2) | bucket des photos, dossier `production/` | même bucket, dossier `staging/` |
+| Sauvegardes | Render (PITR 3 jours) + copie de nuit dans R2, 30 jours | Render (PITR) |
+| Référentiels | **validés seulement** | brouillons aussi (essais) |
+
+Coût de la production : environ 33 $ par mois (API 7 $, base 19 $, stockage environ 3 $,
+tâches planifiées environ 4 $).
+
+## 1. Avant de commencer
+
+- La recette du staging est passée (feuille de recette).
+- `make verifier` est vert sur `main`.
+
+## 2. Créer la branche `production`
+
+```bash
+cd ~/Documents/pest-ai-platform
+git checkout main && git pull
+git checkout -b production
+git push -u origin production
+git checkout main
+```
+
+La CI tourne aussi sur cette branche. Render ne déploie la production que si elle est verte.
+
+## 3. Bucket R2 des sauvegardes (Cloudflare)
+
+1. **R2 → Create bucket** : nom `pestai-backups`, emplacement automatique, **privé** (aucun accès
+   public, aucun domaine).
+2. **R2 → Manage API tokens → Create API token** : droits **Object Read & Write**, **limités au
+   bucket `pestai-backups`**. Notez l'identifiant de clé et le secret : ils ne sont affichés
+   qu'une fois.
+3. Facultatif mais conseillé : sur le bucket, une règle de cycle de vie qui supprime les objets
+   de plus de 35 jours (filet de sécurité si la tâche de ménage s'arrêtait).
+
+Ne réutilisez pas le jeton des photos : une fuite d'un jeton ne doit pas donner accès à l'autre.
+
+## 4. Groupe de secrets dans Render (avant la synchronisation)
+
+**Render → Environment Groups → New Environment Group**, nom exact
+**`pestai-production-secrets`**, avec ces clés :
+
+| Clé | Valeur |
+|---|---|
+| `DJANGO_SECRET_KEY` | à générer sur votre ordinateur : `python3 -c "import secrets; print(secrets.token_urlsafe(50))"` |
+| `INITIAL_ADMIN_PHONE`, `INITIAL_ADMIN_PASSWORD`, `INITIAL_ADMIN_FIRST_NAME`, `INITIAL_ADMIN_LAST_NAME` | compte d'administration de la production : **mot de passe différent du staging** |
+| `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | les mêmes que le staging (photos ; le dossier `production/` est séparé) |
+| `BACKUP_R2_BUCKET` | `pestai-backups` |
+| `BACKUP_R2_ACCESS_KEY_ID`, `BACKUP_R2_SECRET_ACCESS_KEY` | jeton créé à l'étape 3 |
+| `ANTHROPIC_API_KEY` | **une clé à part** pour la production (suivi des coûts séparé) |
+| `ADIA_API_KEY` | votre clé ADIA |
+| `OPEN_METEO_API_KEY` | votre clé Open-Meteo (même abonnement) |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | **nouvelles** clés : `cd backend && python manage.py generate_vapid_keys` |
+
+Ces valeurs se saisissent dans Render seulement : jamais dans le dépôt, un e-mail ou une
+messagerie. Les réglages sans secret (environnement, adresses, référentiels validés seulement)
+sont dans `render.yaml`, groupe `pestai-production-config`.
+
+## 5. Synchroniser le Blueprint
+
+**Render → Blueprints → pest-ai-platform → Manual Sync** (ou l'application automatique après le
+push de `render.yaml`). Render propose de créer :
+
+- la base `pestai-db` ;
+- l'API `pestai-api` (branche `production`) ;
+- 4 tâches planifiées : `pestai-backup` (3 h), `pestai-weather` (5 h), `pestai-producer-alerts`
+  (6 h 30, résumé de la semaine le lundi), `pestai-help-audio` (chaque heure).
+
+Il modifie aussi le staging : `WEB_SESSION_ALLOWED_ORIGINS` passe à
+`https://terrain-staging.pestai.africa`. **Faites donc les étapes 5 à 7 dans la même séance** :
+entre les deux, l'app terrain de staging ne peut plus ouvrir de session.
+
+Vérifier ensuite :
+
+1. `https://pestai-api.onrender.com/api/v1/health/` renvoie `"environment": "production"`.
+2. Dans **pestai-backup → Trigger Run** : le journal se termine par « Sauvegarde envoyée :
+   production/db/… ». Le fichier apparaît dans le bucket `pestai-backups`.
+
+## 6. Adresses (Render, GoDaddy, Vercel)
+
+**API** : Render → `pestai-api` → Settings → Custom Domains → `api.pestai.africa`. Chez
+GoDaddy : CNAME `api` → `pestai-api.onrender.com`.
+
+**Web OS** (projet Vercel `pestai-web-os`) :
+
+1. Settings → Git → **Production Branch : `production`**.
+2. Settings → Environment Variables → `API_BASE_URL` :
+   - Production : `https://api.pestai.africa`
+   - Preview : `https://api-staging.pestai.africa`
+3. Settings → Domains : `app.pestai.africa` sur **Production** ; ajouter
+   `app-staging.pestai.africa` et l'attribuer à la **branche `main`**.
+4. GoDaddy : CNAME `app-staging` → `cname.vercel-dns.com`.
+
+**App terrain** (projet Vercel `pestai-terrain`) : mêmes étapes 1, 3 et 4 avec
+`terrain.pestai.africa` (Production) et `terrain-staging.pestai.africa` (branche `main`). Il
+n'y a pas de variable à régler : le relais `/api` choisit l'API selon l'adresse
+(`mobile/vercel.json`).
+
+Prévenez les testeurs : le staging est désormais sur `app-staging` et `terrain-staging`. Les
+téléphones qui avaient installé l'app de staging sur `terrain.pestai.africa` doivent
+l'installer à nouveau depuis `terrain-staging`.
+
+## 7. Premier exercice de restauration (avant l'ouverture)
+
+Voir le § 9. Ne pas ouvrir la production tant qu'il n'est pas réussi.
+
+## 8. Données de référence en production
+
+La production part d'une base vide : comptes, organisations, agents, producteurs et parcelles
+y sont créés pour de bon. **Les validations faites en staging ne sont pas recopiées.** En
+production, l'équipe agronomique valide directement : base de connaissances (chargée au
+démarrage en « à valider »), itinéraires et calendriers (le riz AfricaRice est chargé en
+brouillon), rendements de référence, produits homologués. Tant qu'une fiche n'est pas validée,
+la production ne l'utilise pas.
+
+## 9. Exercice de restauration (avant l'ouverture, puis chaque mois)
+
+Il prouve qu'une sauvegarde de nuit se restaure vraiment (exigence BM-25).
+
+1. Render → **New → Postgres** : nom `pestai-restore-check`, PostgreSQL **16**, Basic-256mb,
+   Francfort. C'est une base temporaire, facturée seulement quelques heures.
+2. Copier son **Internal Database URL**.
+3. Render → `pestai-api` → **Shell** :
+   ```bash
+   psql "<adresse interne>" -c "CREATE EXTENSION IF NOT EXISTS postgis"
+   python manage.py restore_check --target "<adresse interne>" --confirm
+   ```
+   La commande télécharge la dernière copie de R2, la restaure dans la base temporaire et
+   compare les tables principales avec la base en service. Elle refuse d'écrire dans la base
+   en service ou dans une base qui n'est pas vide.
+4. Résultat attendu : « Restauration réussie ». Les écarts éventuels sont les saisies faites
+   depuis la copie de la nuit.
+5. **Supprimer la base `pestai-restore-check`.**
+6. Noter la date et le résultat dans le journal de développement.
+
+## 10. Mettre à jour la production
+
+Après la recette en staging :
+
+```bash
+git checkout production && git pull
+git merge --ff-only main
+git push
+git checkout main
+```
+
+Render (API, tâches) et Vercel (Web OS, app terrain) déploient la production. Les migrations
+s'appliquent au démarrage de l'API.
+
+**Avant une migration risquée** (suppression ou transformation de données) : Render →
+`pestai-db` → Recovery → **Export** juste avant de pousser.
+
+## 11. Revenir en arrière
+
+| Problème | Action |
+|---|---|
+| Une version de l'API pose problème | Render → `pestai-api` → Events → **Rollback** sur le déploiement précédent. Puis corriger sur `main` et refaire la recette. |
+| Le Web OS ou l'app terrain pose problème | Vercel → Deployments → déploiement précédent → **Instant Rollback**. |
+| Des données ont été perdues ou abîmées | Render → `pestai-db` → **Recovery** → choisir l'instant d'avant l'incident (3 derniers jours). Render crée une **nouvelle** base. Vérifier, puis faire pointer `pestai-api` et les tâches vers elle. Au-delà de 3 jours : restaurer la copie R2 de la bonne nuit avec `pg_restore` (§ 9). |
+| Une migration a échoué au démarrage | L'API ne démarre pas et l'ancienne version reste en service (contrôle de santé). Corriger la migration sur `main`. Les migrations ne reviennent jamais en arrière en production. |
+
+Les migrations vont toujours vers l'avant : une nouvelle colonne est d'abord ajoutée sans
+casser l'ancienne version, puis l'ancienne est retirée dans une livraison suivante.
+
+## 12. Surveillance
+
+- Render → Account → **Notifications** : e-mail en cas d'échec de déploiement ou de tâche
+  planifiée. Une sauvegarde en échec fait échouer `pestai-backup`.
+- Point de santé : `https://api.pestai.africa/api/v1/health/`.
+- Console PEST AI → Consommation et coûts : IA, voix, budget.

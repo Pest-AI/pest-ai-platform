@@ -23,6 +23,10 @@ ignore = []
 # Dans les tests : assert autorisé (S101), mots de passe factices autorisés (S105, S106).
 "**/tests/**" = ["S101", "S105", "S106"]
 "tests/**" = ["S101", "S105", "S106"]
+# Sauvegardes (BM-25) : appels à pg_dump, pg_restore et psql, outils de l'image, sans shell,
+# arguments fixes ; noms de tables tirés d'une liste fixe du code.
+"apps/core/backups.py" = ["S603", "S607", "S608"]
+"apps/core/tests/test_backups.py" = ["S101", "S105", "S106", "S603", "S607"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["config", "apps"]
