@@ -25,6 +25,9 @@ if _env_file.exists():
 PEST_AI_VERSION = "0.0.1"
 # Environnement affiché par /api/v1/health/ : local, staging, production.
 PEST_AI_ENVIRONMENT = env("PEST_AI_ENVIRONMENT", default="local")
+# Routes techniques (lot 13) : ouvertes partout sauf en production, sauf décision contraire.
+API_DOCS_ENABLED = env.bool("API_DOCS_ENABLED", default=PEST_AI_ENVIRONMENT != "production")
+DJANGO_ADMIN_ENABLED = env.bool("DJANGO_ADMIN_ENABLED", default=PEST_AI_ENVIRONMENT != "production")
 
 # ── Sécurité ──────────────────────────────────────────────
 SECRET_KEY = env("DJANGO_SECRET_KEY")

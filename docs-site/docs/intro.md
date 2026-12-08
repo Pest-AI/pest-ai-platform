@@ -18,7 +18,10 @@ Ce portail s'adresse aux développeurs qui construisent ou intègrent PEST AI OS
 | Vous connecter et appeler l'API | [Authentification](authentification.md) |
 | Comprendre le multi-organisation (`X-Workspace`) | [Espaces de travail](espaces-de-travail.md) |
 | Savoir qui a le droit de faire quoi | [Rôles et permissions](roles-et-permissions.md) |
+| Envoyer les saisies faites sans réseau | [Saisies hors ligne](synchronisation.md) |
+| Demander et suivre un diagnostic | [Diagnostics des cultures](diagnostics.md) |
 | Connaître les formats, la pagination, les erreurs | [Conventions de l'API](conventions.md) |
+| Voir ce qui a changé | [Journal des versions](journal-des-versions.md) |
 | Essayer chaque route depuis le navigateur | [Référence API](pathname:///reference) |
 
 ## En résumé

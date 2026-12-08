@@ -1,0 +1,50 @@
+---
+sidebar_position: 20
+title: Journal des versions
+---
+
+# Journal des versions
+
+Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
+intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
+
+## Lot 13 — décembre 2026
+
+- La console d'administration Django (`/admin/`) et la description de l'API (`/api/schema/`,
+  `/api/docs/`) ne sont plus servies en production. Elles restent ouvertes en staging et en
+  local (réglages `DJANGO_ADMIN_ENABLED`, `API_DOCS_ENABLED`).
+- Ce portail est réservé à l'équipe : identifiant et mot de passe d'équipe.
+- Chaque PR lance tous les contrôles (backend, Web OS, app terrain, documentation).
+
+## Lot 12 — décembre 2026
+
+- Organisation de l'équipe : règles Git, modèles de PR et de demandes, propriétaires du code.
+- Nouveau guide [Développeur Web OS](https://github.com/Pest-AI/pest-ai-platform/blob/main/docs/06-developer-guide/developpeur-web-os.md).
+
+## Lot 11 — décembre 2026
+
+- Mise en production : `api.pestai.africa`, `app.pestai.africa`, `terrain.pestai.africa`.
+  Staging : `api-staging`, `app-staging`, `terrain-staging`.
+- Sauvegarde chaque nuit de la base de production, avec contrôle de restauration.
+
+## Lot 10 — décembre 2026
+
+- `GET /api/v1/campaigns/{id}/report/` : bilan de campagne pour la coopérative (surfaces,
+  producteurs, rendements, diagnostics, suivi des itinéraires). Page imprimable dans le Web OS.
+
+## Lot 9 — décembre 2026
+
+- Diagnostics demandés par un producteur : seulement sur une culture en place, au plus 3 par
+  parcelle et par mois. `GET /api/v1/me/diagnostic-eligibility/`.
+- Si l'IA est sûre, premiers gestes **sans produit** montrés tout de suite (`provisional`).
+- Itinéraires techniques de référence pour le riz (Vallée), en brouillon jusqu'à validation.
+
+## Lot 8 — novembre-décembre 2026
+
+- Espace du producteur (`X-Workspace: personal`) : ses parcelles, ses diagnostics, ses demandes
+  d'aide (y compris par message vocal).
+- Météo en cours (`GET /api/v1/me/weather/`), alertes et notifications Web Push
+  (`/api/v1/push/…`).
+- Correctif : l'analyse IA fonctionne avec le modèle Sonnet 5.5.
+
+Voir aussi [Diagnostics des cultures](diagnostics.md) et [Saisies hors ligne](synchronisation.md).
