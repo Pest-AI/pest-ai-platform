@@ -24,6 +24,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { AgentHome } from "@/components/agent-home";
 import { PushCard } from "@/components/push-card";
 import { SpaceHeader } from "@/components/space-header";
 import { SyncStrip } from "@/components/sync-strip";
@@ -61,8 +62,16 @@ const STEPS = [
   "AgroID",
 ];
 
-/** Accueil de l'app terrain : enrôler, reprendre un brouillon, raccourcis, état de l'espace. */
+/** Accueil : l'agent a son nouvel accueil (lot 19) ; l'espace producteur garde le sien pour l'instant. */
 export default function Home() {
+  const { status, workspace } = useSession();
+  if (status === "signedOut") return <Redirect href="/connexion" />;
+  if (!workspace) return <Redirect href="/espaces" />;
+  return workspace === "personal" ? <PersonalHome /> : <AgentHome />;
+}
+
+/** Accueil de l'espace producteur (refait avec l'app producteur, après l'app agent). */
+function PersonalHome() {
   const { status, me, workspace } = useSession();
   const router = useRouter();
   const insets = useSafeAreaInsets();

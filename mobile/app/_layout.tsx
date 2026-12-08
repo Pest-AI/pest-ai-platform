@@ -1,5 +1,5 @@
 import { JetBrainsMono_500Medium } from "@expo-google-fonts/jetbrains-mono";
-import { Questrial_400Regular, useFonts } from "@expo-google-fonts/questrial";
+import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -16,7 +16,12 @@ import { SessionProvider } from "@/lib/session";
 void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const [loaded] = useFonts({ Questrial_400Regular, JetBrainsMono_500Medium });
+  const [loaded] = useFonts({
+    // Lot 19 : TeX Gyre Adventor (famille de Century Gothic, licence GUST) en deux graisses.
+    PestGothic: require("../assets/fonts/texgyreadventor-regular.otf"),
+    PestGothicBold: require("../assets/fonts/texgyreadventor-bold.otf"),
+    JetBrainsMono_500Medium,
+  });
   useEffect(() => {
     registerServiceWorker();
   }, []);
@@ -30,10 +35,10 @@ export default function RootLayout() {
         <StatusBar style="dark" />
         <AutoSync />
         {/* Téléphone : barre d'onglets en bas ; tablette et ordinateur : rail à gauche. */}
-        <View style={{ flex: 1, flexDirection: "row", backgroundColor: "#F3F6F4" }}>
+        <View style={{ flex: 1, flexDirection: "row", backgroundColor: "#F4F8F5" }}>
           <NavRail />
           <View style={{ flex: 1 }}>
-            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "#F3F6F4" } }} />
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "#F4F8F5" } }} />
             <OfflineBanner />
             <BottomNav />
           </View>
