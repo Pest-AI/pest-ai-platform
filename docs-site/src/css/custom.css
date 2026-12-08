@@ -1,29 +1,232 @@
-/* Charte PEST AI : vert foncé, vert, jaune, bleu nuit. */
-:root {
-  --ifm-color-primary: #3a9442;
-  --ifm-color-primary-dark: #34853b;
-  --ifm-color-primary-darker: #317e38;
-  --ifm-color-primary-darkest: #28682e;
-  --ifm-color-primary-light: #40a349;
-  --ifm-color-primary-lighter: #43aa4c;
-  --ifm-color-primary-lightest: #4fba58;
-  --ifm-navbar-background-color: #184429;
-  --ifm-navbar-link-color: #ffffff;
-  --ifm-navbar-link-hover-color: #e8aa17;
-  --ifm-footer-background-color: #0b1929;
-  --ifm-code-font-size: 95%;
-}
+/*
+ * Charte PEST AI appliquée au portail développeurs (mêmes jetons que le Web OS,
+ * frontend/src/app/globals.css) : forêt pour la structure, vert feuille pour les liens,
+ * or seulement pour ce qui compte (action principale, élément actif), police Urbanist,
+ * JetBrains Mono pour le code. Jamais de texte or sur fond clair (contraste).
+ */
+@import "@fontsource-variable/urbanist";
+@import "@fontsource-variable/jetbrains-mono";
 
-.navbar__title,
-.navbar .navbar__toggle {
-  color: #ffffff;
+:root {
+  --pai-deep: #0d2a1b;
+  --pai-forest: #184429;
+  --pai-leaf: #3a9442;
+  --pai-gold: #e8aa17;
+  --pai-surface: #f1f5f0;
+  --pai-subtle: #e8efe8;
+  --pai-line: #dfe7df;
+  --pai-heading: #10231a;
+  --pai-muted: #5b6b62;
+
+  --ifm-color-primary: #2b7334;
+  --ifm-color-primary-dark: #26682f;
+  --ifm-color-primary-darker: #24622c;
+  --ifm-color-primary-darkest: #1e5124;
+  --ifm-color-primary-light: #307e39;
+  --ifm-color-primary-lighter: #32843c;
+  --ifm-color-primary-lightest: #3a9442;
+
+  --ifm-font-family-base: "Urbanist Variable", "Urbanist", "Century Gothic", ui-sans-serif,
+    system-ui, sans-serif;
+  --ifm-heading-font-family: var(--ifm-font-family-base);
+  --ifm-font-family-monospace: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace,
+    "SF Mono", Menlo, monospace;
+  --ifm-font-size-base: 106%;
+  --ifm-line-height-base: 1.65;
+  --ifm-heading-font-weight: 700;
+  --ifm-font-color-base: var(--pai-heading);
+  --ifm-heading-color: var(--pai-heading);
+  --ifm-code-font-size: 88%;
+  --ifm-code-background: var(--pai-subtle);
+  --ifm-code-border-radius: 6px;
+  --ifm-global-radius: 10px;
+
+  --ifm-navbar-height: 64px;
+  --ifm-navbar-background-color: var(--pai-deep);
+  --ifm-navbar-link-color: rgb(255 255 255 / 0.82);
+  --ifm-navbar-link-hover-color: #ffffff;
+  --ifm-navbar-link-active-color: #ffffff;
+  --ifm-navbar-shadow: none;
+
+  --ifm-footer-background-color: var(--pai-deep);
+  --ifm-footer-link-color: rgb(255 255 255 / 0.78);
+  --ifm-footer-link-hover-color: #ffffff;
+  --ifm-footer-title-color: #ffffff;
+
+  --ifm-menu-color: #33463b;
+  --ifm-menu-color-active: var(--pai-forest);
+  --ifm-menu-color-background-active: #e3f1e4;
+  --ifm-menu-color-background-hover: var(--pai-subtle);
+  --ifm-toc-border-color: var(--pai-line);
+  --ifm-table-border-color: var(--pai-line);
+  --ifm-table-stripe-background: transparent;
+  --ifm-table-head-background: var(--pai-surface);
+  --docusaurus-highlighted-code-line-bg: rgb(58 148 66 / 0.12);
 }
 
 [data-theme="dark"] {
-  --ifm-color-primary: #4fba58;
+  --pai-line: #23382c;
+  --pai-subtle: #16291f;
+  --pai-surface: #11231a;
+  --pai-heading: #eef4ef;
+  --pai-muted: #a7b8ad;
+
+  --ifm-color-primary: #6cc474;
+  --ifm-color-primary-dark: #58bb61;
+  --ifm-color-primary-darker: #4fb458;
+  --ifm-color-primary-darkest: #41974a;
+  --ifm-color-primary-light: #80cd87;
+  --ifm-color-primary-lighter: #8ad191;
+  --ifm-color-primary-lightest: #a6dcab;
+  --ifm-background-color: #0b1a12;
+  --ifm-background-surface-color: #0f2118;
+  --ifm-font-color-base: #e3ebe5;
+  --ifm-code-background: #16291f;
+  --ifm-menu-color: #c3d1c7;
+  --ifm-menu-color-active: #ffffff;
+  --ifm-menu-color-background-active: #1b3a27;
+  --ifm-table-head-background: #11231a;
+  --docusaurus-highlighted-code-line-bg: rgb(108 196 116 / 0.14);
+}
+
+/* ── Barre du haut ─────────────────────────────────────────── */
+.navbar {
+  border-bottom: 3px solid var(--pai-gold);
+}
+
+.navbar__brand {
+  gap: 0.6rem;
+}
+
+.navbar__logo {
+  height: 36px;
+  margin-right: 0;
+}
+
+/* Le symbole garde ses couleurs : posé sur une pastille blanche (règle du logo). */
+.navbar__logo img {
+  height: 36px;
+  width: 36px;
+  padding: 4px;
+  border-radius: 9px;
+  background: #ffffff;
+  object-fit: contain;
+}
+
+.navbar__title {
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-size: 1.05rem;
+}
+
+.navbar__link {
+  font-weight: 600;
+}
+
+.navbar__link--active {
+  box-shadow: inset 0 -3px 0 var(--pai-gold);
+}
+
+.navbar .navbar__toggle,
+.navbar .clean-btn {
+  color: #ffffff;
+}
+
+/* ── Contenu ───────────────────────────────────────────────── */
+.markdown h1,
+.markdown h2,
+.markdown h3 {
+  letter-spacing: -0.015em;
+}
+
+.markdown h2 {
+  margin-top: 2.25rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--pai-line);
+}
+
+.markdown a {
+  text-underline-offset: 3px;
 }
 
 .markdown table {
   display: table;
   width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--pai-line);
+  border-radius: 12px;
+  overflow: hidden;
+  font-size: 0.94rem;
+}
+
+.markdown table th {
+  font-weight: 700;
+  text-align: left;
+}
+
+.markdown table th,
+.markdown table td {
+  border: 0;
+  border-bottom: 1px solid var(--pai-line);
+  padding: 0.6rem 0.85rem;
+}
+
+.markdown table tr:last-child td {
+  border-bottom: 0;
+}
+
+code {
+  border: 0;
+}
+
+.theme-code-block {
+  border: 1px solid var(--pai-line);
+  box-shadow: none;
+}
+
+/* ── Menu latéral ──────────────────────────────────────────── */
+.theme-doc-sidebar-container {
+  background: var(--pai-surface);
+  border-right-color: var(--pai-line) !important;
+}
+
+.menu__link {
+  font-weight: 500;
+  border-radius: 8px;
+}
+
+.menu__link--active:not(.menu__link--sublist) {
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--pai-leaf);
+}
+
+.menu__list-item-collapsible .menu__link--sublist {
+  font-weight: 700;
+}
+
+/* ── Encadrés ──────────────────────────────────────────────── */
+.alert {
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+/* ── Pied de page ──────────────────────────────────────────── */
+.footer {
+  border-top: 3px solid var(--pai-gold);
+}
+
+.footer__copyright {
+  color: rgb(255 255 255 / 0.6);
+  font-size: 0.88rem;
+}
+
+.footer--dark {
+  --ifm-footer-background-color: var(--pai-deep);
+  background-color: var(--pai-deep);
+}
+
+.footer__title {
+  font-weight: 700;
 }
