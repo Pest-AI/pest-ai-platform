@@ -8,6 +8,15 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 15 — décembre 2026
+
+- **Téléphone perdu ou volé** : en-tête `X-Device` sur chaque requête de l'app terrain ;
+  appareil bloqué depuis la console PEST AI (`/api/v1/platform/devices/`), code
+  `device_revoked`, effacement des données gardées sur le téléphone. Fermeture de toutes les
+  sessions d'une personne depuis le Web OS.
+- **Conflits de saisie** tranchés au bureau (`/api/v1/sync/conflicts/`) et **saisies
+  refusées** consultables (`/api/v1/sync/rejected/`). Voir [Saisies hors ligne](synchronisation.md).
+
 ## Lot 13 — décembre 2026
 
 - La console d'administration Django (`/admin/`) et la description de l'API (`/api/schema/`,

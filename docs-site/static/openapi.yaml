@@ -6637,6 +6637,131 @@ paths:
               schema:
                 $ref: '#/components/schemas/CostReport'
           description: ''
+  /api/v1/platform/devices/:
+    get:
+      operationId: platform_devices_list
+      description: 'Téléphones et navigateurs qui ont envoyé des saisies. Filtres
+        : `status` (active, lost, revoked), `platform`, `q` (nom ou téléphone du propriétaire).'
+      summary: Appareils de terrain
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: query
+        name: platform
+        schema:
+          type: string
+      - in: query
+        name: q
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPlatformDeviceList'
+          description: ''
+  /api/v1/platform/devices/{id}/close-sessions/:
+    post:
+      operationId: platform_devices_close_sessions_create
+      description: Déconnecte la personne de tous ses appareils (Web OS et app). Remplace
+        l'action de l'ancienne console Django, fermée en production.
+      summary: Fermer toutes les sessions du propriétaire
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) appareil.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloseSessionsResult'
+          description: ''
+  /api/v1/platform/devices/{id}/reactivate/:
+    post:
+      operationId: platform_devices_reactivate_create
+      description: L'appareil retrouvé peut de nouveau se connecter et envoyer ses
+        saisies.
+      summary: Réactiver un appareil
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) appareil.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceActionResult'
+          description: ''
+  /api/v1/platform/devices/{id}/revoke/:
+    post:
+      operationId: platform_devices_revoke_create
+      description: 'L''appareil ne peut plus rien envoyer ni recevoir : à sa prochaine
+        connexion, l''app efface les données du compte gardées sur le téléphone, y
+        compris les saisies pas encore envoyées. `close_sessions` ferme aussi toutes
+        les sessions de la personne (elle se reconnecte sur son nouvel appareil).'
+      summary: Déclarer un appareil perdu ou le retirer
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) appareil.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceRevokeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DeviceRevokeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DeviceRevokeRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceActionResult'
+          description: ''
   /api/v1/platform/fixed-costs/:
     get:
       operationId: platform_fixed_costs_list
@@ -7691,6 +7816,145 @@ paths:
               schema:
                 $ref: '#/components/schemas/Report'
           description: ''
+  /api/v1/sync/conflicts/:
+    get:
+      operationId: sync_conflicts_list
+      description: '`status` : `open` (par défaut) ou `resolved` ; `all` pour tout
+        voir.'
+      summary: Conflits de saisie de l'organisation
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - sync
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSyncConflictList'
+          description: ''
+  /api/v1/sync/conflicts/{id}/:
+    get:
+      operationId: sync_conflicts_retrieve
+      summary: 'Un conflit : les deux versions'
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) conflit de synchronisation.
+        required: true
+      tags:
+      - sync
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncConflict'
+          description: ''
+  /api/v1/sync/conflicts/{id}/resolve/:
+    post:
+      operationId: sync_conflicts_resolve_create
+      description: '`keep_server` : la version du bureau reste, la saisie terrain
+        est écartée (gardée dans l''historique). `apply_client` : la saisie terrain
+        est rejouée par la vue en ligne, au nom de la personne qui tranche (mêmes
+        droits et contrôles) ; refusé si la fiche a encore changé depuis le conflit
+        (409 : relire la fiche).'
+      summary: Trancher un conflit
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) conflit de synchronisation.
+        required: true
+      tags:
+      - sync
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConflictResolveRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConflictResolveRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConflictResolveRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncConflict'
+          description: ''
+  /api/v1/sync/conflicts/counts/:
+    get:
+      operationId: sync_conflicts_counts_retrieve
+      summary: 'Compteurs : conflits ouverts, saisies refusées'
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - sync
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConflictCounts'
+          description: ''
   /api/v1/sync/push/:
     post:
       operationId: sync_push_create
@@ -7724,6 +7988,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PushResponse'
+          description: ''
+  /api/v1/sync/rejected/:
+    get:
+      operationId: sync_rejected_list
+      description: Saisies envoyées depuis le terrain et refusées par le serveur,
+        avec la raison, pour aider l'agent à corriger. 100 au plus, les plus récentes
+        d'abord.
+      summary: Saisies refusées (30 derniers jours)
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - sync
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RejectedOperation'
           description: ''
   /api/v1/visits/:
     get:
@@ -9345,6 +9638,13 @@ components:
           format: uuid
       required:
       - itinerary
+    CloseSessionsResult:
+      type: object
+      properties:
+        sessions_closed:
+          type: integer
+      required:
+      - sessions_closed
     CodeName:
       type: object
       properties:
@@ -9421,6 +9721,67 @@ components:
           description: rice, onion, tomato, maize, chili…
       required:
       - crop
+    ConflictChange:
+      type: object
+      properties:
+        field:
+          type: string
+        label:
+          type: string
+        server:
+          nullable: true
+        client:
+          nullable: true
+        differs:
+          type: boolean
+      required:
+      - client
+      - differs
+      - field
+      - label
+      - server
+    ConflictCounts:
+      type: object
+      properties:
+        open_conflicts:
+          type: integer
+        rejected_last_30_days:
+          type: integer
+      required:
+      - open_conflicts
+      - rejected_last_30_days
+    ConflictResolveDecisionEnum:
+      enum:
+      - keep_server
+      - apply_client
+      type: string
+      description: |-
+        * `keep_server` - Garder la version du bureau
+        * `apply_client` - Appliquer la saisie terrain
+    ConflictResolveRequest:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/ConflictResolveDecisionEnum'
+        note:
+          type: string
+          maxLength: 1000
+      required:
+      - decision
+    ConflictTypeEnum:
+      enum:
+      - concurrent_update
+      - archived_on_server
+      - permission_revoked
+      - validation_failed
+      - locked_record
+      type: string
+      description: |-
+        * `concurrent_update` - Modifié entre-temps sur le serveur
+        * `archived_on_server` - Archivé sur le serveur
+        * `permission_revoked` - Droit retiré
+        * `validation_failed` - Contrôle non passé
+        * `locked_record` - Fiche verrouillée
     ContactAgent:
       type: object
       properties:
@@ -10692,6 +11053,16 @@ components:
           type: string
           format: date
           description: 'Fin du rattachement (défaut : aujourd''hui).'
+    DeviceActionResult:
+      type: object
+      properties:
+        device:
+          $ref: '#/components/schemas/PlatformDevice'
+        sessions_closed:
+          type: integer
+      required:
+      - device
+      - sessions_closed
     DeviceInfoRequest:
       type: object
       properties:
@@ -10713,6 +11084,38 @@ components:
       required:
       - installation_id
       - platform
+    DeviceOwner:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        phone_number:
+          type: string
+      required:
+      - id
+      - name
+      - phone_number
+    DeviceRevokeRequest:
+      type: object
+      properties:
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/ReasonEnum'
+          description: |-
+            `lost` : perdu ou volé ; `revoked` : retiré (départ, remplacement).
+
+            * `lost` - lost
+            * `revoked` - revoked
+        close_sessions:
+          type: boolean
+          default: true
+          description: Fermer aussi toutes les sessions de la personne, sur tous ses
+            appareils.
+      required:
+      - reason
     Diagnostic:
       type: object
       description: |-
@@ -14104,7 +14507,7 @@ components:
           type: string
       required:
       - operation_type
-    OperationEnum:
+    OperationInputOperationEnum:
       enum:
       - create
       - update
@@ -14122,7 +14525,7 @@ components:
         entity_type:
           $ref: '#/components/schemas/EntityTypeEnum'
         operation:
-          $ref: '#/components/schemas/OperationEnum'
+          $ref: '#/components/schemas/OperationInputOperationEnum'
         entity_id:
           type: string
           nullable: true
@@ -15262,6 +15665,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PlatformAgronomist'
+    PaginatedPlatformDeviceList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlatformDevice'
     PaginatedPlatformOrganizationList:
       type: object
       required:
@@ -15331,6 +15757,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/QueueItem'
+    PaginatedSyncConflictList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncConflict'
     PaginatedZoneAlertList:
       type: object
       required:
@@ -17087,6 +17536,85 @@ components:
       - roles
       - status
       - user
+    PlatformDevice:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        owner:
+          allOf:
+          - $ref: '#/components/schemas/DeviceOwner'
+          readOnly: true
+        organizations:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        platform:
+          allOf:
+          - $ref: '#/components/schemas/PlatformEnum'
+          readOnly: true
+        platform_label:
+          type: string
+        model:
+          type: string
+          readOnly: true
+        os_version:
+          type: string
+          readOnly: true
+        app_version:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PlatformDeviceStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_seen_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        revoked_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        revoked_by_name:
+          type: string
+          readOnly: true
+      required:
+      - app_version
+      - created_at
+      - id
+      - last_seen_at
+      - model
+      - organizations
+      - os_version
+      - owner
+      - platform
+      - platform_label
+      - revoked_at
+      - revoked_by_name
+      - status
+      - status_label
+    PlatformDeviceStatusEnum:
+      enum:
+      - active
+      - revoked
+      - lost
+      type: string
+      description: |-
+        * `active` - Actif
+        * `revoked` - Révoqué
+        * `lost` - Perdu
     PlatformEnum:
       enum:
       - android
@@ -18424,6 +18952,14 @@ components:
           maxItems: 20
       required:
       - kinds
+    ReasonEnum:
+      enum:
+      - lost
+      - revoked
+      type: string
+      description: |-
+        * `lost` - lost
+        * `revoked` - revoked
     ReasonRequest:
       type: object
       properties:
@@ -18666,6 +19202,74 @@ components:
           minLength: 1
       required:
       - refresh
+    RejectedOperation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        entity_type:
+          type: string
+          readOnly: true
+        entity_label:
+          type: string
+          readOnly: true
+        operation:
+          allOf:
+          - $ref: '#/components/schemas/RejectedOperationOperationEnum'
+          readOnly: true
+        error_code:
+          type: string
+          readOnly: true
+        error_label:
+          type: string
+          readOnly: true
+        summary:
+          type: string
+          readOnly: true
+        details:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        author_name:
+          type: string
+          readOnly: true
+        device_label:
+          type: string
+          readOnly: true
+        client_created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        received_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author_name
+      - client_created_at
+      - details
+      - device_label
+      - entity_label
+      - entity_type
+      - error_code
+      - error_label
+      - id
+      - operation
+      - received_at
+      - summary
+    RejectedOperationOperationEnum:
+      enum:
+      - create
+      - update
+      - archive
+      type: string
+      description: |-
+        * `create` - Création
+        * `update` - Modification
+        * `archive` - Archivage
     RelationshipTypeEnum:
       enum:
       - member
@@ -18987,6 +19591,20 @@ components:
         * `proposed` - Proposé
         * `accepted` - Retenu
         * `rejected` - Écarté
+    ResolutionStatusEnum:
+      enum:
+      - open
+      - kept_server
+      - applied_client
+      - merged
+      - discarded
+      type: string
+      description: |-
+        * `open` - À trancher
+        * `kept_server` - Version du serveur gardée
+        * `applied_client` - Saisie terrain appliquée
+        * `merged` - Fusionnée
+        * `discarded` - Écartée
     Review:
       type: object
       properties:
@@ -19805,6 +20423,98 @@ components:
       - kind
       - title
       - window_days
+    SyncConflict:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        entity_type:
+          type: string
+          readOnly: true
+        entity_label:
+          type: string
+          readOnly: true
+        entity_id:
+          type: string
+          format: uuid
+          readOnly: true
+        summary:
+          type: string
+          readOnly: true
+        conflict_type:
+          allOf:
+          - $ref: '#/components/schemas/ConflictTypeEnum'
+          readOnly: true
+        conflict_type_label:
+          type: string
+        author_name:
+          type: string
+          readOnly: true
+        device_label:
+          type: string
+          readOnly: true
+        entered_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        server_row_version:
+          type: integer
+          readOnly: true
+        client_base_row_version:
+          type: integer
+          readOnly: true
+          nullable: true
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConflictChange'
+          readOnly: true
+        resolution_status:
+          allOf:
+          - $ref: '#/components/schemas/ResolutionStatusEnum'
+          readOnly: true
+        resolution_status_label:
+          type: string
+        resolved_by_name:
+          type: string
+          readOnly: true
+        resolved_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        resolution_notes:
+          type: string
+          readOnly: true
+        can_apply_client:
+          type: boolean
+          readOnly: true
+      required:
+      - author_name
+      - can_apply_client
+      - changes
+      - client_base_row_version
+      - conflict_type
+      - conflict_type_label
+      - created_at
+      - device_label
+      - entered_at
+      - entity_id
+      - entity_label
+      - entity_type
+      - id
+      - resolution_notes
+      - resolution_status
+      - resolution_status_label
+      - resolved_at
+      - resolved_by_name
+      - server_row_version
+      - summary
     TenureTypeEnum:
       enum:
       - titled_property

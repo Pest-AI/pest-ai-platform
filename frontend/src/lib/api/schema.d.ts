@@ -3242,6 +3242,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/devices/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Appareils de terrain
+         * @description Téléphones et navigateurs qui ont envoyé des saisies. Filtres : `status` (active, lost, revoked), `platform`, `q` (nom ou téléphone du propriétaire).
+         */
+        get: operations["platform_devices_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/devices/{id}/close-sessions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fermer toutes les sessions du propriétaire
+         * @description Déconnecte la personne de tous ses appareils (Web OS et app). Remplace l'action de l'ancienne console Django, fermée en production.
+         */
+        post: operations["platform_devices_close_sessions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/devices/{id}/reactivate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Réactiver un appareil
+         * @description L'appareil retrouvé peut de nouveau se connecter et envoyer ses saisies.
+         */
+        post: operations["platform_devices_reactivate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/devices/{id}/revoke/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Déclarer un appareil perdu ou le retirer
+         * @description L'appareil ne peut plus rien envoyer ni recevoir : à sa prochaine connexion, l'app efface les données du compte gardées sur le téléphone, y compris les saisies pas encore envoyées. `close_sessions` ferme aussi toutes les sessions de la personne (elle se reconnecte sur son nouvel appareil).
+         */
+        post: operations["platform_devices_revoke_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/fixed-costs/": {
         parameters: {
             query?: never;
@@ -3737,6 +3817,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sync/conflicts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Conflits de saisie de l'organisation
+         * @description `status` : `open` (par défaut) ou `resolved` ; `all` pour tout voir.
+         */
+        get: operations["sync_conflicts_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/conflicts/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un conflit : les deux versions */
+        get: operations["sync_conflicts_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/conflicts/{id}/resolve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trancher un conflit
+         * @description `keep_server` : la version du bureau reste, la saisie terrain est écartée (gardée dans l'historique). `apply_client` : la saisie terrain est rejouée par la vue en ligne, au nom de la personne qui tranche (mêmes droits et contrôles) ; refusé si la fiche a encore changé depuis le conflit (409 : relire la fiche).
+         */
+        post: operations["sync_conflicts_resolve_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/conflicts/counts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compteurs : conflits ouverts, saisies refusées */
+        get: operations["sync_conflicts_counts_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push/": {
         parameters: {
             query?: never;
@@ -3751,6 +3905,26 @@ export interface paths {
          * @description Lot de 50 opérations au plus, dans l'ordre de l'appareil. Chaque opération est rejouée par la vue de saisie en ligne (mêmes droits, mêmes contrôles) dans son propre point de sauvegarde. Idempotent : une opération déjà reçue renvoie `duplicate` et son résultat d'origine. Une valeur « @op:<uuid> » désigne l'objet créé par une opération précédente. Une modification sur une version dépassée devient un conflit (rien n'est écrasé). `pending` : à renvoyer après l'opération dont elle dépend.
          */
         post: operations["sync_push_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/rejected/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Saisies refusées (30 derniers jours)
+         * @description Saisies envoyées depuis le terrain et refusées par le serveur, avec la raison, pour aider l'agent à corriger. 100 au plus, les plus récentes d'abord.
+         */
+        get: operations["sync_rejected_list"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4434,6 +4608,9 @@ export interface components {
             /** Format: uuid */
             itinerary: string;
         };
+        CloseSessionsResult: {
+            sessions_closed: number;
+        };
         CodeName: {
             code: string;
             name: string;
@@ -4462,6 +4639,36 @@ export interface components {
             /** @description rice, onion, tomato, maize, chili… */
             crop: string;
         };
+        ConflictChange: {
+            field: string;
+            label: string;
+            server: unknown;
+            client: unknown;
+            differs: boolean;
+        };
+        ConflictCounts: {
+            open_conflicts: number;
+            rejected_last_30_days: number;
+        };
+        /**
+         * @description * `keep_server` - Garder la version du bureau
+         *     * `apply_client` - Appliquer la saisie terrain
+         * @enum {string}
+         */
+        ConflictResolveDecisionEnum: "keep_server" | "apply_client";
+        ConflictResolveRequest: {
+            decision: components["schemas"]["ConflictResolveDecisionEnum"];
+            note?: string;
+        };
+        /**
+         * @description * `concurrent_update` - Modifié entre-temps sur le serveur
+         *     * `archived_on_server` - Archivé sur le serveur
+         *     * `permission_revoked` - Droit retiré
+         *     * `validation_failed` - Contrôle non passé
+         *     * `locked_record` - Fiche verrouillée
+         * @enum {string}
+         */
+        ConflictTypeEnum: "concurrent_update" | "archived_on_server" | "permission_revoked" | "validation_failed" | "locked_record";
         ContactAgent: {
             name: string;
             phone: string;
@@ -4944,6 +5151,10 @@ export interface components {
              */
             end_date?: string;
         };
+        DeviceActionResult: {
+            device: components["schemas"]["PlatformDevice"];
+            sessions_closed: number;
+        };
         DeviceInfoRequest: {
             /**
              * Format: uuid
@@ -4954,6 +5165,26 @@ export interface components {
             app_version?: string;
             os_version?: string;
             model?: string;
+        };
+        DeviceOwner: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            phone_number: string;
+        };
+        DeviceRevokeRequest: {
+            /**
+             * @description `lost` : perdu ou volé ; `revoked` : retiré (départ, remplacement).
+             *
+             *     * `lost` - lost
+             *     * `revoked` - revoked
+             */
+            reason: components["schemas"]["ReasonEnum"];
+            /**
+             * @description Fermer aussi toutes les sessions de la personne, sur tous ses appareils.
+             * @default true
+             */
+            close_sessions: boolean;
         };
         /**
          * @description Vue du demandeur : statut, premiers conseils sans produit en confiance haute (marqués
@@ -6312,7 +6543,7 @@ export interface components {
          *     * `update` - update
          * @enum {string}
          */
-        OperationEnum: "create" | "update";
+        OperationInputOperationEnum: "create" | "update";
         OperationInputRequest: {
             /**
              * Format: uuid
@@ -6320,7 +6551,7 @@ export interface components {
              */
             id: string;
             entity_type: components["schemas"]["EntityTypeEnum"];
-            operation: components["schemas"]["OperationEnum"];
+            operation: components["schemas"]["OperationInputOperationEnum"];
             /** @description Objet modifié : UUID ou « @op:<uuid> ». */
             entity_id?: string | null;
             /** @description Paramètres de chemin (parcel, cycle) : UUID ou « @op:<uuid> ». */
@@ -6906,6 +7137,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["PlatformAgronomist"][];
         };
+        PaginatedPlatformDeviceList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["PlatformDevice"][];
+        };
         PaginatedPlatformOrganizationList: {
             /** @example 123 */
             count: number;
@@ -6950,6 +7196,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["QueueItem"][];
+        };
+        PaginatedSyncConflictList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["SyncConflict"][];
         };
         PaginatedZoneAlertList: {
             /** @example 123 */
@@ -7653,6 +7914,33 @@ export interface components {
             readonly organization: components["schemas"]["AgentOrganization"];
             readonly activation_code: string | null;
         };
+        PlatformDevice: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly owner: components["schemas"]["DeviceOwner"];
+            readonly organizations: string[];
+            readonly platform: components["schemas"]["PlatformEnum"];
+            platform_label: string;
+            readonly model: string;
+            readonly os_version: string;
+            readonly app_version: string;
+            readonly status: components["schemas"]["PlatformDeviceStatusEnum"];
+            status_label: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly last_seen_at: string | null;
+            /** Format: date-time */
+            readonly revoked_at: string | null;
+            readonly revoked_by_name: string;
+        };
+        /**
+         * @description * `active` - Actif
+         *     * `revoked` - Révoqué
+         *     * `lost` - Perdu
+         * @enum {string}
+         */
+        PlatformDeviceStatusEnum: "active" | "revoked" | "lost";
         /**
          * @description * `android` - Android
          *     * `ios` - iOS
@@ -8204,6 +8492,12 @@ export interface components {
         ReadKindsRequest: {
             kinds: components["schemas"]["NotificationKindEnum"][];
         };
+        /**
+         * @description * `lost` - lost
+         *     * `revoked` - revoked
+         * @enum {string}
+         */
+        ReasonEnum: "lost" | "revoked";
         ReasonRequest: {
             reason: string;
         };
@@ -8293,6 +8587,30 @@ export interface components {
         RefreshRequestRequest: {
             refresh: string;
         };
+        RejectedOperation: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly entity_type: string;
+            readonly entity_label: string;
+            readonly operation: components["schemas"]["RejectedOperationOperationEnum"];
+            readonly error_code: string;
+            readonly error_label: string;
+            readonly summary: string;
+            readonly details: string[];
+            readonly author_name: string;
+            readonly device_label: string;
+            /** Format: date-time */
+            readonly client_created_at: string;
+            /** Format: date-time */
+            readonly received_at: string;
+        };
+        /**
+         * @description * `create` - Création
+         *     * `update` - Modification
+         *     * `archive` - Archivage
+         * @enum {string}
+         */
+        RejectedOperationOperationEnum: "create" | "update" | "archive";
         /**
          * @description * `member` - Membre
          *     * `beneficiary` - Bénéficiaire
@@ -8421,6 +8739,15 @@ export interface components {
          * @enum {string}
          */
         ResearchCaseStatusEnum: "proposed" | "accepted" | "rejected";
+        /**
+         * @description * `open` - À trancher
+         *     * `kept_server` - Version du serveur gardée
+         *     * `applied_client` - Saisie terrain appliquée
+         *     * `merged` - Fusionnée
+         *     * `discarded` - Écartée
+         * @enum {string}
+         */
+        ResolutionStatusEnum: "open" | "kept_server" | "applied_client" | "merged" | "discarded";
         Review: {
             /** Format: uuid */
             readonly id: string;
@@ -8792,6 +9119,33 @@ export interface components {
             is_key: boolean;
             /** @default  */
             inputs: string;
+        };
+        SyncConflict: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly entity_type: string;
+            readonly entity_label: string;
+            /** Format: uuid */
+            readonly entity_id: string;
+            readonly summary: string;
+            readonly conflict_type: components["schemas"]["ConflictTypeEnum"];
+            conflict_type_label: string;
+            readonly author_name: string;
+            readonly device_label: string;
+            /** Format: date-time */
+            entered_at: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly server_row_version: number;
+            readonly client_base_row_version: number | null;
+            readonly changes: components["schemas"]["ConflictChange"][];
+            readonly resolution_status: components["schemas"]["ResolutionStatusEnum"];
+            resolution_status_label: string;
+            readonly resolved_by_name: string;
+            /** Format: date-time */
+            readonly resolved_at: string | null;
+            readonly resolution_notes: string;
+            readonly can_apply_client: boolean;
         };
         /**
          * @description * `titled_property` - Titre foncier
@@ -14509,6 +14863,103 @@ export interface operations {
             };
         };
     };
+    platform_devices_list: {
+        parameters: {
+            query?: {
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                platform?: string;
+                q?: string;
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedPlatformDeviceList"];
+                };
+            };
+        };
+    };
+    platform_devices_close_sessions_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) appareil. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloseSessionsResult"];
+                };
+            };
+        };
+    };
+    platform_devices_reactivate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) appareil. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceActionResult"];
+                };
+            };
+        };
+    };
+    platform_devices_revoke_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) appareil. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceRevokeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DeviceRevokeRequest"];
+                "multipart/form-data": components["schemas"]["DeviceRevokeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceActionResult"];
+                };
+            };
+        };
+    };
     platform_fixed_costs_list: {
         parameters: {
             query?: never;
@@ -15350,6 +15801,110 @@ export interface operations {
             };
         };
     };
+    sync_conflicts_list: {
+        parameters: {
+            query?: {
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                status?: string;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedSyncConflictList"];
+                };
+            };
+        };
+    };
+    sync_conflicts_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) conflit de synchronisation. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncConflict"];
+                };
+            };
+        };
+    };
+    sync_conflicts_resolve_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) conflit de synchronisation. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConflictResolveRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ConflictResolveRequest"];
+                "multipart/form-data": components["schemas"]["ConflictResolveRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncConflict"];
+                };
+            };
+        };
+    };
+    sync_conflicts_counts_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConflictCounts"];
+                };
+            };
+        };
+    };
     sync_push_create: {
         parameters: {
             query?: never;
@@ -15371,6 +15926,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PushResponse"];
+                };
+            };
+        };
+    };
+    sync_rejected_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RejectedOperation"][];
                 };
             };
         };

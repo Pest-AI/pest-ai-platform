@@ -124,7 +124,7 @@ def _resolve_refs(value, user):
     return value
 
 
-def _call(user, workspace_header: str, method: str, path: str, body: dict | None):
+def call_view(user, workspace_header: str, method: str, path: str, body: dict | None):
     """Rejoue la saisie sur la vue en ligne, au nom de l'utilisateur authentifié."""
     factory = RequestFactory()
     if method == "GET":
@@ -169,7 +169,7 @@ def _version_check(op, user, workspace_header, entity_id):
         kind = ConflictType.CONCURRENT_UPDATE
     else:
         return None
-    _, snapshot = _call(user, workspace_header, "GET", path.format(entity=entity_id), None)
+    _, snapshot = call_view(user, workspace_header, "GET", path.format(entity=entity_id), None)
     return kind, row["row_version"], json.loads(json.dumps(snapshot or {}, default=str))
 
 
@@ -207,7 +207,7 @@ def apply_operation(op: dict, *, user, workspace_header: str) -> Outcome:
         )
 
     with transaction.atomic():
-        code, data = _call(user, workspace_header, method, path, payload)
+        code, data = call_view(user, workspace_header, method, path, payload)
         if code >= 400:
             transaction.set_rollback(True)
     data = json.loads(json.dumps(data, default=str)) if data is not None else None

@@ -90,4 +90,44 @@ Pour `pending` et `retry`, rien n'est enregistré : il faut renvoyer l'opératio
 - Rangez la file **par compte** : une saisie n'est jamais envoyée avec le compte de quelqu'un
   d'autre (le serveur refuse un appareil enregistré pour un autre utilisateur).
 - Envoyez automatiquement au retour du réseau, sans attendre une action de l'utilisateur.
-- Un appareil révoqué est refusé : demandez une nouvelle connexion.
+- Joignez à **chaque requête** l'en-tête `X-Device: <installation_id>` (connexion et renouvellement
+  compris). Il permet à PEST AI de bloquer un téléphone perdu ou volé.
+
+## Téléphone perdu ou volé
+
+Dans la console PEST AI (Plateforme → Appareils), un appareil peut être déclaré **perdu ou volé**
+ou **retiré**. Ensuite, toute requête qui porte son `X-Device` reçoit :
+
+```json
+{ "code": "device_revoked", "detail": "Ce téléphone a été déclaré perdu ou révoqué par PEST AI…" }
+```
+
+avec le statut `401`, avant même la vérification du jeton. L'app doit alors **effacer tout ce
+qu'elle garde du compte** (saisies non envoyées, copies hors ligne, brouillons) et revenir à
+l'écran de connexion avec ce message. Les autres appareils de la personne continuent de
+fonctionner ; la console peut aussi fermer toutes ses sessions. « Réactiver » rend l'appareil
+utilisable.
+
+| Route (Super Admin) | Effet |
+|---|---|
+| `GET /api/v1/platform/devices/` | Appareils (filtres `status`, `platform`, `q`) |
+| `POST …/{id}/revoke/` | `{"reason": "lost" \| "revoked", "close_sessions": true}` |
+| `POST …/{id}/reactivate/` | Appareil de nouveau autorisé |
+| `POST …/{id}/close-sessions/` | Ferme toutes les sessions du propriétaire |
+
+## Conflits et saisies refusées (bureau)
+
+Un conflit n'est jamais tranché automatiquement. L'administrateur et le gérant de
+l'organisation (`sync.conflicts.view`, `sync.conflicts.resolve`) voient les deux versions et
+choisissent :
+
+| Route | Effet |
+|---|---|
+| `GET /api/v1/sync/conflicts/?status=open` | Conflits à trancher (`resolved`, `all`) |
+| `GET /api/v1/sync/conflicts/counts/` | Conflits ouverts, saisies refusées sur 30 jours |
+| `POST /api/v1/sync/conflicts/{id}/resolve/` | `{"decision": "keep_server" \| "apply_client", "note": "…"}` |
+| `GET /api/v1/sync/rejected/` | Saisies refusées des 30 derniers jours, avec la raison |
+
+`apply_client` rejoue la saisie terrain par la route en ligne, au nom de la personne qui
+tranche (mêmes droits, mêmes contrôles). Si la fiche a encore changé depuis le conflit, la
+réponse est `409` : relire la fiche avant de trancher.
