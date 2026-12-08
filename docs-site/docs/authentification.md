@@ -32,6 +32,10 @@ Réponse `200` :
 | `access` | À envoyer dans chaque requête | 15 minutes |
 | `refresh` | Obtenir un nouveau jeton d'accès | 7 jours |
 
+**Agronomes : connexion par e-mail.** Un compte qui porte le rôle d'agronome peut envoyer
+`{"email": "…", "password": "…"}` à la place du numéro (même chose pour l'activation). Les autres
+rôles se connectent par téléphone. La réponse ne révèle jamais si une adresse a un compte.
+
 `401` si le numéro ou le mot de passe est faux, ou si le compte est désactivé.
 
 `429` au-delà de **10 tentatives par minute pour un même numéro** (réussies ou non). L'en-tête `Retry-After` donne le nombre de secondes à attendre. Affichez un message clair (« Trop de tentatives… ») et ne relancez pas automatiquement. L'activation d'un compte (`/api/v1/auth/activate/`) suit la même règle, à 20 tentatives par heure et par numéro.
@@ -65,6 +69,21 @@ L'app terrain publiée sur `terrain.pestai.africa` utilise trois routes dédiée
 | `POST /api/v1/auth/web/logout/` | Révoque le jeton du cookie et efface le cookie (`204`) |
 
 Ces routes n'acceptent que les origines déclarées (`WEB_SESSION_ALLOWED_ORIGINS`) : `403` sinon. Elles sont réservées à l'app terrain ; une intégration serveur ou une app native utilise les routes classiques ci-dessus.
+
+## Durée des sessions
+
+Une session se ferme après une période **sans utilisation** : chaque renouvellement repart pour
+la durée entière.
+
+| Session (`session` à la connexion) | Usage | Durée sans utilisation |
+|---|---|---|
+| `device` | App terrain installée sur un téléphone | 90 jours |
+| `browser` | App terrain ouverte dans un navigateur | 3 jours |
+| `remember` | Web OS, « Rester connecté sur cet ordinateur » | 30 jours |
+| `standard` | Web OS par défaut | 12 heures |
+
+Deux renouvellements partis en même temps (deux onglets) ne ferment pas la session : un jeton
+remplacé reste accepté 60 secondes.
 
 ## Profil et mot de passe
 

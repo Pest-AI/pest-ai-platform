@@ -8,10 +8,9 @@ on:
     paths:
       - "docs-site/**"
       - ".github/workflows/docs-site.yml"
+  # Toutes les PR lancent tous les contrôles, quelle que soit la partie modifiée : ils peuvent
+  # ainsi être rendus obligatoires sur main sans jamais bloquer une PR (lot 13).
   pull_request:
-    paths:
-      - "docs-site/**"
-      - ".github/workflows/docs-site.yml"
   workflow_dispatch:
 
 concurrency:
@@ -38,5 +37,7 @@ jobs:
           cache-dependency-path: docs-site/pnpm-lock.yaml
       - name: Installer les dépendances
         run: pnpm install --frozen-lockfile
+      - name: Tester l'accès réservé (mot de passe d'équipe)
+        run: pnpm test
       - name: Construire
         run: pnpm build

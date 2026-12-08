@@ -10,12 +10,9 @@ on:
       - "docs-site/static/openapi.yaml"
       - "infrastructure/backend/**"
       - ".github/workflows/backend.yml"
+  # Toutes les PR lancent tous les contrôles, quelle que soit la partie modifiée : ils peuvent
+  # ainsi être rendus obligatoires sur main sans jamais bloquer une PR (lot 13).
   pull_request:
-    paths:
-      - "backend/**"
-      - "docs-site/static/openapi.yaml"
-      - "infrastructure/backend/**"
-      - ".github/workflows/backend.yml"
   workflow_dispatch:
 
 concurrency:

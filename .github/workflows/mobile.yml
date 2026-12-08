@@ -8,11 +8,9 @@ on:
       - "mobile/**"
       - "docs-site/static/openapi.yaml"
       - ".github/workflows/mobile.yml"
+  # Toutes les PR lancent tous les contrôles, quelle que soit la partie modifiée : ils peuvent
+  # ainsi être rendus obligatoires sur main sans jamais bloquer une PR (lot 13).
   pull_request:
-    paths:
-      - "mobile/**"
-      - "docs-site/static/openapi.yaml"
-      - ".github/workflows/mobile.yml"
   workflow_dispatch:
 
 concurrency:
