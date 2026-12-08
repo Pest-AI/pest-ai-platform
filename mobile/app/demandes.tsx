@@ -17,6 +17,7 @@ import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
 import { markSeen } from "@/lib/badges";
 import { api } from "@/lib/client";
 import { formColumn } from "@/lib/layout";
+import { setHelpCount } from "@/components/bottom-nav";
 import { cachedGet } from "@/lib/offline-cache";
 import { type HelpRequest, telLink, whatsappLink } from "@/lib/producer";
 import { useSession } from "@/lib/session";
@@ -49,6 +50,7 @@ export default function HelpRequestsScreen() {
         query: { status: "open" },
       });
       setRows(r.data);
+      setHelpCount(r.data.length);
       setOffline(r.offline);
       if (!r.offline) void markSeen(api, "demandes");
     } catch (e) {

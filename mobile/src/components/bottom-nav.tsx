@@ -1,5 +1,6 @@
 import { usePathname, useRouter } from "expo-router";
-import { CloudUpload, House, LifeBuoy, Map as MapIcon, Plus, Users, Volume2 } from "lucide-react-native";
+import { CloudUpload, House, Inbox, LifeBuoy, Map as MapIcon, Plus, Users, Volume2 } from "lucide-react-native";
+import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -19,8 +20,19 @@ const TABS = [
 /** Espace producteur (lot 7) : « Aide » remplace « Producteurs », le bouton central ouvre ses conseils. */
 const PERSONAL_HELP = { href: "/aide", label: "Aide", Icon: LifeBuoy } as const;
 
+/**
+ * App agent (lot 19, maquette v2) : barre sombre arrondie, 5 entrées. Accueil, Carte, « + »
+ * (nouvelle visite), Demandes d'aide, Producteurs. Les envois passent par le nuage de l'accueil.
+ */
+const AGENT_TABS = [
+  { href: "/accueil", label: "Accueil", Icon: House },
+  { href: "/parcelles", label: "Carte", Icon: MapIcon },
+  { href: "/demandes", label: "Demandes d'aide", Icon: Inbox },
+  { href: "/producteurs", label: "Producteurs", Icon: Users },
+] as const;
+
 /** Écrans principaux : ils portent la navigation. Les fiches et formulaires s'ouvrent par-dessus. */
-export const TAB_ROUTES: readonly string[] = TABS.map((t) => t.href);
+export const TAB_ROUTES: readonly string[] = [...new Set([...TABS.map((t) => t.href), ...AGENT_TABS.map((t) => t.href)])];
 /** Parcours guidés (plein écran, avec leur propre barre d'étapes) : sans menu latéral. */
 const FLOW_ROUTES = ["/parcelles/nouvelle", "/visites/nouvelle", "/diagnostic/nouveau", "/connexion", "/activer", "/espaces", "/scanner"];
 /** Onglet d'un écran : la fiche d'une parcelle relève de « Parcelles »… */
@@ -55,6 +67,7 @@ export function BottomNav() {
   const layout = useLayout();
   const { pathname, visible, badge, problems, personal } = useNav();
   if (!visible || layout.rail) return null;
+  if (!personal) return <AgentBar pathname={pathname} bottom={insets.bottom} />;
 
   const tab = (t: (typeof TABS)[number] | typeof PERSONAL_HELP) => {
     const active = pathname === t.href;
@@ -97,6 +110,65 @@ export function BottomNav() {
       )}
       {tab(personal ? PERSONAL_HELP : TABS[2])}
       {tab(TABS[3])}
+    </View>
+  );
+}
+
+/** Nombre de demandes d'aide à traiter : relu par l'écran des demandes et l'accueil (lot 19). */
+let helpCount = 0;
+const helpListeners = new Set<(n: number) => void>();
+export function setHelpCount(n: number) {
+  helpCount = n;
+  helpListeners.forEach((l) => l(n));
+}
+function useHelpCount() {
+  const [n, setN] = useState(helpCount);
+  useEffect(() => {
+    helpListeners.add(setN);
+    return () => void helpListeners.delete(setN);
+  }, []);
+  return n;
+}
+
+/** Barre de l'app agent : pilule sombre, icônes seules (libellés pour les lecteurs d'écran). */
+function AgentBar({ pathname, bottom }: { pathname: string; bottom: number }) {
+  const router = useRouter();
+  const help = useHelpCount();
+  const tab = (t: (typeof AGENT_TABS)[number]) => {
+    const active = pathname === t.href;
+    const dot = t.href === "/demandes" && help > 0;
+    return (
+      <Pressable
+        key={t.href}
+        onPress={() => !active && router.replace(t.href)}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: active }}
+        accessibilityLabel={dot ? `${t.label}, ${help} à traiter` : t.label}
+        style={styles.agentTab}
+      >
+        <t.Icon size={26} color={active ? colors.gold : "#A7B7C4"} strokeWidth={2} />
+        {dot ? <View style={styles.agentDot} /> : null}
+      </Pressable>
+    );
+  };
+  return (
+    <View style={[styles.agentWrap, { paddingBottom: Math.max(bottom, 12) }]}>
+      <View style={styles.agentBar} accessibilityRole="tablist">
+        {tab(AGENT_TABS[0])}
+        {tab(AGENT_TABS[1])}
+        <Pressable
+          onPress={() => router.push("/visites/nouvelle")}
+          accessibilityRole="button"
+          accessibilityLabel="Nouvelle visite"
+          style={styles.agentTab}
+        >
+          <View style={styles.agentPlus}>
+            <Plus size={28} color={colors.night} strokeWidth={2.6} />
+          </View>
+        </Pressable>
+        {tab(AGENT_TABS[2])}
+        {tab(AGENT_TABS[3])}
+      </View>
     </View>
   );
 }
@@ -170,6 +242,27 @@ export function NavRail() {
 }
 
 const styles = StyleSheet.create({
+  agentWrap: { backgroundColor: colors.surface, paddingHorizontal: 12, paddingTop: 6 },
+  agentBar: {
+    height: 68,
+    borderRadius: 24,
+    backgroundColor: colors.night,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  agentTab: { flex: 1, height: 68, alignItems: "center", justifyContent: "center" },
+  agentDot: {
+    position: "absolute",
+    top: 18,
+    left: "56%",
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.gold,
+    borderWidth: 2,
+    borderColor: colors.night,
+  },
+  agentPlus: { width: 54, height: 54, borderRadius: 18, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
   bar: {
     flexDirection: "row",
     alignItems: "flex-end",

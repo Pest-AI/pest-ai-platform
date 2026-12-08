@@ -1,13 +1,13 @@
 import * as Linking from "expo-linking";
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, ChevronRight, CloudOff, Droplets, Fingerprint, Navigation, Ruler, ShieldCheck, Sprout, TriangleAlert, UserRound, FlaskConical } from "lucide-react-native";
+import { ArrowLeft, Camera, ChevronRight, ClipboardCheck, CloudOff, Droplets, Fingerprint, FlaskConical, Gauge, ListChecks, Navigation, Ruler, ShieldCheck, Sprout, TriangleAlert, UserRound } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Svg, { Circle as Ring } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ParcelMedia, ParcelVisits } from "@/components/parcel-field";
-import { ParcelSvgMap } from "@/components/parcel-svg-map";
+import { ParcelMap } from "@/components/parcel-map";
 import { QrCode } from "@/components/qr-code";
 import { Alert, StatusPill, T } from "@/components/ui";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
@@ -135,6 +135,18 @@ export default function ParcelScreen() {
         ? { label: "Démarrer un cycle", go: () => router.push({ pathname: "/cycles/nouveau", params: { parcelle: id ?? "" } }) }
         : null;
 
+  // Actions de terrain (lot 19B, maquette « Fiche parcelle ») : les écrans existants, à un toucher.
+  const has = (...codes: string[]) => codes.some((c) => perms.includes(c));
+  const open = parcelStatus !== "retired";
+  const actions = [
+    open && has("visits.create") ? { label: "Visite", Icon: ClipboardCheck, go: () => router.push({ pathname: "/visites/nouvelle", params: { parcelle: id ?? "" } }) } : null,
+    open && has("diagnostics.request", "personal.diagnostics.request")
+      ? { label: "Diagnostic", Icon: Camera, go: () => router.push({ pathname: "/diagnostic/nouveau", params: { parcelle: id ?? "" } }) }
+      : null,
+    canEdit && open ? { label: "Sol", Icon: Gauge, go: () => router.push({ pathname: "/parcelles/mesure-sol", params: { id: id ?? "", agroid: agroid ?? "" } }) } : null,
+    canStartCycle ? { label: "Itinéraire", Icon: ListChecks, go: () => router.push({ pathname: "/itineraire", params: { parcelle: id ?? "" } }) } : null,
+  ].filter(Boolean) as { label: string; Icon: typeof Camera; go: () => void }[];
+
   const directions = () => {
     if (!centroid) return;
     const [lon, lat] = centroid;
@@ -145,15 +157,16 @@ export default function ParcelScreen() {
     <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={[formColumn, { paddingBottom: insets.bottom + 32 }]}>
       <View>
         {geometry ? (
-          <ParcelSvgMap
-            parcels={[{ ...(cached as CachedParcel), id: id ?? "", status: parcelStatus, geometry }]}
-            height={300 + insets.top}
-            radius={0}
-            padding={64}
-            furrows
-          />
+          <View style={{ height: 300 + insets.top }}>
+            <ParcelMap
+              parcels={[{ ...(cached as CachedParcel), id: id ?? "", status: parcelStatus, geometry, centroid }]}
+              base="satellite"
+              height={300 + insets.top}
+              still
+            />
+          </View>
         ) : (
-          <View style={{ height: 140 + insets.top, backgroundColor: "#16301F" }} />
+          <View style={{ height: 140 + insets.top, backgroundColor: colors.forest }} />
         )}
         <View style={[styles.floating, { top: insets.top + 12 }]}>
           <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Retour" hitSlop={8} style={styles.roundButton}>
@@ -202,6 +215,25 @@ export default function ParcelScreen() {
                 </View>
               ) : null}
             </View>
+
+            {actions.length ? (
+              <View style={styles.actions} accessibilityRole="menu">
+                {actions.map((a, i) => (
+                  <Pressable
+                    key={a.label}
+                    onPress={a.go}
+                    accessibilityRole="button"
+                    accessibilityLabel={a.label}
+                    style={({ pressed }) => [styles.action, i === 0 && { backgroundColor: colors.gold }, pressed && { transform: [{ scale: 0.97 }] }]}
+                  >
+                    <a.Icon size={26} color={i === 0 ? colors.night : colors.forest} strokeWidth={1.9} />
+                    <T style={{ fontSize: 12, fontWeight: "700", color: colors.night }} numberOfLines={1}>
+                      {a.label}
+                    </T>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
 
             {completeness ? <Completeness completeness={completeness} next={nextStep} /> : null}
 
@@ -519,13 +551,24 @@ function Completeness({ completeness, next }: { completeness: NonNullable<Detail
 }
 
 const styles = StyleSheet.create({
-  sheet: { marginTop: -28, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface, padding: 16, paddingTop: 22 },
+  sheet: { marginTop: -32, borderTopLeftRadius: 32, borderTopRightRadius: 32, backgroundColor: colors.surface, padding: 20, paddingTop: 22 },
   floating: { position: "absolute", left: 16, right: 16, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   roundButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center", ...shadow.card },
   pillButton: { height: 44, borderRadius: 22, paddingHorizontal: 16, backgroundColor: colors.canvas, flexDirection: "row", alignItems: "center", gap: 8, ...shadow.card },
-  qr: { backgroundColor: colors.canvas, borderRadius: radius.md, padding: 8, borderWidth: 1, borderColor: colors.line },
+  qr: { backgroundColor: colors.canvas, borderRadius: radius.lg, padding: 8, ...shadow.card },
   measure: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 10, backgroundColor: colors.subtle, minWidth: "30%" },
-  card: { backgroundColor: colors.canvas, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: 16 },
+  card: { backgroundColor: colors.canvas, borderRadius: radius.xl, padding: 16, ...shadow.card },
+  actions: { flexDirection: "row", gap: 8 },
+  action: {
+    flex: 1,
+    height: 84,
+    borderRadius: radius.lg,
+    backgroundColor: colors.canvas,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    ...shadow.card,
+  },
   h2: { fontSize: 17, fontWeight: "700" },
   agroid: {
     alignSelf: "flex-start",

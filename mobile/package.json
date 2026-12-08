@@ -17,6 +17,7 @@
     "expo-splash-screen": "~58.0.14",
     "expo-status-bar": "~58.0.5",
     "jsqr": "1.4.0",
+    "leaflet": "1.9.4",
     "lucide-react-native": "^1.78.0",
     "qrcode-generator": "2.0.4",
     "react": "19.3.0",
@@ -29,6 +30,7 @@
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",
+    "@types/leaflet": "1.9.23",
     "@types/react": "~19.3.0",
     "jest": "^30.5.2",
     "jest-expo": "~58.0.15",

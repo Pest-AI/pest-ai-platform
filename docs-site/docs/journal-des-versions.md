@@ -8,6 +8,38 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 19B — décembre 2026
+
+- **Vraie carte des parcelles** dans l'app terrain (navigateur / PWA) avec **Leaflet 1.9.4**
+  (nouvelle dépendance de `mobile/`) : fond plan Carto Voyager ou satellite Esri, les mêmes que
+  le Web OS ; contour coloré et repère par parcelle selon le statut ; filtres (toutes, actives,
+  à vérifier, brouillons) avec leur nombre ; recherche ; « Ma position » (point bleu et
+  précision) ; fiche en bas avec « Y aller » (itinéraire Google Maps à pied) et « Ouvrir ».
+  La liste reste à un toucher ; tablette et ordinateur : liste et carte côte à côte.
+- Composant `ParcelMap` : `parcel-map.web.tsx` (Leaflet) et `parcel-map.tsx` (application
+  native : carte vectorielle d'avant, sans fond) ; aides dans `src/lib/map.ts`.
+- Sans réseau : les tuiles manquent, les contours et les repères restent (copie locale).
+- Fiche parcelle : mini-carte satellite en tête et quatre actions (Visite, Diagnostic, Sol,
+  Itinéraire).
+- `mobile/vercel.json` : la politique de sécurité (CSP) autorise les images des tuiles
+  (`*.basemaps.cartocdn.com`, `server.arcgisonline.com`).
+
+## Lot 19A — décembre 2026
+
+- **App terrain, nouveau design de l'agent** (maquettes « App agent · version 2 ») :
+  - police TeX Gyre Adventor (famille de Century Gothic, licence GUST, fichiers dans
+    `mobile/assets/fonts/`) ; sur le web, Century Gothic d'abord quand l'appareil l'a ;
+    le gras passe par la famille grasse (`fontFor`, composant `T`) ;
+  - couleurs et arrondis mis à jour (`src/theme.ts`), cartes sans bordure ;
+  - briques communes : `src/components/agent-ui.tsx` (bande verte, grandes tuiles, chiffres,
+    pastilles, carrés d'icône, initiales colorées) ;
+  - barre du bas de l'agent : pilule sombre, Accueil · Carte · « + » (nouvelle visite) ·
+    Demandes d'aide (point or s'il y en a) · Producteurs ;
+  - nouvel **accueil agent**, **liste des producteurs** et **fiche producteur** (ses parcelles
+    via `GET /api/v1/parcels/?producer=`, accords, contacts, rattachement).
+- L'espace producteur garde son accueil et sa barre : il sera refait avec l'app producteur.
+- Aucun changement côté serveur.
+
 ## Lot 17 — décembre 2026
 
 - **SMS aux producteurs** sans smartphone, par l'API SMS d'Orange Sénégal : bienvenue avec le

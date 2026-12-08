@@ -1,35 +1,53 @@
 import * as Linking from "expo-linking";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, CalendarDays, Fingerprint, Footprints, Languages, MapPin, MessageCircle, Phone, User, Users } from "lucide-react-native";
+import {
+  CalendarDays,
+  ChevronRight,
+  Footprints,
+  Languages,
+  MapPin,
+  MessageCircle,
+  MessageSquareText,
+  Phone,
+  Plus,
+  User,
+  Users,
+} from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { BandTitle, GreenBand, IconBox, Initials, Panel, Pill, SectionTitle } from "@/components/agent-ui";
 import { ProducerAccount } from "@/components/producer-account";
 import { ProducerPhoto } from "@/components/producer-photo";
 import { SmsConsentCard } from "@/components/sms-consent";
-import { Alert, Button, StatusPill, T, initialsOf } from "@/components/ui";
+import { Alert, Button, T, initialsOf } from "@/components/ui";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
 import { LANGUAGE_LABELS, RELATIONSHIP_LABELS, SEX_LABELS } from "@/lib/labels";
-import { formatPhone } from "@/lib/phone";
-import { useSession } from "@/lib/session";
-import type { Producer, WorkspaceContext } from "@/lib/types";
+import { hectares } from "@/lib/format";
 import { formColumn } from "@/lib/layout";
+import { formatPhone } from "@/lib/phone";
+import type { components } from "@/lib/schema";
+import { useSession } from "@/lib/session";
+import type { Paginated, Producer, WorkspaceContext } from "@/lib/types";
 import { colors, radius } from "@/theme";
+
+type ParcelRow = components["schemas"]["ParcelList"];
 
 function formatDate(iso: string) {
   const [y, m, d] = iso.slice(0, 10).split("-");
   return `${d}/${m}/${y}`;
 }
 
-/** Fiche producteur (lecture) : identité, contacts (appel direct), rattachement. */
+/** Fiche producteur (lot 19, maquette « Fiche producteur ») : identité, ses parcelles, accords, contacts. */
 export default function ProducerScreen() {
   const { id, nouveau } = useLocalSearchParams<{ id: string; nouveau?: string }>();
   const { status, workspace, expire } = useSession();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [producer, setProducer] = useState<Producer | null>(null);
+  const [parcels, setParcels] = useState<ParcelRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [canEnrolParcel, setCanEnrolParcel] = useState(false);
   const [canAddPhoto, setCanAddPhoto] = useState(false);
@@ -47,6 +65,13 @@ export default function ProducerScreen() {
       setCanEnrolParcel(context.permissions.includes("parcels.create"));
       setCanAddPhoto(context.permissions.includes("files.create"));
       setCanOpenAccount(context.permissions.includes("producers.create"));
+      if (context.permissions.includes("parcels.view")) {
+        // Ses parcelles : celles dont il est l'exploitant en cours.
+        api
+          .request<Paginated<ParcelRow>>("/api/v1/parcels/", { workspace, query: { producer: id } })
+          .then((r) => setParcels(r.results))
+          .catch(() => setParcels(null));
+      }
     } catch (e) {
       if (e instanceof SessionExpiredError) return expire();
       if (e instanceof ApiError && e.status === 404) setError("Ce producteur n'est pas (ou plus) rattaché à votre organisation.");
@@ -62,11 +87,14 @@ export default function ProducerScreen() {
   if (!workspace) return <Redirect href="/espaces" />;
 
   const p = producer;
-  const year = p?.birth_year ? new Date().getFullYear() - p.birth_year : null;
+  const age = p?.birth_year ? new Date().getFullYear() - p.birth_year : null;
+  const whatsapp = p?.contacts.find((c) => c.contact_type === "whatsapp");
+  const area = (parcels ?? []).reduce((n, r) => n + Number(r.current_area_m2 ?? 0), 0);
+  const since = p?.assignment?.start_date ? p.assignment.start_date.slice(0, 4) : "—";
   const facts: [typeof User, string, string][] = p
     ? [
         [User, "Sexe", p.sex ? (SEX_LABELS[p.sex] ?? p.sex) : "Non renseigné"],
-        [CalendarDays, "Année de naissance", p.birth_year ? `${p.birth_year} (≈ ${year} ans)` : "Non renseignée"],
+        [CalendarDays, "Année de naissance", p.birth_year ? `${p.birth_year} (≈ ${age} ans)` : "Non renseignée"],
         [MapPin, "Village ou commune", p.locality_text || "Non renseigné"],
         [Languages, "Langue préférée", LANGUAGE_LABELS[p.preferred_language ?? "fr"] ?? "Français"],
         [
@@ -80,123 +108,111 @@ export default function ProducerScreen() {
     : [];
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={[formColumn, { paddingBottom: insets.bottom + 32 }]}>
-      <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
-        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Retour" hitSlop={10} style={styles.back}>
-          <ArrowLeft size={22} color={colors.ink} />
-        </Pressable>
-        <T style={{ color: colors.ink, fontSize: 17, fontWeight: "700" }}>Fiche producteur</T>
-      </View>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
+      <GreenBand bottom={p ? 56 : 24}>
+        <View style={[formColumn, { width: "100%" }]}>
+          <BandTitle title={p ? "" : "Fiche producteur"} onBack={() => router.back()} />
+          {p ? (
+            <>
+              <View style={styles.identity}>
+                <View style={styles.avatarRing}>
+                  <Initials text={initialsOf(p.first_name, p.last_name)} seed={p.id} size={68} />
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <T style={styles.name} numberOfLines={2}>
+                    {p.first_name} {p.last_name}
+                  </T>
+                  <T style={styles.sub} numberOfLines={1}>
+                    {[p.locality_text, LANGUAGE_LABELS[p.preferred_language ?? "fr"]].filter(Boolean).join(" · ")}
+                  </T>
+                  <View style={styles.code}>
+                    <T mono style={{ color: "#fff", fontSize: 12 }} accessibilityLabel={`Identifiant producteur ${p.producer_code}`}>
+                      {p.producer_code}
+                    </T>
+                  </View>
+                </View>
+              </View>
+              <View style={styles.actions}>
+                {p.phone_number ? (
+                  <Action gold Icon={Phone} label="Appeler" onPress={() => Linking.openURL(`tel:${p.phone_number}`)} />
+                ) : null}
+                {whatsapp || p.phone_number ? (
+                  <Action
+                    Icon={MessageCircle}
+                    label="Message"
+                    onPress={() =>
+                      Linking.openURL(whatsapp ? `https://wa.me/${whatsapp.value.replace(/^\+/, "")}` : `sms:${p.phone_number}`)
+                    }
+                  />
+                ) : null}
+                {canEnrolParcel ? (
+                  <Action
+                    Icon={Footprints}
+                    label="Parcelle"
+                    onPress={() => router.push({ pathname: "/parcelles/nouvelle", params: { producteur: p.id } })}
+                  />
+                ) : null}
+              </View>
+            </>
+          ) : null}
+        </View>
+      </GreenBand>
 
       {error ? (
-        <View style={{ padding: 16, gap: 10 }}>
+        <View style={[formColumn, { padding: 20, gap: 10 }]}>
           <Alert>{error}</Alert>
           <Button label="Réessayer" variant="secondary" onPress={load} />
         </View>
       ) : !p ? (
         <ActivityIndicator color={colors.forest} style={{ marginTop: 32 }} />
       ) : (
-        <View style={{ padding: 16, gap: 12 }}>
+        <View style={[formColumn, { paddingHorizontal: 20, marginTop: -30, gap: 14 }]}>
+          <View style={styles.statRow}>
+            <Stat value={parcels ? String(parcels.length) : "—"} label={parcels && parcels.length > 1 ? "Parcelles" : "Parcelle"} />
+            <Stat value={parcels ? hectares(area) : "—"} label="Surface" />
+            <Stat value={since} label="Rattaché" />
+          </View>
           {nouveau ? <Alert tone="info">Producteur enrôlé.</Alert> : null}
-          <View style={[styles.card, { alignItems: "center", paddingVertical: 22 }]}>
-            <ProducerPhoto
-              producerId={p.id}
-              name={`${p.first_name} ${p.last_name}`}
-              initials={initialsOf(p.first_name, p.last_name)}
-              photo={p.photo}
-              canAdd={canAddPhoto}
-              onAdded={() => void load()}
-            />
-            <T style={{ fontSize: 24, fontWeight: "700", marginTop: 12, textAlign: "center" }}>
-              {p.first_name} {p.last_name}
-            </T>
-            <View style={{ flexDirection: "row", gap: 8, marginTop: 10, flexWrap: "wrap", justifyContent: "center" }}>
-              <StatusPill tone={p.status === "active" ? "success" : "neutral"} label={p.status === "active" ? "Actif" : "Inactif"} />
-              <StatusPill tone="neutral" label={RELATIONSHIP_LABELS[p.assignment?.relationship_type ?? "member"] ?? "Membre"} />
-            </View>
-            {p.assignment?.membership_number ? (
-              <T mono style={{ marginTop: 10, color: colors.forest, fontSize: 14 }}>
-                N° {p.assignment.membership_number}
-              </T>
-            ) : null}
-            {p.assignment?.section ? <T style={{ marginTop: 4, color: colors.muted, fontSize: 13 }}>{p.assignment.section}</T> : null}
-            <T mono style={{ marginTop: 4, color: colors.muted, fontSize: 13 }} accessibilityLabel={`Identifiant producteur ${p.producer_code}`}>
-              {p.producer_code}
-            </T>
-          </View>
 
-          {canEnrolParcel ? (
-            <Button
-              label="Enrôler une parcelle"
-              icon={<Footprints size={18} color="#fff" />}
-              onPress={() => router.push({ pathname: "/parcelles/nouvelle", params: { producteur: p.id } })}
-            />
-          ) : null}
-
-          {canOpenAccount && p.status === "active" ? (
-            <ProducerAccount
-              producerId={p.id}
-              firstName={p.first_name}
-              hasAccount={Boolean(p.has_account)}
-              workspace={workspace}
-              onExpired={expire}
-            />
-          ) : null}
-
-          <View style={styles.card}>
-            <T style={styles.h2}>Identité</T>
-            {facts.map(([Icon, label, value]) => (
-              <View key={label} style={styles.fact}>
-                <Icon size={18} color={colors.muted} />
-                <View>
-                  <T style={{ fontSize: 12, color: colors.muted }}>{label}</T>
-                  <T style={{ fontSize: 15, fontWeight: "700" }}>{value}</T>
-                </View>
+          <SectionTitle>Ses parcelles</SectionTitle>
+          {(parcels ?? []).map((r) => (
+            <Pressable
+              key={r.id}
+              onPress={() => router.push(`/parcelles/${r.id}`)}
+              accessibilityRole="button"
+              accessibilityLabel={`${r.local_name || "Parcelle"}${r.agroid ? `, ${r.agroid}` : ""}`}
+              style={({ pressed }) => [styles.parcel, pressed && { opacity: 0.8 }]}
+            >
+              <IconBox Icon={Footprints} size={48} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <T style={{ fontSize: 16, fontWeight: "700" }} numberOfLines={1}>
+                  {r.local_name || "Parcelle sans nom"}
+                </T>
+                <T style={{ fontSize: 13, fontWeight: "700", color: colors.muted }} numberOfLines={1}>
+                  {[r.agroid ?? "Sans AgroID", r.current_area_m2 ? hectares(Number(r.current_area_m2)) : null].filter(Boolean).join(" · ")}
+                </T>
               </View>
-            ))}
-          </View>
+              {r.status !== "active" ? <Pill label="À valider" tone="warning" /> : null}
+              <ChevronRight size={20} color={colors.muted} />
+            </Pressable>
+          ))}
+          {parcels && parcels.length === 0 ? <T style={{ color: colors.muted, fontWeight: "700" }}>Aucune parcelle pour le moment.</T> : null}
+          {canEnrolParcel ? (
+            <Pressable
+              onPress={() => router.push({ pathname: "/parcelles/nouvelle", params: { producteur: p.id } })}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.dashed, pressed && { opacity: 0.7 }]}
+            >
+              <Plus size={20} color={colors.forest} strokeWidth={2.4} />
+              <T style={{ color: colors.forest, fontWeight: "700", fontSize: 15 }}>Enrôler une parcelle</T>
+            </Pressable>
+          ) : null}
 
-          <View style={styles.card}>
-            <T style={styles.h2}>Contacts</T>
-            {p.contacts.length === 0 ? (
-              <T style={{ color: colors.muted, marginTop: 6 }}>Aucun contact enregistré.</T>
-            ) : (
-              p.contacts.map((c) => {
-                const phoneLike = c.contact_type === "phone" || c.contact_type === "whatsapp";
-                return (
-                  <Pressable
-                    key={c.id}
-                    disabled={!phoneLike}
-                    onPress={() =>
-                      Linking.openURL(
-                        c.contact_type === "whatsapp" ? `https://wa.me/${c.value.replace(/^\+/, "")}` : `tel:${c.value}`,
-                      )
-                    }
-                    accessibilityRole={phoneLike ? "button" : undefined}
-                    style={styles.contact}
-                  >
-                    <View style={styles.contactIcon}>
-                      {c.contact_type === "whatsapp" ? (
-                        <MessageCircle size={18} color={colors.forest} />
-                      ) : (
-                        <Phone size={18} color={colors.forest} />
-                      )}
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <T mono style={{ fontSize: 15 }}>
-                        {phoneLike ? formatPhone(c.value) : c.value}
-                      </T>
-                      <T style={{ fontSize: 12, color: colors.muted }}>
-                        {c.is_primary ? "Principal · " : ""}
-                        {phoneLike ? "Toucher pour appeler" : c.contact_type}
-                      </T>
-                    </View>
-                  </Pressable>
-                );
-              })
-            )}
+          <SectionTitle>Accords et compte</SectionTitle>
+          <View style={styles.consents}>
+            <Pill label={p.sms_consent ? "SMS acceptés" : "Pas de SMS"} tone={p.sms_consent ? "success" : "neutral"} Icon={MessageSquareText} />
+            <Pill label={p.has_account ? "A un compte" : "Pas de compte"} tone={p.has_account ? "success" : "neutral"} Icon={User} />
           </View>
-
           <SmsConsentCard
             key={`${p.id}:${p.sms_consent}`}
             producerId={p.id}
@@ -207,60 +223,162 @@ export default function ProducerScreen() {
             workspace={workspace as string}
             onExpired={expire}
           />
+          {canOpenAccount && p.status === "active" ? (
+            <ProducerAccount producerId={p.id} firstName={p.first_name} hasAccount={Boolean(p.has_account)} workspace={workspace} onExpired={expire} />
+          ) : null}
 
-          <View style={styles.card}>
-            <T style={styles.h2}>Rattachement</T>
-            {p.history.map((a) => (
-              <View key={a.id} style={styles.fact}>
+          <SectionTitle>Photo</SectionTitle>
+          <Panel style={{ alignItems: "center", paddingVertical: 20 }}>
+            <ProducerPhoto
+              producerId={p.id}
+              name={`${p.first_name} ${p.last_name}`}
+              initials={initialsOf(p.first_name, p.last_name)}
+              photo={p.photo}
+              canAdd={canAddPhoto}
+              onAdded={() => void load()}
+            />
+          </Panel>
+
+          <SectionTitle>Identité</SectionTitle>
+          <Panel style={{ paddingVertical: 4 }}>
+            {facts.map(([Icon, label, value], i) => (
+              <View key={label} style={[styles.fact, i > 0 && styles.line]}>
+                <Icon size={20} color={colors.leaf} />
+                <View style={{ flex: 1 }}>
+                  <T style={{ fontSize: 12, fontWeight: "700", color: colors.muted }}>{label}</T>
+                  <T style={{ fontSize: 15, fontWeight: "700" }}>{value}</T>
+                </View>
+              </View>
+            ))}
+          </Panel>
+
+          <SectionTitle>Contacts</SectionTitle>
+          <Panel style={{ paddingVertical: 4 }}>
+            {p.contacts.length === 0 ? (
+              <T style={{ color: colors.muted, paddingVertical: 12 }}>Aucun contact enregistré.</T>
+            ) : (
+              p.contacts.map((c, i) => {
+                const phoneLike = c.contact_type === "phone" || c.contact_type === "whatsapp";
+                return (
+                  <Pressable
+                    key={c.id}
+                    disabled={!phoneLike}
+                    onPress={() => Linking.openURL(c.contact_type === "whatsapp" ? `https://wa.me/${c.value.replace(/^\+/, "")}` : `tel:${c.value}`)}
+                    accessibilityRole={phoneLike ? "button" : undefined}
+                    style={[styles.fact, i > 0 && styles.line]}
+                  >
+                    <IconBox Icon={c.contact_type === "whatsapp" ? MessageCircle : Phone} size={40} />
+                    <View style={{ flex: 1 }}>
+                      <T mono style={{ fontSize: 15 }}>
+                        {phoneLike ? formatPhone(c.value) : c.value}
+                      </T>
+                      <T style={{ fontSize: 12, fontWeight: "700", color: colors.muted }}>
+                        {c.is_primary ? "Principal · " : ""}
+                        {phoneLike ? "Toucher pour appeler" : c.contact_type}
+                      </T>
+                    </View>
+                  </Pressable>
+                );
+              })
+            )}
+          </Panel>
+
+          <SectionTitle>Rattachement</SectionTitle>
+          <Panel style={{ paddingVertical: 4 }}>
+            {p.history.map((a, i) => (
+              <View key={a.id} style={[styles.fact, i > 0 && styles.line]}>
                 <View style={[styles.dot, { borderColor: a.is_active ? colors.leaf : colors.lineStrong }]} />
                 <View>
                   <T style={{ fontSize: 15, fontWeight: "700" }}>
                     {RELATIONSHIP_LABELS[a.relationship_type ?? "member"]} {a.is_active ? "· en cours" : ""}
                   </T>
-                  <T mono style={{ fontSize: 13, color: colors.muted }}>
+                  <T style={{ fontSize: 13, fontWeight: "700", color: colors.muted }}>
                     Depuis le {formatDate(a.start_date)}
                     {a.end_date ? ` · jusqu'au ${formatDate(a.end_date)}` : ""}
+                    {a.membership_number ? ` · n° ${a.membership_number}` : ""}
                   </T>
                 </View>
               </View>
             ))}
-          </View>
-
-          <View style={[styles.card, { flexDirection: "row", alignItems: "center", gap: 12, borderStyle: "dashed" }]}>
-            <View style={[styles.contactIcon, { backgroundColor: colors.warningBg }]}>
-              <Fingerprint size={20} color={colors.warning} />
-            </View>
-            <T style={{ flex: 1, color: colors.muted, fontSize: 14 }}>
-              Les parcelles AgroID de ce producteur apparaîtront ici avec le registre cartographique.
-            </T>
-          </View>
+          </Panel>
         </View>
       )}
     </ScrollView>
   );
 }
 
+function Action({ Icon, label, onPress, gold }: { Icon: typeof Phone; label: string; onPress: () => void; gold?: boolean }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.action, gold && { backgroundColor: colors.gold }, pressed && { opacity: 0.85 }]}
+    >
+      <Icon size={20} color={gold ? colors.night : "#fff"} strokeWidth={2} />
+      <T style={{ fontSize: 14, fontWeight: "700", color: gold ? colors.night : "#fff" }}>{label}</T>
+    </Pressable>
+  );
+}
+
+function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <View style={{ flex: 1, alignItems: "center" }} accessible accessibilityLabel={`${label} : ${value}`}>
+      <T style={{ fontSize: 19, fontWeight: "700" }}>{value}</T>
+      <T style={{ fontSize: 12, fontWeight: "700", color: colors.muted, marginTop: 2 }}>{label}</T>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  top: {
-    backgroundColor: "transparent",
-    paddingHorizontal: 12,
-    paddingBottom: 14,
+  identity: { flexDirection: "row", alignItems: "center", gap: 14, marginTop: 14 },
+  avatarRing: { borderRadius: 40, borderWidth: 3, borderColor: "#fff" },
+  name: { color: "#fff", fontSize: 24, fontWeight: "700" },
+  sub: { color: colors.onForestMuted, fontSize: 14, fontWeight: "700", marginTop: 3 },
+  code: { alignSelf: "flex-start", marginTop: 6, height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.14)", justifyContent: "center" },
+  actions: { flexDirection: "row", gap: 8, marginTop: 18 },
+  action: {
+    flex: 1,
+    height: 54,
+    borderRadius: radius.lg,
+    backgroundColor: "rgba(255,255,255,0.14)",
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    justifyContent: "center",
+    gap: 6,
   },
-  back: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
-  card: { backgroundColor: colors.canvas, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: 16 },
-  h2: { fontSize: 17, fontWeight: "700", marginBottom: 4 },
-  fact: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
-  contact: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
-  contactIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: colors.brand50,
+  statRow: {
+    flexDirection: "row",
+    backgroundColor: colors.canvas,
+    borderRadius: radius.lg,
+    paddingVertical: 14,
+    shadowColor: colors.night,
+    shadowOpacity: 0.1,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 3,
+  },
+  parcel: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: colors.canvas,
+    borderRadius: radius.lg,
+    padding: 12,
+  },
+  dashed: {
+    height: 52,
+    borderRadius: radius.lg,
+    borderWidth: 2,
+    borderStyle: "dashed",
+    borderColor: colors.lineStrong,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    gap: 8,
   },
+  consents: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
+  fact: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
+  line: { borderTopWidth: 1, borderTopColor: colors.line },
   dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 3, backgroundColor: colors.canvas, marginLeft: 2 },
 });
