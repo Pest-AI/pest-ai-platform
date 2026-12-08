@@ -29,12 +29,18 @@ export type NavItem = { label: string; icon: NavIcon; href?: string };
 export type NavSection = { title?: string; items: NavItem[] };
 
 /** Entrée ajoutée à la navigation d'un agronome (voir AppShell) : référentiel tenu par PEST AI. */
-export const KNOWLEDGE_ITEM: NavItem = { label: "Base de connaissances", icon: "book", href: "/connaissances" };
+export const KNOWLEDGE_ITEM: NavItem = {
+  label: "Base de connaissances",
+  icon: "book",
+  href: "/connaissances",
+};
 
 export const COOPERATIVE_NAV: NavSection[] = [
   {
     title: "Pilotage",
-    items: [{ label: "Vue d'ensemble", icon: "home", href: "/tableau-de-bord" }],
+    items: [
+      { label: "Vue d'ensemble", icon: "home", href: "/tableau-de-bord" },
+    ],
   },
   {
     title: "Registre",
@@ -57,6 +63,7 @@ export const COOPERATIVE_NAV: NavSection[] = [
       { label: "Observations", icon: "eye", href: "/observations" }, // J19
       { label: "Diagnostics", icon: "leaf", href: "/diagnostics" }, // semaine 5
       { label: "Demandes d'aide", icon: "users", href: "/demandes-aide" }, // lot 7
+      { label: "Conflits de saisie", icon: "layers", href: "/conflits" }, // lot 15
       { label: "Espace agronome", icon: "chart", href: "/agronomie" }, // J19
     ],
   },
@@ -80,18 +87,38 @@ export const AGRONOMY_NAV: NavSection[] = [
     title: "Référentiels",
     items: [
       { label: "Base de connaissances", icon: "book", href: "/connaissances" },
-      { label: "Itinéraires techniques", icon: "route", href: "/connaissances/itineraires" },
-      { label: "Calendriers culturaux", icon: "calendar", href: "/connaissances/calendriers" },
-      { label: "Rendements de référence", icon: "wheat", href: "/connaissances/rendements" },
+      {
+        label: "Itinéraires techniques",
+        icon: "route",
+        href: "/connaissances/itineraires",
+      },
+      {
+        label: "Calendriers culturaux",
+        icon: "calendar",
+        href: "/connaissances/calendriers",
+      },
+      {
+        label: "Rendements de référence",
+        icon: "wheat",
+        href: "/connaissances/rendements",
+      },
       { label: "Communes", icon: "map", href: "/connaissances/communes" },
-      { label: "Produits homologués", icon: "shield", href: "/connaissances/produits" },
+      {
+        label: "Produits homologués",
+        icon: "shield",
+        href: "/connaissances/produits",
+      },
     ],
   },
   {
     title: "Recherche",
     items: [
       { label: "Cas proposés", icon: "eye", href: "/recherche/cas" },
-      { label: "Dossiers de recherche", icon: "scroll", href: "/recherche/dossiers" },
+      {
+        label: "Dossiers de recherche",
+        icon: "scroll",
+        href: "/recherche/dossiers",
+      },
       { label: "Rapport", icon: "chart", href: "/recherche/rapport" },
     ],
   },
@@ -106,7 +133,11 @@ export const ADMIN_NAV: NavSection[] = [
   {
     title: "Réseau",
     items: [
-      { label: "Organisations", icon: "building", href: "/admin/organisations" },
+      {
+        label: "Organisations",
+        icon: "building",
+        href: "/admin/organisations",
+      },
       { label: "Producteurs", icon: "users", href: "/admin/producteurs" }, // lot 7
       { label: "Programmes", icon: "layers" },
     ],
@@ -124,11 +155,27 @@ export const ADMIN_NAV: NavSection[] = [
     items: [
       { label: "Diagnostics", icon: "leaf", href: "/diagnostics" },
       { label: "Base de connaissances", icon: "book", href: "/connaissances" },
-      { label: "Itinéraires techniques", icon: "route", href: "/connaissances/itineraires" },
-      { label: "Calendriers culturaux", icon: "calendar", href: "/connaissances/calendriers" },
-      { label: "Rendements de référence", icon: "wheat", href: "/connaissances/rendements" },
+      {
+        label: "Itinéraires techniques",
+        icon: "route",
+        href: "/connaissances/itineraires",
+      },
+      {
+        label: "Calendriers culturaux",
+        icon: "calendar",
+        href: "/connaissances/calendriers",
+      },
+      {
+        label: "Rendements de référence",
+        icon: "wheat",
+        href: "/connaissances/rendements",
+      },
       { label: "Communes", icon: "map", href: "/connaissances/communes" },
-      { label: "Produits homologués", icon: "shield", href: "/connaissances/produits" },
+      {
+        label: "Produits homologués",
+        icon: "shield",
+        href: "/connaissances/produits",
+      },
       { label: "Surveillance", icon: "map", href: "/surveillance" },
       { label: "Recherche", icon: "scroll", href: "/recherche/dossiers" },
     ],
@@ -137,6 +184,7 @@ export const ADMIN_NAV: NavSection[] = [
     title: "Plateforme",
     items: [
       { label: "Consommation et coûts", icon: "chart", href: "/admin/couts" },
+      { label: "Appareils", icon: "shield", href: "/admin/appareils" }, // lot 15
       { label: "Journal d'audit", icon: "scroll" },
     ],
   },

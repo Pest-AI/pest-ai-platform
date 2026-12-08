@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { Redirect, useRouter } from "expo-router";
 import { ChevronRight, Eye, EyeOff, Lock, Mail } from "lucide-react-native";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -15,7 +15,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PhoneInput } from "@/components/phone-input";
 import { Alert, Button, Input, type InputRef, T } from "@/components/ui";
-import { ApiError, NetworkError } from "@/lib/api";
+import { ApiError, DeviceRevokedError, NetworkError } from "@/lib/api";
+import { takeRevocationNotice } from "@/lib/device-revocation";
 import { DEFAULT_COUNTRY, toInternationalPhone } from "@/lib/phone";
 import { useSession } from "@/lib/session";
 import { formColumn } from "@/lib/layout";
@@ -35,6 +36,13 @@ export default function LoginScreen() {
   const [busy, setBusy] = useState(false);
   const passwordRef = useRef<InputRef>(null);
 
+  // Téléphone bloqué par PEST AI (lot 15) : on l'explique une fois, données déjà effacées.
+  useEffect(() => {
+    void takeRevocationNotice().then((revoked) => {
+      if (revoked) setError(new DeviceRevokedError().message);
+    });
+  }, []);
+
   if (status === "signedIn") return <Redirect href="/" />;
 
   async function submit() {
@@ -49,7 +57,7 @@ export default function LoginScreen() {
       await signIn(e164, password);
     } catch (e) {
       if (e instanceof NetworkError) setError("Pas de connexion au serveur. Vérifiez votre réseau et réessayez.");
-      else if (e instanceof ApiError) setError(e.message);
+      else if (e instanceof ApiError || e instanceof DeviceRevokedError) setError(e.message);
       else setError("Une erreur est survenue. Réessayez.");
     } finally {
       setBusy(false);

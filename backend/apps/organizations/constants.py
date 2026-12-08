@@ -197,6 +197,22 @@ PERMISSIONS += [
     ("crop_cycles.confirm", "agriculture", SCOPE_ORGANIZATION, "Confirmer la culture d'un cycle."),
 ]
 
+# Conflits de saisie hors ligne (lot 15) : l'administrateur et le gérant tranchent.
+PERMISSIONS += [
+    (
+        "sync.conflicts.view",
+        "sync",
+        SCOPE_ORGANIZATION,
+        "Consulter les conflits et les saisies refusées de la synchronisation.",
+    ),
+    (
+        "sync.conflicts.resolve",
+        "sync",
+        SCOPE_ORGANIZATION,
+        "Trancher un conflit de saisie (garder le bureau ou appliquer le terrain).",
+    ),
+]
+
 # Visites, observations, photos et pièces jointes (J21). Proposition à valider.
 PERMISSIONS += [
     (
@@ -305,6 +321,8 @@ ROLE_PERMISSIONS = {
         *PARCEL_MANAGERS,
         *AGRICULTURE_MANAGERS,
         *FIELD_WORKERS,
+        "sync.conflicts.view",
+        "sync.conflicts.resolve",
     ],
     COOPERATIVE_MANAGER: [
         "organization.view",
@@ -317,6 +335,8 @@ ROLE_PERMISSIONS = {
         *PARCEL_MANAGERS,
         *AGRICULTURE_MANAGERS,
         *FIELD_WORKERS,
+        "sync.conflicts.view",
+        "sync.conflicts.resolve",
     ],
     # L'agent terrain enregistre producteurs et parcelles sur le terrain (proposition, à valider).
     FIELD_AGENT: [

@@ -151,6 +151,21 @@ async function write(who: string, ops: OutboxOp[]) {
   notify();
 }
 
+/** Identifiant d'installation du compte en cours, s'il existe déjà (en-tête X-Device). */
+export async function currentDeviceId(): Promise<string | null> {
+  const who = await currentOwner();
+  if (!who) return null;
+  const raw = await store.get(deviceKey(who)).catch(() => null);
+  return raw ? (JSON.parse(raw) as DeviceState).installation_id : null;
+}
+
+/** Téléphone révoqué : toutes les saisies gardées sont effacées, quel que soit le compte. */
+export async function wipeOutbox(): Promise<void> {
+  await store.clear().catch(() => undefined);
+  owner = null;
+  notify();
+}
+
 async function device(who: string): Promise<DeviceState> {
   const raw = await store.get(deviceKey(who));
   if (raw) return JSON.parse(raw) as DeviceState;
