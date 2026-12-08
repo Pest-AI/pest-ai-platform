@@ -439,7 +439,7 @@ export default async function ParcelPage({
             </div>
           </Card>
 
-          {assessmentResult.data ? <SoilAssessmentCard data={assessmentResult.data} /> : null}
+          {assessmentResult.data ? <SoilAssessmentCard data={assessmentResult.data} parcelId={id} canReview={permissions.includes("soil.review")} /> : null}
 
           {visits ? (
             <Card className="rounded-2xl p-5">

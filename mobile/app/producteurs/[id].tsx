@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ProducerAccount } from "@/components/producer-account";
 import { ProducerPhoto } from "@/components/producer-photo";
+import { SmsConsentCard } from "@/components/sms-consent";
 import { Alert, Button, StatusPill, T, initialsOf } from "@/components/ui";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
@@ -195,6 +196,17 @@ export default function ProducerScreen() {
               })
             )}
           </View>
+
+          <SmsConsentCard
+            key={`${p.id}:${p.sms_consent}`}
+            producerId={p.id}
+            firstName={p.first_name}
+            initial={Boolean(p.sms_consent)}
+            hasPhone={Boolean(p.phone_number)}
+            canEdit={canOpenAccount && p.status === "active"}
+            workspace={workspace as string}
+            onExpired={expire}
+          />
 
           <View style={styles.card}>
             <T style={styles.h2}>Rattachement</T>

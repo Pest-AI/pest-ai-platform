@@ -15,13 +15,14 @@ from apps.itineraries.api import (
     ReferenceYieldViewSet,
     YieldSummaryView,
 )
-from apps.itineraries.soil_api import SoilThresholdViewSet
+from apps.itineraries.soil_api import SoilInputDoseViewSet, SoilThresholdViewSet
 
 router = SimpleRouter()
 router.register("knowledge/itineraries", ItineraryViewSet, basename="itinerary")
 router.register("knowledge/calendars", CalendarViewSet, basename="crop-calendar")
 router.register("knowledge/reference-yields", ReferenceYieldViewSet, basename="reference-yield")
 router.register("knowledge/soil-thresholds", SoilThresholdViewSet, basename="soil-threshold")
+router.register("knowledge/soil-input-doses", SoilInputDoseViewSet, basename="soil-input-dose")
 
 urlpatterns = [
     path("knowledge/itinerary-options/", ItineraryOptionsView.as_view(), name="itinerary-options"),

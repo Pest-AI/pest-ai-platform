@@ -252,4 +252,18 @@ def handle_help(req: HelpRequest, *, by, reply: str = "") -> HelpRequest:
             link="/aide",
             key=f"help-reply:{req.pk}",
         )
+    if req.reply:
+        from apps.messaging import services as sms
+
+        if not sms.has_push(req.producer):
+            transaction.on_commit(
+                lambda: sms.safe(
+                    sms.phrase_alert,
+                    req.producer,
+                    key=f"help-reply:{req.pk}",
+                    phrase="help_reply",
+                    by=by,
+                    reply=req.reply,
+                )
+            )
     return req

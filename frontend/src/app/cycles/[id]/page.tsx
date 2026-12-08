@@ -32,6 +32,8 @@ import {
   CycleStatusActions,
   EditDatesButton,
 } from "./cycle-dialogs";
+import { CycleSoilCard } from "@/components/cycle-soil-card";
+
 import { CheckStepButton, ChooseItinerary, UndoStepButton } from "./itinerary-card";
 
 export const metadata: Metadata = { title: "Cycle de culture" };
@@ -56,12 +58,13 @@ export default async function CyclePage({
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const justCreated = (await searchParams).nouveau === "1";
   const ctx = await loadOrgContext();
-  const [cycleResult, cropsResult, planResult, calendarResult, yieldResult] = await Promise.all([
+  const [cycleResult, cropsResult, planResult, calendarResult, yieldResult, soilResult] = await Promise.all([
     ctx.api.GET("/api/v1/crop-cycles/{id}/", { params: { header: ctx.header, path: { id } } }),
     ctx.api.GET("/api/v1/crops/"),
     ctx.api.GET("/api/v1/crop-cycles/{id}/itinerary/", { params: { header: ctx.header, path: { id } } }),
     ctx.api.GET("/api/v1/crop-cycles/{id}/calendar/", { params: { header: ctx.header, path: { id } } }),
     ctx.api.GET("/api/v1/crop-cycles/{id}/yield/", { params: { header: ctx.header, path: { id } } }),
+    ctx.api.GET("/api/v1/crop-cycles/{id}/soil-preparation/", { params: { header: ctx.header, path: { id } } }),
   ]);
   const c = cycleResult.data;
   if (!c) notFound();
@@ -186,6 +189,7 @@ export default async function CyclePage({
         </Card>
 
         <div className="space-y-5">
+          {soilResult.data ? <CycleSoilCard data={soilResult.data} parcelId={c.parcel.id} /> : null}
           {calendarResult.data ? <CalendarSection crop={c.crop.name_fr} data={calendarResult.data} /> : null}
           {yieldResult.data ? <YieldSection crop={c.crop.name_fr} data={yieldResult.data} /> : null}
           {planResult.data ? (

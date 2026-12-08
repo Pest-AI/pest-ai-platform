@@ -159,6 +159,7 @@ class ItineraryOptionsSerializer(serializers.Serializer):
     anchors = ChoiceSerializer(many=True)
     sectors = ChoiceSerializer(many=True)
     water_regimes = ChoiceSerializer(many=True)
+    soil_input_steps = ChoiceSerializer(many=True)
     soil_parameters = inline_serializer(
         "SoilParameterChoice",
         {

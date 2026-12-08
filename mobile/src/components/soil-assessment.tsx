@@ -93,6 +93,16 @@ export function SoilAssessmentCard({
     <View style={styles.card}>
       <Header />
       {offline ? <T style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>Copie gardée sur le téléphone.</T> : null}
+      {data.review ? (
+        <View style={[styles.review, { backgroundColor: data.review.current ? colors.brand50 : colors.warningBg }]}>
+          <T style={{ fontWeight: "700", fontSize: 13 }}>
+            {data.review.current ? data.review.decision_label : "Revue de l'agronome dépassée (nouvelle mesure ou cultures)"}
+          </T>
+          {data.review.note ? <T style={{ fontSize: 13, lineHeight: 18 }}>Consigne : {data.review.note}</T> : null}
+        </View>
+      ) : data.status === "ok" ? (
+        <T style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>En attente de la revue de l&apos;agronome.</T>
+      ) : null}
 
       {data.status === "no_measure" ? (
         <T style={{ color: colors.muted, marginTop: 6 }}>
@@ -183,6 +193,16 @@ export function SoilAssessmentCard({
                         <T style={{ fontSize: 13.5, fontWeight: "700" }}>{step.title}</T>
                         <T style={{ fontSize: 12, color: colors.forest }}>{whenLabel(step.days_before_sowing, step.due_date)}</T>
                         {step.detail ? <T style={{ fontSize: 13, color: colors.muted, lineHeight: 18 }}>{step.detail}</T> : null}
+                        {step.dose ? (
+                          <View style={styles.dose}>
+                            <T style={{ fontSize: 13, fontWeight: "700" }}>
+                              {step.dose.product} : {step.dose.per_hectare}
+                            </T>
+                            {step.dose.for_parcel ? <T style={{ fontSize: 13 }}>Soit {step.dose.for_parcel} pour cette parcelle</T> : null}
+                            {step.dose.instructions ? <T style={{ fontSize: 12, color: colors.muted }}>{step.dose.instructions}</T> : null}
+                            {!step.dose.validated ? <T style={{ fontSize: 12, color: colors.warning }}>Dose en brouillon (staging)</T> : null}
+                          </View>
+                        ) : null}
                       </View>
                     ))}
                   </View>
@@ -218,5 +238,7 @@ const styles = StyleSheet.create({
   pill: { paddingVertical: 3, paddingHorizontal: 8, borderRadius: 999 },
   measure: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: radius.sm, minWidth: "30%" },
   crop: { padding: 12, borderRadius: radius.md, backgroundColor: colors.surface, gap: 4 },
+  dose: { marginTop: 4, padding: 8, borderRadius: radius.sm, backgroundColor: colors.canvas, gap: 2 },
+  review: { marginTop: 8, padding: 10, borderRadius: radius.md, gap: 2 },
   link: { marginTop: 12, paddingVertical: 10, alignItems: "center", borderRadius: radius.md, borderWidth: 1, borderColor: colors.forest },
 });

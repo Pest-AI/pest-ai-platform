@@ -11,8 +11,8 @@ semis** : état de chaque mesure, fiabilité, constats croisés, aptitude de la 
 chaque culture prévue et préparation à faire avant de semer.
 
 Le bilan suit des **règles lisibles**, comparées à des **seuils tenus par l'équipe
-agronomique PEST AI**. Il ne donne **jamais de dose chiffrée ni de produit phytosanitaire** :
-les doses d'amendement et d'engrais sont confirmées par l'agronome.
+agronomique PEST AI**. Les doses d'amendement et de fumure viennent d'un **référentiel validé
+par l'agronome** (sinon : « dose à confirmer ») ; **jamais de produit phytosanitaire**.
 
 ## Cultures prévues
 
@@ -54,3 +54,44 @@ validation par `POST …/{id}/decide/` ; rien n'est supprimé. En production, se
 
 Les repères chargés au départ viennent du guide du détecteur de sol 8 paramètres (valeurs
 indicatives d'un capteur de terrain), en brouillon, à corriger avec les fiches SAED et ISRA.
+
+## Doses d'amendement et de fumure (lot 16b)
+
+`/api/v1/knowledge/soil-input-doses/` : produit et dose par hectare (`dose_min`, `dose_max`,
+`unit` : `t/ha` ou `kg/ha`) pour une étape du bilan (`lime`, `gypsum`, `organic_alkaline`,
+`compost`, `base_fertilizer`), toutes cultures ou une culture, une zone, un secteur ;
+moment facultatif (`days_before_sowing`). Même circuit que les seuils : brouillon, validé,
+retiré ; rien n'est supprimé. **Vide au départ.**
+
+Dans le bilan, chaque étape de préparation porte alors `dose` : produit, dose par hectare,
+**quantité pour la surface de la parcelle** (`for_parcel`), mode d'emploi, source, validée ou
+non.
+
+## Revue par l'agronome
+
+`POST /api/v1/parcels/{id}/soil-assessment/review/` (permission `soil.review`, rôle
+agronome) :
+
+```json
+{ "decision": "corrected", "note": "Analyse de laboratoire avant de chauler.", "basis": "<basis du bilan>" }
+```
+
+`validated`, ou `corrected` avec une consigne obligatoire. `basis` est celui du bilan affiché :
+`409` s'il a changé entre-temps. Les revues s'ajoutent (historique, garanti par PostgreSQL).
+Le bilan renvoie `review` (décision, consigne, auteur, date, `current`) : une nouvelle mesure
+ou un changement de cultures prévues rend la revue **dépassée**.
+
+**Le producteur ne voit le bilan dans ses conseils (`/api/v1/me/advice/`, type `soil`) que
+s'il a été revu et reste à jour** : consigne de l'agronome, culture déconseillée, deux
+premières étapes de préparation avec la dose pour sa parcelle.
+
+## Préparation du cycle
+
+`GET /api/v1/crop-cycles/{id}/soil-preparation/` : aptitude et préparation pour la culture du
+cycle, datées depuis le semis fait ou prévu ; `sown` vrai si le semis est déjà fait.
+
+## Diagnostic
+
+Les dernières mesures du sol de la parcelle et les constats du bilan entrent dans le contexte
+de l'analyse IA (repères indicatifs) : un jaunissement avec un pH à 8,5 n'a pas la même cause
+qu'avec un sol pauvre en azote.

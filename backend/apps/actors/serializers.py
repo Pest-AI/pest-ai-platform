@@ -60,6 +60,9 @@ class ProducerSerializer(serializers.ModelSerializer):
         help_text="Téléphone principal (E.164) ou vide."
     )
     has_account = serializers.SerializerMethodField(help_text="Le producteur a un compte PEST AI.")
+    sms_consent = serializers.SerializerMethodField(
+        help_text="Accepte les SMS sur son téléphone principal (lot 17)."
+    )
     photo = serializers.SerializerMethodField(help_text="Photo du producteur, ou null.")
     contacts = ProducerContactSerializer(many=True, read_only=True)
     assignment = serializers.SerializerMethodField(
@@ -85,6 +88,7 @@ class ProducerSerializer(serializers.ModelSerializer):
             "registration_channel",
             "status",
             "phone_number",
+            "sms_consent",
             "has_account",
             "contacts",
             "assignment",
@@ -122,6 +126,12 @@ class ProducerSerializer(serializers.ModelSerializer):
             if contact.is_primary and contact.contact_type == ContactType.PHONE:
                 return contact.value
         return ""
+
+    def get_sms_consent(self, obj) -> bool:
+        return any(
+            c.is_primary and c.contact_type == ContactType.PHONE and c.sms_consent
+            for c in obj.contacts.all()
+        )
 
     def get_has_account(self, obj) -> bool:
         return obj.user_id is not None
@@ -170,6 +180,11 @@ class _ProfileFields(serializers.Serializer):
 
 
 class ProducerCreateSerializer(_ProfileFields):
+    sms_consent = serializers.BooleanField(
+        required=False,
+        help_text="Le producteur accepte de recevoir des SMS (conseils, alertes) sur son "
+        "téléphone principal.",
+    )
     phone_number = serializers.CharField(
         required=False, allow_blank=True, help_text="Téléphone principal, format E.164 (+221…)."
     )
@@ -200,6 +215,11 @@ class ProducerCreateSerializer(_ProfileFields):
 
 
 class ProducerUpdateSerializer(_ProfileFields):
+    sms_consent = serializers.BooleanField(
+        required=False,
+        help_text="Le producteur accepte de recevoir des SMS (conseils, alertes) sur son "
+        "téléphone principal.",
+    )
     first_name = serializers.CharField(max_length=100, required=False)
     last_name = serializers.CharField(max_length=100, required=False)
     phone_number = serializers.CharField(required=False, allow_blank=True)
@@ -214,6 +234,10 @@ class ProducerUpdateSerializer(_ProfileFields):
 
     def validate_phone_number(self, value):
         return _phone(value)
+
+
+class SmsConsentSerializer(serializers.Serializer):
+    sms_consent = serializers.BooleanField()
 
 
 class AttachProducerSerializer(serializers.Serializer):

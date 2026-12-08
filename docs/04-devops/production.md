@@ -62,6 +62,7 @@ Ne réutilisez pas le jeton des photos : une fuite d'un jeton ne doit pas donner
 | `ADIA_API_KEY` | votre clé ADIA |
 | `OPEN_METEO_API_KEY` | votre clé Open-Meteo (même abonnement) |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | **nouvelles** clés : `cd backend && python manage.py generate_vapid_keys` |
+| `ORANGE_SMS_CLIENT_ID`, `ORANGE_SMS_CLIENT_SECRET` | lot 17 : « Client ID » et « Client secret » de l'application sur developer.orange.com (API « SMS Sénégal »). Sans elles, les SMS sont seulement enregistrés. Facultatif : `ORANGE_SMS_SENDER_NAME` (nom d'expéditeur accordé par Orange, ex. `PESTAI`) |
 
 Ces valeurs se saisissent dans Render seulement : jamais dans le dépôt, un e-mail ou une
 messagerie. Les réglages sans secret (environnement, adresses, référentiels validés seulement)

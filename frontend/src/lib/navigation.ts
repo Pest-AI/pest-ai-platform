@@ -47,6 +47,7 @@ export const COOPERATIVE_NAV: NavSection[] = [
     items: [
       { label: "Producteurs", icon: "users", href: "/producteurs" }, // J9
       { label: "Parcelles & AgroID", icon: "map", href: "/parcelles" }, // J14
+      { label: "SMS aux producteurs", icon: "mail", href: "/sms" }, // lot 17
     ],
   },
   {
@@ -107,6 +108,7 @@ export const AGRONOMY_NAV: NavSection[] = [
         icon: "layers",
         href: "/connaissances/seuils-sol",
       }, // lot 16
+      { label: "Doses de sol", icon: "book", href: "/connaissances/doses-sol" }, // lot 16b
       { label: "Communes", icon: "map", href: "/connaissances/communes" },
       {
         label: "Produits homologués",
@@ -180,6 +182,7 @@ export const ADMIN_NAV: NavSection[] = [
         icon: "layers",
         href: "/connaissances/seuils-sol",
       }, // lot 16
+      { label: "Doses de sol", icon: "book", href: "/connaissances/doses-sol" }, // lot 16b
       { label: "Communes", icon: "map", href: "/connaissances/communes" },
       {
         label: "Produits homologués",
@@ -195,6 +198,7 @@ export const ADMIN_NAV: NavSection[] = [
     items: [
       { label: "Consommation et coûts", icon: "chart", href: "/admin/couts" },
       { label: "Appareils", icon: "shield", href: "/admin/appareils" }, // lot 15
+      { label: "SMS", icon: "mail", href: "/admin/sms" }, // lot 17
       { label: "Journal d'audit", icon: "scroll" },
     ],
   },

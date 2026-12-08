@@ -5,6 +5,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollVie
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Chips } from "@/components/chips";
+import { CycleSoilPreparation } from "@/components/cycle-soil";
 import { DateField } from "@/components/date-field";
 import { Alert, Button, Card, Input, StatusPill, T } from "@/components/ui";
 import {
@@ -236,6 +237,8 @@ export default function CycleScreen() {
               </View>
             ) : null}
           </Card>
+
+          {id && workspace && !field?.pending ? <CycleSoilPreparation cycleId={id} workspace={workspace} onExpired={expire} /> : null}
 
           {editable && (cycle.status === "planned" || cycle.status === "in_progress") ? (
             <Button

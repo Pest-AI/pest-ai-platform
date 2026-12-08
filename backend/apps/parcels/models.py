@@ -1051,3 +1051,47 @@ class ParcelCropIntent(BaseModel):
                 name="crop_intent_once",
             ),
         ]
+
+
+class SoilReviewDecision(models.TextChoices):
+    VALIDATED = "validated", "Validé par l'agronome"
+    CORRECTED = "corrected", "Corrigé par l'agronome"
+
+
+class SoilAssessmentReview(BaseModel):
+    """Revue du bilan de sol par un agronome (lot 16b). Ajout seul : chaque revue s'ajoute à
+    l'historique. Porte sur la dernière mesure et les cultures prévues du moment
+    (`basis`) : une nouvelle mesure ou un changement de cultures la rend dépassée."""
+
+    parcel = models.ForeignKey(Parcel, on_delete=models.PROTECT, related_name="soil_reviews")
+    soil_test = models.ForeignKey(
+        SoilTest, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    basis = models.CharField(max_length=500, help_text="Empreinte : mesure et cultures revues.")
+    decision = models.CharField(max_length=16, choices=SoilReviewDecision.choices)
+    note = models.TextField(
+        blank=True,
+        default="",
+        help_text="Consigne de l'agronome, lue par l'agent et le producteur.",
+    )
+    snapshot = models.JSONField(help_text="Bilan tel qu'il a été revu.")
+    organization = models.ForeignKey(
+        "organizations.Organization",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+
+    class Meta:
+        db_table = "parcels_soil_review"
+        ordering = ["-created_at"]
+        verbose_name = "revue du bilan de sol"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(decision__in=SoilReviewDecision.values), name="soil_review_decision"
+            ),
+            models.CheckConstraint(
+                condition=~Q(decision="corrected") | ~Q(note=""), name="soil_review_note_required"
+            ),
+        ]

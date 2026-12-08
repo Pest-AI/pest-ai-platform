@@ -31,6 +31,8 @@ export type ProducerValues = {
   householdSize: string;
   householdWorkers: string;
   section: string;
+  /** "1" : le producteur accepte les SMS (lot 17). */
+  smsConsent?: string;
 };
 
 export type CreateState =
@@ -61,6 +63,7 @@ function readValues(form: FormData): ProducerValues {
     householdSize: get("household_size"),
     householdWorkers: get("household_farm_workers"),
     section: get("section"),
+    smsConsent: form.get("sms_consent") === "1" ? "1" : "",
   };
 }
 
@@ -85,6 +88,7 @@ function profileBody(values: ProducerValues) {
     locality_text: values.locality,
     preferred_language: values.language as Language,
     phone_number: values.phone,
+    sms_consent: Boolean(values.phone) && values.smsConsent === "1",
     household_size: parseCount(values.householdSize, 1),
     household_farm_workers: parseCount(values.householdWorkers),
   };

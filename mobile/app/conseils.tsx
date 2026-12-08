@@ -1,15 +1,6 @@
 import { Image } from "expo-image";
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
-import {
-  ArrowLeft,
-  CloudRain,
-  Pause,
-  Sprout,
-  TriangleAlert,
-  Volume2,
-  Wheat,
-  Wrench,
-} from "lucide-react-native";
+import { ArrowLeft, CloudRain, Pause, Shovel, Sprout, TriangleAlert, Volume2, Wheat, Wrench } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -44,6 +35,7 @@ const ICONS = {
   weather: CloudRain,
   stage: Sprout,
   production: Wheat,
+  soil: Shovel,
 } as const;
 
 /**

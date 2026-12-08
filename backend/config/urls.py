@@ -28,6 +28,7 @@ urlpatterns = [
     path("api/v1/", include("apps.weather.urls")),
     path("api/v1/", include("apps.producer_space.urls")),
     path("api/v1/", include("apps.itineraries.urls")),
+    path("api/v1/", include("apps.messaging.urls")),
     path("api/v1/workspace/", WorkspaceContextView.as_view(), name="workspace-context"),
 ]
 

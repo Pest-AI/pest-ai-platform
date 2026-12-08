@@ -30,10 +30,11 @@ from apps.parcels.models import (
     ParcelOwnership,
     ParcelSiteProfile,
     RentType,
+    SoilReviewDecision,
     SoilTest,
     TenureType,
 )
-from apps.parcels.soil_assessment import RELIABILITY_LEVELS
+from apps.parcels.soil_assessment import ASSESSMENT_STATUSES, RELIABILITY_LEVELS
 
 GEOJSON_HELP = (
     "Contour GeoJSON : Polygon, MultiPolygon ou Feature, coordonnées [longitude, latitude] "
@@ -1002,12 +1003,43 @@ class SoilFindingSerializer(serializers.Serializer):
     explanation = serializers.CharField()
 
 
+class SoilDoseSerializer(serializers.Serializer):
+    product = serializers.CharField()
+    per_hectare = serializers.CharField()
+    for_parcel = serializers.CharField(
+        allow_null=True, help_text="Quantité pour la surface de la parcelle (vide sans surface)."
+    )
+    instructions = serializers.CharField()
+    source = serializers.CharField()
+    validated = serializers.BooleanField()
+
+
 class SoilPreparationStepSerializer(serializers.Serializer):
     code = serializers.CharField()
     days_before_sowing = serializers.IntegerField(allow_null=True)
     title = serializers.CharField()
     detail = serializers.CharField()
     due_date = serializers.DateField(allow_null=True)
+    dose = SoilDoseSerializer(allow_null=True)
+
+
+class SoilReviewStateSerializer(serializers.Serializer):
+    decision = serializers.ChoiceField(choices=SoilReviewDecision.choices)
+    decision_label = serializers.CharField()
+    note = serializers.CharField()
+    reviewed_by_name = serializers.CharField()
+    reviewed_at = serializers.DateTimeField()
+    current = serializers.BooleanField(
+        help_text="Faux si une mesure ou une culture prévue a changé depuis la revue."
+    )
+
+
+class SoilReviewWriteSerializer(serializers.Serializer):
+    decision = serializers.ChoiceField(choices=SoilReviewDecision.choices)
+    note = serializers.CharField(required=False, allow_blank=True, max_length=2000, default="")
+    basis = serializers.CharField(
+        max_length=500, help_text="`basis` du bilan affiché : refusé s'il a changé entre-temps."
+    )
 
 
 class SoilReliabilitySerializer(serializers.Serializer):
@@ -1034,7 +1066,7 @@ class SoilCropVerdictSerializer(serializers.Serializer):
 
 class SoilAssessmentSerializer(serializers.Serializer):
     status = serializers.ChoiceField(
-        choices=["ok", "no_measure"],
+        choices=ASSESSMENT_STATUSES,
         help_text="`no_measure` : aucune mesure du sol sur la parcelle.",
     )
     zone = inline_serializer(
@@ -1043,6 +1075,9 @@ class SoilAssessmentSerializer(serializers.Serializer):
         allow_null=True,
     )
     sector = serializers.CharField()
+    area_ha = serializers.CharField(allow_null=True)
+    review = SoilReviewStateSerializer(allow_null=True)
+    basis = serializers.CharField()
     measured_at = serializers.DateTimeField(allow_null=True)
     points = serializers.IntegerField(help_text="Points mesurés dans la semaine du relevé.")
     method = serializers.CharField()
@@ -1056,3 +1091,13 @@ class SoilAssessmentSerializer(serializers.Serializer):
         help_text="Au moins un seuil utilisé n'est pas encore validé par l'agronome."
     )
     disclaimer = serializers.CharField()
+
+
+class CycleSoilPreparationSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=ASSESSMENT_STATUSES)
+    sown = serializers.BooleanField()
+    reliability = SoilReliabilitySerializer(allow_null=True)
+    review = SoilReviewStateSerializer(allow_null=True)
+    findings = SoilFindingSerializer(many=True)
+    crop = SoilCropVerdictSerializer()
+    pending_validation = serializers.BooleanField()

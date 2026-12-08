@@ -35,6 +35,7 @@ from apps.itineraries.models import (
     CropCalendar,
     ItineraryStatus,
     ReferenceYield,
+    SoilInputStep,
     StepAnchor,
     StepCheck,
     StepKind,
@@ -208,6 +209,7 @@ class ItineraryOptionsView(APIView):
                 "anchors": ch(StepAnchor.choices),
                 "sectors": ch(Sector.choices),
                 "water_regimes": ch(YieldWaterRegime.choices),
+                "soil_input_steps": ch(SoilInputStep.choices),
                 "soil_parameters": [
                     {"code": p.code, "label": p.label, "unit": p.unit} for p in soil_ref.PARAMETERS
                 ],

@@ -11,6 +11,7 @@ pas révélée).
 
 from __future__ import annotations
 
+import json
 import re
 import uuid
 
@@ -104,6 +105,7 @@ ORG_PERMISSIONS = {
     "plan_crops": "parcels.create",
     "withdraw_crop_intent": "parcels.create",
     "soil_assessment": "parcels.view",
+    "review_soil_assessment": "soil.review",
     "create": "parcels.create",
     "geometries": "parcels.create",
     "partial_update": "parcels.manage",
@@ -883,6 +885,66 @@ class ParcelViewSet(
         from apps.parcels.soil_assessment import assess
 
         return Response(assess(self.get_object()))
+
+    @extend_schema(
+        tags=["parcels"],
+        summary="Valider ou corriger le bilan de sol (agronome)",
+        description=(
+            "Enregistre la revue de l'agronome sur le bilan affiché (`basis`) : `validated`, ou "
+            "`corrected` avec une consigne obligatoire, lue par l'agent et le producteur. Les "
+            "revues s'ajoutent (historique). Une nouvelle mesure ou un changement de cultures "
+            "prévues rend la revue dépassée. 409 si le bilan a changé depuis son affichage."
+        ),
+        request=serializers.SoilReviewWriteSerializer,
+        responses={201: serializers.SoilAssessmentSerializer},
+    )
+    @action(detail=True, methods=["post"], url_path="soil-assessment/review")
+    def review_soil_assessment(self, request, pk=None):
+        from apps.parcels.models import SoilAssessmentReview, SoilReviewDecision
+        from apps.parcels.soil_assessment import assess
+
+        parcel = self.get_object()
+        serializer = serializers.SoilReviewWriteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        current = assess(parcel)
+        if current["status"] != "ok":
+            raise ValidationError({"decision": "Pas encore de mesure du sol à revoir."})
+        if data["basis"] != current["basis"]:
+            return Response(
+                {"detail": "Le bilan a changé (nouvelle mesure ou cultures) : rechargez-le."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        note = data.get("note", "").strip()
+        if data["decision"] == SoilReviewDecision.CORRECTED and not note:
+            raise ValidationError({"note": "Écrivez la correction (consigne pour l'agent)."})
+        latest = parcel.soil_tests.order_by("-measured_at").first()
+        review = SoilAssessmentReview.objects.create(
+            parcel=parcel,
+            soil_test=latest,
+            basis=current["basis"],
+            decision=data["decision"],
+            note=note,
+            snapshot=json.loads(json.dumps(current, default=str)),
+            organization=request.workspace.organization,
+            created_by=request.user,
+            updated_by=request.user,
+        )
+        if note:
+            # Lot 17 : la consigne de l'agronome part aussi par SMS à l'exploitant sans app.
+            from apps.messaging import services as sms
+
+            for producer in sms.parcel_producers(parcel):
+                sms.safe(
+                    sms.phrase_alert,
+                    producer,
+                    key=f"soil-review:{review.pk}",
+                    phrase="soil_note",
+                    by=request.user,
+                    parcel=parcel.local_name or parcel.agroid,
+                    note=note,
+                )
+        return Response(assess(parcel), status=status.HTTP_201_CREATED)
 
     @extend_schema(
         tags=["parcels"],

@@ -115,6 +115,21 @@ function ProducerFields({
       <div className="space-y-1.5">
         <Label htmlFor={id("phone")}>Téléphone</Label>
         <PhoneField id={id("phone")} defaultValue={values?.phone} autoComplete="off" label="Téléphone" />
+        <label className="mt-2 flex items-start gap-2.5 text-[14px]">
+          <input
+            type="checkbox"
+            name="sms_consent"
+            value="1"
+            defaultChecked={values?.smsConsent === "1"}
+            className="mt-0.5 size-4 accent-forest"
+          />
+          <span>
+            <span className="font-semibold">Accepte les SMS</span>
+            <span className="block text-[12.5px] text-muted">
+              Code producteur, alertes et conseil de la semaine par SMS, dans sa langue. Gratuit pour le producteur, qui peut arrêter à tout moment.
+            </span>
+          </span>
+        </label>
       </div>
 
       <div className="grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
@@ -162,6 +177,7 @@ function HiddenValues({ values }: { values: ProducerValues }) {
     ["household_size", values.householdSize],
     ["section", values.section],
     ["household_farm_workers", values.householdWorkers],
+    ["sms_consent", values.smsConsent ?? ""],
   ];
   return (
     <>
