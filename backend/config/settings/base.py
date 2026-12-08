@@ -379,7 +379,8 @@ ALERT_DRY_DAYS = env.int("ALERT_DRY_DAYS", default=10)
 PRODUCER_WOLOF_DRAFTS = env.bool("PRODUCER_WOLOF_DRAFTS", default=DIAGNOSTIC_USE_DRAFT_KNOWLEDGE)
 # Seuil en trois niveaux (lot 2) : confiance à partir de laquelle des premiers conseils sans
 # produit sont montrés avant l'agronome, et seuil de la confiance moyenne.
-DIAGNOSTIC_HIGH_CONFIDENCE = env.float("DIAGNOSTIC_HIGH_CONFIDENCE", default=0.8)
+# Lot 19C : 75 % (consigne du fondateur, 08/12/2026 ; 0,8 avant). Réglable par variable.
+DIAGNOSTIC_HIGH_CONFIDENCE = env.float("DIAGNOSTIC_HIGH_CONFIDENCE", default=0.75)
 DIAGNOSTIC_MEDIUM_CONFIDENCE = env.float("DIAGNOSTIC_MEDIUM_CONFIDENCE", default=0.5)
 # Confiance minimale de l'IA dans la culture reconnue pour demander une confirmation.
 DIAGNOSTIC_CROP_CHECK_CONFIDENCE = env.float("DIAGNOSTIC_CROP_CHECK_CONFIDENCE", default=0.7)

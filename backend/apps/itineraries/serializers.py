@@ -324,6 +324,9 @@ class PackCycleStepSerializer(serializers.Serializer):
     status = serializers.CharField(allow_blank=True)
     done_on = serializers.DateField(allow_null=True)
     from_cycle = serializers.BooleanField(help_text="Fait d'après la date du cycle (semis…).")
+    note = serializers.CharField(
+        allow_blank=True, help_text="Observation laissée à la validation de l'étape (lot 19C)."
+    )
 
 
 class PackYieldSerializer(serializers.Serializer):

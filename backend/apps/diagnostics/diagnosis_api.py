@@ -10,6 +10,7 @@
 import logging
 from datetime import datetime
 
+from django.conf import settings
 from django.db.models import Count, Q
 from django.http import FileResponse, Http404
 from drf_spectacular.utils import (
@@ -31,6 +32,7 @@ from apps.diagnostics.access import knowledge_access
 from apps.diagnostics.models import (
     AIAnalysis,
     AITier,
+    AnalysisStatus,
     ControlProtocol,
     CropCheck,
     Diagnostic,
@@ -153,6 +155,24 @@ class ProvisionalSerializer(serializers.Serializer):
     advice = serializers.CharField(help_text="Premiers conseils, sans produit.")
 
 
+class AICandidateSerializer(serializers.Serializer):
+    name = serializers.CharField(help_text="Nom du problème (français).")
+    confidence = serializers.IntegerField(help_text="Confiance de l'IA, en pourcentage (0 à 100).")
+
+
+class AISummarySerializer(serializers.Serializer):
+    """Lot 19C : ce que l'IA a vu, pour l'écran de l'agent (jamais de produit)."""
+
+    tier = serializers.CharField(help_text="high, medium, low ou vide (pas encore analysé).")
+    confidence = serializers.IntegerField(
+        allow_null=True, help_text="Confiance de la première piste, en %."
+    )
+    threshold = serializers.IntegerField(
+        help_text="Seuil de confiance haute (réglage DIAGNOSTIC_HIGH_CONFIDENCE), en %."
+    )
+    candidates = AICandidateSerializer(many=True, help_text="Deux premières pistes au plus.")
+
+
 class CropCheckSerializer(serializers.Serializer):
     status = serializers.CharField(help_text="ok, mismatch, confirmed, corrected, detached.")
     label = serializers.CharField()
@@ -189,6 +209,7 @@ class DiagnosticSerializer(serializers.ModelSerializer):
     provisional = serializers.SerializerMethodField()
     products = serializers.SerializerMethodField()
     waiting_label = serializers.SerializerMethodField()
+    ai = serializers.SerializerMethodField()
 
     class Meta:
         model = Diagnostic
@@ -214,7 +235,32 @@ class DiagnosticSerializer(serializers.ModelSerializer):
             "provisional",
             "products",
             "waiting_label",
+            "ai",
         ]
+
+    @extend_schema_field(AISummarySerializer)
+    def get_ai(self, obj) -> dict:
+        """Confiance de l'IA et ses deux premières pistes (lot 19C). Les produits restent
+        toujours réservés à l'agronome : rien ici n'en recommande."""
+        threshold = round(float(settings.DIAGNOSTIC_HIGH_CONFIDENCE) * 100)
+        analysis = diagnosis.latest_analysis(obj)
+        candidates = []
+        if analysis is not None and analysis.status == AnalysisStatus.SUCCEEDED:
+            top = [c for c in (analysis.candidates or []) if isinstance(c, dict)][:2]
+            names = {
+                i.code: i.name_fr
+                for i in PlantHealthIssue.objects.filter(code__in=[c.get("code") for c in top])
+            }
+            for c in top:
+                confidence = max(0, min(100, round(float(c.get("confidence") or 0) * 100)))
+                name = names.get(c.get("code"), c.get("code") or "?")
+                candidates.append({"name": name, "confidence": confidence})
+        return {
+            "tier": obj.ai_tier or "",
+            "confidence": candidates[0]["confidence"] if candidates else None,
+            "threshold": threshold,
+            "candidates": candidates,
+        }
 
     def get_plant_part_label(self, obj) -> str:
         return obj.get_plant_part_display() if obj.plant_part else ""
