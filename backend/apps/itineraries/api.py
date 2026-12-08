@@ -545,6 +545,7 @@ class FieldPackView(CycleSpaceMixin, APIView):
                             "status": ps.check.status if ps.check else "",
                             "done_on": ps.check.done_on if ps.check else None,
                             "from_cycle": bool(ps.check and ps.check.source == "cycle"),
+                            "note": ps.check.note if ps.check else "",
                         }
                         for ps in p.steps
                     ],

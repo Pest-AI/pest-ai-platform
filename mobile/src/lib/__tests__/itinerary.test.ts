@@ -78,6 +78,7 @@ const pack: Pack = {
           status: "",
           done_on: null,
           from_cycle: false,
+          note: "",
         },
         {
           step: "s2",
@@ -86,6 +87,7 @@ const pack: Pack = {
           status: "",
           done_on: null,
           from_cycle: false,
+          note: "",
         },
         {
           step: "s3",
@@ -94,6 +96,7 @@ const pack: Pack = {
           status: "",
           done_on: null,
           from_cycle: false,
+          note: "",
         },
       ],
     },
@@ -144,6 +147,14 @@ describe("itinéraire sur le téléphone", () => {
       "2026-12-01",
     );
     expect(undone?.steps.find((s) => s.id === "s2")?.state).toBe("late");
+  });
+
+  it("garde l'observation laissée à la validation (lot 19C)", () => {
+    const local = [{ cycle: "c1", step: "s2", status: "done" as const, done_on: "2026-12-01", note: "Fait autrement : 2 sacs", at: "1" }];
+    const v = cycleView(pack, "c1", local, "2026-12-01");
+    expect(v?.steps.find((s) => s.id === "s2")?.note).toBe("Fait autrement : 2 sacs");
+    const undone = cycleView(pack, "c1", [...local, { ...local[0]!, status: "undone" as const, done_on: null, at: "2" }], "2026-12-01");
+    expect(undone?.steps.find((s) => s.id === "s2")?.note).toBe("");
   });
 
   it("met en avant les retards de semis ou de récolte", () => {

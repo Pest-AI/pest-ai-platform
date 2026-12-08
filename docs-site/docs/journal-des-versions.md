@@ -8,6 +8,24 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 19C — décembre 2026
+
+- **Diagnostic, seuil à 75 %** : `DIAGNOSTIC_HIGH_CONFIDENCE` passe de 0,8 à **0,75** par défaut
+  (consigne du fondateur ; toujours réglable par variable). Au-dessus : premiers gestes sans
+  produit tout de suite ; en dessous : examen par l'agronome. Les produits et les doses
+  viennent **toujours** de l'agronome (catalogue homologué).
+- `GET /api/v1/diagnostics/{id}/` : nouveau champ `ai` (`tier`, `confidence` en %,
+  `threshold` en %, deux premières pistes `candidates`). Jamais de produit.
+- `GET /api/v1/itineraries/field-pack/` : chaque étape d'un cycle porte `note`, l'observation
+  laissée à sa validation.
+- App terrain, nouveau design :
+  - **Mes diagnostics** et **fiche diagnostic** : anneau de confiance, « À faire tout de suite »
+    (sans produit), « Produit et dose » en attente de l'agronome, suivi de l'examen et pistes de
+    l'IA, réponse de l'agronome (produit homologué, dose, délai avant récolte, protections) ;
+  - **itinéraire d'un cycle** : frise des étapes, étape du jour en or avec « Valider », feuille
+    de validation (Fait, Fait autrement, Pas fait ; aujourd'hui, hier ou une autre date ;
+    observation, obligatoire pour « Fait autrement »), observation affichée sous l'étape.
+
 ## Lot 19B — décembre 2026
 
 - **Vraie carte des parcelles** dans l'app terrain (navigateur / PWA) avec **Leaflet 1.9.4**

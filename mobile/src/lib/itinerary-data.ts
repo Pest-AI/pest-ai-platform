@@ -53,6 +53,7 @@ export async function localChecks(
       step: String(o.payload.step ?? ""),
       status: o.payload.status as LocalCheck["status"],
       done_on: (o.payload.done_on as string | null) ?? null,
+      note: typeof o.payload.note === "string" ? o.payload.note : "",
       at: o.client_created_at,
     }));
 }

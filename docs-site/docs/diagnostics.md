@@ -51,8 +51,10 @@ parcelle par parcelle, si c'est possible et pourquoi.
 | `crop_check` | L'IA voit une autre culture que celle déclarée : à confirmer (`POST …/crop/`) |
 | `issue`, `protocol`, `advice` | Décision de l'agronome : problème, conduite à tenir, conseils |
 | `products` | Produits homologués retenus par l'agronome (dose, délai avant récolte) |
+| `ai` | Lot 19C : `tier`, `confidence` (% de la première piste), `threshold` (seuil en %) et les deux premières pistes `candidates` (nom, %). Jamais de produit |
 
-**Seuil de confiance de l'IA** (réglable) : confiance d'au moins 0,8, photo exploitable, culture
+**Seuil de confiance de l'IA** (réglable, `DIAGNOSTIC_HIGH_CONFIDENCE`) : confiance d'au moins
+0,75 (75 %, décision du fondateur, lot 19C ; 0,8 avant), photo exploitable, culture
 cohérente et gravité non forte → premiers gestes immédiats ; sinon « en cours d'examen ». Les
 produits ne viennent **jamais** de l'IA : seulement du catalogue homologué, choisis par
 l'agronome.

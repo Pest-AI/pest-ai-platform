@@ -304,6 +304,7 @@ def test_suivi_paquet_terrain_et_synchronisation(agent, cycle, reviewer):
                         "step": step,
                         "status": "done",
                         "done_on": str(TODAY - timedelta(days=8)),
+                        "note": "Fait autrement : 2 sacs, sol humide",
                     },
                     "client_created_at": "2026-12-01T10:00:00Z",
                     "client_sequence": 1,
@@ -317,3 +318,6 @@ def test_suivi_paquet_terrain_et_synchronisation(agent, cycle, reviewer):
     assert check.source == "field" and check.done_on == TODAY - timedelta(days=8)
     pack = agent.get("/api/v1/itineraries/field-pack/").json()
     assert pack["cycles"][0]["steps"][2]["status"] == "done"
+    # Lot 19C : l'observation laissée à la validation revient dans le paquet.
+    assert pack["cycles"][0]["steps"][2]["note"] == "Fait autrement : 2 sacs, sol humide"
+    assert pack["cycles"][0]["steps"][0]["note"] == ""

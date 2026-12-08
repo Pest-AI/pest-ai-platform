@@ -4395,6 +4395,12 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AICandidate: {
+            /** @description Nom du problème (français). */
+            name: string;
+            /** @description Confiance de l'IA, en pourcentage (0 à 100). */
+            confidence: number;
+        };
         AIModelPrice: {
             /** Format: uuid */
             readonly id: string;
@@ -4422,6 +4428,17 @@ export interface components {
             valid_from: string;
             /** @description Source du tarif. */
             note?: string;
+        };
+        /** @description Lot 19C : ce que l'IA a vu, pour l'écran de l'agent (jamais de produit). */
+        AISummary: {
+            /** @description high, medium, low ou vide (pas encore analysé). */
+            tier: string;
+            /** @description Confiance de la première piste, en %. */
+            confidence: number | null;
+            /** @description Seuil de confiance haute (réglage DIAGNOSTIC_HIGH_CONFIDENCE), en %. */
+            threshold: number;
+            /** @description Deux premières pistes au plus. */
+            candidates: components["schemas"]["AICandidate"][];
         };
         /** @description Activation d'un compte créé par invitation : numéro, ou e-mail pour un agronome. */
         AccountActivationRequest: {
@@ -5610,6 +5627,7 @@ export interface components {
             readonly products: components["schemas"]["ProductBrief"][];
             /** @description Où en est la demande, en une phrase pour le demandeur. */
             readonly waiting_label: string;
+            readonly ai: components["schemas"]["AISummary"];
         };
         /**
          * @description * `validated` - Validé
@@ -7237,6 +7255,8 @@ export interface components {
             done_on: string | null;
             /** @description Fait d'après la date du cycle (semis…). */
             from_cycle: boolean;
+            /** @description Observation laissée à la validation de l'étape (lot 19C). */
+            note: string;
         };
         PackItinerary: {
             /** Format: uuid */

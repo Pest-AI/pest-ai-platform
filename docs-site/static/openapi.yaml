@@ -9034,6 +9034,18 @@ paths:
           description: ''
 components:
   schemas:
+    AICandidate:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Nom du problème (français).
+        confidence:
+          type: integer
+          description: Confiance de l'IA, en pourcentage (0 à 100).
+      required:
+      - confidence
+      - name
     AIModelPrice:
       type: object
       properties:
@@ -9099,6 +9111,32 @@ components:
       - model
       - output_usd_per_mtok
       - valid_from
+    AISummary:
+      type: object
+      description: 'Lot 19C : ce que l''IA a vu, pour l''écran de l''agent (jamais
+        de produit).'
+      properties:
+        tier:
+          type: string
+          description: high, medium, low ou vide (pas encore analysé).
+        confidence:
+          type: integer
+          nullable: true
+          description: Confiance de la première piste, en %.
+        threshold:
+          type: integer
+          description: Seuil de confiance haute (réglage DIAGNOSTIC_HIGH_CONFIDENCE),
+            en %.
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/AICandidate'
+          description: Deux premières pistes au plus.
+      required:
+      - candidates
+      - confidence
+      - threshold
+      - tier
     AccountActivationRequest:
       type: object
       description: 'Activation d''un compte créé par invitation : numéro, ou e-mail
@@ -12098,8 +12136,13 @@ components:
           type: string
           description: Où en est la demande, en une phrase pour le demandeur.
           readOnly: true
+        ai:
+          allOf:
+          - $ref: '#/components/schemas/AISummary'
+          readOnly: true
       required:
       - advice
+      - ai
       - created_at
       - crop
       - crop_check
@@ -16089,11 +16132,15 @@ components:
         from_cycle:
           type: boolean
           description: Fait d'après la date du cycle (semis…).
+        note:
+          type: string
+          description: Observation laissée à la validation de l'étape (lot 19C).
       required:
       - done_on
       - due
       - estimated
       - from_cycle
+      - note
       - status
       - step
     PackItinerary:
