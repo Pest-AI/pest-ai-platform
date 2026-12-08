@@ -8,6 +8,24 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 19D — décembre 2026
+
+- **Réponse vocale de l'agent** à une demande d'aide (migration `producer_space 0003`) :
+  `POST /api/v1/help-requests/{id}/handle/` accepte `audio` (`{data, mime, seconds}`, mêmes
+  formats que le message du producteur) en plus de `reply` ; l'un, l'autre ou les deux.
+- Écoute : `GET /api/v1/help-requests/{id}/reply-audio/` (organisation) et
+  `GET /api/v1/me/help/{id}/reply-audio/` (le producteur). Les demandes portent
+  `has_reply_audio` et `reply_audio_seconds`. Notification du producteur : « Votre agent vous a
+  laissé un message vocal » quand il n'y a pas de texte.
+- App terrain :
+  - **Messages** (barre du bas) : onglets « À traiter » et « Traités », écoute du vocal, résumé,
+    Appeler, Répondre, Visite ;
+  - **Conversation** (`/conversation/[id]`) : message du producteur (vocal, résumé en français,
+    texte en wolof), réponse écrite et/ou vocale (micro), réponses rapides, réponse envoyée ;
+  - lecteur de message vocal commun (`voice-bubble.tsx`).
+- Espace producteur : la réponse vocale de l'agent s'écoute sous la demande (« Votre agent vous
+  répond »).
+
 ## Lot 19C — décembre 2026
 
 - **Diagnostic, seuil à 75 %** : `DIAGNOSTIC_HIGH_CONFIDENCE` passe de 0,8 à **0,75** par défaut

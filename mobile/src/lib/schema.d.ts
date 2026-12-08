@@ -935,6 +935,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/help-requests/{id}/reply-audio/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Écouter la réponse vocale de l'agent (lot 19D) */
+        get: operations["help_requests_reply_audio_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/itineraries/field-pack/": {
         parameters: {
             query?: never;
@@ -1949,6 +1966,23 @@ export interface paths {
          * @description Prévient les agents terrain et les gérants de la coopérative qui suit ses cultures (notification). Aussi par la file d'envoi de l'app (`help_request`).
          */
         post: operations["me_help_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/help/{id}/reply-audio/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Écouter la réponse vocale de mon agent (lot 19D) */
+        get: operations["me_help_reply_audio_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6034,6 +6068,9 @@ export interface components {
             /** @description Résumé en français du message vocal (Claude). */
             summary: string;
             voice_error: string;
+            /** @description Réponse vocale de l'agent (lot 19D). */
+            has_reply_audio: boolean;
+            reply_audio_seconds: number | null;
             handled_by: string;
             /** Format: date-time */
             handled_at: string | null;
@@ -6042,6 +6079,8 @@ export interface components {
         };
         HelpHandleRequest: {
             reply?: string;
+            /** @description Lot 19D : réponse vocale de l'agent. */
+            audio?: components["schemas"]["VoiceInputRequest"] | null;
         };
         HelpProducer: {
             /** Format: uuid */
@@ -12004,6 +12043,30 @@ export interface operations {
             };
         };
     };
+    help_requests_reply_audio_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/*": string;
+                };
+            };
+        };
+    };
     itineraries_field_pack_retrieve: {
         parameters: {
             query?: never;
@@ -13806,6 +13869,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Help"];
+                };
+            };
+        };
+    };
+    me_help_reply_audio_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/*": string;
                 };
             };
         };

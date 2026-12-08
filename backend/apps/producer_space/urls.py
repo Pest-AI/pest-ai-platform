@@ -7,7 +7,9 @@ from apps.producer_space.api import (
     DiagnosticEligibilityView,
     HelpAudioView,
     HelpHandleView,
+    HelpReplyAudioView,
     HelpRequestsView,
+    MyHelpReplyAudioView,
     MyHelpView,
     MyWeatherView,
     OpenAccountView,
@@ -26,6 +28,9 @@ urlpatterns = [
         name="my-diagnostic-eligibility",
     ),
     path("me/help/", MyHelpView.as_view(), name="my-help"),
+    path(
+        "me/help/<uuid:pk>/reply-audio/", MyHelpReplyAudioView.as_view(), name="my-help-reply-audio"
+    ),
     path("producers/<uuid:pk>/account/", OpenAccountView.as_view(), name="producer-account"),
     path("platform/producers/", PlatformProducersView.as_view(), name="platform-producers"),
     path(
@@ -36,4 +41,9 @@ urlpatterns = [
     path("help-requests/", HelpRequestsView.as_view(), name="help-requests"),
     path("help-requests/<uuid:pk>/handle/", HelpHandleView.as_view(), name="help-handle"),
     path("help-requests/<uuid:pk>/audio/", HelpAudioView.as_view(), name="help-audio"),
+    path(
+        "help-requests/<uuid:pk>/reply-audio/",
+        HelpReplyAudioView.as_view(),
+        name="help-reply-audio",
+    ),
 ]

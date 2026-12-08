@@ -27,7 +27,7 @@ const PERSONAL_HELP = { href: "/aide", label: "Aide", Icon: LifeBuoy } as const;
 const AGENT_TABS = [
   { href: "/accueil", label: "Accueil", Icon: House },
   { href: "/parcelles", label: "Carte", Icon: MapIcon },
-  { href: "/demandes", label: "Demandes d'aide", Icon: Inbox },
+  { href: "/demandes", label: "Messages des producteurs", Icon: Inbox },
   { href: "/producteurs", label: "Producteurs", Icon: Users },
 ] as const;
 

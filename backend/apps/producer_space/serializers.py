@@ -67,6 +67,8 @@ class HelpSerializer(serializers.Serializer):
     transcript = serializers.CharField()
     summary = serializers.CharField(help_text="Résumé en français du message vocal (Claude).")
     voice_error = serializers.CharField()
+    has_reply_audio = serializers.BooleanField(help_text="Réponse vocale de l'agent (lot 19D).")
+    reply_audio_seconds = serializers.IntegerField(allow_null=True)
     handled_by = serializers.CharField()
     handled_at = serializers.DateTimeField(allow_null=True)
     created_at = serializers.DateTimeField()
@@ -89,6 +91,9 @@ class HelpWriteSerializer(serializers.Serializer):
 
 class HelpHandleSerializer(serializers.Serializer):
     reply = serializers.CharField(max_length=2000, required=False, allow_blank=True)
+    audio = VoiceInputSerializer(
+        required=False, allow_null=True, help_text="Lot 19D : réponse vocale de l'agent."
+    )
 
 
 class OpenAccountParcelSerializer(AdviceParcelSerializer):
