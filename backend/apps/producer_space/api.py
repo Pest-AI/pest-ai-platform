@@ -16,7 +16,7 @@ from __future__ import annotations
 import uuid
 
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.http import HttpResponse
+from django.http import FileResponse, HttpResponse
 from django.utils import timezone
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
@@ -27,7 +27,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.permissions import PlatformPermission, WorkspacePermission
-from apps.producer_space import advice, services, voice
+from apps.producer_space import advice, services, voice, voice_help
 from apps.producer_space import serializers as S
 from apps.producer_space.models import HelpRequest
 
@@ -247,6 +247,8 @@ def _help(r: HelpRequest) -> dict:
         "transcript": r.transcript,
         "summary": r.summary,
         "voice_error": r.voice_error,
+        "has_reply_audio": bool(r.reply_audio_key),
+        "reply_audio_seconds": r.reply_audio_seconds,
         "handled_by": _name(r.handled_by),
         "handled_at": r.handled_at,
         "created_at": r.created_at,
@@ -524,5 +526,47 @@ class HelpHandleView(OrgHelpMixin, APIView):
             raise NotFound("Demande introuvable.")
         s = S.HelpHandleSerializer(data=request.data)
         s.is_valid(raise_exception=True)
-        _run(services.handle_help, req, by=request.user, reply=s.validated_data.get("reply", ""))
+        try:
+            audio = voice_help.decode(s.validated_data.get("audio"))
+        except voice_help.VoiceInputError as exc:
+            raise ValidationError({"audio": [str(exc)]}) from exc
+        _run(
+            services.handle_help,
+            req,
+            by=request.user,
+            reply=s.validated_data.get("reply", ""),
+            audio=audio,
+        )
         return Response(_help(self.requests().get(pk=pk)))
+
+
+def _reply_audio(req) -> FileResponse:
+    from django.core.files.storage import default_storage
+
+    if req is None or not req.reply_audio_key or not default_storage.exists(req.reply_audio_key):
+        raise NotFound("Pas de réponse vocale.")
+    response = FileResponse(
+        default_storage.open(req.reply_audio_key, "rb"), content_type=req.reply_audio_mime
+    )
+    response["Cache-Control"] = "private, max-age=3600"
+    return response
+
+
+class HelpReplyAudioView(OrgHelpMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Écouter la réponse vocale de l'agent (lot 19D)",
+        responses={(200, "audio/*"): OpenApiResponse(OpenApiTypes.BINARY)},
+    )
+    def get(self, request, pk):
+        return _reply_audio(self.requests().filter(pk=pk).first())
+
+
+class MyHelpReplyAudioView(PersonalMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Écouter la réponse vocale de mon agent (lot 19D)",
+        responses={(200, "audio/*"): OpenApiResponse(OpenApiTypes.BINARY)},
+    )
+    def get(self, request, pk):
+        return _reply_audio(HelpRequest.objects.filter(producer=self.producer, pk=pk).first())

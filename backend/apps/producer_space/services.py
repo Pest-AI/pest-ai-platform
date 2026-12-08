@@ -231,7 +231,8 @@ def ask_help(
 
 
 @transaction.atomic
-def handle_help(req: HelpRequest, *, by, reply: str = "") -> HelpRequest:
+def handle_help(req: HelpRequest, *, by, reply: str = "", audio=None) -> HelpRequest:
+    """Demande traitée, avec une réponse écrite, vocale (lot 19D), les deux, ou aucune."""
     if req.status == HelpStatus.HANDLED:
         raise ValidationError("Demande déjà traitée.")
     req.status = HelpStatus.HANDLED
@@ -239,6 +240,18 @@ def handle_help(req: HelpRequest, *, by, reply: str = "") -> HelpRequest:
     req.handled_at = timezone.now()
     req.reply = (reply or "").strip()[:2000]
     req.updated_by = by
+    if audio:
+        from django.core.files.base import ContentFile
+        from django.core.files.storage import default_storage
+
+        from apps.producer_space.voice_help import MIME_EXT
+
+        content, mime, seconds = audio
+        req.reply_audio_key = default_storage.save(
+            f"help-reply-audio/{req.organization_id}/{req.pk}.{MIME_EXT[mime]}",
+            ContentFile(content),
+        )
+        req.reply_audio_mime, req.reply_audio_seconds = mime, seconds
     req.save()
     from apps.notifications.models import Kind
     from apps.notifications.services import notify
@@ -248,7 +261,7 @@ def handle_help(req: HelpRequest, *, by, reply: str = "") -> HelpRequest:
             req.producer.user,
             kind=Kind.HELP_REPLY,
             title=f"Réponse à votre demande : {req.get_topic_display().lower()}",
-            body=req.reply[:300],
+            body=req.reply[:300] or "Votre agent vous a laissé un message vocal.",
             link="/aide",
             key=f"help-reply:{req.pk}",
         )

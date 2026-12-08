@@ -12,6 +12,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Alert, Button, Card, Input, StatusPill, T } from "@/components/ui";
+import { VoiceBubble } from "@/components/voice-bubble";
 import { ApiError, SessionExpiredError } from "@/lib/api";
 import { markSeen } from "@/lib/badges";
 import { api } from "@/lib/client";
@@ -370,6 +371,20 @@ export default function HelpScreen() {
             <T style={{ fontSize: 15 }}>
               {h.handled_by} : {h.reply}
             </T>
+          ) : null}
+          {h.has_reply_audio ? (
+            <View style={{ gap: 4 }}>
+              <T style={{ fontWeight: "700", color: colors.forest }}>
+                {lang === "wo" ? "Sa agent bi dafa la yónnee baat" : "Votre agent vous répond"}
+              </T>
+              <VoiceBubble
+                path={`/api/v1/me/help/${h.id}/reply-audio/`}
+                workspace={workspace ?? undefined}
+                seconds={h.reply_audio_seconds}
+                tint={colors.forest}
+                onExpired={expire}
+              />
+            </View>
           ) : null}
         </Card>
       ))}

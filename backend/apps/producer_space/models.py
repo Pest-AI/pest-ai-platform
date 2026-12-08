@@ -59,6 +59,10 @@ class HelpRequest(BaseModel):
     transcript = models.TextField(blank=True, default="")
     summary = models.TextField(blank=True, default="", help_text="Résumé en français (Claude).")
     voice_error = models.CharField(max_length=300, blank=True, default="")
+    # Lot 19D : réponse vocale de l'agent (dans la langue du producteur), écoutée dans son app.
+    reply_audio_key = models.CharField(max_length=255, blank=True, default="")
+    reply_audio_mime = models.CharField(max_length=40, blank=True, default="")
+    reply_audio_seconds = models.PositiveSmallIntegerField(null=True, blank=True)
 
     class Meta:
         db_table = "producer_space_help_request"

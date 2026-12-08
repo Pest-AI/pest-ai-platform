@@ -9,6 +9,8 @@ Pour corriger une phrase : modifier la valeur ``"wo"`` ci-dessous (les accolades
 valeurs remplies par l'application), puis passer ``WOLOF_REVIEWED`` à True après relecture.
 """
 
+import re
+
 WOLOF_REVIEWED = False
 
 PHRASES: dict[str, dict[str, str]] = {
@@ -64,8 +66,7 @@ PHRASES: dict[str, dict[str, str]] = {
     "alert_dry": {
         "fr": "Pas de pluie depuis {days} jours vers {place}, et rien d'annoncé. "
         "Surveillez le manque d'eau de votre {crop}.",
-        "wo": "Taw amul {days} fan ci {place}, te dara waxuñu ko. "
-        "Xoolal ndox mi sa {crop} soxla.",
+        "wo": "Taw amul {days} fan ci {place}, te dara waxuñu ko. Xoolal ndox mi sa {crop} soxla.",
     },
     "weekly": {
         "fr": "Cette semaine : {steps} travaux à faire. {rain}",
@@ -113,4 +114,6 @@ TITLES = {
 
 def say(key: str, lang: str, **values) -> str:
     text = PHRASES[key][lang].format(**values)
-    return " ".join(text.split()).replace(" .", ".").strip()
+    text = " ".join(text.split()).replace(" .", ".")
+    # « vers le 20 févr. » en fin de phrase : un seul point (jamais « … » touché).
+    return re.sub(r"(?<!\.)\.\.(?!\.)", ".", text).strip()

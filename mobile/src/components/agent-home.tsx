@@ -210,7 +210,7 @@ export function AgentHome() {
                 return (
                   <Pressable
                     key={h.id}
-                    onPress={() => router.replace("/demandes")}
+                    onPress={() => router.push({ pathname: "/conversation/[id]", params: { id: h.id } })}
                     accessibilityRole="button"
                     accessibilityLabel={`${h.producer.name} : ${h.topic_label}, il y a ${ago(h.created_at)}`}
                     style={({ pressed }) => [styles.helpRow, pressed && { opacity: 0.7 }]}

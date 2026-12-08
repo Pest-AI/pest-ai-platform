@@ -1918,6 +1918,37 @@ paths:
               schema:
                 $ref: '#/components/schemas/Help'
           description: ''
+  /api/v1/help-requests/{id}/reply-audio/:
+    get:
+      operationId: help_requests_reply_audio_retrieve
+      summary: Écouter la réponse vocale de l'agent (lot 19D)
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - espace producteur
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            audio/*:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/v1/itineraries/field-pack/:
     get:
       operationId: itineraries_field_pack_retrieve
@@ -4030,6 +4061,37 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Help'
+          description: ''
+  /api/v1/me/help/{id}/reply-audio/:
+    get:
+      operationId: me_help_reply_audio_retrieve
+      summary: Écouter la réponse vocale de mon agent (lot 19D)
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - espace producteur
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            audio/*:
+              schema:
+                type: string
+                format: binary
           description: ''
   /api/v1/me/memberships/{membership_id}/accept/:
     post:
@@ -13176,6 +13238,12 @@ components:
           description: Résumé en français du message vocal (Claude).
         voice_error:
           type: string
+        has_reply_audio:
+          type: boolean
+          description: Réponse vocale de l'agent (lot 19D).
+        reply_audio_seconds:
+          type: integer
+          nullable: true
         handled_by:
           type: string
         handled_at:
@@ -13191,12 +13259,14 @@ components:
       - handled_at
       - handled_by
       - has_audio
+      - has_reply_audio
       - id
       - message
       - organization
       - parcel
       - producer
       - reply
+      - reply_audio_seconds
       - status
       - summary
       - topic
@@ -13210,6 +13280,11 @@ components:
         reply:
           type: string
           maxLength: 2000
+        audio:
+          allOf:
+          - $ref: '#/components/schemas/VoiceInputRequest'
+          nullable: true
+          description: 'Lot 19D : réponse vocale de l''agent.'
     HelpProducer:
       type: object
       properties:
