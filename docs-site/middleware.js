@@ -48,7 +48,17 @@ function credentials(request) {
   }
 }
 
-export default function middleware(request, env = process.env) {
+/**
+ * Point d'entrée appelé par Vercel. Attention : Vercel passe un second argument (le contexte
+ * d'exécution), qui n'est pas l'environnement. Le mot de passe se lit donc toujours dans
+ * process.env, jamais dans un argument.
+ */
+export default function middleware(request) {
+  return checkAccess(request, process.env);
+}
+
+/** Décide de l'accès (séparé pour les tests). */
+export function checkAccess(request, env) {
   const expectedUser = env.DOCS_USER || "pestai";
   const expectedPassword = env.DOCS_PASSWORD || "";
   if (expectedPassword.length < 12) {
