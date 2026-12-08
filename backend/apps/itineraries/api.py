@@ -41,6 +41,7 @@ from apps.itineraries.models import (
     TechnicalItinerary,
     YieldWaterRegime,
 )
+from apps.parcels import soil_parameters as soil_ref
 
 TAG = ["itinéraires"]
 CAL_TAG = ["calendriers"]
@@ -207,6 +208,9 @@ class ItineraryOptionsView(APIView):
                 "anchors": ch(StepAnchor.choices),
                 "sectors": ch(Sector.choices),
                 "water_regimes": ch(YieldWaterRegime.choices),
+                "soil_parameters": [
+                    {"code": p.code, "label": p.label, "unit": p.unit} for p in soil_ref.PARAMETERS
+                ],
                 "can_manage": knowledge_access(request.user).manage,
             }
         )

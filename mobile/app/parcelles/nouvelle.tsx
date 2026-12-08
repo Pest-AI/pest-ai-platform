@@ -1,11 +1,12 @@
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-import { Check, CloudUpload, Droplets, Fingerprint, FlaskConical, Layers, MapPin, Pencil, Users } from "lucide-react-native";
+import { Check, CloudUpload, Droplets, Fingerprint, FlaskConical, Layers, MapPin, Pencil, Sprout, Users } from "lucide-react-native";
 import type * as React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { type CaptureMode, CaptureStep } from "@/components/enrolment/capture-step";
+import { CropsStep } from "@/components/enrolment/crops-step";
 import { EMPTY_LAND, type Land, LandStep, OWNERS, TENURES, landBody, ARRANGEMENTS, RENTS } from "@/components/enrolment/land-step";
 import { type NewProducer, ProducerStep } from "@/components/enrolment/producer-step";
 import { ProducerAccount } from "@/components/producer-account";
@@ -13,19 +14,22 @@ import { StepShell } from "@/components/enrolment/step-shell";
 import { PhotoStrip } from "@/components/photos";
 import { QrCode } from "@/components/qr-code";
 import { SiteForm } from "@/components/site-form";
+import { SoilAssessmentCard } from "@/components/soil-assessment";
 import { SoilTestForm } from "@/components/soil-test-form";
 import { Alert, Avatar, Button, Card, T, initialsOf } from "@/components/ui";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
 import { confirmAction } from "@/lib/confirm";
+import { type CropPlan, intentsBody } from "@/lib/crop-intents";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/enrolment-draft";
-import { type PickedProducer, findLocalProducer } from "@/lib/field-data";
+import { type PickedProducer, findLocalProducer, loadCropReferentials } from "@/lib/field-data";
 import { formatArea } from "@/lib/geo";
 import { type Fix, medianAccuracy, ringAreaM2, toPolygon, useLiveFix } from "@/lib/gps-track";
 import { submit as submitOp } from "@/lib/outbox";
 import { type LocalFile, attachmentBody } from "@/lib/photos";
 import { toInternationalPhone } from "@/lib/phone";
 import { agroidUrl } from "@/lib/qr";
+import { SEASONS } from "@/lib/agriculture";
 import { useSession } from "@/lib/session";
 import { type SiteValues, hasSiteData, labelOf, siteBody, useSiteReferentials } from "@/lib/site";
 import { EMPTY_SOIL, type SoilDraft, checkSoil, formatSoilValue, lastKitModel, rememberKitModel, soilBody } from "@/lib/soil";
@@ -48,6 +52,8 @@ type Draft = {
   land: Land;
   site: SiteValues;
   soil: SoilDraft;
+  /** Cultures prévues (lot 16), plusieurs possibles. */
+  crops?: CropPlan[];
   /** Photo de la parcelle et document foncier (facultatifs), envoyés après la parcelle. */
   photos?: LocalFile[];
   documents?: LocalFile[];
@@ -65,6 +71,7 @@ const EMPTY: Draft = {
   land: EMPTY_LAND,
   site: { evidence: "declared" },
   soil: EMPTY_SOIL,
+  crops: [],
 };
 
 type Done = { id: string; agroid: string | null; status: string; pending: boolean; area: number | null; who: string; producer: string | null; firstName: string };
@@ -92,6 +99,7 @@ export default function EnrolmentScreen() {
   const personal = workspace === "personal";
   const { fix, error: gpsError, supported } = useLiveFix(ready && !done && d.step === 1 && status === "signedIn");
   const refs = useSiteReferentials(workspace);
+  const [cropList, setCropList] = useState<{ code: string; name_fr: string }[] | null>(null);
   const soilParams = refs?.soil_parameters ?? null;
   const update = useCallback((patch: Partial<Draft>) => setD((cur) => ({ ...cur, ...patch })), []);
   const setPoints = useCallback((fn: (pts: Fix[]) => Fix[]) => setD((cur) => ({ ...cur, points: fn(cur.points) })), []);
@@ -124,6 +132,14 @@ export default function EnrolmentScreen() {
       cancelled = true;
     };
   }, [workspace, params.producteur, personal]);
+
+  // Cultures du référentiel (gardées sur le téléphone pour l'enrôlement hors ligne).
+  useEffect(() => {
+    if (!workspace) return;
+    loadCropReferentials(api, workspace)
+      .then((r) => setCropList(r.crops))
+      .catch(() => setCropList((cur) => cur ?? null));
+  }, [workspace]);
 
   // Modèle du kit prérempli avec le dernier utilisé sur ce téléphone.
   useEffect(() => {
@@ -259,6 +275,7 @@ export default function EnrolmentScreen() {
         body.soil_test = soil;
         void rememberKitModel(d.soil.device);
       }
+      if (d.crops?.length) body.crop_intents = intentsBody(d.crops);
       if (d.mode === "position") {
         body.position = d.position?.position ?? null;
         body.capture_method = "gps_points";
@@ -369,6 +386,12 @@ export default function EnrolmentScreen() {
             </T>
           </View>
         </Card>
+        {/* Lot 16 : bilan de sol avant semis, dès que la parcelle est enregistrée. */}
+        {!done.pending && workspace ? (
+          <SoilAssessmentCard parcelId={done.id} workspace={workspace} onExpired={expire} />
+        ) : done.pending && (d.crops?.length || soilCheck.filled) ? (
+          <Alert tone="info">Le bilan de sol s&apos;affichera sur la fiche de la parcelle après l&apos;envoi.</Alert>
+        ) : null}
         {flagged ? <Alert tone="warning">Contour à vérifier (précision, surface ou chevauchement) : un agronome le contrôlera.</Alert> : null}
 
         {/* Lot 8 : le producteur a un smartphone ? Son compte s'ouvre ici, avec lui. */}
@@ -544,11 +567,27 @@ export default function EnrolmentScreen() {
     );
   }
 
+  if (d.step === 5) {
+    const plans = d.crops ?? [];
+    return (
+      <StepShell
+        step={5}
+        title="Cultures prévues"
+        hint="Ce que le producteur compte cultiver sur cette parcelle : plusieurs choix possibles. Le bilan de sol dira si la parcelle leur convient et quoi faire avant de semer."
+        onBack={goBack}
+        onClose={close}
+        next={{ label: plans.length ? "Continuer" : "Pas encore décidé : passer", onPress: () => go(6) }}
+      >
+        <CropsStep crops={cropList} value={plans} onChange={(crops) => update({ crops })} />
+      </StepShell>
+    );
+  }
+
   // Récapitulatif
   const siteFilled = Object.entries(d.site).filter(([k, v]) => v && k !== "evidence" && k !== "distance_to_village_km" && k !== "scheme_name" && k !== "other_detail");
   return (
     <StepShell
-      step={5}
+      step={6}
       title="Récapitulatif"
       hint="Vérifiez avec le producteur avant d'attribuer l'AgroID."
       onBack={goBack}
@@ -685,6 +724,19 @@ export default function EnrolmentScreen() {
         ) : (
           <T style={{ color: colors.muted }}>Pas de mesure (à faire plus tard depuis la fiche)</T>
         )}
+      </Section>
+      <Section Icon={Sprout} title="Cultures prévues" onEdit={() => go(5)}>
+        <T style={{ color: d.crops?.length ? colors.ink : colors.muted }}>
+          {d.crops?.length
+            ? d.crops
+                .map((p) =>
+                  [cropList?.find((c) => c.code === p.crop)?.name_fr ?? p.crop, p.season ? label(Object.entries(SEASONS), p.season) : "", p.sowing ? `semis ${new Date(`${p.sowing}T12:00:00`).toLocaleDateString("fr-FR")}` : ""]
+                    .filter(Boolean)
+                    .join(" · "),
+                )
+                .join("\n")
+            : "Pas encore décidé (à ajouter depuis la fiche)"}
+        </T>
       </Section>
     </StepShell>
   );

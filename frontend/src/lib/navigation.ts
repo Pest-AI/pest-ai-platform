@@ -102,6 +102,11 @@ export const AGRONOMY_NAV: NavSection[] = [
         icon: "wheat",
         href: "/connaissances/rendements",
       },
+      {
+        label: "Seuils de sol",
+        icon: "layers",
+        href: "/connaissances/seuils-sol",
+      }, // lot 16
       { label: "Communes", icon: "map", href: "/connaissances/communes" },
       {
         label: "Produits homologués",
@@ -170,6 +175,11 @@ export const ADMIN_NAV: NavSection[] = [
         icon: "wheat",
         href: "/connaissances/rendements",
       },
+      {
+        label: "Seuils de sol",
+        icon: "layers",
+        href: "/connaissances/seuils-sol",
+      }, // lot 16
       { label: "Communes", icon: "map", href: "/connaissances/communes" },
       {
         label: "Produits homologués",

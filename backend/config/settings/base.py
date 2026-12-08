@@ -242,6 +242,8 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
         "NotificationKindEnum": "apps.notifications.models.Kind",
+        "SoilReliabilityLevelEnum": "apps.parcels.soil_assessment.RELIABILITY_LEVELS",
+        "LevelEnum": "apps.diagnostics.models.AlertLevel",
         "MembershipStatusEnum": "apps.organizations.models.MembershipStatus",
         "DiagnosticStatusEnum": "apps.diagnostics.models.DiagnosticStatus",
         "AnalysisStatusEnum": "apps.diagnostics.models.AnalysisStatus",

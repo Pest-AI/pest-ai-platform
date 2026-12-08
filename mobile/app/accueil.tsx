@@ -263,7 +263,7 @@ export default function Home() {
                 <T style={styles.heroText}>
                   {draft
                     ? `${draft.label || "Parcelle"} · enregistré ${freshness(draft.saved_at, now)}`
-                    : "Du producteur à l'AgroID, en 6 étapes guidées. Le réseau n'est pas nécessaire."}
+                    : "Du producteur à l'AgroID, en 7 étapes guidées. Le réseau n'est pas nécessaire."}
                 </T>
                 <View
                   style={styles.track}

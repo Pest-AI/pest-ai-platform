@@ -58,6 +58,7 @@ ROUTES = {
     ("diagnostic_crop", "create"): ("POST", "/api/v1/diagnostics/{diagnostic}/crop/"),
     ("itinerary_check", "create"): ("POST", "/api/v1/crop-cycles/{cycle}/itinerary/checks/"),
     ("parcel_commune", "create"): ("POST", "/api/v1/parcels/{parcel}/commune/"),
+    ("parcel_crop_intent", "create"): ("POST", "/api/v1/parcels/{parcel}/crop-intents/"),
 }
 # Objets dont la modification vérifie la version connue de l'appareil.
 VERSIONED = {

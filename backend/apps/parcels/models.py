@@ -989,3 +989,65 @@ class SoilTestValue(models.Model):
         ]
         # Paramètre contrôlé par le service (référentiel) : un nouveau paramètre ne demande pas
         # de migration.
+
+
+class CropIntentStatus(models.TextChoices):
+    PLANNED = "planned", "Prévue"
+    WITHDRAWN = "withdrawn", "Retirée"
+
+
+class ParcelCropIntent(BaseModel):
+    """Culture prévue sur la parcelle (lot 16), déclarée à l'enrôlement ou plus tard.
+
+    Plusieurs cultures possibles (riz en hivernage, oignon en contre-saison…). C'est une
+    intention : le cycle de culture, créé ensuite, précise l'unité cultivée. Sert au bilan de
+    sol avant semis (aptitude de la parcelle, préparation). Jamais supprimée : retirée.
+    """
+
+    parcel = models.ForeignKey(Parcel, on_delete=models.PROTECT, related_name="crop_intents")
+    crop = models.ForeignKey("agriculture.Crop", on_delete=models.PROTECT, related_name="+")
+    season_type = models.CharField(
+        max_length=32, blank=True, default="", help_text="Vide : saison pas encore choisie."
+    )
+    planned_sowing_date = models.DateField(null=True, blank=True)
+    status = models.CharField(
+        max_length=16, choices=CropIntentStatus.choices, default=CropIntentStatus.PLANNED
+    )
+    withdrawn_at = models.DateTimeField(null=True, blank=True)
+    recorded_by_organization = models.ForeignKey(
+        "organizations.Organization",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    recorded_by_producer = models.ForeignKey(
+        "actors.Producer", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        db_table = "parcels_crop_intent"
+        verbose_name = "culture prévue"
+        verbose_name_plural = "cultures prévues"
+        ordering = ["created_at"]
+        constraints = [
+            models.CheckConstraint(condition=_one_recorder(), name="crop_intent_one_recorder"),
+            models.CheckConstraint(
+                condition=Q(status__in=CropIntentStatus.values), name="crop_intent_status_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(season_type="")
+                | Q(season_type__in=["rainy", "cold_dry", "hot_dry", "other"]),
+                name="crop_intent_season_valid",
+            ),
+            models.CheckConstraint(
+                condition=~Q(status="withdrawn") | Q(withdrawn_at__isnull=False),
+                name="crop_intent_withdrawn_at",
+            ),
+            # Une même culture et saison n'est prévue qu'une fois à la fois sur la parcelle.
+            models.UniqueConstraint(
+                fields=["parcel", "crop", "season_type"],
+                condition=Q(status="planned"),
+                name="crop_intent_once",
+            ),
+        ]
