@@ -2,11 +2,15 @@
 // Partagé par le portail (docusaurus.config.js) ; une copie équivalente est intégrée
 // à la page servie par le backend (backend/templates/docs/scalar.html).
 module.exports = `
+:root {
+  --scalar-font: "Urbanist Variable", "Urbanist", "Century Gothic", ui-sans-serif, system-ui, sans-serif;
+  --scalar-font-code: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
 .light-mode {
   --scalar-color-1: #0b1929;
   --scalar-color-2: #3d4b44;
   --scalar-color-3: #5b6b63;
-  --scalar-color-accent: #3a9442;
+  --scalar-color-accent: #2b7334;
   --scalar-background-1: #ffffff;
   --scalar-background-2: #f3f7f5;
   --scalar-background-3: #e3f1e4;

@@ -14,6 +14,7 @@ const apiServers = [
 const config = {
   title: "PEST AI OS — Documentation développeurs",
   tagline: "Guides et référence de l'API PEST AI OS",
+  favicon: "img/favicon.png",
   url: process.env.DOCS_SITE_URL || "https://docs.pestai.africa",
   baseUrl: "/",
   onBrokenLinks: "throw",
@@ -56,10 +57,14 @@ const config = {
   themeConfig:
     /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
     ({
+      image: "img/pest-ai-logo.png",
+      metadata: [{ name: "robots", content: "noindex, nofollow" }],
       navbar: {
-        title: "PEST AI OS",
+        title: "PEST AI OS · Développeurs",
+        logo: { alt: "PEST AI", src: "img/pest-ai-mark.png", width: 36, height: 36 },
         items: [
           { type: "docSidebar", sidebarId: "guides", position: "left", label: "Guides" },
+          { to: "/journal-des-versions", label: "Nouveautés", position: "left" },
           {
             href: "https://github.com/Pest-AI/pest-ai-platform",
             label: "GitHub",
@@ -69,8 +74,36 @@ const config = {
       },
       footer: {
         style: "dark",
-        copyright: `© ${new Date().getFullYear()} Ecliptix SAS — PEST AI. Documentation interne.`,
+        logo: { alt: "PEST AI", src: "img/pest-ai-mark.png", width: 40, height: 44 },
+        links: [
+          {
+            title: "Commencer",
+            items: [
+              { label: "Premiers pas", to: "/premiers-pas" },
+              { label: "Authentification", to: "/authentification" },
+              { label: "Référence API", href: "pathname:///reference" },
+            ],
+          },
+          {
+            title: "Plateforme",
+            items: [
+              { label: "Web OS (staging)", href: "https://app-staging.pestai.africa" },
+              { label: "App terrain (staging)", href: "https://terrain-staging.pestai.africa" },
+              { label: "API (staging)", href: "https://api-staging.pestai.africa/api/v1/health/" },
+            ],
+          },
+          {
+            title: "Équipe",
+            items: [
+              { label: "Dépôt GitHub", href: "https://github.com/Pest-AI/pest-ai-platform" },
+              { label: "Contribuer", to: "/contribuer" },
+              { label: "Nouveautés", to: "/journal-des-versions" },
+            ],
+          },
+        ],
+        copyright: `© ${new Date().getFullYear()} Ecliptix SAS · PEST AI. Documentation réservée à l'équipe.`,
       },
+      docs: { sidebar: { hideable: true } },
       colorMode: { respectPrefersColorScheme: true },
     }),
 };
