@@ -8,6 +8,26 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 17 — décembre 2026
+
+- **SMS aux producteurs** sans smartphone, par l'API SMS d'Orange Sénégal : bienvenue avec le
+  code producteur, alertes (météo, culture, réponse de l'agronome, consigne sur le sol,
+  réponse à une demande d'aide), conseil de la semaine le lundi. Voir « SMS aux producteurs ».
+- Accord du producteur : `sms_consent` à la création et à la modification
+  (`/api/v1/producers/`), et `POST /api/v1/producers/{id}/sms-consent/` (agent terrain).
+- `GET /api/v1/sms/`, `/api/v1/sms/summary/`, `POST /api/v1/sms/{id}/retry/` ;
+  console : `/api/v1/platform/sms/`, `/api/v1/platform/sms/summary/` (solde Orange).
+- Coûts : les SMS envoyés sont comptés dans « Consommation et coûts » (service `sms`).
+
+## Lot 16b — décembre 2026
+
+- **Doses d'amendement et de fumure** validées par l'agronome
+  (`/api/v1/knowledge/soil-input-doses/`), converties pour la surface de chaque parcelle.
+- **Revue du bilan par l'agronome** (`…/soil-assessment/review/`, permission `soil.review`).
+- **Préparation du sol sur le cycle** : `/api/v1/crop-cycles/{id}/soil-preparation/`.
+- **Conseils du producteur** : bilan revu, type `soil`. **Diagnostic** : sol de la parcelle
+  dans le contexte de l'IA.
+
 ## Lot 16a — décembre 2026
 
 - **Cultures prévues** à l'enrôlement (plusieurs) et depuis la fiche parcelle :

@@ -1156,6 +1156,40 @@ paths:
               schema:
                 $ref: '#/components/schemas/Operation'
           description: ''
+  /api/v1/crop-cycles/{id}/soil-preparation/:
+    get:
+      operationId: crop_cycles_soil_preparation_retrieve
+      description: 'Bilan de sol de la parcelle pour la culture du cycle (lot 16b)
+        : aptitude et préparation datée depuis le semis (fait ou prévu), avec les
+        doses validées. `sown` : le semis est déjà fait, la préparation est passée.'
+      summary: Préparation du sol avant semis du cycle
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) cycle de culture.
+        required: true
+      tags:
+      - agriculture
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CycleSoilPreparation'
+          description: ''
   /api/v1/crop-cycles/{id}/yield/:
     get:
       operationId: crop_cycles_yield_retrieve
@@ -3263,6 +3297,141 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ReferenceYield'
+          description: ''
+  /api/v1/knowledge/soil-input-doses/:
+    get:
+      operationId: knowledge_soil_input_doses_list
+      summary: Doses d'amendement et de fumure de fond
+      tags:
+      - doses de sol
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SoilInputDose'
+          description: ''
+    post:
+      operationId: knowledge_soil_input_doses_create
+      summary: Nouvelle dose (brouillon)
+      tags:
+      - doses de sol
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SoilInputDoseWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SoilInputDoseWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SoilInputDoseWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SoilInputDose'
+          description: ''
+  /api/v1/knowledge/soil-input-doses/{id}/:
+    get:
+      operationId: knowledge_soil_input_doses_retrieve
+      summary: Une dose
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) dose d'apport au sol.
+        required: true
+      tags:
+      - doses de sol
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SoilInputDose'
+          description: ''
+    patch:
+      operationId: knowledge_soil_input_doses_partial_update
+      description: Toute modification repasse la dose en brouillon, à revalider.
+      summary: Modifier une dose
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) dose d'apport au sol.
+        required: true
+      tags:
+      - doses de sol
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSoilInputDoseWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSoilInputDoseWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSoilInputDoseWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SoilInputDose'
+          description: ''
+  /api/v1/knowledge/soil-input-doses/{id}/decide/:
+    post:
+      operationId: knowledge_soil_input_doses_decide_create
+      summary: Valider ou retirer une dose
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) dose d'apport au sol.
+        required: true
+      tags:
+      - doses de sol
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalendarDecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CalendarDecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CalendarDecisionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SoilInputDose'
           description: ''
   /api/v1/knowledge/soil-thresholds/:
     get:
@@ -6056,6 +6225,54 @@ paths:
               schema:
                 $ref: '#/components/schemas/SoilAssessment'
           description: ''
+  /api/v1/parcels/{id}/soil-assessment/review/:
+    post:
+      operationId: parcels_soil_assessment_review_create
+      description: 'Enregistre la revue de l''agronome sur le bilan affiché (`basis`)
+        : `validated`, ou `corrected` avec une consigne obligatoire, lue par l''agent
+        et le producteur. Les revues s''ajoutent (historique). Une nouvelle mesure
+        ou un changement de cultures prévues rend la revue dépassée. 409 si le bilan
+        a changé depuis son affichage.'
+      summary: Valider ou corriger le bilan de sol (agronome)
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) parcelle.
+        required: true
+      tags:
+      - parcels
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SoilReviewWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SoilReviewWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SoilReviewWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SoilAssessment'
+          description: ''
   /api/v1/parcels/{id}/soil-tests/:
     get:
       operationId: parcels_soil_tests_list
@@ -7473,6 +7690,68 @@ paths:
               schema:
                 $ref: '#/components/schemas/OpenAccount'
           description: ''
+  /api/v1/platform/sms/:
+    get:
+      operationId: platform_sms_list
+      description: Tous les SMS envoyés aux producteurs, toutes organisations.
+      summary: SMS de la plateforme
+      parameters:
+      - in: query
+        name: kind
+        schema:
+          type: string
+          enum:
+          - alert
+          - test
+          - weekly
+          - welcome
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: query
+        name: producer
+        schema:
+          type: string
+        description: Identifiant du producteur.
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - cancelled
+          - failed
+          - queued
+          - recorded
+          - sent
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSmsMessageList'
+          description: ''
+  /api/v1/platform/sms/summary/:
+    get:
+      operationId: platform_sms_summary_retrieve
+      summary: SMS du mois et solde Orange
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmsSummary'
+          description: ''
   /api/v1/producers/:
     get:
       operationId: producers_list
@@ -7738,6 +8017,53 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/producers/{id}/sms-consent/:
+    post:
+      operationId: producers_sms_consent_create
+      description: Le producteur accepte (ou refuse) de recevoir des SMS de conseils
+        et d'alertes sur son téléphone principal (lot 17). Au premier accord, un SMS
+        de bienvenue part avec son code producteur. Réservé aux numéros du Sénégal
+        (+221).
+      summary: Accord pour les SMS
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) producteur.
+        required: true
+      tags:
+      - producers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SmsConsentRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SmsConsentRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SmsConsentRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Producer'
+          description: ''
   /api/v1/producers/attach/:
     post:
       operationId: producers_attach_create
@@ -8137,6 +8463,119 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Report'
+          description: ''
+  /api/v1/sms/:
+    get:
+      operationId: sms_list
+      description: SMS envoyés à vos producteurs (bienvenue, alertes, conseil de la
+        semaine), du plus récent. Les SMS ne sont jamais supprimés.
+      summary: SMS des producteurs
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: query
+        name: kind
+        schema:
+          type: string
+          enum:
+          - alert
+          - test
+          - weekly
+          - welcome
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: query
+        name: producer
+        schema:
+          type: string
+        description: Identifiant du producteur.
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - cancelled
+          - failed
+          - queued
+          - recorded
+          - sent
+      tags:
+      - sms
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSmsMessageList'
+          description: ''
+  /api/v1/sms/{id}/retry/:
+    post:
+      operationId: sms_retry_create
+      summary: Renvoyer un SMS en échec
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) SMS.
+        required: true
+      tags:
+      - sms
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmsMessage'
+          description: ''
+  /api/v1/sms/summary/:
+    get:
+      operationId: sms_summary_retrieve
+      description: Nombre de SMS du mois par état, coût, producteurs qui acceptent
+        les SMS.
+      summary: SMS du mois
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - sms
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmsSummary'
           description: ''
   /api/v1/sync/conflicts/:
     get:
@@ -11342,6 +11781,37 @@ components:
       - next_step
       - references
       - steps
+    CycleSoilPreparation:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/SoilAssessmentStatusEnum'
+        sown:
+          type: boolean
+        reliability:
+          allOf:
+          - $ref: '#/components/schemas/SoilReliability'
+          nullable: true
+        review:
+          allOf:
+          - $ref: '#/components/schemas/SoilReviewState'
+          nullable: true
+        findings:
+          type: array
+          items:
+            $ref: '#/components/schemas/SoilFinding'
+        crop:
+          $ref: '#/components/schemas/SoilCropVerdict'
+        pending_validation:
+          type: boolean
+      required:
+      - crop
+      - findings
+      - pending_validation
+      - reliability
+      - review
+      - sown
+      - status
     CycleYield:
       type: object
       properties:
@@ -13756,6 +14226,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Choice'
+        soil_input_steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/Choice'
         soil_parameters:
           type: array
           items:
@@ -13769,6 +14243,7 @@ components:
       - kinds
       - seasons
       - sectors
+      - soil_input_steps
       - soil_parameters
       - water_regimes
       - zones
@@ -16200,6 +16675,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/QueueItem'
+    PaginatedSmsMessageList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SmsMessage'
     PaginatedSyncConflictList:
       type: object
       required:
@@ -17248,6 +17746,10 @@ components:
           minimum: 0
           nullable: true
           description: Membres du ménage qui travaillent aux champs.
+        sms_consent:
+          type: boolean
+          description: Le producteur accepte de recevoir des SMS (conseils, alertes)
+            sur son téléphone principal.
         phone_number:
           type: string
         relationship_type:
@@ -17432,6 +17934,49 @@ components:
           maxLength: 255
         notes:
           type: string
+    PatchedSoilInputDoseWriteRequest:
+      type: object
+      properties:
+        step_code:
+          $ref: '#/components/schemas/StepCodeEnum'
+        crop:
+          type: string
+          minLength: 1
+          description: rice, onion, tomato, maize, chili…
+          nullable: true
+        zone:
+          type: string
+          minLength: 1
+          description: vfs, niayes…
+          nullable: true
+        sector:
+          type: string
+          maxLength: 16
+        product:
+          type: string
+          minLength: 1
+          maxLength: 150
+        dose_min:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        dose_max:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        unit:
+          $ref: '#/components/schemas/UnitEnum'
+        days_before_sowing:
+          type: integer
+          maximum: 120
+          minimum: 0
+          nullable: true
+        instructions:
+          type: string
+        source:
+          type: string
+          minLength: 1
+          maxLength: 255
     PatchedSoilThresholdWriteRequest:
       type: object
       properties:
@@ -18431,6 +18976,10 @@ components:
           type: string
           readOnly: true
           description: Téléphone principal (E.164) ou vide.
+        sms_consent:
+          type: boolean
+          readOnly: true
+          description: Accepte les SMS sur son téléphone principal (lot 17).
         has_account:
           type: boolean
           readOnly: true
@@ -18489,6 +19038,7 @@ components:
       - registration_channel
       - row_version
       - sex
+      - sms_consent
       - status
       - updated_at
     ProducerContact:
@@ -18558,6 +19108,10 @@ components:
           minimum: 0
           nullable: true
           description: Membres du ménage qui travaillent aux champs.
+        sms_consent:
+          type: boolean
+          description: Le producteur accepte de recevoir des SMS (conseils, alertes)
+            sur son téléphone principal.
         phone_number:
           type: string
           description: Téléphone principal, format E.164 (+221…).
@@ -20653,6 +21207,213 @@ components:
         * `gentle` - Légère pente
         * `steep` - Forte pente
         * `unknown` - Ne sait pas
+    SmsBalance:
+      type: object
+      properties:
+        country:
+          type: string
+        service:
+          type: string
+        available:
+          type: integer
+          nullable: true
+        expires:
+          type: string
+      required:
+      - available
+      - country
+      - expires
+      - service
+    SmsCancelReasonEnum:
+      enum:
+      - week_limit
+      - day_limit
+      - expired
+      - no_consent
+      type: string
+      description: |-
+        * `` - —
+        * `week_limit` - Plafond de SMS de la semaine atteint
+        * `day_limit` - Plafond de SMS du jour atteint
+        * `expired` - Trop ancien pour être encore utile
+        * `no_consent` - Le producteur ne veut plus de SMS
+    SmsConsentRequest:
+      type: object
+      properties:
+        sms_consent:
+          type: boolean
+      required:
+      - sms_consent
+    SmsMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        producer:
+          allOf:
+          - $ref: '#/components/schemas/SmsProducer'
+          readOnly: true
+        organization_name:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/SmsMessageKindEnum'
+          readOnly: true
+        kind_label:
+          type: string
+          readOnly: true
+        language:
+          type: string
+          readOnly: true
+        text:
+          type: string
+          readOnly: true
+        characters:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SmsMessageStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        cancel_reason:
+          readOnly: true
+          oneOf:
+          - $ref: '#/components/schemas/SmsCancelReasonEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        cancel_reason_label:
+          type: string
+          readOnly: true
+        error:
+          type: string
+          readOnly: true
+        attempts:
+          type: integer
+          readOnly: true
+        sent_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - attempts
+      - cancel_reason
+      - cancel_reason_label
+      - characters
+      - created_at
+      - error
+      - id
+      - kind
+      - kind_label
+      - language
+      - organization_name
+      - phone
+      - producer
+      - sent_at
+      - status
+      - status_label
+      - text
+    SmsMessageKindEnum:
+      enum:
+      - welcome
+      - alert
+      - weekly
+      - test
+      type: string
+      description: |-
+        * `welcome` - Bienvenue
+        * `alert` - Alerte
+        * `weekly` - Conseil de la semaine
+        * `test` - Essai
+    SmsMessageStatusEnum:
+      enum:
+      - queued
+      - sent
+      - recorded
+      - failed
+      - cancelled
+      type: string
+      description: |-
+        * `queued` - En attente d'envoi
+        * `sent` - Envoyé
+        * `recorded` - Enregistré (envoi non branché)
+        * `failed` - Échec
+        * `cancelled` - Annulé
+    SmsProducer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        producer_code:
+          type: string
+      required:
+      - id
+      - name
+      - producer_code
+    SmsSummary:
+      type: object
+      properties:
+        configured:
+          type: boolean
+          description: 'Clés Orange saisies : les SMS partent vraiment. Sinon ils
+            sont enregistrés.'
+        month:
+          type: string
+          format: date
+          description: Premier jour du mois compté.
+        sent:
+          type: integer
+        recorded:
+          type: integer
+        queued:
+          type: integer
+        failed:
+          type: integer
+        cancelled:
+          type: integer
+        cost_fcfa:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        producers_with_consent:
+          type: integer
+        weekly_limit:
+          type: integer
+        daily_limit:
+          type: integer
+        balance:
+          type: array
+          items:
+            $ref: '#/components/schemas/SmsBalance'
+          nullable: true
+      required:
+      - balance
+      - cancelled
+      - configured
+      - cost_fcfa
+      - daily_limit
+      - failed
+      - month
+      - producers_with_consent
+      - queued
+      - recorded
+      - sent
+      - weekly_limit
     SoilAssessment:
       type: object
       properties:
@@ -20669,6 +21430,15 @@ components:
           - $ref: '#/components/schemas/SoilZoneRef'
           nullable: true
         sector:
+          type: string
+        area_ha:
+          type: string
+          nullable: true
+        review:
+          allOf:
+          - $ref: '#/components/schemas/SoilReviewState'
+          nullable: true
+        basis:
           type: string
         measured_at:
           type: string
@@ -20707,6 +21477,8 @@ components:
         disclaimer:
           type: string
       required:
+      - area_ha
+      - basis
       - crops
       - device_model
       - disclaimer
@@ -20718,6 +21490,7 @@ components:
       - points
       - preparation
       - reliability
+      - review
       - sector
       - status
       - zone
@@ -20834,6 +21607,30 @@ components:
       - season_type
       - suitability
       - suitability_label
+    SoilDose:
+      type: object
+      properties:
+        product:
+          type: string
+        per_hectare:
+          type: string
+        for_parcel:
+          type: string
+          nullable: true
+          description: Quantité pour la surface de la parcelle (vide sans surface).
+        instructions:
+          type: string
+        source:
+          type: string
+        validated:
+          type: boolean
+      required:
+      - for_parcel
+      - instructions
+      - per_hectare
+      - product
+      - source
+      - validated
     SoilFinding:
       type: object
       properties:
@@ -20860,6 +21657,123 @@ components:
         * `info` - info
         * `warning` - warning
         * `critical` - critical
+    SoilInputDose:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        step_code:
+          type: string
+        step_label:
+          type: string
+        crop:
+          allOf:
+          - $ref: '#/components/schemas/ItinCropRef'
+          nullable: true
+        zone:
+          allOf:
+          - $ref: '#/components/schemas/ItinZoneRef'
+          nullable: true
+        sector:
+          type: string
+        scope_label:
+          type: string
+        product:
+          type: string
+        dose_min:
+          type: string
+        dose_max:
+          type: string
+        unit:
+          type: string
+        days_before_sowing:
+          type: integer
+          nullable: true
+        instructions:
+          type: string
+        source:
+          type: string
+        status:
+          type: string
+        validated_at:
+          type: string
+          format: date-time
+          nullable: true
+        validated_by_name:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - crop
+      - days_before_sowing
+      - dose_max
+      - dose_min
+      - id
+      - instructions
+      - product
+      - scope_label
+      - sector
+      - source
+      - status
+      - step_code
+      - step_label
+      - unit
+      - updated_at
+      - validated_at
+      - validated_by_name
+      - zone
+    SoilInputDoseWriteRequest:
+      type: object
+      properties:
+        step_code:
+          $ref: '#/components/schemas/StepCodeEnum'
+        crop:
+          type: string
+          minLength: 1
+          description: rice, onion, tomato, maize, chili…
+          nullable: true
+        zone:
+          type: string
+          minLength: 1
+          description: vfs, niayes…
+          nullable: true
+        sector:
+          type: string
+          maxLength: 16
+        product:
+          type: string
+          minLength: 1
+          maxLength: 150
+        dose_min:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        dose_max:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        unit:
+          $ref: '#/components/schemas/UnitEnum'
+        days_before_sowing:
+          type: integer
+          maximum: 120
+          minimum: 0
+          nullable: true
+        instructions:
+          type: string
+        source:
+          type: string
+          minLength: 1
+          maxLength: 255
+      required:
+      - dose_max
+      - dose_min
+      - product
+      - source
+      - step_code
+      - unit
     SoilLocalTypeEnum:
       enum:
       - hollalde
@@ -20943,10 +21857,15 @@ components:
           type: string
           format: date
           nullable: true
+        dose:
+          allOf:
+          - $ref: '#/components/schemas/SoilDose'
+          nullable: true
       required:
       - code
       - days_before_sowing
       - detail
+      - dose
       - due_date
       - title
     SoilReliability:
@@ -20974,6 +21893,56 @@ components:
         * `good` - good
         * `medium` - medium
         * `low` - low
+    SoilReviewDecisionEnum:
+      enum:
+      - validated
+      - corrected
+      type: string
+      description: |-
+        * `validated` - Validé par l'agronome
+        * `corrected` - Corrigé par l'agronome
+    SoilReviewState:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/SoilReviewDecisionEnum'
+        decision_label:
+          type: string
+        note:
+          type: string
+        reviewed_by_name:
+          type: string
+        reviewed_at:
+          type: string
+          format: date-time
+        current:
+          type: boolean
+          description: Faux si une mesure ou une culture prévue a changé depuis la
+            revue.
+      required:
+      - current
+      - decision
+      - decision_label
+      - note
+      - reviewed_at
+      - reviewed_by_name
+    SoilReviewWriteRequest:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/SoilReviewDecisionEnum'
+        note:
+          type: string
+          default: ''
+          maxLength: 2000
+        basis:
+          type: string
+          minLength: 1
+          description: '`basis` du bilan affiché : refusé s''il a changé entre-temps.'
+          maxLength: 500
+      required:
+      - basis
+      - decision
     SoilTest:
       type: object
       description: Mesure du sol (J20c) avec ses valeurs, dans l'ordre du référentiel.
@@ -21271,6 +22240,20 @@ components:
         * `done` - Fait
         * `skipped` - Pas fait
         * `undone` - Annulé
+    StepCodeEnum:
+      enum:
+      - lime
+      - gypsum
+      - organic_alkaline
+      - compost
+      - base_fertilizer
+      type: string
+      description: |-
+        * `lime` - Chaulage
+        * `gypsum` - Gypse
+        * `organic_alkaline` - Matière organique (sol alcalin)
+        * `compost` - Compost ou fumier
+        * `base_fertilizer` - Fumure de fond
     StepKindEnum:
       enum:
       - land_preparation
@@ -21548,6 +22531,14 @@ components:
           format: decimal
           pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
           nullable: true
+    UnitEnum:
+      enum:
+      - t/ha
+      - kg/ha
+      type: string
+      description: |-
+        * `t/ha` - tonnes par hectare
+        * `kg/ha` - kilos par hectare
     UnitRef:
       type: object
       properties:

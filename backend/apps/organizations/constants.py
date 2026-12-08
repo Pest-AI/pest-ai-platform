@@ -197,6 +197,16 @@ PERMISSIONS += [
     ("crop_cycles.confirm", "agriculture", SCOPE_ORGANIZATION, "Confirmer la culture d'un cycle."),
 ]
 
+# Bilan de sol (lot 16b) : l'agronome valide ou corrige le bilan avant semis d'une parcelle.
+PERMISSIONS += [
+    (
+        "soil.review",
+        "soil",
+        SCOPE_ORGANIZATION,
+        "Valider ou corriger le bilan de sol avant semis d'une parcelle.",
+    ),
+]
+
 # Conflits de saisie hors ligne (lot 15) : l'administrateur et le gérant tranchent.
 PERMISSIONS += [
     (
@@ -358,6 +368,7 @@ ROLE_PERMISSIONS = {
         *AGRICULTURE_READERS,
         "crop_cycles.confirm",
         *FIELD_WORKERS,
+        "soil.review",
     ],
     PRODUCER: ["organization.view"],
     PROGRAM_MANAGER: [

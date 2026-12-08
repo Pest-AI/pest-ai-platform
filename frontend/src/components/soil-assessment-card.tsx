@@ -1,6 +1,7 @@
 import { AlertTriangle, CheckCircle2, Info, Sprout } from "lucide-react";
 
 import { StatusPill } from "@/components/list-toolbar";
+import { SoilReviewForm } from "@/components/soil-review-form";
 import { Card } from "@/components/ui/card";
 import type { components } from "@/lib/api/schema";
 
@@ -43,13 +44,44 @@ const when = (days: number | null, due: string | null) => {
  * Bilan de sol avant semis (lot 16a) : état de chaque mesure, fiabilité, constats croisés,
  * aptitude de la parcelle pour chaque culture prévue et préparation avant semis.
  */
-export function SoilAssessmentCard({ data }: { data: Assessment }) {
+export function SoilAssessmentCard({
+  data,
+  parcelId,
+  canReview = false,
+}: {
+  data: Assessment;
+  parcelId?: string;
+  canReview?: boolean;
+}) {
   return (
     <Card className="rounded-2xl p-5">
       <h2 className="flex items-center gap-2 text-[16px] font-semibold">
         <Sprout className="size-4 text-leaf" aria-hidden />
         Bilan de sol avant semis
       </h2>
+      {data.review ? (
+        <div
+          className={`mt-3 rounded-xl px-3 py-2 text-[13.5px] ${data.review.current ? "bg-brand-50" : "bg-warning-bg"}`}
+        >
+          <p className="font-semibold">
+            {data.review.current
+              ? data.review.decision_label
+              : "Revue dépassée (nouvelle mesure ou cultures modifiées)"}
+            <span className="font-normal text-muted">
+              {" "}
+              · {data.review.reviewed_by_name || "agronome"}, le{" "}
+              {new Date(data.review.reviewed_at).toLocaleDateString("fr-FR")}
+            </span>
+          </p>
+          {data.review.note ? (
+            <p className="mt-0.5">Consigne : {data.review.note}</p>
+          ) : null}
+        </div>
+      ) : data.status === "ok" ? (
+        <p className="mt-2 text-[12.5px] text-muted">
+          Pas encore revu par un agronome : le producteur ne le voit pas encore.
+        </p>
+      ) : null}
       {data.status === "no_measure" ? (
         <p className="mt-3 text-[14px] text-muted">
           Pas encore de mesure du sol. Les agents mesurent 3 à 5 points, en sol
@@ -194,6 +226,9 @@ export function SoilAssessmentCard({ data }: { data: Assessment }) {
         </p>
       ) : null}
       <p className="mt-2 text-[12.5px] text-muted">{data.disclaimer}</p>
+      {canReview && parcelId && data.status === "ok" ? (
+        <SoilReviewForm parcelId={parcelId} basis={data.basis} />
+      ) : null}
     </Card>
   );
 }

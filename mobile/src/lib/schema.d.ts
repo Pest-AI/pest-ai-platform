@@ -526,6 +526,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crop-cycles/{id}/soil-preparation/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Préparation du sol avant semis du cycle
+         * @description Bilan de sol de la parcelle pour la culture du cycle (lot 16b) : aptitude et préparation datée depuis le semis (fait ou prévu), avec les doses validées. `sown` : le semis est déjà fait, la préparation est passée.
+         */
+        get: operations["crop_cycles_soil_preparation_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crop-cycles/{id}/yield/": {
         parameters: {
             query?: never;
@@ -1570,6 +1590,62 @@ export interface paths {
          * @description Rendements de référence : lecture pour les agronomes, tenue par l'équipe PEST AI.
          */
         post: operations["knowledge_reference_yields_decide_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/soil-input-doses/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Doses d'amendement et de fumure de fond */
+        get: operations["knowledge_soil_input_doses_list"];
+        put?: never;
+        /** Nouvelle dose (brouillon) */
+        post: operations["knowledge_soil_input_doses_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/soil-input-doses/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Une dose */
+        get: operations["knowledge_soil_input_doses_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier une dose
+         * @description Toute modification repasse la dose en brouillon, à revalider.
+         */
+        patch: operations["knowledge_soil_input_doses_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/knowledge/soil-input-doses/{id}/decide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Valider ou retirer une dose */
+        post: operations["knowledge_soil_input_doses_decide_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2892,6 +2968,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parcels/{id}/soil-assessment/review/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Valider ou corriger le bilan de sol (agronome)
+         * @description Enregistre la revue de l'agronome sur le bilan affiché (`basis`) : `validated`, ou `corrected` avec une consigne obligatoire, lue par l'agent et le producteur. Les revues s'ajoutent (historique). Une nouvelle mesure ou un changement de cultures prévues rend la revue dépassée. 409 si le bilan a changé depuis son affichage.
+         */
+        post: operations["parcels_soil_assessment_review_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/parcels/{id}/soil-tests/": {
         parameters: {
             query?: never;
@@ -3630,6 +3726,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/sms/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * SMS de la plateforme
+         * @description Tous les SMS envoyés aux producteurs, toutes organisations.
+         */
+        get: operations["platform_sms_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/sms/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** SMS du mois et solde Orange */
+        get: operations["platform_sms_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/producers/": {
         parameters: {
             query?: never;
@@ -3712,6 +3845,26 @@ export interface paths {
          * @description Le producteur n'est plus suivi par l'organisation (historique conservé, rien n'est supprimé). Son rôle producteur éventuel dans l'organisation est retiré. Permission : `producers.manage`.
          */
         post: operations["producers_detach_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/producers/{id}/sms-consent/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accord pour les SMS
+         * @description Le producteur accepte (ou refuse) de recevoir des SMS de conseils et d'alertes sur son téléphone principal (lot 17). Au premier accord, un SMS de bienvenue part avec son code producteur. Réservé aux numéros du Sénégal (+221).
+         */
+        post: operations["producers_sms_consent_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3929,6 +4082,63 @@ export interface paths {
          * @description Rapport agrégé et anonyme d'une période (équipe PEST AI).
          */
         get: operations["research_report_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sms/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * SMS des producteurs
+         * @description SMS envoyés à vos producteurs (bienvenue, alertes, conseil de la semaine), du plus récent. Les SMS ne sont jamais supprimés.
+         */
+        get: operations["sms_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sms/{id}/retry/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Renvoyer un SMS en échec */
+        post: operations["sms_retry_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sms/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * SMS du mois
+         * @description Nombre de SMS du mois par état, coût, producteurs qui acceptent les SMS.
+         */
+        get: operations["sms_summary_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5259,6 +5469,15 @@ export interface components {
             alternatives: components["schemas"]["PlanItinerary"][];
             can_check: boolean;
         };
+        CycleSoilPreparation: {
+            status: components["schemas"]["SoilAssessmentStatusEnum"];
+            sown: boolean;
+            reliability: components["schemas"]["SoilReliability"] | null;
+            review: components["schemas"]["SoilReviewState"] | null;
+            findings: components["schemas"]["SoilFinding"][];
+            crop: components["schemas"]["SoilCropVerdict"];
+            pending_validation: boolean;
+        };
         CycleYield: {
             /** @description no_reference, no_area, estimated, harvesting, final, abandoned. */
             state: string;
@@ -6230,6 +6449,7 @@ export interface components {
             anchors: components["schemas"]["Choice"][];
             sectors: components["schemas"]["Choice"][];
             water_regimes: components["schemas"]["Choice"][];
+            soil_input_steps: components["schemas"]["Choice"][];
             soil_parameters: components["schemas"]["SoilParameterChoice"][];
             can_manage: boolean;
         };
@@ -7374,6 +7594,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["QueueItem"][];
         };
+        PaginatedSmsMessageList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["SmsMessage"][];
+        };
         PaginatedSyncConflictList: {
             /** @example 123 */
             count: number;
@@ -7806,6 +8041,8 @@ export interface components {
             household_size?: number | null;
             /** @description Membres du ménage qui travaillent aux champs. */
             household_farm_workers?: number | null;
+            /** @description Le producteur accepte de recevoir des SMS (conseils, alertes) sur son téléphone principal. */
+            sms_consent?: boolean;
             phone_number?: string;
             relationship_type?: components["schemas"]["RelationshipTypeEnum"];
             membership_number?: string;
@@ -7890,6 +8127,23 @@ export interface components {
             severe_problem_loss_pct?: number | null;
             source?: string;
             notes?: string;
+        };
+        PatchedSoilInputDoseWriteRequest: {
+            step_code?: components["schemas"]["StepCodeEnum"];
+            /** @description rice, onion, tomato, maize, chili… */
+            crop?: string | null;
+            /** @description vfs, niayes… */
+            zone?: string | null;
+            sector?: string;
+            product?: string;
+            /** Format: decimal */
+            dose_min?: string;
+            /** Format: decimal */
+            dose_max?: string;
+            unit?: components["schemas"]["UnitEnum"];
+            days_before_sowing?: number | null;
+            instructions?: string;
+            source?: string;
         };
         PatchedSoilThresholdWriteRequest: {
             parameter?: components["schemas"]["ParameterEnum"];
@@ -8288,6 +8542,8 @@ export interface components {
             readonly status: components["schemas"]["ProducerStatusEnum"];
             /** @description Téléphone principal (E.164) ou vide. */
             readonly phone_number: string;
+            /** @description Accepte les SMS sur son téléphone principal (lot 17). */
+            readonly sms_consent: boolean;
             /** @description Le producteur a un compte PEST AI. */
             readonly has_account: boolean;
             readonly contacts: components["schemas"]["ProducerContact"][];
@@ -8323,6 +8579,8 @@ export interface components {
             household_size?: number | null;
             /** @description Membres du ménage qui travaillent aux champs. */
             household_farm_workers?: number | null;
+            /** @description Le producteur accepte de recevoir des SMS (conseils, alertes) sur son téléphone principal. */
+            sms_consent?: boolean;
             /** @description Téléphone principal, format E.164 (+221…). */
             phone_number?: string;
             relationship_type?: components["schemas"]["RelationshipTypeEnum"];
@@ -9203,6 +9461,89 @@ export interface components {
          * @enum {string}
          */
         SlopeEnum: "flat" | "gentle" | "steep" | "unknown";
+        SmsBalance: {
+            country: string;
+            service: string;
+            available: number | null;
+            expires: string;
+        };
+        /**
+         * @description * `` - —
+         *     * `week_limit` - Plafond de SMS de la semaine atteint
+         *     * `day_limit` - Plafond de SMS du jour atteint
+         *     * `expired` - Trop ancien pour être encore utile
+         *     * `no_consent` - Le producteur ne veut plus de SMS
+         * @enum {string}
+         */
+        SmsCancelReasonEnum: "week_limit" | "day_limit" | "expired" | "no_consent";
+        SmsConsentRequest: {
+            sms_consent: boolean;
+        };
+        SmsMessage: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly producer: components["schemas"]["SmsProducer"];
+            readonly organization_name: string;
+            readonly phone: string;
+            readonly kind: components["schemas"]["SmsMessageKindEnum"];
+            readonly kind_label: string;
+            readonly language: string;
+            readonly text: string;
+            readonly characters: number;
+            readonly status: components["schemas"]["SmsMessageStatusEnum"];
+            readonly status_label: string;
+            readonly cancel_reason: components["schemas"]["SmsCancelReasonEnum"] | components["schemas"]["BlankEnum"];
+            readonly cancel_reason_label: string;
+            readonly error: string;
+            readonly attempts: number;
+            /** Format: date-time */
+            readonly sent_at: string | null;
+        };
+        /**
+         * @description * `welcome` - Bienvenue
+         *     * `alert` - Alerte
+         *     * `weekly` - Conseil de la semaine
+         *     * `test` - Essai
+         * @enum {string}
+         */
+        SmsMessageKindEnum: "welcome" | "alert" | "weekly" | "test";
+        /**
+         * @description * `queued` - En attente d'envoi
+         *     * `sent` - Envoyé
+         *     * `recorded` - Enregistré (envoi non branché)
+         *     * `failed` - Échec
+         *     * `cancelled` - Annulé
+         * @enum {string}
+         */
+        SmsMessageStatusEnum: "queued" | "sent" | "recorded" | "failed" | "cancelled";
+        SmsProducer: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            producer_code: string;
+        };
+        SmsSummary: {
+            /** @description Clés Orange saisies : les SMS partent vraiment. Sinon ils sont enregistrés. */
+            configured: boolean;
+            /**
+             * Format: date
+             * @description Premier jour du mois compté.
+             */
+            month: string;
+            sent: number;
+            recorded: number;
+            queued: number;
+            failed: number;
+            cancelled: number;
+            /** Format: decimal */
+            cost_fcfa: string;
+            producers_with_consent: number;
+            weekly_limit: number;
+            daily_limit: number;
+            balance: components["schemas"]["SmsBalance"][] | null;
+        };
         SoilAssessment: {
             /**
              * @description `no_measure` : aucune mesure du sol sur la parcelle.
@@ -9213,6 +9554,9 @@ export interface components {
             status: components["schemas"]["SoilAssessmentStatusEnum"];
             zone: components["schemas"]["SoilZoneRef"] | null;
             sector: string;
+            area_ha: string | null;
+            review: components["schemas"]["SoilReviewState"] | null;
+            basis: string;
             /** Format: date-time */
             measured_at: string | null;
             /** @description Points mesurés dans la semaine du relevé. */
@@ -9274,6 +9618,15 @@ export interface components {
             reasons: string[];
             preparation: components["schemas"]["SoilPreparationStep"][];
         };
+        SoilDose: {
+            product: string;
+            per_hectare: string;
+            /** @description Quantité pour la surface de la parcelle (vide sans surface). */
+            for_parcel: string | null;
+            instructions: string;
+            source: string;
+            validated: boolean;
+        };
         SoilFinding: {
             code: string;
             severity: components["schemas"]["SoilFindingSeverityEnum"];
@@ -9287,6 +9640,46 @@ export interface components {
          * @enum {string}
          */
         SoilFindingSeverityEnum: "info" | "warning" | "critical";
+        SoilInputDose: {
+            /** Format: uuid */
+            id: string;
+            step_code: string;
+            step_label: string;
+            crop: components["schemas"]["ItinCropRef"] | null;
+            zone: components["schemas"]["ItinZoneRef"] | null;
+            sector: string;
+            scope_label: string;
+            product: string;
+            dose_min: string;
+            dose_max: string;
+            unit: string;
+            days_before_sowing: number | null;
+            instructions: string;
+            source: string;
+            status: string;
+            /** Format: date-time */
+            validated_at: string | null;
+            validated_by_name: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        SoilInputDoseWriteRequest: {
+            step_code: components["schemas"]["StepCodeEnum"];
+            /** @description rice, onion, tomato, maize, chili… */
+            crop?: string | null;
+            /** @description vfs, niayes… */
+            zone?: string | null;
+            sector?: string;
+            product: string;
+            /** Format: decimal */
+            dose_min: string;
+            /** Format: decimal */
+            dose_max: string;
+            unit: components["schemas"]["UnitEnum"];
+            days_before_sowing?: number | null;
+            instructions?: string;
+            source: string;
+        };
         /**
          * @description * `hollalde` - Hollaldé (argileux de cuvette)
          *     * `fonde` - Fondé (levée limoneuse)
@@ -9324,6 +9717,7 @@ export interface components {
             detail: string;
             /** Format: date */
             due_date: string | null;
+            dose: components["schemas"]["SoilDose"] | null;
         };
         SoilReliability: {
             level: components["schemas"]["SoilReliabilityLevelEnum"];
@@ -9337,6 +9731,29 @@ export interface components {
          * @enum {string}
          */
         SoilReliabilityLevelEnum: "good" | "medium" | "low";
+        /**
+         * @description * `validated` - Validé par l'agronome
+         *     * `corrected` - Corrigé par l'agronome
+         * @enum {string}
+         */
+        SoilReviewDecisionEnum: "validated" | "corrected";
+        SoilReviewState: {
+            decision: components["schemas"]["SoilReviewDecisionEnum"];
+            decision_label: string;
+            note: string;
+            reviewed_by_name: string;
+            /** Format: date-time */
+            reviewed_at: string;
+            /** @description Faux si une mesure ou une culture prévue a changé depuis la revue. */
+            current: boolean;
+        };
+        SoilReviewWriteRequest: {
+            decision: components["schemas"]["SoilReviewDecisionEnum"];
+            /** @default  */
+            note: string;
+            /** @description `basis` du bilan affiché : refusé s'il a changé entre-temps. */
+            basis: string;
+        };
         /** @description Mesure du sol (J20c) avec ses valeurs, dans l'ordre du référentiel. */
         SoilTest: {
             /** Format: uuid */
@@ -9456,6 +9873,15 @@ export interface components {
          * @enum {string}
          */
         StepCheckStatusEnum: "done" | "skipped" | "undone";
+        /**
+         * @description * `lime` - Chaulage
+         *     * `gypsum` - Gypse
+         *     * `organic_alkaline` - Matière organique (sol alcalin)
+         *     * `compost` - Compost ou fumier
+         *     * `base_fertilizer` - Fumure de fond
+         * @enum {string}
+         */
+        StepCodeEnum: "lime" | "gypsum" | "organic_alkaline" | "compost" | "base_fertilizer";
         /**
          * @description * `land_preparation` - Préparation du sol
          *     * `nursery` - Pépinière
@@ -9583,6 +10009,12 @@ export interface components {
             /** Format: decimal */
             area_m2?: string | null;
         };
+        /**
+         * @description * `t/ha` - tonnes par hectare
+         *     * `kg/ha` - kilos par hectare
+         * @enum {string}
+         */
+        UnitEnum: "t/ha" | "kg/ha";
         UnitRef: {
             /** Format: uuid */
             id: string;
@@ -10953,6 +11385,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Operation"];
+                };
+            };
+        };
+    };
+    crop_cycles_soil_preparation_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) cycle de culture. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CycleSoilPreparation"];
                 };
             };
         };
@@ -12693,6 +13150,128 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReferenceYield"];
+                };
+            };
+        };
+    };
+    knowledge_soil_input_doses_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoilInputDose"][];
+                };
+            };
+        };
+    };
+    knowledge_soil_input_doses_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SoilInputDoseWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SoilInputDoseWriteRequest"];
+                "multipart/form-data": components["schemas"]["SoilInputDoseWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoilInputDose"];
+                };
+            };
+        };
+    };
+    knowledge_soil_input_doses_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) dose d'apport au sol. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoilInputDose"];
+                };
+            };
+        };
+    };
+    knowledge_soil_input_doses_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) dose d'apport au sol. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSoilInputDoseWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedSoilInputDoseWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedSoilInputDoseWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoilInputDose"];
+                };
+            };
+        };
+    };
+    knowledge_soil_input_doses_decide_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) dose d'apport au sol. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarDecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CalendarDecisionRequest"];
+                "multipart/form-data": components["schemas"]["CalendarDecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoilInputDose"];
                 };
             };
         };
@@ -14782,6 +15361,37 @@ export interface operations {
             };
         };
     };
+    parcels_soil_assessment_review_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) parcelle. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SoilReviewWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SoilReviewWriteRequest"];
+                "multipart/form-data": components["schemas"]["SoilReviewWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoilAssessment"];
+                };
+            };
+        };
+    };
     parcels_soil_tests_list: {
         parameters: {
             query?: never;
@@ -15880,6 +16490,51 @@ export interface operations {
             };
         };
     };
+    platform_sms_list: {
+        parameters: {
+            query?: {
+                kind?: "alert" | "test" | "weekly" | "welcome";
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                /** @description Identifiant du producteur. */
+                producer?: string;
+                status?: "cancelled" | "failed" | "queued" | "recorded" | "sent";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedSmsMessageList"];
+                };
+            };
+        };
+    };
+    platform_sms_summary_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsSummary"];
+                };
+            };
+        };
+    };
     producers_list: {
         parameters: {
             query?: {
@@ -16057,6 +16712,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    producers_sms_consent_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) producteur. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SmsConsentRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SmsConsentRequest"];
+                "multipart/form-data": components["schemas"]["SmsConsentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Producer"];
+                };
             };
         };
     };
@@ -16417,6 +17103,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Report"];
+                };
+            };
+        };
+    };
+    sms_list: {
+        parameters: {
+            query?: {
+                kind?: "alert" | "test" | "weekly" | "welcome";
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                /** @description Identifiant du producteur. */
+                producer?: string;
+                status?: "cancelled" | "failed" | "queued" | "recorded" | "sent";
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedSmsMessageList"];
+                };
+            };
+        };
+    };
+    sms_retry_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) SMS. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsMessage"];
+                };
+            };
+        };
+    };
+    sms_summary_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsSummary"];
                 };
             };
         };

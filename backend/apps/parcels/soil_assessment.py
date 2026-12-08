@@ -21,6 +21,7 @@ guide du détecteur 8 paramètres (« Lire ensemble les 8 paramètres », p. 13)
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import timedelta
 from decimal import Decimal
 
@@ -55,6 +56,7 @@ SUITABILITY_LABELS = {
 }
 RELIABILITY_LABELS = {"good": "Bonne", "medium": "Moyenne", "low": "Faible"}
 RELIABILITY_LEVELS = list(RELIABILITY_LABELS)
+ASSESSMENT_STATUSES = ["ok", "no_measure"]
 
 
 # ── Seuils ────────────────────────────────────────────────────────────────
@@ -83,6 +85,64 @@ def pick(thresholds, parameter, *, crop_id=None, zone_id=None, sector=""):
         if best_rank is None or rank > best_rank:
             best, best_rank = t, rank
     return best
+
+
+def usable_doses():
+    from apps.itineraries.models import SoilInputDose
+    from apps.itineraries.services import usable_statuses
+
+    return list(
+        SoilInputDose.objects.filter(status__in=usable_statuses()).select_related("crop", "zone")
+    )
+
+
+def pick_dose(doses, step_code, *, crop_id=None, zone_id=None, sector=""):
+    """Dose la plus précise pour une étape : culture, puis zone, puis secteur."""
+    best, best_rank = None, None
+    for d in doses:
+        if d.step_code != step_code:
+            continue
+        if d.crop_id not in (None, crop_id) or d.zone_id not in (None, zone_id):
+            continue
+        if d.sector not in ("", sector):
+            continue
+        rank = (d.crop_id is not None, d.zone_id is not None, d.sector != "")
+        if best_rank is None or rank > best_rank:
+            best, best_rank = d, rank
+    return best
+
+
+def _qty(value: Decimal) -> str:
+    text = f"{value:.2f}".rstrip("0").rstrip(".")
+    return text.replace(".", ",")
+
+
+def dose_payload(d, area_ha: Decimal | None) -> dict:
+    """Dose du référentiel et quantité pour la surface de la parcelle (t ou kg)."""
+    unit_total = "t" if d.unit == "t/ha" else "kg"
+    for_parcel = None
+    if area_ha:
+        lo, hi = d.dose_min * area_ha, d.dose_max * area_ha
+        if unit_total == "t" and hi < 1:
+            lo, hi, unit_total = lo * 1000, hi * 1000, "kg"
+        step = Decimal("1") if unit_total == "kg" else Decimal("0.1")
+        lo, hi = lo.quantize(step), hi.quantize(step)
+        for_parcel = (
+            f"{_qty(lo)} {unit_total}" if lo == hi else f"{_qty(lo)} à {_qty(hi)} {unit_total}"
+        )
+    span = (
+        f"{_qty(d.dose_min)} {d.unit}"
+        if d.dose_min == d.dose_max
+        else f"{_qty(d.dose_min)} à {_qty(d.dose_max)} {d.unit}"
+    )
+    return {
+        "product": d.product,
+        "per_hectare": span,
+        "for_parcel": for_parcel,
+        "instructions": d.instructions,
+        "source": d.source,
+        "validated": d.status == "validated",
+    }
 
 
 def classify(value: Decimal, t) -> str:
@@ -353,15 +413,26 @@ STEPS = {
 CORRECTIONS = {"lime", "gypsum", "leach", "organic_alkaline", "compost", "drain"}
 
 
-def _steps(codes: set[str], *, low_npk: list[str], ph_blocks_p: bool, sowing=None) -> list[dict]:
+def _steps(
+    codes: set[str], *, low_npk: list[str], ph_blocks_p: bool, sowing=None, dose_for=None
+) -> list[dict]:
     out = []
     for code in sorted(codes, key=lambda c: -STEPS[c][0]):
         days, title, detail = STEPS[code]
+        dose = dose_for(code) if dose_for else None
         if code == "base_fertilizer":
             elements = [NPK_LABELS[k] for k in low_npk if not (k == "phosphorus" and ph_blocks_p)]
             detail = (
                 f"Éléments à apporter en priorité : {', '.join(elements)}. " if elements else ""
-            ) + "Dose à confirmer par votre agronome (fiches SAED, ISRA)."
+            ) + (
+                "Dose ci-dessous, fixée par l'équipe agronomique."
+                if dose
+                else "Dose à confirmer par votre agronome (fiches SAED, ISRA)."
+            )
+        elif dose:
+            detail = detail.split(" Dose")[0].split(" Quantité")[0]
+        if dose and dose.get("days_before_sowing") is not None:
+            days = dose["days_before_sowing"]
         out.append(
             {
                 "code": code,
@@ -369,6 +440,9 @@ def _steps(codes: set[str], *, low_npk: list[str], ph_blocks_p: bool, sowing=Non
                 "title": title,
                 "detail": detail,
                 "due_date": (sowing - timedelta(days=days)).isoformat() if sowing else None,
+                "dose": (
+                    {k: v for k, v in dose.items() if k != "days_before_sowing"} if dose else None
+                ),
             }
         )
     if codes & CORRECTIONS:
@@ -380,6 +454,7 @@ def _steps(codes: set[str], *, low_npk: list[str], ph_blocks_p: bool, sowing=Non
                 "detail": "Attendre 3 à 5 jours après la correction, mesurer en sol humide, sur "
                 "3 à 5 points.",
                 "due_date": None,
+                "dose": None,
             }
         )
     return out
@@ -474,7 +549,47 @@ def _crop_verdict(intent, values, thresholds, zone_id, sector, general_codes, fi
 # ── Point d'entrée ────────────────────────────────────────────────────────
 
 
-def assess(parcel) -> dict:
+@dataclass
+class PlannedCrop:
+    """Culture à évaluer : une culture prévue, ou la culture d'un cycle (lot 16b)."""
+
+    pk: object
+    crop: object
+    season_type: str = ""
+    planned_sowing_date: object = None
+
+
+def basis_of(latest_test_id, intents) -> str:
+    """Empreinte de ce que l'agronome revoit : la mesure et les cultures prévues."""
+    items = sorted(f"{i.crop_id}:{i.season_type}:{i.planned_sowing_date}" for i in intents)
+    return f"{latest_test_id or '-'}|" + ",".join(items)
+
+
+def review_of(parcel, basis: str) -> dict | None:
+    from apps.parcels.models import SoilAssessmentReview
+
+    r = (
+        SoilAssessmentReview.objects.filter(parcel=parcel)
+        .select_related("created_by")
+        .order_by("-created_at")
+        .first()
+    )
+    if r is None:
+        return None
+    by = r.created_by
+    return {
+        "decision": r.decision,
+        "decision_label": r.get_decision_display(),
+        "note": r.note,
+        "reviewed_by_name": f"{by.first_name} {by.last_name}".strip() if by else "",
+        "reviewed_at": r.created_at.isoformat(),
+        "current": r.basis == basis,
+    }
+
+
+def assess(parcel, *, crops: list[PlannedCrop] | None = None) -> dict:
+    """Bilan de la parcelle. `crops` : cultures à évaluer à la place des cultures prévues
+    (cycle de culture)."""
     from apps.agriculture.models import Crop, SeasonType
     from apps.geo.services import sector_of_parcel, zone_of_parcel
     from apps.parcels.models import CropIntentStatus
@@ -483,21 +598,38 @@ def assess(parcel) -> dict:
     zone_id = zone.pk if zone is not None else None
     sector = sector_of_parcel(parcel)
     thresholds = usable_thresholds()
-    intents = list(
+    doses = usable_doses()
+    area_m2 = getattr(parcel, "current_area_m2", None)
+    area_ha = (Decimal(area_m2) / 10000).quantize(Decimal("0.0001")) if area_m2 else None
+    db_intents = list(
         parcel.crop_intents.filter(status=CropIntentStatus.PLANNED).select_related("crop")
     )
+    intents = crops if crops is not None else db_intents
     site = parcel.site_profiles.order_by("-created_at").first()
+    measures = _measures(parcel)
+    basis = basis_of(measures["latest"].pk if measures else None, db_intents)
     base = {
         "zone": {"code": zone.code, "name": zone.name} if zone is not None else None,
         "sector": sector,
+        "area_ha": str(area_ha) if area_ha else None,
+        "review": review_of(parcel, basis),
+        "basis": basis,
         "disclaimer": (
             "Bilan calculé à partir des mesures de terrain et des seuils de l'équipe "
-            "agronomique PEST AI. Les doses d'amendement et d'engrais sont confirmées par "
-            "votre agronome ; une analyse de laboratoire reste la référence."
+            "agronomique PEST AI. Les doses viennent du référentiel validé par l'agronome ; "
+            "une analyse de laboratoire reste la référence."
         ),
     }
-    measures = _measures(parcel)
     seasons = dict(SeasonType.choices)
+
+    def doses_for(crop_id):
+        def lookup(code):
+            d = pick_dose(doses, code, crop_id=crop_id, zone_id=zone_id, sector=sector)
+            if d is None:
+                return None
+            return {**dose_payload(d, area_ha), "days_before_sowing": d.days_before_sowing}
+
+        return lookup
 
     def crop_entry(intent, verdict, reasons, steps):
         return {
@@ -571,15 +703,19 @@ def assess(parcel) -> dict:
     ph_blocks_p = any(f["code"] == "phosphorus_blocked" for f in findings)
     general = _general_codes(findings, states, low_npk)
     active_crops = list(Crop.objects.filter(is_active=True))
-    crops = []
+    out_crops = []
     for intent in intents:
         verdict, reasons, codes = _crop_verdict(
             intent, values, thresholds, zone_id, sector, general, findings, active_crops
         )
         steps = _steps(
-            codes, low_npk=low_npk, ph_blocks_p=ph_blocks_p, sowing=intent.planned_sowing_date
+            codes,
+            low_npk=low_npk,
+            ph_blocks_p=ph_blocks_p,
+            sowing=intent.planned_sowing_date,
+            dose_for=doses_for(intent.crop.pk),
         )
-        crops.append(crop_entry(intent, verdict, reasons, steps))
+        out_crops.append(crop_entry(intent, verdict, reasons, steps))
     return {
         **base,
         "status": "ok",
@@ -590,7 +726,9 @@ def assess(parcel) -> dict:
         "reliability": _reliability(measures, states, thresholds),
         "parameters": parameters,
         "findings": findings,
-        "preparation": _steps(general, low_npk=low_npk, ph_blocks_p=ph_blocks_p),
-        "crops": crops,
+        "preparation": _steps(
+            general, low_npk=low_npk, ph_blocks_p=ph_blocks_p, dose_for=doses_for(None)
+        ),
+        "crops": out_crops,
         "pending_validation": pending,
     }

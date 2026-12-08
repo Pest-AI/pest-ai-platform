@@ -88,6 +88,24 @@ def _set_primary_phone(producer: Producer, phone: str | None, by) -> None:
         contact.save(update_fields=["is_primary", "updated_by", "updated_at"])
 
 
+def _set_sms_consent(producer: Producer, consent: bool, by) -> bool:
+    """Accord pour les SMS sur le téléphone principal (lot 17). Renvoie True s'il vient
+    d'être donné."""
+    contact = producer.contacts.filter(is_primary=True, contact_type=ContactType.PHONE).first()
+    if contact is None or contact.sms_consent == bool(consent):
+        return False
+    contact.sms_consent = bool(consent)
+    contact.updated_by = by
+    contact.save(update_fields=["sms_consent", "updated_by", "updated_at"])
+    return bool(consent)
+
+
+def _welcome_sms(producer, organization, by) -> None:
+    from apps.messaging import services as sms
+
+    transaction.on_commit(lambda: sms.safe(sms.welcome, producer, organization=organization, by=by))
+
+
 def _open_assignment(
     producer, organization, by, relationship_type, membership_number, start_date, section=""
 ):
@@ -123,6 +141,7 @@ def register_producer(
     start_date: date | None = None,
     confirm_new: bool = False,
     section: str = "",
+    sms_consent: bool = False,
     **profile,
 ) -> Producer:
     """Cas A : une organisation enregistre un producteur (sans compte) et le rattache.
@@ -152,6 +171,8 @@ def register_producer(
     producer.full_clean()
     producer.save()
     _set_primary_phone(producer, phone_number, registered_by)
+    if _set_sms_consent(producer, sms_consent, registered_by):
+        _welcome_sms(producer, organization, registered_by)
     _open_assignment(
         producer,
         organization,
@@ -219,8 +240,12 @@ def attach_producer(
 
 
 @transaction.atomic
-def update_producer(*, producer: Producer, updated_by, phone_number=..., **profile) -> Producer:
-    """Modifie la fiche. `phone_number` absent : inchangé ; vide : téléphone principal retiré."""
+def update_producer(
+    *, producer: Producer, updated_by, phone_number=..., sms_consent=..., **profile
+) -> Producer:
+    """Modifie la fiche. `phone_number` absent : inchangé ; vide : téléphone principal retiré.
+    `sms_consent` : accord pour les SMS sur le téléphone principal (bienvenue au premier
+    accord)."""
     data = _clean_profile(profile)
     for key, value in data.items():
         setattr(producer, key, value)
@@ -229,6 +254,8 @@ def update_producer(*, producer: Producer, updated_by, phone_number=..., **profi
     producer.save()
     if phone_number is not ...:
         _set_primary_phone(producer, phone_number or None, updated_by)
+    if sms_consent is not ... and _set_sms_consent(producer, sms_consent, updated_by):
+        _welcome_sms(producer, None, updated_by)
     return producer
 
 

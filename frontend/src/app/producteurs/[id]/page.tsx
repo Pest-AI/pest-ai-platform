@@ -163,6 +163,7 @@ export default async function ProducerPage({
                     membershipNumber: p.assignment?.membership_number ?? "",
                     householdSize: p.household_size ? String(p.household_size) : "",
                     section: p.assignment?.section ?? "",
+                    smsConsent: p.sms_consent ? "1" : "",
                     householdWorkers:
                       p.household_farm_workers !== null && p.household_farm_workers !== undefined
                         ? String(p.household_farm_workers)
@@ -216,6 +217,11 @@ export default async function ProducerPage({
                         <span className="block text-[12px] text-muted">
                           {CONTACT_LABELS[c.contact_type]}
                           {c.relay_name ? ` · via ${c.relay_name}` : ""}
+                          {c.is_primary && c.contact_type === "phone"
+                            ? c.sms_consent
+                              ? " · accepte les SMS"
+                              : " · pas de SMS"
+                            : ""}
                         </span>
                       </span>
                       {c.is_primary ? <Badge tone="brand">Principal</Badge> : null}

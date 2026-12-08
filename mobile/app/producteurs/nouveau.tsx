@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PhoneInput } from "@/components/phone-input";
+import { SmsConsentCheck } from "@/components/sms-consent";
 import { Alert, Button, Card, Input, T } from "@/components/ui";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
@@ -63,6 +64,7 @@ export default function NewProducerScreen() {
   const [section, setSection] = useState("");
   const [workers, setWorkers] = useState("");
   const [language, setLanguage] = useState("fr");
+  const [smsConsent, setSmsConsent] = useState(false);
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -114,6 +116,7 @@ export default function NewProducerScreen() {
           locality_text: locality.trim(),
           preferred_language: language,
           phone_number: phone.trim() ? toInternationalPhone(phone, country) : "",
+          sms_consent: Boolean(phone.trim()) && smsConsent,
           relationship_type: "member",
           membership_number: membership.trim(),
           section: section.trim(),
@@ -243,6 +246,7 @@ export default function NewProducerScreen() {
           <View style={{ gap: 6 }}>
             <T style={styles.label}>Téléphone (facultatif)</T>
             <PhoneInput country={country} onCountryChange={setCountry} value={phone} onChangeText={setPhone} />
+            {phone.trim() ? <SmsConsentCheck value={smsConsent} onChange={setSmsConsent} name={first.trim() || undefined} /> : null}
           </View>
           <View style={{ flexDirection: "row", gap: 10 }}>
             <View style={{ flex: 1, gap: 6 }}>

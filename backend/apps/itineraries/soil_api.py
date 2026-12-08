@@ -13,7 +13,7 @@ from apps.agriculture.models import Crop
 from apps.diagnostics.access import KnowledgePermission
 from apps.diagnostics.models import AgroZone
 from apps.itineraries import soil_thresholds
-from apps.itineraries.models import SoilThreshold
+from apps.itineraries.models import DoseUnit, SoilInputDose, SoilInputStep, SoilThreshold
 from apps.itineraries.serializers import (
     CalendarDecisionSerializer,
     ItinCropRefSerializer,
@@ -193,3 +193,152 @@ class SoilThresholdViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
             by=request.user,
         )
         return Response(SoilThresholdSerializer.payload(self._one(t.pk)))
+
+
+# ── Doses d'apport (lot 16b) ──────────────────────────────────────────────
+
+DOSE_TAG = ["doses de sol"]
+
+
+class SoilInputDoseSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    step_code = serializers.CharField()
+    step_label = serializers.CharField()
+    crop = ItinCropRefSerializer(allow_null=True)
+    zone = ItinZoneRefSerializer(allow_null=True)
+    sector = serializers.CharField()
+    scope_label = serializers.CharField()
+    product = serializers.CharField()
+    dose_min = serializers.CharField()
+    dose_max = serializers.CharField()
+    unit = serializers.CharField()
+    days_before_sowing = serializers.IntegerField(allow_null=True)
+    instructions = serializers.CharField()
+    source = serializers.CharField()
+    status = serializers.CharField()
+    validated_at = serializers.DateTimeField(allow_null=True)
+    validated_by_name = serializers.CharField()
+    updated_at = serializers.DateTimeField()
+
+    @staticmethod
+    def payload(d) -> dict:
+        v = d.validated_by
+        return {
+            "id": d.pk,
+            "step_code": d.step_code,
+            "step_label": d.get_step_code_display(),
+            "crop": {"code": d.crop.code, "name_fr": d.crop.name_fr} if d.crop_id else None,
+            "zone": {"code": d.zone.code, "name": d.zone.name} if d.zone_id else None,
+            "sector": d.sector,
+            "scope_label": soil_thresholds.dose_scope_label(d),
+            "product": d.product,
+            "dose_min": str(d.dose_min),
+            "dose_max": str(d.dose_max),
+            "unit": d.unit,
+            "days_before_sowing": d.days_before_sowing,
+            "instructions": d.instructions,
+            "source": d.source,
+            "status": d.status,
+            "validated_at": d.validated_at,
+            "validated_by_name": f"{v.first_name} {v.last_name}".strip() if v else "",
+            "updated_at": d.updated_at,
+        }
+
+
+class SoilInputDoseWriteSerializer(serializers.Serializer):
+    step_code = serializers.ChoiceField(choices=SoilInputStep.choices)
+    crop = serializers.SlugRelatedField(
+        slug_field="code", queryset=Crop.objects.all(), allow_null=True, required=False
+    )
+    zone = serializers.SlugRelatedField(
+        slug_field="code", queryset=AgroZone.objects.all(), allow_null=True, required=False
+    )
+    sector = serializers.CharField(max_length=16, required=False, allow_blank=True)
+    product = serializers.CharField(max_length=150)
+    dose_min = serializers.DecimalField(max_digits=8, decimal_places=2)
+    dose_max = serializers.DecimalField(max_digits=8, decimal_places=2)
+    unit = serializers.ChoiceField(choices=DoseUnit.choices)
+    days_before_sowing = serializers.IntegerField(
+        min_value=0, max_value=120, allow_null=True, required=False
+    )
+    instructions = serializers.CharField(required=False, allow_blank=True)
+    source = serializers.CharField(max_length=255)
+
+    def validate_sector(self, value):
+        from apps.geo.models import Sector
+
+        if value and value not in Sector.values:
+            raise serializers.ValidationError("Secteur inconnu.")
+        return value
+
+
+class SoilInputDoseViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+    permission_classes = [IsAuthenticated, KnowledgePermission]
+    serializer_class = SoilInputDoseSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        return SoilInputDose.objects.select_related("crop", "zone", "validated_by").order_by(
+            "step_code", F("crop__name_fr").asc(nulls_first=True), "sector"
+        )
+
+    def _one(self, pk):
+        item = self.get_queryset().filter(pk=pk).first()
+        if item is None:
+            raise NotFound("Dose introuvable.")
+        return item
+
+    @extend_schema(
+        tags=DOSE_TAG,
+        summary="Doses d'amendement et de fumure de fond",
+        responses=SoilInputDoseSerializer(many=True),
+    )
+    def list(self, request):
+        return Response([SoilInputDoseSerializer.payload(d) for d in self.get_queryset()])
+
+    @extend_schema(tags=DOSE_TAG, summary="Une dose", responses=SoilInputDoseSerializer)
+    def retrieve(self, request, pk=None):
+        return Response(SoilInputDoseSerializer.payload(self._one(pk)))
+
+    def _save(self, request, d, partial):
+        s = SoilInputDoseWriteSerializer(data=request.data, partial=partial)
+        s.is_valid(raise_exception=True)
+        saved = _run(soil_thresholds.save_dose, d, by=request.user, **s.validated_data)
+        return SoilInputDoseSerializer.payload(self._one(saved.pk))
+
+    @extend_schema(
+        tags=DOSE_TAG,
+        summary="Nouvelle dose (brouillon)",
+        request=SoilInputDoseWriteSerializer,
+        responses={201: SoilInputDoseSerializer},
+    )
+    def create(self, request):
+        return Response(self._save(request, None, False), status=status.HTTP_201_CREATED)
+
+    @extend_schema(
+        tags=DOSE_TAG,
+        summary="Modifier une dose",
+        description="Toute modification repasse la dose en brouillon, à revalider.",
+        request=SoilInputDoseWriteSerializer,
+        responses=SoilInputDoseSerializer,
+    )
+    def partial_update(self, request, pk=None):
+        return Response(self._save(request, self._one(pk), True))
+
+    @extend_schema(
+        tags=DOSE_TAG,
+        summary="Valider ou retirer une dose",
+        request=CalendarDecisionSerializer,
+        responses=SoilInputDoseSerializer,
+    )
+    @action(detail=True, methods=["post"])
+    def decide(self, request, pk=None):
+        s = CalendarDecisionSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = _run(
+            soil_thresholds.decide_dose,
+            self._one(pk),
+            decision=s.validated_data["decision"],
+            by=request.user,
+        )
+        return Response(SoilInputDoseSerializer.payload(self._one(d.pk)))

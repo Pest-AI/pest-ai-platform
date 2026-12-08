@@ -36,3 +36,30 @@ export function span(lo: string | null, hi: string | null): string {
   if (hi !== null) return `≤ ${f(hi)}`;
   return "—";
 }
+
+/** Contrôles d'une dose avant envoi (lot 16b). */
+export function doseErrors(f: {
+  product: string;
+  dose_min: string;
+  dose_max: string;
+  days_before_sowing: string;
+  source: string;
+}): string[] {
+  const lo = num(f.dose_min);
+  const hi = num(f.dose_max);
+  const errors: string[] = [];
+  if (!f.product.trim()) errors.push("Indiquez le produit.");
+  if (
+    lo === null ||
+    hi === null ||
+    !Number.isFinite(lo) ||
+    !Number.isFinite(hi)
+  )
+    errors.push("Indiquez la dose minimale et maximale.");
+  else if (lo <= 0 || lo > hi) errors.push("Il faut 0 < dose min ≤ dose max.");
+  const days = num(f.days_before_sowing);
+  if (days !== null && (!Number.isInteger(days) || days < 0 || days > 120))
+    errors.push("Jours avant le semis : entre 0 et 120.");
+  if (!f.source.trim()) errors.push("La source est obligatoire.");
+  return errors;
+}

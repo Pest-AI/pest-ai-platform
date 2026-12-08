@@ -26,6 +26,7 @@ from apps.agriculture.models import (
 )
 from apps.core.permissions import WorkspacePermission
 from apps.core.workspace import PERSONAL
+from apps.parcels.serializers import CycleSoilPreparationSerializer
 
 TAG = ["agriculture"]
 
@@ -250,6 +251,7 @@ class CropCycleViewSet(
         "operations": "crop_cycles.view",
         "harvests": "crop_cycles.view",
         "confirm_crop": "crop_cycles.confirm",
+        "soil_preparation": "crop_cycles.view",
     }
     # Confirmation de culture : action d'agronome, jamais dans l'espace personnel.
     PERSONAL_PERMISSIONS = {
@@ -351,6 +353,39 @@ class CropCycleViewSet(
         cycle = self._get(self.get_queryset())
         _run(services.update_crop_cycle, cycle, workspace=self.workspace, by=request.user, **data)
         return self._detail()
+
+    @extend_schema(
+        tags=TAG,
+        summary="Préparation du sol avant semis du cycle",
+        description=(
+            "Bilan de sol de la parcelle pour la culture du cycle (lot 16b) : aptitude et "
+            "préparation datée depuis le semis (fait ou prévu), avec les doses validées. "
+            "`sown` : le semis est déjà fait, la préparation est passée."
+        ),
+        responses=CycleSoilPreparationSerializer,
+    )
+    @action(detail=True, methods=["get"], url_path="soil-preparation")
+    def soil_preparation(self, request, pk=None):
+        from apps.parcels.soil_assessment import PlannedCrop, assess
+
+        cycle = self.get_object()
+        season = cycle.campaign.season_type if cycle.campaign_id else ""
+        sowing = cycle.sowing_date or cycle.planned_sowing_date
+        planned = PlannedCrop(
+            pk=cycle.pk, crop=cycle.crop, season_type=season, planned_sowing_date=sowing
+        )
+        result = assess(cycle.parcel, crops=[planned])
+        return Response(
+            {
+                "status": result["status"],
+                "sown": cycle.sowing_date is not None,
+                "reliability": result["reliability"],
+                "review": result["review"],
+                "findings": result["findings"],
+                "crop": result["crops"][0],
+                "pending_validation": result["pending_validation"],
+            }
+        )
 
     @extend_schema(
         tags=TAG,

@@ -73,6 +73,7 @@ LOCAL_APPS = [
     "apps.insights",
     "apps.geo",
     "apps.weather",
+    "apps.messaging",
     "apps.producer_space",
     "apps.itineraries",
 ]
@@ -244,6 +245,9 @@ SPECTACULAR_SETTINGS = {
         "NotificationKindEnum": "apps.notifications.models.Kind",
         "SoilReliabilityLevelEnum": "apps.parcels.soil_assessment.RELIABILITY_LEVELS",
         "LevelEnum": "apps.diagnostics.models.AlertLevel",
+        "SoilReviewDecisionEnum": "apps.parcels.models.SoilReviewDecision",
+        "SoilAssessmentStatusEnum": "apps.parcels.soil_assessment.ASSESSMENT_STATUSES",
+        "SmsCancelReasonEnum": "apps.messaging.models.SmsCancelReason",
         "MembershipStatusEnum": "apps.organizations.models.MembershipStatus",
         "DiagnosticStatusEnum": "apps.diagnostics.models.DiagnosticStatus",
         "AnalysisStatusEnum": "apps.diagnostics.models.AnalysisStatus",
@@ -351,6 +355,19 @@ PRODUCER_DIAGNOSTICS_PER_MONTH = env.int("PRODUCER_DIAGNOSTICS_PER_MONTH", defau
 PRODUCER_VOICE_MODE = env("PRODUCER_VOICE_MODE", default="thread")
 # Notifications sur le téléphone (Web Push, lot 8) : clés VAPID générées une fois par
 # `manage.py generate_vapid_keys`, saisies dans Render. Sans clés : rien n'est envoyé.
+# SMS aux producteurs (lot 17) : API SMS d'Orange Sénégal. Clés saisies dans Render par le
+# fondateur ; sans clés, les SMS sont seulement enregistrés (« envoi non branché »).
+ORANGE_SMS_CLIENT_ID = env("ORANGE_SMS_CLIENT_ID", default="")
+ORANGE_SMS_CLIENT_SECRET = env("ORANGE_SMS_CLIENT_SECRET", default="")
+ORANGE_SMS_SENDER_NUMBER = env("ORANGE_SMS_SENDER_NUMBER", default="2210000")
+ORANGE_SMS_SENDER_NAME = env("ORANGE_SMS_SENDER_NAME", default="")
+SMS_MODE = env("SMS_MODE", default="thread")
+SMS_WEEKLY_LIMIT = env.int("SMS_WEEKLY_LIMIT", default=4)
+SMS_DAILY_LIMIT = env.int("SMS_DAILY_LIMIT", default=300)
+SMS_COST_FCFA = env.float("SMS_COST_FCFA", default=10)
+# Pas de SMS la nuit (heure de Dakar) : de SMS_QUIET_FROM h à SMS_QUIET_UNTIL h.
+SMS_QUIET_FROM = env.int("SMS_QUIET_FROM", default=21)
+SMS_QUIET_UNTIL = env.int("SMS_QUIET_UNTIL", default=6)
 VAPID_PUBLIC_KEY = env("VAPID_PUBLIC_KEY", default="")
 VAPID_PRIVATE_KEY = env("VAPID_PRIVATE_KEY", default="")
 VAPID_SUBJECT = env("VAPID_SUBJECT", default="mailto:contact@pestai.africa")

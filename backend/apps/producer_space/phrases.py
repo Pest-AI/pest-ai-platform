@@ -79,6 +79,20 @@ PHRASES: dict[str, dict[str, str]] = {
         "fr": "Pas de pluie annoncée.",
         "wo": "Taw waxuñu ko.",
     },
+    # Bilan de sol validé par l'agronome (lot 16b).
+    "soil_step": {
+        "fr": "Avant de semer votre {crop} ({parcel}) : {title}{dose}, {when}.",
+        "wo": "Bala ngay ji sa {crop} ci {parcel} : {title}{dose}, {when}.",
+    },
+    "soil_unsuitable": {
+        "fr": "Votre parcelle {parcel} ne convient pas en l'état pour {crop}. "
+        "Parlez-en avec votre agent.",
+        "wo": "Sa tool {parcel} baaxul léegi ngir {crop}. Waxal ak sa ajaan.",
+    },
+    "soil_note": {
+        "fr": "Consigne de votre agronome pour {parcel} : {note}",
+        "wo": "Li sa agronoom wax ngir {parcel} : {note}",
+    },
     "today": {"fr": "aujourd'hui", "wo": "tey"},
     "tomorrow": {"fr": "demain", "wo": "ëllëg"},
 }
@@ -89,6 +103,7 @@ TITLES = {
     "weather": {"fr": "Météo", "wo": "Taw ak tangaay"},
     "stage": {"fr": "Votre culture", "wo": "Sa mbay"},
     "production": {"fr": "Récolte", "wo": "Ngóob"},
+    "soil": {"fr": "Votre sol", "wo": "Sa suuf"},
     "alert_heavy_rain": {"fr": "Forte pluie annoncée", "wo": "Taw bu bari"},
     "alert_heat": {"fr": "Forte chaleur annoncée", "wo": "Tangaay bu metti"},
     "alert_dry": {"fr": "Pas de pluie", "wo": "Taw amul"},

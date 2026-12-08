@@ -31,6 +31,7 @@ from apps.actors.serializers import (
     ProducerCreateSerializer,
     ProducerSerializer,
     ProducerUpdateSerializer,
+    SmsConsentSerializer,
 )
 from apps.core.permissions import WorkspacePermission
 from apps.core.since import UPDATED_SINCE_PARAM, parse_since
@@ -150,6 +151,7 @@ class ProducerViewSet(
         "membership_number": "producers.create",
         "partial_update": "producers.manage",
         "detach": "producers.manage",
+        "sms_consent": "producers.create",
     }
     http_method_names = ["get", "post", "patch", "head", "options"]
 
@@ -288,6 +290,30 @@ class ProducerViewSet(
             **data,
         )
         return Response(self._fresh(producer).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(
+        tags=["producers"],
+        summary="Accord pour les SMS",
+        description="Le producteur accepte (ou refuse) de recevoir des SMS de conseils et "
+        "d'alertes sur son téléphone principal (lot 17). Au premier accord, un SMS de "
+        "bienvenue part avec son code producteur. Réservé aux numéros du Sénégal (+221).",
+        request=SmsConsentSerializer,
+        responses=ProducerSerializer,
+    )
+    @action(detail=True, methods=["post"], url_path="sms-consent")
+    def sms_consent(self, request, pk=None):
+        producer = self.get_object()
+        serializer = SmsConsentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        if not producer.contacts.filter(is_primary=True, contact_type="phone").exists():
+            raise ValidationError({"sms_consent": "Ajoutez d'abord un téléphone principal."})
+        _run(
+            services.update_producer,
+            producer=producer,
+            updated_by=request.user,
+            sms_consent=serializer.validated_data["sms_consent"],
+        )
+        return Response(self._fresh(producer).data)
 
     @action(detail=True, methods=["post"])
     def detach(self, request, pk=None):

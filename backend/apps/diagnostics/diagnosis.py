@@ -81,6 +81,27 @@ def _weather_text(diagnostic) -> str:
     return for_point(parcel.centroid, fetch=False).context_text() if parcel else ""
 
 
+def _soil_text(diagnostic) -> str:
+    """Dernières mesures du sol de la parcelle et constats du bilan (lot 16b) ; vide si
+    aucune mesure. Aide à distinguer un problème du sol (pH, sel, carence) d'une maladie."""
+    parcel = diagnostic.parcel
+    if parcel is None:
+        return ""
+    from apps.parcels.soil_assessment import assess
+
+    result = assess(parcel)
+    if result["status"] != "ok":
+        return ""
+    measures = ", ".join(
+        f"{p['label']} {p['value']}{(' ' + p['unit']) if p['unit'] else ''}"
+        + (f" ({p['state_label'].lower()})" if p["state"] != "unknown" else "")
+        for p in result["parameters"]
+    )
+    findings = "; ".join(f["title"] for f in result["findings"])
+    text = f"{measures}, mesuré le {result['measured_at'][:10]}"
+    return f"{text}. Constats : {findings}." if findings else f"{text}."
+
+
 def request_diagnostic(
     *, workspace, user, observation, question="", consent=False, plant_part=""
 ) -> Diagnostic:
@@ -216,6 +237,7 @@ def run_analysis(diagnostic_id) -> AIAnalysis | None:
                     Crop.objects.filter(is_active=True).values_list("code", "name_fr")
                 ),
                 weather=_weather_text(diagnostic),
+                soil=_soil_text(diagnostic),
             )
         )
         known = {item.code for item in knowledge}
@@ -735,6 +757,32 @@ def _answer_notice(diagnostic, issue, review_row) -> None:
         link=f"/observations/{diagnostic.observation_id}",
         key=f"diag-answer-{review_row.pk if review_row else diagnostic.pk}",
     )
+    if issue is not None and diagnostic.parcel_id:
+        _answer_sms(diagnostic, issue)
+
+
+def _answer_sms(diagnostic, issue) -> None:
+    """Lot 17 : l'exploitant sans app est prévenu par SMS ; son agent lui explique les gestes
+    (jamais de produit dans le SMS)."""
+    from apps.messaging import services as sms
+
+    parcel = diagnostic.parcel
+    crop = diagnostic.crop
+    for producer in sms.parcel_producers(parcel):
+        lang = sms.language_of(producer)
+        sms.safe(
+            sms.phrase_alert,
+            producer,
+            key=f"diag:{diagnostic.pk}:{issue.pk}",
+            phrase="diagnostic",
+            crop=(
+                ((crop.name_wo or crop.name_fr) if lang == "wo" else crop.name_fr).lower()
+                if crop
+                else "culture"
+            ),
+            parcel=parcel.local_name or parcel.agroid,
+            issue=issue.name_fr,
+        )
 
 
 def due_reminders(user) -> None:
