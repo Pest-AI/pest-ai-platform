@@ -8,6 +8,15 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 16a — décembre 2026
+
+- **Cultures prévues** à l'enrôlement (plusieurs) et depuis la fiche parcelle :
+  `crop_intents`, `/api/v1/parcels/{id}/crop-intents/`.
+- **Bilan de sol avant semis** : `/api/v1/parcels/{id}/soil-assessment/`. Voir
+  [Cultures prévues et bilan de sol](bilan-de-sol.md).
+- **Seuils de sol** tenus par l'équipe agronomique : `/api/v1/knowledge/soil-thresholds/`.
+- Nouveau paramètre de mesure : `fertility` (indice des détecteurs 8 paramètres, mg/kg).
+
 ## Lot 15 — décembre 2026
 
 - **Téléphone perdu ou volé** : en-tête `X-Device` sur chaque requête de l'app terrain ;

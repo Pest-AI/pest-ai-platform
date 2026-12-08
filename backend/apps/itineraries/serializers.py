@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from drf_spectacular.utils import extend_schema_field
+from drf_spectacular.utils import extend_schema_field, inline_serializer
 from rest_framework import serializers
 
 from apps.agriculture.models import Crop, SeasonType
@@ -159,6 +159,15 @@ class ItineraryOptionsSerializer(serializers.Serializer):
     anchors = ChoiceSerializer(many=True)
     sectors = ChoiceSerializer(many=True)
     water_regimes = ChoiceSerializer(many=True)
+    soil_parameters = inline_serializer(
+        "SoilParameterChoice",
+        {
+            "code": serializers.CharField(),
+            "label": serializers.CharField(),
+            "unit": serializers.CharField(),
+        },
+        many=True,
+    )
     can_manage = serializers.BooleanField()
 
 

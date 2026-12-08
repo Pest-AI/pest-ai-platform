@@ -3264,6 +3264,152 @@ paths:
               schema:
                 $ref: '#/components/schemas/ReferenceYield'
           description: ''
+  /api/v1/knowledge/soil-thresholds/:
+    get:
+      operationId: knowledge_soil_thresholds_list
+      summary: Seuils de sol
+      parameters:
+      - in: query
+        name: crop
+        schema:
+          type: string
+        description: Code de la culture.
+      - in: query
+        name: parameter
+        schema:
+          type: string
+        description: Code du paramètre (ph, ec…).
+      tags:
+      - seuils de sol
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SoilThreshold'
+          description: ''
+    post:
+      operationId: knowledge_soil_thresholds_create
+      summary: Nouveau seuil de sol (brouillon)
+      tags:
+      - seuils de sol
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SoilThresholdWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SoilThresholdWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SoilThresholdWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SoilThreshold'
+          description: ''
+  /api/v1/knowledge/soil-thresholds/{id}/:
+    get:
+      operationId: knowledge_soil_thresholds_retrieve
+      summary: Seuil de sol
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) seuil de sol.
+        required: true
+      tags:
+      - seuils de sol
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SoilThreshold'
+          description: ''
+    patch:
+      operationId: knowledge_soil_thresholds_partial_update
+      description: Toute modification repasse le seuil en brouillon, à revalider.
+      summary: Modifier un seuil de sol
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) seuil de sol.
+        required: true
+      tags:
+      - seuils de sol
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSoilThresholdWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSoilThresholdWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSoilThresholdWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SoilThreshold'
+          description: ''
+  /api/v1/knowledge/soil-thresholds/{id}/decide/:
+    post:
+      operationId: knowledge_soil_thresholds_decide_create
+      summary: Valider ou retirer un seuil de sol
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) seuil de sol.
+        required: true
+      tags:
+      - seuils de sol
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalendarDecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CalendarDecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CalendarDecisionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SoilThreshold'
+          description: ''
   /api/v1/knowledge/summary/:
     get:
       operationId: knowledge_summary_retrieve
@@ -5174,6 +5320,145 @@ paths:
               schema:
                 $ref: '#/components/schemas/ParcelDetail'
           description: ''
+  /api/v1/parcels/{id}/crop-intents/:
+    get:
+      operationId: parcels_crop_intents_list
+      description: Intentions de culture (plusieurs possibles), déclarées à l'enrôlement
+        ou plus tard. Le cycle de culture, créé ensuite, précise l'unité cultivée.
+      summary: Cultures prévues sur la parcelle
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) parcelle.
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      tags:
+      - parcels
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCropIntentList'
+          description: ''
+    post:
+      operationId: parcels_crop_intents_create
+      description: 'Une culture déjà prévue pour la même saison est mise à jour (date
+        de semis), jamais dupliquée. Hors ligne : type de saisie `parcel_crop_intent`.'
+      summary: Ajouter des cultures prévues
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) parcelle.
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      tags:
+      - parcels
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CropIntentsWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CropIntentsWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CropIntentsWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCropIntentList'
+          description: ''
+  /api/v1/parcels/{id}/crop-intents/withdraw/:
+    post:
+      operationId: parcels_crop_intents_withdraw_create
+      description: La culture n'est plus prévue ; elle reste dans l'historique.
+      summary: Retirer une culture prévue
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) parcelle.
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      tags:
+      - parcels
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CropIntentWithdrawRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CropIntentWithdrawRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CropIntentWithdrawRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCropIntentList'
+          description: ''
   /api/v1/parcels/{id}/geometries/:
     post:
       operationId: parcels_geometries_create
@@ -5733,6 +6018,43 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SiteProfile'
+          description: ''
+  /api/v1/parcels/{id}/soil-assessment/:
+    get:
+      operationId: parcels_soil_assessment_retrieve
+      description: 'Calculé à la demande à partir des dernières mesures du sol (moyenne
+        des points de la semaine), des seuils de l''équipe agronomique PEST AI (culture,
+        zone, secteur), du profil de site et des cultures prévues : état de chaque
+        mesure, fiabilité, constats croisés (sel, engrais, pH, eau), aptitude pour
+        chaque culture prévue et préparation avant semis datée. Règles lisibles ;
+        jamais de dose chiffrée ni de produit phytosanitaire.'
+      summary: Bilan de sol avant semis
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) parcelle.
+        required: true
+      tags:
+      - parcels
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SoilAssessment'
           description: ''
   /api/v1/parcels/{id}/soil-tests/:
     get:
@@ -10644,6 +10966,97 @@ components:
         * `in_progress` - En cours
         * `harvested` - Récolté
         * `abandoned` - Abandonné
+    CropIntent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        crop:
+          allOf:
+          - $ref: '#/components/schemas/CropIntentCrop'
+          readOnly: true
+        season_type:
+          type: string
+        season_label:
+          type: string
+          readOnly: true
+        planned_sowing_date:
+          type: string
+          format: date
+          nullable: true
+        status:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - crop
+      - id
+      - planned_sowing_date
+      - season_label
+      - season_type
+      - status
+    CropIntentCrop:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+      required:
+      - code
+      - name
+    CropIntentWithdrawRequest:
+      type: object
+      properties:
+        intent:
+          type: string
+          format: uuid
+      required:
+      - intent
+    CropIntentWriteRequest:
+      type: object
+      properties:
+        crop:
+          type: string
+          minLength: 1
+          description: Code de la culture (rice, onion…).
+          pattern: ^[-a-zA-Z0-9_]+$
+        season_type:
+          default: ''
+          oneOf:
+          - $ref: '#/components/schemas/CropIntentWriteSeasonTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        planned_sowing_date:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - crop
+    CropIntentWriteSeasonTypeEnum:
+      enum:
+      - rainy
+      - cold_dry
+      - hot_dry
+      - other
+      type: string
+      description: |-
+        * `` - Pas encore choisie
+        * `rainy` - rainy
+        * `cold_dry` - cold_dry
+        * `hot_dry` - hot_dry
+        * `other` - other
+    CropIntentsWriteRequest:
+      type: object
+      properties:
+        crops:
+          type: array
+          items:
+            $ref: '#/components/schemas/CropIntentWriteRequest'
+      required:
+      - crops
     CropRef:
       type: object
       properties:
@@ -11606,6 +12019,7 @@ components:
       - itinerary_check
       - parcel
       - parcel_commune
+      - parcel_crop_intent
       - parcel_site
       - producer
       - soil_test
@@ -11623,6 +12037,7 @@ components:
         * `itinerary_check` - itinerary_check
         * `parcel` - parcel
         * `parcel_commune` - parcel_commune
+        * `parcel_crop_intent` - parcel_crop_intent
         * `parcel_site` - parcel_site
         * `producer` - producer
         * `soil_test` - soil_test
@@ -13341,6 +13756,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Choice'
+        soil_parameters:
+          type: array
+          items:
+            $ref: '#/components/schemas/SoilParameterChoice'
         can_manage:
           type: boolean
       required:
@@ -13350,6 +13769,7 @@ components:
       - kinds
       - seasons
       - sectors
+      - soil_parameters
       - water_regimes
       - zones
     ItineraryStatusEnum:
@@ -15343,6 +15763,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CropCycle'
+    PaginatedCropIntentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CropIntent'
     PaginatedDiagnosticList:
       type: object
       required:
@@ -15803,6 +16246,28 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ZoneAlert'
+    ParameterEnum:
+      enum:
+      - ph
+      - ec
+      - nitrogen
+      - phosphorus
+      - potassium
+      - moisture
+      - temperature
+      - fertility
+      - organic_matter
+      type: string
+      description: |-
+        * `ph` - ph
+        * `ec` - ec
+        * `nitrogen` - nitrogen
+        * `phosphorus` - phosphorus
+        * `potassium` - potassium
+        * `moisture` - moisture
+        * `temperature` - temperature
+        * `fertility` - fertility
+        * `organic_matter` - organic_matter
     ParcelBrief:
       type: object
       properties:
@@ -15917,6 +16382,12 @@ components:
           - $ref: '#/components/schemas/SoilTestWriteRequest'
           nullable: true
           description: Mesure du kit de sol faite à l'enrôlement (facultative).
+        crop_intents:
+          type: array
+          items:
+            $ref: '#/components/schemas/CropIntentWriteRequest'
+          description: Cultures prévues sur la parcelle, plusieurs possibles (lot
+            16).
     ParcelDetail:
       type: object
       description: Fiche parcelle dans l'espace actif.
@@ -16961,6 +17432,50 @@ components:
           maxLength: 255
         notes:
           type: string
+    PatchedSoilThresholdWriteRequest:
+      type: object
+      properties:
+        parameter:
+          $ref: '#/components/schemas/ParameterEnum'
+        crop:
+          type: string
+          minLength: 1
+          description: rice, onion, tomato, maize, chili…
+          nullable: true
+        zone:
+          type: string
+          minLength: 1
+          description: vfs, niayes…
+          nullable: true
+        sector:
+          type: string
+          maxLength: 16
+        alert_low:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        ideal_min:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        ideal_max:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        alert_high:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        source:
+          type: string
+          minLength: 1
+          maxLength: 255
+        notes:
+          type: string
     PatchedZoneContextWriteRequest:
       type: object
       properties:
@@ -17202,7 +17717,7 @@ components:
         estimated:
           type: boolean
         state:
-          $ref: '#/components/schemas/StateEnum'
+          $ref: '#/components/schemas/PlanStepStateEnum'
         gap_days:
           type: integer
           nullable: true
@@ -17225,6 +17740,22 @@ components:
       - state
       - title
       - window_days
+    PlanStepStateEnum:
+      enum:
+      - done
+      - skipped
+      - late
+      - now
+      - upcoming
+      - undated
+      type: string
+      description: |-
+        * `done` - done
+        * `skipped` - skipped
+        * `late` - late
+        * `now` - now
+        * `upcoming` - upcoming
+        * `undated` - undated
     PlantPartEnum:
       enum:
       - leaf
@@ -20122,6 +20653,213 @@ components:
         * `gentle` - Légère pente
         * `steep` - Forte pente
         * `unknown` - Ne sait pas
+    SoilAssessment:
+      type: object
+      properties:
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SoilAssessmentStatusEnum'
+          description: |-
+            `no_measure` : aucune mesure du sol sur la parcelle.
+
+            * `ok` - ok
+            * `no_measure` - no_measure
+        zone:
+          allOf:
+          - $ref: '#/components/schemas/SoilZoneRef'
+          nullable: true
+        sector:
+          type: string
+        measured_at:
+          type: string
+          format: date-time
+          nullable: true
+        points:
+          type: integer
+          description: Points mesurés dans la semaine du relevé.
+        method:
+          type: string
+        device_model:
+          type: string
+        reliability:
+          allOf:
+          - $ref: '#/components/schemas/SoilReliability'
+          nullable: true
+        parameters:
+          type: array
+          items:
+            $ref: '#/components/schemas/SoilAssessmentParameter'
+        findings:
+          type: array
+          items:
+            $ref: '#/components/schemas/SoilFinding'
+        preparation:
+          type: array
+          items:
+            $ref: '#/components/schemas/SoilPreparationStep'
+        crops:
+          type: array
+          items:
+            $ref: '#/components/schemas/SoilCropVerdict'
+        pending_validation:
+          type: boolean
+          description: Au moins un seuil utilisé n'est pas encore validé par l'agronome.
+        disclaimer:
+          type: string
+      required:
+      - crops
+      - device_model
+      - disclaimer
+      - findings
+      - measured_at
+      - method
+      - parameters
+      - pending_validation
+      - points
+      - preparation
+      - reliability
+      - sector
+      - status
+      - zone
+    SoilAssessmentParameter:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        unit:
+          type: string
+        value:
+          type: string
+        state:
+          $ref: '#/components/schemas/SoilAssessmentParameterStateEnum'
+        state_label:
+          type: string
+        ideal_min:
+          type: string
+          nullable: true
+        ideal_max:
+          type: string
+          nullable: true
+        alert_low:
+          type: string
+          nullable: true
+        alert_high:
+          type: string
+          nullable: true
+        threshold_validated:
+          type: boolean
+      required:
+      - alert_high
+      - alert_low
+      - code
+      - ideal_max
+      - ideal_min
+      - label
+      - state
+      - state_label
+      - threshold_validated
+      - unit
+      - value
+    SoilAssessmentParameterStateEnum:
+      enum:
+      - ideal
+      - watch_low
+      - watch_high
+      - critical_low
+      - critical_high
+      - unknown
+      type: string
+      description: |-
+        * `ideal` - ideal
+        * `watch_low` - watch_low
+        * `watch_high` - watch_high
+        * `critical_low` - critical_low
+        * `critical_high` - critical_high
+        * `unknown` - unknown
+    SoilAssessmentStatusEnum:
+      enum:
+      - ok
+      - no_measure
+      type: string
+      description: |-
+        * `ok` - ok
+        * `no_measure` - no_measure
+    SoilCropRef:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+      required:
+      - code
+      - name
+    SoilCropVerdict:
+      type: object
+      properties:
+        intent_id:
+          type: string
+          format: uuid
+        crop:
+          $ref: '#/components/schemas/SoilCropRef'
+        season_type:
+          type: string
+        season_label:
+          type: string
+        planned_sowing_date:
+          type: string
+          format: date
+          nullable: true
+        suitability:
+          $ref: '#/components/schemas/SuitabilityEnum'
+        suitability_label:
+          type: string
+        reasons:
+          type: array
+          items:
+            type: string
+        preparation:
+          type: array
+          items:
+            $ref: '#/components/schemas/SoilPreparationStep'
+      required:
+      - crop
+      - intent_id
+      - planned_sowing_date
+      - preparation
+      - reasons
+      - season_label
+      - season_type
+      - suitability
+      - suitability_label
+    SoilFinding:
+      type: object
+      properties:
+        code:
+          type: string
+        severity:
+          $ref: '#/components/schemas/SoilFindingSeverityEnum'
+        title:
+          type: string
+        explanation:
+          type: string
+      required:
+      - code
+      - explanation
+      - severity
+      - title
+    SoilFindingSeverityEnum:
+      enum:
+      - info
+      - warning
+      - critical
+      type: string
+      description: |-
+        * `info` - info
+        * `warning` - warning
+        * `critical` - critical
     SoilLocalTypeEnum:
       enum:
       - hollalde
@@ -20176,6 +20914,66 @@ components:
       - unit
       - usual_max
       - usual_min
+    SoilParameterChoice:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        unit:
+          type: string
+      required:
+      - code
+      - label
+      - unit
+    SoilPreparationStep:
+      type: object
+      properties:
+        code:
+          type: string
+        days_before_sowing:
+          type: integer
+          nullable: true
+        title:
+          type: string
+        detail:
+          type: string
+        due_date:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - code
+      - days_before_sowing
+      - detail
+      - due_date
+      - title
+    SoilReliability:
+      type: object
+      properties:
+        level:
+          $ref: '#/components/schemas/SoilReliabilityLevelEnum'
+        label:
+          type: string
+        reasons:
+          type: array
+          items:
+            type: string
+      required:
+      - label
+      - level
+      - reasons
+    SoilReliabilityLevelEnum:
+      enum:
+      - good
+      - medium
+      - low
+      type: string
+      description: |-
+        * `good` - good
+        * `medium` - medium
+        * `low` - low
     SoilTest:
       type: object
       description: Mesure du sol (J20c) avec ses valeurs, dans l'ordre du référentiel.
@@ -20296,6 +21094,123 @@ components:
         * `clay_loam` - Argilo-limoneuse
         * `clay` - Argileuse
         * `unknown` - Ne sait pas
+    SoilThreshold:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        parameter:
+          type: string
+        parameter_label:
+          type: string
+        unit:
+          type: string
+        crop:
+          allOf:
+          - $ref: '#/components/schemas/ItinCropRef'
+          nullable: true
+        zone:
+          allOf:
+          - $ref: '#/components/schemas/ItinZoneRef'
+          nullable: true
+        sector:
+          type: string
+        scope_label:
+          type: string
+        alert_low:
+          type: string
+          nullable: true
+        ideal_min:
+          type: string
+          nullable: true
+        ideal_max:
+          type: string
+          nullable: true
+        alert_high:
+          type: string
+          nullable: true
+        source:
+          type: string
+        notes:
+          type: string
+        status:
+          type: string
+        validated_at:
+          type: string
+          format: date-time
+          nullable: true
+        validated_by_name:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - alert_high
+      - alert_low
+      - crop
+      - id
+      - ideal_max
+      - ideal_min
+      - notes
+      - parameter
+      - parameter_label
+      - scope_label
+      - sector
+      - source
+      - status
+      - unit
+      - updated_at
+      - validated_at
+      - validated_by_name
+      - zone
+    SoilThresholdWriteRequest:
+      type: object
+      properties:
+        parameter:
+          $ref: '#/components/schemas/ParameterEnum'
+        crop:
+          type: string
+          minLength: 1
+          description: rice, onion, tomato, maize, chili…
+          nullable: true
+        zone:
+          type: string
+          minLength: 1
+          description: vfs, niayes…
+          nullable: true
+        sector:
+          type: string
+          maxLength: 16
+        alert_low:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        ideal_min:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        ideal_max:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        alert_high:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        source:
+          type: string
+          minLength: 1
+          maxLength: 255
+        notes:
+          type: string
+      required:
+      - parameter
+      - source
     SoilUnitRef:
       type: object
       properties:
@@ -20328,22 +21243,16 @@ components:
       - unit
       - unusual
       - value
-    StateEnum:
-      enum:
-      - done
-      - skipped
-      - late
-      - now
-      - upcoming
-      - undated
-      type: string
-      description: |-
-        * `done` - done
-        * `skipped` - skipped
-        * `late` - late
-        * `now` - now
-        * `upcoming` - upcoming
-        * `undated` - undated
+    SoilZoneRef:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+      required:
+      - code
+      - name
     StepAnchorEnum:
       enum:
       - sowing
@@ -20423,6 +21332,18 @@ components:
       - kind
       - title
       - window_days
+    SuitabilityEnum:
+      enum:
+      - suitable
+      - conditional
+      - unsuitable
+      - unknown
+      type: string
+      description: |-
+        * `suitable` - suitable
+        * `conditional` - conditional
+        * `unsuitable` - unsuitable
+        * `unknown` - unknown
     SyncConflict:
       type: object
       properties:

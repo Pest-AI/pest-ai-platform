@@ -20,6 +20,7 @@ export const ENROLMENT_STEPS = [
   "Foncier",
   "Sol et eau",
   "Mesures du sol",
+  "Cultures prévues",
   "Récapitulatif",
 ] as const;
 

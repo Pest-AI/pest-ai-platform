@@ -45,6 +45,8 @@ PARAMETERS: tuple[SoilParameter, ...] = (
     _p("potassium", "Potassium (K)", "mg/kg", "0", "4000", "0", "600", 0),
     _p("moisture", "Humidité", "%", "0", "100", "2", "60", 1),
     _p("temperature", "Température du sol", "°C", "-5", "70", "10", "45", 1),
+    # Indice global des détecteurs « 8 paramètres » (lot 16 ; calculé par l'appareil).
+    _p("fertility", "Fertilité (indice)", "mg/kg", "0", "5000", "0", "1000", 0),
     # Laboratoire (plus tard, saisie depuis un rapport).
     _p("organic_matter", "Matière organique", "%", "0", "100", "0.2", "5", 2, kit=False),
 )

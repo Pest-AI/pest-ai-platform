@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { QrCode } from "@/components/qr-code";
+import { SoilAssessmentCard } from "@/components/soil-assessment-card";
 import { WeatherCard } from "@/components/weather-card";
 import { AppShell } from "@/components/app-shell";
 import { StatusPill } from "@/components/list-toolbar";
@@ -74,7 +75,7 @@ export default async function ParcelPage({
   if (!workspace) redirect("/espaces");
   const api = await getApi();
   const header = { "X-Workspace": workspace };
-  const [{ data: me }, orgResult, parcelResult, historyResult, contextResult, cyclesResult, refsResult, soilResult, visitsResult, filesResult, visitRefsResult, communesResult, weatherResult] = await Promise.all([
+  const [{ data: me }, orgResult, parcelResult, historyResult, contextResult, cyclesResult, refsResult, soilResult, visitsResult, filesResult, visitRefsResult, communesResult, weatherResult, assessmentResult] = await Promise.all([
     api.GET("/api/v1/me/"),
     api.GET("/api/v1/organization/", { params: { header } }),
     api.GET("/api/v1/parcels/{id}/", { params: { header, path: { id } } }),
@@ -88,6 +89,7 @@ export default async function ParcelPage({
     api.GET("/api/v1/visits/referentials/", { params: { header } }),
     api.GET("/api/v1/communes/"),
     api.GET("/api/v1/parcels/{id}/weather/", { params: { header, path: { id } } }),
+    api.GET("/api/v1/parcels/{id}/soil-assessment/", { params: { header, path: { id } } }),
   ]);
   if (!me) redirect("/connexion?erreur=session");
   if (!orgResult.data) redirect("/espaces?erreur=acces");
@@ -436,6 +438,8 @@ export default async function ParcelPage({
               )}
             </div>
           </Card>
+
+          {assessmentResult.data ? <SoilAssessmentCard data={assessmentResult.data} /> : null}
 
           {visits ? (
             <Card className="rounded-2xl p-5">

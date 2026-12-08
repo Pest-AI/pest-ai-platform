@@ -17,6 +17,7 @@ ENTITY_LABELS = {
     "parcel": "Parcelle",
     "parcel_site": "Profil de site",
     "parcel_commune": "Commune de la parcelle",
+    "parcel_crop_intent": "Cultures prévues",
     "cultivation_unit": "Unité de culture",
     "soil_test": "Mesure du sol",
     "crop_cycle": "Cycle de culture",

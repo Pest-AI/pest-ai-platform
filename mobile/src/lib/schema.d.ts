@@ -1576,6 +1576,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/knowledge/soil-thresholds/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Seuils de sol */
+        get: operations["knowledge_soil_thresholds_list"];
+        put?: never;
+        /** Nouveau seuil de sol (brouillon) */
+        post: operations["knowledge_soil_thresholds_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/soil-thresholds/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Seuil de sol */
+        get: operations["knowledge_soil_thresholds_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier un seuil de sol
+         * @description Toute modification repasse le seuil en brouillon, à revalider.
+         */
+        patch: operations["knowledge_soil_thresholds_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/knowledge/soil-thresholds/{id}/decide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Valider ou retirer un seuil de sol */
+        post: operations["knowledge_soil_thresholds_decide_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/knowledge/summary/": {
         parameters: {
             query?: never;
@@ -2557,6 +2613,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parcels/{id}/crop-intents/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cultures prévues sur la parcelle
+         * @description Intentions de culture (plusieurs possibles), déclarées à l'enrôlement ou plus tard. Le cycle de culture, créé ensuite, précise l'unité cultivée.
+         */
+        get: operations["parcels_crop_intents_list"];
+        put?: never;
+        /**
+         * Ajouter des cultures prévues
+         * @description Une culture déjà prévue pour la même saison est mise à jour (date de semis), jamais dupliquée. Hors ligne : type de saisie `parcel_crop_intent`.
+         */
+        post: operations["parcels_crop_intents_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parcels/{id}/crop-intents/withdraw/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retirer une culture prévue
+         * @description La culture n'est plus prévue ; elle reste dans l'historique.
+         */
+        post: operations["parcels_crop_intents_withdraw_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/parcels/{id}/geometries/": {
         parameters: {
             query?: never;
@@ -2766,6 +2866,26 @@ export interface paths {
          * @description Ajoute une version complète (sol, eau et irrigation, accès) ; la précédente reste dans l'historique. Envoyez toutes les valeurs connues, pas seulement celles qui changent. Espace personnel : niveau de preuve « déclaré ».
          */
         post: operations["parcels_site_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parcels/{id}/soil-assessment/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bilan de sol avant semis
+         * @description Calculé à la demande à partir des dernières mesures du sol (moyenne des points de la semaine), des seuils de l'équipe agronomique PEST AI (culture, zone, secteur), du profil de site et des cultures prévues : état de chaque mesure, fiabilité, constats croisés (sel, engrais, pH, eau), aptitude pour chaque culture prévue et préparation avant semis datée. Règles lisibles ; jamais de dose chiffrée ni de produit phytosanitaire.
+         */
+        get: operations["parcels_soil_assessment_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4994,6 +5114,46 @@ export interface components {
          * @enum {string}
          */
         CropCycleStatusEnum: "planned" | "in_progress" | "harvested" | "abandoned";
+        CropIntent: {
+            /** Format: uuid */
+            id: string;
+            readonly crop: components["schemas"]["CropIntentCrop"];
+            season_type: string;
+            readonly season_label: string;
+            /** Format: date */
+            planned_sowing_date: string | null;
+            status: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        CropIntentCrop: {
+            code: string;
+            name: string;
+        };
+        CropIntentWithdrawRequest: {
+            /** Format: uuid */
+            intent: string;
+        };
+        CropIntentWriteRequest: {
+            /** @description Code de la culture (rice, onion…). */
+            crop: string;
+            /** @default  */
+            season_type: components["schemas"]["CropIntentWriteSeasonTypeEnum"] | components["schemas"]["BlankEnum"];
+            /** Format: date */
+            planned_sowing_date?: string | null;
+        };
+        /**
+         * @description * `` - Pas encore choisie
+         *     * `rainy` - rainy
+         *     * `cold_dry` - cold_dry
+         *     * `hot_dry` - hot_dry
+         *     * `other` - other
+         * @enum {string}
+         */
+        CropIntentWriteSeasonTypeEnum: "rainy" | "cold_dry" | "hot_dry" | "other";
+        CropIntentsWriteRequest: {
+            crops: components["schemas"]["CropIntentWriteRequest"][];
+        };
         CropRef: {
             /** Format: uuid */
             id: string;
@@ -5388,13 +5548,14 @@ export interface components {
          *     * `itinerary_check` - itinerary_check
          *     * `parcel` - parcel
          *     * `parcel_commune` - parcel_commune
+         *     * `parcel_crop_intent` - parcel_crop_intent
          *     * `parcel_site` - parcel_site
          *     * `producer` - producer
          *     * `soil_test` - soil_test
          *     * `visit` - visit
          * @enum {string}
          */
-        EntityTypeEnum: "attachment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "diagnostic_crop" | "harvest" | "help_request" | "itinerary_check" | "parcel" | "parcel_commune" | "parcel_site" | "producer" | "soil_test" | "visit";
+        EntityTypeEnum: "attachment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "diagnostic_crop" | "harvest" | "help_request" | "itinerary_check" | "parcel" | "parcel_commune" | "parcel_crop_intent" | "parcel_site" | "producer" | "soil_test" | "visit";
         Evidence: {
             /** Format: uuid */
             readonly id: string;
@@ -6069,6 +6230,7 @@ export interface components {
             anchors: components["schemas"]["Choice"][];
             sectors: components["schemas"]["Choice"][];
             water_regimes: components["schemas"]["Choice"][];
+            soil_parameters: components["schemas"]["SoilParameterChoice"][];
             can_manage: boolean;
         };
         /**
@@ -6927,6 +7089,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["CropCycle"][];
         };
+        PaginatedCropIntentList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["CropIntent"][];
+        };
         PaginatedDiagnosticList: {
             /** @example 123 */
             count: number;
@@ -7227,6 +7404,19 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["ZoneAlert"][];
         };
+        /**
+         * @description * `ph` - ph
+         *     * `ec` - ec
+         *     * `nitrogen` - nitrogen
+         *     * `phosphorus` - phosphorus
+         *     * `potassium` - potassium
+         *     * `moisture` - moisture
+         *     * `temperature` - temperature
+         *     * `fertility` - fertility
+         *     * `organic_matter` - organic_matter
+         * @enum {string}
+         */
+        ParameterEnum: "ph" | "ec" | "nitrogen" | "phosphorus" | "potassium" | "moisture" | "temperature" | "fertility" | "organic_matter";
         ParcelBrief: {
             /** Format: uuid */
             id: string;
@@ -7278,6 +7468,8 @@ export interface components {
             site?: components["schemas"]["SiteProfileWriteRequest"] | null;
             /** @description Mesure du kit de sol faite à l'enrôlement (facultative). */
             soil_test?: components["schemas"]["SoilTestWriteRequest"] | null;
+            /** @description Cultures prévues sur la parcelle, plusieurs possibles (lot 16). */
+            crop_intents?: components["schemas"]["CropIntentWriteRequest"][];
         };
         /** @description Fiche parcelle dans l'espace actif. */
         ParcelDetail: {
@@ -7699,6 +7891,24 @@ export interface components {
             source?: string;
             notes?: string;
         };
+        PatchedSoilThresholdWriteRequest: {
+            parameter?: components["schemas"]["ParameterEnum"];
+            /** @description rice, onion, tomato, maize, chili… */
+            crop?: string | null;
+            /** @description vfs, niayes… */
+            zone?: string | null;
+            sector?: string;
+            /** Format: decimal */
+            alert_low?: string | null;
+            /** Format: decimal */
+            ideal_min?: string | null;
+            /** Format: decimal */
+            ideal_max?: string | null;
+            /** Format: decimal */
+            alert_high?: string | null;
+            source?: string;
+            notes?: string;
+        };
         PatchedZoneContextWriteRequest: {
             /**
              * @description Valider en même temps.
@@ -7796,10 +8006,20 @@ export interface components {
             /** Format: date */
             due: string | null;
             estimated: boolean;
-            state: components["schemas"]["StateEnum"];
+            state: components["schemas"]["PlanStepStateEnum"];
             gap_days: number | null;
             check: components["schemas"]["CheckRef"] | null;
         };
+        /**
+         * @description * `done` - done
+         *     * `skipped` - skipped
+         *     * `late` - late
+         *     * `now` - now
+         *     * `upcoming` - upcoming
+         *     * `undated` - undated
+         * @enum {string}
+         */
+        PlanStepStateEnum: "done" | "skipped" | "late" | "now" | "upcoming" | "undated";
         /**
          * @description * `leaf` - Feuille
          *     * `stem` - Tige, collet
@@ -8983,6 +9203,90 @@ export interface components {
          * @enum {string}
          */
         SlopeEnum: "flat" | "gentle" | "steep" | "unknown";
+        SoilAssessment: {
+            /**
+             * @description `no_measure` : aucune mesure du sol sur la parcelle.
+             *
+             *     * `ok` - ok
+             *     * `no_measure` - no_measure
+             */
+            status: components["schemas"]["SoilAssessmentStatusEnum"];
+            zone: components["schemas"]["SoilZoneRef"] | null;
+            sector: string;
+            /** Format: date-time */
+            measured_at: string | null;
+            /** @description Points mesurés dans la semaine du relevé. */
+            points: number;
+            method: string;
+            device_model: string;
+            reliability: components["schemas"]["SoilReliability"] | null;
+            parameters: components["schemas"]["SoilAssessmentParameter"][];
+            findings: components["schemas"]["SoilFinding"][];
+            preparation: components["schemas"]["SoilPreparationStep"][];
+            crops: components["schemas"]["SoilCropVerdict"][];
+            /** @description Au moins un seuil utilisé n'est pas encore validé par l'agronome. */
+            pending_validation: boolean;
+            disclaimer: string;
+        };
+        SoilAssessmentParameter: {
+            code: string;
+            label: string;
+            unit: string;
+            value: string;
+            state: components["schemas"]["SoilAssessmentParameterStateEnum"];
+            state_label: string;
+            ideal_min: string | null;
+            ideal_max: string | null;
+            alert_low: string | null;
+            alert_high: string | null;
+            threshold_validated: boolean;
+        };
+        /**
+         * @description * `ideal` - ideal
+         *     * `watch_low` - watch_low
+         *     * `watch_high` - watch_high
+         *     * `critical_low` - critical_low
+         *     * `critical_high` - critical_high
+         *     * `unknown` - unknown
+         * @enum {string}
+         */
+        SoilAssessmentParameterStateEnum: "ideal" | "watch_low" | "watch_high" | "critical_low" | "critical_high" | "unknown";
+        /**
+         * @description * `ok` - ok
+         *     * `no_measure` - no_measure
+         * @enum {string}
+         */
+        SoilAssessmentStatusEnum: "ok" | "no_measure";
+        SoilCropRef: {
+            code: string;
+            name: string;
+        };
+        SoilCropVerdict: {
+            /** Format: uuid */
+            intent_id: string;
+            crop: components["schemas"]["SoilCropRef"];
+            season_type: string;
+            season_label: string;
+            /** Format: date */
+            planned_sowing_date: string | null;
+            suitability: components["schemas"]["SuitabilityEnum"];
+            suitability_label: string;
+            reasons: string[];
+            preparation: components["schemas"]["SoilPreparationStep"][];
+        };
+        SoilFinding: {
+            code: string;
+            severity: components["schemas"]["SoilFindingSeverityEnum"];
+            title: string;
+            explanation: string;
+        };
+        /**
+         * @description * `info` - info
+         *     * `warning` - warning
+         *     * `critical` - critical
+         * @enum {string}
+         */
+        SoilFindingSeverityEnum: "info" | "warning" | "critical";
         /**
          * @description * `hollalde` - Hollaldé (argileux de cuvette)
          *     * `fonde` - Fondé (levée limoneuse)
@@ -9008,6 +9312,31 @@ export interface components {
             /** @description Mesuré par le kit de terrain. */
             kit: boolean;
         };
+        SoilParameterChoice: {
+            code: string;
+            label: string;
+            unit: string;
+        };
+        SoilPreparationStep: {
+            code: string;
+            days_before_sowing: number | null;
+            title: string;
+            detail: string;
+            /** Format: date */
+            due_date: string | null;
+        };
+        SoilReliability: {
+            level: components["schemas"]["SoilReliabilityLevelEnum"];
+            label: string;
+            reasons: string[];
+        };
+        /**
+         * @description * `good` - good
+         *     * `medium` - medium
+         *     * `low` - low
+         * @enum {string}
+         */
+        SoilReliabilityLevelEnum: "good" | "medium" | "low";
         /** @description Mesure du sol (J20c) avec ses valeurs, dans l'ordre du référentiel. */
         SoilTest: {
             /** Format: uuid */
@@ -9055,6 +9384,47 @@ export interface components {
          * @enum {string}
          */
         SoilTextureEnum: "sandy" | "sandy_loam" | "loam" | "clay_loam" | "clay" | "unknown";
+        SoilThreshold: {
+            /** Format: uuid */
+            id: string;
+            parameter: string;
+            parameter_label: string;
+            unit: string;
+            crop: components["schemas"]["ItinCropRef"] | null;
+            zone: components["schemas"]["ItinZoneRef"] | null;
+            sector: string;
+            scope_label: string;
+            alert_low: string | null;
+            ideal_min: string | null;
+            ideal_max: string | null;
+            alert_high: string | null;
+            source: string;
+            notes: string;
+            status: string;
+            /** Format: date-time */
+            validated_at: string | null;
+            validated_by_name: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        SoilThresholdWriteRequest: {
+            parameter: components["schemas"]["ParameterEnum"];
+            /** @description rice, onion, tomato, maize, chili… */
+            crop?: string | null;
+            /** @description vfs, niayes… */
+            zone?: string | null;
+            sector?: string;
+            /** Format: decimal */
+            alert_low?: string | null;
+            /** Format: decimal */
+            ideal_min?: string | null;
+            /** Format: decimal */
+            ideal_max?: string | null;
+            /** Format: decimal */
+            alert_high?: string | null;
+            source: string;
+            notes?: string;
+        };
         SoilUnitRef: {
             /** Format: uuid */
             id: string;
@@ -9069,16 +9439,10 @@ export interface components {
             /** @description Hors de la plage habituelle (à vérifier). */
             unusual: boolean;
         };
-        /**
-         * @description * `done` - done
-         *     * `skipped` - skipped
-         *     * `late` - late
-         *     * `now` - now
-         *     * `upcoming` - upcoming
-         *     * `undated` - undated
-         * @enum {string}
-         */
-        StateEnum: "done" | "skipped" | "late" | "now" | "upcoming" | "undated";
+        SoilZoneRef: {
+            code: string;
+            name: string;
+        };
         /**
          * @description * `sowing` - Semis
          *     * `transplanting` - Repiquage
@@ -9120,6 +9484,14 @@ export interface components {
             /** @default  */
             inputs: string;
         };
+        /**
+         * @description * `suitable` - suitable
+         *     * `conditional` - conditional
+         *     * `unsuitable` - unsuitable
+         *     * `unknown` - unknown
+         * @enum {string}
+         */
+        SuitabilityEnum: "suitable" | "conditional" | "unsuitable" | "unknown";
         SyncConflict: {
             /** Format: uuid */
             readonly id: string;
@@ -12325,6 +12697,133 @@ export interface operations {
             };
         };
     };
+    knowledge_soil_thresholds_list: {
+        parameters: {
+            query?: {
+                /** @description Code de la culture. */
+                crop?: string;
+                /** @description Code du paramètre (ph, ec…). */
+                parameter?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoilThreshold"][];
+                };
+            };
+        };
+    };
+    knowledge_soil_thresholds_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SoilThresholdWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SoilThresholdWriteRequest"];
+                "multipart/form-data": components["schemas"]["SoilThresholdWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoilThreshold"];
+                };
+            };
+        };
+    };
+    knowledge_soil_thresholds_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) seuil de sol. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoilThreshold"];
+                };
+            };
+        };
+    };
+    knowledge_soil_thresholds_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) seuil de sol. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSoilThresholdWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedSoilThresholdWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedSoilThresholdWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoilThreshold"];
+                };
+            };
+        };
+    };
+    knowledge_soil_thresholds_decide_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) seuil de sol. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarDecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CalendarDecisionRequest"];
+                "multipart/form-data": components["schemas"]["CalendarDecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoilThreshold"];
+                };
+            };
+        };
+    };
     knowledge_summary_retrieve: {
         parameters: {
             query?: never;
@@ -13790,6 +14289,102 @@ export interface operations {
             };
         };
     };
+    parcels_crop_intents_list: {
+        parameters: {
+            query?: {
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) parcelle. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCropIntentList"];
+                };
+            };
+        };
+    };
+    parcels_crop_intents_create: {
+        parameters: {
+            query?: {
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) parcelle. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CropIntentsWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CropIntentsWriteRequest"];
+                "multipart/form-data": components["schemas"]["CropIntentsWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCropIntentList"];
+                };
+            };
+        };
+    };
+    parcels_crop_intents_withdraw_create: {
+        parameters: {
+            query?: {
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) parcelle. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CropIntentWithdrawRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CropIntentWithdrawRequest"];
+                "multipart/form-data": components["schemas"]["CropIntentWithdrawRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCropIntentList"];
+                };
+            };
+        };
+    };
     parcels_geometries_create: {
         parameters: {
             query?: never;
@@ -14158,6 +14753,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SiteProfile"];
+                };
+            };
+        };
+    };
+    parcels_soil_assessment_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) parcelle. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoilAssessment"];
                 };
             };
         };

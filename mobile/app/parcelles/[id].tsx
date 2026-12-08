@@ -13,6 +13,7 @@ import { Alert, StatusPill, T } from "@/components/ui";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
 import { CommunePicker } from "@/components/commune-picker";
+import { SoilAssessmentCard } from "@/components/soil-assessment";
 import { type ParcelWeather, WeatherCard } from "@/components/weather-card";
 import { cachedGet } from "@/lib/offline-cache";
 import { CYCLE_STATUS } from "@/lib/agriculture";
@@ -420,6 +421,10 @@ export default function ParcelScreen() {
                 </Pressable>
               ) : null}
             </View>
+          ) : null}
+
+          {detail && id && workspace ? (
+            <SoilAssessmentCard parcelId={id} workspace={workspace} reload={reload} canEdit={canEdit} onExpired={expire} />
           ) : null}
 
           {detail && id ? (

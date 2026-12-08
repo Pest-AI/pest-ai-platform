@@ -351,3 +351,82 @@ class ReferenceYield(BaseModel):
                 name="ref_yield_validated_by",
             ),
         ]
+
+
+class SoilThreshold(BaseModel):
+    """Seuils d'interprétation d'une mesure du sol (lot 16) : bornes d'alerte et zone idéale
+    d'un paramètre, pour toutes les cultures ou une culture, une zone ou un secteur.
+
+    Une valeur sous `alert_low` ou au-dessus de `alert_high` est critique ; entre l'alerte et
+    la zone idéale, à surveiller. Tenu par l'équipe agronomique PEST AI, avec sa source ; une
+    modification repasse en brouillon. Les repères chargés au départ sont des brouillons.
+    """
+
+    parameter = models.CharField(max_length=32, help_text="Code du paramètre (ph, ec…).")
+    crop = models.ForeignKey(
+        "agriculture.Crop",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+        help_text="Vide : toutes les cultures.",
+    )
+    zone = models.ForeignKey(
+        "diagnostics.AgroZone", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    sector = models.CharField(max_length=16, blank=True, default="", help_text="Vide : tous.")
+    alert_low = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    ideal_min = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    ideal_max = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    alert_high = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    source = models.CharField(max_length=255)
+    notes = models.TextField(blank=True, default="")
+    status = models.CharField(
+        max_length=12, choices=ItineraryStatus.choices, default=ItineraryStatus.DRAFT
+    )
+    validated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    validated_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "itineraries_soil_threshold"
+        ordering = ["parameter", "crop__name_fr", "sector"]
+        verbose_name = "seuil de sol"
+        verbose_name_plural = "seuils de sol"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(status__in=ItineraryStatus.values), name="soil_threshold_status_valid"
+            ),
+            models.CheckConstraint(condition=~Q(source=""), name="soil_threshold_source_required"),
+            models.CheckConstraint(
+                condition=~Q(status="validated")
+                | Q(validated_by__isnull=False, validated_at__isnull=False),
+                name="soil_threshold_validated_by",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(ideal_min__isnull=True)
+                    | Q(ideal_max__isnull=True)
+                    | Q(ideal_min__lte=models.F("ideal_max"))
+                )
+                & (
+                    Q(alert_low__isnull=True)
+                    | Q(ideal_min__isnull=True)
+                    | Q(alert_low__lte=models.F("ideal_min"))
+                )
+                & (
+                    Q(alert_high__isnull=True)
+                    | Q(ideal_max__isnull=True)
+                    | Q(ideal_max__lte=models.F("alert_high"))
+                ),
+                name="soil_threshold_order",
+            ),
+            models.CheckConstraint(
+                condition=Q(ideal_min__isnull=False)
+                | Q(ideal_max__isnull=False)
+                | Q(alert_low__isnull=False)
+                | Q(alert_high__isnull=False),
+                name="soil_threshold_not_empty",
+            ),
+        ]

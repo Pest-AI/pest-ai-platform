@@ -100,6 +100,10 @@ ORG_PERMISSIONS = {
     "soil_tests": "parcels.view",
     "record_soil_test": "parcels.create",
     "set_commune": "parcels.create",
+    "crop_intents": "parcels.view",
+    "plan_crops": "parcels.create",
+    "withdraw_crop_intent": "parcels.create",
+    "soil_assessment": "parcels.view",
     "create": "parcels.create",
     "geometries": "parcels.create",
     "partial_update": "parcels.manage",
@@ -128,6 +132,10 @@ PERSONAL_PERMISSIONS = {
     "soil_tests": "personal.parcels.view",
     "record_soil_test": "personal.parcels.manage",
     "set_commune": "personal.parcels.manage",
+    "crop_intents": "personal.parcels.view",
+    "plan_crops": "personal.parcels.manage",
+    "withdraw_crop_intent": "personal.parcels.manage",
+    "soil_assessment": "personal.parcels.view",
     "create": "personal.parcels.register",
     "geometries": "personal.parcels.manage",
     "partial_update": "personal.parcels.manage",
@@ -514,6 +522,14 @@ class ParcelViewSet(
             soil_test = data.get("soil_test")
             if soil_test and any(v is not None for v in soil_test.get("values", {}).values()):
                 self._record_soil_test(parcel, soil_test)
+            if data.get("crop_intents"):
+                _run(
+                    services.plan_crops,
+                    parcel,
+                    by=request.user,
+                    intents=data["crop_intents"],
+                    **self._recorder(),
+                )
         return self._detail(parcel, status.HTTP_201_CREATED)
 
     def retrieve(self, request, *args, **kwargs):
@@ -784,6 +800,89 @@ class ParcelViewSet(
         serializer.is_valid(raise_exception=True)
         test = self._record_soil_test(parcel, serializer.validated_data)
         return Response(serializers.SoilTestSerializer(test).data, status=status.HTTP_201_CREATED)
+
+    # ── Cultures prévues et bilan de sol (lot 16) ─────────────────────────
+
+    def _intents(self, parcel):
+        from apps.parcels.models import CropIntentStatus
+
+        return parcel.crop_intents.filter(status=CropIntentStatus.PLANNED).select_related("crop")
+
+    @extend_schema(
+        tags=["parcels"],
+        summary="Cultures prévues sur la parcelle",
+        description="Intentions de culture (plusieurs possibles), déclarées à l'enrôlement ou "
+        "plus tard. Le cycle de culture, créé ensuite, précise l'unité cultivée.",
+        responses=serializers.CropIntentSerializer(many=True),
+    )
+    @action(detail=True, methods=["get"], url_path="crop-intents")
+    def crop_intents(self, request, pk=None):
+        parcel = self.get_object()
+        return Response(serializers.CropIntentSerializer(self._intents(parcel), many=True).data)
+
+    @extend_schema(
+        tags=["parcels"],
+        summary="Ajouter des cultures prévues",
+        description="Une culture déjà prévue pour la même saison est mise à jour (date de "
+        "semis), jamais dupliquée. Hors ligne : type de saisie `parcel_crop_intent`.",
+        request=serializers.CropIntentsWriteSerializer,
+        responses={201: serializers.CropIntentSerializer(many=True)},
+    )
+    @crop_intents.mapping.post
+    def plan_crops(self, request, pk=None):
+        parcel = self.get_object()
+        self._writable(parcel)
+        serializer = serializers.CropIntentsWriteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        _run(
+            services.plan_crops,
+            parcel,
+            by=request.user,
+            intents=serializer.validated_data["crops"],
+            **self._recorder(),
+        )
+        return Response(
+            serializers.CropIntentSerializer(self._intents(parcel), many=True).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+    @extend_schema(
+        tags=["parcels"],
+        summary="Retirer une culture prévue",
+        description="La culture n'est plus prévue ; elle reste dans l'historique.",
+        request=serializers.CropIntentWithdrawSerializer,
+        responses=serializers.CropIntentSerializer(many=True),
+    )
+    @action(detail=True, methods=["post"], url_path="crop-intents/withdraw")
+    def withdraw_crop_intent(self, request, pk=None):
+        parcel = self.get_object()
+        self._writable(parcel)
+        serializer = serializers.CropIntentWithdrawSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        intent = self._intents(parcel).filter(pk=serializer.validated_data["intent"]).first()
+        if intent is None:
+            raise NotFound("Culture prévue introuvable sur cette parcelle.")
+        _run(services.withdraw_crop_intent, intent, by=request.user)
+        return Response(serializers.CropIntentSerializer(self._intents(parcel), many=True).data)
+
+    @extend_schema(
+        tags=["parcels"],
+        summary="Bilan de sol avant semis",
+        description=(
+            "Calculé à la demande à partir des dernières mesures du sol (moyenne des points de "
+            "la semaine), des seuils de l'équipe agronomique PEST AI (culture, zone, secteur), "
+            "du profil de site et des cultures prévues : état de chaque mesure, fiabilité, "
+            "constats croisés (sel, engrais, pH, eau), aptitude pour chaque culture prévue et "
+            "préparation avant semis datée. Règles lisibles ; jamais de dose chiffrée ni de "
+            "produit phytosanitaire."
+        ),
+        responses=serializers.SoilAssessmentSerializer,
+    )
+    @action(detail=True, methods=["get"], url_path="soil-assessment")
+    def soil_assessment(self, request, pk=None):
+        from apps.parcels.soil_assessment import assess
+
+        return Response(assess(self.get_object()))
 
     @extend_schema(
         tags=["parcels"],
