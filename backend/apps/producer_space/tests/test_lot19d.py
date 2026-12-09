@@ -88,3 +88,18 @@ def test_un_autre_producteur_n_ecoute_pas(opened, farmer, agent, org, make_membe
     assert other.user_id is None or personal(other.user).get(
         f"/api/v1/me/help/{req.pk}/reply-audio/"
     ).status_code in (403, 404)
+
+
+def test_le_producteur_reecoute_son_message_vocal(opened, farmer, agent):
+    """Lot 20D : le producteur réécoute son propre message vocal, jamais celui d'un autre."""
+    me = personal(farmer.user)
+    sent = me.post("/api/v1/me/help/", {"topic": "plant", "audio": VOICE}, format="json")
+    assert sent.status_code == 201, sent.json()
+    req = HelpRequest.objects.get()
+    heard = me.get(f"/api/v1/me/help/{req.pk}/audio/")
+    assert heard.status_code == 200 and heard["Content-Type"] == "audio/ogg"
+    assert b"".join(heard.streaming_content).startswith(b"OggS")
+    # Une demande écrite n'a pas de message vocal.
+    me.post("/api/v1/me/help/", {"topic": "water", "message": "Pompe"}, format="json")
+    written = HelpRequest.objects.exclude(pk=req.pk).get()
+    assert me.get(f"/api/v1/me/help/{written.pk}/audio/").status_code == 404

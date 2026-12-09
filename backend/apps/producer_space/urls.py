@@ -10,6 +10,7 @@ from apps.producer_space.api import (
     HelpReplyAudioView,
     HelpRequestsView,
     MyFieldsView,
+    MyHelpAudioView,
     MyHelpReplyAudioView,
     MyHelpView,
     MyObservationPhotoView,
@@ -38,6 +39,7 @@ urlpatterns = [
         name="my-diagnostic-eligibility",
     ),
     path("me/help/", MyHelpView.as_view(), name="my-help"),
+    path("me/help/<uuid:pk>/audio/", MyHelpAudioView.as_view(), name="my-help-audio"),
     path(
         "me/help/<uuid:pk>/reply-audio/", MyHelpReplyAudioView.as_view(), name="my-help-reply-audio"
     ),

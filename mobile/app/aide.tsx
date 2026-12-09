@@ -1,116 +1,61 @@
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
-import {
-  ArrowLeft,
-  MessageCircle,
-  Mic,
-  Phone,
-  Square,
-  Trash2,
-} from "lucide-react-native";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ChevronLeft, CircleHelp, Mic, Phone } from "lucide-react-native";
+import { useCallback, useState } from "react";
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Alert, Button, Card, Input, StatusPill, T } from "@/components/ui";
-import { VoiceBubble } from "@/components/voice-bubble";
-import { ApiError, SessionExpiredError } from "@/lib/api";
+import { Initials, RoundButton } from "@/components/agent-ui";
+import { TOPIC_ICONS } from "@/components/topic-icons";
+import { T, initialsOf } from "@/components/ui";
+import { SessionExpiredError } from "@/lib/api";
 import { markSeen } from "@/lib/badges";
 import { api } from "@/lib/client";
+import { ago } from "@/lib/format";
 import { formColumn } from "@/lib/layout";
 import { cachedGet } from "@/lib/offline-cache";
-import { submit as submitOp } from "@/lib/outbox";
-import {
-  type ContactOrg,
-  HELP_TOPICS,
-  type HelpRequest,
-  type Lang,
-  UI,
-  telLink,
-  topicLabel,
-  whatsappLink,
-} from "@/lib/producer";
+import { type ContactOrg, type HelpRequest, type Lang, telLink, topicLabel, whatsappLink } from "@/lib/producer";
+import { producerLang } from "@/lib/producer-lang";
+import { type DiagLite, type Thread, buildThreads, loadSeen } from "@/lib/producer-messages";
 import { useSession } from "@/lib/session";
-import { store } from "@/lib/storage";
-import {
-  MAX_SECONDS,
-  type Recorder,
-  type Recording,
-  canRecord,
-  clock,
-  startRecording,
-  toBase64,
-} from "@/lib/voice-recorder";
-import { colors, radius } from "@/theme";
+import { colors, shadow } from "@/theme";
+
+type Paginated<T> = { results: T[] };
 
 /**
- * Aide du producteur (lot 7) : appeler ou écrire à son agent terrain, envoyer une demande
- * d'aide (même sans réseau : partie au retour de la connexion), lire les réponses.
+ * Messages du producteur (lot 20D) : son agent à appeler ou à écrire sur WhatsApp, le gros bouton
+ * « Demander de l'aide », puis toutes ses conversations (demandes d'aide et photos envoyées à
+ * l'agronome), la plus récente en haut, avec un point sur les réponses pas encore lues.
  */
-export default function HelpScreen() {
-  const { status, workspace, expire } = useSession();
+export default function MessagesScreen() {
+  const { status, workspace, me, expire } = useSession();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [lang, setLang] = useState<Lang>("fr");
   const [orgs, setOrgs] = useState<ContactOrg[]>([]);
-  const [mine, setMine] = useState<HelpRequest[]>([]);
-  const [topic, setTopic] = useState("");
-  const [message, setMessage] = useState("");
-  const [sending, setSending] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const t = UI[lang];
-  const [recording, setRecording] = useState<Recording | null>(null);
-  const [elapsed, setElapsed] = useState<number | null>(null);
-  const recorder = useRef<Recorder | null>(null);
-  const voice = canRecord();
-
-  useEffect(() => () => recorder.current?.cancel(), []);
-
-  const record = async () => {
-    setError(null);
-    setNotice(null);
-    try {
-      setElapsed(0);
-      recorder.current = await startRecording(setElapsed, (r) => {
-        recorder.current = null;
-        setElapsed(null);
-        setRecording(r);
-      });
-    } catch {
-      setElapsed(null);
-      setError(
-        lang === "wo"
-          ? "Mikoro bi du dox. Bindal sa laaj."
-          : "Micro indisponible : autorisez-le ou écrivez votre message.",
-      );
-    }
-  };
-
-  const dropRecording = () => {
-    if (recording) URL.revokeObjectURL(recording.url);
-    setRecording(null);
-  };
-
-  useEffect(() => {
-    void store
-      .get("pestai:producer-lang")
-      .then((v) => v === "wo" && setLang("wo"));
-  }, []);
+  const [threads, setThreads] = useState<Thread[] | null>(null);
+  const [offline, setOffline] = useState(false);
 
   const load = useCallback(async () => {
     if (!workspace) return;
+    const l = await producerLang(me?.preferred_language);
+    setLang(l);
     try {
-      const [c, h] = await Promise.all([
-        cachedGet<ContactOrg[]>(api, "/api/v1/me/contacts/", { workspace }),
+      const [c, h, d, seen] = await Promise.all([
+        cachedGet<ContactOrg[]>(api, "/api/v1/me/contacts/", { workspace }).catch(() => null),
         cachedGet<HelpRequest[]>(api, "/api/v1/me/help/", { workspace }),
+        cachedGet<Paginated<DiagLite>>(api, "/api/v1/diagnostics/", { workspace }).catch(() => null),
+        loadSeen(),
       ]);
-      setOrgs(c.data);
-      setMine(h.data);
+      setOrgs(c?.data ?? []);
+      setOffline(h.offline);
+      setThreads(buildThreads(h.data, d?.data.results ?? [], (code) => topicLabel(code, l), seen));
       if (!h.offline) void markSeen(api, "aide");
     } catch (e) {
-      if (e instanceof SessionExpiredError) expire();
+      if (e instanceof SessionExpiredError) return expire();
+      setThreads([]);
+      setOffline(true);
     }
-  }, [workspace, expire]);
+  }, [workspace, me?.preferred_language, expire]);
 
   useFocusEffect(
     useCallback(() => {
@@ -121,305 +66,111 @@ export default function HelpScreen() {
   if (status === "signedOut") return <Redirect href="/connexion" />;
   if (!workspace) return <Redirect href="/espaces" />;
 
-  const send = async () => {
-    if (!topic || elapsed !== null) return;
-    setSending(true);
-    setError(null);
-    setNotice(null);
-    try {
-      const r = await submitOp(api, {
-        workspace,
-        entity_type: "help_request",
-        params: {},
-        payload: {
-          topic,
-          message: message.trim().slice(0, 2000),
-          client_created_at: new Date().toISOString(),
-          ...(recording
-            ? {
-                audio: {
-                  data: await toBase64(recording.blob),
-                  mime: recording.mime,
-                  seconds: recording.seconds,
-                },
-              }
-            : {}),
-        },
-        label: `Demande d'aide${recording ? " vocale" : ""} : ${topicLabel(topic, "fr")}`,
-      });
-      setTopic("");
-      setMessage("");
-      dropRecording();
-      setNotice(
-        r.kind === "applied"
-          ? lang === "wo"
-            ? "Sa laaj yónnee nañu ko. Sa ajaa dina la woo."
-            : "Demande envoyée : votre agent vous rappelle."
-          : lang === "wo"
-            ? "Sa laaj denc nañu ko : dina dem bu rezo bi délloo."
-            : "Demande gardée sur le téléphone : elle partira au retour du réseau.",
-      );
-      void load();
-    } catch (e) {
-      if (e instanceof SessionExpiredError) expire();
-      else setError(e instanceof ApiError ? e.message : "Envoi impossible.");
-    } finally {
-      setSending(false);
-    }
-  };
-
-  const agents = orgs.flatMap((o) =>
-    o.agents.map((a) => ({ ...a, org: o.name })),
-  );
+  const agent = orgs.flatMap((o) => o.agents.map((a) => ({ ...a, org: o.name })))[0];
+  const wo = lang === "wo";
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: colors.surface }}
-      contentContainerStyle={[
-        formColumn,
-        {
-          padding: 16,
-          paddingTop: insets.top + 12,
-          gap: 14,
-          paddingBottom: 120,
-        },
-      ]}
-      keyboardShouldPersistTaps="handled"
-    >
-      <View style={styles.bar}>
-        <Pressable
-          onPress={() =>
-            router.canGoBack() ? router.back() : router.replace("/accueil")
-          }
-          accessibilityRole="button"
-          accessibilityLabel="Retour"
-          hitSlop={10}
-          style={styles.back}
-        >
-          <ArrowLeft size={22} color={colors.ink} />
-        </Pressable>
-        <T
-          style={{ flex: 1, fontSize: 20, fontWeight: "700" }}
-          accessibilityRole="header"
-        >
-          {t.help}
-        </T>
-      </View>
-
-      <T style={styles.section}>{lang === "wo" ? "Sa ajaa" : "Votre agent"}</T>
-      {agents.length ? (
-        agents.map((a) => (
-          <Card key={`${a.org}-${a.phone}`} style={styles.card}>
-            <T style={{ fontWeight: "700", fontSize: 16 }}>{a.name}</T>
-            <T style={{ color: colors.muted, fontSize: 13 }}>{a.org}</T>
-            <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
-              <Button
-                label={t.call}
-                icon={<Phone size={18} color="#fff" />}
-                onPress={() => void Linking.openURL(telLink(a.phone))}
-              />
-              <Button
-                variant="secondary"
-                label="WhatsApp"
-                icon={<MessageCircle size={18} color={colors.forest} />}
-                onPress={() => void Linking.openURL(whatsappLink(a.phone))}
-              />
-            </View>
-          </Card>
-        ))
-      ) : (
-        <Card style={styles.card}>
-          <T style={{ color: colors.muted }}>
-            {lang === "wo"
-              ? "Amul ajaa ba tey."
-              : "Pas encore d'agent affecté à votre coopérative."}
-          </T>
-        </Card>
-      )}
-
-      <T style={styles.section}>
-        {lang === "wo" ? "Laaj ndimbal" : "Demander de l'aide"}
-      </T>
-      <Card style={styles.card}>
-        <View style={styles.chips} accessibilityRole="radiogroup">
-          {HELP_TOPICS.map((h) => (
-            <Pressable
-              key={h.code}
-              onPress={() => setTopic(h.code)}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: topic === h.code }}
-              style={[styles.chip, topic === h.code && styles.chipOn]}
-            >
-              <T
-                style={[styles.chipText, topic === h.code && { color: "#fff" }]}
-              >
-                {h[lang]}
+    <View style={{ flex: 1, backgroundColor: colors.surface }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 110 }}>
+        <View style={[styles.band, { paddingTop: insets.top + 14 }]}>
+          <View style={[formColumn, { gap: 18 }]}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+              <RoundButton Icon={ChevronLeft} label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
+              <T style={{ flex: 1, color: "#fff", fontSize: 22, fontWeight: "700" }} accessibilityRole="header">
+                Messages
               </T>
-            </Pressable>
-          ))}
-        </View>
-        <Input
-          accessibilityLabel={lang === "wo" ? "Sa laaj" : "Votre message"}
-          placeholder={
-            lang === "wo"
-              ? "Waxal sa laaj (bu la neexee)"
-              : "Votre message (facultatif)"
-          }
-          value={message}
-          onChangeText={setMessage}
-          multiline
-          maxLength={2000}
-        />
-        {voice ? (
-          elapsed !== null ? (
-            <View style={styles.voiceRow}>
-              <View style={styles.dot} />
-              <T
-                style={{ flex: 1, fontWeight: "700" }}
-                accessibilityLiveRegion="polite"
-              >
-                {lang === "wo" ? "Mu ngi denc" : "Enregistrement"}{" "}
-                {clock(elapsed)} / {clock(MAX_SECONDS)}
-              </T>
-              <Button
-                variant="secondary"
-                label={lang === "wo" ? "Taxawal" : "Arrêter"}
-                icon={<Square size={16} color={colors.forest} />}
-                onPress={() => recorder.current?.stop()}
-              />
             </View>
-          ) : recording ? (
-            <View style={{ gap: 8 }}>
-              <T style={{ fontWeight: "700" }}>
-                {lang === "wo" ? "Sa baat" : "Votre message vocal"} ·{" "}
-                {clock(recording.seconds)}
-              </T>
-              {/* Lecture avant envoi : élément audio du navigateur (PWA). */}
-              <audio controls src={recording.url} style={{ width: "100%" }} />
-              <Button
-                variant="secondary"
-                label={lang === "wo" ? "Far ko" : "Effacer et recommencer"}
-                icon={<Trash2 size={16} color={colors.forest} />}
-                onPress={dropRecording}
-              />
-            </View>
-          ) : (
-            <Button
-              variant="secondary"
-              label={
-                lang === "wo"
-                  ? "Wax sa laaj (baat)"
-                  : "Parler à mon agent (message vocal)"
-              }
-              icon={<Mic size={18} color={colors.forest} />}
-              onPress={() => void record()}
-            />
-          )
-        ) : null}
-        {notice ? <Alert tone="info">{notice}</Alert> : null}
-        {error ? <Alert>{error}</Alert> : null}
-        <Button
-          label={lang === "wo" ? "Yónne" : "Envoyer à mon agent"}
-          onPress={() => void send()}
-          disabled={!topic || elapsed !== null}
-          loading={sending}
-        />
-      </Card>
-
-      {mine.length ? (
-        <T style={styles.section}>
-          {lang === "wo" ? "Samay laaj" : "Mes demandes"}
-        </T>
-      ) : null}
-      {mine.map((h) => (
-        <Card key={h.id} style={styles.card}>
-          <View
-            style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              gap: 8,
-            }}
-          >
-            <T style={{ fontWeight: "700", flex: 1 }}>
-              {topicLabel(h.topic, lang)}
-            </T>
-            <StatusPill
-              tone={h.status === "handled" ? "success" : "warning"}
-              label={
-                h.status === "handled"
-                  ? lang === "wo"
-                    ? "Tontu nañu"
-                    : "Traitée"
-                  : lang === "wo"
-                    ? "Mu ngi xaar"
-                    : "En attente"
-              }
-            />
+            {agent ? (
+              <View style={styles.agent}>
+                <Initials text={initialsOf(agent.name.split(" ")[0] ?? "", agent.name.split(" ").slice(-1)[0] ?? "")} seed={agent.phone} size={52} gold />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <T style={{ color: "#fff", fontSize: 17, fontWeight: "700" }} numberOfLines={1}>
+                    {agent.name}
+                  </T>
+                  <T style={{ color: colors.onForestMuted, fontSize: 13, fontWeight: "700" }} numberOfLines={1}>
+                    {wo ? "Sa ajaa" : "Votre agent"} · {agent.org}
+                  </T>
+                </View>
+                <Pressable onPress={() => void Linking.openURL(whatsappLink(agent.phone))} accessibilityRole="button" accessibilityLabel={`Écrire à ${agent.name} sur WhatsApp`} style={styles.round}>
+                  <WhatsAppMark />
+                </Pressable>
+                <Pressable onPress={() => void Linking.openURL(telLink(agent.phone))} accessibilityRole="button" accessibilityLabel={`Appeler ${agent.name}`} style={[styles.round, { backgroundColor: colors.gold }]}>
+                  <Phone size={22} color={colors.night} />
+                </Pressable>
+              </View>
+            ) : (
+              <T style={{ color: colors.onForestMuted, fontWeight: "700" }}>{wo ? "Amul ajaa ba tey." : "Pas encore d'agent affecté à votre coopérative."}</T>
+            )}
           </View>
-          {h.message ? (
-            <T style={{ color: colors.muted }}>« {h.message} »</T>
-          ) : null}
-          {h.has_audio ? (
-            <T style={{ color: colors.muted }}>
-              {lang === "wo"
-                ? "Baat bi yónnee nañu ko"
-                : "Message vocal envoyé"}
-              {h.audio_seconds ? ` · ${clock(h.audio_seconds)}` : ""}
-            </T>
-          ) : null}
-          {h.reply ? (
-            <T style={{ fontSize: 15 }}>
-              {h.handled_by} : {h.reply}
-            </T>
-          ) : null}
-          {h.has_reply_audio ? (
-            <View style={{ gap: 4 }}>
-              <T style={{ fontWeight: "700", color: colors.forest }}>
-                {lang === "wo" ? "Sa agent bi dafa la yónnee baat" : "Votre agent vous répond"}
-              </T>
-              <VoiceBubble
-                path={`/api/v1/me/help/${h.id}/reply-audio/`}
-                workspace={workspace ?? undefined}
-                seconds={h.reply_audio_seconds}
-                tint={colors.forest}
-                onExpired={expire}
-              />
+        </View>
+
+        <View style={[formColumn, { paddingHorizontal: 18, marginTop: -34, gap: 12 }]}>
+          <Pressable onPress={() => router.push("/demande-aide")} accessibilityRole="button" style={({ pressed }) => [styles.ask, pressed && { opacity: 0.9 }]}>
+            <View style={styles.mic}>
+              <Mic size={26} color={colors.night} />
             </View>
-          ) : null}
-        </Card>
-      ))}
-    </ScrollView>
+            <View style={{ flex: 1 }}>
+              <T style={{ fontSize: 19, fontWeight: "700", color: colors.night }}>{wo ? "Laaj ndimbal" : "Demander de l'aide"}</T>
+              <T style={{ fontSize: 13, fontWeight: "700", color: colors.night, opacity: 0.75 }}>Parlez ou écrivez à votre agent</T>
+            </View>
+          </Pressable>
+
+          {offline ? <T style={{ color: colors.muted, fontSize: 13, fontWeight: "700" }}>Sans réseau : derniers messages gardés sur le téléphone.</T> : null}
+
+          {threads === null ? (
+            <ActivityIndicator color={colors.forest} style={{ marginTop: 40 }} />
+          ) : threads.length ? (
+            threads.map((t) => {
+              const Icon = TOPIC_ICONS[t.topic] ?? CircleHelp;
+              return (
+                <Pressable key={t.key} onPress={() => router.push(t.href as never)} accessibilityRole="button" accessibilityLabel={`${t.title}. ${t.preview}${t.unread ? ". Nouveau" : ""}`} style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}>
+                  <View style={[styles.icon, t.answered ? null : { backgroundColor: "#FCEFC7" }]}>
+                    <Icon size={24} color={t.answered ? colors.forest : colors.warning} strokeWidth={2} />
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                      <T style={{ flex: 1, fontSize: 16, fontWeight: "700" }} numberOfLines={1}>
+                        {t.title}
+                      </T>
+                      <T style={{ fontSize: 12, fontWeight: "700", color: t.unread ? colors.forest : colors.muted }}>{ago(t.at)}</T>
+                    </View>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                      <T style={{ flex: 1, fontSize: 14, lineHeight: 19, maxHeight: 38, overflow: "hidden", color: t.unread ? colors.ink : colors.muted, fontWeight: t.unread ? "700" : "400" }} numberOfLines={2}>
+                        {t.preview}
+                      </T>
+                      {t.unread ? <View style={styles.dot} /> : null}
+                    </View>
+                  </View>
+                </Pressable>
+              );
+            })
+          ) : (
+            <View style={[styles.row, { justifyContent: "center", minHeight: 96 }]}>
+              <T style={{ color: colors.muted, fontWeight: "700", textAlign: "center" }}>Pas encore de message. Une question ? Demandez de l'aide.</T>
+            </View>
+          )}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+/** Petit logo vert « discussion » (pas la marque WhatsApp : une bulle). */
+function WhatsAppMark() {
+  return (
+    <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2.4, borderColor: "#25D366", alignItems: "center", justifyContent: "center" }}>
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: "#25D366" }} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: "row", alignItems: "center", gap: 10 },
-  back: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.canvas,
-  },
-  section: { fontSize: 13, fontWeight: "700", color: colors.muted },
-  card: { padding: 16, gap: 10 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.brand100,
-    backgroundColor: colors.canvas,
-  },
-  chipOn: { backgroundColor: colors.forest, borderColor: colors.forest },
-  chipText: { fontSize: 14, fontWeight: "700", color: colors.forest },
-  voiceRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  dot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: colors.danger,
-  },
+  band: { backgroundColor: colors.forest, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, paddingHorizontal: 20, paddingBottom: 60 },
+  agent: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 24, backgroundColor: "rgba(255,255,255,0.1)", padding: 12 },
+  round: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center" },
+  ask: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 84, borderRadius: 26, backgroundColor: colors.gold, paddingHorizontal: 16, ...shadow.card },
+  mic: { width: 56, height: 56, borderRadius: 28, backgroundColor: "rgba(255,255,255,0.55)", alignItems: "center", justifyContent: "center" },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 84, borderRadius: 24, backgroundColor: colors.canvas, padding: 12, ...shadow.card },
+  icon: { width: 52, height: 52, borderRadius: 18, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
+  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.gold },
 });

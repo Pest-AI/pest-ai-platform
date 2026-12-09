@@ -13,6 +13,7 @@ import { formColumn } from "@/lib/layout";
 import { cachedGet } from "@/lib/offline-cache";
 import { submit as submitOp } from "@/lib/outbox";
 import { diagnosticTrack, doseForField } from "@/lib/producer-diag";
+import { markThreadSeen } from "@/lib/producer-messages";
 import type { components } from "@/lib/schema";
 import { colors, shadow } from "@/theme";
 
@@ -51,7 +52,12 @@ export function ProducerDiagnostic({
       .catch(() => undefined);
   }, [workspace]);
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace("/diagnostic"));
+  // Lot 20D : la réponse ouverte n'est plus « nouvelle » dans Messages.
+  useEffect(() => {
+    if (d.status === "validated" || d.status === "rejected") void markThreadSeen(`diag:${d.id}`, d.reviewed_at ?? d.created_at);
+  }, [d.id, d.status, d.reviewed_at, d.created_at]);
+
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/aide"));
   const answered = d.status === "validated" && d.issue;
   const area = d.parcel_area_ha != null ? Number(d.parcel_area_ha) : null;
   const place = [d.crop, d.parcel.local_name || d.parcel.agroid].filter(Boolean).join(" · ");

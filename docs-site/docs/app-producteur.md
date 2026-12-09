@@ -71,3 +71,19 @@ autres nouvelles restent dans « Toutes mes notifications ».
   durée du traitement, délai avant récolte, protections, gestes, bouton d'appel de son agent et
   **J'ai traité** (`POST /api/v1/diagnostics/{id}/treated/`, aussi par la file d'envoi ;
   `treated_at` sur le diagnostic).
+
+## Messages et aide (lot 20D)
+
+- **Messages** (`/aide`, onglet « Messages ») : en haut, son agent, à appeler ou à joindre sur
+  WhatsApp ; le gros bouton or « Demander de l'aide » ; puis toutes ses conversations, la plus
+  récente en haut : ses demandes d'aide (`GET /api/v1/me/help/`) et ses photos envoyées à
+  l'agronome (`GET /api/v1/diagnostics/`). Un point or signale une réponse pas encore lue ;
+  « lu » est gardé sur le téléphone, sans appel au serveur.
+- **Demander de l'aide** (`/demande-aide`) : grosses tuiles du sujet (plante malade, eau,
+  semences et engrais, récolte et vente, autre), le gros bouton micro (2 minutes au plus) ou
+  quelques mots écrits. Envoi par la file d'envoi (`help_request`), aussi sans réseau.
+- **Une conversation** (`/message/{id}`) : sa demande en bulle verte, avec son message vocal à
+  réécouter (`GET /api/v1/me/help/{id}/audio/`), puis la réponse de l'agent, écrite ou vocale
+  (lot 19D). En bas : appeler, WhatsApp, « Nouvelle demande » sur le même sujet.
+- Langue : les textes en wolof sont ceux déjà présents dans l'app (à faire relire) ; les
+  nouveaux textes restent en français en attendant une traduction validée.
