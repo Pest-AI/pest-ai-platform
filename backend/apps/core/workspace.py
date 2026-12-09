@@ -103,7 +103,9 @@ def resolve_workspace(request) -> WorkspaceContext:
             organization=membership.organization,
             membership=membership,
             role_codes=frozenset(roles),
-            permission_codes=frozenset(selectors.permission_codes_for_roles(roles)),
+            permission_codes=frozenset(
+                selectors.supervised_permission_codes(membership.organization, roles)
+            ),
         )
 
     # Exception contrôlée (section 9.7) : un super_admin actif peut CONSULTER

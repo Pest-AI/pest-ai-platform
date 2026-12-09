@@ -37,8 +37,41 @@ alertes (sans le prix ni le document).
 ## Règles actuelles et suite
 
 - Les limites **avertissent sans bloquer** pour l'instant. Une coopérative sans contrat garde tout
-  ouvert (transition). Le blocage des services non inclus viendra avec le lot 21B.
+  ouvert (transition). Le blocage des services non inclus viendra avec le lot 21C.
 - API : `platform/services/`, `platform/offers/`, `platform/offers/{id}/` (+ `retire/`),
   `platform/contracts/`, `platform/organizations/{id}/contracts/`, `platform/contracts/{id}/`
   (+ `cancel/`, `document/`), `organization/contract/`.
 - Migration : `contracts/0001_offres_et_contrats` (nouvelle app `contracts`).
+
+## Supervision par la coopérative (lot 21B)
+
+PEST AI enrôle, affecte et gère ; la coopérative **supervise**.
+
+- **Administrateur et gérant de la coopérative** : ils consultent tout (producteurs, parcelles,
+  campagnes, cycles, visites, diagnostics, conflits de saisie), exportent et suivent les retards.
+  Ils ne créent plus de producteurs, n'invitent plus de membres et ne modifient plus les données.
+- **Exception du contrat** : si le contrat coche « la coopérative peut enregistrer ses
+  producteurs », l'administrateur et le gérant retrouvent l'ajout et la modification des
+  producteurs.
+- **Agents terrain et agronomes** gardent leurs droits : les agents enrôlent sur le terrain, les
+  agronomes affectés peuvent aussi créer et gérer les campagnes.
+- L'organisation PEST AI n'est pas concernée.
+- Réglage `COOP_SUPERVISION` (activé par défaut) : le mettre à `false` sur un serveur rend à la
+  coopérative son ancien rôle de gestion, sans autre changement.
+
+### Employeur des agents et des agronomes
+
+Dans la console (Agents terrain, Agronomes) : à la création, champ **Employeur** (PEST AI ou
+coopérative, facultatif) ; dans **Gérer**, l'employeur se change à tout moment. Il s'affiche sous
+l'organisation dans la liste. Il ne change pas les droits : dans les deux cas PEST AI affecte et
+gère la personne.
+
+### Carte « À surveiller »
+
+Sur le tableau de bord de la coopérative : demandes d'aide en attente (dont celles de plus de
+48 h), récoltes et travaux déclarés à confirmer (dont ceux de plus de 3 jours), diagnostics en
+attente d'agronome.
+
+- API : `organization/oversight/`, `platform/agents/{id}/employer/`,
+  `platform/agronomists/{id}/employer/`, champ `employer` à la création.
+- Migration : `organizations/0004_employeur_des_agents` (ajout d'une colonne, sans perte).

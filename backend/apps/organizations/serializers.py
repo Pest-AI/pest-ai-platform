@@ -13,7 +13,7 @@ from rest_framework import serializers
 from apps.accounts.models import User
 from apps.accounts.validators import normalize_phone_number, validate_e164
 from apps.organizations import constants as C
-from apps.organizations.models import Organization, OrganizationMembership
+from apps.organizations.models import Employer, Organization, OrganizationMembership
 
 
 def _validate_prefix(value: str) -> str:
@@ -235,6 +235,16 @@ class PlatformAgentCreateSerializer(OrganizationAdminSerializer):
     """Création d'un agent terrain par PEST AI et affectation à une organisation."""
 
     organization = serializers.UUIDField()
+    employer = serializers.ChoiceField(
+        choices=Employer.choices,
+        required=False,
+        allow_blank=True,
+        help_text="Lot 21B : employé par PEST AI ou par la coopérative.",
+    )
+
+
+class EmployerSerializer(serializers.Serializer):
+    employer = serializers.ChoiceField(choices=Employer.choices)
 
 
 class AgentOrganizationSerializer(serializers.ModelSerializer):
@@ -250,7 +260,7 @@ class PlatformAgentSerializer(MembershipSerializer):
     organization = AgentOrganizationSerializer(read_only=True)
 
     class Meta(MembershipSerializer.Meta):
-        fields = [*MembershipSerializer.Meta.fields, "organization"]
+        fields = [*MembershipSerializer.Meta.fields, "organization", "employer"]
         read_only_fields = fields
 
 

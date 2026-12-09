@@ -268,6 +268,13 @@ class MembershipQuerySet(models.QuerySet):
         return self.filter(status=OrganizationMembership.Status.ACTIVE)
 
 
+class Employer(models.TextChoices):
+    """Lot 21B : qui emploie l'agent ou l'agronome attribué à une coopérative."""
+
+    PEST_AI = "pest_ai", "PEST AI"
+    COOPERATIVE = "cooperative", "La coopérative"
+
+
 class OrganizationMembership(ImmutableFieldsMixin, BaseModel):
     """Appartenance d'un utilisateur à une organisation. Jamais supprimée : révoquée."""
 
@@ -287,6 +294,13 @@ class OrganizationMembership(ImmutableFieldsMixin, BaseModel):
     )
     joined_at = models.DateTimeField(null=True, blank=True)
     ended_at = models.DateTimeField(null=True, blank=True)
+    employer = models.CharField(
+        max_length=20,
+        choices=Employer.choices,
+        blank=True,
+        default="",
+        help_text="Agent ou agronome attribué : employé par PEST AI ou par la coopérative.",
+    )
 
     objects = MembershipQuerySet.as_manager()
 

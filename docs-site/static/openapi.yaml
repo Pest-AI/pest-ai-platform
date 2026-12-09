@@ -5551,6 +5551,33 @@ paths:
               schema:
                 $ref: '#/components/schemas/MyContract'
           description: ''
+  /api/v1/organization/oversight/:
+    get:
+      operationId: organization_oversight_retrieve
+      description: 'Lot 21B. Ce qui attend une action des agents ou des agronomes
+        : demandes d''aide sans réponse, déclarations à confirmer, diagnostics en
+        attente.'
+      summary: À surveiller (gérant de coopérative)
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - espace producteur
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Oversight'
+          description: ''
   /api/v1/organizations/:
     get:
       operationId: organizations_list
@@ -7345,6 +7372,42 @@ paths:
               schema:
                 $ref: '#/components/schemas/ActivationCode'
           description: ''
+  /api/v1/platform/agents/{id}/employer/:
+    post:
+      operationId: platform_agents_employer_create
+      description: Agents terrain, gérés uniquement par PEST AI (décision du 24/11/2026).
+      summary: Employeur de l'agent ou de l'agronome (lot 21B)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) adhésion.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployerRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EmployerRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EmployerRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformAgent'
+          description: ''
   /api/v1/platform/agents/{id}/reactivate/:
     post:
       operationId: platform_agents_reactivate_create
@@ -7578,6 +7641,44 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ActivationCode'
+          description: ''
+  /api/v1/platform/agronomists/{id}/employer/:
+    post:
+      operationId: platform_agronomists_employer_create
+      description: |-
+        Agronomes créés et affectés depuis la console PEST AI (décision du 01/12/2026).
+        Ils se connectent au Web OS avec l'e-mail saisi ici (ou leur numéro).
+      summary: Employeur de l'agent ou de l'agronome (lot 21B)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) adhésion.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployerRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EmployerRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EmployerRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformAgent'
           description: ''
   /api/v1/platform/agronomists/{id}/reactivate/:
     post:
@@ -14394,6 +14495,21 @@ components:
       - parcel
       - reason
       - remaining
+    EmployerEnum:
+      enum:
+      - pest_ai
+      - cooperative
+      type: string
+      description: |-
+        * `pest_ai` - PEST AI
+        * `cooperative` - La coopérative
+    EmployerRequest:
+      type: object
+      properties:
+        employer:
+          $ref: '#/components/schemas/EmployerEnum'
+      required:
+      - employer
     EndFixedCostRequest:
       type: object
       properties:
@@ -18268,6 +18384,30 @@ components:
         * `no_news` - no_news
         * `not_resolved` - not_resolved
         * `resolved` - resolved
+    Oversight:
+      type: object
+      properties:
+        help_open:
+          type: integer
+          description: Demandes d'aide en attente.
+        help_late:
+          type: integer
+          description: En attente depuis plus de 48 h.
+        declarations_pending:
+          type: integer
+          description: Récoltes et travaux à confirmer.
+        declarations_late:
+          type: integer
+          description: À confirmer depuis plus de 3 jours.
+        diagnostics_waiting:
+          type: integer
+          description: Diagnostics en attente d'agronome.
+      required:
+      - declarations_late
+      - declarations_pending
+      - diagnostics_waiting
+      - help_late
+      - help_open
     Overview:
       type: object
       properties:
@@ -21017,8 +21157,18 @@ components:
           allOf:
           - $ref: '#/components/schemas/AgentOrganization'
           readOnly: true
+        employer:
+          allOf:
+          - $ref: '#/components/schemas/EmployerEnum'
+          readOnly: true
+          description: |-
+            Agent ou agronome attribué : employé par PEST AI ou par la coopérative.
+
+            * `pest_ai` - PEST AI
+            * `cooperative` - La coopérative
       required:
       - created_at
+      - employer
       - ended_at
       - id
       - invited_by
@@ -21046,6 +21196,15 @@ components:
         organization:
           type: string
           format: uuid
+        employer:
+          description: |-
+            Lot 21B : employé par PEST AI ou par la coopérative.
+
+            * `pest_ai` - PEST AI
+            * `cooperative` - La coopérative
+          oneOf:
+          - $ref: '#/components/schemas/EmployerEnum'
+          - $ref: '#/components/schemas/BlankEnum'
       required:
       - organization
       - phone_number
@@ -21094,6 +21253,15 @@ components:
           allOf:
           - $ref: '#/components/schemas/AgentOrganization'
           readOnly: true
+        employer:
+          allOf:
+          - $ref: '#/components/schemas/EmployerEnum'
+          readOnly: true
+          description: |-
+            Agent ou agronome attribué : employé par PEST AI ou par la coopérative.
+
+            * `pest_ai` - PEST AI
+            * `cooperative` - La coopérative
         activation_code:
           type: string
           readOnly: true
@@ -21101,6 +21269,7 @@ components:
       required:
       - activation_code
       - created_at
+      - employer
       - ended_at
       - id
       - invited_by
@@ -21155,8 +21324,18 @@ components:
           allOf:
           - $ref: '#/components/schemas/AgentOrganization'
           readOnly: true
+        employer:
+          allOf:
+          - $ref: '#/components/schemas/EmployerEnum'
+          readOnly: true
+          description: |-
+            Agent ou agronome attribué : employé par PEST AI ou par la coopérative.
+
+            * `pest_ai` - PEST AI
+            * `cooperative` - La coopérative
       required:
       - created_at
+      - employer
       - ended_at
       - id
       - invited_by
@@ -21185,6 +21364,15 @@ components:
         organization:
           type: string
           format: uuid
+        employer:
+          description: |-
+            Lot 21B : employé par PEST AI ou par la coopérative.
+
+            * `pest_ai` - PEST AI
+            * `cooperative` - La coopérative
+          oneOf:
+          - $ref: '#/components/schemas/EmployerEnum'
+          - $ref: '#/components/schemas/BlankEnum'
         email:
           type: string
           format: email
@@ -21240,6 +21428,15 @@ components:
           allOf:
           - $ref: '#/components/schemas/AgentOrganization'
           readOnly: true
+        employer:
+          allOf:
+          - $ref: '#/components/schemas/EmployerEnum'
+          readOnly: true
+          description: |-
+            Agent ou agronome attribué : employé par PEST AI ou par la coopérative.
+
+            * `pest_ai` - PEST AI
+            * `cooperative` - La coopérative
         activation_code:
           type: string
           readOnly: true
@@ -21247,6 +21444,7 @@ components:
       required:
       - activation_code
       - created_at
+      - employer
       - ended_at
       - id
       - invited_by

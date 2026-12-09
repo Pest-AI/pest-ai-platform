@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
+import { EMPLOYERS } from "@/lib/employers";
 import { toInternationalPhone } from "@/lib/phone";
 import { terrainUrl } from "@/lib/spaces";
 
@@ -26,6 +27,7 @@ const SELECT =
   "h-11 w-full rounded-lg border border-field bg-canvas px-3 text-[15px] text-ink focus:border-brand-800 focus:outline-none focus:ring-3 focus:ring-gold/35";
 
 export type OrganizationOption = { id: string; name: string };
+
 export type PlatformKind = "agent" | "agronomist";
 
 const WORDING = {
@@ -171,6 +173,26 @@ function CreateForm({
           </select>
         </div>
         <div className="space-y-1.5">
+          <Label htmlFor="employer">Employeur</Label>
+          <select
+            id="employer"
+            name="employer"
+            defaultValue={v?.employer ?? ""}
+            className={SELECT}
+          >
+            <option value="">Non précisé</option>
+            {Object.entries(EMPLOYERS).map(([code, label]) => (
+              <option key={code} value={code}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <p className="text-[12px] text-muted">
+            Qui le rémunère : PEST AI ou la coopérative. Dans les deux cas, PEST
+            AI l&apos;affecte et le gère depuis la console.
+          </p>
+        </div>
+        <div className="space-y-1.5">
           <Label htmlFor="phone_number">Numéro de téléphone</Label>
           <PhoneField
             id="phone_number"
@@ -281,6 +303,7 @@ export type AgentRow = {
   status: string;
   organization: string;
   accountActivated: boolean;
+  employer?: string;
 };
 
 function Manage({
@@ -347,6 +370,33 @@ function Manage({
           {agent.status === "suspended" ? op("reactivate", "Réactiver") : null}
         </div>
       </div>
+      <form action={action} className="space-y-2">
+        <input type="hidden" name="membership_id" value={agent.id} />
+        <input type="hidden" name="op" value="employer" />
+        <input type="hidden" name="kind" value={kind} />
+        <Label htmlFor={`employer-${agent.id}`}>Employeur</Label>
+        <div className="flex flex-wrap gap-2">
+          <select
+            id={`employer-${agent.id}`}
+            name="employer"
+            defaultValue={agent.employer || ""}
+            className={`${SELECT} max-w-56`}
+            required
+          >
+            <option value="" disabled>
+              Non précisé
+            </option>
+            {Object.entries(EMPLOYERS).map(([code, label]) => (
+              <option key={code} value={code}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <Button type="submit" variant="secondary" disabled={pending}>
+            Enregistrer
+          </Button>
+        </div>
+      </form>
       <div className="space-y-2 rounded-lg border border-line p-4">
         <p className="text-[13px] font-semibold">
           Retirer de {agent.organization}
