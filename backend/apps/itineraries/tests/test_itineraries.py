@@ -288,6 +288,10 @@ def test_suivi_paquet_terrain_et_synchronisation(agent, cycle, reviewer):
     assert pack["itineraries"][0]["steps"][2]["inputs"] == "Urée 100 kg/ha"
     c = pack["cycles"][0]
     assert c["itinerary"] == it["id"] and len(c["steps"]) == 5 and c["steps"][0]["status"] == ""
+    # Lot 20B : de quoi dessiner « Mes champs » et « Mes travaux » sans autre requête.
+    assert c["crop_code"] == "rice" and isinstance(c["stages"], list)
+    assert {"sowing", "sowing_estimated", "day", "harvest_from", "harvest_to", "season"} <= set(c)
+    assert all(st["kind"] for st in pack["itineraries"][0]["steps"])
 
     step = it["steps"][2]["id"]
     pushed = agent.post(

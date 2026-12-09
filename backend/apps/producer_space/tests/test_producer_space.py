@@ -355,3 +355,29 @@ def test_activation_par_mot_de_passe_toujours_possible(api_client, opened, farme
     assert res.status_code == 204
     farmer.refresh_from_db()
     assert farmer.user.has_usable_password() and not pin.has_pin(farmer.user)
+
+
+# ── Lot 20B : « Mes champs » et « Mes travaux » du producteur ────────────────
+
+
+def test_mes_champs_reunit_les_cycles_de_la_cooperative(opened, farmer, reviewer, agent):
+    cals.validated(
+        reviewer,
+        cals.calendar_body(TODAY - timedelta(days=120), TODAY - timedelta(days=100), sector=""),
+    )
+    me = personal(farmer.user)
+    res = me.get("/api/v1/me/fields/")
+    assert res.status_code == 200, res.json()
+    cycles = res.json()["cycles"]
+    assert len(cycles) == 1
+    c = cycles[0]
+    # Cycle suivi par la coopérative : visible, mais c'est l'agent qui valide les étapes.
+    assert c["crop_code"] == "rice" and c["editable"] is False
+    assert c["day"] == 50 and c["sowing_estimated"] is False
+    assert [s["name"] for s in c["stages"]][:1] == ["Levée et tallage"]
+    # L'agent, lui, peut cocher les étapes de ce cycle depuis son espace.
+    assert agent.get("/api/v1/itineraries/field-pack/").json()["cycles"][0]["editable"] is True
+
+
+def test_mes_champs_reserve_au_producteur(agent):
+    assert agent.get("/api/v1/me/fields/").status_code in (400, 403)

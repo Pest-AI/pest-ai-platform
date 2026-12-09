@@ -497,72 +497,90 @@ class FieldPackView(CycleSpaceMixin, APIView):
         responses=S.FieldPackSerializer,
     )
     def get(self, request):
-        cycles = list(_active_cycles(self.cycles(), {}))
-        zones, itineraries, out = {}, {}, []
-        for cycle in cycles:
-            zone = zones.setdefault(cycle.parcel_id, services.zone_of(cycle))
-            p = services.plan(cycle, zone=zone)
-            cal = calendars.status_of(cycle, zone=zone, plan=p)
-            if p.itinerary and p.itinerary.pk not in itineraries:
-                it = p.itinerary
-                itineraries[it.pk] = {
-                    "id": it.pk,
-                    "name": it.name,
-                    "version": it.version,
-                    "validated": it.status == ItineraryStatus.VALIDATED,
-                    "steps": [
-                        {
-                            "id": s.pk,
-                            "position": s.position,
-                            "title": s.title,
-                            "instructions": s.instructions,
-                            "kind_label": s.get_kind_display(),
-                            "inputs": s.inputs,
-                            "is_key": s.is_key,
-                            "window_days": s.window_days,
-                        }
-                        for s in it.steps.all()
-                    ],
-                }
-            out.append(
-                {
-                    "id": cycle.pk,
-                    "parcel": {
-                        "id": cycle.parcel.pk,
-                        "agroid": cycle.parcel.agroid,
-                        "local_name": cycle.parcel.local_name,
-                    },
-                    "unit": cycle.cultivation_unit.code if cycle.cultivation_unit_id else "",
-                    "operator": _name(cycle.operator),
-                    "crop": cycle.crop.name_fr,
-                    "status": cycle.status,
-                    "itinerary": p.itinerary.pk if p.itinerary else None,
-                    "steps": [
-                        {
-                            "step": ps.step.pk,
-                            "due": ps.due,
-                            "estimated": ps.estimated,
-                            "status": ps.check.status if ps.check else "",
-                            "done_on": ps.check.done_on if ps.check else None,
-                            "from_cycle": bool(ps.check and ps.check.source == "cycle"),
-                            "note": ps.check.note if ps.check else "",
-                        }
-                        for ps in p.steps
-                    ],
-                    "commune": cycle.parcel.commune.name if cycle.parcel.commune_id else "",
-                    "stage": cal.stage,
-                    "delays": [d.label for d in cal.delays if d.severity != "info"],
-                    "harvest": _pack_yield(yields.estimate(cycle, zone=zone)),
-                }
-            )
-        return Response(
+        return Response(pack_payload(list(_active_cycles(self.cycles(), {}))))
+
+
+def pack_payload(cycles, editable=None) -> dict:
+    """Paquet hors ligne des itinéraires pour ces cycles (aussi « Mes champs » du producteur,
+    lot 20B, qui réunit ses cycles personnels et ceux de ses coopératives). `editable(cycle)` :
+    les étapes peuvent-elles être cochées depuis cet espace (oui par défaut) ?"""
+    zones, itineraries, out = {}, {}, []
+    for cycle in cycles:
+        zone = zones.setdefault(cycle.parcel_id, services.zone_of(cycle))
+        p = services.plan(cycle, zone=zone)
+        cal = calendars.status_of(cycle, zone=zone, plan=p)
+        if p.itinerary and p.itinerary.pk not in itineraries:
+            it = p.itinerary
+            itineraries[it.pk] = {
+                "id": it.pk,
+                "name": it.name,
+                "version": it.version,
+                "validated": it.status == ItineraryStatus.VALIDATED,
+                "steps": [
+                    {
+                        "id": s.pk,
+                        "position": s.position,
+                        "title": s.title,
+                        "instructions": s.instructions,
+                        "kind": s.kind,
+                        "kind_label": s.get_kind_display(),
+                        "inputs": s.inputs,
+                        "is_key": s.is_key,
+                        "window_days": s.window_days,
+                    }
+                    for s in it.steps.all()
+                ],
+            }
+        out.append(
             {
-                "generated_at": timezone.now(),
-                "today": timezone.localdate(),
-                "itineraries": list(itineraries.values()),
-                "cycles": out,
+                "id": cycle.pk,
+                "parcel": {
+                    "id": cycle.parcel.pk,
+                    "agroid": cycle.parcel.agroid,
+                    "local_name": cycle.parcel.local_name,
+                },
+                "unit": cycle.cultivation_unit.code if cycle.cultivation_unit_id else "",
+                "operator": _name(cycle.operator),
+                "crop": cycle.crop.name_fr,
+                "status": cycle.status,
+                "itinerary": p.itinerary.pk if p.itinerary else None,
+                "steps": [
+                    {
+                        "step": ps.step.pk,
+                        "due": ps.due,
+                        "estimated": ps.estimated,
+                        "status": ps.check.status if ps.check else "",
+                        "done_on": ps.check.done_on if ps.check else None,
+                        "from_cycle": bool(ps.check and ps.check.source == "cycle"),
+                        "note": ps.check.note if ps.check else "",
+                    }
+                    for ps in p.steps
+                ],
+                "commune": cycle.parcel.commune.name if cycle.parcel.commune_id else "",
+                "stage": cal.stage,
+                "delays": [d.label for d in cal.delays if d.severity != "info"],
+                "harvest": _pack_yield(yields.estimate(cycle, zone=zone)),
+                # Lot 20B (« Mes champs ») : jour du cycle, stades et récolte attendue.
+                "crop_code": cycle.crop.code,
+                "season": cycle.campaign.season_type if cycle.campaign_id else "",
+                "sowing": p.refs.sowing,
+                "sowing_estimated": p.refs.sowing_estimated,
+                "day": cal.stage_day,
+                "harvest_from": cal.harvest_from,
+                "harvest_to": cal.harvest_to,
+                "stages": [
+                    {"name": st.name, "start_day": st.start_day, "end_day": st.end_day}
+                    for st in (cal.calendar.stages.all() if cal.calendar else [])
+                ],
+                "editable": True if editable is None else bool(editable(cycle)),
             }
         )
+    return {
+        "generated_at": timezone.now(),
+        "today": timezone.localdate(),
+        "itineraries": list(itineraries.values()),
+        "cycles": out,
+    }
 
 
 def _pack_yield(e) -> dict:

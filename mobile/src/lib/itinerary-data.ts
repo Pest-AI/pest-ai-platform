@@ -57,3 +57,17 @@ export async function localChecks(
       at: o.client_created_at,
     }));
 }
+
+/**
+ * « Mes champs » du producteur (lot 20B) : même paquet, mais avec aussi les cycles que ses
+ * coopératives suivent (non cochables : l'agent les valide). Copie gardée pour le hors ligne.
+ */
+export async function loadMyFields(workspace: string): Promise<Loaded> {
+  try {
+    const r = await cachedGet<Pack>(api, "/api/v1/me/fields/", { workspace });
+    return { pack: r.data, offline: r.offline, savedAt: r.savedAt };
+  } catch (e) {
+    if (e instanceof NetworkError) return { pack: null, offline: true, savedAt: null };
+    throw e;
+  }
+}

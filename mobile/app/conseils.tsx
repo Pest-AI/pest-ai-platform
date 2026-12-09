@@ -1,323 +1,214 @@
-import { Image } from "expo-image";
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
-import { ArrowLeft, CloudRain, Pause, Shovel, Sprout, TriangleAlert, Volume2, Wheat, Wrench } from "lucide-react-native";
-import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
+import type { LucideIcon } from "lucide-react-native";
+import { Check, ChevronLeft, ChevronRight, CloudRain, LifeBuoy, MapPin, Pause, Play, Shovel, Sprout, TriangleAlert, Wheat, Wrench } from "lucide-react-native";
+import { useCallback, useState } from "react";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Alert, Button, Card, T } from "@/components/ui";
-import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
+import { RoundButton } from "@/components/agent-ui";
+import { Alert, T } from "@/components/ui";
+import { canPlayAudio, useAdviceAudio } from "@/lib/advice-audio";
+import { SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
 import { formColumn } from "@/lib/layout";
 import { cachedGet } from "@/lib/offline-cache";
-import {
-  type AdviceItem,
-  type AdviceList,
-  type Lang,
-  UI,
-  groupByParcel,
-} from "@/lib/producer";
+import { type AdviceList, UI } from "@/lib/producer";
+import { notedToday, noteAdvice, orderAdvice } from "@/lib/producer-home";
+import { LANG_SHORT, type ProducerLang, producerLang, setProducerLang } from "@/lib/producer-lang";
 import { useSession } from "@/lib/session";
-import { store } from "@/lib/storage";
-import { colors, radius } from "@/theme";
+import { colors, shadow } from "@/theme";
 
-const LANG_KEY = "pestai:producer-lang";
-const ICONS = {
-  delay: TriangleAlert,
-  step: Wrench,
-  weather: CloudRain,
-  stage: Sprout,
-  production: Wheat,
-  soil: Shovel,
-} as const;
+const ICONS: Record<string, LucideIcon> = { delay: TriangleAlert, step: Wrench, weather: CloudRain, stage: Sprout, production: Wheat, soil: Shovel };
 
 /**
- * Conseils du jour du producteur (lot 7) : retards, travaux, météo, stade, récolte attendue.
- * En français ou en wolof ; « Écouter » lit le conseil avec la voix de Fary (ADIA TTS, par le
- * serveur). Lisible sans réseau depuis la dernière copie ; la voix demande le réseau.
+ * Conseil du jour (lot 20B, maquette « Conseil du jour ») : un conseil à la fois, à écouter avec
+ * la voix de Fary, puis « C'est noté » pour passer au suivant. En wolof ou en français ; lisible
+ * sans réseau dans la dernière copie (la voix demande le réseau).
  */
 export default function AdviceScreen() {
-  const { status, workspace, expire } = useSession();
+  const { status, workspace, me, expire } = useSession();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [lang, setLang] = useState<Lang>("fr");
+  const [lang, setLang] = useState<ProducerLang>("fr");
   const [data, setData] = useState<AdviceList | null>(null);
   const [offline, setOffline] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [playing, setPlaying] = useState<string | null>(null);
-  const audio = useRef<HTMLAudioElement | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [noted, setNoted] = useState<string[]>([]);
+  const [index, setIndex] = useState(0);
+  const audio = useAdviceAudio(workspace, lang, expire);
   const t = UI[data?.language === "wo" ? "wo" : "fr"];
-  const canPlay =
-    Platform.OS === "web" && typeof globalThis.Audio === "function";
 
-  useEffect(() => {
-    void store.get(LANG_KEY).then((v) => v === "wo" && setLang("wo"));
-    return () => audio.current?.pause();
-  }, []);
+  const load = useCallback(
+    (language: ProducerLang) => {
+      if (!workspace) return;
+      setLoading(true);
+      void cachedGet<AdviceList>(api, "/api/v1/me/advice/", { workspace, query: { lang: language } })
+        .then((r) => {
+          setData(r.data);
+          setOffline(r.offline);
+          setFailed(false);
+        })
+        .catch((e) => (e instanceof SessionExpiredError ? expire() : setFailed(true)))
+        .finally(() => setLoading(false));
+    },
+    [workspace, expire],
+  );
 
   useFocusEffect(
     useCallback(() => {
-      if (!workspace) return;
-      let alive = true;
-      setLoading(true);
-      void (async () => {
-        try {
-          const r = await cachedGet<AdviceList>(api, "/api/v1/me/advice/", {
-            workspace,
-            query: { lang },
-          });
-          if (!alive) return;
-          setData(r.data);
-          setOffline(r.offline);
-          setError(null);
-        } catch (e) {
-          if (e instanceof SessionExpiredError) expire();
-          else if (alive)
-            setError(
-              e instanceof Error ? e.message : "Conseils indisponibles.",
-            );
-        } finally {
-          if (alive) setLoading(false);
-        }
-      })();
-      return () => {
-        alive = false;
-      };
-    }, [workspace, lang, expire]),
+      void notedToday().then(setNoted);
+      void producerLang(me?.preferred_language).then((l) => {
+        setLang(l);
+        load(l);
+      });
+    }, [load, me?.preferred_language]),
   );
 
   if (status === "signedOut") return <Redirect href="/connexion" />;
   if (!workspace) return <Redirect href="/espaces" />;
 
-  const choose = (next: Lang) => {
-    audio.current?.pause();
-    setPlaying(null);
+  const items = data ? orderAdvice(data.items, noted) : [];
+  const item = items[Math.min(index, Math.max(0, items.length - 1))];
+  const Icon = (item && ICONS[item.kind]) || Sprout;
+  const playing = item && audio.playing === item.id;
+  const voice = Boolean(data?.voice_available) && canPlayAudio() && !offline;
+
+  const switchLang = () => {
+    const next: ProducerLang = lang === "wo" ? "fr" : "wo";
+    audio.stop();
     setLang(next);
-    void store.set(LANG_KEY, next);
+    void setProducerLang(api, next);
+    load(next);
   };
 
-  const listen = async (item: AdviceItem) => {
-    if (playing === item.id) {
-      audio.current?.pause();
-      setPlaying(null);
-      return;
-    }
-    audio.current?.pause();
-    setBusy(item.id);
-    setError(null);
-    try {
-      const blob = await api.request<Blob>("/api/v1/me/advice/audio/", {
-        method: "POST",
-        body: { id: item.id, lang },
-        workspace,
-        as: "blob",
-      });
-      const player = new globalThis.Audio(URL.createObjectURL(blob));
-      player.onended = () => setPlaying(null);
-      audio.current = player;
-      await player.play();
-      setPlaying(item.id);
-    } catch (e) {
-      if (e instanceof SessionExpiredError) expire();
-      else if (e instanceof NetworkError)
-        setError(
-          `${t.preparing} ${lang === "wo" ? "Jéemaatal ci benn simili." : "Réessayez dans une minute."}`,
-        );
-      else setError(e instanceof ApiError ? e.message : "Lecture impossible.");
-    } finally {
-      setBusy(null);
-    }
+  const done = async () => {
+    if (!item) return;
+    audio.stop();
+    setNoted(await noteAdvice(item.id));
+    if (index >= items.length - 1) router.canGoBack() ? router.back() : router.replace("/accueil");
+    else setIndex(index + 1);
   };
-
-  const groups = groupByParcel(data?.items ?? []);
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: colors.surface }}
-      contentContainerStyle={[
-        formColumn,
-        {
-          padding: 16,
-          paddingTop: insets.top + 12,
-          gap: 14,
-          paddingBottom: 120,
-        },
-      ]}
-    >
-      <View style={styles.bar}>
-        <Pressable
-          onPress={() =>
-            router.canGoBack() ? router.back() : router.replace("/accueil")
-          }
-          accessibilityRole="button"
-          accessibilityLabel="Retour"
-          hitSlop={10}
-          style={styles.back}
-        >
-          <ArrowLeft size={22} color={colors.ink} />
-        </Pressable>
-        <T
-          style={{ flex: 1, fontSize: 20, fontWeight: "700" }}
-          accessibilityRole="header"
-        >
-          {t.title}
-        </T>
-      </View>
-
-      <View style={styles.fary}>
-        <Image
-          source={require("../assets/brand/fary.png")}
-          style={styles.faryImage}
-          contentFit="contain"
-          accessibilityLabel="Fary"
-        />
-        <View style={{ flex: 1, gap: 10 }}>
-          <T style={{ fontSize: 15, lineHeight: 21 }}>{t.intro}</T>
-          <View style={styles.toggle} accessibilityRole="radiogroup">
-            {(["fr", "wo"] as const).map((l) => (
-              <Pressable
-                key={l}
-                onPress={() => choose(l)}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: lang === l }}
-                style={[styles.toggleItem, lang === l && styles.toggleOn]}
-              >
-                <T style={[styles.toggleText, lang === l && { color: "#fff" }]}>
-                  {l === "fr" ? "Français" : "Wolof"}
-                </T>
+    <View style={{ flex: 1, backgroundColor: colors.surface }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
+        <View style={[styles.band, { paddingTop: insets.top + 14 }]}>
+          <View style={[formColumn, { gap: 14 }]}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+              <RoundButton Icon={ChevronLeft} label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
+              <T style={{ flex: 1, color: "#fff", fontSize: 22, fontWeight: "700" }} accessibilityRole="header">
+                {t.title}
+              </T>
+              <Pressable onPress={switchLang} accessibilityRole="button" accessibilityLabel="Changer de langue" style={styles.lang}>
+                <T style={{ color: "#fff", fontWeight: "700" }}>{LANG_SHORT[lang]}</T>
               </Pressable>
-            ))}
+            </View>
+            <Image source={require("../assets/brand/fary.png")} style={styles.fary} resizeMode="contain" accessibilityLabel="Fary, la mascotte PEST AI" />
+
+            {loading && !data ? (
+              <ActivityIndicator color="#fff" style={{ marginVertical: 30 }} />
+            ) : item ? (
+              <>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+                  <View style={[styles.kind, item.urgent && { backgroundColor: colors.danger }]}>
+                    <Icon size={28} color={item.urgent ? "#fff" : colors.gold} strokeWidth={2} />
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <T style={{ color: "#fff", fontSize: 24, fontWeight: "700" }} numberOfLines={2}>
+                      {item.title}
+                    </T>
+                    {item.parcel.local_name || item.parcel.agroid ? (
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                        <MapPin size={14} color={colors.onForestMuted} />
+                        <T style={{ color: colors.onForestMuted, fontSize: 13, fontWeight: "700" }} numberOfLines={1}>
+                          {item.parcel.local_name || item.parcel.agroid}
+                        </T>
+                      </View>
+                    ) : null}
+                  </View>
+                </View>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+                  {voice ? (
+                    <Pressable
+                      onPress={() => void audio.toggle(item.id)}
+                      accessibilityRole="button"
+                      accessibilityLabel={playing ? t.stop : t.listen}
+                      style={({ pressed }) => [styles.play, pressed && { opacity: 0.85 }]}
+                    >
+                      {audio.loading === item.id ? (
+                        <ActivityIndicator color={colors.night} />
+                      ) : playing ? (
+                        <Pause size={30} color={colors.night} fill={colors.night} />
+                      ) : (
+                        <Play size={30} color={colors.night} fill={colors.night} />
+                      )}
+                    </Pressable>
+                  ) : null}
+                  <T style={{ flex: 1, color: colors.onForestMuted, fontWeight: "700" }}>
+                    {audio.loading === item.id ? t.preparing : voice ? (playing ? t.stop : t.listen) : offline ? "Voix disponible avec le réseau" : ""}
+                  </T>
+                  {items.length > 1 ? (
+                    <T style={{ color: "#fff", fontWeight: "700" }}>
+                      {Math.min(index, items.length - 1) + 1}/{items.length}
+                    </T>
+                  ) : null}
+                </View>
+              </>
+            ) : (
+              <T style={{ color: "#fff", fontSize: 18, fontWeight: "700", marginVertical: 20 }}>{failed ? "Conseils disponibles avec le réseau." : t.empty}</T>
+            )}
           </View>
         </View>
-      </View>
 
-      {lang === "wo" && data && !data.wolof_available ? (
-        <Alert tone="info">
-          Le wolof arrive bientôt : les textes sont en cours de relecture.
-          Conseils en français pour l&apos;instant.
-        </Alert>
-      ) : null}
-      {offline ? (
-        <Alert tone="warning">
-          Sans réseau : derniers conseils gardés sur le téléphone. La voix
-          revient avec le réseau.
-        </Alert>
-      ) : null}
-      {error ? <Alert>{error}</Alert> : null}
-      {loading && !data ? <ActivityIndicator color={colors.forest} /> : null}
-      {data && !data.items.length ? (
-        <Card style={styles.card}>
-          <T style={{ lineHeight: 21 }}>{t.empty}</T>
-        </Card>
-      ) : null}
-
-      {groups.map((g) => (
-        <View key={g.parcel} style={{ gap: 10 }}>
-          <T style={styles.section}>{g.parcel}</T>
-          {g.items.map((item) => {
-            const Icon = ICONS[item.kind as keyof typeof ICONS] ?? Sprout;
-            const on = playing === item.id;
-            return (
-              <Card
-                key={item.id}
-                style={[styles.card, item.urgent && styles.urgent]}
-              >
-                <View
-                  style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
-                >
-                  <Icon
-                    size={18}
-                    color={item.urgent ? colors.danger : colors.leaf}
-                  />
-                  <T
-                    style={{
-                      fontWeight: "700",
-                      fontSize: 14,
-                      color: item.urgent ? colors.danger : colors.ink,
-                    }}
-                  >
-                    {item.title}
-                  </T>
-                </View>
-                <T style={{ fontSize: 16, lineHeight: 23 }}>{item.text}</T>
-                {data?.voice_available && canPlay && !offline ? (
-                  <Button
-                    variant={on ? "primary" : "secondary"}
-                    label={
-                      busy === item.id ? t.preparing : on ? t.stop : t.listen
-                    }
-                    loading={busy === item.id}
-                    icon={
-                      on ? (
-                        <Pause size={18} color="#fff" />
-                      ) : (
-                        <Volume2 size={18} color={colors.forest} />
-                      )
-                    }
-                    onPress={() => void listen(item)}
-                    accessibilityLabel={`${on ? t.stop : t.listen} : ${item.title}`}
-                    style={{ alignSelf: "flex-start" }}
-                  />
+        <View style={[formColumn, { paddingHorizontal: 18, marginTop: -24, gap: 12 }]}>
+          {audio.error ? <Alert>{audio.error}</Alert> : null}
+          {item ? (
+            <>
+              <View style={styles.text}>
+                <T style={{ fontSize: 17, lineHeight: 25 }}>{item.text}</T>
+              </View>
+              <View style={{ flexDirection: "row", gap: 10 }}>
+                {index > 0 ? (
+                  <Pressable onPress={() => setIndex(index - 1)} accessibilityRole="button" accessibilityLabel="Conseil précédent" style={styles.side}>
+                    <ChevronLeft size={24} color={colors.forest} />
+                  </Pressable>
                 ) : null}
-              </Card>
-            );
-          })}
+                <Pressable onPress={() => void done()} accessibilityRole="button" style={({ pressed }) => [styles.ok, pressed && { opacity: 0.88 }]}>
+                  <View style={styles.okTick}>
+                    <Check size={20} color={colors.leaf} strokeWidth={3} />
+                  </View>
+                  <T style={{ color: "#fff", fontSize: 18, fontWeight: "700" }}>C&apos;est noté</T>
+                </Pressable>
+                {index < items.length - 1 ? (
+                  <Pressable onPress={() => setIndex(index + 1)} accessibilityRole="button" accessibilityLabel="Conseil suivant" style={styles.side}>
+                    <ChevronRight size={24} color={colors.forest} />
+                  </Pressable>
+                ) : null}
+              </View>
+            </>
+          ) : null}
+          <Pressable onPress={() => router.push("/aide")} accessibilityRole="button" style={styles.help}>
+            <LifeBuoy size={20} color={colors.forest} />
+            <T style={{ color: colors.forest, fontWeight: "700" }}>{t.help}</T>
+          </Pressable>
+          {offline ? <T style={{ color: colors.muted, fontSize: 12, textAlign: "center" }}>Copie gardée sur le téléphone.</T> : null}
+          {data && data.language !== lang ? <T style={{ color: colors.muted, fontSize: 12, textAlign: "center" }}>Conseils en français pour l&apos;instant.</T> : null}
         </View>
-      ))}
-
-      <Button
-        variant="secondary"
-        label={t.help}
-        onPress={() => router.push("/aide")}
-      />
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: "row", alignItems: "center", gap: 10 },
-  back: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.canvas,
-  },
-  fary: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    backgroundColor: colors.canvas,
-    borderRadius: radius.lg,
-    padding: 14,
-  },
-  faryImage: { width: 84, height: 86 },
-  toggle: {
-    flexDirection: "row",
-    backgroundColor: colors.subtle,
-    borderRadius: 999,
-    padding: 3,
-    alignSelf: "flex-start",
-  },
-  toggleItem: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999 },
-  toggleOn: { backgroundColor: colors.forest },
-  toggleText: { fontWeight: "700", fontSize: 14, color: colors.forest },
-  section: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.muted,
-    textTransform: "none",
-  },
-  card: { padding: 16, gap: 10 },
-  urgent: { borderWidth: 1.5, borderColor: colors.danger },
+  band: { backgroundColor: colors.forest, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, paddingHorizontal: 20, paddingBottom: 44 },
+  lang: { width: 48, height: 48, borderRadius: 24, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" },
+  fary: { width: 120, height: 120, alignSelf: "center" },
+  kind: { width: 60, height: 60, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" },
+  play: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
+  text: { backgroundColor: colors.canvas, borderRadius: 24, padding: 18, ...shadow.card },
+  ok: { flex: 1, height: 64, borderRadius: 22, backgroundColor: colors.leaf, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12 },
+  okTick: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
+  side: { width: 64, height: 64, borderRadius: 22, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center", ...shadow.card },
+  help: { height: 56, borderRadius: 20, backgroundColor: colors.brand50, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
 });

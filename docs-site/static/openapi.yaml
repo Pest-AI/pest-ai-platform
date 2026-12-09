@@ -4188,6 +4188,34 @@ paths:
               schema:
                 $ref: '#/components/schemas/Eligibility'
           description: ''
+  /api/v1/me/fields/:
+    get:
+      operationId: me_fields_retrieve
+      description: 'Lot 20B. Même contenu que le paquet hors ligne des itinéraires,
+        pour tous les cycles prévus ou en cours du producteur : ceux de son espace
+        personnel et ceux que ses coopératives suivent (`editable` faux : l''agent
+        valide ces étapes).'
+      summary: Mes champs et mes travaux
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - espace producteur
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FieldPack'
+          description: ''
   /api/v1/me/help/:
     get:
       operationId: me_help_list
@@ -16828,16 +16856,59 @@ components:
             type: string
         harvest:
           $ref: '#/components/schemas/PackYield'
+        crop_code:
+          type: string
+          description: 'Lot 20B : code de la culture (rice, onion…).'
+        season:
+          type: string
+          description: rainy, cold_dry, hot_dry.
+        sowing:
+          type: string
+          format: date
+          nullable: true
+          description: 'Semis (fait, sinon prévu : `sowing_estimated`).'
+        sowing_estimated:
+          type: boolean
+        day:
+          type: integer
+          nullable: true
+          description: 'Jours depuis le semis (négatif : avant le semis).'
+        harvest_from:
+          type: string
+          format: date
+          nullable: true
+        harvest_to:
+          type: string
+          format: date
+          nullable: true
+        stages:
+          type: array
+          items:
+            $ref: '#/components/schemas/PackStage'
+          description: Stades du calendrier cultural.
+        editable:
+          type: boolean
+          description: 'Étapes à cocher depuis cet espace. « Mes champs » : faux pour
+            les cycles suivis par une coopérative (l''agent les valide).'
       required:
       - commune
       - crop
+      - crop_code
+      - day
       - delays
+      - editable
       - harvest
+      - harvest_from
+      - harvest_to
       - id
       - itinerary
       - operator
       - parcel
+      - season
+      - sowing
+      - sowing_estimated
       - stage
+      - stages
       - status
       - steps
       - unit
@@ -16895,6 +16966,19 @@ components:
       - steps
       - validated
       - version
+    PackStage:
+      type: object
+      properties:
+        name:
+          type: string
+        start_day:
+          type: integer
+        end_day:
+          type: integer
+      required:
+      - end_day
+      - name
+      - start_day
     PackStep:
       type: object
       properties:
@@ -16907,6 +16991,9 @@ components:
           type: string
         instructions:
           type: string
+        kind:
+          type: string
+          description: 'Lot 20B : type d''étape (irrigation, weeding…).'
         kind_label:
           type: string
         inputs:
@@ -16920,6 +17007,7 @@ components:
       - inputs
       - instructions
       - is_key
+      - kind
       - kind_label
       - position
       - title
