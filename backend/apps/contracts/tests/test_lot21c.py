@@ -107,3 +107,44 @@ def test_une_des_cooperatives_suffit(farmer, org, boss, make_org):
     contract(org, [], by=boss)
     contract(other, ALL, by=boss, code="complet")
     assert contracts.producer_has_service(farmer, "voice")
+
+
+def ended(org, *, by, days_ago, code="ancien"):
+    offer = contracts.save_offer(
+        by=by,
+        code=code,
+        name="Ancien",
+        duration_seasons=1,
+        services=ALL,
+        price_fcfa=0,
+        billing_period="free",
+    )
+    return contracts.sign_contract(
+        organization=org,
+        offer=offer,
+        start_date=TODAY - timedelta(days=days_ago + 100),
+        end_date=TODAY - timedelta(days=days_ago),
+        by=by,
+    )
+
+
+def test_contrat_termine_grace_de_30_jours(org, boss):
+    ended(org, by=boss, days_ago=10)
+    assert contracts.has_service(org, "sms")
+    warning = contracts.warnings_for(None, {}, org)[0]
+    assert "renouvellement à faire" in warning
+
+
+def test_contrat_termine_depuis_plus_de_30_jours_services_fermes(org, boss, settings):
+    ended(org, by=boss, days_ago=40)
+    assert not contracts.has_service(org, "sms")
+    assert not contracts.has_service(org, "producer_app")
+    assert "services fermés" in contracts.warnings_for(None, {}, org)[0]
+    settings.CONTRACT_GRACE_DAYS = 60
+    assert contracts.has_service(org, "sms")
+
+
+def test_un_nouveau_contrat_rouvre_les_services(org, boss):
+    ended(org, by=boss, days_ago=40)
+    contract(org, ALL, by=boss)
+    assert contracts.has_service(org, "sms")

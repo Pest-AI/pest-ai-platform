@@ -172,7 +172,7 @@ class ContractsView(PlatformMixin, APIView):
         for org in orgs.order_by("name"):
             contract = services.current_contract(org)
             used = services.usage(org)
-            warnings = services.warnings_for(contract, used)
+            warnings = services.warnings_for(contract, used, org)
             if request.query_params.get("alerts") in ("1", "true") and not warnings:
                 continue
             rows.append(
@@ -291,6 +291,6 @@ class MyContractView(APIView):
         data = {
             "contract": contract,
             "usage": used,
-            "warnings": services.warnings_for(contract, used),
+            "warnings": services.warnings_for(contract, used, org),
         }
         return Response(S.MyContractSerializer(data).data)

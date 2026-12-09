@@ -7,6 +7,7 @@ enregistrées avant les offres) ; la console les signale « sans contrat ».
 
 from __future__ import annotations
 
+from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
@@ -198,9 +199,39 @@ def usage(organization) -> dict:
     return {"producers": producers, "agents": agents, "hectares": hectares}
 
 
-def warnings_for(contract: OrganizationContract | None, used: dict) -> list[str]:
+def last_ended_contract(organization) -> OrganizationContract | None:
+    """Dernier contrat terminé (les contrats annulés ne comptent pas)."""
+    return (
+        OrganizationContract.objects.filter(
+            organization=organization,
+            cancelled_at__isnull=True,
+            end_date__lt=timezone.localdate(),
+        )
+        .order_by("-end_date")
+        .first()
+    )
+
+
+def grace_end(contract: OrganizationContract):
+    """Dernier jour de la période de grâce après la fin du contrat (décision du 09/12/2026)."""
+    return contract.end_date + timedelta(days=getattr(settings, "CONTRACT_GRACE_DAYS", 30))
+
+
+def warnings_for(contract: OrganizationContract | None, used: dict, organization=None) -> list[str]:
     if contract is None:
-        return ["Aucun contrat PEST AI en cours."]
+        ended = last_ended_contract(organization) if organization is not None else None
+        if ended is None:
+            return ["Aucun contrat PEST AI en cours."]
+        until = grace_end(ended)
+        if until >= timezone.localdate():
+            return [
+                f"Contrat terminé le {ended.end_date:%d/%m/%Y} : renouvellement à faire. "
+                f"Les services restent ouverts jusqu'au {until:%d/%m/%Y}."
+            ]
+        return [
+            f"Contrat terminé le {ended.end_date:%d/%m/%Y} : services fermés depuis le "
+            f"{until + timedelta(days=1):%d/%m/%Y}. Les données restent consultables."
+        ]
     out = []
     status = contract.status_on()
     if status == ContractStatus.EXPIRING:
@@ -221,14 +252,18 @@ def warnings_for(contract: OrganizationContract | None, used: dict) -> list[str]
 def has_service(organization, service: str) -> bool:
     """Service ouvert à la coopérative (lot 21C).
 
-    Sans contrat en cours, tout reste ouvert (transition) : coopérative enregistrée avant les
-    offres, contrat seulement à venir, ou contrat terminé sans successeur. Avec un contrat en
-    cours, seuls les services cochés sont ouverts.
+    Avec un contrat en cours, seuls les services cochés sont ouverts. Contrat terminé sans
+    successeur : tout reste ouvert pendant la période de grâce (CONTRACT_GRACE_DAYS), puis
+    tout se ferme ; les données restent consultables. Sans aucun contrat (coopérative
+    enregistrée avant les offres) ou contrat seulement à venir : tout reste ouvert.
     """
     if organization is None or not getattr(settings, "CONTRACT_SERVICES_ENFORCED", True):
         return True
     contract = current_contract(organization)
-    if contract is None or contract.status_on() not in (
+    if contract is None:
+        ended = last_ended_contract(organization)
+        return ended is None or grace_end(ended) >= timezone.localdate()
+    if contract.status_on() not in (
         ContractStatus.ACTIVE,
         ContractStatus.EXPIRING,
     ):

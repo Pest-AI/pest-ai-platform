@@ -78,9 +78,16 @@ attente d'agronome.
 
 ## Services fermés hors contrat (lot 21C)
 
-Avec un contrat **en cours**, seuls les services cochés dans le contrat sont ouverts. Sans
-contrat en cours (aucun contrat, contrat seulement à venir, ou contrat terminé sans successeur),
-tout reste ouvert pendant la transition.
+Avec un contrat **en cours**, seuls les services cochés dans le contrat sont ouverts.
+
+**Fin de contrat sans renouvellement** (décision du 09/12/2026) : tout reste ouvert pendant
+**30 jours de grâce** (alerte « renouvellement à faire » sur la console et chez la coopérative),
+puis tous les services ci-dessous se ferment. Les données restent consultables et exportables par
+la coopérative. Un nouveau contrat rouvre tout aussitôt. Un contrat annulé ne compte pas.
+Réglage `CONTRACT_GRACE_DAYS` (30 par défaut).
+
+Sans aucun contrat (coopérative enregistrée avant les offres) ou avec un contrat seulement à
+venir, tout reste ouvert pendant la transition.
 
 | Service | Ce qui est fermé |
 |---|---|
