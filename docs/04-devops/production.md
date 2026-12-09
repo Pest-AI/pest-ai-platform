@@ -96,9 +96,12 @@ GoDaddy : CNAME `api` → `pestai-api.onrender.com`.
 **Web OS** (projet Vercel `pestai-web-os`) :
 
 1. Settings → Git → **Production Branch : `production`**.
-2. Settings → Environment Variables → `API_BASE_URL` :
-   - Production : `https://api.pestai.africa`
-   - Preview : `https://api-staging.pestai.africa`
+2. Aucune variable d'adresse à régler : le Web OS choisit lui-même son API selon
+   l'environnement Vercel (`VERCEL_ENV`) — production → `https://api.pestai.africa`, aperçu
+   (dont `app-staging`) → `https://api-staging.pestai.africa` (`frontend/src/lib/config.ts`,
+   depuis l'incident du 09/12/2026 où `app-staging` lisait la base de production).
+   `API_BASE_URL` ne sert plus qu'en local ; `API_BASE_URL_OVERRIDE` force une adresse pour
+   un dépannage.
 3. Settings → Domains : `app.pestai.africa` sur **Production** ; ajouter
    `app-staging.pestai.africa` et l'attribuer à la **branche `main`**.
 4. GoDaddy : CNAME `app-staging` → `cname.vercel-dns.com`.
