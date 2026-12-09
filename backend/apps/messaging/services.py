@@ -92,8 +92,13 @@ def queue(
         return None
     if kind in COUNTED and has_push(producer):
         return None
+    from apps.contracts.services import has_service
+
     status, reason = SmsStatus.QUEUED, ""
-    if kind in COUNTED:
+    organization = organization or organization_of(producer)
+    if kind in COUNTED and not has_service(organization, "sms"):  # lot 21C
+        status, reason = SmsStatus.CANCELLED, SmsCancelReason.NOT_IN_CONTRACT
+    elif kind in COUNTED:
         since = timezone.now() - timedelta(days=7)
         recent = SmsMessage.objects.filter(
             producer=producer, kind__in=COUNTED, created_at__gte=since, status__in=SENT_LIKE
@@ -104,7 +109,7 @@ def queue(
         producer=producer,
         dedupe_key=key[:120],
         defaults={
-            "organization": organization or organization_of(producer),
+            "organization": organization,
             "phone": phone,
             "kind": kind,
             "language": language,

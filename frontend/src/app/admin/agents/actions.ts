@@ -11,8 +11,14 @@ import { apiErrorMessage } from "@/lib/api/errors";
 import { toInternationalPhone } from "@/lib/phone";
 
 /** Rôles gérés par PEST AI depuis la console : mêmes écrans, mêmes règles côté API. */
-const BASES = { agent: "/api/v1/platform/agents/", agronomist: "/api/v1/platform/agronomists/" } as const;
-const PAGES = { agent: "/admin/agents", agronomist: "/admin/agronomes" } as const;
+const BASES = {
+  agent: "/api/v1/platform/agents/",
+  agronomist: "/api/v1/platform/agronomists/",
+} as const;
+const PAGES = {
+  agent: "/admin/agents",
+  agronomist: "/admin/agronomes",
+} as const;
 type Kind = keyof typeof BASES;
 
 function kindOf(form: FormData): Kind {
@@ -25,36 +31,85 @@ async function post(path: string, body?: unknown) {
   const fn = api.POST as unknown as (
     p: string,
     init: { body?: unknown },
-  ) => Promise<{ data?: Record<string, unknown>; error?: unknown; response: Response }>;
+  ) => Promise<{
+    data?: Record<string, unknown>;
+    error?: unknown;
+    response: Response;
+  }>;
   return fn(path, { body });
 }
 
-export type CreatedAgent = { name: string; firstName: string; phone: string; email: string; organization: string; code: string | null };
+export type CreatedAgent = {
+  name: string;
+  firstName: string;
+  phone: string;
+  email: string;
+  organization: string;
+  code: string | null;
+};
 
 export type AgentFormState =
   | { status: "idle" }
   | { status: "error"; message: string; values: Record<string, string> }
   | { status: "done"; agent: CreatedAgent };
 
-const FIELDS = ["organization", "phone_number", "phone_country", "first_name", "last_name", "email"];
+const FIELDS = [
+  "organization",
+  "phone_number",
+  "phone_country",
+  "first_name",
+  "last_name",
+  "email",
+  "employer",
+];
 
-export async function createAgent(_prev: AgentFormState, form: FormData): Promise<AgentFormState> {
-  const v = Object.fromEntries(FIELDS.map((k) => [k, String(form.get(k) ?? "")]));
+export async function createAgent(
+  _prev: AgentFormState,
+  form: FormData,
+): Promise<AgentFormState> {
+  const v = Object.fromEntries(
+    FIELDS.map((k) => [k, String(form.get(k) ?? "")]),
+  );
   const kind = kindOf(form);
-  if (!v.organization) return { status: "error", message: "Choisissez l'organisation d'affectation.", values: v };
-  if (!v.phone_number?.trim()) return { status: "error", message: "Indiquez le numéro de téléphone.", values: v };
-  if (kind === "agronomist" && !v.email?.trim()) return { status: "error", message: "Indiquez l'e-mail : l'agronome s'en sert pour se connecter.", values: v };
+  if (!v.organization)
+    return {
+      status: "error",
+      message: "Choisissez l'organisation d'affectation.",
+      values: v,
+    };
+  if (!v.phone_number?.trim())
+    return {
+      status: "error",
+      message: "Indiquez le numéro de téléphone.",
+      values: v,
+    };
+  if (kind === "agronomist" && !v.email?.trim())
+    return {
+      status: "error",
+      message: "Indiquez l'e-mail : l'agronome s'en sert pour se connecter.",
+      values: v,
+    };
   const { data, error } = await post(BASES[kind], {
     organization: v.organization,
     phone_number: toInternationalPhone(v.phone_number, v.phone_country || "SN"),
     first_name: (v.first_name ?? "").trim(),
     last_name: (v.last_name ?? "").trim(),
     ...(kind === "agronomist" ? { email: (v.email ?? "").trim() } : {}),
+    ...(v.employer ? { employer: v.employer } : {}),
   });
-  if (!data) return { status: "error", message: apiErrorMessage(error), values: v };
+  if (!data)
+    return { status: "error", message: apiErrorMessage(error), values: v };
   revalidatePath(PAGES[kind]);
-  const user = data.user as { first_name: string; last_name: string; phone_number: string; email?: string | null };
-  const organization = data.organization as { name: string; short_name: string };
+  const user = data.user as {
+    first_name: string;
+    last_name: string;
+    phone_number: string;
+    email?: string | null;
+  };
+  const organization = data.organization as {
+    name: string;
+    short_name: string;
+  };
   return {
     status: "done",
     agent: {
@@ -68,20 +123,40 @@ export async function createAgent(_prev: AgentFormState, form: FormData): Promis
   };
 }
 
-export type AgentActionState = { status: "idle" } | { status: "error"; message: string } | { status: "code"; code: string };
+export type AgentActionState =
+  | { status: "idle" }
+  | { status: "error"; message: string }
+  | { status: "code"; code: string };
 
 /** Suspendre, réactiver, retirer l'agent de la coopérative, ou émettre un nouveau code. */
-export async function agentAction(_prev: AgentActionState, form: FormData): Promise<AgentActionState> {
+export async function agentAction(
+  _prev: AgentActionState,
+  form: FormData,
+): Promise<AgentActionState> {
   const id = String(form.get("membership_id") ?? "");
   const op = String(form.get("op") ?? "");
   const kind = kindOf(form);
-  if (!/^[0-9a-f-]{36}$/.test(id)) return { status: "error", message: "Affectation introuvable." };
+  if (!/^[0-9a-f-]{36}$/.test(id))
+    return { status: "error", message: "Affectation introuvable." };
   if (op === "code") {
     const { data, error } = await post(`${BASES[kind]}${id}/activation-code/`);
     if (!data) return { status: "error", message: apiErrorMessage(error) };
     return { status: "code", code: String(data.activation_code) };
   }
-  if (!["suspend", "reactivate", "revoke"].includes(op)) return { status: "error", message: "Action inconnue." };
+  if (op === "employer") {
+    const employer = String(form.get("employer") ?? "");
+    if (!["pest_ai", "cooperative"].includes(employer))
+      return { status: "error", message: "Choisissez l'employeur." };
+    const { error, response } = await post(`${BASES[kind]}${id}/employer/`, {
+      employer,
+    });
+    if (!response.ok)
+      return { status: "error", message: apiErrorMessage(error) };
+    revalidatePath(PAGES[kind]);
+    return { status: "idle" };
+  }
+  if (!["suspend", "reactivate", "revoke"].includes(op))
+    return { status: "error", message: "Action inconnue." };
   const { error, response } = await post(`${BASES[kind]}${id}/${op}/`);
   if (!response.ok) return { status: "error", message: apiErrorMessage(error) };
   revalidatePath(PAGES[kind]);

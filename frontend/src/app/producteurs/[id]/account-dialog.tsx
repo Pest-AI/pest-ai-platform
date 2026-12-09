@@ -31,9 +31,11 @@ export function OpenAccountButton({
   // App terrain du même environnement (staging ou production) que ce Web OS.
   const origin = terrainUrl();
 
-  const run = () =>
+  const [confirmReset, setConfirmReset] = useState(false);
+  const run = (reset = false) =>
     start(async () => {
-      setResult(await openProducerAccount(producerId, scope));
+      setResult(await openProducerAccount(producerId, scope, reset));
+      setConfirmReset(false);
     });
 
   return (
@@ -42,6 +44,7 @@ export function OpenAccountButton({
         variant="secondary"
         onClick={() => {
           setResult(null);
+          setConfirmReset(false);
           setOpen(true);
         }}
       >
@@ -81,10 +84,21 @@ export function OpenAccountButton({
                   }
                 />
               ) : (
-                <Alert tone="info">
-                  Ce compte est déjà activé : le producteur se connecte avec son
-                  numéro et son mot de passe.
-                </Alert>
+                <>
+                  <Alert tone="info">
+                    Ce compte est déjà activé : le producteur se connecte avec
+                    son numéro et son code à 6 chiffres.
+                  </Alert>
+                  {confirmReset ? (
+                    <Alert tone="warning">
+                      Code oublié ou téléphone perdu : son code actuel ne
+                      marchera plus et il sera déconnecté de tous ses
+                      téléphones. Vous lui donnez un nouveau code
+                      d&apos;activation ; ses champs et ses messages ne bougent
+                      pas.
+                    </Alert>
+                  ) : null}
+                </>
               )}
               {result.granted.length ? (
                 <p className="text-[13.5px]">
@@ -98,8 +112,22 @@ export function OpenAccountButton({
           <Button variant="ghost" onClick={() => setOpen(false)}>
             Fermer
           </Button>
+          {result?.status === "done" && !result.code ? (
+            confirmReset ? (
+              <Button onClick={() => run(true)} disabled={pending}>
+                {pending ? (
+                  <LoaderCircle className="animate-spin" aria-hidden />
+                ) : null}
+                Réinitialiser son accès
+              </Button>
+            ) : (
+              <Button variant="secondary" onClick={() => setConfirmReset(true)}>
+                Code oublié : réinitialiser son accès
+              </Button>
+            )
+          ) : null}
           {!result || result.status === "error" ? (
-            <Button onClick={run} disabled={pending}>
+            <Button onClick={() => run()} disabled={pending}>
               {pending ? (
                 <LoaderCircle className="animate-spin" aria-hidden />
               ) : null}

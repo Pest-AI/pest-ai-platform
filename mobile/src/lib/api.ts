@@ -44,6 +44,15 @@ export class SessionExpiredError extends Error {
 }
 
 /** Téléphone déclaré perdu ou révoqué par PEST AI (lot 15) : données du compte effacées. */
+/** Lot 21C : l'app du producteur n'est pas dans le contrat de sa coopérative. */
+export class ServiceClosedError extends SessionExpiredError {
+  constructor(message: string) {
+    super();
+    this.message = message;
+    this.name = "ServiceClosedError";
+  }
+}
+
 export class DeviceRevokedError extends SessionExpiredError {
   constructor(message?: string) {
     super();
@@ -55,6 +64,7 @@ export class DeviceRevokedError extends SessionExpiredError {
 }
 
 const REVOKED_CODE = "device_revoked";
+const SERVICE_CLOSED_CODE = "producer_app_closed";
 
 export class ApiError extends Error {
   constructor(
@@ -93,6 +103,7 @@ export function createApiClient({
   sessionKind = () => "device",
   deviceId = async () => null,
   onDeviceRevoked = async () => undefined,
+  onServiceClosed = async () => undefined,
 }: {
   baseUrl: string;
   store: KeyValueStore;
@@ -105,6 +116,8 @@ export function createApiClient({
   deviceId?: () => Promise<string | null>;
   /** Appelé quand l'API signale l'appareil révoqué : effacer les données gardées. */
   onDeviceRevoked?: () => Promise<void>;
+  /** Appelé quand l'app du producteur est fermée par le contrat (lot 21C), avec le message. */
+  onServiceClosed?: (message: string) => Promise<void>;
 }) {
   let refreshing: Promise<Refresh> | null = null;
   let revokedMessage: string | null = null;
@@ -241,6 +254,15 @@ export function createApiClient({
       if (renewed === "unavailable") throw new NetworkError(SERVER_WAKING);
       await clearSession();
       throw new SessionExpiredError();
+    }
+    if (response.status === 403) {
+      const body = (await readJson(response.clone())) as { code?: string; detail?: string } | null;
+      if (body?.code === SERVICE_CLOSED_CODE) {
+        const message = body.detail ?? "L'app du producteur n'est pas incluse dans le contrat de votre coopérative.";
+        await clearSession();
+        await onServiceClosed(message).catch(() => undefined);
+        throw new ServiceClosedError(message);
+      }
     }
     // Fichier (photo, document) : contenu brut, lu avec les mêmes droits que les données.
     if (options.as === "blob") {

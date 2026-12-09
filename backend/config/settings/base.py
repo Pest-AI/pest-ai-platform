@@ -77,6 +77,7 @@ LOCAL_APPS = [
     "apps.agenda",
     "apps.producer_space",
     "apps.itineraries",
+    "apps.contracts",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -252,6 +253,7 @@ SPECTACULAR_SETTINGS = {
         "SoilAssessmentStatusEnum": "apps.parcels.soil_assessment.ASSESSMENT_STATUSES",
         "SmsCancelReasonEnum": "apps.messaging.models.SmsCancelReason",
         "MembershipStatusEnum": "apps.organizations.models.MembershipStatus",
+        "EmployerEnum": "apps.organizations.models.Employer",
         "DiagnosticStatusEnum": "apps.diagnostics.models.DiagnosticStatus",
         "AnalysisStatusEnum": "apps.diagnostics.models.AnalysisStatus",
         "DiagnosticDecisionEnum": "apps.diagnostics.models.ReviewDecision",
@@ -380,6 +382,17 @@ ALERT_HEAVY_RAIN_MM = env.int("ALERT_HEAVY_RAIN_MM", default=30)
 ALERT_HEAT_C = env.int("ALERT_HEAT_C", default=40)
 ALERT_DRY_DAYS = env.int("ALERT_DRY_DAYS", default=10)
 PRODUCER_WOLOF_DRAFTS = env.bool("PRODUCER_WOLOF_DRAFTS", default=DIAGNOSTIC_USE_DRAFT_KNOWLEDGE)
+# Lot 20G (décision du 09/12/2026) : le producteur passe par une coopérative et ne crée ni champ
+# ni cycle. True rouvre la gestion de son espace (producteur indépendant, phase 2 ou 3).
+PRODUCER_SELF_MANAGEMENT = env.bool("PRODUCER_SELF_MANAGEMENT", default=False)
+# Lot 21B (décision du 09/12/2026) : administrateur et gérant de coopérative en supervision
+# (consultation) ; PEST AI et ses agents enrôlent. False rend l'ancienne gestion par la
+# coopérative.
+COOP_SUPERVISION = env.bool("COOP_SUPERVISION", default=True)
+# Lot 21C : un service absent du contrat en cours est fermé (false : tout reste ouvert).
+CONTRACT_SERVICES_ENFORCED = env.bool("CONTRACT_SERVICES_ENFORCED", default=True)
+# Jours de grâce après la fin d'un contrat non renouvelé, avant la fermeture des services.
+CONTRACT_GRACE_DAYS = env.int("CONTRACT_GRACE_DAYS", default=30)
 # Seuil en trois niveaux (lot 2) : confiance à partir de laquelle des premiers conseils sans
 # produit sont montrés avant l'agronome, et seuil de la confiance moyenne.
 # Lot 19C : 75 % (consigne du fondateur, 08/12/2026 ; 0,8 avant). Réglable par variable.

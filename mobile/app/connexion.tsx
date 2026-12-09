@@ -18,6 +18,7 @@ import { PinDots, PinKeypad } from "@/components/pin-pad";
 import { Alert, Button, Input, type InputRef, T } from "@/components/ui";
 import { ApiError, DeviceRevokedError, NetworkError } from "@/lib/api";
 import { takeRevocationNotice } from "@/lib/device-revocation";
+import { takeServiceClosedNotice } from "@/lib/service-closed";
 import { DEFAULT_COUNTRY, splitPhone, toInternationalPhone } from "@/lib/phone";
 import { type KnownAccount, hasPasswordForPin, initials, keepPasswordForPin, lastAccount, maskPhone, takePasswordForPin } from "@/lib/pin";
 import { useSession } from "@/lib/session";
@@ -41,6 +42,7 @@ export default function LoginScreen() {
   const [mode, setMode] = useState<"pin" | "password">("pin");
   const [known, setKnown] = useState<KnownAccount | null>(null);
   const [pinPhone, setPinPhone] = useState<string | null>(null);
+  const [forgot, setForgot] = useState(false);
   const [pin, setPin] = useState("");
 
   useEffect(() => {
@@ -59,6 +61,10 @@ export default function LoginScreen() {
   useEffect(() => {
     void takeRevocationNotice().then((revoked) => {
       if (revoked) setError(new DeviceRevokedError().message);
+    });
+    // Lot 21C : app du producteur absente du contrat de sa coopérative.
+    void takeServiceClosedNotice().then((message) => {
+      if (message) setError(message);
     });
   }, []);
 
@@ -96,6 +102,7 @@ export default function LoginScreen() {
           <Pressable
             onPress={() => {
               setPinPhone(null);
+              setForgot(false);
               setPin("");
               setError(null);
             }}
@@ -126,18 +133,39 @@ export default function LoginScreen() {
             disabled={busy}
             dark
           />
-          <Pressable
-            onPress={() => {
-              setMode("password");
-              setPinPhone(null);
-              setPin("");
-              setError(null);
-            }}
-            accessibilityRole="button"
-            style={{ padding: 14, marginTop: 6 }}
-          >
-            <T style={{ color: colors.onForestMuted, fontSize: 15, fontWeight: "700" }}>Code PIN oublié ? Mot de passe</T>
-          </Pressable>
+          {forgot ? (
+            // Lot 20F : le producteur n'a pas de mot de passe ; son agent réinitialise son accès.
+            <View style={styles.forgot} accessibilityLiveRegion="polite">
+              <T style={{ color: "#fff", fontSize: 16, fontWeight: "700" }}>Code oublié ?</T>
+              <T style={{ color: colors.onForestMuted, fontSize: 14, lineHeight: 20 }}>
+                Appelez votre agent : il réinitialise votre accès et vous donne un nouveau code d&apos;activation. Vos champs et vos messages sont gardés.
+              </T>
+              <Pressable
+                onPress={() => router.push(pinPhone ? `/activer?tel=${encodeURIComponent(pinPhone)}` : "/activer")}
+                accessibilityRole="button"
+                style={styles.forgotBtn}
+              >
+                <T style={{ color: colors.night, fontSize: 16, fontWeight: "700" }}>J&apos;ai un nouveau code</T>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  setForgot(false);
+                  setMode("password");
+                  setPinPhone(null);
+                  setPin("");
+                  setError(null);
+                }}
+                accessibilityRole="button"
+                style={{ padding: 8, alignSelf: "center" }}
+              >
+                <T style={{ color: colors.onForestMuted, fontSize: 14, fontWeight: "700" }}>Membre d&apos;équipe : se connecter avec le mot de passe</T>
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable onPress={() => setForgot(true)} accessibilityRole="button" style={{ padding: 14, marginTop: 6 }}>
+              <T style={{ color: colors.onForestMuted, fontSize: 15, fontWeight: "700" }}>Code oublié ?</T>
+            </Pressable>
+          )}
         </View>
       </View>
     );
@@ -312,6 +340,8 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
+  forgot: { alignSelf: "stretch", gap: 10, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.08)", padding: 16, marginTop: 8 },
+  forgotBtn: { height: 52, borderRadius: 18, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
   heroShade: { backgroundColor: "rgba(10,38,22,0.25)" },
   pinScreen: { flex: 1, backgroundColor: colors.forest, paddingHorizontal: 20, alignItems: "center" },
   avatar: {

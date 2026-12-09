@@ -46,6 +46,26 @@ def permission_codes_for_roles(role_codes) -> set[str]:
     )
 
 
+def supervised_permission_codes(organization, role_codes) -> set[str]:
+    """Lot 21B : droits d'un membre de coopérative, le gérant et l'administrateur en
+    supervision. Un autre rôle tenu en même temps (agent, agronome) garde ses droits."""
+    from django.conf import settings
+
+    if not settings.COOP_SUPERVISION or organization.organization_type == "pest_ai":
+        return permission_codes_for_roles(role_codes)
+    supervisors = [r for r in role_codes if r in C.SUPERVISOR_ROLES]
+    others = [r for r in role_codes if r not in C.SUPERVISOR_ROLES]
+    codes = permission_codes_for_roles(others) if others else set()
+    if supervisors:
+        codes |= permission_codes_for_roles(supervisors) & set(C.SUPERVISOR_READ_CODES)
+        from apps.contracts.services import current_contract
+
+        contract = current_contract(organization)
+        if contract is not None and contract.coop_can_add_producers:
+            codes |= set(C.SUPERVISOR_CONTRACT_CODES)
+    return codes
+
+
 def active_platform_assignments(user):
     return PlatformRoleAssignment.objects.active().filter(
         user=user,

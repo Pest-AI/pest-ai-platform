@@ -114,3 +114,38 @@ espace personnel, tout est enregistré tout de suite.
   carte à l'autre, « Tracer un autre champ ».
 - Migrations : `producer_space/0004_declarations_du_producteur` (table des déclarations) et
   `notifications/0009_types_declarations` (deux types de notification, sans changement de table).
+
+## Code oublié (lot 20F)
+
+- **Le producteur** : sur l'écran du code PIN, « Code oublié ? » explique d'appeler son agent,
+  puis « J'ai un nouveau code » ouvre l'activation avec son numéro prérempli. Le producteur n'a
+  pas de mot de passe ; le lien « mot de passe » reste pour les membres d'équipe.
+- **L'agent** (fiche du producteur, carte « Compte PEST AI ») ou le Web OS (fiche producteur,
+  « Code d'activation », et console PEST AI → Producteurs) : sur un compte déjà activé,
+  « Code oublié : réinitialiser son accès », avec confirmation.
+- **Effet** : code PIN et mot de passe effacés, toutes ses sessions fermées (téléphone perdu ou
+  prêté), nouveau code d'activation valable 7 jours, donné une seule fois. Ses champs, demandes,
+  diagnostics et récoltes ne bougent pas. Journal de sécurité `pin_change / reset_by_staff`.
+- API : `POST /api/v1/producers/{id}/account/reset/` (permission `producers.create`, agent
+  terrain compris) et `POST /api/v1/platform/producers/{id}/account/reset/` (Super Admin).
+  Refusé pour un numéro qui est aussi un compte d'équipe (son accès se gère dans l'équipe).
+- Après 10 codes faux, le message indique désormais de demander à son agent de réinitialiser
+  l'accès. Aucune migration.
+
+## Le producteur consulte et déclare (lot 20G)
+
+**Décision du fondateur (09/12/2026)** : pour l'instant, tout passe par une coopérative. PEST AI
+(console) et l'agent enrôlent les champs, démarrent les cycles et modifient les parcelles et
+leur AgroID. Le producteur **consulte**, photographie une plante, demande un diagnostic,
+demande de l'aide et **déclare** ses récoltes et ses travaux (confirmés par l'agent).
+
+- Serveur : l'espace personnel ne donne plus `personal.parcels.register`,
+  `personal.parcels.manage` ni `personal.crop_cycles.manage`. Il garde la lecture de ses champs,
+  cycles, campagnes, opérations et récoltes (`personal.parcels.view`). Réglage
+  `PRODUCER_SELF_MANAGEMENT` (faux par défaut) : le rouvrir pour le producteur indépendant
+  (phase 2 ou 3) ; les tests de ce parcours tournent avec ce réglage.
+- App : « Tracer mon champ » retiré (tuile de l'accueil remplacée par « Travaux », lien retiré de
+  la carte AgroID, l'adresse du tracé renvoie vers Mes champs) ; « Démarrer un cycle » et les
+  modifications de parcelle disparaissent d'eux-mêmes (droits de l'espace).
+- Grand écran (PC, tablette) : le menu latéral du producteur est le sien (Accueil, Mes champs,
+  Messages, Ma carte AgroID, et « Photo d'une plante »), plus celui de l'agent.

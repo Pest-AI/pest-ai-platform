@@ -232,7 +232,10 @@ def test_personal_workspace_opens_with_producer_profile(make_user, api):
     )
     context = client.get("/api/v1/workspace/").json()
     assert context["kind"] == "personal"
-    assert "personal.parcels.register" in context["permissions"]
+    assert "personal.parcels.view" in context["permissions"]
+    # Lot 20G (09/12/2026) : le producteur consulte et déclare ; il n'enregistre pas de champ.
+    assert "personal.parcels.register" not in context["permissions"]
+    assert "personal.crop_cycles.manage" not in context["permissions"]
     assert context["roles"] == []
     # Les droits personnels n'ouvrent aucune route d'organisation.
     assert client.get("/api/v1/organization/").status_code == 403

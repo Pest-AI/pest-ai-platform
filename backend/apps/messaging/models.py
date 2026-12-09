@@ -32,6 +32,7 @@ class SmsCancelReason(models.TextChoices):
     DAY_LIMIT = "day_limit", "Plafond de SMS du jour atteint"
     EXPIRED = "expired", "Trop ancien pour être encore utile"
     NO_CONSENT = "no_consent", "Le producteur ne veut plus de SMS"
+    NOT_IN_CONTRACT = "contract", "SMS non inclus dans le contrat de la coopérative"
 
 
 class SmsMessage(BaseModel):

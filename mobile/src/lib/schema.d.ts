@@ -2752,6 +2752,46 @@ export interface paths {
         patch: operations["organization_partial_update"];
         trace?: never;
     };
+    "/api/v1/organization/contract/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Notre contrat PEST AI
+         * @description Offre, dates, limites, services ouverts, utilisation et alertes de la coopérative (sans le prix ni le document).
+         */
+        get: operations["organization_contract_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/oversight/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * À surveiller (gérant de coopérative)
+         * @description Lot 21B. Ce qui attend une action des agents ou des agronomes : demandes d'aide sans réponse, déclarations à confirmer, diagnostics en attente.
+         */
+        get: operations["organization_oversight_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/": {
         parameters: {
             query?: never;
@@ -3469,6 +3509,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/agents/{id}/employer/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Employeur de l'agent ou de l'agronome (lot 21B)
+         * @description Agents terrain, gérés uniquement par PEST AI (décision du 24/11/2026).
+         */
+        post: operations["platform_agents_employer_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/agents/{id}/reactivate/": {
         parameters: {
             query?: never;
@@ -3609,6 +3669,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/agronomists/{id}/employer/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Employeur de l'agent ou de l'agronome (lot 21B)
+         * @description Agronomes créés et affectés depuis la console PEST AI (décision du 01/12/2026).
+         *     Ils se connectent au Web OS avec l'e-mail saisi ici (ou leur numéro).
+         */
+        post: operations["platform_agronomists_employer_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/agronomists/{id}/reactivate/": {
         parameters: {
             query?: never;
@@ -3712,6 +3793,80 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/contracts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Toutes les coopératives et leur contrat
+         * @description Une ligne par organisation : contrat en cours (ou à venir), utilisation, alertes (fin proche, limite dépassée, sans contrat).
+         */
+        get: operations["platform_contracts_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/contracts/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier un contrat */
+        patch: operations["platform_contracts_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/platform/contracts/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Annuler un contrat */
+        post: operations["platform_contracts_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier un contrat */
+        patch: operations["platform_contracts_cancel_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/platform/contracts/{id}/document/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** PDF du contrat signé */
+        get: operations["platform_contracts_document_retrieve"];
+        put?: never;
+        /** Joindre le PDF signé */
+        post: operations["platform_contracts_document_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier un contrat */
+        patch: operations["platform_contracts_document_partial_update"];
         trace?: never;
     };
     "/api/v1/platform/costs/": {
@@ -3852,6 +4007,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/offers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Catalogue des offres */
+        get: operations["platform_offers_list"];
+        put?: never;
+        /** Créer une offre */
+        post: operations["platform_offers_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/offers/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier une offre
+         * @description Ne change pas les contrats déjà signés (ils gardent leurs conditions).
+         */
+        patch: operations["platform_offers_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/platform/offers/{id}/retire/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retirer une offre */
+        post: operations["platform_offers_retire_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier une offre
+         * @description Ne change pas les contrats déjà signés (ils gardent leurs conditions).
+         */
+        patch: operations["platform_offers_retire_partial_update"];
+        trace?: never;
+    };
     "/api/v1/platform/organizations/": {
         parameters: {
             query?: never;
@@ -3942,6 +4156,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/organizations/{id}/contracts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contrats d'une organisation */
+        get: operations["platform_organizations_contracts_list"];
+        put?: never;
+        /**
+         * Signer un contrat
+         * @description Limites et services recopiés de l'offre ; ceux envoyés les remplacent pour cette coopérative.
+         */
+        post: operations["platform_organizations_contracts_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/overview/": {
         parameters: {
             query?: never;
@@ -3996,6 +4231,43 @@ export interface paths {
          * @description Comme pour une coopérative ; les parcelles qu'il exploite et que suivent ses organisations lui sont ouvertes en consultation. Réservé au Super Admin.
          */
         post: operations["platform_producers_account_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/producers/{id}/account/reset/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Réinitialiser l'accès d'un producteur (console)
+         * @description Lot 20F. Comme pour une coopérative. Réservé au Super Admin.
+         */
+        post: operations["platform_producers_account_reset_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/services/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Services possibles */
+        get: operations["platform_services_list"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4161,6 +4433,26 @@ export interface paths {
          * @description Crée le compte sur le numéro principal du producteur (ou le rouvre s'il n'a jamais été activé) et renvoie un code d'activation, une seule fois. Les parcelles qu'il exploite et que l'organisation suit lui sont ouvertes en consultation (l'agent terrain compris, décision du 02/12/2026).
          */
         post: operations["producers_account_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/producers/{id}/account/reset/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Réinitialiser l'accès du producteur (code oublié)
+         * @description Lot 20F. Efface son code PIN, ferme ses sessions et renvoie un nouveau code d'activation, une seule fois. Ses données ne bougent pas. Agent terrain compris.
+         */
+        post: operations["producers_account_reset_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5170,6 +5462,15 @@ export interface components {
             id: string;
             lang?: string;
         };
+        /**
+         * @description * `month` - Par mois
+         *     * `year` - Par an
+         *     * `campaign` - Par campagne
+         *     * `once` - Une fois
+         *     * `free` - Gratuit
+         * @enum {string}
+         */
+        BillingPeriodEnum: "month" | "year" | "campaign" | "once" | "free";
         /** @enum {unknown} */
         BlankEnum: "";
         /**
@@ -5301,6 +5602,9 @@ export interface components {
             /** Format: date */
             end_date?: string | null;
             status?: components["schemas"]["CampaignStatusEnum"];
+        };
+        CancelRequest: {
+            reason: string;
         };
         Candidate: {
             code: string;
@@ -5532,6 +5836,71 @@ export interface components {
          * @enum {string}
          */
         ContactTypeEnum: "phone" | "whatsapp" | "email" | "relay_person";
+        Contract: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            organization: string;
+            readonly organization_name: string;
+            /** Format: uuid */
+            offer: string;
+            readonly offer_name: string;
+            /** @description upcoming, active, expiring (fin dans 30 jours), ended, cancelled */
+            readonly status: string;
+            /** Format: date */
+            start_date: string;
+            /**
+             * Format: date
+             * @description Vide : sans date de fin.
+             */
+            end_date?: string | null;
+            /** Format: date */
+            signed_on?: string | null;
+            /** @description Nom et fonction du signataire. */
+            signatory?: string;
+            notes?: string;
+            /** @description Durée prévue en saisons (vide : sans durée fixe). */
+            duration_seasons?: number | null;
+            max_producers?: number | null;
+            max_agents?: number | null;
+            /** Format: decimal */
+            max_hectares?: string | null;
+            /** @description La coopérative peut enregistrer elle-même ses producteurs. */
+            coop_can_add_producers?: boolean;
+            readonly services: string[];
+            readonly services_detail: components["schemas"]["Service"][];
+            /** Format: int64 */
+            price_fcfa?: number | null;
+            billing_period?: components["schemas"]["BillingPeriodEnum"] | components["schemas"]["BlankEnum"];
+            readonly has_document: boolean;
+            document_name?: string;
+            /** Format: date-time */
+            cancelled_at?: string | null;
+            cancel_reason?: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        ContractWriteRequest: {
+            duration_seasons?: number | null;
+            max_producers?: number | null;
+            max_agents?: number | null;
+            /** Format: decimal */
+            max_hectares?: string | null;
+            coop_can_add_producers?: boolean;
+            services?: components["schemas"]["ServicesEnum"][];
+            price_fcfa?: number | null;
+            billing_period?: components["schemas"]["BillingPeriodEnum"] | components["schemas"]["BlankEnum"];
+            /** Format: uuid */
+            offer?: string;
+            /** Format: date */
+            start_date?: string;
+            /** Format: date */
+            end_date?: string | null;
+            /** Format: date */
+            signed_on?: string | null;
+            signatory?: string;
+            notes?: string;
+        };
         CostAI: {
             analyses: number;
             succeeded: number;
@@ -6226,6 +6595,10 @@ export interface components {
          * @enum {string}
          */
         DiagnosticStatusEnum: "queued" | "analysing" | "to_review" | "validated" | "rejected";
+        DocumentRequest: {
+            content_base64: string;
+            name?: string;
+        };
         Dossier: {
             /** Format: uuid */
             readonly id: string;
@@ -6317,6 +6690,15 @@ export interface components {
             message: string;
             remaining: number;
             crop: string;
+        };
+        /**
+         * @description * `pest_ai` - PEST AI
+         *     * `cooperative` - La coopérative
+         * @enum {string}
+         */
+        EmployerEnum: "pest_ai" | "cooperative";
+        EmployerRequest: {
+            employer: components["schemas"]["EmployerEnum"];
         };
         EndFixedCostRequest: {
             /** @description Dernier mois compté (AAAA-MM). */
@@ -7283,6 +7665,12 @@ export interface components {
             organizations?: string[];
             readonly is_reviewer: boolean;
         };
+        /** @description Ce que voit la coopérative : son contrat, son utilisation, les alertes. */
+        MyContract: {
+            contract: components["schemas"]["OrgContract"] | null;
+            usage: components["schemas"]["Usage"];
+            warnings: string[];
+        };
         MyHarvest: {
             id: string;
             /** Format: uuid */
@@ -7548,6 +7936,49 @@ export interface components {
          * @enum {string}
          */
         ObservationTypeEnum: "plant_health" | "crop_status" | "weather_damage" | "general";
+        Offer: {
+            /** Format: uuid */
+            readonly id: string;
+            /** @description Par exemple : pilote. */
+            code: string;
+            name: string;
+            description?: string;
+            status?: components["schemas"]["OfferStatusEnum"];
+            /** @description Durée prévue en saisons (vide : sans durée fixe). */
+            duration_seasons?: number | null;
+            max_producers?: number | null;
+            max_agents?: number | null;
+            /** Format: decimal */
+            max_hectares?: string | null;
+            /** @description La coopérative peut enregistrer elle-même ses producteurs. */
+            coop_can_add_producers?: boolean;
+            readonly services: string[];
+            /** Format: int64 */
+            price_fcfa?: number | null;
+            billing_period?: components["schemas"]["BillingPeriodEnum"] | components["schemas"]["BlankEnum"];
+            /** @description Contrats non annulés. */
+            readonly contracts: number;
+        };
+        /**
+         * @description * `active` - Proposée
+         *     * `retired` - Retirée
+         * @enum {string}
+         */
+        OfferStatusEnum: "active" | "retired";
+        OfferWriteRequest: {
+            duration_seasons?: number | null;
+            max_producers?: number | null;
+            max_agents?: number | null;
+            /** Format: decimal */
+            max_hectares?: string | null;
+            coop_can_add_producers?: boolean;
+            services?: components["schemas"]["ServicesEnum"][];
+            price_fcfa?: number | null;
+            billing_period?: components["schemas"]["BillingPeriodEnum"] | components["schemas"]["BlankEnum"];
+            code?: string;
+            name?: string;
+            description?: string;
+        };
         OpenAccount: {
             phone: string;
             activation_code: string | null;
@@ -7757,6 +8188,45 @@ export interface components {
             treatment_duration?: string;
             zone_name: string | null;
         };
+        /** @description Le contrat vu par la coopérative : sans prix, notes ni document. */
+        OrgContract: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            organization: string;
+            readonly organization_name: string;
+            /** Format: uuid */
+            offer: string;
+            readonly offer_name: string;
+            /** @description upcoming, active, expiring (fin dans 30 jours), ended, cancelled */
+            readonly status: string;
+            /** Format: date */
+            start_date: string;
+            /**
+             * Format: date
+             * @description Vide : sans date de fin.
+             */
+            end_date?: string | null;
+            /** Format: date */
+            signed_on?: string | null;
+            /** @description Nom et fonction du signataire. */
+            signatory?: string;
+            /** @description Durée prévue en saisons (vide : sans durée fixe). */
+            duration_seasons?: number | null;
+            max_producers?: number | null;
+            max_agents?: number | null;
+            /** Format: decimal */
+            max_hectares?: string | null;
+            /** @description La coopérative peut enregistrer elle-même ses producteurs. */
+            coop_can_add_producers?: boolean;
+            readonly services: string[];
+            readonly services_detail: components["schemas"]["Service"][];
+            /** Format: date-time */
+            cancelled_at?: string | null;
+            cancel_reason?: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
         Organization: {
             /** Format: uuid */
             readonly id: string;
@@ -7798,6 +8268,10 @@ export interface components {
             /** @default  */
             last_name: string;
         };
+        OrganizationRef: {
+            id: string;
+            name: string;
+        };
         /**
          * @description * `pending` - En attente
          *     * `active` - Active
@@ -7825,6 +8299,18 @@ export interface components {
          * @enum {string}
          */
         OutcomeEnum: "improving" | "no_news" | "not_resolved" | "resolved";
+        Oversight: {
+            /** @description Demandes d'aide en attente. */
+            help_open: number;
+            /** @description En attente depuis plus de 48 h. */
+            help_late: number;
+            /** @description Récoltes et travaux à confirmer. */
+            declarations_pending: number;
+            /** @description À confirmer depuis plus de 3 jours. */
+            declarations_late: number;
+            /** @description Diagnostics en attente d'agronome. */
+            diagnostics_waiting: number;
+        };
         Overview: {
             /** @description Vrai si au moins un filtre est appliqué. */
             filtered: boolean;
@@ -8608,6 +9094,27 @@ export interface components {
             end_date?: string | null;
             status?: components["schemas"]["CampaignStatusEnum"];
         };
+        PatchedContractWriteRequest: {
+            duration_seasons?: number | null;
+            max_producers?: number | null;
+            max_agents?: number | null;
+            /** Format: decimal */
+            max_hectares?: string | null;
+            coop_can_add_producers?: boolean;
+            services?: components["schemas"]["ServicesEnum"][];
+            price_fcfa?: number | null;
+            billing_period?: components["schemas"]["BillingPeriodEnum"] | components["schemas"]["BlankEnum"];
+            /** Format: uuid */
+            offer?: string;
+            /** Format: date */
+            start_date?: string;
+            /** Format: date */
+            end_date?: string | null;
+            /** Format: date */
+            signed_on?: string | null;
+            signatory?: string;
+            notes?: string;
+        };
         /** @description Semence, implantation et précédent cultural (J18d, addendum v2.3). */
         PatchedCropCycleUpdateRequest: {
             seed_source?: components["schemas"]["SeedSourceEnum"] | components["schemas"]["BlankEnum"];
@@ -8703,6 +9210,20 @@ export interface components {
             email?: (string) | null;
             /** Langue préférée */
             preferred_language?: components["schemas"]["PreferredLanguageEnum"];
+        };
+        PatchedOfferWriteRequest: {
+            duration_seasons?: number | null;
+            max_producers?: number | null;
+            max_agents?: number | null;
+            /** Format: decimal */
+            max_hectares?: string | null;
+            coop_can_add_producers?: boolean;
+            services?: components["schemas"]["ServicesEnum"][];
+            price_fcfa?: number | null;
+            billing_period?: components["schemas"]["BillingPeriodEnum"] | components["schemas"]["BlankEnum"];
+            code?: string;
+            name?: string;
+            description?: string;
         };
         PatchedOrganizationRequest: {
             name?: string;
@@ -9048,6 +9569,13 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
             readonly organization: components["schemas"]["AgentOrganization"];
+            /**
+             * @description Agent ou agronome attribué : employé par PEST AI ou par la coopérative.
+             *
+             *     * `pest_ai` - PEST AI
+             *     * `cooperative` - La coopérative
+             */
+            readonly employer: components["schemas"]["EmployerEnum"];
         };
         /** @description Création d'un agent terrain par PEST AI et affectation à une organisation. */
         PlatformAgentCreateRequest: {
@@ -9058,6 +9586,13 @@ export interface components {
             last_name: string;
             /** Format: uuid */
             organization: string;
+            /**
+             * @description Lot 21B : employé par PEST AI ou par la coopérative.
+             *
+             *     * `pest_ai` - PEST AI
+             *     * `cooperative` - La coopérative
+             */
+            employer?: components["schemas"]["EmployerEnum"] | components["schemas"]["BlankEnum"];
         };
         /** @description Adhésion d'un agent terrain, avec son organisation d'affectation. */
         PlatformAgentResult: {
@@ -9076,6 +9611,13 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
             readonly organization: components["schemas"]["AgentOrganization"];
+            /**
+             * @description Agent ou agronome attribué : employé par PEST AI ou par la coopérative.
+             *
+             *     * `pest_ai` - PEST AI
+             *     * `cooperative` - La coopérative
+             */
+            readonly employer: components["schemas"]["EmployerEnum"];
             readonly activation_code: string | null;
         };
         /** @description Adhésion d'un agronome : l'e-mail sert à sa connexion au Web OS. */
@@ -9095,6 +9637,13 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
             readonly organization: components["schemas"]["AgentOrganization"];
+            /**
+             * @description Agent ou agronome attribué : employé par PEST AI ou par la coopérative.
+             *
+             *     * `pest_ai` - PEST AI
+             *     * `cooperative` - La coopérative
+             */
+            readonly employer: components["schemas"]["EmployerEnum"];
         };
         /** @description Agronome : e-mail obligatoire (connexion au Web OS), en plus du téléphone. */
         PlatformAgronomistCreateRequest: {
@@ -9105,6 +9654,13 @@ export interface components {
             last_name: string;
             /** Format: uuid */
             organization: string;
+            /**
+             * @description Lot 21B : employé par PEST AI ou par la coopérative.
+             *
+             *     * `pest_ai` - PEST AI
+             *     * `cooperative` - La coopérative
+             */
+            employer?: components["schemas"]["EmployerEnum"] | components["schemas"]["BlankEnum"];
             /** Format: email */
             email: string;
         };
@@ -9125,7 +9681,20 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
             readonly organization: components["schemas"]["AgentOrganization"];
+            /**
+             * @description Agent ou agronome attribué : employé par PEST AI ou par la coopérative.
+             *
+             *     * `pest_ai` - PEST AI
+             *     * `cooperative` - La coopérative
+             */
+            readonly employer: components["schemas"]["EmployerEnum"];
             readonly activation_code: string | null;
+        };
+        PlatformContractRow: {
+            organization: components["schemas"]["OrganizationRef"];
+            contract: components["schemas"]["Contract"] | null;
+            usage: components["schemas"]["Usage"];
+            warnings: string[];
         };
         PlatformDevice: {
             /** Format: uuid */
@@ -10105,6 +10674,21 @@ export interface components {
          * @enum {string}
          */
         SeedSourceEnum: "certified_purchased" | "farm_saved" | "program" | "local_market" | "other" | "unknown";
+        Service: {
+            code: string;
+            label: string;
+        };
+        /**
+         * @description * `diagnostic_ai` - Diagnostic des plantes par IA, validé par l'agronome
+         *     * `sms` - SMS aux producteurs
+         *     * `voice` - Voix en wolof (lecture des conseils)
+         *     * `weather` - Météo et alertes
+         *     * `producer_app` - App du producteur
+         *     * `itineraries` - Itinéraires techniques et suivi des étapes
+         *     * `soil` - Mesure et bilan du sol
+         * @enum {string}
+         */
+        ServicesEnum: "diagnostic_ai" | "sms" | "voice" | "weather" | "producer_app" | "itineraries" | "soil";
         SessionLoginRequest: {
             /**
              * @description Type de session : `device` (app installée, 90 jours), `browser` (app terrain dans un navigateur, 3 jours), `remember` (Web OS, « Rester connecté », 30 jours), `standard` (Web OS, 12 heures). Durées sans utilisation ; chaque usage les prolonge.
@@ -10241,9 +10825,10 @@ export interface components {
          *     * `day_limit` - Plafond de SMS du jour atteint
          *     * `expired` - Trop ancien pour être encore utile
          *     * `no_consent` - Le producteur ne veut plus de SMS
+         *     * `contract` - SMS non inclus dans le contrat de la coopérative
          * @enum {string}
          */
-        SmsCancelReasonEnum: "week_limit" | "day_limit" | "expired" | "no_consent";
+        SmsCancelReasonEnum: "week_limit" | "day_limit" | "expired" | "no_consent" | "contract";
         SmsConsentRequest: {
             sms_consent: boolean;
         };
@@ -10807,6 +11392,12 @@ export interface components {
          * @enum {string}
          */
         UrgencyEnum: "watch" | "soon" | "urgent" | "immediate";
+        Usage: {
+            producers: number;
+            agents: number;
+            /** Format: decimal */
+            hectares: string;
+        };
         /**
          * @description * `draft` - À valider
          *     * `validated` - Validé
@@ -15744,6 +16335,50 @@ export interface operations {
             };
         };
     };
+    organization_contract_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyContract"];
+                };
+            };
+        };
+    };
+    organization_oversight_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Oversight"];
+                };
+            };
+        };
+    };
     organizations_list: {
         parameters: {
             query?: {
@@ -16960,6 +17595,34 @@ export interface operations {
             };
         };
     };
+    platform_agents_employer_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) adhésion. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployerRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EmployerRequest"];
+                "multipart/form-data": components["schemas"]["EmployerRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformAgent"];
+                };
+            };
+        };
+    };
     platform_agents_reactivate_create: {
         parameters: {
             query?: never;
@@ -17165,6 +17828,34 @@ export interface operations {
             };
         };
     };
+    platform_agronomists_employer_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) adhésion. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployerRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EmployerRequest"];
+                "multipart/form-data": components["schemas"]["EmployerRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformAgent"];
+                };
+            };
+        };
+    };
     platform_agronomists_reactivate_create: {
         parameters: {
             query?: never;
@@ -17315,6 +18006,184 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MonthlyBudget"];
+                };
+            };
+        };
+    };
+    platform_contracts_list: {
+        parameters: {
+            query?: {
+                /** @description Seulement avec une alerte. */
+                alerts?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformContractRow"][];
+                };
+            };
+        };
+    };
+    platform_contracts_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedContractWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedContractWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedContractWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contract"];
+                };
+            };
+        };
+    };
+    platform_contracts_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CancelRequest"];
+                "multipart/form-data": components["schemas"]["CancelRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contract"];
+                };
+            };
+        };
+    };
+    platform_contracts_cancel_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedContractWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedContractWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedContractWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contract"];
+                };
+            };
+        };
+    };
+    platform_contracts_document_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
+    platform_contracts_document_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DocumentRequest"];
+                "multipart/form-data": components["schemas"]["DocumentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contract"];
+                };
+            };
+        };
+    };
+    platform_contracts_document_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedContractWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedContractWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedContractWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contract"];
                 };
             };
         };
@@ -17510,6 +18379,125 @@ export interface operations {
             };
         };
     };
+    platform_offers_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Offer"][];
+                };
+            };
+        };
+    };
+    platform_offers_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OfferWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["OfferWriteRequest"];
+                "multipart/form-data": components["schemas"]["OfferWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Offer"];
+                };
+            };
+        };
+    };
+    platform_offers_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedOfferWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedOfferWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedOfferWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Offer"];
+                };
+            };
+        };
+    };
+    platform_offers_retire_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Offer"];
+                };
+            };
+        };
+    };
+    platform_offers_retire_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedOfferWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedOfferWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedOfferWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Offer"];
+                };
+            };
+        };
+    };
     platform_organizations_list: {
         parameters: {
             query?: {
@@ -17663,6 +18651,54 @@ export interface operations {
             };
         };
     };
+    platform_organizations_contracts_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contract"][];
+                };
+            };
+        };
+    };
+    platform_organizations_contracts_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ContractWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ContractWriteRequest"];
+                "multipart/form-data": components["schemas"]["ContractWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contract"];
+                };
+            };
+        };
+    };
     platform_overview_retrieve: {
         parameters: {
             query?: {
@@ -17734,6 +18770,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OpenAccount"];
+                };
+            };
+        };
+    };
+    platform_producers_account_reset_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenAccount"];
+                };
+            };
+        };
+    };
+    platform_services_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Service"][];
                 };
             };
         };
@@ -17986,6 +19062,30 @@ export interface operations {
         };
     };
     producers_account_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenAccount"];
+                };
+            };
+        };
+    };
+    producers_account_reset_create: {
         parameters: {
             query?: never;
             header: {

@@ -14,6 +14,15 @@ def _vider_le_cache():
     cache.clear()
 
 
+@pytest.fixture(autouse=True)
+def _gestion_par_la_cooperative(settings):
+    """Les tests d'avant le lot 21B se servent de l'administrateur de coopérative pour créer
+    producteurs, parcelles et cycles (parcours que gardent l'agent et la console). Ils tournent
+    donc sans la supervision ; les tests du lot 21B (apps/organizations/tests/test_lot21b.py)
+    la remettent et vérifient la règle du 09/12/2026."""
+    settings.COOP_SUPERVISION = False
+
+
 TEST_PASSWORD = "Mot-de-passe-test-2026"  # noqa: S105 (valeur factice de test)
 
 

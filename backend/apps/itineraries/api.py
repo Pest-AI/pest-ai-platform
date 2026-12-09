@@ -228,7 +228,7 @@ class CycleSpaceMixin:
     def required_permissions(self):
         workspace = getattr(self.request, "workspace", None)
         if workspace is not None and workspace.kind == PERSONAL:
-            return {"GET": "personal.crop_cycles.manage", "POST": "personal.crop_cycles.manage"}
+            return {"GET": "personal.parcels.view", "POST": "personal.crop_cycles.manage"}
         return {"GET": "crop_cycles.view", "POST": "crop_cycles.manage"}
 
     def cycles(self):

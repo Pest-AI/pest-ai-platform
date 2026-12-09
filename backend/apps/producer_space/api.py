@@ -30,7 +30,7 @@ from apps.core.permissions import PlatformPermission, WorkspacePermission
 from apps.itineraries.serializers import FieldPackSerializer
 from apps.producer_space import advice, services, voice, voice_help
 from apps.producer_space import serializers as S
-from apps.producer_space.models import HelpRequest
+from apps.producer_space.models import HelpRequest, HelpStatus
 
 TAG = ["espace producteur"]
 PERSONAL_PERMS = {"GET": "personal.parcels.view", "POST": "personal.parcels.view"}
@@ -215,6 +215,9 @@ class AdviceAudioView(PersonalMixin, APIView):
         responses={(200, "audio/wav"): OpenApiResponse(OpenApiTypes.BINARY)},
     )
     def post(self, request):
+        from apps.contracts.services import require_producer_service
+
+        require_producer_service(self.producer, "voice")  # lot 21C
         s = S.AudioRequestSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         item = advice.find(self.producer, s.validated_data["id"])
@@ -240,11 +243,14 @@ class MyWeatherView(PersonalMixin, APIView):
         responses=S.MyWeatherSerializer,
     )
     def get(self, request):
+        from apps.contracts.services import producer_has_service
         from apps.producer_space import alerts
         from apps.producer_space.advice import producer_cycles
         from apps.weather import api as weather_api
         from apps.weather import services as weather
 
+        if not producer_has_service(self.producer, "weather"):  # lot 21C : hors contrat
+            return Response({"places": [], "alerts": [], "realtime_enabled": False, "sources": []})
         today = timezone.localdate()
         lang = alerts.language_of(request.user)
         places: dict = {}
@@ -448,8 +454,39 @@ class OpenAccountView(APIView):
         producer = visible_producers(ws.organization).filter(pk=pk).first()
         if producer is None:
             raise NotFound("Producteur introuvable dans cet espace.")
+        from apps.contracts.services import require_service
+
+        require_service(ws.organization, "producer_app")  # lot 21C
         result = _run(
             services.open_account, producer, organizations=[ws.organization], by=request.user
+        )
+        return Response(_account(result), status=status.HTTP_201_CREATED)
+
+
+class ResetAccessView(APIView):
+    permission_classes = [IsAuthenticated, WorkspacePermission]
+    required_permissions = {"POST": "producers.create"}
+
+    @extend_schema(
+        tags=TAG,
+        summary="Réinitialiser l'accès du producteur (code oublié)",
+        description="Lot 20F. Efface son code PIN, ferme ses sessions et renvoie un nouveau "
+        "code d'activation, une seule fois. Ses données ne bougent pas. Agent terrain compris.",
+        request=None,
+        responses={201: S.OpenAccountSerializer},
+    )
+    def post(self, request, pk):
+        from apps.actors.selectors import visible_producers
+
+        ws = request.workspace
+        producer = visible_producers(ws.organization).filter(pk=pk).first()
+        if producer is None:
+            raise NotFound("Producteur introuvable dans cet espace.")
+        from apps.contracts.services import require_service
+
+        require_service(ws.organization, "producer_app")  # lot 21C
+        result = _run(
+            services.reset_access, producer, organizations=[ws.organization], by=request.user
         )
         return Response(_account(result), status=status.HTTP_201_CREATED)
 
@@ -586,6 +623,31 @@ class PlatformOpenAccountView(APIView):
             pk__in=producer.assignments.filter(end_date__isnull=True).values("organization_id")
         )
         result = _run(services.open_account, producer, organizations=list(orgs), by=request.user)
+        return Response(_account(result), status=status.HTTP_201_CREATED)
+
+
+class PlatformResetAccessView(APIView):
+    permission_classes = [IsAuthenticated, PlatformPermission]
+    required_permissions = {"POST": "platform.organizations.manage"}
+
+    @extend_schema(
+        tags=TAG,
+        summary="Réinitialiser l'accès d'un producteur (console)",
+        description="Lot 20F. Comme pour une coopérative. Réservé au Super Admin.",
+        request=None,
+        responses={201: S.OpenAccountSerializer},
+    )
+    def post(self, request, pk):
+        from apps.actors.models import Producer
+        from apps.organizations.models import Organization
+
+        producer = Producer.objects.filter(pk=pk, is_archived=False).first()
+        if producer is None:
+            raise NotFound("Producteur introuvable.")
+        orgs = Organization.objects.filter(
+            pk__in=producer.assignments.filter(end_date__isnull=True).values("organization_id")
+        )
+        result = _run(services.reset_access, producer, organizations=list(orgs), by=request.user)
         return Response(_account(result), status=status.HTTP_201_CREATED)
 
 
@@ -961,3 +1023,59 @@ class DeclarationDecideView(OrgDeclarationsMixin, APIView):
             decl = _run(declarations.reject, decl, by=request.user, note=d.get("note", ""))
         decl = self.declarations().get(pk=decl.pk)
         return Response(S.DeclarationSerializer(_declaration(decl)).data)
+
+
+# ── Lot 21B : ce que le gérant surveille ──────────────────────────────────
+
+
+class OversightSerializer(S.serializers.Serializer):
+    help_open = S.serializers.IntegerField(help_text="Demandes d'aide en attente.")
+    help_late = S.serializers.IntegerField(help_text="En attente depuis plus de 48 h.")
+    declarations_pending = S.serializers.IntegerField(help_text="Récoltes et travaux à confirmer.")
+    declarations_late = S.serializers.IntegerField(help_text="À confirmer depuis plus de 3 jours.")
+    diagnostics_waiting = S.serializers.IntegerField(help_text="Diagnostics en attente d'agronome.")
+
+
+class OversightView(APIView):
+    permission_classes = [IsAuthenticated, WorkspacePermission]
+    required_permissions = {"GET": "organization.view"}
+
+    @extend_schema(
+        tags=TAG,
+        summary="À surveiller (gérant de coopérative)",
+        description="Lot 21B. Ce qui attend une action des agents ou des agronomes : demandes "
+        "d'aide sans réponse, déclarations à confirmer, diagnostics en attente.",
+        responses=OversightSerializer,
+    )
+    def get(self, request):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from apps.diagnostics.models import Diagnostic
+        from apps.producer_space.models import DeclarationStatus, ProducerDeclaration
+
+        org = request.workspace.organization
+        if org is None:
+            raise NotFound("Réservé aux organisations.")
+        now = timezone.now()
+        help_open = HelpRequest.objects.filter(organization=org).exclude(status=HelpStatus.HANDLED)
+        pending = ProducerDeclaration.objects.filter(
+            organization=org, status=DeclarationStatus.PENDING
+        )
+        waiting = Diagnostic.objects.filter(
+            organization=org, status__in=["queued", "analysing", "to_review"]
+        )
+        return Response(
+            OversightSerializer(
+                {
+                    "help_open": help_open.count(),
+                    "help_late": help_open.filter(created_at__lt=now - timedelta(hours=48)).count(),
+                    "declarations_pending": pending.count(),
+                    "declarations_late": pending.filter(
+                        created_at__lt=now - timedelta(days=3)
+                    ).count(),
+                    "diagnostics_waiting": waiting.count(),
+                }
+            ).data
+        )

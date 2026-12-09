@@ -8,7 +8,7 @@ const sidebars = {
       type: "category",
       label: "Utiliser l'API",
       collapsed: false,
-      items: ["authentification", "espaces-de-travail", "roles-et-permissions", "producteurs", "parcelles", "agriculture", "synchronisation", "diagnostics", "bilan-de-sol", "sms", "agenda", "app-producteur", "conventions"],
+      items: ["authentification", "espaces-de-travail", "roles-et-permissions", "producteurs", "parcelles", "agriculture", "synchronisation", "diagnostics", "bilan-de-sol", "sms", "agenda", "app-producteur", "offres-contrats", "conventions"],
     },
     "journal-des-versions",
     "contribuer",

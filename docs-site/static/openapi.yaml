@@ -5525,6 +5525,59 @@ paths:
               schema:
                 $ref: '#/components/schemas/Organization'
           description: ''
+  /api/v1/organization/contract/:
+    get:
+      operationId: organization_contract_retrieve
+      description: Offre, dates, limites, services ouverts, utilisation et alertes
+        de la coopérative (sans le prix ni le document).
+      summary: Notre contrat PEST AI
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - Offres et contrats
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyContract'
+          description: ''
+  /api/v1/organization/oversight/:
+    get:
+      operationId: organization_oversight_retrieve
+      description: 'Lot 21B. Ce qui attend une action des agents ou des agronomes
+        : demandes d''aide sans réponse, déclarations à confirmer, diagnostics en
+        attente.'
+      summary: À surveiller (gérant de coopérative)
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - espace producteur
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Oversight'
+          description: ''
   /api/v1/organizations/:
     get:
       operationId: organizations_list
@@ -7319,6 +7372,42 @@ paths:
               schema:
                 $ref: '#/components/schemas/ActivationCode'
           description: ''
+  /api/v1/platform/agents/{id}/employer/:
+    post:
+      operationId: platform_agents_employer_create
+      description: Agents terrain, gérés uniquement par PEST AI (décision du 24/11/2026).
+      summary: Employeur de l'agent ou de l'agronome (lot 21B)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) adhésion.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployerRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EmployerRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EmployerRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformAgent'
+          description: ''
   /api/v1/platform/agents/{id}/reactivate/:
     post:
       operationId: platform_agents_reactivate_create
@@ -7553,6 +7642,44 @@ paths:
               schema:
                 $ref: '#/components/schemas/ActivationCode'
           description: ''
+  /api/v1/platform/agronomists/{id}/employer/:
+    post:
+      operationId: platform_agronomists_employer_create
+      description: |-
+        Agronomes créés et affectés depuis la console PEST AI (décision du 01/12/2026).
+        Ils se connectent au Web OS avec l'e-mail saisi ici (ou leur numéro).
+      summary: Employeur de l'agent ou de l'agronome (lot 21B)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) adhésion.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployerRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EmployerRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EmployerRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformAgent'
+          description: ''
   /api/v1/platform/agronomists/{id}/reactivate/:
     post:
       operationId: platform_agronomists_reactivate_create
@@ -7719,6 +7846,218 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MonthlyBudget'
+          description: ''
+  /api/v1/platform/contracts/:
+    get:
+      operationId: platform_contracts_list
+      description: 'Une ligne par organisation : contrat en cours (ou à venir), utilisation,
+        alertes (fin proche, limite dépassée, sans contrat).'
+      summary: Toutes les coopératives et leur contrat
+      parameters:
+      - in: query
+        name: alerts
+        schema:
+          type: boolean
+        description: Seulement avec une alerte.
+      tags:
+      - Offres et contrats
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlatformContractRow'
+          description: ''
+  /api/v1/platform/contracts/{id}/:
+    patch:
+      operationId: platform_contracts_partial_update
+      summary: Modifier un contrat
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Offres et contrats
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedContractWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedContractWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedContractWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+          description: ''
+  /api/v1/platform/contracts/{id}/cancel/:
+    post:
+      operationId: platform_contracts_cancel_create
+      summary: Annuler un contrat
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Offres et contrats
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+          description: ''
+    patch:
+      operationId: platform_contracts_cancel_partial_update
+      summary: Modifier un contrat
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Offres et contrats
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedContractWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedContractWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedContractWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+          description: ''
+  /api/v1/platform/contracts/{id}/document/:
+    get:
+      operationId: platform_contracts_document_retrieve
+      summary: PDF du contrat signé
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Offres et contrats
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+    post:
+      operationId: platform_contracts_document_create
+      summary: Joindre le PDF signé
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Offres et contrats
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DocumentRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DocumentRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+          description: ''
+    patch:
+      operationId: platform_contracts_document_partial_update
+      summary: Modifier un contrat
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Offres et contrats
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedContractWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedContractWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedContractWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
           description: ''
   /api/v1/platform/costs/:
     get:
@@ -7949,6 +8288,137 @@ paths:
               schema:
                 $ref: '#/components/schemas/FixedCost'
           description: ''
+  /api/v1/platform/offers/:
+    get:
+      operationId: platform_offers_list
+      summary: Catalogue des offres
+      tags:
+      - Offres et contrats
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Offer'
+          description: ''
+    post:
+      operationId: platform_offers_create
+      summary: Créer une offre
+      tags:
+      - Offres et contrats
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OfferWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OfferWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+  /api/v1/platform/offers/{id}/:
+    patch:
+      operationId: platform_offers_partial_update
+      description: Ne change pas les contrats déjà signés (ils gardent leurs conditions).
+      summary: Modifier une offre
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Offres et contrats
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedOfferWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedOfferWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedOfferWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+  /api/v1/platform/offers/{id}/retire/:
+    post:
+      operationId: platform_offers_retire_create
+      summary: Retirer une offre
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Offres et contrats
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
+    patch:
+      operationId: platform_offers_retire_partial_update
+      description: Ne change pas les contrats déjà signés (ils gardent leurs conditions).
+      summary: Modifier une offre
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Offres et contrats
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedOfferWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedOfferWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedOfferWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offer'
+          description: ''
   /api/v1/platform/organizations/:
     get:
       operationId: platform_organizations_list
@@ -8137,6 +8607,64 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlatformOrganization'
           description: ''
+  /api/v1/platform/organizations/{id}/contracts/:
+    get:
+      operationId: platform_organizations_contracts_list
+      summary: Contrats d'une organisation
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Offres et contrats
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Contract'
+          description: ''
+    post:
+      operationId: platform_organizations_contracts_create
+      description: Limites et services recopiés de l'offre ; ceux envoyés les remplacent
+        pour cette coopérative.
+      summary: Signer un contrat
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Offres et contrats
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ContractWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ContractWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+          description: ''
   /api/v1/platform/overview/:
     get:
       operationId: platform_overview_retrieve
@@ -8257,6 +8785,46 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OpenAccount'
+          description: ''
+  /api/v1/platform/producers/{id}/account/reset/:
+    post:
+      operationId: platform_producers_account_reset_create
+      description: Lot 20F. Comme pour une coopérative. Réservé au Super Admin.
+      summary: Réinitialiser l'accès d'un producteur (console)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - espace producteur
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenAccount'
+          description: ''
+  /api/v1/platform/services/:
+    get:
+      operationId: platform_services_list
+      summary: Services possibles
+      tags:
+      - Offres et contrats
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Service'
           description: ''
   /api/v1/platform/sms/:
     get:
@@ -8627,6 +9195,39 @@ paths:
         Les parcelles qu'il exploite et que l'organisation suit lui sont ouvertes
         en consultation (l'agent terrain compris, décision du 02/12/2026).
       summary: Ouvrir le compte du producteur
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - espace producteur
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenAccount'
+          description: ''
+  /api/v1/producers/{id}/account/reset/:
+    post:
+      operationId: producers_account_reset_create
+      description: Lot 20F. Efface son code PIN, ferme ses sessions et renvoie un
+        nouveau code d'activation, une seule fois. Ses données ne bougent pas. Agent
+        terrain compris.
+      summary: Réinitialiser l'accès du producteur (code oublié)
       parameters:
       - in: header
         name: X-Workspace
@@ -10786,6 +11387,20 @@ components:
           maxLength: 2
       required:
       - id
+    BillingPeriodEnum:
+      enum:
+      - month
+      - year
+      - campaign
+      - once
+      - free
+      type: string
+      description: |-
+        * `month` - Par mois
+        * `year` - Par an
+        * `campaign` - Par campagne
+        * `once` - Une fois
+        * `free` - Gratuit
     BlankEnum:
       enum:
       - ''
@@ -11141,6 +11756,15 @@ components:
       - season_type
       - start_date
       - year
+    CancelRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - reason
     Candidate:
       type: object
       properties:
@@ -11688,6 +12312,172 @@ components:
         * `whatsapp` - WhatsApp
         * `email` - E-mail
         * `relay_person` - Personne relais
+    Contract:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        organization:
+          type: string
+          format: uuid
+        organization_name:
+          type: string
+          readOnly: true
+        offer:
+          type: string
+          format: uuid
+        offer_name:
+          type: string
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+          description: upcoming, active, expiring (fin dans 30 jours), ended, cancelled
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          nullable: true
+          description: 'Vide : sans date de fin.'
+        signed_on:
+          type: string
+          format: date
+          nullable: true
+        signatory:
+          type: string
+          description: Nom et fonction du signataire.
+          maxLength: 160
+        notes:
+          type: string
+        duration_seasons:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+          description: 'Durée prévue en saisons (vide : sans durée fixe).'
+        max_producers:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        max_agents:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        max_hectares:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        coop_can_add_producers:
+          type: boolean
+          description: La coopérative peut enregistrer elle-même ses producteurs.
+        services:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        services_detail:
+          type: array
+          items:
+            $ref: '#/components/schemas/Service'
+          readOnly: true
+        price_fcfa:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        billing_period:
+          oneOf:
+          - $ref: '#/components/schemas/BillingPeriodEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        has_document:
+          type: boolean
+          readOnly: true
+        document_name:
+          type: string
+          maxLength: 255
+        cancelled_at:
+          type: string
+          format: date-time
+          nullable: true
+        cancel_reason:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - has_document
+      - id
+      - offer
+      - offer_name
+      - organization
+      - organization_name
+      - services
+      - services_detail
+      - start_date
+      - status
+    ContractWriteRequest:
+      type: object
+      properties:
+        duration_seasons:
+          type: integer
+          minimum: 1
+          nullable: true
+        max_producers:
+          type: integer
+          minimum: 0
+          nullable: true
+        max_agents:
+          type: integer
+          minimum: 0
+          nullable: true
+        max_hectares:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        coop_can_add_producers:
+          type: boolean
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServicesEnum'
+        price_fcfa:
+          type: integer
+          minimum: 0
+          nullable: true
+        billing_period:
+          oneOf:
+          - $ref: '#/components/schemas/BillingPeriodEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        offer:
+          type: string
+          format: uuid
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          nullable: true
+        signed_on:
+          type: string
+          format: date
+          nullable: true
+        signatory:
+          type: string
+          maxLength: 160
+        notes:
+          type: string
     CostAI:
       type: object
       properties:
@@ -13432,6 +14222,17 @@ components:
         * `to_review` - À examiner
         * `validated` - Validé
         * `rejected` - Rejeté
+    DocumentRequest:
+      type: object
+      properties:
+        content_base64:
+          type: string
+          minLength: 1
+        name:
+          type: string
+          maxLength: 255
+      required:
+      - content_base64
     Dossier:
       type: object
       properties:
@@ -13694,6 +14495,21 @@ components:
       - parcel
       - reason
       - remaining
+    EmployerEnum:
+      enum:
+      - pest_ai
+      - cooperative
+      type: string
+      description: |-
+        * `pest_ai` - PEST AI
+        * `cooperative` - La coopérative
+    EmployerRequest:
+      type: object
+      properties:
+        employer:
+          $ref: '#/components/schemas/EmployerEnum'
+      required:
+      - employer
     EndFixedCostRequest:
       type: object
       properties:
@@ -16071,6 +16887,25 @@ components:
       required:
       - is_reviewer
       - user
+    MyContract:
+      type: object
+      description: 'Ce que voit la coopérative : son contrat, son utilisation, les
+        alertes.'
+      properties:
+        contract:
+          allOf:
+          - $ref: '#/components/schemas/OrgContract'
+          nullable: true
+        usage:
+          $ref: '#/components/schemas/Usage'
+        warnings:
+          type: array
+          items:
+            type: string
+      required:
+      - contract
+      - usage
+      - warnings
     MyHarvest:
       type: object
       properties:
@@ -16738,6 +17573,127 @@ components:
         * `crop_status` - État de la culture
         * `weather_damage` - Dégâts climatiques
         * `general` - Autre observation
+    Offer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          description: 'Par exemple : pilote.'
+          maxLength: 40
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          maxLength: 80
+        description:
+          type: string
+        status:
+          $ref: '#/components/schemas/OfferStatusEnum'
+        duration_seasons:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+          description: 'Durée prévue en saisons (vide : sans durée fixe).'
+        max_producers:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        max_agents:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        max_hectares:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        coop_can_add_producers:
+          type: boolean
+          description: La coopérative peut enregistrer elle-même ses producteurs.
+        services:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        price_fcfa:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        billing_period:
+          oneOf:
+          - $ref: '#/components/schemas/BillingPeriodEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        contracts:
+          type: integer
+          readOnly: true
+          description: Contrats non annulés.
+      required:
+      - code
+      - contracts
+      - id
+      - name
+      - services
+    OfferStatusEnum:
+      enum:
+      - active
+      - retired
+      type: string
+      description: |-
+        * `active` - Proposée
+        * `retired` - Retirée
+    OfferWriteRequest:
+      type: object
+      properties:
+        duration_seasons:
+          type: integer
+          minimum: 1
+          nullable: true
+        max_producers:
+          type: integer
+          minimum: 0
+          nullable: true
+        max_agents:
+          type: integer
+          minimum: 0
+          nullable: true
+        max_hectares:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        coop_can_add_producers:
+          type: boolean
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServicesEnum'
+        price_fcfa:
+          type: integer
+          minimum: 0
+          nullable: true
+        billing_period:
+          oneOf:
+          - $ref: '#/components/schemas/BillingPeriodEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        code:
+          type: string
+          minLength: 1
+          maxLength: 40
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        description:
+          type: string
     OpenAccount:
       type: object
       properties:
@@ -17188,6 +18144,101 @@ components:
       - severity_label
       - urgency_label
       - zone_name
+    OrgContract:
+      type: object
+      description: 'Le contrat vu par la coopérative : sans prix, notes ni document.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        organization:
+          type: string
+          format: uuid
+        organization_name:
+          type: string
+          readOnly: true
+        offer:
+          type: string
+          format: uuid
+        offer_name:
+          type: string
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+          description: upcoming, active, expiring (fin dans 30 jours), ended, cancelled
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          nullable: true
+          description: 'Vide : sans date de fin.'
+        signed_on:
+          type: string
+          format: date
+          nullable: true
+        signatory:
+          type: string
+          description: Nom et fonction du signataire.
+          maxLength: 160
+        duration_seasons:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+          description: 'Durée prévue en saisons (vide : sans durée fixe).'
+        max_producers:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        max_agents:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        max_hectares:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        coop_can_add_producers:
+          type: boolean
+          description: La coopérative peut enregistrer elle-même ses producteurs.
+        services:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        services_detail:
+          type: array
+          items:
+            $ref: '#/components/schemas/Service'
+          readOnly: true
+        cancelled_at:
+          type: string
+          format: date-time
+          nullable: true
+        cancel_reason:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - offer
+      - offer_name
+      - organization
+      - organization_name
+      - services
+      - services_detail
+      - start_date
+      - status
     Organization:
       type: object
       properties:
@@ -17281,6 +18332,16 @@ components:
           maxLength: 100
       required:
       - phone_number
+    OrganizationRef:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+      required:
+      - id
+      - name
     OrganizationStatusEnum:
       enum:
       - pending
@@ -17323,6 +18384,30 @@ components:
         * `no_news` - no_news
         * `not_resolved` - not_resolved
         * `resolved` - resolved
+    Oversight:
+      type: object
+      properties:
+        help_open:
+          type: integer
+          description: Demandes d'aide en attente.
+        help_late:
+          type: integer
+          description: En attente depuis plus de 48 h.
+        declarations_pending:
+          type: integer
+          description: Récoltes et travaux à confirmer.
+        declarations_late:
+          type: integer
+          description: À confirmer depuis plus de 3 jours.
+        diagnostics_waiting:
+          type: integer
+          description: Diagnostics en attente d'agronome.
+      required:
+      - declarations_late
+      - declarations_pending
+      - diagnostics_waiting
+      - help_late
+      - help_open
     Overview:
       type: object
       properties:
@@ -18950,6 +20035,59 @@ components:
           nullable: true
         status:
           $ref: '#/components/schemas/CampaignStatusEnum'
+    PatchedContractWriteRequest:
+      type: object
+      properties:
+        duration_seasons:
+          type: integer
+          minimum: 1
+          nullable: true
+        max_producers:
+          type: integer
+          minimum: 0
+          nullable: true
+        max_agents:
+          type: integer
+          minimum: 0
+          nullable: true
+        max_hectares:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        coop_can_add_producers:
+          type: boolean
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServicesEnum'
+        price_fcfa:
+          type: integer
+          minimum: 0
+          nullable: true
+        billing_period:
+          oneOf:
+          - $ref: '#/components/schemas/BillingPeriodEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        offer:
+          type: string
+          format: uuid
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          nullable: true
+        signed_on:
+          type: string
+          format: date
+          nullable: true
+        signatory:
+          type: string
+          maxLength: 160
+        notes:
+          type: string
     PatchedCropCycleUpdateRequest:
       type: object
       description: Semence, implantation et précédent cultural (J18d, addendum v2.3).
@@ -19170,6 +20308,51 @@ components:
           allOf:
           - $ref: '#/components/schemas/PreferredLanguageEnum'
           title: Langue préférée
+    PatchedOfferWriteRequest:
+      type: object
+      properties:
+        duration_seasons:
+          type: integer
+          minimum: 1
+          nullable: true
+        max_producers:
+          type: integer
+          minimum: 0
+          nullable: true
+        max_agents:
+          type: integer
+          minimum: 0
+          nullable: true
+        max_hectares:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        coop_can_add_producers:
+          type: boolean
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServicesEnum'
+        price_fcfa:
+          type: integer
+          minimum: 0
+          nullable: true
+        billing_period:
+          oneOf:
+          - $ref: '#/components/schemas/BillingPeriodEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        code:
+          type: string
+          minLength: 1
+          maxLength: 40
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        description:
+          type: string
     PatchedOrganizationRequest:
       type: object
       properties:
@@ -19974,8 +21157,18 @@ components:
           allOf:
           - $ref: '#/components/schemas/AgentOrganization'
           readOnly: true
+        employer:
+          allOf:
+          - $ref: '#/components/schemas/EmployerEnum'
+          readOnly: true
+          description: |-
+            Agent ou agronome attribué : employé par PEST AI ou par la coopérative.
+
+            * `pest_ai` - PEST AI
+            * `cooperative` - La coopérative
       required:
       - created_at
+      - employer
       - ended_at
       - id
       - invited_by
@@ -20003,6 +21196,15 @@ components:
         organization:
           type: string
           format: uuid
+        employer:
+          description: |-
+            Lot 21B : employé par PEST AI ou par la coopérative.
+
+            * `pest_ai` - PEST AI
+            * `cooperative` - La coopérative
+          oneOf:
+          - $ref: '#/components/schemas/EmployerEnum'
+          - $ref: '#/components/schemas/BlankEnum'
       required:
       - organization
       - phone_number
@@ -20051,6 +21253,15 @@ components:
           allOf:
           - $ref: '#/components/schemas/AgentOrganization'
           readOnly: true
+        employer:
+          allOf:
+          - $ref: '#/components/schemas/EmployerEnum'
+          readOnly: true
+          description: |-
+            Agent ou agronome attribué : employé par PEST AI ou par la coopérative.
+
+            * `pest_ai` - PEST AI
+            * `cooperative` - La coopérative
         activation_code:
           type: string
           readOnly: true
@@ -20058,6 +21269,7 @@ components:
       required:
       - activation_code
       - created_at
+      - employer
       - ended_at
       - id
       - invited_by
@@ -20112,8 +21324,18 @@ components:
           allOf:
           - $ref: '#/components/schemas/AgentOrganization'
           readOnly: true
+        employer:
+          allOf:
+          - $ref: '#/components/schemas/EmployerEnum'
+          readOnly: true
+          description: |-
+            Agent ou agronome attribué : employé par PEST AI ou par la coopérative.
+
+            * `pest_ai` - PEST AI
+            * `cooperative` - La coopérative
       required:
       - created_at
+      - employer
       - ended_at
       - id
       - invited_by
@@ -20142,6 +21364,15 @@ components:
         organization:
           type: string
           format: uuid
+        employer:
+          description: |-
+            Lot 21B : employé par PEST AI ou par la coopérative.
+
+            * `pest_ai` - PEST AI
+            * `cooperative` - La coopérative
+          oneOf:
+          - $ref: '#/components/schemas/EmployerEnum'
+          - $ref: '#/components/schemas/BlankEnum'
         email:
           type: string
           format: email
@@ -20197,6 +21428,15 @@ components:
           allOf:
           - $ref: '#/components/schemas/AgentOrganization'
           readOnly: true
+        employer:
+          allOf:
+          - $ref: '#/components/schemas/EmployerEnum'
+          readOnly: true
+          description: |-
+            Agent ou agronome attribué : employé par PEST AI ou par la coopérative.
+
+            * `pest_ai` - PEST AI
+            * `cooperative` - La coopérative
         activation_code:
           type: string
           readOnly: true
@@ -20204,6 +21444,7 @@ components:
       required:
       - activation_code
       - created_at
+      - employer
       - ended_at
       - id
       - invited_by
@@ -20212,6 +21453,26 @@ components:
       - roles
       - status
       - user
+    PlatformContractRow:
+      type: object
+      properties:
+        organization:
+          $ref: '#/components/schemas/OrganizationRef'
+        contract:
+          allOf:
+          - $ref: '#/components/schemas/Contract'
+          nullable: true
+        usage:
+          $ref: '#/components/schemas/Usage'
+        warnings:
+          type: array
+          items:
+            type: string
+      required:
+      - contract
+      - organization
+      - usage
+      - warnings
     PlatformDevice:
       type: object
       properties:
@@ -22570,6 +23831,34 @@ components:
         * `local_market` - Achetée au marché, non certifiée
         * `other` - Autre
         * `unknown` - Ne sait pas
+    Service:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+      required:
+      - code
+      - label
+    ServicesEnum:
+      enum:
+      - diagnostic_ai
+      - sms
+      - voice
+      - weather
+      - producer_app
+      - itineraries
+      - soil
+      type: string
+      description: |-
+        * `diagnostic_ai` - Diagnostic des plantes par IA, validé par l'agronome
+        * `sms` - SMS aux producteurs
+        * `voice` - Voix en wolof (lecture des conseils)
+        * `weather` - Météo et alertes
+        * `producer_app` - App du producteur
+        * `itineraries` - Itinéraires techniques et suivi des étapes
+        * `soil` - Mesure et bilan du sol
     SessionLoginRequest:
       type: object
       properties:
@@ -22905,6 +24194,7 @@ components:
       - day_limit
       - expired
       - no_consent
+      - contract
       type: string
       description: |-
         * `` - —
@@ -22912,6 +24202,7 @@ components:
         * `day_limit` - Plafond de SMS du jour atteint
         * `expired` - Trop ancien pour être encore utile
         * `no_consent` - Le producteur ne veut plus de SMS
+        * `contract` - SMS non inclus dans le contrat de la coopérative
     SmsConsentRequest:
       type: object
       properties:
@@ -24255,6 +25546,21 @@ components:
         * `soon` - Intervenir sous quelques jours
         * `urgent` - Intervenir sous 48 h
         * `immediate` - Intervenir immédiatement
+    Usage:
+      type: object
+      properties:
+        producers:
+          type: integer
+        agents:
+          type: integer
+        hectares:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+      required:
+      - agents
+      - hectares
+      - producers
     ValidationStatusEnum:
       enum:
       - draft

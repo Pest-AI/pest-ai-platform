@@ -35,12 +35,15 @@ export function ProducerAccount({
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
 
-  const open = async () => {
+  const open = async (reset = false) => {
     setBusy(true);
     setError(null);
     try {
-      setResult(await api.request<Result>(`/api/v1/producers/${producerId}/account/`, { method: "POST", workspace }));
+      const path = `/api/v1/producers/${producerId}/account/${reset ? "reset/" : ""}`;
+      setResult(await api.request<Result>(path, { method: "POST", workspace }));
+      setConfirmReset(false);
     } catch (e) {
       if (e instanceof SessionExpiredError) onExpired();
       else if (e instanceof NetworkError) setError("Sans réseau : ouvrez le compte au retour de la connexion.");
@@ -88,11 +91,27 @@ export function ProducerAccount({
             }
           />
           <T style={{ color: colors.muted, fontSize: 13, lineHeight: 18 }}>
-            Sur le téléphone du producteur : ouvrir le lien du message, saisir le code et choisir un mot de passe avec lui.
+            Sur le téléphone du producteur : ouvrir le lien du message, saisir le code, puis choisir avec lui son code à 6 chiffres.
           </T>
         </>
       ) : (
-        <Alert tone="info">Compte déjà activé : le producteur se connecte avec son numéro et son mot de passe.</Alert>
+        <>
+          <Alert tone="info">Compte déjà activé : le producteur se connecte avec son numéro et son code à 6 chiffres.</Alert>
+          {/* Lot 20F : code oublié, téléphone perdu ou changé. */}
+          {confirmReset ? (
+            <>
+              <T style={{ lineHeight: 20 }}>
+                Son code actuel ne marchera plus et il sera déconnecté de tous ses téléphones. Vous lui donnez un nouveau code d&apos;activation ; ses champs et ses messages ne
+                bougent pas.
+              </T>
+              {error ? <Alert>{error}</Alert> : null}
+              <Button label="Réinitialiser son accès" icon={<KeyRound size={18} color="#fff" />} loading={busy} onPress={() => void open(true)} />
+              <Button variant="secondary" label="Annuler" onPress={() => setConfirmReset(false)} />
+            </>
+          ) : (
+            <Button variant="secondary" label="Code oublié : réinitialiser son accès" icon={<KeyRound size={18} color={colors.forest} />} onPress={() => setConfirmReset(true)} />
+          )}
+        </>
       )}
     </View>
   );
