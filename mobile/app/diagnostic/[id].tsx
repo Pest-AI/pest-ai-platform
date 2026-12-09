@@ -30,6 +30,7 @@ import { submit as submitOp } from "@/lib/outbox";
 import { formColumn } from "@/lib/layout";
 import { cachedGet } from "@/lib/offline-cache";
 import type { components } from "@/lib/schema";
+import { ProducerDiagnostic } from "@/components/producer-diagnostic";
 import { useSession } from "@/lib/session";
 import { colors, radius } from "@/theme";
 
@@ -70,6 +71,8 @@ export default function DiagnosticScreen() {
   }, [load]);
 
   if (status !== "signedIn") return <Redirect href="/connexion" />;
+  // Lot 20C : le producteur a sa propre vue (sans les pistes ni les pourcentages de l'IA).
+  if (workspace === "personal" && d) return <ProducerDiagnostic d={d} workspace={workspace} onReload={() => load()} onExpired={expire} />;
   if (!workspace) return <Redirect href="/espaces" />;
 
   async function answer(

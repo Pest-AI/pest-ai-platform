@@ -165,3 +165,26 @@ class EligibilityRowSerializer(serializers.Serializer):
 class EligibilitySerializer(serializers.Serializer):
     limit = serializers.IntegerField(help_text="Diagnostics par parcelle et par mois.")
     parcels = EligibilityRowSerializer(many=True)
+
+
+class MyObservationSerializer(serializers.Serializer):
+    id = serializers.UUIDField(required=False, help_text="Tiré sur l'appareil (file d'envoi).")
+    parcel = serializers.UUIDField()
+    symptoms = serializers.ListField(
+        child=serializers.CharField(max_length=64), required=False, max_length=20
+    )
+    description = serializers.CharField(max_length=2000, required=False, allow_blank=True)
+
+
+class MyObservationOutSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    parcel = serializers.UUIDField(source="parcel_id")
+    crop = serializers.CharField(source="crop_label")
+
+
+class MyPhotoSerializer(serializers.Serializer):
+    content_base64 = serializers.CharField()
+    original_filename = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    captured_at = serializers.DateTimeField(required=False, allow_null=True)
+    width_px = serializers.IntegerField(min_value=1, required=False, allow_null=True)
+    height_px = serializers.IntegerField(min_value=1, required=False, allow_null=True)

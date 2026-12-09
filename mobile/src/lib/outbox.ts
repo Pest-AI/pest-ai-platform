@@ -28,6 +28,8 @@ export type EntityType =
   | "soil_test"
   | "visit"
   | "attachment"
+  | "my_observation"
+  | "my_photo"
   | "cultivation_unit"
   | "crop_cycle"
   | "crop_operation"
@@ -38,7 +40,8 @@ export type EntityType =
   | "parcel_commune"
   | "parcel_crop_intent"
   | "help_request"
-  | "producer_consent";
+  | "producer_consent"
+  | "diagnostic_treated";
 
 export type OutboxStatus = "pending" | "applied" | "rejected" | "conflict";
 

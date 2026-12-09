@@ -15,6 +15,7 @@ from apps.sync.models import (
 ENTITY_LABELS = {
     "producer": "Producteur",
     "producer_consent": "Accords du producteur",
+    "diagnostic_treated": "Traitement fait (diagnostic)",
     "parcel": "Parcelle",
     "parcel_site": "Profil de site",
     "parcel_commune": "Commune de la parcelle",
@@ -30,6 +31,8 @@ ENTITY_LABELS = {
     "diagnostic_crop": "Réponse sur la culture",
     "itinerary_check": "Étape d'itinéraire",
     "help_request": "Demande d'aide",
+    "my_observation": "Photo d'une plante",
+    "my_photo": "Photo d'une plante",
 }
 
 ERROR_LABELS = {

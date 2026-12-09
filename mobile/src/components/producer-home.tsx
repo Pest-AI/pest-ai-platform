@@ -134,7 +134,7 @@ export function ProducerHome() {
       label: "Maladie",
       Icon: Camera,
       gold: true,
-      onPress: () => router.push(elig && !anyAllowed(elig) ? "/diagnostic" : "/diagnostic/nouveau"),
+      onPress: () => router.push(elig && !anyAllowed(elig) ? "/diagnostic" : "/maladie"),
       dot: Boolean(badges?.unread.diagnostic_answered),
     },
     { label: "Champs", Icon: Sprout, onPress: () => router.push("/champs") },

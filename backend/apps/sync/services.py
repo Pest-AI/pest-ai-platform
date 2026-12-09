@@ -44,7 +44,10 @@ MAX_OPERATIONS = 50
 ROUTES = {
     ("producer", "create"): ("POST", "/api/v1/producers/"),
     ("producer_consent", "create"): ("POST", "/api/v1/producers/{producer}/consents/"),
+    ("diagnostic_treated", "create"): ("POST", "/api/v1/diagnostics/{diagnostic}/treated/"),
     ("help_request", "create"): ("POST", "/api/v1/me/help/"),
+    ("my_observation", "create"): ("POST", "/api/v1/me/observations/"),
+    ("my_photo", "create"): ("POST", "/api/v1/me/observations/{observation}/photos/"),
     ("parcel", "create"): ("POST", "/api/v1/parcels/"),
     ("parcel_site", "create"): ("POST", "/api/v1/parcels/{parcel}/site/"),
     ("cultivation_unit", "create"): ("POST", "/api/v1/parcels/{parcel}/units/"),

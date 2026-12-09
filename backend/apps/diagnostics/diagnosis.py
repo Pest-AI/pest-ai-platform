@@ -13,7 +13,7 @@ Règles :
 
 import logging
 import threading
-from datetime import datetime
+from datetime import datetime, time, timedelta
 
 from django.conf import settings
 from django.db import IntegrityError, close_old_connections, transaction
@@ -858,4 +858,23 @@ def record_followup(*, diagnostic, user, outcome, note="") -> Diagnostic:
             "updated_at",
         ]
     )
+    return diagnostic
+
+
+def record_treatment(*, diagnostic, user, treated_on=None) -> Diagnostic:
+    """Lot 20C : le demandeur a appliqué le traitement de l'agronome (« J'ai traité »).
+
+    Seulement après la réponse validée. Une seule date gardée : la dernière déclarée.
+    """
+    if diagnostic.status != DiagnosticStatus.VALIDATED:
+        raise ValidationError("Le traitement se déclare après la réponse de l'agronome.")
+    now = timezone.now()
+    when = now
+    if treated_on is not None:
+        when = timezone.make_aware(datetime.combine(treated_on, time(12, 0)))
+        if when.date() > now.date() or when < diagnostic.created_at - timedelta(days=1):
+            raise ValidationError("Date de traitement impossible.")
+    diagnostic.treated_at = when
+    diagnostic.treated_by = user
+    diagnostic.save(update_fields=["treated_at", "treated_by", "updated_at"])
     return diagnostic

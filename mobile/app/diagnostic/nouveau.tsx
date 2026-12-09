@@ -43,14 +43,13 @@ import {
 } from "@/lib/field-guide";
 import { saveHelp } from "@/lib/field-help-store";
 import { formColumn } from "@/lib/layout";
-import { uuid4 } from "@/lib/local-db";
 import { type Eligibility, remainingLabel, ruleFor } from "@/lib/eligibility";
 import { cachedGet } from "@/lib/offline-cache";
-import { isLocalRef, submit as submitOp } from "@/lib/outbox";
+import { isLocalRef } from "@/lib/outbox";
+import { sendDiagnostic } from "@/lib/diagnostic-send";
 import { type CachedParcel, loadSnapshot } from "@/lib/parcel-cache";
 import {
   type LocalFile,
-  attachmentBody,
   choosePhoto,
   previewUri,
   takePhoto,
@@ -224,6 +223,8 @@ export default function NewDiagnosticScreen() {
 
   if (status !== "signedIn") return <Redirect href="/connexion" />;
   if (!workspace) return <Redirect href="/espaces" />;
+  // Lot 20C : le producteur passe par l'écran « Photo de la plante ».
+  if (personal) return <Redirect href={params.parcelle ? `/maladie?parcelle=${params.parcelle}` : "/maladie"} />;
 
   const update = (patch: Partial<Draft>) =>
     setD((cur) => ({ ...cur, ...patch }));
@@ -265,62 +266,22 @@ export default function NewDiagnosticScreen() {
     if (!parcel || !workspace) return;
     setBusy(true);
     setError(null);
-    const obsId = uuid4();
     const part = plantPartLabel(d.part);
-    const note = d.note.trim();
-    const label = `Diagnostic · ${parcel.agroid ?? parcel.local_name ?? "parcelle"}${cropName ? ` · ${cropName}` : ""}`;
     try {
-      const sent = await submitOp(api, {
+      const sent = await sendDiagnostic({
         workspace,
-        entity_type: "visit",
-        params: {},
-        label,
-        payload: {
-          parcel: parcel.id,
-          crop_cycle: cycle ? cycle.id : null,
-          started_at: new Date().toISOString(),
-          notes: "",
-          observations: [
-            {
-              id: obsId,
-              observation_type: "plant_health",
-              symptoms: d.symptoms,
-              description:
-                note || `Photo pour diagnostic (${part.toLowerCase()}).`,
-              ...(cycle || !d.crop ? {} : { crop: d.crop }),
-            },
-          ],
-        },
+        parcel,
+        cycle: cycle ? cycle.id : null,
+        crop: d.crop,
+        part: d.part,
+        partLabel: part,
+        symptoms: d.symptoms,
+        note: d.note,
+        photos: d.photos,
+        cropName,
       });
-      let pending = sent.kind !== "applied";
-      let last = `@op:${sent.op.id}`;
-      for (const file of d.photos) {
-        const r = await submitOp(api, {
-          workspace,
-          entity_type: "attachment",
-          params: {},
-          label: `Photo · ${parcel.agroid ?? "diagnostic"}`,
-          payload: {
-            ...attachmentBody(file, "photo_symptom", { observation: obsId }),
-            _after: last,
-          },
-        });
-        if (r.kind !== "applied") pending = true;
-        last = `@op:${r.op.id}`;
-      }
-      const asked = await submitOp(api, {
-        workspace,
-        entity_type: "diagnostic",
-        params: {},
-        label,
-        payload: {
-          observation: obsId,
-          plant_part: d.part,
-          question: note,
-          _after: last,
-        },
-      });
-      if (asked.kind !== "applied") pending = true;
+      const pending = sent.pending;
+      const obsId = sent.observation;
       if (draftKey) await clearDraft(draftKey);
       // Aide de terrain : calculée sur le téléphone, gardée pour la fiche de la demande.
       const help = guide

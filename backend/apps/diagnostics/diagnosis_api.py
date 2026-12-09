@@ -9,6 +9,7 @@
 
 import logging
 from datetime import datetime
+from decimal import Decimal
 
 from django.conf import settings
 from django.db.models import Count, Q
@@ -211,6 +212,13 @@ class DiagnosticSerializer(serializers.ModelSerializer):
     waiting_label = serializers.SerializerMethodField()
     ai = serializers.SerializerMethodField()
 
+    parcel_area_ha = serializers.SerializerMethodField(
+        help_text="Surface de la parcelle en hectares (dose pour tout le champ)."
+    )
+    treated_at = serializers.DateTimeField(
+        read_only=True, help_text="« J'ai traité » : déclaré par le demandeur (lot 20C)."
+    )
+
     class Meta:
         model = Diagnostic
         fields = [
@@ -236,7 +244,15 @@ class DiagnosticSerializer(serializers.ModelSerializer):
             "products",
             "waiting_label",
             "ai",
+            "treated_at",
+            "parcel_area_ha",
         ]
+
+    @extend_schema_field(serializers.DecimalField(max_digits=10, decimal_places=4, allow_null=True))
+    def get_parcel_area_ha(self, obj):
+        """Lot 20C : surface de la parcelle, pour la dose « pour tout votre champ »."""
+        area = obj.parcel.current_area_m2 if obj.parcel_id else None
+        return None if area is None else round(Decimal(area) / Decimal(10000), 4)
 
     @extend_schema_field(AISummarySerializer)
     def get_ai(self, obj) -> dict:
@@ -687,6 +703,12 @@ class DiagnosticDecisionSerializer(serializers.Serializer):
     )
 
 
+class TreatedSerializer(serializers.Serializer):
+    treated_on = serializers.DateField(
+        required=False, allow_null=True, help_text="Jour du traitement (aujourd'hui par défaut)."
+    )
+
+
 class CropChoiceSerializer(serializers.Serializer):
     choice = serializers.ChoiceField(
         choices=[
@@ -718,7 +740,7 @@ class DiagnosticWorkspacePermission(WorkspacePermission):
             return False
         workspace = resolve_workspace(request)
         request.workspace = workspace
-        verb = "request" if view.action in ("create", "crop") else "view"
+        verb = "request" if view.action in ("create", "crop", "treated") else "view"
         code = f"diagnostics.{verb}"
         if workspace.kind == "personal":
             code = f"personal.{code}"
@@ -833,6 +855,28 @@ class DiagnosticViewSet(
         serializer.is_valid(raise_exception=True)
         diagnosis.resolve_crop(
             diagnostic, user=request.user, choice=serializer.validated_data["choice"]
+        )
+        diagnostic.refresh_from_db()
+        return Response(DiagnosticSerializer(diagnostic).data)
+
+    @extend_schema(
+        tags=["diagnostics"],
+        summary="J'ai traité",
+        description="Lot 20C. Le demandeur (le producteur) déclare avoir appliqué le traitement "
+        "de l'agronome, après une réponse validée. Passe aussi par la file d'envoi "
+        "(`diagnostic_treated`), donc fonctionne sans réseau.",
+        request=TreatedSerializer,
+        responses=DiagnosticSerializer,
+    )
+    @action(detail=True, methods=["post"])
+    def treated(self, request, pk=None):
+        diagnostic = self.get_object()
+        serializer = TreatedSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        diagnosis.record_treatment(
+            diagnostic=diagnostic,
+            user=request.user,
+            treated_on=serializer.validated_data.get("treated_on"),
         )
         diagnostic.refresh_from_db()
         return Response(DiagnosticSerializer(diagnostic).data)

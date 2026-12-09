@@ -424,6 +424,13 @@ class Diagnostic(BaseModel, SpaceModel):
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
     followup_at = models.DateTimeField(null=True, blank=True)
+    # Lot 20C : le producteur dit « J'ai traité » (date du traitement, déclarée par lui).
+    treated_at = models.DateTimeField(
+        null=True, blank=True, help_text="Traitement fait, déclaré par le demandeur."
+    )
+    treated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     # Lot 2 : organe photographié, contrôle de la culture, seuil et premiers conseils.
     plant_part = models.CharField(
         max_length=8,
