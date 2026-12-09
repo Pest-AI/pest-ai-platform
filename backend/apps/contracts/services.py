@@ -1,0 +1,227 @@
+"""Offres et contrats (lot 21A) : création, contrat en cours, utilisation et dépassements.
+
+Les limites ne bloquent rien pour l'instant (décision du 09/12/2026) : un dépassement est
+signalé à la console et à la coopérative. Sans contrat, rien n'est limité (coopératives
+enregistrées avant les offres) ; la console les signale « sans contrat ».
+"""
+
+from __future__ import annotations
+
+from decimal import Decimal
+
+from django.core.exceptions import ValidationError
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
+from django.db import transaction
+from django.db.models import Sum
+from django.utils import timezone
+
+from apps.contracts.models import (
+    ContractStatus,
+    Offer,
+    OfferStatus,
+    OrganizationContract,
+    Service,
+)
+
+LIMIT_FIELDS = (
+    "duration_seasons",
+    "max_producers",
+    "max_agents",
+    "max_hectares",
+    "coop_can_add_producers",
+    "services",
+    "price_fcfa",
+    "billing_period",
+)
+PDF_MAX = 8 * 1024 * 1024
+
+
+def clean_services(services) -> list[str]:
+    services = list(dict.fromkeys(services or []))
+    unknown = [s for s in services if s not in Service.values]
+    if unknown:
+        raise ValidationError({"services": f"Service inconnu : {', '.join(unknown)}."})
+    return services
+
+
+@transaction.atomic
+def save_offer(*, by, offer: Offer | None = None, **data) -> Offer:
+    if "services" in data:
+        data["services"] = clean_services(data["services"])
+    if offer is None:
+        offer = Offer(created_by=by)
+    for key, value in data.items():
+        setattr(offer, key, value)
+    offer.updated_by = by
+    offer.full_clean()
+    offer.save()
+    return offer
+
+
+def retire_offer(offer: Offer, *, by) -> Offer:
+    offer.status = OfferStatus.RETIRED
+    offer.updated_by = by
+    offer.save(update_fields=["status", "updated_by", "updated_at"])
+    return offer
+
+
+@transaction.atomic
+def sign_contract(*, organization, offer: Offer, start_date, by, end_date=None, **overrides):
+    """Contrat d'une coopérative : limites et services recopiés de l'offre, ajustables."""
+    if offer.status != OfferStatus.ACTIVE:
+        raise ValidationError({"offer": "Cette offre est retirée."})
+    if end_date and end_date < start_date:
+        raise ValidationError({"end_date": "La fin précède le début."})
+    overlapping = OrganizationContract.objects.filter(
+        organization=organization, cancelled_at__isnull=True
+    ).exclude(end_date__lt=start_date)
+    if end_date:
+        overlapping = overlapping.exclude(start_date__gt=end_date)
+    if overlapping.exists():
+        raise ValidationError(
+            {"start_date": "Un contrat couvre déjà cette période : ajustez ses dates."}
+        )
+    values = {f: getattr(offer, f) for f in LIMIT_FIELDS}
+    for key in LIMIT_FIELDS:
+        if key in overrides:
+            values[key] = overrides.pop(key)
+    values["services"] = clean_services(values["services"])
+    contract = OrganizationContract(
+        organization=organization,
+        offer=offer,
+        start_date=start_date,
+        end_date=end_date,
+        created_by=by,
+        updated_by=by,
+        **values,
+        **overrides,
+    )
+    contract.full_clean()
+    contract.save()
+    return contract
+
+
+@transaction.atomic
+def update_contract(contract: OrganizationContract, *, by, **data) -> OrganizationContract:
+    if contract.cancelled_at:
+        raise ValidationError("Contrat annulé : signez-en un nouveau.")
+    if "services" in data:
+        data["services"] = clean_services(data["services"])
+    for key, value in data.items():
+        setattr(contract, key, value)
+    if contract.end_date and contract.end_date < contract.start_date:
+        raise ValidationError({"end_date": "La fin précède le début."})
+    contract.updated_by = by
+    contract.full_clean()
+    contract.save()
+    return contract
+
+
+def cancel_contract(contract: OrganizationContract, *, by, reason: str) -> OrganizationContract:
+    if contract.cancelled_at:
+        raise ValidationError("Contrat déjà annulé.")
+    if not (reason or "").strip():
+        raise ValidationError({"reason": "Indiquez la raison de l'annulation."})
+    contract.cancelled_at = timezone.now()
+    contract.cancelled_by = by
+    contract.cancel_reason = reason.strip()[:1000]
+    contract.updated_by = by
+    contract.save(
+        update_fields=[
+            "cancelled_at",
+            "cancelled_by",
+            "cancel_reason",
+            "updated_by",
+            "updated_at",
+        ]
+    )
+    return contract
+
+
+def attach_document(contract: OrganizationContract, *, content: bytes, name: str, by):
+    """PDF du contrat signé, rangé hors de tout espace (lu par la console seulement)."""
+    if not content.startswith(b"%PDF"):
+        raise ValidationError({"document": "Un PDF est attendu."})
+    if len(content) > PDF_MAX:
+        raise ValidationError({"document": "PDF trop lourd (8 Mo au plus)."})
+    key = default_storage.save(f"contracts/{contract.pk}/contrat.pdf", ContentFile(content))
+    contract.document_key = key
+    contract.document_name = (name or "contrat.pdf")[:255]
+    contract.updated_by = by
+    contract.save(update_fields=["document_key", "document_name", "updated_by", "updated_at"])
+    return contract
+
+
+def current_contract(organization) -> OrganizationContract | None:
+    """Contrat en vigueur aujourd'hui, sinon le prochain à venir."""
+    today = timezone.localdate()
+    alive = OrganizationContract.objects.filter(
+        organization=organization, cancelled_at__isnull=True
+    ).select_related("offer")
+    now = alive.filter(start_date__lte=today).exclude(end_date__lt=today).first()
+    return now or alive.filter(start_date__gt=today).order_by("start_date").first()
+
+
+def usage(organization) -> dict:
+    from apps.actors.models import ProducerOrganizationAssignment
+    from apps.organizations import constants as C
+    from apps.organizations.models import MembershipRole
+    from apps.parcels.models import Parcel
+
+    producers = (
+        ProducerOrganizationAssignment.objects.filter(
+            organization=organization, end_date__isnull=True
+        )
+        .values("producer")
+        .distinct()
+        .count()
+    )
+    agents = (
+        MembershipRole.objects.active()
+        .filter(
+            membership__organization=organization,
+            membership__status="active",
+            role__code=C.FIELD_AGENT,
+        )
+        .values("membership")
+        .distinct()
+        .count()
+    )
+    area = Parcel.objects.filter(
+        organization_links__organization=organization,
+        organization_links__status="active",
+        organization_links__end_date__isnull=True,
+    ).aggregate(total=Sum("current_area_m2"))["total"]
+    hectares = (Decimal(area) / Decimal(10000)).quantize(Decimal("0.01")) if area else Decimal(0)
+    return {"producers": producers, "agents": agents, "hectares": hectares}
+
+
+def warnings_for(contract: OrganizationContract | None, used: dict) -> list[str]:
+    if contract is None:
+        return ["Aucun contrat PEST AI en cours."]
+    out = []
+    status = contract.status_on()
+    if status == ContractStatus.EXPIRING:
+        out.append(f"Le contrat se termine le {contract.end_date:%d/%m/%Y}.")
+    if status == ContractStatus.UPCOMING:
+        out.append(f"Le contrat commence le {contract.start_date:%d/%m/%Y}.")
+    for key, label in (
+        ("producers", "producteurs"),
+        ("agents", "agents terrain"),
+        ("hectares", "hectares"),
+    ):
+        limit = getattr(contract, f"max_{key}")
+        if limit is not None and used[key] > limit:
+            out.append(f"Limite dépassée : {used[key]} {label} pour {limit} prévus.")
+    return out
+
+
+def has_service(organization, service: str) -> bool:
+    """Service ouvert à la coopérative. Sans contrat : tout reste ouvert (transition)."""
+    contract = current_contract(organization)
+    if contract is None:
+        return True
+    if contract.status_on() in (ContractStatus.ENDED, ContractStatus.CANCELLED):
+        return False
+    return service in (contract.services or [])
