@@ -328,6 +328,13 @@ class PackCycleStepSerializer(serializers.Serializer):
     note = serializers.CharField(
         allow_blank=True, help_text="Observation laissée à la validation de l'étape (lot 19C)."
     )
+    declared = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        help_text="Lot 20E, app producteur : « pending » (déclarée, à confirmer par l'agent) ou "
+        "« rejected » (refusée, voir `declared_note`).",
+    )
+    declared_note = serializers.CharField(required=False, allow_blank=True)
 
 
 class PackYieldSerializer(serializers.Serializer):

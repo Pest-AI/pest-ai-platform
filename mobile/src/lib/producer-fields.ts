@@ -102,3 +102,19 @@ export function weekTasks(pack: Pack, local: LocalCheck[], today: string): { wee
 export function cycleTab(c: Pick<PackCycle, "unit" | "parcel" | "crop">): string {
   return c.unit || c.parcel.local_name || c.crop;
 }
+
+/** Déclaration d'une étape faite sur un champ de coopérative (lot 20E). */
+export type Declared = "pending" | "rejected" | "";
+
+/**
+ * État de la déclaration du producteur pour une étape d'un champ suivi par sa coopérative :
+ * en attente d'envoi sur le téléphone ou à confirmer par l'agent (« pending »), refusée
+ * (« rejected », avec la raison de l'agent), ou rien.
+ */
+export function stepDeclared(pack: Pack, cycleId: string, stepId: string, queued: Set<string>): { state: Declared; note: string } {
+  if (queued.has(`${cycleId}:${stepId}`)) return { state: "pending", note: "" };
+  const c = pack.cycles.find((x) => x.id === cycleId);
+  const s = c?.steps.find((x) => x.step === stepId);
+  const state = (s?.declared ?? "") as Declared;
+  return { state: state === "pending" || state === "rejected" ? state : "", note: s?.declared_note ?? "" };
+}

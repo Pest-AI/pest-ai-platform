@@ -87,3 +87,30 @@ autres nouvelles restent dans « Toutes mes notifications ».
   (lot 19D). En bas : appeler, WhatsApp, « Nouvelle demande » sur le même sujet.
 - Langue : les textes en wolof sont ceux déjà présents dans l'app (à faire relire) ; les
   nouveaux textes restent en français en attendant une traduction validée.
+
+## Récolte, travaux déclarés, tracer mon champ, carte AgroID (lot 20E)
+
+**Décision du fondateur (09/12/2026)** : sur un champ suivi par une coopérative, le producteur
+déclare lui-même sa récolte et les étapes faites ; **l'agent confirme** (ou refuse en disant
+pourquoi). Les chiffres de la coopérative ne changent qu'après confirmation. Sur un champ de son
+espace personnel, tout est enregistré tout de suite.
+
+- **Récolte** (`/recolte`, tuile de l'accueil) : choix du champ, unité (sacs de 50 kg, sacs de
+  25 kg, kilos), gros boutons + et −, jour (aujourd'hui, hier, avant-hier), « J'ai récolté ».
+  `POST /api/v1/me/harvests/` (file d'envoi `my_harvest`) ; « Mes récoltes » :
+  `GET /api/v1/me/harvests/` (enregistrée, à confirmer, pas confirmée avec la raison).
+- **Mes travaux** : sur un champ de coopérative, la case se coche aussi ; l'étape passe « à
+  confirmer par votre agent » (`POST /api/v1/me/steps/`, file d'envoi `my_step` ; marque
+  `declared` dans `GET /api/v1/me/fields/`).
+- **Côté coopérative** : onglet « À confirmer » de Messages (app de l'agent) et de « Demandes
+  d'aide » (Web OS). `GET /api/v1/producer-declarations/?status=pending`,
+  `POST /api/v1/producer-declarations/{id}/decide/` (`confirm`, quantité pesée corrigeable, ou
+  `reject` avec une raison). Confirmer enregistre la récolte ou coche l'étape dans l'espace de
+  la coopérative, au nom de l'agent. Notifications `declaration_new` (agents, gérants) et
+  `declaration_done` (producteur).
+- **Tracer mon champ** (`/parcelles/nouvelle` dans l'espace personnel) : parcours court en
+  4 étapes (contour, propriétaire, cultures, envoi) ; le sol et l'eau sont mesurés par l'agent.
+- **Ma carte AgroID** : culture en cours sur chaque carte, liste « Mes champs » pour passer d'une
+  carte à l'autre, « Tracer un autre champ ».
+- Migrations : `producer_space/0004_declarations_du_producteur` (table des déclarations) et
+  `notifications/0009_types_declarations` (deux types de notification, sans changement de table).

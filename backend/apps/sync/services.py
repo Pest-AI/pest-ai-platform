@@ -47,6 +47,8 @@ ROUTES = {
     ("diagnostic_treated", "create"): ("POST", "/api/v1/diagnostics/{diagnostic}/treated/"),
     ("help_request", "create"): ("POST", "/api/v1/me/help/"),
     ("my_observation", "create"): ("POST", "/api/v1/me/observations/"),
+    ("my_harvest", "create"): ("POST", "/api/v1/me/harvests/"),
+    ("my_step", "create"): ("POST", "/api/v1/me/steps/"),
     ("my_photo", "create"): ("POST", "/api/v1/me/observations/{observation}/photos/"),
     ("parcel", "create"): ("POST", "/api/v1/parcels/"),
     ("parcel_site", "create"): ("POST", "/api/v1/parcels/{parcel}/site/"),

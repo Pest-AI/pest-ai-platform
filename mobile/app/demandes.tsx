@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BandTitle, GreenBand, Initials, Panel, Pill, type Tone } from "@/components/agent-ui";
 import { setHelpCount } from "@/components/bottom-nav";
+import { DeclarationsPanel } from "@/components/declarations-panel";
 import { Alert, T, initialsOf } from "@/components/ui";
 import { VoiceBubble } from "@/components/voice-bubble";
 import { SessionExpiredError } from "@/lib/api";
@@ -29,7 +30,8 @@ export default function HelpRequestsScreen() {
   const { status, workspace, expire } = useSession();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [tab, setTab] = useState<"open" | "handled">("open");
+  const [tab, setTab] = useState<"open" | "confirm" | "handled">("open");
+  const [toConfirm, setToConfirm] = useState<number | null>(null);
   const [rows, setRows] = useState<HelpRequest[] | null>(null);
   const [openCount, setOpenCount] = useState(0);
   const [offline, setOffline] = useState(false);
@@ -86,6 +88,7 @@ export default function HelpRequestsScreen() {
             {(
               [
                 ["open", `À traiter · ${openCount}`],
+                ["confirm", toConfirm ? `À confirmer · ${toConfirm}` : "À confirmer"],
                 ["handled", "Traités"],
               ] as const
             ).map(([key, label]) => (
@@ -96,7 +99,7 @@ export default function HelpRequestsScreen() {
                 accessibilityState={{ selected: tab === key }}
                 style={[styles.tab, tab === key && { backgroundColor: colors.canvas }]}
               >
-                <T style={{ fontSize: 15, fontWeight: "700", color: tab === key ? colors.forest : "#fff" }}>{label}</T>
+                <T style={{ fontSize: 14, fontWeight: "700", color: tab === key ? colors.forest : "#fff" }} numberOfLines={1}>{label}</T>
               </Pressable>
             ))}
           </View>
@@ -105,15 +108,16 @@ export default function HelpRequestsScreen() {
 
       <View style={[formColumn, { paddingHorizontal: 16, paddingTop: 14, gap: 10 }]}>
         {offline ? <Alert tone="warning">Sans réseau : dernière liste gardée sur le téléphone.</Alert> : null}
-        {rows === null ? <ActivityIndicator color={colors.forest} /> : null}
-        {rows && !shown.length ? (
+        {tab === "confirm" ? <DeclarationsPanel workspace={workspace} onCount={setToConfirm} onExpired={expire} /> : null}
+        {tab !== "confirm" && rows === null ? <ActivityIndicator color={colors.forest} /> : null}
+        {tab !== "confirm" && rows && !shown.length ? (
           <Panel>
             <T style={{ color: colors.muted, fontWeight: "700", textAlign: "center" }}>
               {tab === "open" ? "Aucune demande en attente." : "Aucune demande traitée pour l'instant."}
             </T>
           </Panel>
         ) : null}
-        {shown.map((r) => {
+        {(tab === "confirm" ? [] : shown).map((r) => {
           const [first = "", ...rest] = r.producer.name.split(" ");
           return (
             <View key={r.id} style={styles.card}>

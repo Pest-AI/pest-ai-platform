@@ -102,9 +102,9 @@ class MyFieldsView(PersonalMixin, APIView):
                 "operator", "parcel__commune__department"
             )
         )
-        return Response(
-            pack_payload(cycles, editable=lambda c: c.personal_producer_id == producer.pk)
-        )
+        payload = pack_payload(cycles, editable=lambda c: c.personal_producer_id == producer.pk)
+        _mark_declared(payload, producer)
+        return Response(payload)
 
 
 class MyObservationsView(PersonalMixin, APIView):
@@ -183,6 +183,25 @@ class MyObservationPhotoView(PersonalMixin, APIView):
         if attachment.file.kind != "image":
             raise ValidationError({"content_base64": "Une photo est attendue."})
         return Response({"id": str(attachment.pk)}, status=status.HTTP_201_CREATED)
+
+
+def _mark_declared(payload: dict, producer) -> None:
+    """Lot 20E : étapes déclarées par le producteur (champs de coopérative), à confirmer ou
+    refusées ; une étape confirmée est cochée par l'agent et n'a plus besoin de la marque."""
+    from apps.producer_space.models import DeclarationStatus, ProducerDeclaration
+
+    latest = {}
+    for d in ProducerDeclaration.objects.filter(producer=producer, kind="step").order_by(
+        "created_at"
+    ):
+        latest[(str(d.crop_cycle_id), str(d.step_id))] = d
+    for cycle in payload.get("cycles", []):
+        for step in cycle.get("steps", []):
+            d = latest.get((str(cycle["id"]), str(step["step"])))
+            if d is None or d.status == DeclarationStatus.CONFIRMED or step.get("status"):
+                continue
+            step["declared"] = d.status
+            step["declared_note"] = d.decision_note
 
 
 class AdviceAudioView(PersonalMixin, APIView):
@@ -693,3 +712,252 @@ class MyHelpReplyAudioView(PersonalMixin, APIView):
     )
     def get(self, request, pk):
         return _reply_audio(HelpRequest.objects.filter(producer=self.producer, pk=pk).first())
+
+
+# ── Lot 20E : récoltes et travaux déclarés par le producteur ─────────────
+
+
+def _field_name(cycle) -> str:
+    if cycle.cultivation_unit_id:
+        return cycle.cultivation_unit.code
+    return cycle.parcel.local_name or cycle.parcel.agroid
+
+
+def _declared(outcome) -> dict:
+    ident = outcome.record_id or (str(outcome.declaration.pk) if outcome.declaration else None)
+    return {"status": outcome.status, "id": ident}
+
+
+class MyHarvestsView(PersonalMixin, APIView):
+    required_permissions = {"GET": "personal.parcels.view", "POST": "personal.parcels.view"}
+
+    @extend_schema(
+        tags=TAG,
+        summary="Mes récoltes",
+        description="Lot 20E. Récoltes enregistrées de ses cycles (son espace et ses "
+        "coopératives) et récoltes déclarées encore à confirmer ou refusées par l'agent.",
+        responses=S.MyHarvestSerializer(many=True),
+    )
+    def get(self, request):
+        from django.db.models import Q
+
+        from apps.agriculture.models import HarvestRecord
+        from apps.producer_space.models import DeclarationStatus, ProducerDeclaration
+
+        producer = self.producer
+        records = (
+            HarvestRecord.objects.filter(
+                Q(crop_cycle__operator=producer) | Q(crop_cycle__personal_producer=producer),
+                is_archived=False,
+            )
+            .select_related(
+                "crop_cycle__parcel",
+                "crop_cycle__cultivation_unit",
+                "crop_cycle__declared_crop",
+                "crop_cycle__confirmed_crop",
+            )
+            .order_by("-harvest_date")[:100]
+        )
+        rows = [
+            {
+                "id": str(h.pk),
+                "cycle": h.crop_cycle_id,
+                "crop": h.crop_cycle.crop.name_fr,
+                "crop_code": h.crop_cycle.crop.code,
+                "field": _field_name(h.crop_cycle),
+                "harvest_date": h.harvest_date,
+                "quantity_kg": h.quantity_kg,
+                "original_quantity": h.original_quantity,
+                "original_unit": h.original_unit,
+                "status": "recorded",
+                "decision_note": "",
+            }
+            for h in records
+        ]
+        declared = (
+            ProducerDeclaration.objects.filter(producer=producer, kind="harvest")
+            .exclude(status=DeclarationStatus.CONFIRMED)
+            .select_related(
+                "crop_cycle__parcel",
+                "crop_cycle__cultivation_unit",
+                "crop_cycle__declared_crop",
+                "crop_cycle__confirmed_crop",
+            )[:100]
+        )
+        rows += [
+            {
+                "id": str(d.pk),
+                "cycle": d.crop_cycle_id,
+                "crop": d.crop_cycle.crop.name_fr,
+                "crop_code": d.crop_cycle.crop.code,
+                "field": _field_name(d.crop_cycle),
+                "harvest_date": d.harvest_date,
+                "quantity_kg": d.quantity_kg,
+                "original_quantity": d.original_quantity,
+                "original_unit": d.original_unit,
+                "status": d.status,
+                "decision_note": d.decision_note,
+            }
+            for d in declared
+        ]
+        rows.sort(key=lambda r: (r["harvest_date"], r["status"] != "recorded"), reverse=True)
+        return Response(S.MyHarvestSerializer(rows, many=True).data)
+
+    @extend_schema(
+        tags=TAG,
+        summary="J'ai récolté",
+        description="Lot 20E. Champ de son espace : récolte enregistrée tout de suite "
+        "(`recorded`). Champ suivi par une coopérative : déclarée, à confirmer par l'agent "
+        "(`pending`). Aussi par la file d'envoi (`my_harvest`) ; un renvoi avec le même `id` ne "
+        "crée rien de plus.",
+        request=S.MyHarvestWriteSerializer,
+        responses={201: S.DeclaredSerializer},
+    )
+    def post(self, request):
+        from apps.producer_space import declarations
+
+        s = S.MyHarvestWriteSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        out = _run(
+            declarations.declare_harvest,
+            self.producer,
+            request.user,
+            workspace=request.workspace,
+            cycle_id=d["cycle"],
+            harvest_date=d["harvest_date"],
+            quantity_kg=d["quantity_kg"],
+            original_quantity=d.get("original_quantity"),
+            original_unit=d.get("original_unit", ""),
+            note=d.get("note", ""),
+            pk=d.get("id"),
+            client_created_at=d.get("client_created_at"),
+        )
+        return Response(_declared(out), status=status.HTTP_201_CREATED)
+
+
+class MyStepsView(PersonalMixin, APIView):
+    required_permissions = {"POST": "personal.parcels.view"}
+
+    @extend_schema(
+        tags=TAG,
+        summary="C'est fait (étape de mes travaux)",
+        description="Lot 20E. Champ de son espace : étape cochée tout de suite. Champ suivi "
+        "par une coopérative : déclarée, à confirmer par l'agent. File d'envoi : `my_step`.",
+        request=S.MyStepWriteSerializer,
+        responses={201: S.DeclaredSerializer},
+    )
+    def post(self, request):
+        from apps.producer_space import declarations
+
+        s = S.MyStepWriteSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        out = _run(
+            declarations.declare_step,
+            self.producer,
+            request.user,
+            cycle_id=d["cycle"],
+            step_id=d["step"],
+            done_on=d.get("done_on"),
+            pk=d.get("id"),
+            client_created_at=d.get("client_created_at"),
+        )
+        return Response(_declared(out), status=status.HTTP_201_CREATED)
+
+
+def _declaration(d) -> dict:
+    p = d.producer
+    return {
+        "id": d.pk,
+        "kind": d.kind,
+        "status": d.status,
+        "producer": {
+            "id": str(p.pk),
+            "name": f"{p.first_name} {p.last_name}".strip(),
+            "phone": services.primary_phone(p),
+        },
+        "cycle": d.crop_cycle_id,
+        "crop": d.crop_cycle.crop.name_fr,
+        "field": _field_name(d.crop_cycle),
+        "agroid": d.crop_cycle.parcel.agroid,
+        "harvest_date": d.harvest_date,
+        "quantity_kg": d.quantity_kg,
+        "original_quantity": d.original_quantity,
+        "original_unit": d.original_unit,
+        "step_title": d.step.title if d.step_id else "",
+        "done_on": d.done_on,
+        "note": d.note,
+        "decision_note": d.decision_note,
+        "decided_by": _name(d.decided_by),
+        "created_at": d.created_at,
+    }
+
+
+class OrgDeclarationsMixin:
+    permission_classes = [IsAuthenticated, WorkspacePermission]
+    required_permissions = {"GET": "crop_cycles.view", "POST": "crop_cycles.manage"}
+
+    def declarations(self):
+        from apps.producer_space.models import ProducerDeclaration
+
+        return ProducerDeclaration.objects.filter(
+            organization=self.request.workspace.organization
+        ).select_related(
+            "producer",
+            "crop_cycle__parcel",
+            "crop_cycle__cultivation_unit",
+            "crop_cycle__declared_crop",
+            "crop_cycle__confirmed_crop",
+            "step",
+            "decided_by",
+        )
+
+
+class DeclarationsView(OrgDeclarationsMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Déclarations des producteurs",
+        description="Lot 20E. Récoltes et étapes déclarées par les producteurs sur les cycles "
+        "suivis, à confirmer ou refuser.",
+        parameters=[
+            OpenApiParameter("status", str, enum=["pending", "confirmed", "rejected"]),
+        ],
+        responses=S.DeclarationSerializer(many=True),
+    )
+    def get(self, request):
+        qs = self.declarations()
+        if request.query_params.get("status") in ("pending", "confirmed", "rejected"):
+            qs = qs.filter(status=request.query_params["status"])
+        return Response(
+            S.DeclarationSerializer([_declaration(d) for d in qs[:200]], many=True).data
+        )
+
+
+class DeclarationDecideView(OrgDeclarationsMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Confirmer ou refuser une déclaration",
+        description="Confirmer enregistre la récolte (quantité corrigée possible) ou coche "
+        "l'étape dans l'espace de la coopérative. Refuser demande une raison, lue par le "
+        "producteur.",
+        request=S.DecideSerializer,
+        responses=S.DeclarationSerializer,
+    )
+    def post(self, request, pk):
+        from apps.producer_space import declarations
+
+        decl = self.declarations().filter(pk=pk).first()
+        if decl is None:
+            raise NotFound("Déclaration introuvable.")
+        s = S.DecideSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        if d["decision"] == "confirm":
+            decl = _run(
+                declarations.confirm, decl, by=request.user, quantity_kg=d.get("quantity_kg")
+            )
+        else:
+            decl = _run(declarations.reject, decl, by=request.user, note=d.get("note", ""))
+        decl = self.declarations().get(pk=decl.pk)
+        return Response(S.DeclarationSerializer(_declaration(decl)).data)

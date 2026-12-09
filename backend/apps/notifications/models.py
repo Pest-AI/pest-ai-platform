@@ -28,6 +28,8 @@ class Kind(models.TextChoices):
     CROP_ALERT = "crop_alert", "Alerte sur une culture"
     WEEKLY_SUMMARY = "weekly_summary", "Résumé de la semaine"
     AGENDA_REMINDER = "agenda_reminder", "Rappel de l'agenda"
+    DECLARATION_NEW = "declaration_new", "Déclaration d'un producteur à confirmer"
+    DECLARATION_DONE = "declaration_done", "Déclaration confirmée ou refusée"
 
 
 class Notification(BaseModel):

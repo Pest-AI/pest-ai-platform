@@ -1,13 +1,16 @@
-import { Redirect, useRouter } from "expo-router";
-import { Check, ChevronLeft, Maximize, Route, Share2, X } from "lucide-react-native";
-import { useState } from "react";
+import { Redirect, useFocusEffect, useRouter } from "expo-router";
+import { Check, ChevronLeft, ChevronRight, Maximize, Plus, Route, Share2, Sprout, X } from "lucide-react-native";
+import { useCallback, useRef, useState } from "react";
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { RoundButton } from "@/components/agent-ui";
+import { CROP_ICONS } from "@/components/enrolment/pilot-crops-step";
 import { QrCode } from "@/components/qr-code";
 import { T } from "@/components/ui";
 import { hectares } from "@/lib/format";
+import type { Pack } from "@/lib/itinerary";
+import { loadMyFields } from "@/lib/itinerary-data";
 import { formColumn } from "@/lib/layout";
 import type { CachedParcel } from "@/lib/parcel-cache";
 import { initials } from "@/lib/pin";
@@ -30,6 +33,15 @@ export default function MyCardScreen() {
   const [index, setIndex] = useState(0);
   const [shown, setShown] = useState<CachedParcel | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [pack, setPack] = useState<Pack | null>(null);
+  const pager = useRef<{ scrollTo: (o: { x: number; animated?: boolean }) => void } | null>(null);
+
+  // Lot 20E : la culture en cours de chaque champ, sur sa carte et dans la liste.
+  useFocusEffect(
+    useCallback(() => {
+      if (workspace) void loadMyFields(workspace).then((r) => setPack(r.pack)).catch(() => undefined);
+    }, [workspace]),
+  );
 
   if (status === "signedOut") return <Redirect href="/connexion" />;
   if (!workspace) return <Redirect href="/espaces" />;
@@ -38,6 +50,11 @@ export default function MyCardScreen() {
   const pageWidth = Math.min(width, 560) - 40;
   const name = `${me?.first_name ?? ""} ${me?.last_name ?? ""}`.trim();
   const current = cards[index];
+  const cropsOf = (parcelId: string) => (pack?.cycles ?? []).filter((c) => c.parcel.id === parcelId);
+  const goTo = (i: number) => {
+    setIndex(i);
+    pager.current?.scrollTo({ x: i * pageWidth, animated: true });
+  };
 
   const share = async () => {
     if (!current?.agroid) return;
@@ -67,6 +84,7 @@ export default function MyCardScreen() {
         {cards.length ? (
           <>
             <ScrollView
+              ref={pager as never}
               horizontal
               pagingEnabled
               showsHorizontalScrollIndicator={false}
@@ -96,7 +114,7 @@ export default function MyCardScreen() {
                         {name || "Mon champ"}
                       </T>
                       <T style={{ fontSize: 13, color: colors.muted }} numberOfLines={1}>
-                        {[p.local_name, p.area_m2 ? hectares(Number(p.area_m2)) : ""].filter(Boolean).join(" · ")}
+                        {[p.local_name, p.area_m2 ? hectares(Number(p.area_m2)) : "", ...cropsOf(p.id).map((c) => c.crop)].filter(Boolean).join(" · ")}
                       </T>
                     </View>
                   </View>
@@ -121,6 +139,37 @@ export default function MyCardScreen() {
               </Pressable>
             </View>
             {note ? <T style={{ textAlign: "center", color: colors.muted, fontWeight: "700" }}>{note}</T> : null}
+
+            {cards.length > 1 ? (
+              <>
+                <T style={{ fontSize: 17, fontWeight: "700", marginTop: 6 }}>Mes champs</T>
+                {cards.map((p, i) => {
+                  const cycle = cropsOf(p.id)[0];
+                  const Icon = (cycle && CROP_ICONS[cycle.crop_code]) || Sprout;
+                  return (
+                    <Pressable key={p.id} onPress={() => goTo(i)} accessibilityRole="button" accessibilityState={{ selected: i === index }} style={[styles.field, i === index && { borderColor: colors.gold }]}>
+                      <View style={styles.fIcon}>
+                        <Icon size={22} color={colors.forest} />
+                      </View>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <T style={{ fontSize: 16, fontWeight: "700" }} numberOfLines={1}>
+                          {p.local_name || cycle?.unit || "Mon champ"}
+                        </T>
+                        <T style={{ fontSize: 13, fontWeight: "700", color: colors.muted, letterSpacing: 0.5 }} numberOfLines={1}>
+                          {[p.agroid, cycle?.crop].filter(Boolean).join(" · ")}
+                        </T>
+                      </View>
+                      <ChevronRight size={20} color={colors.muted} />
+                    </Pressable>
+                  );
+                })}
+              </>
+            ) : null}
+            <Pressable onPress={() => router.push("/parcelles/nouvelle")} accessibilityRole="button" style={styles.add}>
+              <Plus size={20} color={colors.forest} />
+              <T style={{ flex: 1, color: colors.forest, fontWeight: "700" }}>Tracer un autre champ</T>
+              <ChevronRight size={20} color={colors.forest} />
+            </Pressable>
           </>
         ) : (
           <View style={[styles.card, { gap: 14 }]}>
@@ -162,5 +211,8 @@ const styles = StyleSheet.create({
   pageDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#C9D6CF" },
   btn: { flex: 1, height: 60, borderRadius: 22, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, ...shadow.card },
   full: { flex: 1, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", padding: 24 },
+  field: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 72, borderRadius: 22, borderWidth: 2, borderColor: "transparent", backgroundColor: colors.canvas, padding: 12, ...shadow.card },
+  fIcon: { width: 46, height: 46, borderRadius: 16, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
+  add: { flexDirection: "row", alignItems: "center", gap: 10, height: 58, borderRadius: 20, backgroundColor: colors.brand50, paddingHorizontal: 16 },
   close: { position: "absolute", top: 40, right: 24, width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
 });

@@ -33,6 +33,8 @@ ENTITY_LABELS = {
     "help_request": "Demande d'aide",
     "my_observation": "Photo d'une plante",
     "my_photo": "Photo d'une plante",
+    "my_harvest": "Récolte",
+    "my_step": "Travail fait",
 }
 
 ERROR_LABELS = {

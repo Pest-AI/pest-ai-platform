@@ -30,6 +30,8 @@ export type EntityType =
   | "attachment"
   | "my_observation"
   | "my_photo"
+  | "my_harvest"
+  | "my_step"
   | "cultivation_unit"
   | "crop_cycle"
   | "crop_operation"

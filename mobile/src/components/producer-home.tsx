@@ -141,7 +141,7 @@ export function ProducerHome() {
     { label: "AgroID", Icon: QrCode, onPress: () => router.push("/ma-carte") },
     { label: "Aide", Icon: LifeBuoy, onPress: () => router.push("/aide"), dot: Boolean(badges?.unread.help_reply) },
     { label: "Tracer", Icon: Route, onPress: () => router.push("/parcelles/nouvelle") },
-    { label: "Récolte", Icon: Wheat, onPress: () => router.push("/parcelles") },
+    { label: "Récolte", Icon: Wheat, onPress: () => router.push("/recolte") },
   ];
 
   return (
