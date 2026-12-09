@@ -7,6 +7,7 @@ import { ActivationCodePanel } from "@/app/equipe/activation-code";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { terrainUrl } from "@/lib/spaces";
 
 import { type AccountResult, openProducerAccount } from "./account-actions";
 
@@ -27,7 +28,8 @@ export function OpenAccountButton({
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<AccountResult | null>(null);
   const [pending, start] = useTransition();
-  const origin = "https://terrain.pestai.africa";
+  // App terrain du même environnement (staging ou production) que ce Web OS.
+  const origin = terrainUrl();
 
   const run = () =>
     start(async () => {
