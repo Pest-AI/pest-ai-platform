@@ -1,5 +1,5 @@
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
-import { Check, ChevronLeft, ChevronRight, Maximize, Plus, Route, Share2, Sprout, X } from "lucide-react-native";
+import { Check, ChevronLeft, ChevronRight, Maximize, Route, Share2, Sprout, X } from "lucide-react-native";
 import { useCallback, useRef, useState } from "react";
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -165,11 +165,6 @@ export default function MyCardScreen() {
                 })}
               </>
             ) : null}
-            <Pressable onPress={() => router.push("/parcelles/nouvelle")} accessibilityRole="button" style={styles.add}>
-              <Plus size={20} color={colors.forest} />
-              <T style={{ flex: 1, color: colors.forest, fontWeight: "700" }}>Tracer un autre champ</T>
-              <ChevronRight size={20} color={colors.forest} />
-            </Pressable>
           </>
         ) : (
           <View style={[styles.card, { gap: 14 }]}>
@@ -213,6 +208,5 @@ const styles = StyleSheet.create({
   full: { flex: 1, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", padding: 24 },
   field: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 72, borderRadius: 22, borderWidth: 2, borderColor: "transparent", backgroundColor: colors.canvas, padding: 12, ...shadow.card },
   fIcon: { width: 46, height: 46, borderRadius: 16, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
-  add: { flexDirection: "row", alignItems: "center", gap: 10, height: 58, borderRadius: 20, backgroundColor: colors.brand50, paddingHorizontal: 16 },
   close: { position: "absolute", top: 40, right: 24, width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
 });

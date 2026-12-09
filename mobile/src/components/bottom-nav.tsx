@@ -178,8 +178,13 @@ export function NavRail() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const layout = useLayout();
-  const { pathname, railVisible, badge, problems } = useNav();
+  const { pathname, railVisible, badge, problems, personal } = useNav();
   if (!railVisible || !layout.rail) return null;
+  // Lot 20G : sur grand écran, le producteur a son propre menu (jamais celui de l'agent).
+  const items: readonly { href: string; label: string; Icon: (typeof TABS)[number]["Icon"] }[] = personal ? PRODUCER_TABS : TABS;
+  const cta = personal
+    ? { href: "/maladie", label: "Photo d'une plante", Icon: Camera }
+    : { href: "/parcelles/nouvelle", label: "Enrôler une parcelle", Icon: Plus };
   const current = tabOf(pathname);
   const wide = layout.railExpanded;
   return (
@@ -195,16 +200,16 @@ export function NavRail() {
         ) : null}
       </View>
       <Pressable
-        onPress={() => router.push("/parcelles/nouvelle")}
+        onPress={() => router.push(cta.href)}
         accessibilityRole="button"
-        accessibilityLabel="Enrôler une parcelle"
+        accessibilityLabel={cta.label}
         style={({ pressed }) => [styles.railCta, !wide && styles.railCtaCompact, pressed && { opacity: 0.9 }]}
       >
-        <Plus size={22} color={colors.forest} strokeWidth={2.8} />
-        {wide ? <T style={{ color: colors.forest, fontWeight: "700", fontSize: 15 }}>Enrôler une parcelle</T> : null}
+        <cta.Icon size={22} color={colors.forest} strokeWidth={2.6} />
+        {wide ? <T style={{ color: colors.forest, fontWeight: "700", fontSize: 15 }}>{cta.label}</T> : null}
       </Pressable>
       <View style={{ gap: 4, marginTop: 8 }}>
-        {TABS.map((t) => {
+        {items.map((t) => {
           const active = current === t.href;
           return (
             <Pressable

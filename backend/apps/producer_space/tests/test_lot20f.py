@@ -61,3 +61,17 @@ def test_un_compte_d_equipe_ne_se_reinitialise_pas_ici(opened, farmer, agent, or
     )
     r = agent.post(f"/api/v1/producers/{farmer.pk}/account/reset/")
     assert r.status_code == 400
+
+
+def test_le_producteur_consulte_mais_ne_cree_ni_champ_ni_cycle(opened, farmer):
+    """Lot 20G (décision du 09/12/2026) : seuls PEST AI et l'agent enregistrent ses champs et
+    démarrent ses cycles ; le producteur consulte et déclare."""
+    me = base.personal(farmer.user)
+    assert me.get("/api/v1/parcels/").status_code == 200
+    assert me.get("/api/v1/crop-cycles/").status_code == 200
+    assert me.get("/api/v1/me/fields/").json()["cycles"]
+    square = {"local_name": "Nouveau champ", "geometry": base.visits.square()}
+    assert me.post("/api/v1/parcels/", square, format="json").status_code == 403
+    cycle = {"parcel": opened["granted"][0]["id"], "declared_crop": "onion"}
+    assert me.post("/api/v1/crop-cycles/", cycle, format="json").status_code == 403
+    assert me.post("/api/v1/campaigns/", {"name": "Ma saison"}, format="json").status_code == 403

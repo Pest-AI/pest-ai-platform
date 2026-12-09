@@ -118,7 +118,11 @@ class CampaignViewSet(
         "partial_update": "campaigns.manage",
         "archive": "campaigns.manage",
     }
-    PERSONAL_PERMISSIONS = dict.fromkeys(ORG_PERMISSIONS, "personal.crop_cycles.manage")
+    # Lot 20G : le producteur lit ses campagnes ; seuls PEST AI et l'agent les gèrent.
+    PERSONAL_PERMISSIONS = {
+        k: ("personal.parcels.view" if k in ("list", "retrieve") else "personal.crop_cycles.manage")
+        for k in ORG_PERMISSIONS
+    }
 
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
@@ -254,8 +258,16 @@ class CropCycleViewSet(
         "soil_preparation": "crop_cycles.view",
     }
     # Confirmation de culture : action d'agronome, jamais dans l'espace personnel.
+    # Lot 20G : lecture pour le producteur (les écritures d'opérations et de récoltes sont
+    # contrôlées par _require_manage) ; démarrer ou modifier un cycle reste à l'agent.
     PERSONAL_PERMISSIONS = {
-        k: "personal.crop_cycles.manage" for k in ORG_PERMISSIONS if k != "confirm_crop"
+        k: (
+            "personal.crop_cycles.manage"
+            if k in ("create", "partial_update", "archive")
+            else "personal.parcels.view"
+        )
+        for k in ORG_PERMISSIONS
+        if k != "confirm_crop"
     }
 
     def get_queryset(self):

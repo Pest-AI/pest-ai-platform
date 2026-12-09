@@ -380,6 +380,9 @@ ALERT_HEAVY_RAIN_MM = env.int("ALERT_HEAVY_RAIN_MM", default=30)
 ALERT_HEAT_C = env.int("ALERT_HEAT_C", default=40)
 ALERT_DRY_DAYS = env.int("ALERT_DRY_DAYS", default=10)
 PRODUCER_WOLOF_DRAFTS = env.bool("PRODUCER_WOLOF_DRAFTS", default=DIAGNOSTIC_USE_DRAFT_KNOWLEDGE)
+# Lot 20G (décision du 09/12/2026) : le producteur passe par une coopérative et ne crée ni champ
+# ni cycle. True rouvre la gestion de son espace (producteur indépendant, phase 2 ou 3).
+PRODUCER_SELF_MANAGEMENT = env.bool("PRODUCER_SELF_MANAGEMENT", default=False)
 # Seuil en trois niveaux (lot 2) : confiance à partir de laquelle des premiers conseils sans
 # produit sont montrés avant l'agronome, et seuil de la confiance moyenne.
 # Lot 19C : 75 % (consigne du fondateur, 08/12/2026 ; 0,8 avant). Réglable par variable.
