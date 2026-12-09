@@ -85,6 +85,39 @@ la durée entière.
 Deux renouvellements partis en même temps (deux onglets) ne ferment pas la session : un jeton
 remplacé reste accepté 60 secondes.
 
+## Code PIN à 6 chiffres (lot 19G)
+
+Dans les apps (agent et producteur), on se connecte avec son **numéro et un code PIN de
+6 chiffres**. Le mot de passe reste : il sert à choisir le premier code et à se reconnecter
+quand le code est oublié ou bloqué. Le Web OS garde la connexion par mot de passe.
+
+| Route | Effet |
+|---|---|
+| `POST /api/v1/auth/web/pin/` | App terrain (navigateur) : `phone_number`, `pin`, `session` ; cookie httpOnly et `access`, comme `auth/web/token/` |
+| `POST /api/v1/auth/pin/` | Même chose, jetons dans la réponse (app native) |
+| `POST /api/v1/me/pin/` | Choisir ou changer son code : `pin` et `current_password` ou `current_pin` |
+| `GET /api/v1/me/` | `has_pin` : un code est déjà choisi |
+
+Règles de sécurité :
+
+- le code est haché comme un mot de passe, jamais stocké ni renvoyé en clair ;
+- codes trop simples refusés : chiffres identiques, suites (123456, 654321), répétitions
+  (121212, 123123) et quelques codes courants ;
+- **5 essais ratés : code bloqué 15 minutes** (réponse 423, `retry_after_minutes`) ;
+- **10 essais ratés d'affilée : code désactivé** ; il faut se connecter avec le mot de passe
+  et en choisir un nouveau. Une connexion réussie (code ou mot de passe) remet le compteur à zéro ;
+- essais limités aussi par numéro (`THROTTLE_AUTH_PIN`, 10 par minute par défaut) ;
+- même message (« Numéro ou code PIN incorrect. ») pour un numéro inconnu, un compte sans code
+  ou un code faux ;
+- choisir ou changer son code demande le mot de passe ou le code actuel ; un code actuel faux
+  compte comme un essai raté.
+
+Dans l'app : après une connexion par mot de passe sans code, l'écran « Mon code PIN » s'ouvre
+(« Plus tard » possible). Le mot de passe tapé reste en mémoire 10 minutes au plus pour éviter
+de le redemander ; il n'est jamais écrit sur le téléphone. Le téléphone garde le dernier compte
+connecté (prénom, nom, numéro) pour ouvrir directement le clavier du code ; tout est effacé si
+le téléphone est déclaré perdu.
+
 ## Profil et mot de passe
 
 | Requête | Corps | Réponse |

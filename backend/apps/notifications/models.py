@@ -27,6 +27,7 @@ class Kind(models.TextChoices):
     WEATHER_ALERT = "weather_alert", "Alerte météo"
     CROP_ALERT = "crop_alert", "Alerte sur une culture"
     WEEKLY_SUMMARY = "weekly_summary", "Résumé de la semaine"
+    AGENDA_REMINDER = "agenda_reminder", "Rappel de l'agenda"
 
 
 class Notification(BaseModel):

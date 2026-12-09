@@ -37,3 +37,9 @@ class ActivationAttemptThrottle(PhoneNumberRateThrottle):
     """Tentatives d'activation de compte (taux `account_activation`)."""
 
     scope = "account_activation"
+
+
+class PinAttemptThrottle(PhoneNumberRateThrottle):
+    """Tentatives de connexion par code PIN (taux `auth_pin`), comptées à part du mot de passe."""
+
+    scope = "auth_pin"

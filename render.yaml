@@ -179,6 +179,25 @@ services:
       - fromGroup: pestai-production-config
       - fromGroup: pestai-production-secrets
 
+  # Lot 19E : rappels de l'agenda des agents (notification et push), toutes les 15 minutes.
+  - type: cron
+    name: pestai-agenda
+    runtime: docker
+    plan: starter
+    region: frankfurt
+    branch: production
+    schedule: "*/15 * * * *"
+    dockerContext: ./backend
+    dockerfilePath: ./infrastructure/backend/Dockerfile
+    dockerCommand: python manage.py send_agenda_reminders
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pestai-db
+          property: connectionString
+      - fromGroup: pestai-production-config
+      - fromGroup: pestai-production-secrets
+
   - type: cron
     name: pestai-help-audio
     runtime: docker

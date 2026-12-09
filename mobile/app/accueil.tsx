@@ -53,14 +53,8 @@ import { pageColumn, useLayout } from "@/lib/layout";
 import { useSpaceData } from "@/lib/space-data";
 import { colors, radius, shadow } from "@/theme";
 
-const STEPS = [
-  "Producteur",
-  "Contour",
-  "Foncier",
-  "Sol et eau",
-  "Mesures",
-  "AgroID",
-];
+/** Étapes du brouillon d'enrôlement (lot 19F). */
+const STEPS = ["Producteur", "Contour", "Foncier", "Sol et eau", "Cultures", "Récapitulatif"];
 
 /** Accueil : l'agent a son nouvel accueil (lot 19) ; l'espace producteur garde le sien pour l'instant. */
 export default function Home() {

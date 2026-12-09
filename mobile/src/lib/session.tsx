@@ -15,6 +15,7 @@ import { Platform } from "react-native";
 import { NetworkError, SessionExpiredError } from "./api";
 import { api } from "./client";
 import { localStore } from "./local-db";
+import { rememberAccount } from "./pin";
 import { setOwner } from "./outbox";
 import { clearParcelCache } from "./parcel-cache";
 import type { Me } from "./types";
@@ -28,6 +29,8 @@ type SessionValue = {
   /** Dernière erreur réseau au démarrage (session gardée, données non rafraîchies). */
   offline: boolean;
   signIn: (phone: string, password: string) => Promise<void>;
+  /** Lot 19G : connexion par numéro et code PIN. */
+  signInWithPin: (phone: string, pin: string) => Promise<void>;
   signOut: () => Promise<void>;
   chooseWorkspace: (workspace: string | null) => Promise<void>;
   reload: () => Promise<void>;
@@ -75,6 +78,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       const profile = await api.request<Me>("/api/v1/me/");
       await setOwner(profile.id); // saisies hors ligne rangées par compte
       await profileStore.set(PROFILE_KEY, JSON.stringify(profile)).catch(() => undefined);
+      // Lot 19G : le clavier du code s'ouvre directement à la prochaine connexion.
+      await rememberAccount({ phone: profile.phone_number, first: profile.first_name, last: profile.last_name, hasPin: Boolean(profile.has_pin) });
       const saved = await api.getWorkspace();
       // Espace producteur (lot 7) : « personal » est gardé ; l'API refuse s'il n'y a plus de profil.
       const stillMember =
@@ -125,6 +130,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       reload: load,
       async signIn(phone, password) {
         await api.login(phone, password);
+        await load();
+      },
+      async signInWithPin(phone, pin) {
+        await api.loginWithPin(phone, pin);
         await load();
       },
       async signOut() {

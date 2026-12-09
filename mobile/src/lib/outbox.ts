@@ -37,7 +37,8 @@ export type EntityType =
   | "itinerary_check"
   | "parcel_commune"
   | "parcel_crop_intent"
-  | "help_request";
+  | "help_request"
+  | "producer_consent";
 
 export type OutboxStatus = "pending" | "applied" | "rejected" | "conflict";
 

@@ -31,6 +31,8 @@ from rest_framework_simplejwt.tokens import RefreshToken, Token
 
 SESSION_CLAIM = "sk"
 KINDS = ("device", "browser", "remember", "standard")
+# Sessions possibles depuis l'app terrain (navigateur ou app installée).
+WEB_KINDS = ["browser", "device"]
 
 
 def lifetime(kind: str | None) -> timedelta:
@@ -140,7 +142,6 @@ def _session_field():
 
 def login_serializer_class():
     """Sérialiseur de connexion : identifiants + type de session."""
-    from django.contrib.auth.models import update_last_login
     from rest_framework import serializers
     from rest_framework_simplejwt.serializers import TokenObtainSerializer
 
@@ -160,14 +161,23 @@ def login_serializer_class():
             if not attrs.get(self.username_field):
                 attrs[self.username_field] = phone_for_email(attrs.get("email", ""))
             super().validate(attrs)  # identifiants vérifiés ; `self.user` renseigné
-            kind = attrs.get("session")
-            refresh = issue(self.user, kind)
-            if api_settings.UPDATE_LAST_LOGIN:
-                update_last_login(None, self.user)
-            return {
-                "refresh": str(refresh),
-                "access": str(refresh.access_token),
-                "session_seconds": int(lifetime(kind).total_seconds()),
-            }
+            from apps.accounts import pin
+
+            pin.reset_failures(self.user)
+            return tokens_for(self.user, attrs.get("session"))
 
     return SessionLoginSerializer
+
+
+def tokens_for(user, kind: str | None) -> dict:
+    """Jetons d'une nouvelle session (connexion par mot de passe ou par code PIN)."""
+    from django.contrib.auth.models import update_last_login
+
+    refresh = issue(user, kind)
+    if api_settings.UPDATE_LAST_LOGIN:
+        update_last_login(None, user)
+    return {
+        "refresh": str(refresh),
+        "access": str(refresh.access_token),
+        "session_seconds": int(lifetime(kind).total_seconds()),
+    }

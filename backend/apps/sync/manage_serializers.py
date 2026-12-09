@@ -14,6 +14,7 @@ from apps.sync.models import (
 
 ENTITY_LABELS = {
     "producer": "Producteur",
+    "producer_consent": "Accords du producteur",
     "parcel": "Parcelle",
     "parcel_site": "Profil de site",
     "parcel_commune": "Commune de la parcelle",

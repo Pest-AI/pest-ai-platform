@@ -304,3 +304,34 @@ class PersonalProfileSerializer(serializers.ModelSerializer):
 class MembershipNumberProposalSerializer(serializers.Serializer):
     proposed = serializers.CharField(help_text="Numéro qui serait attribué maintenant.")
     prefix = serializers.CharField()
+
+
+class ConsentAudioSerializer(serializers.Serializer):
+    data = serializers.CharField(help_text="Audio en base64 (3 Mo au plus).", max_length=4_200_000)
+    mime = serializers.CharField(max_length=60, help_text="audio/webm, audio/ogg, audio/mp4…")
+    seconds = serializers.IntegerField(required=False, allow_null=True, min_value=0, max_value=600)
+
+
+class ConsentWriteSerializer(serializers.Serializer):
+    data_use = serializers.BooleanField(help_text="Usage des données par PEST AI (obligatoire).")
+    sms = serializers.BooleanField(required=False, default=False)
+    coop_sharing = serializers.BooleanField(required=False, default=False)
+    audio = ConsentAudioSerializer(
+        required=False, allow_null=True, help_text="Accord dit à voix haute par le producteur."
+    )
+    recorded_at = serializers.DateTimeField(required=False, allow_null=True)
+
+
+class ConsentSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    data_use = serializers.BooleanField()
+    sms = serializers.BooleanField()
+    coop_sharing = serializers.BooleanField()
+    has_audio = serializers.BooleanField()
+    audio_seconds = serializers.IntegerField(allow_null=True)
+    recorded_at = serializers.DateTimeField()
+    recorded_by_name = serializers.CharField()
+
+
+class DuplicateCheckSerializer(serializers.Serializer):
+    candidates = DuplicateCandidateSerializer(many=True)
