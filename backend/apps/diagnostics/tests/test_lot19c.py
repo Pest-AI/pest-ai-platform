@@ -51,3 +51,36 @@ def test_sans_analyse_pas_de_piste(agent, parcel, tomato_issues, settings):
     mine = agent.get(f"{D}{ask(agent, parcel)}/").json()
     assert mine["ai"]["confidence"] is None
     assert mine["ai"]["candidates"] == []
+
+
+# ── Lot 20C : « J'ai traité » et surface du champ pour la dose ────────────────
+
+Q = "/api/v1/diagnostic-reviews/"
+
+
+reviewer = base.reviewer
+
+
+def test_j_ai_traite_apres_la_reponse(agent, parcel, tomato_issues, reviewer):
+    from datetime import date, timedelta
+
+    tuta, protocol = tomato_issues["tuta"]
+    diag = ask(agent, parcel)
+    # Avant la réponse de l'agronome : refusé.
+    early = agent.post(f"{D}{diag}/treated/", {}, format="json")
+    assert early.status_code == 400
+    reviewer.post(
+        f"{Q}{diag}/decision/",
+        {"issue": str(tuta.pk), "protocol": str(protocol.pk), "advice": "Retirer les feuilles."},
+        format="json",
+    )
+    mine = agent.get(f"{D}{diag}/").json()
+    assert mine["status"] == "validated" and mine["treated_at"] is None
+    assert mine["parcel_area_ha"] is not None and float(mine["parcel_area_ha"]) > 0
+    future = agent.post(
+        f"{D}{diag}/treated/", {"treated_on": str(date.today() + timedelta(days=2))}, format="json"
+    )
+    assert future.status_code == 400
+    done = agent.post(f"{D}{diag}/treated/", {}, format="json")
+    assert done.status_code == 200, done.json()
+    assert done.json()["treated_at"] is not None

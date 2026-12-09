@@ -48,3 +48,26 @@ Les étapes de l'itinéraire portent aussi `kind` (irrigation, fertilisation…)
 L'écran « Alertes » réunit les alertes météo (`/me/weather/` : forte pluie, chaleur,
 sécheresse) et les retards ou alertes urgentes des conseils, du plus grave au moins grave. Les
 autres nouvelles restent dans « Toutes mes notifications ».
+
+## Maladie : photo, examen, réponse (lot 20C)
+
+- **Photo de la plante** (`/maladie`, bouton central de la barre et tuile « Maladie » de
+  l'accueil) : le producteur choisit son champ (cultures en cours, celles qu'il peut encore
+  faire examiner d'abord), la partie de la plante, prend une ou plusieurs photos, coche son
+  accord puis « Envoyer à l'agronome ». Hors réseau, la demande part au retour du réseau.
+- **Côté serveur**, tout est rangé dans son espace personnel :
+  - `POST /api/v1/me/observations/` : observation sans visite d'agent, sur un champ où il a une
+    culture en cours (cycle de son espace ou de sa coopérative ; pour un cycle de coopérative,
+    seule la culture est reprise) ;
+  - `POST /api/v1/me/observations/{id}/photos/` : ses photos ;
+  - `POST /api/v1/diagnostics/` avec `consent: true` (obligatoire, D-12) et la limite du mois ;
+  - file d'envoi : `my_observation`, `my_photo`, `diagnostic`, enchaînés dans l'ordre.
+- **Suivi** : « Fary regarde votre photo » puis « L'agronome regarde votre photo », réponse sous
+  24 h, « Aucun produit » en attendant. Si l'IA est sûre (75 % et plus) : premiers gestes, et
+  « Produit de traitement : après l'agronome ». Les pistes de l'IA et leurs pourcentages ne
+  sont montrés qu'aux agents.
+- **Réponse de l'agronome** : problème « Vérifié », dose **pour tout le champ** (dose
+  homologuée par hectare × surface de la parcelle, ex. 0,8 L/ha sur 0,74 ha = 0,6 litre),
+  durée du traitement, délai avant récolte, protections, gestes, bouton d'appel de son agent et
+  **J'ai traité** (`POST /api/v1/diagnostics/{id}/treated/`, aussi par la file d'envoi ;
+  `treated_at` sur le diagnostic).

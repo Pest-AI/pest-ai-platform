@@ -1856,6 +1856,51 @@ paths:
               schema:
                 $ref: '#/components/schemas/Diagnostic'
           description: ''
+  /api/v1/diagnostics/{id}/treated/:
+    post:
+      operationId: diagnostics_treated_create
+      description: Lot 20C. Le demandeur (le producteur) déclare avoir appliqué le
+        traitement de l'agronome, après une réponse validée. Passe aussi par la file
+        d'envoi (`diagnostic_treated`), donc fonctionne sans réseau.
+      summary: J'ai traité
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) diagnostic.
+        required: true
+      tags:
+      - diagnostics
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TreatedRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TreatedRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TreatedRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Diagnostic'
+          description: ''
   /api/v1/field-guide/:
     get:
       operationId: field_guide_retrieve
@@ -4334,6 +4379,85 @@ paths:
               schema:
                 $ref: '#/components/schemas/MyMembership'
           description: ''
+  /api/v1/me/observations/:
+    post:
+      operationId: me_observations_create
+      description: Lot 20C. Observation du producteur sur un champ où il a une culture
+        en cours (son espace ou une coopérative), avant ses photos et sa demande de
+        diagnostic. Un renvoi avec le même `id` ne crée rien de plus.
+      summary: Photographier une plante malade
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - espace producteur
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MyObservationRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MyObservationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MyObservationRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyObservationOut'
+          description: ''
+  /api/v1/me/observations/{id}/photos/:
+    post:
+      operationId: me_observations_photos_create
+      description: Lot 20C. Photo de la plante (JPEG, PNG ou WebP, 4 Mo au plus),
+        rangée dans l'espace personnel du producteur.
+      summary: Ajouter une photo à mon observation
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - espace producteur
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MyPhotoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MyPhotoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MyPhotoRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          description: Photo enregistrée.
   /api/v1/me/parcel-links/:
     get:
       operationId: me_parcel_links_list
@@ -12867,6 +12991,18 @@ components:
           allOf:
           - $ref: '#/components/schemas/AISummary'
           readOnly: true
+        treated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: '« J''ai traité » : déclaré par le demandeur (lot 20C).'
+        parcel_area_ha:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,4})?$
+          nullable: true
+          readOnly: true
+          description: Surface de la parcelle en hectares (dose pour tout le champ).
       required:
       - advice
       - ai
@@ -12877,6 +13013,7 @@ components:
       - issue
       - observation
       - parcel
+      - parcel_area_ha
       - plant_part_label
       - products
       - protocol
@@ -12884,6 +13021,7 @@ components:
       - requested_by_name
       - reviewed_at
       - status_label
+      - treated_at
       - waiting_label
       - zone
     DiagnosticDecisionEnum:
@@ -13263,9 +13401,12 @@ components:
       - cultivation_unit
       - diagnostic
       - diagnostic_crop
+      - diagnostic_treated
       - harvest
       - help_request
       - itinerary_check
+      - my_observation
+      - my_photo
       - parcel
       - parcel_commune
       - parcel_crop_intent
@@ -13282,9 +13423,12 @@ components:
         * `cultivation_unit` - cultivation_unit
         * `diagnostic` - diagnostic
         * `diagnostic_crop` - diagnostic_crop
+        * `diagnostic_treated` - diagnostic_treated
         * `harvest` - harvest
         * `help_request` - help_request
         * `itinerary_check` - itinerary_check
+        * `my_observation` - my_observation
+        * `my_photo` - my_photo
         * `parcel` - parcel
         * `parcel_commune` - parcel_commune
         * `parcel_crop_intent` - parcel_crop_intent
@@ -15628,6 +15772,66 @@ components:
       - roles
       - status
       - workspace
+    MyObservationOut:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        parcel:
+          type: string
+          format: uuid
+        crop:
+          type: string
+      required:
+      - crop
+      - id
+      - parcel
+    MyObservationRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Tiré sur l'appareil (file d'envoi).
+        parcel:
+          type: string
+          format: uuid
+        symptoms:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+          maxItems: 20
+        description:
+          type: string
+          maxLength: 2000
+      required:
+      - parcel
+    MyPhotoRequest:
+      type: object
+      properties:
+        content_base64:
+          type: string
+          minLength: 1
+        original_filename:
+          type: string
+          maxLength: 255
+        captured_at:
+          type: string
+          format: date-time
+          nullable: true
+        width_px:
+          type: integer
+          minimum: 1
+          nullable: true
+        height_px:
+          type: integer
+          minimum: 1
+          nullable: true
+      required:
+      - content_base64
     MyWeather:
       type: object
       properties:
@@ -23480,6 +23684,14 @@ components:
         * `inputs` - Semences, engrais
         * `harvest` - Récolte et vente
         * `other` - Autre question
+    TreatedRequest:
+      type: object
+      properties:
+        treated_on:
+          type: string
+          format: date
+          nullable: true
+          description: Jour du traitement (aujourd'hui par défaut).
     UnitCheck:
       type: object
       properties:

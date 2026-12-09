@@ -12,6 +12,8 @@ from apps.producer_space.api import (
     MyFieldsView,
     MyHelpReplyAudioView,
     MyHelpView,
+    MyObservationPhotoView,
+    MyObservationsView,
     MyWeatherView,
     OpenAccountView,
     PlatformOpenAccountView,
@@ -21,6 +23,12 @@ from apps.producer_space.api import (
 urlpatterns = [
     path("me/advice/", AdviceView.as_view(), name="my-advice"),
     path("me/fields/", MyFieldsView.as_view(), name="my-fields"),
+    path("me/observations/", MyObservationsView.as_view(), name="my-observations"),
+    path(
+        "me/observations/<uuid:pk>/photos/",
+        MyObservationPhotoView.as_view(),
+        name="my-observation-photos",
+    ),
     path("me/advice/audio/", AdviceAudioView.as_view(), name="my-advice-audio"),
     path("me/contacts/", ContactsView.as_view(), name="my-contacts"),
     path("me/weather/", MyWeatherView.as_view(), name="my-weather"),

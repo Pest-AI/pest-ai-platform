@@ -107,6 +107,84 @@ class MyFieldsView(PersonalMixin, APIView):
         )
 
 
+class MyObservationsView(PersonalMixin, APIView):
+    required_permissions = {"POST": "personal.observations.create"}
+
+    @extend_schema(
+        tags=TAG,
+        summary="Photographier une plante malade",
+        description="Lot 20C. Observation du producteur sur un champ où il a une culture en "
+        "cours (son espace ou une coopérative), avant ses photos et sa demande de diagnostic. "
+        "Un renvoi avec le même `id` ne crée rien de plus.",
+        request=S.MyObservationSerializer,
+        responses={201: S.MyObservationOutSerializer},
+    )
+    def post(self, request):
+        from apps.diagnostics.diagnosis import crop_of
+        from apps.producer_space import observations
+
+        s = S.MyObservationSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        obs = observations.record(
+            self.producer,
+            request.user,
+            workspace=request.workspace,
+            parcel=d["parcel"],
+            symptoms=d.get("symptoms"),
+            description=d.get("description", ""),
+            pk=d.get("id"),
+        )
+        crop = crop_of(obs)
+        obs.crop_label = crop.name_fr if crop else ""
+        return Response(S.MyObservationOutSerializer(obs).data, status=status.HTTP_201_CREATED)
+
+
+class MyObservationPhotoView(PersonalMixin, APIView):
+    required_permissions = {"POST": "personal.observations.create"}
+
+    @extend_schema(
+        tags=TAG,
+        summary="Ajouter une photo à mon observation",
+        description="Lot 20C. Photo de la plante (JPEG, PNG ou WebP, 4 Mo au plus), rangée dans "
+        "l'espace personnel du producteur.",
+        request=S.MyPhotoSerializer,
+        responses={201: OpenApiResponse(description="Photo enregistrée.")},
+    )
+    def post(self, request, pk):
+        import base64
+        import binascii
+
+        from apps.field_ops.models import Observation
+        from apps.files import services as files
+
+        obs = Observation.objects.filter(pk=pk, personal_producer=self.producer).first()
+        if obs is None:
+            raise NotFound("Observation introuvable.")
+        s = S.MyPhotoSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        try:
+            content = base64.b64decode(d["content_base64"], validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise ValidationError({"content_base64": "Contenu base64 invalide."}) from exc
+        attachment = _run(
+            files.store_and_attach,
+            workspace=request.workspace,
+            by=request.user,
+            content=content,
+            purpose="photo_symptom",
+            target=("observation", obs),
+            original_filename=d.get("original_filename", ""),
+            captured_at=d.get("captured_at"),
+            width_px=d.get("width_px"),
+            height_px=d.get("height_px"),
+        )
+        if attachment.file.kind != "image":
+            raise ValidationError({"content_base64": "Une photo est attendue."})
+        return Response({"id": str(attachment.pk)}, status=status.HTTP_201_CREATED)
+
+
 class AdviceAudioView(PersonalMixin, APIView):
     @extend_schema(
         tags=TAG,

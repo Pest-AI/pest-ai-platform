@@ -898,6 +898,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/diagnostics/{id}/treated/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * J'ai traité
+         * @description Lot 20C. Le demandeur (le producteur) déclare avoir appliqué le traitement de l'agronome, après une réponse validée. Passe aussi par la file d'envoi (`diagnostic_treated`), donc fonctionne sans réseau.
+         */
+        post: operations["diagnostics_treated_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/field-guide/": {
         parameters: {
             query?: never;
@@ -2104,6 +2124,46 @@ export interface paths {
          * @description POST /api/v1/me/memberships/<id>/accept/ : l'invité accepte son invitation.
          */
         post: operations["me_memberships_accept_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/observations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Photographier une plante malade
+         * @description Lot 20C. Observation du producteur sur un champ où il a une culture en cours (son espace ou une coopérative), avant ses photos et sa demande de diagnostic. Un renvoi avec le même `id` ne crée rien de plus.
+         */
+        post: operations["me_observations_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/observations/{id}/photos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ajouter une photo à mon observation
+         * @description Lot 20C. Photo de la plante (JPEG, PNG ou WebP, 4 Mo au plus), rangée dans l'espace personnel du producteur.
+         */
+        post: operations["me_observations_photos_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5965,6 +6025,16 @@ export interface components {
             /** @description Où en est la demande, en une phrase pour le demandeur. */
             readonly waiting_label: string;
             readonly ai: components["schemas"]["AISummary"];
+            /**
+             * Format: date-time
+             * @description « J'ai traité » : déclaré par le demandeur (lot 20C).
+             */
+            readonly treated_at: string;
+            /**
+             * Format: decimal
+             * @description Surface de la parcelle en hectares (dose pour tout le champ).
+             */
+            readonly parcel_area_ha: string | null;
         };
         /**
          * @description * `validated` - Validé
@@ -6120,9 +6190,12 @@ export interface components {
          *     * `cultivation_unit` - cultivation_unit
          *     * `diagnostic` - diagnostic
          *     * `diagnostic_crop` - diagnostic_crop
+         *     * `diagnostic_treated` - diagnostic_treated
          *     * `harvest` - harvest
          *     * `help_request` - help_request
          *     * `itinerary_check` - itinerary_check
+         *     * `my_observation` - my_observation
+         *     * `my_photo` - my_photo
          *     * `parcel` - parcel
          *     * `parcel_commune` - parcel_commune
          *     * `parcel_crop_intent` - parcel_crop_intent
@@ -6133,7 +6206,7 @@ export interface components {
          *     * `visit` - visit
          * @enum {string}
          */
-        EntityTypeEnum: "attachment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "diagnostic_crop" | "harvest" | "help_request" | "itinerary_check" | "parcel" | "parcel_commune" | "parcel_crop_intent" | "parcel_site" | "producer" | "producer_consent" | "soil_test" | "visit";
+        EntityTypeEnum: "attachment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "diagnostic_crop" | "diagnostic_treated" | "harvest" | "help_request" | "itinerary_check" | "my_observation" | "my_photo" | "parcel" | "parcel_commune" | "parcel_crop_intent" | "parcel_site" | "producer" | "producer_consent" | "soil_test" | "visit";
         Evidence: {
             /** Format: uuid */
             readonly id: string;
@@ -7067,6 +7140,32 @@ export interface components {
             /** @description Valeur à envoyer dans l'en-tête X-Workspace pour agir dans cette organisation. */
             readonly workspace: string;
             readonly roles: string[];
+        };
+        MyObservationOut: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            parcel: string;
+            crop: string;
+        };
+        MyObservationRequest: {
+            /**
+             * Format: uuid
+             * @description Tiré sur l'appareil (file d'envoi).
+             */
+            id?: string;
+            /** Format: uuid */
+            parcel: string;
+            symptoms?: string[];
+            description?: string;
+        };
+        MyPhotoRequest: {
+            content_base64: string;
+            original_filename?: string;
+            /** Format: date-time */
+            captured_at?: string | null;
+            width_px?: number | null;
+            height_px?: number | null;
         };
         MyWeather: {
             places: components["schemas"]["WeatherPlace"][];
@@ -10429,6 +10528,13 @@ export interface components {
          * @enum {string}
          */
         TopicEnum: "plant" | "water" | "inputs" | "harvest" | "other";
+        TreatedRequest: {
+            /**
+             * Format: date
+             * @description Jour du traitement (aujourd'hui par défaut).
+             */
+            treated_on?: string | null;
+        };
         UnitCheck: {
             status: components["schemas"]["UnitCheckStatusEnum"];
             flags: string[];
@@ -12426,6 +12532,37 @@ export interface operations {
                 "application/json": components["schemas"]["CropChoiceRequest"];
                 "application/x-www-form-urlencoded": components["schemas"]["CropChoiceRequest"];
                 "multipart/form-data": components["schemas"]["CropChoiceRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Diagnostic"];
+                };
+            };
+        };
+    };
+    diagnostics_treated_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) diagnostic. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TreatedRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TreatedRequest"];
+                "multipart/form-data": components["schemas"]["TreatedRequest"];
             };
         };
         responses: {
@@ -14517,6 +14654,63 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MyMembership"];
                 };
+            };
+        };
+    };
+    me_observations_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MyObservationRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["MyObservationRequest"];
+                "multipart/form-data": components["schemas"]["MyObservationRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyObservationOut"];
+                };
+            };
+        };
+    };
+    me_observations_photos_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MyPhotoRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["MyPhotoRequest"];
+                "multipart/form-data": components["schemas"]["MyPhotoRequest"];
+            };
+        };
+        responses: {
+            /** @description Photo enregistrée. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
