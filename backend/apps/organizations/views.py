@@ -27,6 +27,7 @@ from apps.organizations.models import MembershipRole, Organization, Organization
 from apps.organizations.serializers import (
     ActivationCodeSerializer,
     ArchiveSerializer,
+    EmployerSerializer,
     InvitationResultSerializer,
     InviteMemberSerializer,
     MembershipSerializer,
@@ -413,6 +414,7 @@ class PlatformAgentViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, views
         "reactivate": "platform.organizations.manage",
         "revoke": "platform.organizations.manage",
         "activation_code": "platform.organizations.manage",
+        "employer": "platform.organizations.manage",
     }
 
     def get_queryset(self):
@@ -459,6 +461,10 @@ class PlatformAgentViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, views
             invited_by=request.user,
             role_codes=[self.role_code],
         )
+        if data.get("employer"):
+            membership.employer = data["employer"]
+            membership.updated_by = request.user
+            membership.save(update_fields=["employer", "updated_by", "updated_at"])
         membership = self.get_queryset().get(pk=membership.pk)
         membership.activation_code = code
         return Response(
@@ -467,6 +473,21 @@ class PlatformAgentViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, views
 
     def _respond(self, membership):
         return Response(self.get_serializer(self.get_queryset().get(pk=membership.pk)).data)
+
+    @extend_schema(
+        summary="Employeur de l'agent ou de l'agronome (lot 21B)",
+        request=EmployerSerializer,
+        responses=PlatformAgentSerializer,
+    )
+    @action(detail=True, methods=["post"])
+    def employer(self, request, pk=None):
+        membership = self.get_object()
+        s = EmployerSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        membership.employer = s.validated_data["employer"]
+        membership.updated_by = request.user
+        membership.save(update_fields=["employer", "updated_by", "updated_at"])
+        return self._respond(membership)
 
     @action(detail=True, methods=["post"])
     def suspend(self, request, pk=None):
@@ -572,6 +593,10 @@ class PlatformAgronomistViewSet(PlatformAgentViewSet):
                 role_codes=[self.role_code],
             )
             User.objects.filter(pk=membership.user_id, email__isnull=True).update(email=email)
+            if data.get("employer"):
+                membership.employer = data["employer"]
+                membership.updated_by = request.user
+                membership.save(update_fields=["employer", "updated_by", "updated_at"])
         membership = self.get_queryset().get(pk=membership.pk)
         membership.activation_code = code
         return Response(

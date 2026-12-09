@@ -2772,6 +2772,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organization/oversight/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * À surveiller (gérant de coopérative)
+         * @description Lot 21B. Ce qui attend une action des agents ou des agronomes : demandes d'aide sans réponse, déclarations à confirmer, diagnostics en attente.
+         */
+        get: operations["organization_oversight_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/": {
         parameters: {
             query?: never;
@@ -3489,6 +3509,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/agents/{id}/employer/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Employeur de l'agent ou de l'agronome (lot 21B)
+         * @description Agents terrain, gérés uniquement par PEST AI (décision du 24/11/2026).
+         */
+        post: operations["platform_agents_employer_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/agents/{id}/reactivate/": {
         parameters: {
             query?: never;
@@ -3623,6 +3663,27 @@ export interface paths {
          *     Ils se connectent au Web OS avec l'e-mail saisi ici (ou leur numéro).
          */
         post: operations["platform_agronomists_activation_code_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/agronomists/{id}/employer/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Employeur de l'agent ou de l'agronome (lot 21B)
+         * @description Agronomes créés et affectés depuis la console PEST AI (décision du 01/12/2026).
+         *     Ils se connectent au Web OS avec l'e-mail saisi ici (ou leur numéro).
+         */
+        post: operations["platform_agronomists_employer_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6630,6 +6691,15 @@ export interface components {
             remaining: number;
             crop: string;
         };
+        /**
+         * @description * `pest_ai` - PEST AI
+         *     * `cooperative` - La coopérative
+         * @enum {string}
+         */
+        EmployerEnum: "pest_ai" | "cooperative";
+        EmployerRequest: {
+            employer: components["schemas"]["EmployerEnum"];
+        };
         EndFixedCostRequest: {
             /** @description Dernier mois compté (AAAA-MM). */
             end_month: string;
@@ -8229,6 +8299,18 @@ export interface components {
          * @enum {string}
          */
         OutcomeEnum: "improving" | "no_news" | "not_resolved" | "resolved";
+        Oversight: {
+            /** @description Demandes d'aide en attente. */
+            help_open: number;
+            /** @description En attente depuis plus de 48 h. */
+            help_late: number;
+            /** @description Récoltes et travaux à confirmer. */
+            declarations_pending: number;
+            /** @description À confirmer depuis plus de 3 jours. */
+            declarations_late: number;
+            /** @description Diagnostics en attente d'agronome. */
+            diagnostics_waiting: number;
+        };
         Overview: {
             /** @description Vrai si au moins un filtre est appliqué. */
             filtered: boolean;
@@ -9487,6 +9569,13 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
             readonly organization: components["schemas"]["AgentOrganization"];
+            /**
+             * @description Agent ou agronome attribué : employé par PEST AI ou par la coopérative.
+             *
+             *     * `pest_ai` - PEST AI
+             *     * `cooperative` - La coopérative
+             */
+            readonly employer: components["schemas"]["EmployerEnum"];
         };
         /** @description Création d'un agent terrain par PEST AI et affectation à une organisation. */
         PlatformAgentCreateRequest: {
@@ -9497,6 +9586,13 @@ export interface components {
             last_name: string;
             /** Format: uuid */
             organization: string;
+            /**
+             * @description Lot 21B : employé par PEST AI ou par la coopérative.
+             *
+             *     * `pest_ai` - PEST AI
+             *     * `cooperative` - La coopérative
+             */
+            employer?: components["schemas"]["EmployerEnum"] | components["schemas"]["BlankEnum"];
         };
         /** @description Adhésion d'un agent terrain, avec son organisation d'affectation. */
         PlatformAgentResult: {
@@ -9515,6 +9611,13 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
             readonly organization: components["schemas"]["AgentOrganization"];
+            /**
+             * @description Agent ou agronome attribué : employé par PEST AI ou par la coopérative.
+             *
+             *     * `pest_ai` - PEST AI
+             *     * `cooperative` - La coopérative
+             */
+            readonly employer: components["schemas"]["EmployerEnum"];
             readonly activation_code: string | null;
         };
         /** @description Adhésion d'un agronome : l'e-mail sert à sa connexion au Web OS. */
@@ -9534,6 +9637,13 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
             readonly organization: components["schemas"]["AgentOrganization"];
+            /**
+             * @description Agent ou agronome attribué : employé par PEST AI ou par la coopérative.
+             *
+             *     * `pest_ai` - PEST AI
+             *     * `cooperative` - La coopérative
+             */
+            readonly employer: components["schemas"]["EmployerEnum"];
         };
         /** @description Agronome : e-mail obligatoire (connexion au Web OS), en plus du téléphone. */
         PlatformAgronomistCreateRequest: {
@@ -9544,6 +9654,13 @@ export interface components {
             last_name: string;
             /** Format: uuid */
             organization: string;
+            /**
+             * @description Lot 21B : employé par PEST AI ou par la coopérative.
+             *
+             *     * `pest_ai` - PEST AI
+             *     * `cooperative` - La coopérative
+             */
+            employer?: components["schemas"]["EmployerEnum"] | components["schemas"]["BlankEnum"];
             /** Format: email */
             email: string;
         };
@@ -9564,6 +9681,13 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
             readonly organization: components["schemas"]["AgentOrganization"];
+            /**
+             * @description Agent ou agronome attribué : employé par PEST AI ou par la coopérative.
+             *
+             *     * `pest_ai` - PEST AI
+             *     * `cooperative` - La coopérative
+             */
+            readonly employer: components["schemas"]["EmployerEnum"];
             readonly activation_code: string | null;
         };
         PlatformContractRow: {
@@ -16232,6 +16356,28 @@ export interface operations {
             };
         };
     };
+    organization_oversight_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Oversight"];
+                };
+            };
+        };
+    };
     organizations_list: {
         parameters: {
             query?: {
@@ -17448,6 +17594,34 @@ export interface operations {
             };
         };
     };
+    platform_agents_employer_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) adhésion. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployerRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EmployerRequest"];
+                "multipart/form-data": components["schemas"]["EmployerRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformAgent"];
+                };
+            };
+        };
+    };
     platform_agents_reactivate_create: {
         parameters: {
             query?: never;
@@ -17649,6 +17823,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActivationCode"];
+                };
+            };
+        };
+    };
+    platform_agronomists_employer_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) adhésion. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployerRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EmployerRequest"];
+                "multipart/form-data": components["schemas"]["EmployerRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformAgent"];
                 };
             };
         };

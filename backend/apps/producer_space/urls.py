@@ -21,6 +21,7 @@ from apps.producer_space.api import (
     MyStepsView,
     MyWeatherView,
     OpenAccountView,
+    OversightView,
     PlatformOpenAccountView,
     PlatformProducersView,
     PlatformResetAccessView,
@@ -46,6 +47,7 @@ urlpatterns = [
     ),
     path("me/help/", MyHelpView.as_view(), name="my-help"),
     path("me/harvests/", MyHarvestsView.as_view(), name="my-harvests"),
+    path("organization/oversight/", OversightView.as_view(), name="organization-oversight"),
     path("me/steps/", MyStepsView.as_view(), name="my-steps"),
     path("producer-declarations/", DeclarationsView.as_view(), name="producer-declarations"),
     path(

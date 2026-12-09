@@ -30,7 +30,7 @@ from apps.core.permissions import PlatformPermission, WorkspacePermission
 from apps.itineraries.serializers import FieldPackSerializer
 from apps.producer_space import advice, services, voice, voice_help
 from apps.producer_space import serializers as S
-from apps.producer_space.models import HelpRequest
+from apps.producer_space.models import HelpRequest, HelpStatus
 
 TAG = ["espace producteur"]
 PERSONAL_PERMS = {"GET": "personal.parcels.view", "POST": "personal.parcels.view"}
@@ -1011,3 +1011,59 @@ class DeclarationDecideView(OrgDeclarationsMixin, APIView):
             decl = _run(declarations.reject, decl, by=request.user, note=d.get("note", ""))
         decl = self.declarations().get(pk=decl.pk)
         return Response(S.DeclarationSerializer(_declaration(decl)).data)
+
+
+# ── Lot 21B : ce que le gérant surveille ──────────────────────────────────
+
+
+class OversightSerializer(S.serializers.Serializer):
+    help_open = S.serializers.IntegerField(help_text="Demandes d'aide en attente.")
+    help_late = S.serializers.IntegerField(help_text="En attente depuis plus de 48 h.")
+    declarations_pending = S.serializers.IntegerField(help_text="Récoltes et travaux à confirmer.")
+    declarations_late = S.serializers.IntegerField(help_text="À confirmer depuis plus de 3 jours.")
+    diagnostics_waiting = S.serializers.IntegerField(help_text="Diagnostics en attente d'agronome.")
+
+
+class OversightView(APIView):
+    permission_classes = [IsAuthenticated, WorkspacePermission]
+    required_permissions = {"GET": "organization.view"}
+
+    @extend_schema(
+        tags=TAG,
+        summary="À surveiller (gérant de coopérative)",
+        description="Lot 21B. Ce qui attend une action des agents ou des agronomes : demandes "
+        "d'aide sans réponse, déclarations à confirmer, diagnostics en attente.",
+        responses=OversightSerializer,
+    )
+    def get(self, request):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from apps.diagnostics.models import Diagnostic
+        from apps.producer_space.models import DeclarationStatus, ProducerDeclaration
+
+        org = request.workspace.organization
+        if org is None:
+            raise NotFound("Réservé aux organisations.")
+        now = timezone.now()
+        help_open = HelpRequest.objects.filter(organization=org).exclude(status=HelpStatus.HANDLED)
+        pending = ProducerDeclaration.objects.filter(
+            organization=org, status=DeclarationStatus.PENDING
+        )
+        waiting = Diagnostic.objects.filter(
+            organization=org, status__in=["queued", "analysing", "to_review"]
+        )
+        return Response(
+            OversightSerializer(
+                {
+                    "help_open": help_open.count(),
+                    "help_late": help_open.filter(created_at__lt=now - timedelta(hours=48)).count(),
+                    "declarations_pending": pending.count(),
+                    "declarations_late": pending.filter(
+                        created_at__lt=now - timedelta(days=3)
+                    ).count(),
+                    "diagnostics_waiting": waiting.count(),
+                }
+            ).data
+        )

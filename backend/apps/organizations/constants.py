@@ -378,6 +378,9 @@ ROLE_PERMISSIONS = {
         "parcels.validate_geometry",
         *AGRICULTURE_READERS,
         "crop_cycles.confirm",
+        # Décision du 09/12/2026 (lot 21B) : PEST AI et les agronomes attribués créent les
+        # campagnes et y choisissent les spéculations.
+        "campaigns.manage",
         *FIELD_WORKERS,
         "soil.review",
     ],
@@ -391,3 +394,22 @@ ROLE_PERMISSIONS = {
         "diagnostics.view",
     ],
 }
+
+# Décision du fondateur du 09/12/2026 (lot 21B) : PEST AI (console) enrôle la coopérative, lui
+# attribue agents et agronomes et enrôle les producteurs. L'administrateur et le gérant de la
+# coopérative SUPERVISENT : ils consultent tout, exportent, suivent les délais, mais ne créent
+# ni ne modifient la structure. Exception : si le contrat le permet
+# (`coop_can_add_producers`), ils enregistrent eux-mêmes leurs producteurs.
+SUPERVISOR_ROLES = (ORGANIZATION_ADMIN, COOPERATIVE_MANAGER)
+SUPERVISOR_READ_CODES = (
+    "organization.view",
+    "memberships.view",
+    "producers.view",
+    "parcels.view",
+    "campaigns.view",
+    "crop_cycles.view",
+    "visits.view",
+    "diagnostics.view",
+    "sync.conflicts.view",
+)
+SUPERVISOR_CONTRACT_CODES = ("producers.create", "producers.manage")

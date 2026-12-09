@@ -149,6 +149,8 @@ export default async function DashboardPage({
   const alerts = (await api.GET("/api/v1/zone-alerts/", { params: { query: { active: true } } })).data?.results ?? [];
   // Lot 21A : le contrat PEST AI de la coopérative (offre, échéance, limites, services).
   const contract = (await api.GET("/api/v1/organization/contract/", { params: { header } })).data;
+  // Lot 21B : ce que le gérant surveille (demandes en attente, retards).
+  const oversight = (await api.GET("/api/v1/organization/oversight/", { params: { header } })).data;
   if (!me) redirect("/connexion?erreur=session");
   if (!orgResult.data) redirect("/espaces?erreur=acces");
 
@@ -303,6 +305,7 @@ export default async function DashboardPage({
         />
       </StatRow>
       {contract ? <ContractCard data={contract} /> : null}
+      {oversight ? <OversightCard data={oversight} /> : null}
 
       <Onboarding steps={steps} />
 
@@ -464,6 +467,70 @@ export default async function DashboardPage({
 
 
 /** Contrat PEST AI de la coopérative (lot 21A) : ce qu'il lui ouvre et où elle en est. */
+/** Lot 21B : ce qui attend une action de l'équipe ; les retards sont mis en avant. */
+function OversightCard({
+  data,
+}: {
+  data: {
+    help_open: number;
+    help_late: number;
+    declarations_pending: number;
+    declarations_late: number;
+    diagnostics_waiting: number;
+  };
+}) {
+  const items = [
+    {
+      label: "Demandes d'aide en attente",
+      count: data.help_open,
+      late: data.help_late,
+      lateLabel: "depuis plus de 48 h",
+      href: "/demandes-aide",
+    },
+    {
+      label: "Récoltes et travaux à confirmer",
+      count: data.declarations_pending,
+      late: data.declarations_late,
+      lateLabel: "depuis plus de 3 jours",
+      href: "/demandes-aide",
+    },
+    {
+      label: "Diagnostics en attente d'agronome",
+      count: data.diagnostics_waiting,
+      late: 0,
+      lateLabel: "",
+      href: "/diagnostics",
+    },
+  ];
+  const quiet = items.every((i) => i.count === 0);
+  return (
+    <Card className="mt-5 rounded-2xl px-5 py-4">
+      <p className="font-display text-[16px] font-semibold">À surveiller</p>
+      {quiet ? (
+        <p className="mt-2 text-[13.5px] text-muted">Rien en attente : l&apos;équipe est à jour.</p>
+      ) : (
+        <ul className="mt-2 divide-y divide-line">
+          {items.map((i) => (
+            <li key={i.label}>
+              <Link href={i.href} className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 hover:bg-surface">
+                <span className="text-[14px]">
+                  {i.label}
+                  {i.late ? (
+                    <span className="block text-[12.5px] font-semibold text-[#8a5a00]">
+                      dont {i.late.toLocaleString("fr-FR")} {i.lateLabel}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="tabular font-mono text-[15px] font-semibold">{i.count.toLocaleString("fr-FR")}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
 function ContractCard({
   data,
 }: {
