@@ -188,7 +188,7 @@ export default function AdviceScreen() {
               </View>
             </>
           ) : null}
-          <Pressable onPress={() => router.push("/aide")} accessibilityRole="button" style={styles.help}>
+          <Pressable onPress={() => router.push("/demande-aide")} accessibilityRole="button" style={styles.help}>
             <LifeBuoy size={20} color={colors.forest} />
             <T style={{ color: colors.forest, fontWeight: "700" }}>{t.help}</T>
           </Pressable>

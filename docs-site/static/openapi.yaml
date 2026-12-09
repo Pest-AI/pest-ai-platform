@@ -4324,6 +4324,37 @@ paths:
               schema:
                 $ref: '#/components/schemas/Help'
           description: ''
+  /api/v1/me/help/{id}/audio/:
+    get:
+      operationId: me_help_audio_retrieve
+      summary: Réécouter mon message vocal (lot 20D)
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - espace producteur
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            audio/*:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/v1/me/help/{id}/reply-audio/:
     get:
       operationId: me_help_reply_audio_retrieve

@@ -664,6 +664,27 @@ class HelpReplyAudioView(OrgHelpMixin, APIView):
         return _reply_audio(self.requests().filter(pk=pk).first())
 
 
+class MyHelpAudioView(PersonalMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Réécouter mon message vocal (lot 20D)",
+        responses={(200, "audio/*"): OpenApiResponse(OpenApiTypes.BINARY)},
+    )
+    def get(self, request, pk):
+        from django.core.files.storage import default_storage
+
+        req = (
+            HelpRequest.objects.filter(producer=self.producer, pk=pk).exclude(audio_key="").first()
+        )
+        if req is None or not default_storage.exists(req.audio_key):
+            raise NotFound("Pas de message vocal.")
+        response = FileResponse(
+            default_storage.open(req.audio_key, "rb"), content_type=req.audio_mime
+        )
+        response["Cache-Control"] = "private, max-age=3600"
+        return response
+
+
 class MyHelpReplyAudioView(PersonalMixin, APIView):
     @extend_schema(
         tags=TAG,
