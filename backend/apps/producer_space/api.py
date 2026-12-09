@@ -27,6 +27,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.permissions import PlatformPermission, WorkspacePermission
+from apps.itineraries.serializers import FieldPackSerializer
 from apps.producer_space import advice, services, voice, voice_help
 from apps.producer_space import serializers as S
 from apps.producer_space.models import HelpRequest
@@ -80,6 +81,29 @@ class AdviceView(PersonalMixin, APIView):
                 "voice_available": voice.enabled(),
                 "items": [a.payload(lang) for a in items],
             }
+        )
+
+
+class MyFieldsView(PersonalMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Mes champs et mes travaux",
+        description="Lot 20B. Même contenu que le paquet hors ligne des itinéraires, pour tous "
+        "les cycles prévus ou en cours du producteur : ceux de son espace personnel et ceux que "
+        "ses coopératives suivent (`editable` faux : l'agent valide ces étapes).",
+        responses=FieldPackSerializer,
+    )
+    def get(self, request):
+        from apps.itineraries.api import pack_payload
+
+        producer = self.producer
+        cycles = list(
+            advice.producer_cycles(producer).select_related(
+                "operator", "parcel__commune__department"
+            )
+        )
+        return Response(
+            pack_payload(cycles, editable=lambda c: c.personal_producer_id == producer.pk)
         )
 
 

@@ -23,7 +23,7 @@ const TABS = [
  */
 const PRODUCER_TABS = [
   { href: "/accueil", label: "Accueil", Icon: House },
-  { href: "/parcelles", label: "Mes champs", Icon: Sprout },
+  { href: "/champs", label: "Mes champs", Icon: Sprout },
   { href: "/aide", label: "Messages", Icon: MessageCircle },
   { href: "/ma-carte", label: "Ma carte AgroID", Icon: QrCode },
 ] as const;

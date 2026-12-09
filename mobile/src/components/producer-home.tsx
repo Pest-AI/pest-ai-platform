@@ -33,7 +33,8 @@ import { formColumn } from "@/lib/layout";
 import { cachedGet } from "@/lib/offline-cache";
 import { initials } from "@/lib/pin";
 import { LANG_SHORT, type ProducerLang, producerLang, setProducerLang } from "@/lib/producer-lang";
-import { adviceOfDay, kmh, pct, seasonNow, sky } from "@/lib/producer-home";
+import { kmh, notedToday, orderAdvice, pct, seasonNow, sky } from "@/lib/producer-home";
+import { UI } from "@/lib/producer";
 import type { components } from "@/lib/schema";
 import { useSession } from "@/lib/session";
 import { useSpaceData } from "@/lib/space-data";
@@ -59,6 +60,7 @@ export function ProducerHome() {
   const [elig, setElig] = useState<Eligibility | null>(null);
   const [badges, setBadges] = useState<ByKind | null>(null);
   const [lang, setLang] = useState<ProducerLang>("fr");
+  const [noted, setNoted] = useState<string[]>([]);
   const [playing, setPlaying] = useState<"idle" | "loading" | "playing">("idle");
   const audio = useRef<HTMLAudioElement | null>(null);
   const canPlay = Platform.OS === "web" && typeof globalThis.Audio === "function";
@@ -82,6 +84,7 @@ export function ProducerHome() {
 
   useFocusEffect(
     useCallback(() => {
+      void notedToday().then(setNoted);
       void producerLang(me?.preferred_language).then((l) => {
         setLang(l);
         load(l);
@@ -93,7 +96,8 @@ export function ProducerHome() {
   const place = weather?.places[0];
   const now = place?.current;
   const SkyIcon = SKY[sky(now?.weather_code)];
-  const tip = advice ? adviceOfDay(advice.items) : null;
+  const tip = advice ? (orderAdvice(advice.items, noted).find((i) => !noted.includes(i.id)) ?? null) : null;
+  const alertCount = (weather?.alerts.length ?? 0) + (advice?.items.filter((i) => i.kind === "delay").length ?? 0);
   const unread = badges ? Object.values(badges.unread).reduce((a, b) => a + b, 0) : 0;
   const first = me?.first_name ?? "";
 
@@ -133,7 +137,7 @@ export function ProducerHome() {
       onPress: () => router.push(elig && !anyAllowed(elig) ? "/diagnostic" : "/diagnostic/nouveau"),
       dot: Boolean(badges?.unread.diagnostic_answered),
     },
-    { label: "Champs", Icon: Sprout, onPress: () => router.push("/parcelles") },
+    { label: "Champs", Icon: Sprout, onPress: () => router.push("/champs") },
     { label: "AgroID", Icon: QrCode, onPress: () => router.push("/ma-carte") },
     { label: "Aide", Icon: LifeBuoy, onPress: () => router.push("/aide"), dot: Boolean(badges?.unread.help_reply) },
     { label: "Tracer", Icon: Route, onPress: () => router.push("/parcelles/nouvelle") },
@@ -161,9 +165,9 @@ export function ProducerHome() {
                 <T style={{ color: colors.onForestMuted, fontSize: 13, fontWeight: "700" }}>{seasonNow(new Date())}</T>
               </View>
             </View>
-            <Pressable onPress={() => router.push("/notifications")} accessibilityRole="button" accessibilityLabel={unread ? `Notifications, ${unread} nouvelles` : "Notifications"} style={styles.round}>
+            <Pressable onPress={() => router.push("/alertes")} accessibilityRole="button" accessibilityLabel={unread || alertCount ? `Alertes, ${unread + alertCount} à voir` : "Alertes"} style={styles.round}>
               <Bell size={22} color="#fff" strokeWidth={2} />
-              {unread ? <View style={styles.dot} /> : null}
+              {unread || alertCount ? <View style={styles.dot} /> : null}
             </Pressable>
             <Pressable onPress={toggleLang} accessibilityRole="button" accessibilityLabel={`Langue : ${lang === "wo" ? "wolof" : "français"}. Changer`} style={styles.round}>
               <T style={{ color: "#fff", fontWeight: "700" }}>{LANG_SHORT[lang]}</T>
@@ -203,7 +207,7 @@ export function ProducerHome() {
         >
           <Volume2 size={24} color={colors.night} strokeWidth={2.2} />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <T style={{ color: colors.night, fontSize: 17, fontWeight: "700" }}>{lang === "wo" ? "Xelal bu tey" : "Conseil du jour"}</T>
+            <T style={{ color: colors.night, fontSize: 17, fontWeight: "700" }}>{UI[lang].title}</T>
             {tip ? (
               <T style={{ color: colors.night, fontSize: 13, fontWeight: "700", opacity: 0.75 }} numberOfLines={1}>
                 {tip.title}
@@ -240,7 +244,7 @@ export function ProducerHome() {
         <SyncStrip workspace={workspace ?? "personal"} />
         <PushCard personal />
         {weather?.alerts.length ? (
-          <Pressable onPress={() => router.push("/conseils")} accessibilityRole="button" style={styles.alert}>
+          <Pressable onPress={() => router.push("/alertes")} accessibilityRole="button" style={styles.alert}>
             <Hand size={20} color={colors.warning} />
             <T style={{ flex: 1, color: colors.warning, fontWeight: "700" }} numberOfLines={2}>
               {weather.alerts[0]?.title}

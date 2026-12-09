@@ -2032,6 +2032,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/fields/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mes champs et mes travaux
+         * @description Lot 20B. Même contenu que le paquet hors ligne des itinéraires, pour tous les cycles prévus ou en cours du producteur : ceux de son espace personnel et ceux que ses coopératives suivent (`editable` faux : l'agent valide ces étapes).
+         */
+        get: operations["me_fields_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/help/": {
         parameters: {
             query?: never;
@@ -7572,6 +7592,26 @@ export interface components {
             stage: string;
             delays: string[];
             harvest: components["schemas"]["PackYield"];
+            /** @description Lot 20B : code de la culture (rice, onion…). */
+            crop_code: string;
+            /** @description rainy, cold_dry, hot_dry. */
+            season: string;
+            /**
+             * Format: date
+             * @description Semis (fait, sinon prévu : `sowing_estimated`).
+             */
+            sowing: string | null;
+            sowing_estimated: boolean;
+            /** @description Jours depuis le semis (négatif : avant le semis). */
+            day: number | null;
+            /** Format: date */
+            harvest_from: string | null;
+            /** Format: date */
+            harvest_to: string | null;
+            /** @description Stades du calendrier cultural. */
+            stages: components["schemas"]["PackStage"][];
+            /** @description Étapes à cocher depuis cet espace. « Mes champs » : faux pour les cycles suivis par une coopérative (l'agent les valide). */
+            editable: boolean;
         };
         PackCycleStep: {
             /** Format: uuid */
@@ -7595,12 +7635,19 @@ export interface components {
             validated: boolean;
             steps: components["schemas"]["PackStep"][];
         };
+        PackStage: {
+            name: string;
+            start_day: number;
+            end_day: number;
+        };
         PackStep: {
             /** Format: uuid */
             id: string;
             position: number;
             title: string;
             instructions: string;
+            /** @description Lot 20B : type d'étape (irrigation, weeding…). */
+            kind: string;
             kind_label: string;
             inputs: string;
             is_key: boolean;
@@ -14352,6 +14399,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Eligibility"];
+                };
+            };
+        };
+    };
+    me_fields_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldPack"];
                 };
             };
         };

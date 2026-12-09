@@ -9,6 +9,7 @@ from apps.producer_space.api import (
     HelpHandleView,
     HelpReplyAudioView,
     HelpRequestsView,
+    MyFieldsView,
     MyHelpReplyAudioView,
     MyHelpView,
     MyWeatherView,
@@ -19,6 +20,7 @@ from apps.producer_space.api import (
 
 urlpatterns = [
     path("me/advice/", AdviceView.as_view(), name="my-advice"),
+    path("me/fields/", MyFieldsView.as_view(), name="my-fields"),
     path("me/advice/audio/", AdviceAudioView.as_view(), name="my-advice-audio"),
     path("me/contacts/", ContactsView.as_view(), name="my-contacts"),
     path("me/weather/", MyWeatherView.as_view(), name="my-weather"),
