@@ -139,7 +139,7 @@ function PasswordActivation({ onPin }: { onPin: () => void }) {
   );
 }
 
-type Step = "numero" | "langue" | "pin" | "confirm" | "done";
+type Step = "numero" | "langue" | "pin" | "confirm" | "ready" | "done";
 const LANGS = [
   ["wo", "WO", "Wolof"],
   ["fr", "FR", "Français"],
@@ -177,8 +177,6 @@ export default function ActivationScreen() {
     setError(null);
     try {
       await api.activate(e164, code, { pin: chosen, language });
-      await signInWithPin(e164, chosen);
-      setStep("done");
     } catch (e) {
       setPin("");
       setAgain("");
@@ -190,12 +188,40 @@ export default function ActivationScreen() {
       // Code d'activation ou numéro refusé : retour à la première étape.
       setStep(/simple|chiffres/i.test(msg) ? "pin" : "numero");
       setError(msg);
+      setBusy(false);
+      return;
+    }
+    // Le compte est activé et le code d'activation est consommé : un échec de la connexion qui
+    // suit ne doit jamais renvoyer à la saisie du code (il serait alors refusé, « invalide ou
+    // expiré »). Le producteur se connecte avec son numéro et le code PIN qu'il vient de choisir.
+    try {
+      await signInWithPin(e164, chosen);
+      setStep("done");
+    } catch {
+      setStep("ready");
     } finally {
       setBusy(false);
     }
   }
 
   const pad = { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 };
+
+  if (step === "ready") {
+    return (
+      <View style={[styles.screen, pad, { justifyContent: "center", gap: 16 }]}>
+        <View style={styles.badge}>
+          <Check size={34} color={colors.night} strokeWidth={2.8} />
+        </View>
+        <T style={styles.title} accessibilityRole="header">
+          Compte activé
+        </T>
+        <T style={styles.sub}>Connectez-vous maintenant avec votre numéro et le code à 6 chiffres que vous venez de choisir.</T>
+        <Pressable onPress={() => router.replace("/connexion")} accessibilityRole="button" style={({ pressed }) => [styles.white, pressed && { opacity: 0.85 }]}>
+          <T style={{ color: colors.forest, fontSize: 18, fontWeight: "700" }}>Se connecter</T>
+        </Pressable>
+      </View>
+    );
+  }
 
   if (step === "done") {
     return (
