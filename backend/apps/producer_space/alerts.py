@@ -199,7 +199,7 @@ def send(producer, *, today: date | None = None, weekly: bool = False, fetch: bo
     from apps.notifications.services import notify
 
     user = producer.user
-    if user is None or not user.is_active or not user.has_usable_password():
+    if user is None or not user.is_active or not user.is_activated:
         return 0
     lang = language_of(user)
     alerts = weather_alerts(producer, today=today, fetch=fetch) + crop_alerts(producer, today=today)

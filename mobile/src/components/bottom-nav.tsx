@@ -1,5 +1,5 @@
 import { usePathname, useRouter } from "expo-router";
-import { CalendarDays, CloudUpload, House, Inbox, LifeBuoy, Map as MapIcon, Plus, Users, Volume2 } from "lucide-react-native";
+import { CalendarDays, Camera, CloudUpload, House, Inbox, Map as MapIcon, MessageCircle, Plus, QrCode, Sprout, Users } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -17,8 +17,16 @@ const TABS = [
   { href: "/envois", label: "Envois", Icon: CloudUpload },
 ] as const;
 
-/** Espace producteur (lot 7) : « Aide » remplace « Producteurs », le bouton central ouvre ses conseils. */
-const PERSONAL_HELP = { href: "/aide", label: "Aide", Icon: LifeBuoy } as const;
+/**
+ * App producteur (lot 20A, maquette v2) : même barre sombre que l'agent. Accueil, Champs, photo
+ * d'une plante malade au centre, Messages (réponses de l'agent), carte AgroID.
+ */
+const PRODUCER_TABS = [
+  { href: "/accueil", label: "Accueil", Icon: House },
+  { href: "/parcelles", label: "Mes champs", Icon: Sprout },
+  { href: "/aide", label: "Messages", Icon: MessageCircle },
+  { href: "/ma-carte", label: "Ma carte AgroID", Icon: QrCode },
+] as const;
 
 /**
  * App agent (lot 19, maquette v2) : barre sombre arrondie, 5 entrées. Accueil, Carte, « + »
@@ -33,7 +41,7 @@ const AGENT_TABS = [
 ] as const;
 
 /** Écrans principaux : ils portent la navigation. Les fiches et formulaires s'ouvrent par-dessus. */
-export const TAB_ROUTES: readonly string[] = [...new Set([...TABS.map((t) => t.href), ...AGENT_TABS.map((t) => t.href)])];
+export const TAB_ROUTES: readonly string[] = [...new Set([...TABS.map((t) => t.href), ...AGENT_TABS.map((t) => t.href), ...PRODUCER_TABS.map((t) => t.href)])];
 /** Parcours guidés (plein écran, avec leur propre barre d'étapes) : sans menu latéral. */
 const FLOW_ROUTES = ["/parcelles/nouvelle", "/visites/nouvelle", "/diagnostic/nouveau", "/connexion", "/activer", "/espaces", "/scanner"];
 /** Onglet d'un écran : la fiche d'une parcelle relève de « Parcelles »… */
@@ -63,14 +71,18 @@ function Badge({ count, danger }: { count: number; danger: boolean }) {
 
 /** Téléphone : barre d'onglets en bas, bouton central « Enrôler ». */
 export function BottomNav() {
-  const router = useRouter();
   const insets = useSafeAreaInsets();
   const layout = useLayout();
-  const { pathname, visible, badge, problems, personal } = useNav();
+  const { pathname, visible, personal } = useNav();
   if (!visible || layout.rail) return null;
   if (!personal) return <AgentBar pathname={pathname} bottom={insets.bottom} />;
+  return <ProducerBar pathname={pathname} bottom={insets.bottom} />;
+}
 
-  const tab = (t: (typeof TABS)[number] | typeof PERSONAL_HELP) => {
+/** Barre de l'app producteur (lot 20A). */
+function ProducerBar({ pathname, bottom }: { pathname: string; bottom: number }) {
+  const router = useRouter();
+  const tab = (t: (typeof PRODUCER_TABS)[number]) => {
     const active = pathname === t.href;
     return (
       <Pressable
@@ -78,39 +90,26 @@ export function BottomNav() {
         onPress={() => !active && router.replace(t.href)}
         accessibilityRole="tab"
         accessibilityState={{ selected: active }}
-        accessibilityLabel={t.href === "/envois" && badge ? `${t.label}, ${badge} à voir` : t.label}
-        style={styles.tab}
+        accessibilityLabel={t.label}
+        style={styles.agentTab}
       >
-        <View style={[styles.iconPill, active && styles.iconPillActive]}>
-          <t.Icon size={22} color={active ? colors.forest : colors.muted} strokeWidth={active ? 2.4 : 1.9} />
-          {t.href === "/envois" && badge ? <Badge count={badge} danger={problems > 0} /> : null}
-        </View>
-        <T style={[styles.label, { color: active ? colors.forest : colors.muted, fontWeight: active ? "700" : "400" }]}>{t.label}</T>
+        <t.Icon size={26} color={active ? colors.gold : "#A7B7C4"} strokeWidth={2} />
       </Pressable>
     );
   };
-
   return (
-    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]} accessibilityRole="tablist">
-      {tab(TABS[0])}
-      {tab(TABS[1])}
-      {personal ? (
-        <Pressable onPress={() => router.push("/conseils")} accessibilityRole="button" accessibilityLabel="Mes conseils du jour" style={styles.tab}>
-          <View style={styles.fab}>
-            <Volume2 size={26} color={colors.forest} strokeWidth={2.6} />
+    <View style={[styles.agentWrap, { paddingBottom: Math.max(bottom, 12) }]}>
+      <View style={styles.agentBar} accessibilityRole="tablist">
+        {tab(PRODUCER_TABS[0])}
+        {tab(PRODUCER_TABS[1])}
+        <Pressable onPress={() => router.push("/diagnostic/nouveau")} accessibilityRole="button" accessibilityLabel="Photo d'une plante malade" style={styles.agentTab}>
+          <View style={styles.agentPlus}>
+            <Camera size={26} color={colors.night} strokeWidth={2.2} />
           </View>
-          <T style={[styles.label, { color: colors.forest, fontWeight: "700" }]}>Conseils</T>
         </Pressable>
-      ) : (
-        <Pressable onPress={() => router.push("/parcelles/nouvelle")} accessibilityRole="button" accessibilityLabel="Enrôler une parcelle" style={styles.tab}>
-          <View style={styles.fab}>
-            <Plus size={28} color={colors.forest} strokeWidth={2.8} />
-          </View>
-          <T style={[styles.label, { color: colors.forest, fontWeight: "700" }]}>Enrôler</T>
-        </Pressable>
-      )}
-      {tab(personal ? PERSONAL_HELP : TABS[2])}
-      {tab(TABS[3])}
+        {tab(PRODUCER_TABS[2])}
+        {tab(PRODUCER_TABS[3])}
+      </View>
     </View>
   );
 }

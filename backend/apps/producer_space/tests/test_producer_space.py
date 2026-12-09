@@ -6,8 +6,10 @@ from decimal import Decimal
 
 import pytest
 from django.core.files.storage import default_storage
+from django.urls import reverse
 from rest_framework.test import APIClient
 
+from apps.accounts import pin
 from apps.accounts.activation import activate_account
 from apps.accounts.models import User
 from apps.actors import services as actor_services
@@ -294,3 +296,62 @@ def test_demande_d_aide_vocale(
     played = agent.get(f"/api/v1/help-requests/{row['id']}/audio/")
     assert played.status_code == 200 and b"".join(played.streaming_content).startswith(b"OggS")
     assert set(ServiceUsage.objects.values_list("feature", flat=True)) == {"asr", "help_summary"}
+
+
+# ── Lot 20A : activation par code PIN (sans mot de passe) et langue ──────────
+
+ACTIVATION_PHONE = "+221771234567"
+
+
+def activate(client, code, **body):
+    return client.post(
+        reverse("account-activate"),
+        {"phone_number": ACTIVATION_PHONE, "code": code, **body},
+        format="json",
+    )
+
+
+def test_activation_par_code_pin_et_langue(api_client, opened, farmer, settings):
+    settings.WEB_SESSION_ALLOWED_ORIGINS = ["https://terrain.example"]
+    res = activate(api_client, opened["activation_code"], new_pin="482915", language="wo")
+    assert res.status_code == 204, res.json()
+    farmer.refresh_from_db()
+    user = farmer.user
+    user.refresh_from_db()
+    assert not user.has_usable_password() and user.pin_hash and user.is_activated
+    assert user.preferred_language == "wo" and farmer.preferred_language == "wo"
+    # Il se connecte tout de suite avec son code.
+    login = api_client.post(
+        reverse("web-pin"),
+        {"phone_number": ACTIVATION_PHONE, "pin": "482915"},
+        format="json",
+        HTTP_ORIGIN="https://terrain.example",
+    )
+    assert login.status_code == 200
+    # Le code d'activation ne sert qu'une fois, et l'agent voit le compte comme ouvert.
+    assert activate(api_client, opened["activation_code"], new_pin="730418").status_code == 400
+
+
+def test_compte_active_par_code_n_a_plus_de_code_d_activation(api_client, opened, farmer, agent):
+    activate(api_client, opened["activation_code"], new_pin="482915")
+    again = agent.post(f"/api/v1/producers/{farmer.pk}/account/").json()
+    assert again["already_active"] is True and again["activation_code"] is None
+
+
+def test_code_pin_trop_simple_refuse_sans_consommer_le_code(api_client, opened, farmer):
+    weak = activate(api_client, opened["activation_code"], new_pin="123456")
+    assert weak.status_code == 400
+    assert "simple" in str(weak.json())
+    assert activate(api_client, opened["activation_code"], new_pin="482915").status_code == 204
+
+
+def test_il_faut_un_code_pin_ou_un_mot_de_passe(api_client, opened):
+    res = activate(api_client, opened["activation_code"])
+    assert res.status_code == 400 and "new_pin" in res.json()
+
+
+def test_activation_par_mot_de_passe_toujours_possible(api_client, opened, farmer):
+    res = activate(api_client, opened["activation_code"], new_password="Champ-Riz-2026!")
+    assert res.status_code == 204
+    farmer.refresh_from_db()
+    assert farmer.user.has_usable_password() and not pin.has_pin(farmer.user)

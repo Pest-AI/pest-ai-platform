@@ -84,7 +84,7 @@ def open_account(producer, *, organizations, by) -> dict:
         producer.user = user
         producer.updated_by = by
         producer.save(update_fields=["user", "updated_by", "updated_at"])
-    if user.has_usable_password():
+    if user.is_activated:
         code, expires = None, None
     else:
         code, activation = issue_activation_code(user=user, issued_by=by)

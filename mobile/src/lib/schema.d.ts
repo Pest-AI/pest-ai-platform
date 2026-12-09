@@ -114,7 +114,7 @@ export interface paths {
         put?: never;
         /**
          * Activer mon compte
-         * @description Numéro de téléphone (ou e-mail pour un agronome), code d'activation reçu et mot de passe choisi. Le code est valable 7 jours, à usage unique, annulé après 5 essais erronés.
+         * @description Numéro de téléphone (ou e-mail pour un agronome), code d'activation reçu et mot de passe choisi, ou code PIN à 6 chiffres (`new_pin`, lot 20A : le producteur n'a pas besoin de mot de passe). `language` facultatif. Le code est valable 7 jours, à usage unique, annulé après 5 essais erronés.
          */
         post: operations["auth_activate_create"];
         delete?: never;
@@ -4665,7 +4665,17 @@ export interface components {
             /** Format: email */
             email?: string;
             code: string;
-            new_password: string;
+            new_password?: string;
+            /** @description Lot 20A : code PIN à 6 chiffres, à la place du mot de passe. */
+            new_pin?: string;
+            /**
+             * @description Langue choisie à la première connexion (aussi sur sa fiche producteur).
+             *
+             *     * `fr` - Français
+             *     * `wo` - Wolof
+             *     * `ff` - Pulaar
+             */
+            language?: components["schemas"]["PreferredLanguageEnum"];
         };
         /**
          * @description * `create` - create
@@ -4823,7 +4833,7 @@ export interface components {
              * @description Identifiant de connexion, format international E.164 (+221…).
              */
             readonly phone_number: string;
-            /** @description Faux tant que la personne invitée n'a pas choisi son mot de passe. */
+            /** @description Faux tant que la personne invitée n'a choisi ni mot de passe ni code PIN. */
             readonly account_activated: boolean;
             /**
              * E-mail
@@ -6949,7 +6959,7 @@ export interface components {
              * @description Identifiant de connexion, format international E.164 (+221…).
              */
             readonly phone_number: string;
-            /** @description Faux tant que la personne invitée n'a pas choisi son mot de passe. */
+            /** @description Faux tant que la personne invitée n'a choisi ni mot de passe ni code PIN. */
             readonly account_activated: boolean;
         };
         Membership: {

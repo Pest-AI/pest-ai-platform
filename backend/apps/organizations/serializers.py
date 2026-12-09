@@ -140,8 +140,8 @@ class MemberUserSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_account_activated(self, obj) -> bool:
-        """Faux tant que la personne invitée n'a pas choisi son mot de passe."""
-        return obj.has_usable_password()
+        """Faux tant que la personne invitée n'a choisi ni mot de passe ni code PIN."""
+        return obj.is_activated
 
 
 class MembershipSerializer(serializers.ModelSerializer):
