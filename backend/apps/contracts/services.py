@@ -7,8 +7,10 @@ enregistrées avant les offres) ; la console les signale « sans contrat ».
 
 from __future__ import annotations
 
+from datetime import timedelta
 from decimal import Decimal
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
@@ -197,9 +199,39 @@ def usage(organization) -> dict:
     return {"producers": producers, "agents": agents, "hectares": hectares}
 
 
-def warnings_for(contract: OrganizationContract | None, used: dict) -> list[str]:
+def last_ended_contract(organization) -> OrganizationContract | None:
+    """Dernier contrat terminé (les contrats annulés ne comptent pas)."""
+    return (
+        OrganizationContract.objects.filter(
+            organization=organization,
+            cancelled_at__isnull=True,
+            end_date__lt=timezone.localdate(),
+        )
+        .order_by("-end_date")
+        .first()
+    )
+
+
+def grace_end(contract: OrganizationContract):
+    """Dernier jour de la période de grâce après la fin du contrat (décision du 09/12/2026)."""
+    return contract.end_date + timedelta(days=getattr(settings, "CONTRACT_GRACE_DAYS", 30))
+
+
+def warnings_for(contract: OrganizationContract | None, used: dict, organization=None) -> list[str]:
     if contract is None:
-        return ["Aucun contrat PEST AI en cours."]
+        ended = last_ended_contract(organization) if organization is not None else None
+        if ended is None:
+            return ["Aucun contrat PEST AI en cours."]
+        until = grace_end(ended)
+        if until >= timezone.localdate():
+            return [
+                f"Contrat terminé le {ended.end_date:%d/%m/%Y} : renouvellement à faire. "
+                f"Les services restent ouverts jusqu'au {until:%d/%m/%Y}."
+            ]
+        return [
+            f"Contrat terminé le {ended.end_date:%d/%m/%Y} : services fermés depuis le "
+            f"{until + timedelta(days=1):%d/%m/%Y}. Les données restent consultables."
+        ]
     out = []
     status = contract.status_on()
     if status == ContractStatus.EXPIRING:
@@ -218,10 +250,74 @@ def warnings_for(contract: OrganizationContract | None, used: dict) -> list[str]
 
 
 def has_service(organization, service: str) -> bool:
-    """Service ouvert à la coopérative. Sans contrat : tout reste ouvert (transition)."""
+    """Service ouvert à la coopérative (lot 21C).
+
+    Avec un contrat en cours, seuls les services cochés sont ouverts. Contrat terminé sans
+    successeur : tout reste ouvert pendant la période de grâce (CONTRACT_GRACE_DAYS), puis
+    tout se ferme ; les données restent consultables. Sans aucun contrat (coopérative
+    enregistrée avant les offres) ou contrat seulement à venir : tout reste ouvert.
+    """
+    if organization is None or not getattr(settings, "CONTRACT_SERVICES_ENFORCED", True):
+        return True
     contract = current_contract(organization)
     if contract is None:
+        ended = last_ended_contract(organization)
+        return ended is None or grace_end(ended) >= timezone.localdate()
+    if contract.status_on() not in (
+        ContractStatus.ACTIVE,
+        ContractStatus.EXPIRING,
+    ):
         return True
-    if contract.status_on() in (ContractStatus.ENDED, ContractStatus.CANCELLED):
-        return False
     return service in (contract.services or [])
+
+
+def producer_has_service(producer, service: str) -> bool:
+    """Ouvert au producteur si une de ses coopératives l'a dans son contrat (ou n'a pas encore
+    de contrat). Un producteur sans coopérative garde tout ouvert."""
+    from apps.actors.models import ProducerOrganizationAssignment
+
+    organizations = [
+        a.organization
+        for a in ProducerOrganizationAssignment.objects.filter(
+            producer=producer, end_date__isnull=True
+        ).select_related("organization")
+    ]
+    if not organizations:
+        return True
+    return any(has_service(o, service) for o in organizations)
+
+
+# Message affiché quand un service est fermé par le contrat.
+CLOSED = {
+    Service.DIAGNOSTIC_AI: "Le diagnostic des plantes n'est pas inclus",
+    Service.SMS: "L'envoi de SMS aux producteurs n'est pas inclus",
+    Service.VOICE: "La lecture des conseils à voix haute n'est pas incluse",
+    Service.WEATHER: "La météo et les alertes ne sont pas incluses",
+    Service.PRODUCER_APP: "L'app du producteur n'est pas incluse",
+    Service.ITINERARIES: "Le suivi des itinéraires techniques n'est pas inclus",
+    Service.SOIL: "La mesure du sol n'est pas incluse",
+}
+NOT_IN_CONTRACT = "service_not_in_contract"
+# App du producteur fermée : l'app ferme la session et l'explique à l'écran de connexion.
+PRODUCER_APP_CLOSED = "producer_app_closed"
+
+
+def closed_message(service: str, *, producer: bool = False) -> str:
+    whose = "de votre coopérative" if producer else "de la coopérative"
+    subject = CLOSED.get(service, "Ce service n'est pas inclus")
+    return f"{subject} dans le contrat {whose} avec PEST AI."
+
+
+def require_service(organization, service: str) -> None:
+    from rest_framework.exceptions import PermissionDenied
+
+    if not has_service(organization, service):
+        raise PermissionDenied({"detail": closed_message(service), "code": NOT_IN_CONTRACT})
+
+
+def require_producer_service(producer, service: str) -> None:
+    from rest_framework.exceptions import PermissionDenied
+
+    if not producer_has_service(producer, service):
+        message = closed_message(service, producer=True)
+        raise PermissionDenied({"detail": message, "code": NOT_IN_CONTRACT})

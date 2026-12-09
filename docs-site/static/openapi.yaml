@@ -24194,6 +24194,7 @@ components:
       - day_limit
       - expired
       - no_consent
+      - contract
       type: string
       description: |-
         * `` - —
@@ -24201,6 +24202,7 @@ components:
         * `day_limit` - Plafond de SMS du jour atteint
         * `expired` - Trop ancien pour être encore utile
         * `no_consent` - Le producteur ne veut plus de SMS
+        * `contract` - SMS non inclus dans le contrat de la coopérative
     SmsConsentRequest:
       type: object
       properties:

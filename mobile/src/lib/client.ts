@@ -5,6 +5,7 @@ import { API_BASE_URL, REQUEST_TIMEOUT_MS, SESSION_MODE } from "./config";
 import { wipeDeviceData } from "./device-revocation";
 import { currentDeviceId } from "./outbox";
 import { isStandalone } from "./pwa";
+import { noteServiceClosed } from "./service-closed";
 import { store } from "./storage";
 
 /** Client API unique de l'app. */
@@ -18,4 +19,6 @@ export const api = createApiClient({
   // Téléphone perdu ou volé (lot 15) : l'API reconnaît l'appareil et peut le bloquer.
   deviceId: currentDeviceId,
   onDeviceRevoked: wipeDeviceData,
+  // Lot 21C : app du producteur hors contrat, message gardé pour l'écran de connexion.
+  onServiceClosed: noteServiceClosed,
 });

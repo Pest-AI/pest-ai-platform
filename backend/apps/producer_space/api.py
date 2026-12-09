@@ -215,6 +215,9 @@ class AdviceAudioView(PersonalMixin, APIView):
         responses={(200, "audio/wav"): OpenApiResponse(OpenApiTypes.BINARY)},
     )
     def post(self, request):
+        from apps.contracts.services import require_producer_service
+
+        require_producer_service(self.producer, "voice")  # lot 21C
         s = S.AudioRequestSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         item = advice.find(self.producer, s.validated_data["id"])
@@ -240,11 +243,14 @@ class MyWeatherView(PersonalMixin, APIView):
         responses=S.MyWeatherSerializer,
     )
     def get(self, request):
+        from apps.contracts.services import producer_has_service
         from apps.producer_space import alerts
         from apps.producer_space.advice import producer_cycles
         from apps.weather import api as weather_api
         from apps.weather import services as weather
 
+        if not producer_has_service(self.producer, "weather"):  # lot 21C : hors contrat
+            return Response({"places": [], "alerts": [], "realtime_enabled": False, "sources": []})
         today = timezone.localdate()
         lang = alerts.language_of(request.user)
         places: dict = {}
@@ -448,6 +454,9 @@ class OpenAccountView(APIView):
         producer = visible_producers(ws.organization).filter(pk=pk).first()
         if producer is None:
             raise NotFound("Producteur introuvable dans cet espace.")
+        from apps.contracts.services import require_service
+
+        require_service(ws.organization, "producer_app")  # lot 21C
         result = _run(
             services.open_account, producer, organizations=[ws.organization], by=request.user
         )
@@ -473,6 +482,9 @@ class ResetAccessView(APIView):
         producer = visible_producers(ws.organization).filter(pk=pk).first()
         if producer is None:
             raise NotFound("Producteur introuvable dans cet espace.")
+        from apps.contracts.services import require_service
+
+        require_service(ws.organization, "producer_app")  # lot 21C
         result = _run(
             services.reset_access, producer, organizations=[ws.organization], by=request.user
         )

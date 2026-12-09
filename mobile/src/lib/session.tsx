@@ -18,6 +18,7 @@ import { localStore } from "./local-db";
 import { rememberAccount } from "./pin";
 import { setOwner } from "./outbox";
 import { clearParcelCache } from "./parcel-cache";
+import { onServiceClosed } from "./service-closed";
 import type { Me } from "./types";
 
 type Status = "loading" | "signedOut" | "signedIn";
@@ -107,6 +108,19 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Lot 21C : app du producteur fermée par le contrat, session déjà effacée par le client API.
+  useEffect(
+    () =>
+      onServiceClosed(() => {
+        void profileStore.remove(PROFILE_KEY).catch(() => undefined);
+        void clearParcelCache();
+        setMe(null);
+        setWorkspace(null);
+        setStatus("signedOut");
+      }),
+    [],
+  );
 
   // Profil pas encore rafraîchi (serveur qui démarre, réseau coupé) : nouvel essai régulier,
   // et tout de suite au retour du réseau.

@@ -105,6 +105,12 @@ def _soil_text(diagnostic) -> str:
 def request_diagnostic(
     *, workspace, user, observation, question="", consent=False, plant_part=""
 ) -> Diagnostic:
+    from apps.contracts.services import require_producer_service, require_service
+
+    if workspace.kind == "personal":  # lot 21C : diagnostic hors contrat
+        require_producer_service(workspace.producer, "diagnostic_ai")
+    else:
+        require_service(workspace.organization, "diagnostic_ai")
     if not photos_of(observation):
         raise ValidationError({"observation": "Ajoutez au moins une photo à l'observation."})
     if workspace.kind == "personal" and not consent:
