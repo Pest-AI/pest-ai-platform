@@ -4,6 +4,7 @@ import {
   Bug,
   Check,
   ChevronLeft,
+  Clock,
   CircleDot,
   Droplet,
   Eye,
@@ -28,8 +29,9 @@ import { type LocalCheck, type Pack, todayIso } from "@/lib/itinerary";
 import { loadMyFields, localChecks } from "@/lib/itinerary-data";
 import { formColumn } from "@/lib/layout";
 import { cachedGet, cachedOnly } from "@/lib/offline-cache";
-import { submit as submitOp } from "@/lib/outbox";
-import { type Task, weekTasks } from "@/lib/producer-fields";
+import { uuid4 } from "@/lib/local-db";
+import { submit as submitOp, useOutbox } from "@/lib/outbox";
+import { type Task, stepDeclared, weekTasks } from "@/lib/producer-fields";
 import { type ProducerLang, producerLang } from "@/lib/producer-lang";
 import type { components } from "@/lib/schema";
 import { useSession } from "@/lib/session";
@@ -68,6 +70,13 @@ export default function MyTasksScreen() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const audio = useAdviceAudio(workspace, lang, expire);
+  const { ops } = useOutbox();
+  // Étapes déclarées (champs de coopérative) encore sur le téléphone.
+  const queued = new Set(
+    ops
+      .filter((o) => o.entity_type === "my_step" && o.status === "pending")
+      .map((o) => `${String(o.payload.cycle)}:${String(o.payload.step)}`),
+  );
 
   const load = useCallback(
     async (network = true) => {
@@ -103,8 +112,34 @@ export default function MyTasksScreen() {
   const { week, later, done, total } = filtered ? weekTasks(filtered, local, today) : { week: [], later: [], done: 0, total: 0 };
   const many = (filtered?.cycles.length ?? 0) > 1;
 
+  async function declare(t: Task) {
+    const key = `${t.view.cycle.id}:${t.step.id}`;
+    setBusy(key);
+    setError(null);
+    try {
+      const sent = await submitOp(api, {
+        workspace: workspace as string,
+        entity_type: "my_step",
+        params: {},
+        payload: { id: uuid4(), cycle: t.view.cycle.id, step: t.step.id, done_on: today, client_created_at: new Date().toISOString() },
+        label: `Fait, à confirmer : ${t.step.title} · ${t.view.cycle.parcel.local_name || t.view.cycle.parcel.agroid}`,
+      });
+      await load(sent.kind === "applied");
+    } catch (e) {
+      if (e instanceof SessionExpiredError) return expire();
+      setError(e instanceof ApiError ? e.message : "Enregistrement impossible.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function toggle(t: Task) {
-    if (t.step.fromCycle || !t.view.cycle.editable) return;
+    if (t.step.fromCycle) return;
+    if (!t.view.cycle.editable) {
+      // Lot 20E : champ de coopérative, le producteur déclare, l'agent confirme.
+      if (t.done || (pack && stepDeclared(pack, t.view.cycle.id, t.step.id, queued).state === "pending")) return;
+      return declare(t);
+    }
     const key = `${t.view.cycle.id}:${t.step.id}`;
     setBusy(key);
     setError(null);
@@ -132,6 +167,8 @@ export default function MyTasksScreen() {
     const adviceId = `${t.view.cycle.id}:step:${t.step.id}`;
     const late = t.step.state === "late" && !t.done;
     const canVoice = !soft && voiced.has(adviceId) && canPlayAudio();
+    const decl = !t.view.cycle.editable && !t.done && pack ? stepDeclared(pack, t.view.cycle.id, t.step.id, queued) : { state: "" as const, note: "" };
+    const waiting = decl.state === "pending";
     return (
       <View key={key} style={[styles.row, soft && styles.soft]}>
         <View style={[styles.icon, late && { backgroundColor: colors.dangerBg }, soft && { backgroundColor: "transparent" }]}>
@@ -144,6 +181,12 @@ export default function MyTasksScreen() {
           <T style={{ fontSize: 13, fontWeight: "700", color: late ? colors.danger : colors.muted }} numberOfLines={1}>
             {[t.when, many ? t.view.cycle.crop : "", t.step.inputs].filter(Boolean).join(" · ")}
           </T>
+          {waiting ? <T style={{ fontSize: 13, fontWeight: "700", color: colors.warning }}>Fait · à confirmer par votre agent</T> : null}
+          {decl.state === "rejected" ? (
+            <T style={{ fontSize: 13, fontWeight: "700", color: colors.danger }} numberOfLines={2}>
+              Pas confirmé{decl.note ? ` : ${decl.note}` : ""}
+            </T>
+          ) : null}
         </View>
         {soft ? null : (
           <>
@@ -154,19 +197,29 @@ export default function MyTasksScreen() {
             ) : null}
             <Pressable
               onPress={() => void toggle(t)}
-              disabled={busy === key || t.step.fromCycle || !t.view.cycle.editable}
+              disabled={busy === key || t.step.fromCycle || waiting || (!t.view.cycle.editable && t.done)}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: t.done, busy: busy === key }}
               accessibilityLabel={
                 !t.view.cycle.editable
-                  ? `${t.step.title} : ${t.done ? "fait" : "à faire"}, validé par votre agent`
+                  ? t.done
+                    ? `${t.step.title} : fait, confirmé par votre agent`
+                    : waiting
+                      ? `${t.step.title} : fait, à confirmer par votre agent`
+                      : `Dire à mon agent que c'est fait : ${t.step.title}`
                   : t.done
                     ? `${t.step.title} : fait. Toucher pour annuler`
                     : `Marquer fait : ${t.step.title}`
               }
-              style={[styles.check, t.done && { backgroundColor: colors.leaf, borderColor: colors.leaf }, !t.view.cycle.editable && !t.done && { borderStyle: "dashed" }]}
+              style={[styles.check, t.done && { backgroundColor: colors.leaf, borderColor: colors.leaf }, waiting && { backgroundColor: "#FCEFC7", borderColor: colors.gold }]}
             >
-              {busy === key ? <ActivityIndicator color={colors.forest} size="small" /> : <Check size={22} color={t.done ? "#fff" : "#C9D6CF"} strokeWidth={3} />}
+              {busy === key ? (
+                <ActivityIndicator color={colors.forest} size="small" />
+              ) : waiting ? (
+                <Clock size={22} color={colors.warning} strokeWidth={2.4} />
+              ) : (
+                <Check size={22} color={t.done ? "#fff" : "#C9D6CF"} strokeWidth={3} />
+              )}
             </Pressable>
           </>
         )}
@@ -217,7 +270,7 @@ export default function MyTasksScreen() {
           ) : null}
           {week.some((t) => !t.view.cycle.editable) ? (
             <T style={{ color: colors.muted, fontSize: 13, fontWeight: "700", textAlign: "center", marginTop: 6 }}>
-              Les travaux suivis par votre coopérative sont validés par votre agent.
+              Champ suivi par votre coopérative : cochez quand c&apos;est fait, votre agent confirme.
             </T>
           ) : null}
           {!pack && !loading ? <T style={{ color: colors.muted, fontWeight: "700", textAlign: "center" }}>Ouvrez l&apos;app une fois avec le réseau pour voir vos travaux.</T> : null}

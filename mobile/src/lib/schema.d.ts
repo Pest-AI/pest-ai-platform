@@ -2072,6 +2072,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/harvests/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mes récoltes
+         * @description Lot 20E. Récoltes enregistrées de ses cycles (son espace et ses coopératives) et récoltes déclarées encore à confirmer ou refusées par l'agent.
+         */
+        get: operations["me_harvests_list"];
+        put?: never;
+        /**
+         * J'ai récolté
+         * @description Lot 20E. Champ de son espace : récolte enregistrée tout de suite (`recorded`). Champ suivi par une coopérative : déclarée, à confirmer par l'agent (`pending`). Aussi par la file d'envoi (`my_harvest`) ; un renvoi avec le même `id` ne crée rien de plus.
+         */
+        post: operations["me_harvests_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/help/": {
         parameters: {
             query?: never;
@@ -2305,6 +2329,26 @@ export interface paths {
          * @description Cas B : le producteur s'inscrit lui-même, sans organisation. Le profil ouvre l'espace personnel. Un compte n'a qu'un profil producteur.
          */
         post: operations["me_producer_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/steps/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * C'est fait (étape de mes travaux)
+         * @description Lot 20E. Champ de son espace : étape cochée tout de suite. Champ suivi par une coopérative : déclarée, à confirmer par l'agent. File d'envoi : `my_step`.
+         */
+        post: operations["me_steps_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4009,6 +4053,46 @@ export interface paths {
         get: operations["priorities_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/producer-declarations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Déclarations des producteurs
+         * @description Lot 20E. Récoltes et étapes déclarées par les producteurs sur les cycles suivis, à confirmer ou refuser.
+         */
+        get: operations["producer_declarations_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/producer-declarations/{id}/decide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmer ou refuser une déclaration
+         * @description Confirmer enregistre la récolte (quantité corrigée possible) ou coche l'étape dans l'espace de la coopérative. Refuser demande une raison, lue par le producteur.
+         */
+        post: operations["producer_declarations_decide_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5929,9 +6013,63 @@ export interface components {
             /** Format: double */
             actual_t_ha: number | null;
         };
+        /**
+         * @description * `confirm` - confirm
+         *     * `reject` - reject
+         * @enum {string}
+         */
+        DecideDecisionEnum: "confirm" | "reject";
+        DecideRequest: {
+            decision: components["schemas"]["DecideDecisionEnum"];
+            note?: string;
+            /**
+             * Format: decimal
+             * @description Récolte : quantité corrigée (pesée) à la confirmation.
+             */
+            quantity_kg?: string | null;
+        };
         DecisionRequest: {
             /** @default  */
             comment: string;
+        };
+        Declaration: {
+            /** Format: uuid */
+            id: string;
+            /** @description harvest, step */
+            kind: string;
+            /** @description pending, confirmed, rejected */
+            status: string;
+            producer: components["schemas"]["DeclarationProducer"];
+            /** Format: uuid */
+            cycle: string;
+            crop: string;
+            field: string;
+            agroid: string;
+            /** Format: date */
+            harvest_date: string | null;
+            /** Format: decimal */
+            quantity_kg: string | null;
+            /** Format: decimal */
+            original_quantity: string | null;
+            original_unit: string;
+            step_title: string;
+            /** Format: date */
+            done_on: string | null;
+            note: string;
+            decision_note: string;
+            decided_by: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        DeclarationProducer: {
+            id: string;
+            name: string;
+            phone: string;
+        };
+        Declared: {
+            /** @description recorded (enregistrée), pending (à confirmer) */
+            status: string;
+            id: string | null;
         };
         Delay: {
             code: components["schemas"]["DelayCodeEnum"];
@@ -6211,8 +6349,10 @@ export interface components {
          *     * `harvest` - harvest
          *     * `help_request` - help_request
          *     * `itinerary_check` - itinerary_check
+         *     * `my_harvest` - my_harvest
          *     * `my_observation` - my_observation
          *     * `my_photo` - my_photo
+         *     * `my_step` - my_step
          *     * `parcel` - parcel
          *     * `parcel_commune` - parcel_commune
          *     * `parcel_crop_intent` - parcel_crop_intent
@@ -6223,7 +6363,7 @@ export interface components {
          *     * `visit` - visit
          * @enum {string}
          */
-        EntityTypeEnum: "attachment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "diagnostic_crop" | "diagnostic_treated" | "harvest" | "help_request" | "itinerary_check" | "my_observation" | "my_photo" | "parcel" | "parcel_commune" | "parcel_crop_intent" | "parcel_site" | "producer" | "producer_consent" | "soil_test" | "visit";
+        EntityTypeEnum: "attachment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "diagnostic_crop" | "diagnostic_treated" | "harvest" | "help_request" | "itinerary_check" | "my_harvest" | "my_observation" | "my_photo" | "my_step" | "parcel" | "parcel_commune" | "parcel_crop_intent" | "parcel_site" | "producer" | "producer_consent" | "soil_test" | "visit";
         Evidence: {
             /** Format: uuid */
             readonly id: string;
@@ -7143,6 +7283,44 @@ export interface components {
             organizations?: string[];
             readonly is_reviewer: boolean;
         };
+        MyHarvest: {
+            id: string;
+            /** Format: uuid */
+            cycle: string;
+            crop: string;
+            crop_code: string;
+            /** @description Nom du champ (casier, nom local ou AgroID). */
+            field: string;
+            /** Format: date */
+            harvest_date: string;
+            /** Format: decimal */
+            quantity_kg: string;
+            /** Format: decimal */
+            original_quantity: string | null;
+            original_unit: string;
+            /** @description recorded, pending, rejected */
+            status: string;
+            decision_note: string;
+        };
+        MyHarvestWriteRequest: {
+            /**
+             * Format: uuid
+             * @description Tiré sur l'appareil (file d'envoi).
+             */
+            id?: string;
+            /** Format: uuid */
+            cycle: string;
+            /** Format: date */
+            harvest_date: string;
+            /** Format: decimal */
+            quantity_kg: string;
+            /** Format: decimal */
+            original_quantity?: string | null;
+            original_unit?: string;
+            note?: string;
+            /** Format: date-time */
+            client_created_at?: string | null;
+        };
         /** @description Une adhésion de l'utilisateur connecté, avec la valeur X-Workspace à utiliser. */
         MyMembership: {
             /** Format: uuid */
@@ -7183,6 +7361,18 @@ export interface components {
             captured_at?: string | null;
             width_px?: number | null;
             height_px?: number | null;
+        };
+        MyStepWriteRequest: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            cycle: string;
+            /** Format: uuid */
+            step: string;
+            /** Format: date */
+            done_on?: string | null;
+            /** Format: date-time */
+            client_created_at?: string | null;
         };
         MyWeather: {
             places: components["schemas"]["WeatherPlace"][];
@@ -7253,9 +7443,11 @@ export interface components {
          *     * `crop_alert` - Alerte sur une culture
          *     * `weekly_summary` - Résumé de la semaine
          *     * `agenda_reminder` - Rappel de l'agenda
+         *     * `declaration_new` - Déclaration d'un producteur à confirmer
+         *     * `declaration_done` - Déclaration confirmée ou refusée
          * @enum {string}
          */
-        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert" | "budget" | "cycle_delay" | "help_request" | "help_reply" | "producer_new" | "weather_alert" | "crop_alert" | "weekly_summary" | "agenda_reminder";
+        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert" | "budget" | "cycle_delay" | "help_request" | "help_reply" | "producer_new" | "weather_alert" | "crop_alert" | "weekly_summary" | "agenda_reminder" | "declaration_new" | "declaration_done";
         /** @enum {unknown} */
         NullEnum: null;
         Observation: {
@@ -7742,6 +7934,9 @@ export interface components {
             from_cycle: boolean;
             /** @description Observation laissée à la validation de l'étape (lot 19C). */
             note: string;
+            /** @description Lot 20E, app producteur : « pending » (déclarée, à confirmer par l'agent) ou « rejected » (refusée, voir `declared_note`). */
+            declared?: string;
+            declared_note?: string;
         };
         PackItinerary: {
             /** Format: uuid */
@@ -14579,6 +14774,56 @@ export interface operations {
             };
         };
     };
+    me_harvests_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyHarvest"][];
+                };
+            };
+        };
+    };
+    me_harvests_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MyHarvestWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["MyHarvestWriteRequest"];
+                "multipart/form-data": components["schemas"]["MyHarvestWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Declared"];
+                };
+            };
+        };
+    };
     me_help_list: {
         parameters: {
             query?: never;
@@ -14920,6 +15165,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PersonalProfile"];
+                };
+            };
+        };
+    };
+    me_steps_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MyStepWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["MyStepWriteRequest"];
+                "multipart/form-data": components["schemas"]["MyStepWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Declared"];
                 };
             };
         };
@@ -17528,6 +17801,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Priority"][];
+                };
+            };
+        };
+    };
+    producer_declarations_list: {
+        parameters: {
+            query?: {
+                status?: "confirmed" | "pending" | "rejected";
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Declaration"][];
+                };
+            };
+        };
+    };
+    producer_declarations_decide_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DecideRequest"];
+                "multipart/form-data": components["schemas"]["DecideRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Declaration"];
                 };
             };
         };

@@ -12,7 +12,7 @@ import { SoilWaterStep, short } from "@/components/enrolment/soil-water-step";
 import { EMPTY_LAND, type Land, LandStep, OWNERS, TENURES, landBody, ARRANGEMENTS, RENTS } from "@/components/enrolment/land-step";
 import { type NewProducer, ProducerStep } from "@/components/enrolment/producer-step";
 import { ProducerAccount } from "@/components/producer-account";
-import { StepShell } from "@/components/enrolment/step-shell";
+import { ENROLMENT_STEPS, StepShell } from "@/components/enrolment/step-shell";
 import { PhotoStrip } from "@/components/photos";
 import { QrCode } from "@/components/qr-code";
 import { IconBox } from "@/components/agent-ui";
@@ -85,6 +85,9 @@ function draftStep(saved: Partial<Draft>): number {
   if (saved.v === 2) return Math.min(step, 5);
   return step >= 4 ? step - 1 : step;
 }
+
+/** Lot 20E : parcours court du producteur (le sol et l'eau sont mesurés par l'agent). */
+const PRODUCER_STEPS = ["Contour", "Propriétaire", "Cultures", "Envoi"] as const;
 
 const label = (pairs: readonly (readonly [string, string])[], v: string) => pairs.find(([k]) => k === v)?.[1] ?? v;
 
@@ -185,7 +188,8 @@ export default function EnrolmentScreen() {
   const goBack = useCallback(() => {
     setError(null);
     if (d.step > (personal ? 1 : 0)) {
-      update({ step: d.step - 1 });
+      // Lot 20E : le producteur ne passe pas par « Sol et eau » (c'est l'agent qui mesure).
+      update({ step: personal && d.step === 4 ? 2 : d.step - 1 });
       return true;
     }
     if (router.canGoBack()) router.back();
@@ -457,7 +461,10 @@ export default function EnrolmentScreen() {
   };
 
   // ── Étapes ────────────────────────────────────────────────────────────
-  const kicker = personal ? "Nouvelle parcelle" : `Nouvelle parcelle${who ? ` · ${who}` : ""}`;
+  const kicker = personal ? "Tracer mon champ" : `Nouvelle parcelle${who ? ` · ${who}` : ""}`;
+  // Lot 20E : parcours court du producteur (contour, à qui est le champ, cultures, envoi).
+  const steps = personal ? PRODUCER_STEPS : ENROLMENT_STEPS;
+  const idx = (agentIndex: number) => (personal ? ([0, 1, 1, 2, 3][agentIndex] ?? agentIndex) : agentIndex);
   const skip = (step: number) => ({ label: "Passer", onPress: () => go(step) });
 
   if (d.step === 0) {
@@ -494,9 +501,10 @@ export default function EnrolmentScreen() {
   if (d.step === 1) {
     return (
       <StepShell
-        step={0}
+        step={idx(0)}
+        steps={steps}
         kicker={kicker}
-        title="Contour"
+        title={personal ? "Faites le tour du champ" : "Contour"}
         icon={Route}
         onBack={goBack}
         onClose={close}
@@ -536,14 +544,15 @@ export default function EnrolmentScreen() {
   if (d.step === 2) {
     return (
       <StepShell
-        step={1}
+        step={idx(1)}
+        steps={steps}
         kicker={kicker}
-        title="Foncier"
+        title={personal ? "À qui est ce champ ?" : "Foncier"}
         icon={FileText}
         onBack={goBack}
         onClose={close}
         saved
-        next={{ label: "Suivant", onPress: () => go(3), disabled: !ownerOk, reason: "Indiquez le nom du propriétaire.", secondary: ownerOk ? skip(3) : null }}
+        next={{ label: "Suivant", onPress: () => go(personal ? 4 : 3), disabled: !ownerOk, reason: "Indiquez le nom du propriétaire.", secondary: ownerOk ? skip(personal ? 4 : 3) : null }}
       >
         <LandStep value={d.land} onChange={(land) => update({ land })} personal={personal} />
         {personal ? null : (
@@ -560,7 +569,8 @@ export default function EnrolmentScreen() {
   if (d.step === 3) {
     return (
       <StepShell
-        step={2}
+        step={idx(2)}
+        steps={steps}
         kicker={kicker}
         title="Sol et eau"
         icon={Droplets}
@@ -583,9 +593,10 @@ export default function EnrolmentScreen() {
   if (d.step === 4) {
     return (
       <StepShell
-        step={3}
+        step={idx(3)}
+        steps={steps}
         kicker={kicker}
-        title="Cultures prévues"
+        title={personal ? "Qu'allez-vous cultiver ?" : "Cultures prévues"}
         icon={Sprout}
         onBack={goBack}
         onClose={close}
@@ -621,14 +632,15 @@ export default function EnrolmentScreen() {
       : `${formatArea(area ?? 0)} · ${d.mode === "walk" ? "marché au GPS" : "coin par coin"}`;
   return (
     <StepShell
-      step={4}
+      step={idx(4)}
+      steps={steps}
       kicker={kicker}
-      title="Récapitulatif"
+      title={personal ? "Vérifiez et envoyez" : "Récapitulatif"}
       icon={Check}
       onBack={goBack}
       onClose={close}
       next={{
-        label: "Enregistrer la parcelle",
+        label: personal ? "Enregistrer mon champ" : "Enregistrer la parcelle",
         icon: <Check size={22} color="#fff" strokeWidth={2.4} />,
         onPress: () => void finish(false),
         loading: busy,
@@ -708,19 +720,21 @@ export default function EnrolmentScreen() {
       />
       <Row
         Icon={FileText}
-        title="Foncier"
+        title={personal ? "Propriétaire" : "Foncier"}
         value={owner}
         sub={d.documents?.length ? `${d.documents.length} document${d.documents.length > 1 ? "s" : ""}` : undefined}
         onEdit={() => go(2)}
       />
-      <Row
-        Icon={Droplets}
-        title="Sol et eau"
-        value={siteLine || "À compléter plus tard"}
-        todo={soilCheck.filled ? undefined : "Mesure du sol à faire"}
-        sub={soilCheck.filled ? `Mesure du sol : ${soilCheck.filled} valeur${soilCheck.filled > 1 ? "s" : ""}` : undefined}
-        onEdit={() => go(3)}
-      />
+      {personal ? null : (
+        <Row
+          Icon={Droplets}
+          title="Sol et eau"
+          value={siteLine || "À compléter plus tard"}
+          todo={soilCheck.filled ? undefined : "Mesure du sol à faire"}
+          sub={soilCheck.filled ? `Mesure du sol : ${soilCheck.filled} valeur${soilCheck.filled > 1 ? "s" : ""}` : undefined}
+          onEdit={() => go(3)}
+        />
+      )}
       <Row Icon={Sprout} title="Cultures" value={cropsSummary(d.crops ?? [], cropNames)} onEdit={() => go(4)} />
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 4 }}>
         <CloudUpload size={16} color={colors.muted} strokeWidth={2.2} />

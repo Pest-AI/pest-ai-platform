@@ -99,3 +99,98 @@ class VoiceClip(BaseModel):
         db_table = "producer_space_voice_clip"
         ordering = ["-created_at"]
         verbose_name = "voix de synthèse"
+
+
+class DeclarationKind(models.TextChoices):
+    HARVEST = "harvest", "Récolte"
+    STEP = "step", "Étape de l'itinéraire faite"
+
+
+class DeclarationStatus(models.TextChoices):
+    PENDING = "pending", "À confirmer"
+    CONFIRMED = "confirmed", "Confirmée"
+    REJECTED = "rejected", "Refusée"
+
+
+class ProducerDeclaration(BaseModel):
+    """Lot 20E (décision du fondateur du 09/12/2026) : sur un cycle suivi par une coopérative,
+    le producteur déclare sa récolte ou une étape faite ; l'agent confirme (la récolte ou la
+    coche est alors enregistrée, au nom de l'agent, avec le lien vers cette déclaration) ou
+    refuse en disant pourquoi. Les chiffres de la coopérative ne bougent qu'après confirmation."""
+
+    producer = models.ForeignKey(
+        "actors.Producer", on_delete=models.PROTECT, related_name="declarations"
+    )
+    organization = models.ForeignKey(
+        "organizations.Organization", on_delete=models.PROTECT, related_name="+"
+    )
+    crop_cycle = models.ForeignKey(
+        "agriculture.CropCycle", on_delete=models.PROTECT, related_name="producer_declarations"
+    )
+    kind = models.CharField(max_length=10, choices=DeclarationKind.choices)
+    # Récolte
+    harvest_date = models.DateField(null=True, blank=True)
+    quantity_kg = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    original_quantity = models.DecimalField(max_digits=12, decimal_places=3, null=True, blank=True)
+    original_unit = models.CharField(max_length=20, blank=True, default="")
+    # Étape
+    step = models.ForeignKey(
+        "itineraries.ItineraryStep",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    done_on = models.DateField(null=True, blank=True)
+    note = models.TextField(blank=True, default="")
+    status = models.CharField(
+        max_length=10, choices=DeclarationStatus.choices, default=DeclarationStatus.PENDING
+    )
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.TextField(blank=True, default="")
+    harvest = models.ForeignKey(
+        "agriculture.HarvestRecord",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    step_check = models.ForeignKey(
+        "itineraries.StepCheck", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    client_created_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "producer_space_declaration"
+        ordering = ["-created_at"]
+        verbose_name = "déclaration du producteur"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(kind__in=DeclarationKind.values), name="declaration_kind_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=DeclarationStatus.values),
+                name="declaration_status_valid",
+            ),
+            models.CheckConstraint(
+                condition=~Q(kind="harvest")
+                | Q(harvest_date__isnull=False, quantity_kg__isnull=False, quantity_kg__gte=0),
+                name="declaration_harvest_fields",
+            ),
+            models.CheckConstraint(
+                condition=~Q(kind="step") | Q(step__isnull=False, done_on__isnull=False),
+                name="declaration_step_fields",
+            ),
+            models.CheckConstraint(
+                condition=Q(status="pending")
+                | Q(decided_by__isnull=False, decided_at__isnull=False),
+                name="declaration_decided_by",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["organization", "status"], name="declaration_org_status"),
+            models.Index(fields=["producer", "-created_at"], name="declaration_producer"),
+        ]

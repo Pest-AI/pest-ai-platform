@@ -10,6 +10,7 @@ import { COOPERATIVE_NAV } from "@/lib/navigation";
 import { loadOrgContext } from "@/lib/org-context";
 import { formatPhone } from "@/lib/phone";
 
+import { DecideForm } from "./decide-form";
 import { HandleForm } from "./handle-form";
 
 export const metadata: Metadata = { title: "Demandes d'aide" };
@@ -28,7 +29,9 @@ export default async function HelpRequestsPage({
 }: {
   searchParams: Promise<{ etat?: string }>;
 }) {
-  const done = (await searchParams).etat === "traitees";
+  const etat = (await searchParams).etat;
+  const done = etat === "traitees";
+  const confirming = etat === "a-confirmer";
   const ctx = await loadOrgContext();
   const { data } = await ctx.api.GET("/api/v1/help-requests/", {
     params: {
@@ -38,6 +41,15 @@ export default async function HelpRequestsPage({
   });
   const rows = data ?? [];
   const canHandle = ctx.can("producers.create");
+  // Lot 20E : récoltes et travaux déclarés par les producteurs, à confirmer.
+  const { data: declared } = await ctx.api.GET(
+    "/api/v1/producer-declarations/",
+    {
+      params: { header: ctx.header, query: { status: "pending" } },
+    },
+  );
+  const toConfirm = declared ?? [];
+  const canDecide = ctx.can("crop_cycles.manage");
 
   return (
     <AppShell
@@ -50,11 +62,18 @@ export default async function HelpRequestsPage({
       <PageHeader
         context="Terrain"
         title="Demandes d'aide"
-        description="Envoyées par les producteurs depuis leur app. Les agents terrain et les gérants sont prévenus ; appelez le producteur, puis marquez la demande traitée avec une réponse qu'il lira."
+        description="Envoyées par les producteurs depuis leur app, avec leurs récoltes et travaux à confirmer. Les agents terrain et les gérants sont prévenus ; appelez le producteur, puis marquez la demande traitée avec une réponse qu'il lira."
       />
       <div className="mt-5 flex gap-2" role="tablist">
         {[
-          ["En attente", "/demandes-aide", !done],
+          ["En attente", "/demandes-aide", !done && !confirming],
+          [
+            toConfirm.length
+              ? `À confirmer · ${toConfirm.length}`
+              : "À confirmer",
+            "/demandes-aide?etat=a-confirmer",
+            confirming,
+          ],
           ["Traitées", "/demandes-aide?etat=traitees", done],
         ].map(([label, href, active]) => (
           <Link
@@ -68,7 +87,54 @@ export default async function HelpRequestsPage({
           </Link>
         ))}
       </div>
-      {rows.length === 0 ? (
+      {confirming ? (
+        toConfirm.length === 0 ? (
+          <Card className="mt-5 px-6 py-12 text-center text-[14px] text-muted">
+            Rien à confirmer.
+          </Card>
+        ) : (
+          <div className="mt-5 space-y-3">
+            {toConfirm.map((d) => (
+              <Card key={d.id} className="rounded-2xl px-5 py-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[15px] font-semibold">
+                      {d.kind === "harvest"
+                        ? `Récolte : ${Math.round(Number(d.quantity_kg ?? 0))} kg${d.original_unit && d.original_unit !== "kg" && d.original_quantity ? ` (${Number(d.original_quantity)} × ${d.original_unit})` : ""}`
+                        : `Fait : ${d.step_title}`}
+                    </p>
+                    <p className="text-[13px] text-muted">
+                      {d.producer.name} · {d.crop} · {d.field} ·{" "}
+                      <AgroIdBadge code={d.agroid} />
+                    </p>
+                    <p className="text-[13px] text-muted">
+                      {d.kind === "harvest" ? "Récoltée le " : "Faite le "}
+                      {new Date(
+                        (d.kind === "harvest" ? d.harvest_date : d.done_on) ??
+                          d.created_at,
+                      ).toLocaleDateString("fr-FR", {
+                        day: "numeric",
+                        month: "long",
+                      })}
+                      {" · déclarée le "}
+                      {when(d.created_at)}
+                    </p>
+                  </div>
+                  <StatusPill tone="warning">À confirmer</StatusPill>
+                </div>
+                {canDecide ? (
+                  <DecideForm
+                    id={d.id}
+                    harvestKg={
+                      d.kind === "harvest" ? (d.quantity_kg ?? null) : undefined
+                    }
+                  />
+                ) : null}
+              </Card>
+            ))}
+          </div>
+        )
+      ) : rows.length === 0 ? (
         <Card className="mt-5 px-6 py-12 text-center text-[14px] text-muted">
           {done
             ? "Aucune demande traitée pour l'instant."

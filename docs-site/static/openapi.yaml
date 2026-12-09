@@ -4261,6 +4261,73 @@ paths:
               schema:
                 $ref: '#/components/schemas/FieldPack'
           description: ''
+  /api/v1/me/harvests/:
+    get:
+      operationId: me_harvests_list
+      description: Lot 20E. Récoltes enregistrées de ses cycles (son espace et ses
+        coopératives) et récoltes déclarées encore à confirmer ou refusées par l'agent.
+      summary: Mes récoltes
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - espace producteur
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MyHarvest'
+          description: ''
+    post:
+      operationId: me_harvests_create
+      description: 'Lot 20E. Champ de son espace : récolte enregistrée tout de suite
+        (`recorded`). Champ suivi par une coopérative : déclarée, à confirmer par
+        l''agent (`pending`). Aussi par la file d''envoi (`my_harvest`) ; un renvoi
+        avec le même `id` ne crée rien de plus.'
+      summary: J'ai récolté
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - espace producteur
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MyHarvestWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MyHarvestWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MyHarvestWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Declared'
+          description: ''
   /api/v1/me/help/:
     get:
       operationId: me_help_list
@@ -4677,6 +4744,45 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PersonalProfile'
+          description: ''
+  /api/v1/me/steps/:
+    post:
+      operationId: me_steps_create
+      description: 'Lot 20E. Champ de son espace : étape cochée tout de suite. Champ
+        suivi par une coopérative : déclarée, à confirmer par l''agent. File d''envoi
+        : `my_step`.'
+      summary: C'est fait (étape de mes travaux)
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - espace producteur
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MyStepWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MyStepWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MyStepWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Declared'
           description: ''
   /api/v1/me/weather/:
     get:
@@ -8241,6 +8347,87 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Priority'
+          description: ''
+  /api/v1/producer-declarations/:
+    get:
+      operationId: producer_declarations_list
+      description: Lot 20E. Récoltes et étapes déclarées par les producteurs sur les
+        cycles suivis, à confirmer ou refuser.
+      summary: Déclarations des producteurs
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - confirmed
+          - pending
+          - rejected
+      tags:
+      - espace producteur
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Declaration'
+          description: ''
+  /api/v1/producer-declarations/{id}/decide/:
+    post:
+      operationId: producer_declarations_decide_create
+      description: Confirmer enregistre la récolte (quantité corrigée possible) ou
+        coche l'étape dans l'espace de la coopérative. Refuser demande une raison,
+        lue par le producteur.
+      summary: Confirmer ou refuser une déclaration
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - espace producteur
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecideRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DecideRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DecideRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Declaration'
           description: ''
   /api/v1/producers/:
     get:
@@ -12804,6 +12991,30 @@ components:
       - state_label
       - typical_kg
       - water_regime_label
+    DecideDecisionEnum:
+      enum:
+      - confirm
+      - reject
+      type: string
+      description: |-
+        * `confirm` - confirm
+        * `reject` - reject
+    DecideRequest:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/DecideDecisionEnum'
+        note:
+          type: string
+          maxLength: 500
+        quantity_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+          description: 'Récolte : quantité corrigée (pesée) à la confirmation.'
+      required:
+      - decision
     DecisionRequest:
       type: object
       properties:
@@ -12811,6 +13022,104 @@ components:
           type: string
           default: ''
           maxLength: 2000
+    Declaration:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          description: harvest, step
+        status:
+          type: string
+          description: pending, confirmed, rejected
+        producer:
+          $ref: '#/components/schemas/DeclarationProducer'
+        cycle:
+          type: string
+          format: uuid
+        crop:
+          type: string
+        field:
+          type: string
+        agroid:
+          type: string
+        harvest_date:
+          type: string
+          format: date
+          nullable: true
+        quantity_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        original_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          nullable: true
+        original_unit:
+          type: string
+        step_title:
+          type: string
+        done_on:
+          type: string
+          format: date
+          nullable: true
+        note:
+          type: string
+        decision_note:
+          type: string
+        decided_by:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - agroid
+      - created_at
+      - crop
+      - cycle
+      - decided_by
+      - decision_note
+      - done_on
+      - field
+      - harvest_date
+      - id
+      - kind
+      - note
+      - original_quantity
+      - original_unit
+      - producer
+      - quantity_kg
+      - status
+      - step_title
+    DeclarationProducer:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        phone:
+          type: string
+      required:
+      - id
+      - name
+      - phone
+    Declared:
+      type: object
+      properties:
+        status:
+          type: string
+          description: recorded (enregistrée), pending (à confirmer)
+        id:
+          type: string
+          nullable: true
+      required:
+      - id
+      - status
     Delay:
       type: object
       properties:
@@ -13436,8 +13745,10 @@ components:
       - harvest
       - help_request
       - itinerary_check
+      - my_harvest
       - my_observation
       - my_photo
+      - my_step
       - parcel
       - parcel_commune
       - parcel_crop_intent
@@ -13458,8 +13769,10 @@ components:
         * `harvest` - harvest
         * `help_request` - help_request
         * `itinerary_check` - itinerary_check
+        * `my_harvest` - my_harvest
         * `my_observation` - my_observation
         * `my_photo` - my_photo
+        * `my_step` - my_step
         * `parcel` - parcel
         * `parcel_commune` - parcel_commune
         * `parcel_crop_intent` - parcel_crop_intent
@@ -15758,6 +16071,88 @@ components:
       required:
       - is_reviewer
       - user
+    MyHarvest:
+      type: object
+      properties:
+        id:
+          type: string
+        cycle:
+          type: string
+          format: uuid
+        crop:
+          type: string
+        crop_code:
+          type: string
+        field:
+          type: string
+          description: Nom du champ (casier, nom local ou AgroID).
+        harvest_date:
+          type: string
+          format: date
+        quantity_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        original_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          nullable: true
+        original_unit:
+          type: string
+        status:
+          type: string
+          description: recorded, pending, rejected
+        decision_note:
+          type: string
+      required:
+      - crop
+      - crop_code
+      - cycle
+      - decision_note
+      - field
+      - harvest_date
+      - id
+      - original_quantity
+      - original_unit
+      - quantity_kg
+      - status
+    MyHarvestWriteRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Tiré sur l'appareil (file d'envoi).
+        cycle:
+          type: string
+          format: uuid
+        harvest_date:
+          type: string
+          format: date
+        quantity_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        original_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          nullable: true
+        original_unit:
+          type: string
+          maxLength: 20
+        note:
+          type: string
+          maxLength: 500
+        client_created_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - cycle
+      - harvest_date
+      - quantity_kg
     MyMembership:
       type: object
       description: Une adhésion de l'utilisateur connecté, avec la valeur X-Workspace
@@ -15863,6 +16258,29 @@ components:
           nullable: true
       required:
       - content_base64
+    MyStepWriteRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        cycle:
+          type: string
+          format: uuid
+        step:
+          type: string
+          format: uuid
+        done_on:
+          type: string
+          format: date
+          nullable: true
+        client_created_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - cycle
+      - step
     MyWeather:
       type: object
       properties:
@@ -16023,6 +16441,8 @@ components:
       - crop_alert
       - weekly_summary
       - agenda_reminder
+      - declaration_new
+      - declaration_done
       type: string
       description: |-
         * `diagnostic_new` - Nouvelle demande de diagnostic
@@ -16041,6 +16461,8 @@ components:
         * `crop_alert` - Alerte sur une culture
         * `weekly_summary` - Résumé de la semaine
         * `agenda_reminder` - Rappel de l'agenda
+        * `declaration_new` - Déclaration d'un producteur à confirmer
+        * `declaration_done` - Déclaration confirmée ou refusée
     NullEnum:
       enum:
       - null
@@ -17171,6 +17593,12 @@ components:
         note:
           type: string
           description: Observation laissée à la validation de l'étape (lot 19C).
+        declared:
+          type: string
+          description: 'Lot 20E, app producteur : « pending » (déclarée, à confirmer
+            par l''agent) ou « rejected » (refusée, voir `declared_note`).'
+        declared_note:
+          type: string
       required:
       - done_on
       - due

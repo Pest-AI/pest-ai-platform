@@ -42,6 +42,8 @@ const KIND: Record<string, { Icon: typeof Bell; tone: Tone; route: string }> = {
   crop_alert: { Icon: Sprout, tone: "danger", route: "/priorites" },
   zone_alert: { Icon: Megaphone, tone: "danger", route: "/priorites" },
   agenda_reminder: { Icon: CalendarClock, tone: "info", route: "/agenda" },
+  declaration_new: { Icon: ListChecks, tone: "warning", route: "/demandes" },
+  declaration_done: { Icon: ShieldCheck, tone: "success", route: "/recolte" },
 };
 
 /** Écran de l'app pour une notification : d'après son type (les liens du serveur visent le Web OS). */
