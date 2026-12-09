@@ -74,6 +74,7 @@ LOCAL_APPS = [
     "apps.geo",
     "apps.weather",
     "apps.messaging",
+    "apps.agenda",
     "apps.producer_space",
     "apps.itineraries",
 ]
@@ -168,6 +169,7 @@ REST_FRAMEWORK = {
         "account_activation": env.str("THROTTLE_ACCOUNT_ACTIVATION", default="20/hour"),
         # Tentatives de connexion par numéro de téléphone (voir apps.accounts.throttling).
         "auth_login": env.str("THROTTLE_AUTH_LOGIN", default="10/min"),
+        "auth_pin": env.str("THROTTLE_AUTH_PIN", default="10/min"),
     },
 }
 
@@ -242,6 +244,7 @@ SPECTACULAR_SETTINGS = {
     "SCHEMA_PATH_PREFIX": r"/api/v1",
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
+        "WebSessionKindEnum": "apps.accounts.sessions.WEB_KINDS",
         "NotificationKindEnum": "apps.notifications.models.Kind",
         "SoilReliabilityLevelEnum": "apps.parcels.soil_assessment.RELIABILITY_LEVELS",
         "LevelEnum": "apps.diagnostics.models.AlertLevel",

@@ -6,6 +6,7 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import {
   ArrowRight,
+  Bell,
   Camera,
   ClipboardCheck,
   CloudUpload,
@@ -13,13 +14,14 @@ import {
   Inbox,
   ListChecks,
   Mic,
+  Route,
   ScanLine,
   UserPlus,
 } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
-import { BandStat, BigTile, GreenBand, Initials, Panel } from "@/components/agent-ui";
+import { BandStat, BigTile, GreenBand, Initials, Panel, RoundButton } from "@/components/agent-ui";
 import { setHelpCount } from "@/components/bottom-nav";
 import { PushCard } from "@/components/push-card";
 import { SyncStrip } from "@/components/sync-strip";
@@ -42,7 +44,8 @@ import type { Paginated, Producer } from "@/lib/types";
 import { colors, radius } from "@/theme";
 
 /** Étapes de l'enrôlement d'une parcelle (bandeau « Reprendre »). */
-const STEPS = ["Producteur", "Contour", "Foncier", "Sol et eau", "Mesures", "AgroID"];
+/** Étapes du brouillon d'enrôlement (lot 19F). */
+const STEPS = ["Producteur", "Contour", "Foncier", "Sol et eau", "Cultures", "Récapitulatif"];
 
 export function AgentHome() {
   const { me, workspace } = useSession();
@@ -56,6 +59,8 @@ export function AgentHome() {
   const [late, setLate] = useState(0);
   const [overdue, setOverdue] = useState(false);
   const [help, setHelp] = useState<HelpRequest[]>([]);
+  const [prio, setPrio] = useState<{ critical: number; total: number } | null>(null);
+  const [unread, setUnread] = useState(0);
 
   useFocusEffect(
     useCallback(() => {
@@ -79,6 +84,14 @@ export function AgentHome() {
         })
         .catch(() => undefined);
       void loadBadges(api).then(setBadges);
+      // Lot 19E : priorités du jour et notifications non lues.
+      void cachedGet<{ level: string }[]>(api, "/api/v1/priorities/", { workspace })
+        .then((r) => setPrio({ critical: r.data.filter((x) => x.level === "critical").length, total: r.data.length }))
+        .catch(() => undefined);
+      void api
+        .request<{ unread: number }>("/api/v1/notifications/count/")
+        .then((r) => setUnread(r.unread))
+        .catch(() => undefined);
       void cachedGet<HelpRequest[]>(api, "/api/v1/help-requests/", { workspace, query: { status: "open" } })
         .then((r) => {
           setHelp(r.data);
@@ -146,6 +159,7 @@ export function AgentHome() {
               <CloudUpload size={22} color="#fff" strokeWidth={2} />
               {waiting || problems ? <T style={styles.cloudText}>{problems || waiting}</T> : null}
             </Pressable>
+            <RoundButton Icon={Bell} label={unread ? `Notifications : ${unread} nouvelles` : "Notifications"} dot={unread > 0} onPress={() => router.push("/notifications")} />
           </View>
           <View style={styles.stats}>
             <BandStat value={producers === null ? "—" : String(producers)} label="Producteurs" onPress={() => router.replace("/producteurs")} />
@@ -156,29 +170,32 @@ export function AgentHome() {
       </GreenBand>
 
       <View style={[pageColumn, { paddingHorizontal: layout.rail ? 24 : 20, marginTop: -32, gap: 16 }]}>
-        {canCreate ? (
-          <Pressable
-            onPress={() => router.push("/parcelles/nouvelle")}
-            accessibilityRole="button"
-            accessibilityLabel={draft ? "Reprendre l'enrôlement" : "Enrôler une parcelle"}
-            style={({ pressed }) => [styles.banner, pressed && { transform: [{ scale: 0.99 }] }]}
-          >
-            <Footprints size={26} color={colors.night} strokeWidth={2} />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <T style={styles.bannerTitle} numberOfLines={1}>
-                {draft ? "Reprendre l'enrôlement" : "Enrôler une parcelle"}
+        <Pressable
+          onPress={() => router.push("/priorites")}
+          accessibilityRole="button"
+          accessibilityLabel={prio ? `Priorités du jour : ${prio.total}, dont ${prio.critical} critiques` : "Priorités du jour"}
+          style={({ pressed }) => [styles.banner, pressed && { transform: [{ scale: 0.99 }] }]}
+        >
+          <Route size={26} color={colors.night} strokeWidth={2} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T style={styles.bannerTitle} numberOfLines={1}>
+              Priorités du jour
+            </T>
+            {prio ? (
+              <T style={styles.bannerSub} numberOfLines={1}>
+                {prio.total ? `${prio.total} visite${prio.total > 1 ? "s" : ""} à faire` : "Rien d'urgent"}
               </T>
-              {draft ? (
-                <T style={styles.bannerSub} numberOfLines={1}>
-                  {`Étape ${draft.step + 1}/${STEPS.length} · ${draft.label || "Parcelle"} · ${freshness(draft.saved_at, now)}`}
-                </T>
-              ) : null}
+            ) : null}
+          </View>
+          {prio?.critical ? (
+            <View style={styles.critical}>
+              <T style={{ color: "#fff", fontSize: 13, fontWeight: "700" }}>{prio.critical} critique{prio.critical > 1 ? "s" : ""}</T>
             </View>
-            <View style={styles.bannerGo}>
-              <ArrowRight size={20} color={colors.gold} />
-            </View>
-          </Pressable>
-        ) : null}
+          ) : null}
+          <View style={styles.bannerGo}>
+            <ArrowRight size={20} color={colors.gold} />
+          </View>
+        </Pressable>
 
         {tiles.length ? (
           <View style={styles.grid} accessibilityRole="menu">
@@ -186,6 +203,19 @@ export function AgentHome() {
               <BigTile key={t.key} Icon={t.Icon} label={t.label} primary={t.primary} count={t.count} onPress={t.go} />
             ))}
           </View>
+        ) : null}
+
+        {canCreate && draft ? (
+          <Pressable onPress={() => router.push("/parcelles/nouvelle")} accessibilityRole="button" style={styles.draft}>
+            <Footprints size={22} color={colors.forest} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T style={{ fontWeight: "700" }}>Reprendre l&apos;enrôlement</T>
+              <T style={{ fontSize: 12, fontWeight: "700", color: colors.muted }} numberOfLines={1}>
+                {`Étape ${draft.step + 1}/${STEPS.length} · ${draft.label || "Parcelle"} · ${freshness(draft.saved_at, now)}`}
+              </T>
+            </View>
+            <ArrowRight size={20} color={colors.forest} />
+          </Pressable>
         ) : null}
 
         {can("producers.view") ? (
@@ -280,6 +310,8 @@ const styles = StyleSheet.create({
   },
   bannerTitle: { fontSize: 17, fontWeight: "700", color: colors.night },
   bannerSub: { fontSize: 12, fontWeight: "700", color: colors.night, opacity: 0.75 },
+  critical: { height: 28, paddingHorizontal: 10, borderRadius: 14, backgroundColor: colors.danger, justifyContent: "center" },
+  draft: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: radius.lg, backgroundColor: colors.brand50, padding: 14 },
   bannerGo: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.night, alignItems: "center", justifyContent: "center" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   helpHead: { flexDirection: "row", alignItems: "center", gap: 8, height: 46 },

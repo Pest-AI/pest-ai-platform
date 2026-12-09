@@ -143,7 +143,7 @@ export default function ParcelScreen() {
     open && has("diagnostics.request", "personal.diagnostics.request")
       ? { label: "Diagnostic", Icon: Camera, go: () => router.push({ pathname: "/diagnostic/nouveau", params: { parcelle: id ?? "" } }) }
       : null,
-    canEdit && open ? { label: "Sol", Icon: Gauge, go: () => router.push({ pathname: "/parcelles/mesure-sol", params: { id: id ?? "", agroid: agroid ?? "" } }) } : null,
+    canEdit && open ? { label: "Sol", Icon: Gauge, go: () => router.push({ pathname: "/parcelles/mesure-sol", params: { id: id ?? "", agroid: agroid ?? "", nom: name ?? "" } }) } : null,
     canStartCycle ? { label: "Itinéraire", Icon: ListChecks, go: () => router.push({ pathname: "/itineraire", params: { parcelle: id ?? "" } }) } : null,
   ].filter(Boolean) as { label: string; Icon: typeof Camera; go: () => void }[];
 
@@ -445,7 +445,7 @@ export default function ParcelScreen() {
               )}
               {canAddUnit ? (
                 <Pressable
-                  onPress={() => router.push({ pathname: "/parcelles/mesure-sol", params: { id: id ?? "", agroid: agroid ?? "" } })}
+                  onPress={() => router.push({ pathname: "/parcelles/mesure-sol", params: { id: id ?? "", agroid: agroid ?? "", nom: name ?? "" } })}
                   accessibilityRole="button"
                   style={[styles.cta, { marginTop: 12, backgroundColor: colors.canvas, borderWidth: 1, borderColor: colors.forest }]}
                 >
@@ -456,7 +456,16 @@ export default function ParcelScreen() {
           ) : null}
 
           {detail && id && workspace ? (
-            <SoilAssessmentCard parcelId={id} workspace={workspace} reload={reload} canEdit={canEdit} onExpired={expire} />
+            <>
+              <SoilAssessmentCard parcelId={id} workspace={workspace} reload={reload} canEdit={canEdit} onExpired={expire} />
+              <Pressable
+                onPress={() => router.push({ pathname: "/parcelles/bilan-sol", params: { id, nom: name ?? "" } })}
+                accessibilityRole="button"
+                style={[styles.cta, { backgroundColor: colors.canvas, borderWidth: 1, borderColor: colors.forest }]}
+              >
+                <T style={{ color: colors.forest, fontWeight: "700" }}>Bilan de sol complet</T>
+              </Pressable>
+            </>
           ) : null}
 
           {detail && id ? (

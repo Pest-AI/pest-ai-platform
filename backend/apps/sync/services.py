@@ -43,6 +43,7 @@ MAX_OPERATIONS = 50
 # (type d'objet, opération) → (méthode, chemin de la vue en ligne). {param} : `params` de l'op.
 ROUTES = {
     ("producer", "create"): ("POST", "/api/v1/producers/"),
+    ("producer_consent", "create"): ("POST", "/api/v1/producers/{producer}/consents/"),
     ("help_request", "create"): ("POST", "/api/v1/me/help/"),
     ("parcel", "create"): ("POST", "/api/v1/parcels/"),
     ("parcel_site", "create"): ("POST", "/api/v1/parcels/{parcel}/site/"),
@@ -82,6 +83,11 @@ class Outcome:
 
 def _storable(payload: dict) -> dict:
     """Trace d'une opération sans le contenu des fichiers (déjà stocké à part, jamais en double)."""
+    audio = payload.get("audio")
+    if isinstance(audio, dict) and isinstance(audio.get("data"), str):
+        # Message ou accord vocal : l'audio est gardé dans le stockage des fichiers.
+        size = len(audio["data"]) * 3 // 4
+        payload = {**payload, "audio": {**audio, "data": f"<{size} octets, stockés à part>"}}
     if "content_base64" not in payload:
         return payload
     size = len(payload["content_base64"]) * 3 // 4

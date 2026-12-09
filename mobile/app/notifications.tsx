@@ -1,0 +1,184 @@
+import { Redirect, useFocusEffect, useRouter } from "expo-router";
+import {
+  Bell,
+  Bug,
+  CalendarClock,
+  CheckCheck,
+  CloudRain,
+  Inbox,
+  ListChecks,
+  Megaphone,
+  ShieldCheck,
+  Sprout,
+  UserPlus,
+} from "lucide-react-native";
+import { useCallback, useState } from "react";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { BandTitle, GreenBand, IconBox, Panel, RoundButton, type Tone } from "@/components/agent-ui";
+import { Alert, T } from "@/components/ui";
+import { SessionExpiredError } from "@/lib/api";
+import { api } from "@/lib/client";
+import { formColumn } from "@/lib/layout";
+import { cachedGet } from "@/lib/offline-cache";
+import type { components } from "@/lib/schema";
+import { useSession } from "@/lib/session";
+import { colors, radius, shadow } from "@/theme";
+
+type Note = components["schemas"]["Notification"];
+
+const KIND: Record<string, { Icon: typeof Bell; tone: Tone; route: string }> = {
+  diagnostic_new: { Icon: Bug, tone: "warning", route: "/diagnostic" },
+  diagnostic_urgent: { Icon: Bug, tone: "danger", route: "/diagnostic" },
+  diagnostic_waiting: { Icon: Bug, tone: "warning", route: "/diagnostic" },
+  diagnostic_answered: { Icon: ShieldCheck, tone: "success", route: "/diagnostic" },
+  followup_due: { Icon: ListChecks, tone: "warning", route: "/itineraire" },
+  cycle_delay: { Icon: ListChecks, tone: "orange", route: "/itineraire" },
+  help_request: { Icon: Inbox, tone: "warning", route: "/demandes" },
+  help_reply: { Icon: Inbox, tone: "success", route: "/aide" },
+  producer_new: { Icon: UserPlus, tone: "info", route: "/producteurs" },
+  weather_alert: { Icon: CloudRain, tone: "info", route: "/accueil" },
+  crop_alert: { Icon: Sprout, tone: "danger", route: "/priorites" },
+  zone_alert: { Icon: Megaphone, tone: "danger", route: "/priorites" },
+  agenda_reminder: { Icon: CalendarClock, tone: "info", route: "/agenda" },
+};
+
+/** Écran de l'app pour une notification : d'après son type (les liens du serveur visent le Web OS). */
+export function routeOf(n: Pick<Note, "kind" | "link">): string {
+  return KIND[n.kind]?.route ?? "/accueil";
+}
+
+const DAY = (s: string) => {
+  const d = new Date(s);
+  const today = new Date();
+  const y = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  if (d.toDateString() === today.toDateString()) return "Aujourd'hui";
+  if (d.toDateString() === y.toDateString()) return "Hier";
+  return d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+};
+
+/** Notifications de l'agent (lot 19E, maquette « Notifications ») : un toucher ouvre le bon écran. */
+export default function NotificationsScreen() {
+  const { status, workspace, expire } = useSession();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const [rows, setRows] = useState<Note[] | null>(null);
+  const [offline, setOffline] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const r = await cachedGet<Note[] | { results: Note[] }>(api, "/api/v1/notifications/", { workspace: workspace ?? undefined });
+      setRows(Array.isArray(r.data) ? r.data : r.data.results);
+      setOffline(r.offline);
+    } catch (e) {
+      if (e instanceof SessionExpiredError) expire();
+      else setRows([]);
+    }
+  }, [workspace, expire]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
+
+  if (status === "signedOut") return <Redirect href="/connexion" />;
+
+  const open = (n: Note) => {
+    if (!n.read_at) void api.request(`/api/v1/notifications/${n.id}/read/`, { method: "POST" }).catch(() => undefined);
+    router.push(routeOf(n) as never);
+  };
+  const readAll = async () => {
+    await api.request("/api/v1/notifications/read-all/", { method: "POST" }).catch(() => undefined);
+    await load();
+  };
+
+  const groups: [string, Note[]][] = [];
+  (rows ?? []).forEach((n) => {
+    const g = DAY(n.created_at);
+    const last = groups[groups.length - 1];
+    if (last && last[0] === g) last[1].push(n);
+    else groups.push([g, [n]]);
+  });
+
+  return (
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.surface }}
+      contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={async () => {
+            setRefreshing(true);
+            await load();
+            setRefreshing(false);
+          }}
+          tintColor={colors.forest}
+        />
+      }
+    >
+      <GreenBand bottom={24}>
+        <View style={[formColumn, { width: "100%" }]}>
+          <BandTitle
+            title="Notifications"
+            onBack={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))}
+            right={<RoundButton Icon={CheckCheck} label="Tout marquer comme lu" onPress={() => void readAll()} />}
+          />
+        </View>
+      </GreenBand>
+      <View style={[formColumn, { paddingHorizontal: 16, paddingTop: 12, gap: 8 }]}>
+        {offline ? <Alert tone="warning">Sans réseau : dernières notifications gardées.</Alert> : null}
+        {rows === null ? <ActivityIndicator color={colors.forest} /> : null}
+        {rows && rows.length === 0 ? (
+          <Panel style={{ alignItems: "center", gap: 6, paddingVertical: 24 }}>
+            <Bell size={26} color={colors.lineStrong} />
+            <T style={{ fontWeight: "700", color: colors.muted }}>Aucune notification.</T>
+          </Panel>
+        ) : null}
+        {groups.map(([g, items]) => (
+          <View key={g} style={{ gap: 8 }}>
+            <T style={styles.group}>{g}</T>
+            {items.map((n) => {
+              const k = KIND[n.kind] ?? { Icon: Bell, tone: "neutral" as Tone, route: "/accueil" };
+              return (
+                <Pressable
+                  key={n.id}
+                  onPress={() => open(n)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${n.read_at ? "" : "Nouveau : "}${n.title}`}
+                  style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
+                >
+                  <IconBox Icon={k.Icon} tone={n.urgent ? "danger" : k.tone} size={44} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <T style={{ fontSize: 15, fontWeight: "700" }} numberOfLines={2}>
+                      {n.title}
+                    </T>
+                    {n.body ? (
+                      <T style={{ fontSize: 13, fontWeight: "700", color: colors.muted }} numberOfLines={1}>
+                        {n.body}
+                      </T>
+                    ) : null}
+                  </View>
+                  <View style={{ alignItems: "flex-end", gap: 6 }}>
+                    <T style={{ fontSize: 12, fontWeight: "700", color: colors.muted }}>
+                      {new Date(n.created_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                    </T>
+                    {!n.read_at ? <View style={styles.unread} /> : null}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  group: { fontSize: 14, fontWeight: "700", color: colors.muted, marginTop: 6, textTransform: "capitalize" },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 70, borderRadius: radius.lg, backgroundColor: colors.canvas, paddingHorizontal: 14, paddingVertical: 10, ...shadow.card },
+  unread: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.gold },
+});

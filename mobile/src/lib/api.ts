@@ -80,8 +80,8 @@ export type ApiClient = ReturnType<typeof createApiClient>;
 export type SessionMode = "native" | "cookie";
 
 const ROUTES = {
-  native: { login: "/api/v1/auth/token/", refresh: "/api/v1/auth/token/refresh/", logout: "/api/v1/auth/logout/" },
-  cookie: { login: "/api/v1/auth/web/token/", refresh: "/api/v1/auth/web/refresh/", logout: "/api/v1/auth/web/logout/" },
+  native: { login: "/api/v1/auth/token/", pin: "/api/v1/auth/pin/", refresh: "/api/v1/auth/token/refresh/", logout: "/api/v1/auth/logout/" },
+  cookie: { login: "/api/v1/auth/web/token/", pin: "/api/v1/auth/web/pin/", refresh: "/api/v1/auth/web/refresh/", logout: "/api/v1/auth/web/logout/" },
 } as const;
 
 export function createApiClient({
@@ -272,6 +272,30 @@ export function createApiClient({
         }
         if (error instanceof ApiError && error.status === 429) {
           throw new ApiError(429, { detail: TOO_MANY_ATTEMPTS });
+        }
+        throw error;
+      }
+    },
+
+    /**
+     * Connexion par numéro et code PIN (lot 19G). Erreurs : 401 (message unique du serveur),
+     * 423 (code bloqué quelques minutes), 429 (trop d'essais pour ce numéro).
+     */
+    async loginWithPin(phoneNumber: string, pin: string) {
+      try {
+        const tokens = await request<{ access: string; refresh?: string }>(routes.pin, {
+          method: "POST",
+          auth: false,
+          body: { phone_number: phoneNumber, pin, session: sessionKind() },
+        });
+        await store.set(KEYS.access, tokens.access);
+        if (tokens.refresh && !cookie) await store.set(KEYS.refresh, tokens.refresh);
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 429) {
+          throw new ApiError(429, { detail: TOO_MANY_ATTEMPTS });
+        }
+        if (error instanceof ApiError && error.status === 400) {
+          throw new ApiError(401, { detail: "Numéro ou code PIN incorrect." });
         }
         throw error;
       }

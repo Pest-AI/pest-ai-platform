@@ -1,5 +1,5 @@
 import { usePathname, useRouter } from "expo-router";
-import { CloudUpload, House, Inbox, LifeBuoy, Map as MapIcon, Plus, Users, Volume2 } from "lucide-react-native";
+import { CalendarDays, CloudUpload, House, Inbox, LifeBuoy, Map as MapIcon, Plus, Users, Volume2 } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -22,13 +22,14 @@ const PERSONAL_HELP = { href: "/aide", label: "Aide", Icon: LifeBuoy } as const;
 
 /**
  * App agent (lot 19, maquette v2) : barre sombre arrondie, 5 entrées. Accueil, Carte, « + »
- * (nouvelle visite), Demandes d'aide, Producteurs. Les envois passent par le nuage de l'accueil.
+ * (nouvelle visite), Agenda (lot 19E), Messages. Les producteurs s'ouvrent depuis l'accueil, les
+ * envois par le nuage de l'accueil.
  */
 const AGENT_TABS = [
   { href: "/accueil", label: "Accueil", Icon: House },
   { href: "/parcelles", label: "Carte", Icon: MapIcon },
+  { href: "/agenda", label: "Agenda", Icon: CalendarDays },
   { href: "/demandes", label: "Messages des producteurs", Icon: Inbox },
-  { href: "/producteurs", label: "Producteurs", Icon: Users },
 ] as const;
 
 /** Écrans principaux : ils portent la navigation. Les fiches et formulaires s'ouvrent par-dessus. */

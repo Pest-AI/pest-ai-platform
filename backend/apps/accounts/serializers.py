@@ -34,6 +34,7 @@ class MeSerializer(serializers.ModelSerializer):
 
     memberships = serializers.SerializerMethodField()
     is_platform_admin = serializers.SerializerMethodField()
+    has_pin = serializers.SerializerMethodField(help_text="Lot 19G : un code PIN est choisi.")
 
     class Meta:
         model = User
@@ -48,8 +49,12 @@ class MeSerializer(serializers.ModelSerializer):
             "date_joined",
             "memberships",
             "is_platform_admin",
+            "has_pin",
         ]
         read_only_fields = ["id", "phone_number", "phone_verified_at", "date_joined"]
+
+    def get_has_pin(self, obj) -> bool:
+        return bool(obj.pin_hash)
 
     @extend_schema_field(MyMembershipSerializer(many=True))
     def get_memberships(self, obj) -> list[dict]:

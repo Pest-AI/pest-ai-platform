@@ -7,6 +7,7 @@
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Q
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import (
     OpenApiParameter,
     OpenApiResponse,
@@ -20,11 +21,14 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.actors import membership_numbers, producer_code, selectors, services
-from apps.actors.models import Producer, RegistrationChannel
+from apps.actors import consents, membership_numbers, producer_code, selectors, services
+from apps.actors.models import Producer, ProducerConsent, RegistrationChannel
 from apps.actors.serializers import (
     AttachProducerSerializer,
+    ConsentSerializer,
+    ConsentWriteSerializer,
     DetachProducerSerializer,
+    DuplicateCheckSerializer,
     DuplicateResponseSerializer,
     MembershipNumberProposalSerializer,
     PersonalProfileSerializer,
@@ -43,6 +47,20 @@ def _run(service, **kwargs):
     except DjangoValidationError as exc:
         detail = exc.message_dict if hasattr(exc, "error_dict") else exc.messages
         raise ValidationError(detail) from exc
+
+
+def _consent(consent) -> dict:
+    by = consent.created_by
+    return {
+        "id": consent.pk,
+        "data_use": consent.data_use,
+        "sms": consent.sms,
+        "coop_sharing": consent.coop_sharing,
+        "has_audio": bool(consent.audio_key),
+        "audio_seconds": consent.audio_seconds,
+        "recorded_at": consent.recorded_at,
+        "recorded_by_name": (by.full_name or "") if by else "",
+    }
 
 
 def _candidate(producer: Producer, organization) -> dict:
@@ -152,6 +170,9 @@ class ProducerViewSet(
         "partial_update": "producers.manage",
         "detach": "producers.manage",
         "sms_consent": "producers.create",
+        "duplicates": "producers.create",
+        "consents": "producers.create",
+        "consent_audio": "producers.view",
     }
     http_method_names = ["get", "post", "patch", "head", "options"]
 
@@ -314,6 +335,107 @@ class ProducerViewSet(
             sms_consent=serializer.validated_data["sms_consent"],
         )
         return Response(self._fresh(producer).data)
+
+    @extend_schema(
+        tags=["producers"],
+        summary="Doublons probables, pendant la saisie",
+        description="Lot 19F : l'app vérifie pendant la saisie (téléphone, ou nom et "
+        "localité) si le producteur existe déjà, avant l'envoi. Mêmes règles et même "
+        "minimisation que la réponse 409 de l'enregistrement. Permission : `producers.create`.",
+        parameters=[
+            OpenApiParameter("phone", str, description="Téléphone (format libre)."),
+            OpenApiParameter("first_name", str),
+            OpenApiParameter("last_name", str),
+            OpenApiParameter("locality", str),
+        ],
+        responses=DuplicateCheckSerializer,
+    )
+    @action(detail=False, methods=["get"])
+    def duplicates(self, request):
+        params = request.query_params
+        phone = ""
+        raw = (params.get("phone") or "").strip()
+        if raw:
+            from apps.accounts.validators import normalize_phone_number, validate_e164
+
+            phone = normalize_phone_number(raw)
+            try:
+                validate_e164(phone)
+            except DjangoValidationError:
+                phone = ""
+        first = (params.get("first_name") or "").strip()
+        last = (params.get("last_name") or "").strip()
+        locality = (params.get("locality") or "").strip() if first and last else ""
+        found = selectors.find_duplicates(
+            first_name=first, last_name=last, phone=phone or None, locality=locality
+        )
+        organization = request.workspace.organization
+        return Response({"candidates": [_candidate(p, organization) for p in found]})
+
+    @extend_schema(
+        tags=["producers"],
+        summary="Accords du producteur",
+        description="Lot 19F. GET : derniers accords recueillis par l'organisation (204 s'il "
+        "n'y en a pas). POST : nouveau recueil (usage des données obligatoire, SMS, partage "
+        "avec la coopérative, accord vocal facultatif). Jamais modifié : un changement d'avis "
+        "est un nouveau recueil. Permission : `producers.create`.",
+        request=ConsentWriteSerializer,
+        responses={200: ConsentSerializer, 201: ConsentSerializer, 204: None},
+    )
+    @action(detail=True, methods=["get", "post"])
+    def consents(self, request, pk=None):
+        producer = self.get_object()
+        organization = request.workspace.organization
+        if request.method == "GET":
+            current = consents.latest(producer, organization)
+            if current is None:
+                return Response(status=status.HTTP_204_NO_CONTENT)
+            return Response(_consent(current))
+        serializer = ConsentWriteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = dict(serializer.validated_data)
+        audio = None
+        if data.get("audio"):
+            from apps.producer_space import voice_help
+
+            try:
+                audio = voice_help.decode(data["audio"])
+            except voice_help.VoiceInputError as exc:
+                raise ValidationError({"audio": str(exc)}) from exc
+        consent = _run(
+            consents.record,
+            producer=producer,
+            organization=organization,
+            by=request.user,
+            data_use=data["data_use"],
+            sms=data.get("sms", False),
+            coop_sharing=data.get("coop_sharing", False),
+            audio=audio,
+            recorded_at=data.get("recorded_at"),
+        )
+        return Response(_consent(consent), status=status.HTTP_201_CREATED)
+
+    @extend_schema(
+        tags=["producers"],
+        summary="Écouter l'accord vocal",
+        description="Lot 19F. Permission : `producers.view`.",
+        responses={(200, "audio/*"): OpenApiResponse(OpenApiTypes.BINARY)},
+    )
+    @action(detail=True, methods=["get"], url_path=r"consents/(?P<consent_id>[0-9a-f-]{36})/audio")
+    def consent_audio(self, request, pk=None, consent_id=None):
+        from django.core.files.storage import default_storage
+        from django.http import HttpResponse
+
+        producer = self.get_object()
+        consent = ProducerConsent.objects.filter(
+            pk=consent_id, producer=producer, organization=request.workspace.organization
+        ).first()
+        if consent is None or not consent.audio_key:
+            raise NotFound("Aucun accord vocal.")
+        with default_storage.open(consent.audio_key, "rb") as f:
+            response = HttpResponse(f.read(), content_type=consent.audio_mime)
+        response["Cache-Control"] = "private, max-age=3600"
+        return response
 
     @action(detail=True, methods=["post"])
     def detach(self, request, pk=None):

@@ -1,22 +1,22 @@
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-import { Check, CloudUpload, Droplets, Fingerprint, FlaskConical, Layers, MapPin, Pencil, Sprout, Users } from "lucide-react-native";
+import { Check, CloudUpload, Droplets, Fingerprint, FileText, Pencil, Route, Sprout, User, Users } from "lucide-react-native";
 import type * as React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { type CaptureMode, CaptureStep } from "@/components/enrolment/capture-step";
-import { CropsStep } from "@/components/enrolment/crops-step";
+import { RowCard } from "@/components/enrolment/kit";
+import { PilotCropsStep } from "@/components/enrolment/pilot-crops-step";
+import { SoilWaterStep, short } from "@/components/enrolment/soil-water-step";
 import { EMPTY_LAND, type Land, LandStep, OWNERS, TENURES, landBody, ARRANGEMENTS, RENTS } from "@/components/enrolment/land-step";
 import { type NewProducer, ProducerStep } from "@/components/enrolment/producer-step";
 import { ProducerAccount } from "@/components/producer-account";
 import { StepShell } from "@/components/enrolment/step-shell";
 import { PhotoStrip } from "@/components/photos";
 import { QrCode } from "@/components/qr-code";
-import { SiteForm } from "@/components/site-form";
-import { SoilAssessmentCard } from "@/components/soil-assessment";
-import { SoilTestForm } from "@/components/soil-test-form";
-import { Alert, Avatar, Button, Card, T, initialsOf } from "@/components/ui";
+import { IconBox } from "@/components/agent-ui";
+import { Alert, Button, Card, T } from "@/components/ui";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
 import { confirmAction } from "@/lib/confirm";
@@ -29,10 +29,10 @@ import { submit as submitOp } from "@/lib/outbox";
 import { type LocalFile, attachmentBody } from "@/lib/photos";
 import { toInternationalPhone } from "@/lib/phone";
 import { agroidUrl } from "@/lib/qr";
-import { SEASONS } from "@/lib/agriculture";
+import { cropsSummary } from "@/lib/pilot-crops";
 import { useSession } from "@/lib/session";
 import { type SiteValues, hasSiteData, labelOf, siteBody, useSiteReferentials } from "@/lib/site";
-import { EMPTY_SOIL, type SoilDraft, checkSoil, formatSoilValue, lastKitModel, rememberKitModel, soilBody } from "@/lib/soil";
+import { EMPTY_SOIL, type SoilDraft, checkSoil, lastKitModel, rememberKitModel, soilBody } from "@/lib/soil";
 import { formColumn } from "@/lib/layout";
 import { colors, radius } from "@/theme";
 
@@ -40,6 +40,8 @@ type Candidate = { id: string; display_name: string; locality: string; phone_hin
 
 /** Tout ce que l'agent a saisi : gardé sur le téléphone à chaque changement (brouillon). */
 type Draft = {
+  /** 2 : parcours du lot 19F (0 producteur, 1 contour, 2 foncier, 3 sol et eau + mesure, 4 cultures, 5 récap). */
+  v?: number;
   step: number;
   producer: PickedProducer | null;
   newProducer: NewProducer | null;
@@ -60,6 +62,7 @@ type Draft = {
 };
 
 const EMPTY: Draft = {
+  v: 2,
   step: 0,
   producer: null,
   newProducer: null,
@@ -75,6 +78,13 @@ const EMPTY: Draft = {
 };
 
 type Done = { id: string; agroid: string | null; status: string; pending: boolean; area: number | null; who: string; producer: string | null; firstName: string };
+
+/** Étape d'un brouillon : ceux d'avant le lot 19F avaient une étape « Mesures du sol » à part. */
+function draftStep(saved: Partial<Draft>): number {
+  const step = saved.step ?? 0;
+  if (saved.v === 2) return Math.min(step, 5);
+  return step >= 4 ? step - 1 : step;
+}
 
 const label = (pairs: readonly (readonly [string, string])[], v: string) => pairs.find(([k]) => k === v)?.[1] ?? v;
 
@@ -121,7 +131,7 @@ export default function EnrolmentScreen() {
         if (!cancelled) setD({ ...EMPTY, producer, step: producer ? 1 : 0 });
       } else if (saved) {
         const { meta: _meta, ...rest } = saved;
-        setD({ ...EMPTY, ...rest, soil: rest.soil ?? EMPTY_SOIL });
+        setD({ ...EMPTY, ...rest, v: 2, step: draftStep(rest), soil: rest.soil ?? EMPTY_SOIL });
         setResumed(true);
       } else if (personal) {
         setD({ ...EMPTY, step: 1 });
@@ -143,7 +153,7 @@ export default function EnrolmentScreen() {
 
   // Modèle du kit prérempli avec le dernier utilisé sur ce téléphone.
   useEffect(() => {
-    if (!ready || d.step !== 4 || d.soil.device) return;
+    if (!ready || d.step !== 3 || d.soil.device) return;
     void lastKitModel().then((m) => m && setD((cur) => (cur.soil.device ? cur : { ...cur, soil: { ...cur.soil, device: m } })));
   }, [ready, d.step, d.soil.device]);
 
@@ -386,9 +396,16 @@ export default function EnrolmentScreen() {
             </T>
           </View>
         </Card>
-        {/* Lot 16 : bilan de sol avant semis, dès que la parcelle est enregistrée. */}
-        {!done.pending && workspace ? (
-          <SoilAssessmentCard parcelId={done.id} workspace={workspace} onExpired={expire} />
+        {/* Lot 19F : recommandations du sol juste après l'enrôlement. */}
+        {!done.pending && (d.crops?.length || soilCheck.filled) ? (
+          <Pressable
+            onPress={() => router.push({ pathname: "/parcelles/sol-resultat", params: { id: done.id } })}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.gold, pressed && { opacity: 0.85 }]}
+          >
+            <Sprout size={24} color={colors.night} strokeWidth={2} />
+            <T style={{ color: colors.night, fontSize: 18, fontWeight: "700" }}>Recommandations du sol</T>
+          </Pressable>
         ) : done.pending && (d.crops?.length || soilCheck.filled) ? (
           <Alert tone="info">Le bilan de sol s&apos;affichera sur la fiche de la parcelle après l&apos;envoi.</Alert>
         ) : null}
@@ -440,16 +457,22 @@ export default function EnrolmentScreen() {
   };
 
   // ── Étapes ────────────────────────────────────────────────────────────
+  const kicker = personal ? "Nouvelle parcelle" : `Nouvelle parcelle${who ? ` · ${who}` : ""}`;
+  const skip = (step: number) => ({ label: "Passer", onPress: () => go(step) });
+
   if (d.step === 0) {
     return (
       <StepShell
-        step={0}
-        title="Le producteur"
-        hint="Qui cultive cette parcelle ? Cherchez-le, ou enrôlez-le s'il n'est pas encore enregistré."
+        step={-1}
+        kicker="Nouvelle parcelle"
+        title="Pour quel producteur ?"
+        icon={User}
+        hint="Cherchez-le, ou enrôlez-le s'il n'est pas encore enregistré."
         onBack={goBack}
         onClose={close}
+        saved={Boolean(d.producer || np)}
         next={{
-          label: "Continuer",
+          label: "Suivant",
           onPress: () => go(1),
           disabled: !producerOk,
           reason: np ? "Indiquez le prénom et le nom." : "Choisissez l'exploitant ou enrôlez un nouveau producteur.",
@@ -471,12 +494,15 @@ export default function EnrolmentScreen() {
   if (d.step === 1) {
     return (
       <StepShell
-        step={1}
-        title="Le contour"
+        step={0}
+        kicker={kicker}
+        title="Contour"
+        icon={Route}
         onBack={goBack}
         onClose={close}
+        saved={d.points.length > 0 || Boolean(d.position)}
         next={{
-          label: "Continuer",
+          label: d.mode === "position" ? "Suivant" : "Fermer le contour",
           onPress: () => go(2),
           disabled: !located,
           reason: d.mode === "position" ? "Enregistrez la position de la parcelle." : "Il faut au moins 3 points pour former un contour.",
@@ -510,17 +536,19 @@ export default function EnrolmentScreen() {
   if (d.step === 2) {
     return (
       <StepShell
-        step={2}
-        title="Le foncier"
-        hint="À qui appartient la parcelle, et à quel titre l'exploitant la cultive."
+        step={1}
+        kicker={kicker}
+        title="Foncier"
+        icon={FileText}
         onBack={goBack}
         onClose={close}
-        next={{ label: "Continuer", onPress: () => go(3), disabled: !ownerOk, reason: "Indiquez le nom du propriétaire." }}
+        saved
+        next={{ label: "Suivant", onPress: () => go(3), disabled: !ownerOk, reason: "Indiquez le nom du propriétaire.", secondary: ownerOk ? skip(3) : null }}
       >
         <LandStep value={d.land} onChange={(land) => update({ land })} personal={personal} />
         {personal ? null : (
           <Card style={{ gap: 8 }}>
-            <T style={{ fontSize: 14, fontWeight: "700" }}>Document foncier (facultatif)</T>
+            <T style={{ fontSize: 14, fontWeight: "700" }}>Photo d&apos;un document (facultatif)</T>
             <T style={{ color: colors.muted, fontSize: 13 }}>Acte, délibération, attestation : en photo ou en PDF.</T>
             <PhotoStrip files={d.documents ?? []} onChange={(documents) => update({ documents })} label="Ajouter un document" document max={2} />
           </Card>
@@ -532,17 +560,22 @@ export default function EnrolmentScreen() {
   if (d.step === 3) {
     return (
       <StepShell
-        step={3}
-        title="Le sol et l'eau"
-        hint="Complétez ce que vous savez : « Ne sait pas » est une réponse. Tout est facultatif et se complète plus tard."
+        step={2}
+        kicker={kicker}
+        title="Sol et eau"
+        icon={Droplets}
         onBack={goBack}
         onClose={close}
+        saved
         next={{
-          label: hasSiteData(d.site) ? "Continuer" : "Passer",
+          label: "Suivant",
           onPress: () => go(4),
+          disabled: !soilOk,
+          reason: "Corrigez les valeurs impossibles (en rouge).",
+          secondary: soilOk ? skip(4) : null,
         }}
       >
-        <SiteForm refs={refs} values={d.site} onChange={(site) => update({ site })} defaultOpen />
+        <SoilWaterStep refs={refs} site={d.site} onSite={(site) => update({ site })} soilParams={soilParams} soil={d.soil} onSoil={(soil) => update({ soil })} />
       </StepShell>
     );
   }
@@ -550,51 +583,53 @@ export default function EnrolmentScreen() {
   if (d.step === 4) {
     return (
       <StepShell
-        step={4}
-        title="Mesures du sol"
-        hint="Avec le kit de terrain : pH, conductivité, azote, phosphore, potassium… Facultatif : passez si vous n'avez pas le kit."
-        onBack={goBack}
-        onClose={close}
-        next={{
-          label: soilCheck.filled ? "Continuer" : "Pas de kit : passer",
-          onPress: () => go(5),
-          disabled: !soilOk,
-          reason: "Corrigez les valeurs impossibles (en rouge).",
-        }}
-      >
-        <SoilTestForm params={soilParams} value={d.soil} onChange={(soil) => update({ soil })} />
-      </StepShell>
-    );
-  }
-
-  if (d.step === 5) {
-    const plans = d.crops ?? [];
-    return (
-      <StepShell
-        step={5}
+        step={3}
+        kicker={kicker}
         title="Cultures prévues"
-        hint="Ce que le producteur compte cultiver sur cette parcelle : plusieurs choix possibles. Le bilan de sol dira si la parcelle leur convient et quoi faire avant de semer."
+        icon={Sprout}
         onBack={goBack}
         onClose={close}
-        next={{ label: plans.length ? "Continuer" : "Pas encore décidé : passer", onPress: () => go(6) }}
+        saved
+        next={{ label: "Suivant", onPress: () => go(5), secondary: skip(5) }}
       >
-        <CropsStep crops={cropList} value={plans} onChange={(crops) => update({ crops })} />
+        <PilotCropsStep crops={cropList} value={d.crops ?? []} onChange={(crops) => update({ crops })} />
       </StepShell>
     );
   }
 
-  // Récapitulatif
-  const siteFilled = Object.entries(d.site).filter(([k, v]) => v && k !== "evidence" && k !== "distance_to_village_km" && k !== "scheme_name" && k !== "other_detail");
+  // ── Récapitulatif ──────────────────────────────────────────────────────
+  const cropNames = Object.fromEntries((cropList ?? []).map((c) => [c.code, c.name_fr]));
+  const owner =
+    d.land.owner === "unknown"
+      ? "Propriétaire non renseigné"
+      : [
+          d.land.owner === "other"
+            ? label(ARRANGEMENTS, d.land.arrangement) || `Propriétaire : ${d.land.ownerName.trim()}`
+            : label(OWNERS.map((o) => [o.value, personal && o.personalLabel ? o.personalLabel : o.label] as const), d.land.owner),
+          label(TENURES, d.land.tenure),
+          d.land.owner === "other" && d.land.rent ? label(RENTS, d.land.rent) : "",
+        ]
+          .filter(Boolean)
+          .join(" · ");
+  const siteLine = ["water_source", "irrigation_method", "soil_local_type"]
+    .map((k) => (d.site[k] ? short(labelOf(refs, k, d.site[k])) : ""))
+    .filter(Boolean)
+    .join(" · ");
+  const contour =
+    d.mode === "position"
+      ? `Position seule (± ${Math.round(d.position?.accuracy ?? 0)} m)`
+      : `${formatArea(area ?? 0)} · ${d.mode === "walk" ? "marché au GPS" : "coin par coin"}`;
   return (
     <StepShell
-      step={6}
+      step={4}
+      kicker={kicker}
       title="Récapitulatif"
-      hint="Vérifiez avec le producteur avant d'attribuer l'AgroID."
+      icon={Check}
       onBack={goBack}
       onClose={close}
       next={{
-        label: "Attribuer l'AgroID",
-        icon: <Fingerprint size={18} color="#fff" />,
+        label: "Enregistrer la parcelle",
+        icon: <Check size={22} color="#fff" strokeWidth={2.4} />,
         onPress: () => void finish(false),
         loading: busy,
         disabled: !producerOk || !located || !ownerOk || !soilOk || Boolean(candidates),
@@ -603,15 +638,15 @@ export default function EnrolmentScreen() {
     >
       {error ? <Alert>{error}</Alert> : null}
       {candidates ? (
-        <Card style={{ gap: 10, borderColor: "#F5C2BD" }}>
-          <T style={{ fontSize: 16, fontWeight: "700" }}>Ce producteur existe peut-être déjà</T>
-          <T style={{ color: colors.muted, lineHeight: 20 }}>Même téléphone, ou même nom dans la même localité. Vérifiez avec lui.</T>
+        <Card style={{ gap: 10, backgroundColor: colors.warningBg }}>
+          <T style={{ fontSize: 16, fontWeight: "700", color: colors.warning }}>Ce producteur existe peut-être déjà</T>
+          <T style={{ color: colors.ink, lineHeight: 20 }}>Même téléphone, ou même nom dans la même localité. Vérifiez avec lui.</T>
           {candidates.map((c) => (
             <View key={c.id} style={styles.candidate}>
               <View style={{ flex: 1 }}>
                 <T style={{ fontWeight: "700" }}>{c.display_name}</T>
                 <T style={{ color: colors.muted, fontSize: 13 }}>
-                  {[c.locality, c.phone_hint ? `tél. …${c.phone_hint}` : ""].filter(Boolean).join(" · ") || "Localité non renseignée"}
+                  {[c.locality, c.phone_hint ? `tél. ${c.phone_hint}` : ""].filter(Boolean).join(" · ") || "Localité non renseignée"}
                 </T>
               </View>
               {c.in_organization ? (
@@ -663,107 +698,81 @@ export default function EnrolmentScreen() {
         </Card>
       ) : null}
 
-      <Section Icon={Users} title="Producteur" onEdit={personal ? undefined : () => go(0)}>
-        {personal ? (
-          <T>Vous êtes l&apos;exploitant.</T>
-        ) : (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <Avatar initials={initialsOf(d.producer?.first_name ?? np?.first ?? "", d.producer?.last_name ?? np?.last ?? "")} size={36} />
-            <View style={{ flex: 1 }}>
-              <T style={{ fontWeight: "700" }}>{who || "—"}</T>
-              <T style={{ color: colors.muted, fontSize: 13 }}>
-                {np && !d.producer ? "Nouveau producteur, enregistré avec la parcelle" : d.producer?.locality_text || ""}
-              </T>
-            </View>
-          </View>
-        )}
-      </Section>
-      <Section Icon={MapPin} title="Contour" onEdit={() => go(1)}>
-        <T style={{ fontWeight: "700" }}>{d.name.trim() || "Parcelle sans nom"}</T>
-        <T style={{ color: colors.muted }}>
-          {d.mode === "position"
-            ? `Position seule (± ${Math.round(d.position?.accuracy ?? 0)} m)`
-            : `${d.points.length} points · ${formatArea(area ?? 0)} · ${d.mode === "walk" ? "tour du champ" : "coin par coin"}`}
-        </T>
-        {d.photos?.length ? <T style={{ color: colors.muted }}>{d.photos.length} photo{d.photos.length > 1 ? "s" : ""}</T> : null}
-      </Section>
-      <Section Icon={Layers} title="Foncier" onEdit={() => go(2)}>
-        <T>
-          {d.land.owner === "unknown"
-            ? "Propriétaire non renseigné"
-            : [
-                d.land.owner === "other" ? `Propriétaire : ${d.land.ownerName.trim()}` : `Propriétaire : ${label(OWNERS.map((o) => [o.value, personal && o.personalLabel ? o.personalLabel : o.label] as const), d.land.owner)}`,
-                label(TENURES, d.land.tenure),
-                d.land.owner === "other" ? label(ARRANGEMENTS, d.land.arrangement) : "",
-                d.land.owner === "other" && d.land.rent ? label(RENTS, d.land.rent) : "",
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-        </T>
-        {d.documents?.length ? <T style={{ color: colors.muted }}>{d.documents.length} document{d.documents.length > 1 ? "s" : ""} joint{d.documents.length > 1 ? "s" : ""}</T> : null}
-      </Section>
-      <Section Icon={Droplets} title="Sol et eau" onEdit={() => go(3)}>
-        <T style={{ color: siteFilled.length ? colors.ink : colors.muted }}>
-          {siteFilled.length ? siteFilled.map(([k, v]) => labelOf(refs, k, v)).join(" · ") : "Rien de renseigné (à compléter plus tard)"}
-        </T>
-      </Section>
-      <Section Icon={FlaskConical} title="Mesures du sol" onEdit={() => go(4)}>
-        {soilParams && soilCheck.filled ? (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {soilParams
-              .filter((p) => (d.soil.values[p.code] ?? "").trim())
-              .map((p) => (
-                <View key={p.code} style={[styles.measure, soilCheck.unusual[p.code] ? { backgroundColor: colors.warningBg } : null]}>
-                  <T style={{ fontSize: 12, color: colors.muted }}>{p.label}</T>
-                  <T mono style={{ fontSize: 15 }}>
-                    {formatSoilValue(d.soil.values[p.code]!.trim(), p.unit)}
-                  </T>
-                </View>
-              ))}
-          </View>
-        ) : (
-          <T style={{ color: colors.muted }}>Pas de mesure (à faire plus tard depuis la fiche)</T>
-        )}
-      </Section>
-      <Section Icon={Sprout} title="Cultures prévues" onEdit={() => go(5)}>
-        <T style={{ color: d.crops?.length ? colors.ink : colors.muted }}>
-          {d.crops?.length
-            ? d.crops
-                .map((p) =>
-                  [cropList?.find((c) => c.code === p.crop)?.name_fr ?? p.crop, p.season ? label(Object.entries(SEASONS), p.season) : "", p.sowing ? `semis ${new Date(`${p.sowing}T12:00:00`).toLocaleDateString("fr-FR")}` : ""]
-                    .filter(Boolean)
-                    .join(" · "),
-                )
-                .join("\n")
-            : "Pas encore décidé (à ajouter depuis la fiche)"}
-        </T>
-      </Section>
+      <Row Icon={User} title="Producteur" value={personal ? "Vous" : who || "—"} sub={np && !d.producer ? "Nouveau, enregistré avec la parcelle" : undefined} onEdit={personal ? undefined : () => go(0)} />
+      <Row
+        Icon={Route}
+        title="Contour"
+        value={`${d.name.trim() || "Parcelle sans nom"} · ${contour}`}
+        sub={d.photos?.length ? `${d.photos.length} photo${d.photos.length > 1 ? "s" : ""}` : undefined}
+        onEdit={() => go(1)}
+      />
+      <Row
+        Icon={FileText}
+        title="Foncier"
+        value={owner}
+        sub={d.documents?.length ? `${d.documents.length} document${d.documents.length > 1 ? "s" : ""}` : undefined}
+        onEdit={() => go(2)}
+      />
+      <Row
+        Icon={Droplets}
+        title="Sol et eau"
+        value={siteLine || "À compléter plus tard"}
+        todo={soilCheck.filled ? undefined : "Mesure du sol à faire"}
+        sub={soilCheck.filled ? `Mesure du sol : ${soilCheck.filled} valeur${soilCheck.filled > 1 ? "s" : ""}` : undefined}
+        onEdit={() => go(3)}
+      />
+      <Row Icon={Sprout} title="Cultures" value={cropsSummary(d.crops ?? [], cropNames)} onEdit={() => go(4)} />
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 4 }}>
+        <CloudUpload size={16} color={colors.muted} strokeWidth={2.2} />
+        <T style={{ color: colors.muted, fontSize: 13, fontWeight: "700" }}>Fonctionne sans réseau</T>
+      </View>
     </StepShell>
   );
 }
 
-function Section({ Icon, title, onEdit, children }: { Icon: typeof Users; title: string; onEdit?: () => void; children: React.ReactNode }) {
+function Row({
+  Icon,
+  title,
+  value,
+  sub,
+  todo,
+  onEdit,
+}: {
+  Icon: typeof Users;
+  title: string;
+  value: string;
+  sub?: string;
+  todo?: string;
+  onEdit?: () => void;
+}) {
   return (
-    <Card style={{ gap: 8 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Icon size={18} color={colors.forest} />
-        <T style={{ flex: 1, fontSize: 13, fontWeight: "700", color: colors.muted, textTransform: "uppercase", letterSpacing: 0.6 }}>{title}</T>
-        {onEdit ? (
-          <Pressable onPress={onEdit} accessibilityRole="button" accessibilityLabel={`Modifier : ${title}`} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-            <Pencil size={14} color={colors.forest} />
-            <T style={{ color: colors.forest, fontWeight: "700", fontSize: 13 }}>Modifier</T>
-          </Pressable>
+    <RowCard>
+      <IconBox Icon={Icon} tone="forest" size={44} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <T style={{ fontSize: 13, fontWeight: "700", color: colors.muted }}>{title}</T>
+        <T style={{ fontSize: 16, fontWeight: "700" }}>{value}</T>
+        {sub ? <T style={{ fontSize: 13, color: colors.muted }}>{sub}</T> : null}
+        {todo ? (
+          <View style={styles.todo}>
+            <T style={{ color: colors.warning, fontSize: 12, fontWeight: "700" }}>{todo}</T>
+          </View>
         ) : null}
       </View>
-      {children}
-    </Card>
+      {onEdit ? (
+        <Pressable onPress={onEdit} accessibilityRole="button" accessibilityLabel={`Modifier : ${title}`} hitSlop={6} style={styles.edit}>
+          <Pencil size={18} color={colors.forest} strokeWidth={2.2} />
+        </Pressable>
+      ) : null}
+    </RowCard>
   );
 }
 
 const styles = StyleSheet.create({
   resumed: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: colors.brand50 },
-  candidate: { flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: radius.sm, backgroundColor: colors.subtle },
+  candidate: { flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: radius.sm, backgroundColor: colors.canvas },
   doneBadge: { width: 76, height: 76, borderRadius: 38, alignItems: "center", justifyContent: "center", backgroundColor: "#fff" },
   agroid: { fontSize: 26, letterSpacing: 1, color: colors.forest },
-  measure: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: radius.sm, backgroundColor: colors.subtle, minWidth: "30%" },
+  todo: { alignSelf: "flex-start", marginTop: 4, height: 24, paddingHorizontal: 8, borderRadius: 999, backgroundColor: colors.warningBg, justifyContent: "center" },
+  edit: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  gold: { height: 64, borderRadius: 22, backgroundColor: colors.gold, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
 });

@@ -9,6 +9,120 @@ info:
 
     **Espace de travail** : les routes d'organisation exigent l'en-tête `X-Workspace: org:<uuid>`.
 paths:
+  /api/v1/agenda/:
+    get:
+      operationId: agenda_list
+      description: Entrées de l'agent entre `from` et `to` (inclus ; par défaut aujourd'hui
+        et les 7 jours suivants), annulées comprises.
+      summary: Mon agenda
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: query
+        name: from
+        schema:
+          type: string
+      - in: query
+        name: to
+        schema:
+          type: string
+      tags:
+      - Agenda de l'agent
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AgendaItem'
+          description: ''
+    post:
+      operationId: agenda_create
+      summary: Planifier
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - Agenda de l'agent
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgendaWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AgendaWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AgendaWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgendaItem'
+          description: ''
+  /api/v1/agenda/{id}/:
+    patch:
+      operationId: agenda_partial_update
+      description: '`status` : `done` (fait) ou `cancelled` (annulé). Rien n''est
+        supprimé.'
+      summary: Déplacer, terminer ou annuler
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Agenda de l'agent
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAgendaUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAgendaUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAgendaUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgendaItem'
+          description: ''
   /api/v1/agronomist/hotspots/:
     get:
       operationId: agronomist_hotspots_list
@@ -121,6 +235,42 @@ paths:
       responses:
         '200':
           description: Session fermée.
+  /api/v1/auth/pin/:
+    post:
+      operationId: auth_pin_create
+      description: 'Lot 19G. Numéro et code PIN à 6 chiffres ; renvoie les mêmes jetons
+        que la connexion par mot de passe. 5 essais ratés : code bloqué 15 minutes
+        ; 10 : code désactivé (reconnexion par mot de passe).'
+      summary: Se connecter avec son code PIN
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PinLoginRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PinLoginRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PinLoginRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PinSessionTokens'
+          description: ''
+        '401':
+          description: Numéro ou code incorrect (message identique dans tous les cas).
+        '423':
+          description: 'Code bloqué après 5 essais : `retry_after_minutes`.'
+        '429':
+          description: Trop de tentatives pour ce numéro.
   /api/v1/auth/token/:
     post:
       operationId: auth_token_create
@@ -198,6 +348,44 @@ paths:
           description: Session fermée.
         '403':
           description: Origine non autorisée.
+  /api/v1/auth/web/pin/:
+    post:
+      operationId: auth_web_pin_create
+      description: Comme `POST /api/v1/auth/pin/`, mais le jeton de renouvellement
+        est posé dans un cookie httpOnly et seul `access` est renvoyé. Réservé aux
+        origines autorisées.
+      summary: Se connecter avec son code PIN (app terrain, navigateur)
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PinLoginRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PinLoginRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PinLoginRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebAccessToken'
+          description: ''
+        '403':
+          description: Origine non autorisée.
+        '401':
+          description: Numéro ou code incorrect (message identique dans tous les cas).
+        '423':
+          description: 'Code bloqué après 5 essais : `retry_after_minutes`.'
+        '429':
+          description: Trop de tentatives pour ce numéro.
   /api/v1/auth/web/refresh/:
     post:
       operationId: auth_web_refresh_create
@@ -4233,6 +4421,34 @@ paths:
       responses:
         '204':
           description: Mot de passe changé.
+  /api/v1/me/pin/:
+    post:
+      operationId: me_pin_create
+      description: Lot 19G. Demande le mot de passe (`current_password`) ou le code
+        actuel (`current_pin`). Codes trop simples refusés (000000, 123456, 121212…).
+        Un code actuel faux compte comme un essai raté.
+      summary: Choisir ou changer mon code PIN
+      tags:
+      - me
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PinSetRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PinSetRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PinSetRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: Code enregistré.
+        '423':
+          description: Code actuel bloqué après trop d'essais.
   /api/v1/me/producer/:
     get:
       operationId: me_producer_retrieve
@@ -7814,6 +8030,34 @@ paths:
               schema:
                 $ref: '#/components/schemas/SmsSummary'
           description: ''
+  /api/v1/priorities/:
+    get:
+      operationId: priorities_list
+      description: 'Visites à faire, classées par gravité (critique, élevé, moyen)
+        : diagnostics en attente, demandes d''aide, étapes en retard, contours à vérifier.'
+      summary: Priorités du jour
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - Agenda de l'agent
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Priority'
+          description: ''
   /api/v1/producers/:
     get:
       operationId: producers_list
@@ -8038,6 +8282,142 @@ paths:
               schema:
                 $ref: '#/components/schemas/OpenAccount'
           description: ''
+  /api/v1/producers/{id}/consents/:
+    get:
+      operationId: producers_consents_retrieve
+      description: 'Lot 19F. GET : derniers accords recueillis par l''organisation
+        (204 s''il n''y en a pas). POST : nouveau recueil (usage des données obligatoire,
+        SMS, partage avec la coopérative, accord vocal facultatif). Jamais modifié
+        : un changement d''avis est un nouveau recueil. Permission : `producers.create`.'
+      summary: Accords du producteur
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) producteur.
+        required: true
+      tags:
+      - producers
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consent'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consent'
+          description: ''
+        '204':
+          description: No response body
+    post:
+      operationId: producers_consents_create
+      description: 'Lot 19F. GET : derniers accords recueillis par l''organisation
+        (204 s''il n''y en a pas). POST : nouveau recueil (usage des données obligatoire,
+        SMS, partage avec la coopérative, accord vocal facultatif). Jamais modifié
+        : un changement d''avis est un nouveau recueil. Permission : `producers.create`.'
+      summary: Accords du producteur
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) producteur.
+        required: true
+      tags:
+      - producers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsentWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConsentWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConsentWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consent'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consent'
+          description: ''
+        '204':
+          description: No response body
+  /api/v1/producers/{id}/consents/{consent_id}/audio/:
+    get:
+      operationId: producers_consents_audio_retrieve
+      description: 'Lot 19F. Permission : `producers.view`.'
+      summary: Écouter l'accord vocal
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: consent_id
+        schema:
+          type: string
+          pattern: ^[0-9a-f-]{36}$
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) producteur.
+        required: true
+      tags:
+      - producers
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            audio/*:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/v1/producers/{id}/detach/:
     post:
       operationId: producers_detach_create
@@ -8164,6 +8544,50 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Producer'
+          description: ''
+  /api/v1/producers/duplicates/:
+    get:
+      operationId: producers_duplicates_retrieve
+      description: 'Lot 19F : l''app vérifie pendant la saisie (téléphone, ou nom
+        et localité) si le producteur existe déjà, avant l''envoi. Mêmes règles et
+        même minimisation que la réponse 409 de l''enregistrement. Permission : `producers.create`.'
+      summary: Doublons probables, pendant la saisie
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: query
+        name: first_name
+        schema:
+          type: string
+      - in: query
+        name: last_name
+        schema:
+          type: string
+      - in: query
+        name: locality
+        schema:
+          type: string
+      - in: query
+        name: phone
+        schema:
+          type: string
+        description: Téléphone (format libre).
+      tags:
+      - producers
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DuplicateCheck'
           description: ''
   /api/v1/producers/membership-number/:
     get:
@@ -9311,6 +9735,131 @@ components:
       - agroid
       - id
       - local_name
+    AgendaItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        kind_label:
+          type: string
+        title:
+          type: string
+          description: Titre affiché (calculé si vide).
+        parcel:
+          allOf:
+          - $ref: '#/components/schemas/AgendaParcel'
+          nullable: true
+        producer:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          description: '{id, name, phone}'
+        starts_at:
+          type: string
+          format: date-time
+        duration_minutes:
+          type: integer
+        remind_before_minutes:
+          type: integer
+          nullable: true
+        status:
+          type: string
+        note:
+          type: string
+        reminded_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - duration_minutes
+      - id
+      - kind
+      - kind_label
+      - note
+      - parcel
+      - producer
+      - remind_before_minutes
+      - reminded_at
+      - starts_at
+      - status
+      - title
+    AgendaParcel:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        agroid:
+          type: string
+          nullable: true
+        local_name:
+          type: string
+      required:
+      - agroid
+      - id
+      - local_name
+    AgendaUpdateStatusEnum:
+      enum:
+      - done
+      - cancelled
+      type: string
+      description: |-
+        * `done` - done
+        * `cancelled` - cancelled
+    AgendaWriteKindEnum:
+      enum:
+      - visit
+      - soil
+      - trace
+      - meeting
+      - training
+      - other
+      type: string
+      description: |-
+        * `visit` - Visite
+        * `soil` - Mesure du sol
+        * `trace` - Tracer une parcelle
+        * `meeting` - Réunion
+        * `training` - Formation
+        * `other` - Autre
+    AgendaWriteRequest:
+      type: object
+      properties:
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/AgendaWriteKindEnum'
+          default: visit
+        title:
+          type: string
+          maxLength: 160
+        parcel:
+          type: string
+          format: uuid
+          nullable: true
+        producer:
+          type: string
+          format: uuid
+          nullable: true
+        starts_at:
+          type: string
+          format: date-time
+        duration_minutes:
+          type: integer
+          maximum: 720
+          minimum: 5
+        remind_before_minutes:
+          type: integer
+          maximum: 1440
+          minimum: 0
+          nullable: true
+        note:
+          type: string
+          maxLength: 500
+      required:
+      - starts_at
     AgentOrganization:
       type: object
       properties:
@@ -10643,6 +11192,81 @@ components:
         * `permission_revoked` - Droit retiré
         * `validation_failed` - Contrôle non passé
         * `locked_record` - Fiche verrouillée
+    Consent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        data_use:
+          type: boolean
+        sms:
+          type: boolean
+        coop_sharing:
+          type: boolean
+        has_audio:
+          type: boolean
+        audio_seconds:
+          type: integer
+          nullable: true
+        recorded_at:
+          type: string
+          format: date-time
+        recorded_by_name:
+          type: string
+      required:
+      - audio_seconds
+      - coop_sharing
+      - data_use
+      - has_audio
+      - id
+      - recorded_at
+      - recorded_by_name
+      - sms
+    ConsentAudioRequest:
+      type: object
+      properties:
+        data:
+          type: string
+          minLength: 1
+          description: Audio en base64 (3 Mo au plus).
+          maxLength: 4200000
+        mime:
+          type: string
+          minLength: 1
+          description: audio/webm, audio/ogg, audio/mp4…
+          maxLength: 60
+        seconds:
+          type: integer
+          maximum: 600
+          minimum: 0
+          nullable: true
+      required:
+      - data
+      - mime
+    ConsentWriteRequest:
+      type: object
+      properties:
+        data_use:
+          type: boolean
+          description: Usage des données par PEST AI (obligatoire).
+        sms:
+          type: boolean
+          default: false
+        coop_sharing:
+          type: boolean
+          default: false
+        audio:
+          allOf:
+          - $ref: '#/components/schemas/ConsentAudioRequest'
+          nullable: true
+          description: Accord dit à voix haute par le producteur.
+        recorded_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - data_use
     ContactAgent:
       type: object
       properties:
@@ -12494,6 +13118,15 @@ components:
       - in_organization
       - locality
       - phone_hint
+    DuplicateCheck:
+      type: object
+      properties:
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/DuplicateCandidate'
+      required:
+      - candidates
     DuplicateResponse:
       type: object
       properties:
@@ -12597,6 +13230,7 @@ components:
       - parcel_crop_intent
       - parcel_site
       - producer
+      - producer_consent
       - soil_test
       - visit
       type: string
@@ -12615,6 +13249,7 @@ components:
         * `parcel_crop_intent` - parcel_crop_intent
         * `parcel_site` - parcel_site
         * `producer` - producer
+        * `producer_consent` - producer_consent
         * `soil_test` - soil_test
         * `visit` - visit
     Evidence:
@@ -14687,9 +15322,14 @@ components:
           description: Vrai si l'utilisateur a un rôle super_admin actif (accès à
             la Console Admin).
           readOnly: true
+        has_pin:
+          type: boolean
+          readOnly: true
+          description: 'Lot 19G : un code PIN est choisi.'
       required:
       - date_joined
       - first_name
+      - has_pin
       - id
       - is_platform_admin
       - last_name
@@ -15106,6 +15746,7 @@ components:
       - weather_alert
       - crop_alert
       - weekly_summary
+      - agenda_reminder
       type: string
       description: |-
         * `diagnostic_new` - Nouvelle demande de diagnostic
@@ -15123,6 +15764,7 @@ components:
         * `weather_alert` - Alerte météo
         * `crop_alert` - Alerte sur une culture
         * `weekly_summary` - Résumé de la semaine
+        * `agenda_reminder` - Rappel de l'agenda
     NullEnum:
       enum:
       - null
@@ -17452,6 +18094,26 @@ components:
       required:
       - current_password
       - new_password
+    PatchedAgendaUpdateRequest:
+      type: object
+      properties:
+        starts_at:
+          type: string
+          format: date-time
+        duration_minutes:
+          type: integer
+          maximum: 720
+          minimum: 5
+        remind_before_minutes:
+          type: integer
+          maximum: 1440
+          minimum: 0
+          nullable: true
+        note:
+          type: string
+          maxLength: 500
+        status:
+          $ref: '#/components/schemas/AgendaUpdateStatusEnum'
     PatchedCalendarWriteRequest:
       type: object
       properties:
@@ -18327,6 +18989,58 @@ components:
       required:
       - first_name
       - last_name
+    PinLoginRequest:
+      type: object
+      properties:
+        phone_number:
+          type: string
+          minLength: 1
+          description: Numéro E.164, par exemple +221771234567.
+        pin:
+          type: string
+          minLength: 1
+          description: Code PIN à 6 chiffres.
+          maxLength: 12
+        session:
+          allOf:
+          - $ref: '#/components/schemas/WebSessionKindEnum'
+          description: |-
+            `device` : app installée (90 jours) ; sinon `browser` (3 jours).
+
+            * `browser` - browser
+            * `device` - device
+      required:
+      - phone_number
+      - pin
+    PinSessionTokens:
+      type: object
+      properties:
+        access:
+          type: string
+        refresh:
+          type: string
+        session_seconds:
+          type: integer
+      required:
+      - access
+      - refresh
+      - session_seconds
+    PinSetRequest:
+      type: object
+      properties:
+        pin:
+          type: string
+          minLength: 1
+          description: 'Nouveau code : 6 chiffres.'
+          maxLength: 12
+        current_password:
+          type: string
+          writeOnly: true
+        current_pin:
+          type: string
+          maxLength: 12
+      required:
+      - pin
     PlanItinerary:
       type: object
       properties:
@@ -19045,6 +19759,81 @@ components:
         * `doubtful` - Douteux, à vérifier
         * `absent` - Absent de la zone
         * `unknown` - Inconnu
+    Priority:
+      type: object
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          description: diagnostic, help, itinerary, parcel
+        level:
+          type: string
+          description: critical, high, medium
+        level_label:
+          type: string
+        reason:
+          type: string
+        since:
+          type: string
+          format: date-time
+          nullable: true
+        producer_name:
+          type: string
+        parcel:
+          allOf:
+          - $ref: '#/components/schemas/PriorityParcel'
+          nullable: true
+        target:
+          $ref: '#/components/schemas/PriorityTarget'
+        planned:
+          type: boolean
+          description: Déjà dans l'agenda de l'agent aujourd'hui.
+      required:
+      - id
+      - kind
+      - level
+      - level_label
+      - parcel
+      - planned
+      - producer_name
+      - reason
+      - since
+      - target
+    PriorityParcel:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        agroid:
+          type: string
+          nullable: true
+        local_name:
+          type: string
+        centroid:
+          type: array
+          items:
+            type: number
+            format: double
+          nullable: true
+          description: '[longitude, latitude]'
+      required:
+      - agroid
+      - centroid
+      - id
+      - local_name
+    PriorityTarget:
+      type: object
+      properties:
+        screen:
+          type: string
+          description: diagnostic, conversation, itinerary, parcel
+        id:
+          type: string
+      required:
+      - id
+      - screen
     Producer:
       type: object
       description: Fiche producteur vue par l'organisation du contexte.
@@ -22962,7 +23751,7 @@ components:
           minLength: 1
         session:
           allOf:
-          - $ref: '#/components/schemas/WebLoginRequestSessionEnum'
+          - $ref: '#/components/schemas/WebSessionKindEnum'
           description: |-
             `device` : app installée (90 jours) ; sinon `browser` (3 jours).
 
@@ -22971,14 +23760,6 @@ components:
       required:
       - password
       - phone_number
-    WebLoginRequestSessionEnum:
-      enum:
-      - browser
-      - device
-      type: string
-      description: |-
-        * `browser` - browser
-        * `device` - device
     WebRefreshRequestRequest:
       type: object
       properties:
@@ -22994,6 +23775,14 @@ components:
       - device
       type: string
       description: '* `device` - device'
+    WebSessionKindEnum:
+      enum:
+      - browser
+      - device
+      type: string
+      description: |-
+        * `browser` - browser
+        * `device` - device
     WorkspaceContext:
       type: object
       properties:

@@ -67,7 +67,7 @@ aussi par taille (2,5 Mo au plus par lot, photos comprises).
 
 **Types de saisies** : `producer`, `parcel`, `parcel_site`, `parcel_commune`,
 `cultivation_unit`, `soil_test`, `crop_cycle`, `crop_operation`, `harvest`, `visit`,
-`attachment`, `diagnostic`, `diagnostic_crop`, `itinerary_check`, `help_request`.
+`attachment`, `diagnostic`, `diagnostic_crop`, `itinerary_check`, `help_request`, `producer_consent`.
 
 ## Lire la réponse
 

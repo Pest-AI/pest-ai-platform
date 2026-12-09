@@ -1,20 +1,57 @@
 import { Redirect, useRouter } from "expo-router";
-import { ArrowLeft, CloudUpload, Link2, UserPlus } from "lucide-react-native";
-import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import {
+  AlertTriangle,
+  Calendar,
+  Camera,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  CloudUpload,
+  Hash,
+  MapPin,
+  MessageSquare,
+  Mic,
+  Phone,
+  Printer,
+  Route,
+  Share2,
+  ShieldCheck,
+  Square,
+  User,
+  Users,
+} from "lucide-react-native";
+import { useEffect, useRef, useState } from "react";
+import { Image, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { PhoneInput } from "@/components/phone-input";
-import { SmsConsentCheck } from "@/components/sms-consent";
-import { Alert, Button, Card, Input, T } from "@/components/ui";
+import { IconBox } from "@/components/agent-ui";
+import { ChipPick, IconField, Label, RowCard, Toggle } from "@/components/enrolment/kit";
+import { StepShell } from "@/components/enrolment/step-shell";
+import { QrCode } from "@/components/qr-code";
+import { Alert, T } from "@/components/ui";
+import { VoiceBubble } from "@/components/voice-bubble";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
-import { LANGUAGE_LABELS, SEX_LABELS } from "@/lib/labels";
-import { DEFAULT_COUNTRY, toInternationalPhone } from "@/lib/phone";
-import { submit as submitOp } from "@/lib/outbox";
-import { useSession } from "@/lib/session";
+import { confirmAction } from "@/lib/confirm";
+import { LANGUAGE_LABELS } from "@/lib/labels";
 import { formColumn } from "@/lib/layout";
-import { colors, radius } from "@/theme";
+import { submit as submitOp } from "@/lib/outbox";
+import { type LocalFile, attachmentBody, isPhotoSupported, previewUri, takePhoto } from "@/lib/photos";
+import {
+  type Consents,
+  EMPTY_PRODUCER,
+  type ProducerForm,
+  cardText,
+  consentPayload,
+  duplicateQuery,
+  identityError,
+  phoneE164,
+  producerPayload,
+  smsLink,
+} from "@/lib/producer-enrol";
+import { useSession } from "@/lib/session";
+import { type Recorder, type Recording, canRecord, clock, startRecording, toBase64 } from "@/lib/voice-recorder";
+import { colors, shadow } from "@/theme";
 
 type Candidate = {
   id: string;
@@ -25,50 +62,35 @@ type Candidate = {
   can_attach: boolean;
 };
 
-function Choice({ options, value, onChange }: { options: [string, string][]; value: string; onChange: (v: string) => void }) {
-  return (
-    <View style={{ flexDirection: "row", gap: 8 }}>
-      {options.map(([v, label]) => (
-        <Pressable
-          key={v}
-          onPress={() => onChange(v)}
-          accessibilityRole="radio"
-          accessibilityState={{ checked: value === v }}
-          style={[styles.choice, value === v && styles.choiceOn]}
-        >
-          <T style={{ fontSize: 15, fontWeight: value === v ? "700" : "400", color: value === v ? colors.forest : colors.ink }}>{label}</T>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
+type Done = { id: string; code: string | null; pending: boolean; name: string; locality: string; phone: string };
+
+const STEPS = ["Identité", "Accords", "Carte"] as const;
+const BARS = [8, 14, 22, 12, 26, 18, 10, 24, 28, 16, 12, 22, 26, 14];
 
 /**
- * Enrôlement d'un producteur par l'agent (cas A : rattaché à l'organisation de l'espace).
- * Doublon probable (D-28) : l'agent choisit de rattacher la fiche existante ou de créer quand même.
+ * Enrôlement d'un producteur par l'agent (lot 19F), en trois temps : identité (doublons
+ * signalés pendant la saisie), accords (données, SMS, coopérative, accord à voix haute),
+ * puis sa carte producteur. Fonctionne sans réseau : tout part avec la file d'envoi.
  */
 export default function NewProducerScreen() {
-  const { status, workspace, expire } = useSession();
+  const { status, workspace, expire, me } = useSession();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
-  const [first, setFirst] = useState("");
-  const [last, setLast] = useState("");
-  const [sex, setSex] = useState("unspecified");
-  const [year, setYear] = useState("");
-  const [locality, setLocality] = useState("");
-  const [country, setCountry] = useState(DEFAULT_COUNTRY);
-  const [phone, setPhone] = useState("");
-  const [membership, setMembership] = useState("");
+  const [step, setStep] = useState(0);
+  const [f, setF] = useState<ProducerForm>(EMPTY_PRODUCER);
+  const [more, setMore] = useState(false);
+  const [photo, setPhoto] = useState<LocalFile | null>(null);
+  const [consents, setConsents] = useState<Consents>({ dataUse: true, sms: true, coopSharing: true, photo: true });
+  const [voice, setVoice] = useState<Recording | null>(null);
+  const [elapsed, setElapsed] = useState<number | null>(null);
+  const recorder = useRef<Recorder | null>(null);
   const [proposed, setProposed] = useState<string | null>(null);
-  const [household, setHousehold] = useState("");
-  const [section, setSection] = useState("");
-  const [workers, setWorkers] = useState("");
-  const [language, setLanguage] = useState("fr");
-  const [smsConsent, setSmsConsent] = useState(false);
-  const [candidates, setCandidates] = useState<Candidate[] | null>(null);
+  const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [dismissed, setDismissed] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [queued, setQueued] = useState<{ id: string; name: string } | null>(null);
+  const [done, setDone] = useState<Done | null>(null);
+  const set = (patch: Partial<ProducerForm>) => setF((cur) => ({ ...cur, ...patch }));
+  const orgName = me?.memberships.find((m) => m.workspace === workspace)?.organization_name;
 
   // Numéro d'adhérent proposé (attribué à l'enregistrement si le champ reste vide).
   useEffect(() => {
@@ -79,8 +101,46 @@ export default function NewProducerScreen() {
       .catch(() => setProposed(null));
   }, [workspace]);
 
+  // Doublons signalés pendant la saisie (avec le réseau ; sinon, au moment de l'envoi).
+  const query = duplicateQuery(f);
+  const queryKey = query ? new URLSearchParams(query).toString() : "";
+  useEffect(() => {
+    if (!workspace || !queryKey) {
+      setCandidates([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      api
+        .request<{ candidates: Candidate[] }>(`/api/v1/producers/duplicates/?${queryKey}`, { workspace })
+        .then((r) => !cancelled && setCandidates(r.candidates))
+        .catch(() => undefined);
+    }, 500);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [workspace, queryKey]);
+
+  useEffect(() => () => recorder.current?.cancel(), []);
+
   if (status !== "signedIn") return <Redirect href="/connexion" />;
   if (!workspace) return <Redirect href="/espaces" />;
+
+  const shown = candidates.filter((c) => !dismissed.includes(c.id));
+  const hasPhone = Boolean(phoneE164(f.phone));
+  const fullName = `${f.first.trim()} ${f.last.trim()}`.trim();
+
+  const leave = () => (router.canGoBack() ? router.back() : router.replace("/producteurs"));
+  const close = () => {
+    if (!f.first && !f.last && !f.phone) return leave();
+    confirmAction("Quitter ?", "La saisie de ce producteur sera perdue.", "Quitter", leave);
+  };
+  const back = () => {
+    setError(null);
+    if (step > 0) setStep(step - 1);
+    else close();
+  };
 
   async function fail(e: unknown) {
     if (e instanceof SessionExpiredError) return expire();
@@ -89,65 +149,20 @@ export default function NewProducerScreen() {
     setError(e instanceof ApiError ? e.message : "Une erreur est survenue.");
   }
 
-  async function submit(confirmNew = false) {
-    setError(null);
-    if (!first.trim() || !last.trim()) return setError("Indiquez le prénom et le nom.");
-    const birthYear = year.trim() ? Number(year) : null;
-    if (birthYear !== null && (!Number.isInteger(birthYear) || birthYear < 1900 || birthYear > new Date().getFullYear())) {
-      return setError("Année de naissance invalide (ex. 1985).");
+  async function itsThem(c: Candidate) {
+    if (c.in_organization) {
+      router.replace({ pathname: "/producteurs/[id]", params: { id: c.id } });
+      return;
     }
-    const size = household.trim() ? Number(household) : null;
-    const active = workers.trim() ? Number(workers) : null;
-    if (size !== null && (!Number.isInteger(size) || size < 1 || size > 200)) return setError("Taille du ménage invalide.");
-    if (active !== null && (!Number.isInteger(active) || active < 0 || active > 200)) return setError("Nombre d'actifs invalide.");
-    if (size !== null && active !== null && active > size) return setError("Pas plus d'actifs que de personnes dans le ménage.");
-    setBusy(true);
-    try {
-      const sent = await submitOp(api, {
-        workspace: workspace as string,
-        entity_type: "producer",
-        params: {},
-        label: [`${first.trim()} ${last.trim()}`, locality.trim()].filter(Boolean).join(" · "),
-        payload: {
-          first_name: first.trim(),
-          last_name: last.trim(),
-          sex,
-          birth_year: birthYear,
-          locality_text: locality.trim(),
-          preferred_language: language,
-          phone_number: phone.trim() ? toInternationalPhone(phone, country) : "",
-          sms_consent: Boolean(phone.trim()) && smsConsent,
-          relationship_type: "member",
-          membership_number: membership.trim(),
-          section: section.trim(),
-          household_size: size,
-          household_farm_workers: active,
-          confirm_new: confirmNew,
-        },
-      });
-      if (sent.kind === "applied") router.replace({ pathname: "/producteurs/[id]", params: { id: sent.id, nouveau: "1" } });
-      else setQueued({ id: `@op:${sent.op.id}`, name: `${first.trim()} ${last.trim()}` });
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 409) {
-        setCandidates(((e.body as { candidates?: Candidate[] }) ?? {}).candidates ?? []);
-      } else {
-        await fail(e);
-      }
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function attach(candidate: Candidate) {
     setBusy(true);
     setError(null);
     try {
       await api.request("/api/v1/producers/attach/", {
         method: "POST",
         workspace,
-        body: { producer_id: candidate.id, relationship_type: "member", membership_number: membership.trim() },
+        body: { producer_id: c.id, relationship_type: "member", membership_number: f.membership.trim() },
       });
-      router.replace({ pathname: "/producteurs/[id]", params: { id: candidate.id } });
+      router.replace({ pathname: "/producteurs/[id]", params: { id: c.id } });
     } catch (e) {
       await fail(e);
     } finally {
@@ -155,152 +170,415 @@ export default function NewProducerScreen() {
     }
   }
 
-  if (queued) {
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.canvas, padding: 24, paddingTop: insets.top + 48, gap: 14 }}>
-        <View style={{ alignSelf: "center", width: 72, height: 72, borderRadius: 36, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" }}>
-          <CloudUpload size={34} color={colors.forest} />
-        </View>
-        <T style={{ fontSize: 22, fontWeight: "700", textAlign: "center" }}>{queued.name} gardé sur le téléphone</T>
-        <T style={{ color: colors.muted, textAlign: "center", lineHeight: 20 }}>
-          Pas de réseau : la fiche partira toute seule au retour du réseau. Son identifiant PEST AI et son numéro d&apos;adhérent
-          seront attribués à l&apos;envoi. Vous pouvez déjà enrôler ses parcelles.
-        </T>
-        <Button
-          label="Enrôler une parcelle pour lui"
-          onPress={() => router.replace({ pathname: "/parcelles/nouvelle", params: { producteur: queued.id } })}
-        />
-        <Button label="Voir les envois" variant="secondary" onPress={() => router.replace("/envois")} />
-        <Button label="Retour" variant="secondary" onPress={() => router.back()} />
-      </View>
-    );
+  async function record() {
+    setError(null);
+    if (elapsed !== null) {
+      recorder.current?.stop();
+      return;
+    }
+    try {
+      setVoice(null);
+      setElapsed(0);
+      recorder.current = await startRecording(setElapsed, (r) => {
+        setVoice(r);
+        setElapsed(null);
+      });
+    } catch {
+      setElapsed(null);
+      setError("Micro indisponible : autorisez le micro dans le navigateur.");
+    }
   }
 
-  return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[formColumn, { backgroundColor: colors.surface, paddingTop: insets.top + 8, paddingHorizontal: 18, paddingBottom: insets.bottom + 28, gap: 14 }]}
+  async function create() {
+    setError(null);
+    setBusy(true);
+    try {
+      const confirmNew = dismissed.length > 0;
+      let sent;
+      try {
+        sent = await submitOp(api, {
+          workspace: workspace as string,
+          entity_type: "producer",
+          params: {},
+          label: [fullName, f.locality.trim()].filter(Boolean).join(" · "),
+          payload: producerPayload(f, consents, confirmNew),
+        });
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 409) {
+          setCandidates(((e.body as { candidates?: Candidate[] }) ?? {}).candidates ?? []);
+          setDismissed([]);
+          setStep(0);
+          setError("Ce producteur existe peut-être déjà : vérifiez avec lui.");
+          return;
+        }
+        throw e;
+      }
+      const ref = sent.kind === "applied" ? sent.id : `@op:${sent.op.id}`;
+      const audio = voice ? { data: await toBase64(voice.blob), mime: voice.mime, seconds: voice.seconds } : null;
+      await submitOp(api, {
+        workspace: workspace as string,
+        entity_type: "producer_consent",
+        params: { producer: ref },
+        payload: consentPayload(consents, hasPhone, audio),
+        label: `Accords · ${fullName}`,
+      }).catch((e) => {
+        if (e instanceof SessionExpiredError) throw e;
+      });
+      if (photo && consents.photo) {
+        await submitOp(api, {
+          workspace: workspace as string,
+          entity_type: "attachment",
+          params: {},
+          payload: attachmentBody(photo, "photo_producer", { producer: ref }, { consent: true }),
+          label: `Photo du producteur · ${fullName}`,
+        }).catch((e) => {
+          if (e instanceof SessionExpiredError) throw e;
+        });
+      }
+      setDone({
+        id: ref,
+        code: sent.kind === "applied" ? String(sent.result.producer_code ?? "") || null : null,
+        pending: sent.kind !== "applied",
+        name: fullName,
+        locality: f.locality.trim(),
+        phone: phoneE164(f.phone),
+      });
+      setStep(2);
+    } catch (e) {
+      await fail(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (done) return <ProducerCard done={done} orgName={orgName} />;
+
+  // ── 1. Identité ─────────────────────────────────────────────────────────
+  if (step === 0) {
+    const problem = identityError(f);
+    return (
+      <StepShell
+        steps={STEPS}
+        step={0}
+        kicker="Nouveau producteur"
+        title="Identité"
+        icon={User}
+        onBack={back}
+        onClose={close}
+        next={{
+          label: "Suivant",
+          onPress: () => {
+            setError(null);
+            setStep(1);
+          },
+          disabled: Boolean(problem) || shown.length > 0,
+          reason: shown.length ? "Répondez d'abord : est-ce la même personne ?" : problem,
+        }}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Retour" hitSlop={10} style={{ padding: 4 }}>
-            <ArrowLeft size={24} color={colors.ink} />
-          </Pressable>
-          <T style={{ fontSize: 22, fontWeight: "700" }} accessibilityRole="header">
-            Nouveau producteur
-          </T>
-        </View>
-
         {error ? <Alert>{error}</Alert> : null}
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <Pressable
+            onPress={async () => {
+              const shot = await takePhoto().catch(() => null);
+              if (shot) setPhoto(shot);
+            }}
+            disabled={!isPhotoSupported()}
+            accessibilityRole="button"
+            accessibilityLabel={photo ? "Reprendre sa photo" : "Prendre sa photo"}
+            style={[styles.photo, photo && { borderStyle: "solid", borderColor: colors.leaf }]}
+          >
+            {photo ? (
+              <Image source={{ uri: previewUri(photo) }} style={styles.photoImg} accessibilityIgnoresInvertColors />
+            ) : (
+              <>
+                <Camera size={30} color={colors.forest} strokeWidth={1.9} />
+                <T style={{ color: colors.forest, fontSize: 13, fontWeight: "700" }}>Photo</T>
+              </>
+            )}
+          </Pressable>
+          <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
+            <IconField Icon={User} label="Prénom" value={f.first} onChangeText={(first) => set({ first })} autoCapitalize="words" placeholder="Awa" />
+            <IconField Icon={User} label="Nom" value={f.last} onChangeText={(last) => set({ last })} autoCapitalize="words" placeholder="Diop" />
+          </View>
+        </View>
+        <IconField
+          Icon={Phone}
+          label="Téléphone (facultatif)"
+          value={f.phone}
+          onChangeText={(phone) => set({ phone })}
+          keyboardType="phone-pad"
+          placeholder="77 123 45 67"
+          end={<T style={{ color: colors.muted, fontWeight: "700" }}>+221</T>}
+        />
 
-        {candidates ? (
-          <Card style={{ gap: 12 }}>
-            <T style={{ fontSize: 16, fontWeight: "700" }}>Ce producteur existe peut-être déjà</T>
-            <T style={{ color: colors.muted, lineHeight: 20 }}>
-              Même téléphone, ou même nom dans la même localité. Vérifiez avec lui avant de créer une nouvelle fiche.
-            </T>
-            {candidates.map((c) => (
-              <View key={c.id} style={styles.candidate}>
-                <View style={{ flex: 1 }}>
-                  <T style={{ fontWeight: "700" }}>{c.display_name}</T>
-                  <T style={{ color: colors.muted, fontSize: 13 }}>
-                    {[c.locality, c.phone_hint ? `tél. …${c.phone_hint}` : ""].filter(Boolean).join(" · ") || "Localité non renseignée"}
-                  </T>
-                </View>
-                {c.in_organization ? (
-                  <T style={{ color: colors.success, fontSize: 13, fontWeight: "700" }}>Déjà chez vous</T>
-                ) : c.can_attach ? (
-                  <Button label="Rattacher" variant="secondary" icon={<Link2 size={16} color={colors.forest} />} onPress={() => attach(c)} loading={busy} />
-                ) : null}
-              </View>
+        {shown.map((c) => (
+          <View key={c.id} style={styles.dup}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <AlertTriangle size={20} color={colors.warning} strokeWidth={2.2} />
+              <T style={{ flex: 1, color: colors.warning, fontSize: 15, fontWeight: "700" }}>
+                Déjà connu : {c.display_name}
+                {c.locality ? `, ${c.locality}` : ""}
+                {c.phone_hint ? ` (tél. ${c.phone_hint})` : ""}
+              </T>
+            </View>
+            <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
+              {c.in_organization || c.can_attach ? (
+                <Pressable onPress={() => void itsThem(c)} disabled={busy} accessibilityRole="button" style={[styles.dupBtn, { backgroundColor: colors.warning }]}>
+                  <T style={{ color: "#fff", fontWeight: "700" }}>{c.in_organization ? "Ouvrir sa fiche" : "Même personne : rattacher"}</T>
+                </Pressable>
+              ) : null}
+              <Pressable onPress={() => setDismissed((d) => [...d, c.id])} accessibilityRole="button" style={[styles.dupBtn, { backgroundColor: colors.canvas }]}>
+                <T style={{ color: colors.warning, fontWeight: "700" }}>Autre personne</T>
+              </Pressable>
+            </View>
+          </View>
+        ))}
+
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <View style={[styles.sex, { flex: 1.2 }]} accessibilityRole="radiogroup" accessibilityLabel="Sexe">
+            {(
+              [
+                ["female", "Femme"],
+                ["male", "Homme"],
+              ] as const
+            ).map(([v, label]) => (
+              <Pressable
+                key={v}
+                onPress={() => set({ sex: f.sex === v ? "" : v })}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: f.sex === v }}
+                style={[styles.sexBtn, f.sex === v && { backgroundColor: colors.forest }]}
+              >
+                <T style={{ fontSize: 16, fontWeight: "700", color: f.sex === v ? "#fff" : colors.muted }}>{label}</T>
+              </Pressable>
             ))}
-            <Button label="Ce n'est pas lui : créer une nouvelle fiche" variant="secondary" onPress={() => submit(true)} loading={busy} />
-          </Card>
-        ) : null}
+          </View>
+          <View style={{ flex: 1 }}>
+            <IconField Icon={Calendar} label="Naissance" value={f.year} onChangeText={(year) => set({ year })} keyboardType="number-pad" maxLength={4} placeholder="1985" />
+          </View>
+        </View>
+        <IconField Icon={MapPin} label="Village" value={f.locality} onChangeText={(locality) => set({ locality })} placeholder="Guédé-Chantier" />
 
-        <Card style={{ gap: 14 }}>
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            <View style={{ flex: 1, gap: 6 }}>
-              <T style={styles.label}>Prénom</T>
-              <Input accessibilityLabel="Prénom" value={first} onChangeText={setFirst} autoCapitalize="words" />
+        <Pressable onPress={() => setMore(!more)} accessibilityRole="button" accessibilityState={{ expanded: more }} style={styles.more}>
+          <T style={{ flex: 1, color: colors.forest, fontWeight: "700" }}>Ménage, section, n° d&apos;adhérent, langue</T>
+          {more ? <ChevronUp size={20} color={colors.forest} /> : <ChevronDown size={20} color={colors.forest} />}
+        </Pressable>
+        {more ? (
+          <View style={{ gap: 8 }}>
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <View style={{ flex: 1 }}>
+                <IconField Icon={Users} label="Ménage" value={f.household} onChangeText={(household) => set({ household })} keyboardType="number-pad" maxLength={3} placeholder="Personnes" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <IconField Icon={Users} label="Actifs aux champs" value={f.workers} onChangeText={(workers) => set({ workers })} keyboardType="number-pad" maxLength={3} placeholder="Dont" />
+              </View>
             </View>
-            <View style={{ flex: 1, gap: 6 }}>
-              <T style={styles.label}>Nom</T>
-              <Input accessibilityLabel="Nom" value={last} onChangeText={setLast} autoCapitalize="words" />
-            </View>
-          </View>
-          <View style={{ gap: 6 }}>
-            <T style={styles.label}>Sexe</T>
-            <Choice options={Object.entries(SEX_LABELS)} value={sex} onChange={setSex} />
-          </View>
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            <View style={{ flex: 1, gap: 6 }}>
-              <T style={styles.label}>Année de naissance</T>
-              <Input accessibilityLabel="Année de naissance" value={year} onChangeText={setYear} keyboardType="number-pad" maxLength={4} placeholder="ex. 1985" />
-            </View>
-            <View style={{ flex: 1.3, gap: 6 }}>
-              <T style={styles.label}>Village</T>
-              <Input accessibilityLabel="Village ou localité" value={locality} onChangeText={setLocality} placeholder="ex. Guédé" />
-            </View>
-          </View>
-          <View style={{ gap: 6 }}>
-            <T style={styles.label}>Téléphone (facultatif)</T>
-            <PhoneInput country={country} onCountryChange={setCountry} value={phone} onChangeText={setPhone} />
-            {phone.trim() ? <SmsConsentCheck value={smsConsent} onChange={setSmsConsent} name={first.trim() || undefined} /> : null}
-          </View>
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            <View style={{ flex: 1, gap: 6 }}>
-              <T style={styles.label}>Personnes du ménage</T>
-              <Input accessibilityLabel="Personnes du ménage" value={household} onChangeText={setHousehold} keyboardType="number-pad" maxLength={3} placeholder="Facultatif" />
-            </View>
-            <View style={{ flex: 1, gap: 6 }}>
-              <T style={styles.label}>Dont actifs aux champs</T>
-              <Input accessibilityLabel="Actifs aux champs" value={workers} onChangeText={setWorkers} keyboardType="number-pad" maxLength={3} placeholder="Facultatif" />
-            </View>
-          </View>
-          <View style={{ gap: 6 }}>
-            <T style={styles.label}>Section ou groupement (facultatif)</T>
-            <Input accessibilityLabel="Section ou groupement" placeholder="ex. Section de Guédé-Chantier" value={section} onChangeText={setSection} />
-          </View>
-          <View style={{ gap: 6 }}>
-            <T style={styles.label}>N° d&apos;adhérent</T>
-            <Input
-              accessibilityLabel="Numéro d'adhérent"
-              value={membership}
-              onChangeText={setMembership}
+            <IconField Icon={Users} label="Section ou groupement" value={f.section} onChangeText={(section) => set({ section })} placeholder="Section de Guédé-Chantier" />
+            <IconField
+              Icon={Hash}
+              label="N° d'adhérent"
+              value={f.membership}
+              onChangeText={(membership) => set({ membership })}
               autoCapitalize="characters"
               placeholder={proposed ? `Auto : ${proposed}` : "Attribué automatiquement"}
             />
-            <T style={{ color: colors.muted, fontSize: 13 }}>
-              Laissez vide pour le numéro suivant, ou saisissez celui de sa carte de membre.
-            </T>
+            <Label>Langue</Label>
+            <ChipPick label="Langue préférée" options={Object.entries(LANGUAGE_LABELS)} value={f.language} onChange={(language) => set({ language: language || "fr" })} clearable={false} />
           </View>
-          <View style={{ gap: 6 }}>
-            <T style={styles.label}>Langue préférée</T>
-            <Choice options={Object.entries(LANGUAGE_LABELS)} value={language} onChange={setLanguage} />
-          </View>
-        </Card>
-
-        {!candidates ? (
-          <Button label="Enregistrer le producteur" icon={<UserPlus size={18} color="#fff" />} loading={busy} onPress={() => submit(false)} />
         ) : null}
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </StepShell>
+    );
+  }
+
+  // ── 2. Accords ──────────────────────────────────────────────────────────
+  const recording = elapsed !== null;
+  const rows: { key: keyof Consents; Icon: typeof ShieldCheck; title: string; sub: string; locked?: boolean; hide?: boolean }[] = [
+    { key: "dataUse", Icon: ShieldCheck, title: "Utilisation des données", sub: "Obligatoire", locked: true },
+    { key: "sms", Icon: MessageSquare, title: "Conseils par SMS", sub: hasPhone ? "Alertes et conseils" : "Sans téléphone : pas de SMS", hide: false },
+    { key: "coopSharing", Icon: Users, title: "Partage coopérative", sub: f.section.trim() || orgName || "Sa coopérative" },
+    { key: "photo", Icon: Camera, title: "Photo sur sa fiche", sub: "Vue par l'organisation", hide: !photo },
+  ];
+  return (
+    <StepShell
+      steps={STEPS}
+      step={1}
+      kicker="Nouveau producteur"
+      title="Accords"
+      icon={ShieldCheck}
+      onBack={back}
+      onClose={close}
+      next={{ label: "Créer sa carte", onPress: () => void create(), loading: busy, disabled: recording, reason: "Arrêtez d'abord l'enregistrement." }}
+    >
+      {error ? <Alert>{error}</Alert> : null}
+      {rows
+        .filter((r) => !r.hide)
+        .map((r) => {
+          const value = r.key === "sms" ? hasPhone && consents.sms : consents[r.key];
+          return (
+            <RowCard key={r.key}>
+              <IconBox Icon={r.Icon} tone="forest" size={46} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <T style={{ fontSize: 16, fontWeight: "700" }}>{r.title}</T>
+                <T style={{ fontSize: 13, fontWeight: "700", color: colors.muted }} numberOfLines={1}>
+                  {r.sub}
+                </T>
+              </View>
+              <Toggle
+                label={r.title}
+                value={value}
+                locked={r.locked || (r.key === "sms" && !hasPhone)}
+                onChange={(v) => setConsents((c) => ({ ...c, [r.key]: v }))}
+              />
+            </RowCard>
+          );
+        })}
+
+      <View style={styles.voice}>
+        <Pressable
+          onPress={() => void record()}
+          disabled={!canRecord()}
+          accessibilityRole="button"
+          accessibilityLabel={recording ? "Arrêter l'enregistrement" : voice ? "Réenregistrer son accord" : "Enregistrer son accord"}
+          style={[styles.mic, { backgroundColor: recording ? colors.danger : colors.gold }, !canRecord() && { opacity: 0.4 }]}
+        >
+          {recording ? <Square size={28} color="#fff" fill="#fff" /> : <Mic size={32} color={colors.night} strokeWidth={2} />}
+        </Pressable>
+        <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+          <T style={{ color: "#fff", fontSize: 16, fontWeight: "700" }}>Accord à voix haute</T>
+          {recording ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 3, height: 26 }} aria-hidden>
+                {BARS.map((h, i) => (
+                  <View key={i} style={{ width: 3, height: h, borderRadius: 2, backgroundColor: colors.gold, opacity: (i + Math.floor((elapsed ?? 0) * 4)) % 3 ? 1 : 0.5 }} />
+                ))}
+              </View>
+              <T style={{ color: colors.onForestMuted, fontWeight: "700" }}>{clock(elapsed ?? 0)}</T>
+            </View>
+          ) : voice ? (
+            <VoiceBubble url={voice.url} seconds={voice.seconds} tint={colors.gold} dark />
+          ) : (
+            <T style={{ color: colors.onForestMuted, fontSize: 13, fontWeight: "700" }}>
+              {canRecord() ? "Le producteur dit « oui », dans sa langue" : "Micro indisponible sur cet appareil"}
+            </T>
+          )}
+        </View>
+      </View>
+    </StepShell>
+  );
+}
+
+/** Écran final : la carte producteur, à envoyer par SMS, partager ou imprimer. */
+function ProducerCard({ done, orgName }: { done: Done; orgName?: string }) {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const [note, setNote] = useState<string | null>(null);
+  const text = done.code ? cardText(done.name.split(" ")[0] ?? done.name, done.code, orgName) : "";
+  const web = Platform.OS === "web" && typeof window !== "undefined";
+
+  const share = async () => {
+    if (!done.code) return;
+    const nav = web ? (window.navigator as Navigator & { share?: (d: ShareData) => Promise<void> }) : null;
+    try {
+      if (nav?.share) await nav.share({ title: `Carte PEST AI · ${done.name}`, text });
+      else if (nav?.clipboard) {
+        await nav.clipboard.writeText(text);
+        setNote("Texte copié : collez-le dans un message.");
+      }
+    } catch {
+      /* partage annulé */
+    }
+  };
+
+  const actions = [
+    { Icon: MessageSquare, label: "SMS", onPress: () => void Linking.openURL(smsLink(done.phone, text)), off: !done.code || !done.phone },
+    { Icon: Share2, label: "Partager", onPress: () => void share(), off: !done.code },
+    { Icon: Printer, label: "Imprimer", onPress: () => web && window.print(), off: !done.code || !web },
+  ];
+
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: colors.forest }} contentContainerStyle={[formColumn, { paddingTop: insets.top + 18, paddingBottom: insets.bottom + 24, paddingHorizontal: 20, gap: 18 }]}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        {done.pending ? <CloudUpload size={26} color={colors.gold} /> : <Check size={26} color={colors.gold} strokeWidth={2.6} />}
+        <T style={{ color: "#fff", fontSize: 24, fontWeight: "700", flex: 1 }} accessibilityRole="header">
+          {done.pending ? "Gardé sur le téléphone" : "C'est fait"}
+        </T>
+      </View>
+
+      <View style={styles.card}>
+        {done.code ? (
+          <QrCode value={done.code} size={176} label={`QR code de l'identifiant ${done.code}`} />
+        ) : (
+          <View style={styles.qrWait}>
+            <CloudUpload size={40} color={colors.lineStrong} />
+            <T style={{ color: colors.muted, textAlign: "center", fontWeight: "700" }}>La carte s&apos;affichera après l&apos;envoi, au retour du réseau.</T>
+          </View>
+        )}
+        <T style={{ marginTop: 12, fontSize: 22, fontWeight: "700", textAlign: "center" }}>{done.name}</T>
+        {done.code ? (
+          <T style={{ marginTop: 4, fontSize: 15, fontWeight: "700", letterSpacing: 0.6, color: colors.leaf }} accessibilityLabel={`Identifiant ${done.code}`}>
+            {done.code}
+          </T>
+        ) : null}
+        {done.locality ? <T style={{ marginTop: 4, fontSize: 13, fontWeight: "700", color: colors.muted }}>{done.locality}</T> : null}
+      </View>
+
+      <View style={{ flexDirection: "row", justifyContent: "space-around" }}>
+        {actions.map((a) => (
+          <Pressable key={a.label} onPress={a.onPress} disabled={a.off} accessibilityRole="button" style={[{ alignItems: "center", gap: 6 }, a.off && { opacity: 0.35 }]}>
+            <View style={styles.shareBtn}>
+              <a.Icon size={24} color="#fff" strokeWidth={2} />
+            </View>
+            <T style={{ color: "#fff", fontSize: 13, fontWeight: "700" }}>{a.label}</T>
+          </Pressable>
+        ))}
+      </View>
+      {note ? <T style={{ color: colors.onForestMuted, textAlign: "center", fontWeight: "700" }}>{note}</T> : null}
+
+      <View style={{ gap: 10, marginTop: 6 }}>
+        <Pressable
+          onPress={() => router.replace({ pathname: "/parcelles/nouvelle", params: { producteur: done.id } })}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.gold, pressed && { opacity: 0.85 }]}
+        >
+          <Route size={24} color={colors.night} strokeWidth={2} />
+          <T style={{ color: colors.night, fontSize: 18, fontWeight: "700" }}>Ajouter sa parcelle</T>
+        </Pressable>
+        <Pressable
+          onPress={() => (done.pending ? router.replace("/producteurs") : router.replace({ pathname: "/producteurs/[id]", params: { id: done.id, nouveau: "1" } }))}
+          accessibilityRole="button"
+          style={{ height: 52, alignItems: "center", justifyContent: "center" }}
+        >
+          <T style={{ color: "#fff", fontSize: 16, fontWeight: "700" }}>Terminer</T>
+        </Pressable>
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: 14, fontWeight: "700" },
-  choice: {
-    flex: 1,
-    height: 46,
+  photo: {
+    width: 112,
+    height: 128,
+    borderRadius: 24,
+    borderWidth: 2,
+    borderStyle: "dashed",
+    borderColor: "#B7C9BD",
+    backgroundColor: colors.canvas,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.canvas,
+    gap: 6,
+    overflow: "hidden",
   },
-  choiceOn: { borderColor: colors.forest, backgroundColor: colors.brand50 },
-  candidate: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.line },
+  photoImg: { width: "100%", height: "100%" },
+  dup: { borderRadius: 20, backgroundColor: colors.warningBg, padding: 14 },
+  dupBtn: { flex: 1, minHeight: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
+  sex: { height: 60, borderRadius: 20, backgroundColor: colors.canvas, flexDirection: "row", gap: 4, padding: 4, ...shadow.card },
+  sexBtn: { flex: 1, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  more: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, paddingHorizontal: 4 },
+  voice: { marginTop: 6, borderRadius: 24, backgroundColor: colors.night, padding: 16, flexDirection: "row", alignItems: "center", gap: 14 },
+  mic: { width: 72, height: 72, borderRadius: 36, alignItems: "center", justifyContent: "center" },
+  card: { backgroundColor: colors.canvas, borderRadius: 28, padding: 20, alignItems: "center", marginHorizontal: 16 },
+  qrWait: { width: 176, height: 176, alignItems: "center", justifyContent: "center", gap: 10 },
+  shareBtn: { width: 56, height: 56, borderRadius: 28, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
+  gold: { height: 64, borderRadius: 22, backgroundColor: colors.gold, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
 });

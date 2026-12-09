@@ -8,6 +8,23 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 19E — décembre 2026
+
+- **Agenda de l'agent et priorités du jour** : nouvelle app `agenda` (migration
+  `agenda 0001`, entrées jamais supprimées, garanti par PostgreSQL) et type de notification
+  `agenda_reminder` (migration `notifications 0008`). Voir « Agenda et priorités de l'agent ».
+- `GET /api/v1/priorities/` : visites à faire classées critique / élevé / moyen (diagnostics en
+  attente, demandes d'aide, étapes en retard, contours à vérifier), avec la raison, le
+  producteur, la parcelle et l'écran à ouvrir.
+- `GET|POST /api/v1/agenda/`, `PATCH /api/v1/agenda/{id}/` (déplacer, fait, annulé).
+- Rappels : `python manage.py send_agenda_reminders`, nouvelle tâche planifiée Render
+  `pestai-agenda` toutes les 15 minutes (`render.yaml`).
+- App terrain : écrans **Priorités du jour** (tournée du jour gardée sur le téléphone, ordre
+  de passage le plus court, itinéraire Google Maps à plusieurs arrêts), **Agenda** (semaine,
+  journée, « + » pour planifier avec rappel, fait ou annulé) et **Notifications** (un toucher
+  ouvre le bon écran, tout marquer comme lu). Barre du bas : Accueil · Carte · « + » · Agenda ·
+  Messages ; accueil : cloche des notifications et bandeau « Priorités du jour ».
+
 ## Lot 19D — décembre 2026
 
 - **Réponse vocale de l'agent** à une demande d'aide (migration `producer_space 0003`) :

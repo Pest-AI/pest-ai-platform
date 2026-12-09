@@ -4,6 +4,47 @@
  */
 
 export interface paths {
+    "/api/v1/agenda/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mon agenda
+         * @description Entrées de l'agent entre `from` et `to` (inclus ; par défaut aujourd'hui et les 7 jours suivants), annulées comprises.
+         */
+        get: operations["agenda_list"];
+        put?: never;
+        /** Planifier */
+        post: operations["agenda_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agenda/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Déplacer, terminer ou annuler
+         * @description `status` : `done` (fait) ou `cancelled` (annulé). Rien n'est supprimé.
+         */
+        patch: operations["agenda_partial_update"];
+        trace?: never;
+    };
     "/api/v1/agronomist/hotspots/": {
         parameters: {
             query?: never;
@@ -102,6 +143,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/pin/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Se connecter avec son code PIN
+         * @description Lot 19G. Numéro et code PIN à 6 chiffres ; renvoie les mêmes jetons que la connexion par mot de passe. 5 essais ratés : code bloqué 15 minutes ; 10 : code désactivé (reconnexion par mot de passe).
+         */
+        post: operations["auth_pin_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/token/": {
         parameters: {
             query?: never;
@@ -156,6 +217,26 @@ export interface paths {
          * @description POST /api/v1/auth/web/logout/ : révoque le jeton du cookie et efface le cookie.
          */
         post: operations["auth_web_logout_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/web/pin/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Se connecter avec son code PIN (app terrain, navigateur)
+         * @description Comme `POST /api/v1/auth/pin/`, mais le jeton de renouvellement est posé dans un cookie httpOnly et seul `access` est renvoyé. Réservé aux origines autorisées.
+         */
+        post: operations["auth_web_pin_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2089,6 +2170,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/pin/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choisir ou changer mon code PIN
+         * @description Lot 19G. Demande le mot de passe (`current_password`) ou le code actuel (`current_pin`). Codes trop simples refusés (000000, 123456, 121212…). Un code actuel faux compte comme un essai raté.
+         */
+        post: operations["me_pin_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/producer/": {
         parameters: {
             query?: never;
@@ -3797,6 +3898,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/priorities/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Priorités du jour
+         * @description Visites à faire, classées par gravité (critique, élevé, moyen) : diagnostics en attente, demandes d'aide, étapes en retard, contours à vérifier.
+         */
+        get: operations["priorities_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/producers/": {
         parameters: {
             query?: never;
@@ -3865,6 +3986,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/producers/{id}/consents/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Accords du producteur
+         * @description Lot 19F. GET : derniers accords recueillis par l'organisation (204 s'il n'y en a pas). POST : nouveau recueil (usage des données obligatoire, SMS, partage avec la coopérative, accord vocal facultatif). Jamais modifié : un changement d'avis est un nouveau recueil. Permission : `producers.create`.
+         */
+        get: operations["producers_consents_retrieve"];
+        put?: never;
+        /**
+         * Accords du producteur
+         * @description Lot 19F. GET : derniers accords recueillis par l'organisation (204 s'il n'y en a pas). POST : nouveau recueil (usage des données obligatoire, SMS, partage avec la coopérative, accord vocal facultatif). Jamais modifié : un changement d'avis est un nouveau recueil. Permission : `producers.create`.
+         */
+        post: operations["producers_consents_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/producers/{id}/consents/{consent_id}/audio/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Écouter l'accord vocal
+         * @description Lot 19F. Permission : `producers.view`.
+         */
+        get: operations["producers_consents_audio_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/producers/{id}/detach/": {
         parameters: {
             query?: never;
@@ -3919,6 +4084,26 @@ export interface paths {
          * @description Rattache à l'organisation un producteur déjà enregistré (doublon signalé). Impossible pour un producteur inscrit lui-même : son accord sera nécessaire. Permission : `producers.create`.
          */
         post: operations["producers_attach_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/producers/duplicates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Doublons probables, pendant la saisie
+         * @description Lot 19F : l'app vérifie pendant la saisie (téléphone, ou nom et localité) si le producteur existe déjà, avant l'envoi. Mêmes règles et même minimisation que la réponse 409 de l'enregistrement. Permission : `producers.create`.
+         */
+        get: operations["producers_duplicates_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4519,6 +4704,63 @@ export interface components {
             agroid: string;
             local_name: string;
         };
+        AgendaItem: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            kind_label: string;
+            /** @description Titre affiché (calculé si vide). */
+            title: string;
+            parcel: components["schemas"]["AgendaParcel"] | null;
+            /** @description {id, name, phone} */
+            producer: {
+                [key: string]: unknown;
+            } | null;
+            /** Format: date-time */
+            starts_at: string;
+            duration_minutes: number;
+            remind_before_minutes: number | null;
+            status: string;
+            note: string;
+            /** Format: date-time */
+            reminded_at: string | null;
+        };
+        AgendaParcel: {
+            /** Format: uuid */
+            id: string;
+            agroid: string | null;
+            local_name: string;
+        };
+        /**
+         * @description * `done` - done
+         *     * `cancelled` - cancelled
+         * @enum {string}
+         */
+        AgendaUpdateStatusEnum: "done" | "cancelled";
+        /**
+         * @description * `visit` - Visite
+         *     * `soil` - Mesure du sol
+         *     * `trace` - Tracer une parcelle
+         *     * `meeting` - Réunion
+         *     * `training` - Formation
+         *     * `other` - Autre
+         * @enum {string}
+         */
+        AgendaWriteKindEnum: "visit" | "soil" | "trace" | "meeting" | "training" | "other";
+        AgendaWriteRequest: {
+            /** @default visit */
+            kind: components["schemas"]["AgendaWriteKindEnum"];
+            title?: string;
+            /** Format: uuid */
+            parcel?: string | null;
+            /** Format: uuid */
+            producer?: string | null;
+            /** Format: date-time */
+            starts_at: string;
+            duration_minutes?: number;
+            remind_before_minutes?: number | null;
+            note?: string;
+        };
         AgentOrganization: {
             /** Format: uuid */
             readonly id: string;
@@ -5050,6 +5292,37 @@ export interface components {
          * @enum {string}
          */
         ConflictTypeEnum: "concurrent_update" | "archived_on_server" | "permission_revoked" | "validation_failed" | "locked_record";
+        Consent: {
+            /** Format: uuid */
+            id: string;
+            data_use: boolean;
+            sms: boolean;
+            coop_sharing: boolean;
+            has_audio: boolean;
+            audio_seconds: number | null;
+            /** Format: date-time */
+            recorded_at: string;
+            recorded_by_name: string;
+        };
+        ConsentAudioRequest: {
+            /** @description Audio en base64 (3 Mo au plus). */
+            data: string;
+            /** @description audio/webm, audio/ogg, audio/mp4… */
+            mime: string;
+            seconds?: number | null;
+        };
+        ConsentWriteRequest: {
+            /** @description Usage des données par PEST AI (obligatoire). */
+            data_use: boolean;
+            /** @default false */
+            sms: boolean;
+            /** @default false */
+            coop_sharing: boolean;
+            /** @description Accord dit à voix haute par le producteur. */
+            audio?: components["schemas"]["ConsentAudioRequest"] | null;
+            /** Format: date-time */
+            recorded_at?: string | null;
+        };
         ContactAgent: {
             name: string;
             phone: string;
@@ -5769,6 +6042,9 @@ export interface components {
             /** @description Peut être rattaché par votre organisation. */
             can_attach: boolean;
         };
+        DuplicateCheck: {
+            candidates: components["schemas"]["DuplicateCandidate"][];
+        };
         DuplicateResponse: {
             detail: string;
             candidates: components["schemas"]["DuplicateCandidate"][];
@@ -5822,11 +6098,12 @@ export interface components {
          *     * `parcel_crop_intent` - parcel_crop_intent
          *     * `parcel_site` - parcel_site
          *     * `producer` - producer
+         *     * `producer_consent` - producer_consent
          *     * `soil_test` - soil_test
          *     * `visit` - visit
          * @enum {string}
          */
-        EntityTypeEnum: "attachment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "diagnostic_crop" | "harvest" | "help_request" | "itinerary_check" | "parcel" | "parcel_commune" | "parcel_crop_intent" | "parcel_site" | "producer" | "soil_test" | "visit";
+        EntityTypeEnum: "attachment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "diagnostic_crop" | "harvest" | "help_request" | "itinerary_check" | "parcel" | "parcel_commune" | "parcel_crop_intent" | "parcel_site" | "producer" | "producer_consent" | "soil_test" | "visit";
         Evidence: {
             /** Format: uuid */
             readonly id: string;
@@ -6650,6 +6927,8 @@ export interface components {
             readonly memberships: components["schemas"]["MyMembership"][];
             /** @description Vrai si l'utilisateur a un rôle super_admin actif (accès à la Console Admin). */
             readonly is_platform_admin: boolean;
+            /** @description Lot 19G : un code PIN est choisi. */
+            readonly has_pin: boolean;
         };
         /**
          * @description * `declared` - Déclarée
@@ -6827,9 +7106,10 @@ export interface components {
          *     * `weather_alert` - Alerte météo
          *     * `crop_alert` - Alerte sur une culture
          *     * `weekly_summary` - Résumé de la semaine
+         *     * `agenda_reminder` - Rappel de l'agenda
          * @enum {string}
          */
-        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert" | "budget" | "cycle_delay" | "help_request" | "help_reply" | "producer_new" | "weather_alert" | "crop_alert" | "weekly_summary";
+        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert" | "budget" | "cycle_delay" | "help_request" | "help_reply" | "producer_new" | "weather_alert" | "crop_alert" | "weekly_summary" | "agenda_reminder";
         /** @enum {unknown} */
         NullEnum: null;
         Observation: {
@@ -7925,6 +8205,14 @@ export interface components {
             current_password: string;
             new_password: string;
         };
+        PatchedAgendaUpdateRequest: {
+            /** Format: date-time */
+            starts_at?: string;
+            duration_minutes?: number;
+            remind_before_minutes?: number | null;
+            note?: string;
+            status?: components["schemas"]["AgendaUpdateStatusEnum"];
+        };
         PatchedCalendarWriteRequest: {
             /** @description rice, onion, tomato, maize, chili… */
             crop?: string;
@@ -8295,6 +8583,30 @@ export interface components {
             household_size?: number | null;
             household_farm_workers?: number | null;
         };
+        PinLoginRequest: {
+            /** @description Numéro E.164, par exemple +221771234567. */
+            phone_number: string;
+            /** @description Code PIN à 6 chiffres. */
+            pin: string;
+            /**
+             * @description `device` : app installée (90 jours) ; sinon `browser` (3 jours).
+             *
+             *     * `browser` - browser
+             *     * `device` - device
+             */
+            session?: components["schemas"]["WebSessionKindEnum"];
+        };
+        PinSessionTokens: {
+            access: string;
+            refresh: string;
+            session_seconds: number;
+        };
+        PinSetRequest: {
+            /** @description Nouveau code : 6 chiffres. */
+            pin: string;
+            current_password?: string;
+            current_pin?: string;
+        };
         PlanItinerary: {
             /** Format: uuid */
             id: string;
@@ -8583,6 +8895,35 @@ export interface components {
          * @enum {string}
          */
         PresenceEnum: "confirmed" | "likely" | "doubtful" | "absent" | "unknown";
+        Priority: {
+            id: string;
+            /** @description diagnostic, help, itinerary, parcel */
+            kind: string;
+            /** @description critical, high, medium */
+            level: string;
+            level_label: string;
+            reason: string;
+            /** Format: date-time */
+            since: string | null;
+            producer_name: string;
+            parcel: components["schemas"]["PriorityParcel"] | null;
+            target: components["schemas"]["PriorityTarget"];
+            /** @description Déjà dans l'agenda de l'agent aujourd'hui. */
+            planned: boolean;
+        };
+        PriorityParcel: {
+            /** Format: uuid */
+            id: string;
+            agroid: string | null;
+            local_name: string;
+            /** @description [longitude, latitude] */
+            centroid: number[] | null;
+        };
+        PriorityTarget: {
+            /** @description diagnostic, conversation, itinerary, parcel */
+            screen: string;
+            id: string;
+        };
         /** @description Fiche producteur vue par l'organisation du contexte. */
         Producer: {
             /** Format: uuid */
@@ -10208,14 +10549,8 @@ export interface components {
              *     * `browser` - browser
              *     * `device` - device
              */
-            session?: components["schemas"]["WebLoginRequestSessionEnum"];
+            session?: components["schemas"]["WebSessionKindEnum"];
         };
-        /**
-         * @description * `browser` - browser
-         *     * `device` - device
-         * @enum {string}
-         */
-        WebLoginRequestSessionEnum: "browser" | "device";
         WebRefreshRequestRequest: {
             /**
              * @description `device` : app installée, la session passe à 90 jours.
@@ -10229,6 +10564,12 @@ export interface components {
          * @enum {string}
          */
         WebRefreshRequestSessionEnum: "device";
+        /**
+         * @description * `browser` - browser
+         *     * `device` - device
+         * @enum {string}
+         */
+        WebSessionKindEnum: "browser" | "device";
         WorkspaceContext: {
             kind: components["schemas"]["WorkspaceContextKindEnum"];
             /** Format: uuid */
@@ -10512,6 +10853,89 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    agenda_list: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgendaItem"][];
+                };
+            };
+        };
+    };
+    agenda_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgendaWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AgendaWriteRequest"];
+                "multipart/form-data": components["schemas"]["AgendaWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgendaItem"];
+                };
+            };
+        };
+    };
+    agenda_partial_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedAgendaUpdateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedAgendaUpdateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedAgendaUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgendaItem"];
+                };
+            };
+        };
+    };
     agronomist_hotspots_list: {
         parameters: {
             query?: {
@@ -10634,6 +11058,52 @@ export interface operations {
             };
         };
     };
+    auth_pin_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PinLoginRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PinLoginRequest"];
+                "multipart/form-data": components["schemas"]["PinLoginRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PinSessionTokens"];
+                };
+            };
+            /** @description Numéro ou code incorrect (message identique dans tous les cas). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Code bloqué après 5 essais : `retry_after_minutes`. */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Trop de tentatives pour ce numéro. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     auth_token_create: {
         parameters: {
             query?: never;
@@ -10716,6 +11186,59 @@ export interface operations {
             };
             /** @description Origine non autorisée. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    auth_web_pin_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PinLoginRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PinLoginRequest"];
+                "multipart/form-data": components["schemas"]["PinLoginRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebAccessToken"];
+                };
+            };
+            /** @description Numéro ou code incorrect (message identique dans tous les cas). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Origine non autorisée. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Code bloqué après 5 essais : `retry_after_minutes`. */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Trop de tentatives pour ce numéro. */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14012,6 +14535,37 @@ export interface operations {
             };
         };
     };
+    me_pin_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PinSetRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PinSetRequest"];
+                "multipart/form-data": components["schemas"]["PinSetRequest"];
+            };
+        };
+        responses: {
+            /** @description Code enregistré. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Code actuel bloqué après trop d'essais. */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     me_producer_retrieve: {
         parameters: {
             query?: never;
@@ -16642,6 +17196,28 @@ export interface operations {
             };
         };
     };
+    priorities_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Priority"][];
+                };
+            };
+        };
+    };
     producers_list: {
         parameters: {
             query?: {
@@ -16792,6 +17368,118 @@ export interface operations {
             };
         };
     };
+    producers_consents_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) producteur. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Consent"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Consent"];
+                };
+            };
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    producers_consents_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) producteur. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ConsentWriteRequest"];
+                "multipart/form-data": components["schemas"]["ConsentWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Consent"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Consent"];
+                };
+            };
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    producers_consents_audio_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                consent_id: string;
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) producteur. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/*": string;
+                };
+            };
+        };
+    };
     producers_detach_create: {
         parameters: {
             query?: never;
@@ -16877,6 +17565,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Producer"];
+                };
+            };
+        };
+    };
+    producers_duplicates_retrieve: {
+        parameters: {
+            query?: {
+                first_name?: string;
+                last_name?: string;
+                locality?: string;
+                /** @description Téléphone (format libre). */
+                phone?: string;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuplicateCheck"];
                 };
             };
         };
