@@ -70,12 +70,22 @@ export function groupByParcel(
   return out;
 }
 
+/**
+ * Adresse de l'app terrain de l'environnement en cours : le code d'activation n'existe que dans
+ * la base de cet environnement (staging ou production).
+ */
+export function terrainOrigin(current?: string): string {
+  const here = current ?? (typeof globalThis.location !== "undefined" ? globalThis.location.origin : "");
+  if (/^https:\/\/terrain(-staging)?\.pestai\.africa$/.test(here) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(here)) return here;
+  return "https://terrain.pestai.africa";
+}
+
 /** Message d'activation : lien direct vers l'activation, numéro prérempli. */
 export function activationMessage(
   firstName: string,
   phone: string,
   code: string,
-  origin = "https://terrain.pestai.africa",
+  origin = terrainOrigin(),
 ): string {
   const link = `${origin}/activer?tel=${encodeURIComponent(phone)}`;
   return (

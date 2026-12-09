@@ -1,5 +1,6 @@
 import {
   activationMessage,
+  terrainOrigin,
   groupByParcel,
   telLink,
   topicLabel,
@@ -46,4 +47,15 @@ it("prépare le message d'activation avec le lien direct", () => {
     "https://terrain.pestai.africa/activer?tel=%2B221771234567",
   );
   expect(m).toContain("ABCD-EF12");
+});
+
+it("donne le lien de l'environnement où le code a été créé", () => {
+  expect(terrainOrigin("https://terrain-staging.pestai.africa")).toBe("https://terrain-staging.pestai.africa");
+  expect(terrainOrigin("https://terrain.pestai.africa")).toBe("https://terrain.pestai.africa");
+  expect(terrainOrigin("http://localhost:8081")).toBe("http://localhost:8081");
+  // Ailleurs (app installée, adresse inconnue) : la production.
+  expect(terrainOrigin("https://exemple.org")).toBe("https://terrain.pestai.africa");
+  expect(activationMessage("Awa", "+221771234567", "ABCD-EF12", terrainOrigin("https://terrain-staging.pestai.africa"))).toContain(
+    "https://terrain-staging.pestai.africa/activer?tel=%2B221771234567",
+  );
 });
