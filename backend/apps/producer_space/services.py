@@ -18,6 +18,47 @@ def primary_phone(producer) -> str:
 
 
 @transaction.atomic
+def reset_access(producer, *, organizations, by) -> dict:
+    """Code PIN oublié (lot 20F) : l'agent (ou la console) réinitialise l'accès du producteur.
+
+    Son code PIN et son éventuel mot de passe sont effacés, ses sessions ouvertes sont fermées
+    (téléphone perdu ou prêté), puis un nouveau code d'activation lui est donné, une seule fois,
+    comme à l'ouverture du compte. Ses données (champs, demandes, récoltes) ne bougent pas.
+    Un compte d'équipe (agent, gérant…) ne passe pas par ici.
+    """
+    from apps.accounts import sessions
+    from apps.core.audit import PIN_CHANGE, security_event
+
+    user = producer.user
+    if user is None:
+        raise ValidationError("Ce producteur n'a pas encore de compte : ouvrez-le d'abord.")
+    if user.memberships.exists():
+        raise ValidationError(
+            "Ce numéro est aussi un compte d'équipe : son accès se gère dans l'équipe."
+        )
+    user.set_unusable_password()
+    user.pin_hash = ""
+    user.pin_set_at = None
+    user.pin_failed_attempts = 0
+    user.pin_locked_until = None
+    user.updated_by = by
+    user.save(
+        update_fields=[
+            "password",
+            "pin_hash",
+            "pin_set_at",
+            "pin_failed_attempts",
+            "pin_locked_until",
+            "updated_by",
+            "updated_at",
+        ]
+    )
+    closed = sessions.close_all(user)
+    security_event(PIN_CHANGE, user=user, change="reset_by_staff", sessions_closed=closed)
+    return open_account(producer, organizations=organizations, by=by)
+
+
+@transaction.atomic
 def notify_new_producer(producer, organization, *, by) -> None:
     """Prévient l'administration PEST AI qu'un producteur rejoint une organisation (lot 8)."""
     from apps.notifications.models import Kind
