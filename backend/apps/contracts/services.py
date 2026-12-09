@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
@@ -218,10 +219,70 @@ def warnings_for(contract: OrganizationContract | None, used: dict) -> list[str]
 
 
 def has_service(organization, service: str) -> bool:
-    """Service ouvert à la coopérative. Sans contrat : tout reste ouvert (transition)."""
-    contract = current_contract(organization)
-    if contract is None:
+    """Service ouvert à la coopérative (lot 21C).
+
+    Sans contrat en cours, tout reste ouvert (transition) : coopérative enregistrée avant les
+    offres, contrat seulement à venir, ou contrat terminé sans successeur. Avec un contrat en
+    cours, seuls les services cochés sont ouverts.
+    """
+    if organization is None or not getattr(settings, "CONTRACT_SERVICES_ENFORCED", True):
         return True
-    if contract.status_on() in (ContractStatus.ENDED, ContractStatus.CANCELLED):
-        return False
+    contract = current_contract(organization)
+    if contract is None or contract.status_on() not in (
+        ContractStatus.ACTIVE,
+        ContractStatus.EXPIRING,
+    ):
+        return True
     return service in (contract.services or [])
+
+
+def producer_has_service(producer, service: str) -> bool:
+    """Ouvert au producteur si une de ses coopératives l'a dans son contrat (ou n'a pas encore
+    de contrat). Un producteur sans coopérative garde tout ouvert."""
+    from apps.actors.models import ProducerOrganizationAssignment
+
+    organizations = [
+        a.organization
+        for a in ProducerOrganizationAssignment.objects.filter(
+            producer=producer, end_date__isnull=True
+        ).select_related("organization")
+    ]
+    if not organizations:
+        return True
+    return any(has_service(o, service) for o in organizations)
+
+
+# Message affiché quand un service est fermé par le contrat.
+CLOSED = {
+    Service.DIAGNOSTIC_AI: "Le diagnostic des plantes n'est pas inclus",
+    Service.SMS: "L'envoi de SMS aux producteurs n'est pas inclus",
+    Service.VOICE: "La lecture des conseils à voix haute n'est pas incluse",
+    Service.WEATHER: "La météo et les alertes ne sont pas incluses",
+    Service.PRODUCER_APP: "L'app du producteur n'est pas incluse",
+    Service.ITINERARIES: "Le suivi des itinéraires techniques n'est pas inclus",
+    Service.SOIL: "La mesure du sol n'est pas incluse",
+}
+NOT_IN_CONTRACT = "service_not_in_contract"
+# App du producteur fermée : l'app ferme la session et l'explique à l'écran de connexion.
+PRODUCER_APP_CLOSED = "producer_app_closed"
+
+
+def closed_message(service: str, *, producer: bool = False) -> str:
+    whose = "de votre coopérative" if producer else "de la coopérative"
+    subject = CLOSED.get(service, "Ce service n'est pas inclus")
+    return f"{subject} dans le contrat {whose} avec PEST AI."
+
+
+def require_service(organization, service: str) -> None:
+    from rest_framework.exceptions import PermissionDenied
+
+    if not has_service(organization, service):
+        raise PermissionDenied({"detail": closed_message(service), "code": NOT_IN_CONTRACT})
+
+
+def require_producer_service(producer, service: str) -> None:
+    from rest_framework.exceptions import PermissionDenied
+
+    if not producer_has_service(producer, service):
+        message = closed_message(service, producer=True)
+        raise PermissionDenied({"detail": message, "code": NOT_IN_CONTRACT})

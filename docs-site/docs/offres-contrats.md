@@ -37,7 +37,7 @@ alertes (sans le prix ni le document).
 ## Règles actuelles et suite
 
 - Les limites **avertissent sans bloquer** pour l'instant. Une coopérative sans contrat garde tout
-  ouvert (transition). Le blocage des services non inclus viendra avec le lot 21C.
+  ouvert (transition). Les services non inclus sont fermés depuis le lot 21C (voir plus bas).
 - API : `platform/services/`, `platform/offers/`, `platform/offers/{id}/` (+ `retire/`),
   `platform/contracts/`, `platform/organizations/{id}/contracts/`, `platform/contracts/{id}/`
   (+ `cancel/`, `document/`), `organization/contract/`.
@@ -75,3 +75,24 @@ attente d'agronome.
 - API : `organization/oversight/`, `platform/agents/{id}/employer/`,
   `platform/agronomists/{id}/employer/`, champ `employer` à la création.
 - Migration : `organizations/0004_employeur_des_agents` (ajout d'une colonne, sans perte).
+
+## Services fermés hors contrat (lot 21C)
+
+Avec un contrat **en cours**, seuls les services cochés dans le contrat sont ouverts. Sans
+contrat en cours (aucun contrat, contrat seulement à venir, ou contrat terminé sans successeur),
+tout reste ouvert pendant la transition.
+
+| Service | Ce qui est fermé |
+|---|---|
+| Diagnostic des plantes | La demande de diagnostic (agent et producteur) est refusée avec un message. |
+| SMS aux producteurs | Alertes et conseil de la semaine : le SMS est noté « annulé, non inclus dans le contrat » dans le journal des SMS. Le SMS de bienvenue part toujours. |
+| Voix | La lecture d'un conseil à voix haute est refusée ; le texte reste lisible. Les messages vocaux d'aide ne sont pas concernés. |
+| Météo et alertes | La météo du producteur est vide ; plus d'alerte météo (app ni SMS). |
+| App du producteur | Le producteur ne peut plus entrer dans son espace : l'app ferme la session et affiche le message sur l'écran de connexion. L'agent ne peut plus ouvrir ni réinitialiser son accès. |
+
+- Un producteur rattaché à plusieurs coopératives garde un service si **une** d'elles l'a.
+- Itinéraires et sol : rien n'est fermé pour l'instant (outils de travail des agents).
+- Réglage `CONTRACT_SERVICES_ENFORCED` (activé par défaut) : `false` rouvre tout sans toucher
+  aux contrats.
+- Migration : `messaging/0002_sms_hors_contrat` (nouvelle raison d'annulation, sans changement de
+  table).

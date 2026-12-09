@@ -10825,9 +10825,10 @@ export interface components {
          *     * `day_limit` - Plafond de SMS du jour atteint
          *     * `expired` - Trop ancien pour être encore utile
          *     * `no_consent` - Le producteur ne veut plus de SMS
+         *     * `contract` - SMS non inclus dans le contrat de la coopérative
          * @enum {string}
          */
-        SmsCancelReasonEnum: "week_limit" | "day_limit" | "expired" | "no_consent";
+        SmsCancelReasonEnum: "week_limit" | "day_limit" | "expired" | "no_consent" | "contract";
         SmsConsentRequest: {
             sms_consent: boolean;
         };

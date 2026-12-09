@@ -62,8 +62,11 @@ def _places(producer):
 
 
 def weather_alerts(producer, *, today: date | None = None, fetch: bool = True) -> list[Alert]:
+    from apps.contracts.services import producer_has_service
     from apps.weather.services import RAIN_DAY_MM, for_point
 
+    if not producer_has_service(producer, "weather"):  # lot 21C : hors contrat
+        return []
     today = today or timezone.localdate()
     out: list[Alert] = []
     heavy = Decimal(getattr(settings, "ALERT_HEAVY_RAIN_MM", 30))

@@ -389,6 +389,8 @@ PRODUCER_SELF_MANAGEMENT = env.bool("PRODUCER_SELF_MANAGEMENT", default=False)
 # (consultation) ; PEST AI et ses agents enrôlent. False rend l'ancienne gestion par la
 # coopérative.
 COOP_SUPERVISION = env.bool("COOP_SUPERVISION", default=True)
+# Lot 21C : un service absent du contrat en cours est fermé (false : tout reste ouvert).
+CONTRACT_SERVICES_ENFORCED = env.bool("CONTRACT_SERVICES_ENFORCED", default=True)
 # Seuil en trois niveaux (lot 2) : confiance à partir de laquelle des premiers conseils sans
 # produit sont montrés avant l'agronome, et seuil de la confiance moyenne.
 # Lot 19C : 75 % (consigne du fondateur, 08/12/2026 ; 0,8 avant). Réglable par variable.

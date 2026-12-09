@@ -85,6 +85,18 @@ def resolve_workspace(request) -> WorkspaceContext:
         if producer is None:
             security_event(ACCESS_DENIED, user=user, reason="personal_workspace_unavailable")
             raise PermissionDenied("Aucun profil producteur actif n'est associé à ce compte.")
+        from apps.contracts.services import (
+            PRODUCER_APP_CLOSED,
+            closed_message,
+            producer_has_service,
+        )
+
+        if not producer_has_service(producer, "producer_app"):  # lot 21C
+            security_event(ACCESS_DENIED, user=user, reason="producer_app_not_in_contract")
+            message = closed_message("producer_app", producer=True) + (
+                " Rapprochez-vous de votre agent ou de votre coopérative."
+            )
+            raise PermissionDenied({"detail": message, "code": PRODUCER_APP_CLOSED})
         return WorkspaceContext(
             kind=PERSONAL,
             producer=producer,

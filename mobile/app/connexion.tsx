@@ -18,6 +18,7 @@ import { PinDots, PinKeypad } from "@/components/pin-pad";
 import { Alert, Button, Input, type InputRef, T } from "@/components/ui";
 import { ApiError, DeviceRevokedError, NetworkError } from "@/lib/api";
 import { takeRevocationNotice } from "@/lib/device-revocation";
+import { takeServiceClosedNotice } from "@/lib/service-closed";
 import { DEFAULT_COUNTRY, splitPhone, toInternationalPhone } from "@/lib/phone";
 import { type KnownAccount, hasPasswordForPin, initials, keepPasswordForPin, lastAccount, maskPhone, takePasswordForPin } from "@/lib/pin";
 import { useSession } from "@/lib/session";
@@ -60,6 +61,10 @@ export default function LoginScreen() {
   useEffect(() => {
     void takeRevocationNotice().then((revoked) => {
       if (revoked) setError(new DeviceRevokedError().message);
+    });
+    // Lot 21C : app du producteur absente du contrat de sa coopérative.
+    void takeServiceClosedNotice().then((message) => {
+      if (message) setError(message);
     });
   }, []);
 
