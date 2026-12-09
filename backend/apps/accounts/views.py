@@ -104,7 +104,8 @@ class AccountActivationView(APIView):
         tags=["auth"],
         summary="Activer mon compte",
         description="Numéro de téléphone (ou e-mail pour un agronome), code d'activation reçu "
-        "et mot de passe choisi. "
+        "et mot de passe choisi, ou code PIN à 6 chiffres (`new_pin`, lot 20A : le producteur "
+        "n'a pas besoin de mot de passe). `language` facultatif. "
         "Le code est valable 7 jours, à usage unique, annulé après 5 essais erronés.",
         request=AccountActivationSerializer,
         responses={
@@ -129,7 +130,9 @@ class AccountActivationView(APIView):
             activate_account(
                 phone_number=phone,
                 code=data["code"],
-                new_password=data["new_password"],
+                new_password=data.get("new_password", ""),
+                new_pin=data.get("new_pin", ""),
+                language=data.get("language", ""),
             )
         except DjangoValidationError as exc:
             raise ValidationError({"detail": exc.messages}) from exc

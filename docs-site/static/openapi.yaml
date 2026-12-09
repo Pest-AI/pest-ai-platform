@@ -184,9 +184,10 @@ paths:
   /api/v1/auth/activate/:
     post:
       operationId: auth_activate_create
-      description: Numéro de téléphone (ou e-mail pour un agronome), code d'activation
-        reçu et mot de passe choisi. Le code est valable 7 jours, à usage unique,
-        annulé après 5 essais erronés.
+      description: 'Numéro de téléphone (ou e-mail pour un agronome), code d''activation
+        reçu et mot de passe choisi, ou code PIN à 6 chiffres (`new_pin`, lot 20A
+        : le producteur n''a pas besoin de mot de passe). `language` facultatif. Le
+        code est valable 7 jours, à usage unique, annulé après 5 essais erronés.'
       summary: Activer mon compte
       tags:
       - auth
@@ -9644,10 +9645,22 @@ components:
         new_password:
           type: string
           writeOnly: true
-          minLength: 1
+        new_pin:
+          type: string
+          writeOnly: true
+          description: 'Lot 20A : code PIN à 6 chiffres, à la place du mot de passe.'
+          maxLength: 12
+        language:
+          allOf:
+          - $ref: '#/components/schemas/PreferredLanguageEnum'
+          description: |-
+            Langue choisie à la première connexion (aussi sur sa fiche producteur).
+
+            * `fr` - Français
+            * `wo` - Wolof
+            * `ff` - Pulaar
       required:
       - code
-      - new_password
     ActionEnum:
       enum:
       - create
@@ -10031,8 +10044,8 @@ components:
           description: Identifiant de connexion, format international E.164 (+221…).
         account_activated:
           type: boolean
-          description: Faux tant que la personne invitée n'a pas choisi son mot de
-            passe.
+          description: Faux tant que la personne invitée n'a choisi ni mot de passe
+            ni code PIN.
           readOnly: true
         email:
           type: string
@@ -15368,8 +15381,8 @@ components:
           description: Identifiant de connexion, format international E.164 (+221…).
         account_activated:
           type: boolean
-          description: Faux tant que la personne invitée n'a pas choisi son mot de
-            passe.
+          description: Faux tant que la personne invitée n'a choisi ni mot de passe
+            ni code PIN.
           readOnly: true
       required:
       - account_activated

@@ -179,7 +179,7 @@ def invite_by_phone(
         organization=organization, user=user, invited_by=invited_by, role_codes=role_codes
     )
     code = None
-    if not user.has_usable_password():
+    if not user.is_activated:
         code, _ = issue_activation_code(user=user, issued_by=invited_by)
     return membership, code
 

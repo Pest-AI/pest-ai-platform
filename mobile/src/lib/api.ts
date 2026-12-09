@@ -302,12 +302,18 @@ export function createApiClient({
     },
 
     /** Activation d'un compte invité : code transmis par l'organisation + mot de passe choisi. */
-    async activate(phoneNumber: string, code: string, newPassword: string) {
+    /** Activation : mot de passe, ou code PIN et langue (lot 20A). */
+    async activate(phoneNumber: string, code: string, secret: { password?: string; pin?: string; language?: string }) {
       try {
         await request<unknown>("/api/v1/auth/activate/", {
           method: "POST",
           auth: false,
-          body: { phone_number: phoneNumber, code: code.trim().toUpperCase(), new_password: newPassword },
+          body: {
+            phone_number: phoneNumber,
+            code: code.trim().toUpperCase(),
+            ...(secret.pin ? { new_pin: secret.pin } : { new_password: secret.password ?? "" }),
+            ...(secret.language ? { language: secret.language } : {}),
+          },
         });
       } catch (error) {
         if (error instanceof ApiError && error.status === 429) {

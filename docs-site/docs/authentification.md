@@ -112,6 +112,13 @@ Règles de sécurité :
 - choisir ou changer son code demande le mot de passe ou le code actuel ; un code actuel faux
   compte comme un essai raté.
 
+**Activation sans mot de passe (lot 20A).** Quand l'agent ouvre le compte d'un producteur,
+il lui donne un code d'activation. À sa première connexion, le producteur tape son numéro et ce
+code, choisit sa langue (wolof ou français), puis son code PIN : `POST /api/v1/auth/activate/`
+avec `new_pin` (à la place de `new_password`) et `language`. Le compte est alors activé sans
+mot de passe ; la langue choisie devient aussi celle de sa fiche producteur. Un compte est
+« activé » dès qu'il a un mot de passe **ou** un code PIN.
+
 Dans l'app : après une connexion par mot de passe sans code, l'écran « Mon code PIN » s'ouvre
 (« Plus tard » possible). Le mot de passe tapé reste en mémoire 10 minutes au plus pour éviter
 de le redemander ; il n'est jamais écrit sur le téléphone. Le téléphone garde le dernier compte

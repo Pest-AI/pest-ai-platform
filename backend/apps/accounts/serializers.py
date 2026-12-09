@@ -4,7 +4,7 @@ from django.contrib.auth import password_validation
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from apps.accounts.models import User
+from apps.accounts.models import Language, User
 
 
 class MyMembershipSerializer(serializers.Serializer):
@@ -101,4 +101,25 @@ class AccountActivationSerializer(serializers.Serializer):
     phone_number = serializers.CharField(max_length=32, required=False)
     email = serializers.EmailField(max_length=254, required=False)
     code = serializers.CharField(max_length=16, trim_whitespace=True)
-    new_password = serializers.CharField(write_only=True, trim_whitespace=False)
+    new_password = serializers.CharField(
+        write_only=True, trim_whitespace=False, required=False, allow_blank=True
+    )
+    new_pin = serializers.CharField(
+        write_only=True,
+        required=False,
+        allow_blank=True,
+        max_length=12,
+        help_text="Lot 20A : code PIN à 6 chiffres, à la place du mot de passe.",
+    )
+    language = serializers.ChoiceField(
+        choices=Language.choices,
+        required=False,
+        help_text="Langue choisie à la première connexion (aussi sur sa fiche producteur).",
+    )
+
+    def validate(self, attrs):
+        if not attrs.get("new_password") and not attrs.get("new_pin"):
+            raise serializers.ValidationError(
+                {"new_pin": "Choisissez un code PIN (ou un mot de passe)."}
+            )
+        return attrs

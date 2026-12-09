@@ -100,6 +100,11 @@ class User(BaseModel, AbstractBaseUser, PermissionsMixin):
     def full_name(self) -> str:
         return f"{self.first_name} {self.last_name}".strip()
 
+    @property
+    def is_activated(self) -> bool:
+        """Compte activé : un mot de passe ou un code PIN est choisi (lot 20A)."""
+        return self.has_usable_password() or bool(self.pin_hash)
+
     def __str__(self) -> str:
         return f"{self.full_name} ({self.phone_number})"
 
