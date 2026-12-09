@@ -209,6 +209,9 @@ export default function EnrolmentScreen() {
   const ring = useMemo(() => d.points.map((p) => p.position), [d.points]);
 
   if (status !== "signedIn") return <Redirect href="/connexion" />;
+  // Lot 20G (09/12/2026) : seuls PEST AI et l'agent enregistrent les champs (le serveur refuse
+  // aussi). Le parcours court du producteur reste prêt pour le producteur indépendant (phase 2).
+  if (personal) return <Redirect href="/champs" />;
   if (!workspace) return <Redirect href="/espaces" />;
 
   const close = () => {

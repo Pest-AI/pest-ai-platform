@@ -131,3 +131,21 @@ espace personnel, tout est enregistré tout de suite.
   Refusé pour un numéro qui est aussi un compte d'équipe (son accès se gère dans l'équipe).
 - Après 10 codes faux, le message indique désormais de demander à son agent de réinitialiser
   l'accès. Aucune migration.
+
+## Le producteur consulte et déclare (lot 20G)
+
+**Décision du fondateur (09/12/2026)** : pour l'instant, tout passe par une coopérative. PEST AI
+(console) et l'agent enrôlent les champs, démarrent les cycles et modifient les parcelles et
+leur AgroID. Le producteur **consulte**, photographie une plante, demande un diagnostic,
+demande de l'aide et **déclare** ses récoltes et ses travaux (confirmés par l'agent).
+
+- Serveur : l'espace personnel ne donne plus `personal.parcels.register`,
+  `personal.parcels.manage` ni `personal.crop_cycles.manage`. Il garde la lecture de ses champs,
+  cycles, campagnes, opérations et récoltes (`personal.parcels.view`). Réglage
+  `PRODUCER_SELF_MANAGEMENT` (faux par défaut) : le rouvrir pour le producteur indépendant
+  (phase 2 ou 3) ; les tests de ce parcours tournent avec ce réglage.
+- App : « Tracer mon champ » retiré (tuile de l'accueil remplacée par « Travaux », lien retiré de
+  la carte AgroID, l'adresse du tracé renvoie vers Mes champs) ; « Démarrer un cycle » et les
+  modifications de parcelle disparaissent d'eux-mêmes (droits de l'espace).
+- Grand écran (PC, tablette) : le menu latéral du producteur est le sien (Accueil, Mes champs,
+  Messages, Ma carte AgroID, et « Photo d'une plante »), plus celui de l'agent.

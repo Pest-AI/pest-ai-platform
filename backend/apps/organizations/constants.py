@@ -277,6 +277,17 @@ PERSONAL_PERMISSIONS = [
     ("personal.workspace.sync", "Synchroniser son espace personnel hors ligne."),
 ]
 PERSONAL_PERMISSION_CODES = [code for code, _ in PERSONAL_PERMISSIONS]
+# Décision du fondateur du 09/12/2026 (lot 20G) : pour l'instant, le producteur passe toujours
+# par une coopérative. Il consulte, photographie, demande un diagnostic et déclare (récoltes,
+# travaux, à confirmer par l'agent) ; seuls PEST AI et l'agent enregistrent ses champs,
+# démarrent ses cycles et modifient ses parcelles. Les codes retirés restent au catalogue pour
+# le producteur indépendant (phase 2 ou 3).
+PERSONAL_WRITE_CODES = (
+    "personal.parcels.register",
+    "personal.parcels.manage",
+    "personal.crop_cycles.manage",
+)
+PERSONAL_GRANTED_CODES = [c for c in PERSONAL_PERMISSION_CODES if c not in PERSONAL_WRITE_CODES]
 PERMISSIONS += [
     (code, "personal", SCOPE_PERSONAL, description) for code, description in PERSONAL_PERMISSIONS
 ]

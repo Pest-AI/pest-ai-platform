@@ -9,10 +9,10 @@ import {
   Droplets,
   Hand,
   LifeBuoy,
+  ListChecks,
   Pause,
   Play,
   QrCode,
-  Route,
   Sprout,
   Sun,
   Volume2,
@@ -140,7 +140,8 @@ export function ProducerHome() {
     { label: "Champs", Icon: Sprout, onPress: () => router.push("/champs") },
     { label: "AgroID", Icon: QrCode, onPress: () => router.push("/ma-carte") },
     { label: "Aide", Icon: LifeBuoy, onPress: () => router.push("/aide"), dot: Boolean(badges?.unread.help_reply) },
-    { label: "Tracer", Icon: Route, onPress: () => router.push("/parcelles/nouvelle") },
+    // Lot 20G : seul l'agent enregistre les champs ; « Tracer » laisse la place à Mes travaux.
+    { label: "Travaux", Icon: ListChecks, onPress: () => router.push("/travaux") },
     { label: "Récolte", Icon: Wheat, onPress: () => router.push("/recolte") },
   ];
 

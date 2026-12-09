@@ -76,15 +76,23 @@ def resolve_workspace(request) -> WorkspaceContext:
     if kind == PERSONAL:
         # Espace personnel (D-01, cas B) : profil Producer actif lié au compte requis.
         # Les droits sont les permissions de portée personal, jamais un rôle (D-11).
+        from django.conf import settings
+
         from apps.actors.selectors import active_personal_profile
-        from apps.organizations.constants import PERSONAL_PERMISSION_CODES
+        from apps.organizations.constants import PERSONAL_GRANTED_CODES, PERSONAL_PERMISSION_CODES
 
         producer = active_personal_profile(user)
         if producer is None:
             security_event(ACCESS_DENIED, user=user, reason="personal_workspace_unavailable")
             raise PermissionDenied("Aucun profil producteur actif n'est associé à ce compte.")
         return WorkspaceContext(
-            kind=PERSONAL, producer=producer, permission_codes=frozenset(PERSONAL_PERMISSION_CODES)
+            kind=PERSONAL,
+            producer=producer,
+            permission_codes=frozenset(
+                PERSONAL_PERMISSION_CODES
+                if settings.PRODUCER_SELF_MANAGEMENT
+                else PERSONAL_GRANTED_CODES
+            ),
         )
 
     membership = selectors.get_active_membership(user=user, organization_id=organization_id)
