@@ -34,8 +34,8 @@ LOCK_FOR = timedelta(minutes=15)
 DISABLE_AFTER = 10
 GENERIC_ERROR = "Numéro ou code PIN incorrect."
 DISABLED = (
-    "Trop d'essais : le code PIN est désactivé. Connectez-vous avec votre mot de passe "
-    "et choisissez un nouveau code."
+    "Trop d'essais : le code PIN est désactivé. Connectez-vous avec votre mot de passe, "
+    "ou demandez à votre agent de réinitialiser votre accès."
 )
 WEAK = {"123456", "654321", "121212", "123123", "112233", "102030", "111222", "696969", "159753"}
 

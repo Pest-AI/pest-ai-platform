@@ -114,3 +114,20 @@ espace personnel, tout est enregistré tout de suite.
   carte à l'autre, « Tracer un autre champ ».
 - Migrations : `producer_space/0004_declarations_du_producteur` (table des déclarations) et
   `notifications/0009_types_declarations` (deux types de notification, sans changement de table).
+
+## Code oublié (lot 20F)
+
+- **Le producteur** : sur l'écran du code PIN, « Code oublié ? » explique d'appeler son agent,
+  puis « J'ai un nouveau code » ouvre l'activation avec son numéro prérempli. Le producteur n'a
+  pas de mot de passe ; le lien « mot de passe » reste pour les membres d'équipe.
+- **L'agent** (fiche du producteur, carte « Compte PEST AI ») ou le Web OS (fiche producteur,
+  « Code d'activation », et console PEST AI → Producteurs) : sur un compte déjà activé,
+  « Code oublié : réinitialiser son accès », avec confirmation.
+- **Effet** : code PIN et mot de passe effacés, toutes ses sessions fermées (téléphone perdu ou
+  prêté), nouveau code d'activation valable 7 jours, donné une seule fois. Ses champs, demandes,
+  diagnostics et récoltes ne bougent pas. Journal de sécurité `pin_change / reset_by_staff`.
+- API : `POST /api/v1/producers/{id}/account/reset/` (permission `producers.create`, agent
+  terrain compris) et `POST /api/v1/platform/producers/{id}/account/reset/` (Super Admin).
+  Refusé pour un numéro qui est aussi un compte d'équipe (son accès se gère dans l'équipe).
+- Après 10 codes faux, le message indique désormais de demander à son agent de réinitialiser
+  l'accès. Aucune migration.

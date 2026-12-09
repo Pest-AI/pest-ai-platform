@@ -454,6 +454,31 @@ class OpenAccountView(APIView):
         return Response(_account(result), status=status.HTTP_201_CREATED)
 
 
+class ResetAccessView(APIView):
+    permission_classes = [IsAuthenticated, WorkspacePermission]
+    required_permissions = {"POST": "producers.create"}
+
+    @extend_schema(
+        tags=TAG,
+        summary="Réinitialiser l'accès du producteur (code oublié)",
+        description="Lot 20F. Efface son code PIN, ferme ses sessions et renvoie un nouveau "
+        "code d'activation, une seule fois. Ses données ne bougent pas. Agent terrain compris.",
+        request=None,
+        responses={201: S.OpenAccountSerializer},
+    )
+    def post(self, request, pk):
+        from apps.actors.selectors import visible_producers
+
+        ws = request.workspace
+        producer = visible_producers(ws.organization).filter(pk=pk).first()
+        if producer is None:
+            raise NotFound("Producteur introuvable dans cet espace.")
+        result = _run(
+            services.reset_access, producer, organizations=[ws.organization], by=request.user
+        )
+        return Response(_account(result), status=status.HTTP_201_CREATED)
+
+
 def _account(result) -> dict:
     def ref(p):
         return {"id": p.pk, "agroid": p.agroid, "local_name": p.local_name}
@@ -586,6 +611,31 @@ class PlatformOpenAccountView(APIView):
             pk__in=producer.assignments.filter(end_date__isnull=True).values("organization_id")
         )
         result = _run(services.open_account, producer, organizations=list(orgs), by=request.user)
+        return Response(_account(result), status=status.HTTP_201_CREATED)
+
+
+class PlatformResetAccessView(APIView):
+    permission_classes = [IsAuthenticated, PlatformPermission]
+    required_permissions = {"POST": "platform.organizations.manage"}
+
+    @extend_schema(
+        tags=TAG,
+        summary="Réinitialiser l'accès d'un producteur (console)",
+        description="Lot 20F. Comme pour une coopérative. Réservé au Super Admin.",
+        request=None,
+        responses={201: S.OpenAccountSerializer},
+    )
+    def post(self, request, pk):
+        from apps.actors.models import Producer
+        from apps.organizations.models import Organization
+
+        producer = Producer.objects.filter(pk=pk, is_archived=False).first()
+        if producer is None:
+            raise NotFound("Producteur introuvable.")
+        orgs = Organization.objects.filter(
+            pk__in=producer.assignments.filter(end_date__isnull=True).values("organization_id")
+        )
+        result = _run(services.reset_access, producer, organizations=list(orgs), by=request.user)
         return Response(_account(result), status=status.HTTP_201_CREATED)
 
 

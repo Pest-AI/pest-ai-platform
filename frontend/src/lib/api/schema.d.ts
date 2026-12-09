@@ -4002,6 +4002,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/producers/{id}/account/reset/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Réinitialiser l'accès d'un producteur (console)
+         * @description Lot 20F. Comme pour une coopérative. Réservé au Super Admin.
+         */
+        post: operations["platform_producers_account_reset_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/sms/": {
         parameters: {
             query?: never;
@@ -4161,6 +4181,26 @@ export interface paths {
          * @description Crée le compte sur le numéro principal du producteur (ou le rouvre s'il n'a jamais été activé) et renvoie un code d'activation, une seule fois. Les parcelles qu'il exploite et que l'organisation suit lui sont ouvertes en consultation (l'agent terrain compris, décision du 02/12/2026).
          */
         post: operations["producers_account_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/producers/{id}/account/reset/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Réinitialiser l'accès du producteur (code oublié)
+         * @description Lot 20F. Efface son code PIN, ferme ses sessions et renvoie un nouveau code d'activation, une seule fois. Ses données ne bougent pas. Agent terrain compris.
+         */
+        post: operations["producers_account_reset_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -17738,6 +17778,27 @@ export interface operations {
             };
         };
     };
+    platform_producers_account_reset_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenAccount"];
+                };
+            };
+        };
+    };
     platform_sms_list: {
         parameters: {
             query?: {
@@ -17986,6 +18047,30 @@ export interface operations {
         };
     };
     producers_account_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenAccount"];
+                };
+            };
+        };
+    };
+    producers_account_reset_create: {
         parameters: {
             query?: never;
             header: {
