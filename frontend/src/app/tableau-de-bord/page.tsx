@@ -147,6 +147,8 @@ export default async function DashboardPage({
     api.GET("/api/v1/crops/"),
   ]);
   const alerts = (await api.GET("/api/v1/zone-alerts/", { params: { query: { active: true } } })).data?.results ?? [];
+  // Lot 21A : le contrat PEST AI de la coopérative (offre, échéance, limites, services).
+  const contract = (await api.GET("/api/v1/organization/contract/", { params: { header } })).data;
   if (!me) redirect("/connexion?erreur=session");
   if (!orgResult.data) redirect("/espaces?erreur=acces");
 
@@ -300,6 +302,7 @@ export default async function DashboardPage({
           href="/equipe"
         />
       </StatRow>
+      {contract ? <ContractCard data={contract} /> : null}
 
       <Onboarding steps={steps} />
 
@@ -456,5 +459,70 @@ export default async function DashboardPage({
         </Card>
       </div>
     </AppShell>
+  );
+}
+
+
+/** Contrat PEST AI de la coopérative (lot 21A) : ce qu'il lui ouvre et où elle en est. */
+function ContractCard({
+  data,
+}: {
+  data: {
+    contract: {
+      offer_name: string;
+      status: string;
+      start_date: string;
+      end_date?: string | null;
+      max_producers?: number | null;
+      max_agents?: number | null;
+      max_hectares?: string | null;
+      services_detail: { code: string; label: string }[];
+    } | null;
+    usage: { producers: number; agents: number; hectares: string };
+    warnings: string[];
+  };
+}) {
+  const c = data.contract;
+  const line = (label: string, used: number, max: number | string | null | undefined) =>
+    `${used.toLocaleString("fr-FR")}${max !== null && max !== undefined ? ` / ${Number(max).toLocaleString("fr-FR")}` : ""} ${label}`;
+  return (
+    <Card className="mt-5 rounded-2xl px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-display text-[16px] font-semibold">
+          {c ? `Contrat PEST AI · ${c.offer_name}` : "Contrat PEST AI"}
+        </p>
+        {c ? (
+          <span className="text-[13px] text-muted">
+            du {formatDate(c.start_date)}
+            {c.end_date ? ` au ${formatDate(c.end_date)}` : ", sans date de fin"}
+          </span>
+        ) : null}
+      </div>
+      {c ? (
+        <>
+          <p className="mt-2 text-[13.5px] text-muted">
+            {line("producteurs", data.usage.producers, c.max_producers)} ·{" "}
+            {line("agents terrain", data.usage.agents, c.max_agents)} ·{" "}
+            {line("ha suivis", Number(data.usage.hectares), c.max_hectares)}
+          </p>
+          {c.services_detail.length ? (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {c.services_detail.map((s) => (
+                <span key={s.code} className="rounded-full bg-brand-50 px-2.5 py-1 text-[12px] font-semibold text-forest">
+                  {s.label}
+                </span>
+              ))}
+            </div>
+          ) : null}
+        </>
+      ) : null}
+      {data.warnings.length ? (
+        <ul className="mt-3 space-y-1 text-[13px] font-semibold text-[#8a5a00]">
+          {data.warnings.map((w) => (
+            <li key={w}>{w}</li>
+          ))}
+        </ul>
+      ) : null}
+    </Card>
   );
 }

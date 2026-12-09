@@ -146,6 +146,8 @@ export const ADMIN_NAV: NavSection[] = [
         href: "/admin/organisations",
       },
       { label: "Producteurs", icon: "users", href: "/admin/producteurs" }, // lot 7
+      { label: "Contrats", icon: "scroll", href: "/admin/contrats" }, // lot 21A
+      { label: "Offres", icon: "layers", href: "/admin/offres" }, // lot 21A
       { label: "Programmes", icon: "layers" },
     ],
   },
