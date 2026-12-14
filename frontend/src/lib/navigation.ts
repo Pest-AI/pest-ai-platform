@@ -1,10 +1,11 @@
 /**
- * Navigation latérale du Web OS, par espace.
+ * Navigation du Web OS, par espace (lot 23 : 4 à 6 entrées par profil, voir
+ * « PEST-AI-OS-Lot23-Architecture-Web-OS » dans le projet).
  *
- * Les entrées suivent les modules du plan MVP (J9 → J23). Une entrée sans `href`
- * n'est pas encore livrée : elle s'affiche « Bientôt » et n'est pas cliquable.
- * Les modules d'après le MVP (recommandations, programmes, rapports) n'apparaissent
- * pas tant qu'ils ne sont pas planifiés dans le sprint en cours.
+ * Chaque entrée de la barre latérale est une rubrique. Les pages qui ne sont plus dans la barre
+ * restent accessibles : elles deviennent les onglets de leur rubrique (`tabs`), affichés en haut
+ * de page. Une rubrique est active quand la page courante commence par l'un de ses `match`.
+ * Une entrée sans `href` n'est pas encore livrée : elle s'affiche « Bientôt » et n'est pas cliquable.
  */
 export type NavIcon =
   | "home"
@@ -23,185 +24,203 @@ export type NavIcon =
   | "scroll"
   | "map"
   | "team"
-  | "book";
+  | "book"
+  | "radio"
+  | "check"
+  | "key"
+  | "settings";
 
-export type NavItem = { label: string; icon: NavIcon; href?: string };
+export type NavTab = { label: string; href: string };
+export type NavItem = {
+  label: string;
+  icon: NavIcon;
+  href?: string;
+  /** Débuts d'adresse qui rattachent une page à la rubrique (par défaut : `href`). */
+  match?: string[];
+  /** Pages de la rubrique, en onglets. */
+  tabs?: NavTab[];
+};
 export type NavSection = { title?: string; items: NavItem[] };
 
-/** Entrée ajoutée à la navigation d'un agronome (voir AppShell) : référentiel tenu par PEST AI. */
+/** Entrée ajoutée à la navigation d'un agronome de coopérative : référentiel tenu par PEST AI. */
 export const KNOWLEDGE_ITEM: NavItem = {
-  label: "Base de connaissances",
+  label: "Référentiels",
   icon: "book",
   href: "/connaissances",
+  match: ["/connaissances"],
 };
 
+const KNOWLEDGE_TABS: NavTab[] = [
+  { label: "Base de connaissances", href: "/connaissances" },
+  { label: "Itinéraires", href: "/connaissances/itineraires" },
+  { label: "Calendriers", href: "/connaissances/calendriers" },
+  { label: "Rendements", href: "/connaissances/rendements" },
+  { label: "Seuils de sol", href: "/connaissances/seuils-sol" },
+  { label: "Doses de sol", href: "/connaissances/doses-sol" },
+  { label: "Communes", href: "/connaissances/communes" },
+  { label: "Produits homologués", href: "/connaissances/produits" },
+];
+
+const RESEARCH_TABS: NavTab[] = [
+  { label: "Cas proposés", href: "/recherche/cas" },
+  { label: "Dossiers", href: "/recherche/dossiers" },
+  { label: "Rapport", href: "/recherche/rapport" },
+];
+
+/** Espace coopérative (administrateur, gérant, agent, agronome de la coopérative). */
 export const COOPERATIVE_NAV: NavSection[] = [
   {
-    title: "Pilotage",
     items: [
-      { label: "Vue d'ensemble", icon: "home", href: "/tableau-de-bord" },
+      { label: "Accueil", icon: "home", href: "/tableau-de-bord" },
+      // Lot 23B : vraie carte plein écran. En attendant, registre des parcelles et AgroID.
+      { label: "Carte", icon: "map", href: "/parcelles", match: ["/parcelles"] },
+      {
+        label: "Campagne",
+        icon: "calendar",
+        href: "/campagnes",
+        match: ["/campagnes", "/cycles", "/itineraires"],
+        tabs: [
+          { label: "Campagnes", href: "/campagnes" },
+          { label: "Cycles de culture", href: "/cycles" },
+          { label: "Itinéraires", href: "/itineraires" },
+        ],
+      },
+      {
+        label: "Producteurs",
+        icon: "users",
+        href: "/producteurs",
+        match: ["/producteurs", "/sms"],
+        tabs: [
+          { label: "Producteurs", href: "/producteurs" },
+          { label: "SMS aux producteurs", href: "/sms" },
+        ],
+      },
+      {
+        label: "Suivi terrain",
+        icon: "radio",
+        href: "/demandes-aide",
+        match: ["/demandes-aide", "/diagnostics", "/observations", "/conflits", "/agronomie"],
+        tabs: [
+          { label: "Demandes d'aide", href: "/demandes-aide" },
+          { label: "Diagnostics", href: "/diagnostics" },
+          { label: "Observations", href: "/observations" },
+          { label: "Conflits de saisie", href: "/conflits" },
+          { label: "Espace agronome", href: "/agronomie" },
+        ],
+      },
+      {
+        label: "Rapports",
+        icon: "chart",
+        href: "/rendements",
+        match: ["/rendements"],
+        tabs: [{ label: "Production attendue", href: "/rendements" }],
+      },
     ],
-  },
-  {
-    title: "Registre",
-    items: [
-      { label: "Producteurs", icon: "users", href: "/producteurs" }, // J9
-      { label: "Parcelles & AgroID", icon: "map", href: "/parcelles" }, // J14
-      { label: "SMS aux producteurs", icon: "mail", href: "/sms" }, // lot 17
-    ],
-  },
-  {
-    title: "Production",
-    items: [
-      { label: "Campagnes", icon: "calendar", href: "/campagnes" }, // J16 → J17
-      { label: "Itinéraires", icon: "route", href: "/itineraires" }, // lot 3
-      { label: "Production attendue", icon: "wheat", href: "/rendements" }, // lot 6
-    ],
-  },
-  {
-    title: "Terrain",
-    items: [
-      { label: "Observations", icon: "eye", href: "/observations" }, // J19
-      { label: "Diagnostics", icon: "leaf", href: "/diagnostics" }, // semaine 5
-      { label: "Demandes d'aide", icon: "users", href: "/demandes-aide" }, // lot 7
-      { label: "Conflits de saisie", icon: "layers", href: "/conflits" }, // lot 15
-      { label: "Espace agronome", icon: "chart", href: "/agronomie" }, // J19
-    ],
-  },
-  {
-    title: "Organisation",
-    items: [{ label: "Équipe", icon: "team", href: "/equipe" }],
   },
 ];
 
-/** Espace de l'organisation PEST AI : agronomes qui valident diagnostics et base de connaissances. */
+/** Espace de l'organisation PEST AI : agronomes qui valident diagnostics et référentiels. */
 export const AGRONOMY_NAV: NavSection[] = [
   {
-    title: "Mon travail",
     items: [
-      { label: "Tableau de bord", icon: "home", href: "/agronome" },
-      { label: "Diagnostics", icon: "leaf", href: "/diagnostics" },
-      { label: "Surveillance", icon: "map", href: "/surveillance" },
-    ],
-  },
-  {
-    title: "Référentiels",
-    items: [
-      { label: "Base de connaissances", icon: "book", href: "/connaissances" },
-      {
-        label: "Itinéraires techniques",
-        icon: "route",
-        href: "/connaissances/itineraires",
-      },
-      {
-        label: "Calendriers culturaux",
-        icon: "calendar",
-        href: "/connaissances/calendriers",
-      },
-      {
-        label: "Rendements de référence",
-        icon: "wheat",
-        href: "/connaissances/rendements",
-      },
-      {
-        label: "Seuils de sol",
-        icon: "layers",
-        href: "/connaissances/seuils-sol",
-      }, // lot 16
-      { label: "Doses de sol", icon: "book", href: "/connaissances/doses-sol" }, // lot 16b
-      { label: "Communes", icon: "map", href: "/connaissances/communes" },
-      {
-        label: "Produits homologués",
-        icon: "shield",
-        href: "/connaissances/produits",
-      },
-    ],
-  },
-  {
-    title: "Recherche",
-    items: [
-      { label: "Cas proposés", icon: "eye", href: "/recherche/cas" },
-      {
-        label: "Dossiers de recherche",
-        icon: "scroll",
-        href: "/recherche/dossiers",
-      },
-      { label: "Rapport", icon: "chart", href: "/recherche/rapport" },
+      { label: "À faire", icon: "check", href: "/agronome" },
+      { label: "Carte", icon: "map", href: "/surveillance", match: ["/surveillance"] },
+      // Lot 23C : liste des coopératives suivies et de leurs campagnes.
+      { label: "Mes coopératives", icon: "building" },
+      { label: "Diagnostics", icon: "leaf", href: "/diagnostics", match: ["/diagnostics"] },
+      { label: "Référentiels", icon: "book", href: "/connaissances", match: ["/connaissances"], tabs: KNOWLEDGE_TABS },
+      { label: "Recherche", icon: "scroll", href: "/recherche/dossiers", match: ["/recherche"], tabs: RESEARCH_TABS },
     ],
   },
 ];
 
-/** Console d'administration PEST AI. Les entrées sans lien sont planifiées dans le sprint en cours. */
+/** Console d'administration PEST AI. */
 export const ADMIN_NAV: NavSection[] = [
   {
-    title: "Pilotage",
-    items: [{ label: "Vue d'ensemble", icon: "home", href: "/admin" }],
-  },
-  {
-    title: "Réseau",
     items: [
+      { label: "Accueil", icon: "home", href: "/admin" },
+      // Lot 23B : carte de toutes les parcelles suivies.
+      { label: "Carte", icon: "map" },
       {
         label: "Organisations",
         icon: "building",
         href: "/admin/organisations",
-      },
-      { label: "Producteurs", icon: "users", href: "/admin/producteurs" }, // lot 7
-      { label: "Contrats", icon: "scroll", href: "/admin/contrats" }, // lot 21A
-      { label: "Offres", icon: "layers", href: "/admin/offres" }, // lot 21A
-      { label: "Programmes", icon: "layers" },
-    ],
-  },
-  {
-    title: "Équipes PEST AI",
-    items: [
-      { label: "Agents terrain", icon: "route", href: "/admin/agents" },
-      { label: "Agronomes", icon: "wheat", href: "/admin/agronomes" },
-      { label: "Utilisateurs", icon: "users" },
-    ],
-  },
-  {
-    title: "Agronomie",
-    items: [
-      { label: "Diagnostics", icon: "leaf", href: "/diagnostics" },
-      { label: "Base de connaissances", icon: "book", href: "/connaissances" },
-      {
-        label: "Itinéraires techniques",
-        icon: "route",
-        href: "/connaissances/itineraires",
+        match: ["/admin/organisations", "/admin/producteurs"],
+        tabs: [
+          { label: "Organisations", href: "/admin/organisations" },
+          { label: "Producteurs", href: "/admin/producteurs" },
+        ],
       },
       {
-        label: "Calendriers culturaux",
-        icon: "calendar",
-        href: "/connaissances/calendriers",
+        // Lot 23D : page unique. En attendant, les pages existantes en onglets.
+        label: "Utilisateurs et accès",
+        icon: "key",
+        href: "/admin/agents",
+        match: ["/admin/agents", "/admin/agronomes", "/admin/appareils"],
+        tabs: [
+          { label: "Agents terrain", href: "/admin/agents" },
+          { label: "Agronomes", href: "/admin/agronomes" },
+          { label: "Appareils", href: "/admin/appareils" },
+        ],
       },
       {
-        label: "Rendements de référence",
-        icon: "wheat",
-        href: "/connaissances/rendements",
+        label: "Offres et contrats",
+        icon: "scroll",
+        href: "/admin/contrats",
+        match: ["/admin/contrats", "/admin/offres"],
+        tabs: [
+          { label: "Contrats", href: "/admin/contrats" },
+          { label: "Offres", href: "/admin/offres" },
+        ],
       },
       {
-        label: "Seuils de sol",
-        icon: "layers",
-        href: "/connaissances/seuils-sol",
-      }, // lot 16
-      { label: "Doses de sol", icon: "book", href: "/connaissances/doses-sol" }, // lot 16b
-      { label: "Communes", icon: "map", href: "/connaissances/communes" },
-      {
-        label: "Produits homologués",
-        icon: "shield",
-        href: "/connaissances/produits",
+        label: "Agronomie",
+        icon: "book",
+        href: "/diagnostics",
+        match: ["/diagnostics", "/connaissances", "/recherche", "/surveillance"],
+        tabs: [
+          { label: "Diagnostics", href: "/diagnostics" },
+          { label: "Référentiels", href: "/connaissances" },
+          { label: "Recherche", href: "/recherche/dossiers" },
+          { label: "Surveillance", href: "/surveillance" },
+        ],
       },
-      { label: "Surveillance", icon: "map", href: "/surveillance" },
-      { label: "Recherche", icon: "scroll", href: "/recherche/dossiers" },
-    ],
-  },
-  {
-    title: "Plateforme",
-    items: [
-      { label: "Consommation et coûts", icon: "chart", href: "/admin/couts" },
-      { label: "Appareils", icon: "shield", href: "/admin/appareils" }, // lot 15
-      { label: "SMS", icon: "mail", href: "/admin/sms" }, // lot 17
-      { label: "Journal d'audit", icon: "scroll" },
     ],
   },
 ];
+
+/** Bas de la barre de la console : réglages de la plateforme. */
+export const ADMIN_SETTINGS: NavItem = {
+  label: "Paramètres",
+  icon: "settings",
+  href: "/admin/couts",
+  match: ["/admin/couts", "/admin/sms"],
+  tabs: [
+    { label: "Consommation et coûts", href: "/admin/couts" },
+    { label: "SMS", href: "/admin/sms" },
+  ],
+};
+
+/**
+ * Une page appartient-elle à cette rubrique ? Sans `match`, seule l'adresse exacte compte
+ * (l'Accueil de la console, `/admin`, ne doit pas prendre toutes les pages `/admin/…`).
+ */
+export function inItem(item: NavItem, path: string): boolean {
+  if (!item.match) return item.href === path;
+  return item.match.some((p) => path === p || path.startsWith(`${p}/`));
+}
+
+/** Rubrique de la page courante, ou `null` (notifications, équipe…). */
+export function activeItem(nav: NavSection[], path: string, extra: NavItem[] = []): NavItem | null {
+  for (const item of [...nav.flatMap((s) => s.items), ...extra]) if (inItem(item, path)) return item;
+  return null;
+}
+
+/** Onglet actif : celui dont l'adresse correspond le mieux à la page. */
+export function activeTab(tabs: NavTab[], path: string): NavTab | null {
+  let best: NavTab | null = null;
+  for (const tab of tabs) {
+    if ((path === tab.href || path.startsWith(`${tab.href}/`)) && (!best || tab.href.length > best.href.length)) best = tab;
+  }
+  return best;
+}

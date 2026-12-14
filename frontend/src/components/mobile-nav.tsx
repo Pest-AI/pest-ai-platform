@@ -8,7 +8,7 @@ import type * as React from "react";
  * Menu des petits écrans : la barre latérale s'ouvre dans un tiroir.
  * Élément natif <dialog> : focus piégé, touche Échap et lecteurs d'écran gérés par le navigateur.
  */
-export function MobileNav({ children }: { children: React.ReactNode }) {
+export function MobileNav({ children, dark = false }: { children: React.ReactNode; dark?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   return (
     <>
@@ -17,7 +17,7 @@ export function MobileNav({ children }: { children: React.ReactNode }) {
         onClick={() => ref.current?.showModal()}
         aria-label="Ouvrir le menu"
         aria-haspopup="dialog"
-        className="-ml-1.5 grid size-9 place-items-center rounded-lg text-ink hover:bg-subtle lg:hidden"
+        className="-ml-1.5 grid size-9 place-items-center rounded-lg text-white hover:bg-white/10 lg:hidden"
       >
         <Menu className="size-5" aria-hidden />
       </button>
@@ -28,7 +28,7 @@ export function MobileNav({ children }: { children: React.ReactNode }) {
           // Fermeture au clic sur le fond ou sur un lien du menu.
           if (e.target === e.currentTarget || (e.target as HTMLElement).closest("a")) e.currentTarget.close();
         }}
-        className="m-0 h-dvh max-h-dvh w-[min(300px,85vw)] max-w-none bg-deep p-0 text-white backdrop:bg-night/50 backdrop:backdrop-blur-[2px] open:animate-[nav-in_180ms_ease-out]"
+        className={`m-0 h-dvh max-h-dvh w-[min(300px,85vw)] max-w-none ${dark ? "bg-night" : "bg-brand-900"} p-0 text-white backdrop:bg-night/50 backdrop:backdrop-blur-[2px] open:animate-[nav-in_180ms_ease-out]`}
       >
         <button
           type="button"

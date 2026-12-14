@@ -8,6 +8,24 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 23A — décembre 2026
+
+- **Web OS : coque au nouveau design** (direction artistique de l'app producteur, voir
+  « PEST-AI-OS-Lot23-Architecture-Web-OS » dans le projet). Aucune API ni migration.
+- Barre latérale à 4 à 6 rubriques par profil (`src/lib/navigation.ts`) : coopérative
+  (Accueil, Carte, Campagne, Producteurs, Suivi terrain, Rapports), agronome PEST AI (À faire,
+  Carte, Mes coopératives, Diagnostics, Référentiels, Recherche), console (Accueil, Carte,
+  Organisations, Utilisateurs et accès, Offres et contrats, Agronomie ; Paramètres en bas).
+  Aucune page n'est supprimée : les pages sorties de la barre deviennent les **onglets** de
+  leur rubrique (`tabs`), rattachées par `match`. Une entrée sans `match` n'est active que sur
+  son adresse exacte.
+- Choix de la campagne déplacé dans la barre latérale ; « Équipe » passe dans le menu du
+  profil ; barre du haut verte prolongée par les onglets et par `PageHeader` (pleine largeur,
+  arrondi de 36 px, bouton principal en or).
+- Polices : titres en TeX Gyre Adventor (`src/app/fonts`, licence GUST), texte en Inter
+  (nouvelle dépendance `@fontsource-variable/inter`, auto-hébergée). Cartes arrondies à 20 px.
+- Carte, Mes coopératives et Utilisateurs et accès arrivent dans les lots 23B à 23D.
+
 ## Lot 19E — décembre 2026
 
 - **Agenda de l'agent et priorités du jour** : nouvelle app `agenda` (migration
