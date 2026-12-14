@@ -18,6 +18,7 @@ import uuid
 from datetime import timedelta
 from statistics import median
 
+from django.contrib.gis.db.models import Extent
 from django.contrib.gis.geos import Polygon
 from django.db.models import Count, Max, Q, Sum
 from django.db.models.functions import Coalesce, TruncMonth, TruncWeek
@@ -79,6 +80,17 @@ class _TotalsSerializer(serializers.Serializer):
     parcels = serializers.IntegerField()
     area_m2 = serializers.FloatField()
     agents = serializers.IntegerField()
+    target_members = serializers.IntegerField(
+        allow_null=True, help_text="Somme des objectifs de producteurs (lot 24D)."
+    )
+    target_hectares = serializers.FloatField(
+        allow_null=True, help_text="Somme des objectifs de surface, en hectares."
+    )
+    bbox = serializers.ListField(
+        child=serializers.FloatField(),
+        allow_null=True,
+        help_text="Emprise des parcelles retenues (minLon, minLat, maxLon, maxLat), pour la carte.",
+    )
 
 
 class _ActivitySerializer(serializers.Serializer):
@@ -129,6 +141,8 @@ class _OrgRowSerializer(serializers.Serializer):
     diagnostics = serializers.IntegerField()
     last_activity = serializers.DateTimeField(allow_null=True)
     lead_agronomist = serializers.CharField(allow_null=True, help_text="Agronome référent.")
+    target_members = serializers.IntegerField(allow_null=True)
+    target_hectares = serializers.FloatField(allow_null=True)
 
 
 class _OptionSerializer(serializers.Serializer):
@@ -224,12 +238,8 @@ def _series(querysets: dict, field_names: dict, since, now, bucket: str) -> list
     return [{"start": s, **{key: counts[key].get(s, 0) for key in querysets}} for s in starts]
 
 
-def build_overview(params) -> dict:
-    f = _filters(params)
-    now = timezone.now()
-    since = now - timedelta(days=f["days"])
-    narrowed = bool(f["zone"] or f["crop"])
-
+def network_scope(f: dict):
+    """Organisations, liens et parcelles retenus par les filtres (vue d'ensemble et carte)."""
     orgs = Organization.objects.filter(is_archived=False).exclude(
         organization_type=OrganizationType.PEST_AI
     )
@@ -249,8 +259,18 @@ def build_overview(params) -> dict:
         parcels = parcels.filter(zone_q(f["zone"]))
     if f["crop"]:
         parcels = parcels.filter(pk__in=_cycles_of(f["crop"]).values("parcel"))
+    links = links.filter(parcel__in=parcels.values("pk"))
+    return orgs, links, parcels
+
+
+def build_overview(params) -> dict:
+    f = _filters(params)
+    now = timezone.now()
+    since = now - timedelta(days=f["days"])
+    narrowed = bool(f["zone"] or f["crop"])
+
+    orgs, links, parcels = network_scope(f)
     parcel_ids = parcels.values("pk")
-    links = links.filter(parcel__in=parcel_ids)
 
     assignments = ProducerOrganizationAssignment.objects.filter(
         organization__in=orgs, end_date__isnull=True, producer__is_archived=False
@@ -294,7 +314,10 @@ def build_overview(params) -> dict:
         .annotate(n=Count("id"))
         .values_list("organization_type", "n")
     )
-    area = parcels.aggregate(total=Sum("current_area_m2"))["total"]
+    agg = parcels.aggregate(total=Sum("current_area_m2"), extent=Extent("centroid"))
+    area = agg["total"]
+    # Lot 24D : objectifs fixés à l'ouverture (somme des organisations qui en ont).
+    targets = orgs.aggregate(members=Sum("target_members"), hectares=Sum("target_hectares"))
     totals = {
         "organizations": sum(org_counts.values()),
         "cooperatives": org_counts.get(OrganizationType.COOPERATIVE, 0)
@@ -304,6 +327,9 @@ def build_overview(params) -> dict:
         "parcels": parcels.count(),
         "area_m2": float(area or 0),
         "agents": agent_roles.values("membership__user").distinct().count(),
+        "target_members": targets["members"],
+        "target_hectares": float(targets["hectares"]) if targets["hectares"] is not None else None,
+        "bbox": [round(v, 6) for v in agg["extent"]] if agg["extent"] else None,
     }
     activity = {
         "visits": visits.count(),
@@ -416,6 +442,10 @@ def build_overview(params) -> dict:
                 "diagnostics": per_diag.get(pk, {}).get("n", 0),
                 "last_activity": max(lasts) if lasts else None,
                 "lead_agronomist": leads.get(pk),
+                "target_members": org.target_members,
+                "target_hectares": (
+                    float(org.target_hectares) if org.target_hectares is not None else None
+                ),
             }
         )
     rows.sort(key=lambda r: (-r["parcels"], -r["producers"], r["name"].lower()))

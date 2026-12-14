@@ -8,6 +8,23 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 24D — décembre 2026
+
+Carte du réseau et objectifs dans la vue d'ensemble de la console. **Aucune migration.**
+
+- **Carte de la console** (`/admin/carte`, rubrique « Carte » de la console, qui n'est plus
+  « Bientôt ») : toutes les parcelles suivies par les organisations du réseau, colorées par culture
+  en place (ou par statut AgroID), avec les filtres de la vue d'ensemble (type, organisation, zone,
+  culture). Au clic : AgroID, surface, organisation, culture en place et lien vers la fiche de
+  l'organisation. Rien de nominatif.
+- **API** : `GET /platform/parcels/map/` (GeoJSON, emprise `bbox` obligatoire, au plus 1 000
+  parcelles, mêmes filtres que la vue d'ensemble ; Super Admin). La vue d'ensemble donne aussi
+  `totals.bbox` (emprise des parcelles retenues), `totals.target_members`,
+  `totals.target_hectares` et les objectifs de chaque organisation.
+- **Vue d'ensemble** : l'avancement vers les objectifs fixés à l'ouverture (producteurs,
+  hectares) s'affiche sous les chiffres ; la tuile « Parcelles AgroID » ouvre la carte avec les
+  mêmes filtres.
+
 ## Lot 24C — décembre 2026
 
 Affectations avec recherche de personne. **Aucune migration, aucun changement d'API.**

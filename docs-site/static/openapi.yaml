@@ -8878,6 +8878,60 @@ paths:
               schema:
                 $ref: '#/components/schemas/Overview'
           description: ''
+  /api/v1/platform/parcels/map/:
+    get:
+      operationId: platform_parcels_map_retrieve
+      description: 'Contours courants des parcelles suivies par le réseau dans l''emprise
+        `bbox` (obligatoire). Au plus 1000 parcelles : si `truncated` vaut true, zoomez.
+        Filtres de la vue d''ensemble. Propriétés : AgroID, nom local, statut, surface,
+        organisation, culture en place. Aucune donnée nominative.'
+      summary: Carte du réseau (GeoJSON)
+      parameters:
+      - in: query
+        name: bbox
+        schema:
+          type: string
+        description: minLon,minLat,maxLon,maxLat
+        required: true
+      - in: query
+        name: crop
+        schema:
+          type: string
+        description: Code de culture.
+      - in: query
+        name: organization
+        schema:
+          type: string
+        description: Identifiant.
+      - in: query
+        name: organization_type
+        schema:
+          type: string
+          enum:
+          - company
+          - cooperative
+          - institution
+          - ngo
+          - public_agency
+          - union
+      - in: query
+        name: zone
+        schema:
+          type: string
+          enum:
+          - niayes
+          - vfs
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NetworkMap'
+          description: ''
   /api/v1/platform/people/:
     get:
       operationId: platform_people_list
@@ -17447,6 +17501,21 @@ components:
       - places
       - realtime_enabled
       - sources
+    NetworkMap:
+      type: object
+      properties:
+        type:
+          type: string
+        truncated:
+          type: boolean
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Feature'
+      required:
+      - features
+      - truncated
+      - type
     NewGeometryRequest:
       type: object
       properties:
@@ -26893,6 +26962,22 @@ components:
       - cycles
       - name
       - parcels
+    _Feature:
+      type: object
+      properties:
+        type:
+          type: string
+        id:
+          type: string
+          format: uuid
+        geometry: {}
+        properties:
+          $ref: '#/components/schemas/_Properties'
+      required:
+      - geometry
+      - id
+      - properties
+      - type
     _Issue:
       type: object
       properties:
@@ -27018,6 +27103,13 @@ components:
           type: string
           nullable: true
           description: Agronome référent.
+        target_members:
+          type: integer
+          nullable: true
+        target_hectares:
+          type: number
+          format: double
+          nullable: true
       required:
       - agents
       - area_m2
@@ -27032,6 +27124,8 @@ components:
       - producers
       - short_name
       - status
+      - target_hectares
+      - target_members
       - type_label
       - visits
     _Period:
@@ -27069,6 +27163,45 @@ components:
       - observations
       - start
       - visits
+    _Properties:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        agroid:
+          type: string
+        local_name:
+          type: string
+        status:
+          type: string
+        area_m2:
+          type: string
+        validation_status:
+          type: string
+        organization_id:
+          type: string
+          format: uuid
+          nullable: true
+        organization:
+          type: string
+          description: Sigle ou nom de l'organisation.
+        crop:
+          type: string
+          description: Code de la culture en place, ou vide.
+        crop_name:
+          type: string
+      required:
+      - agroid
+      - area_m2
+      - crop
+      - crop_name
+      - id
+      - local_name
+      - organization
+      - organization_id
+      - status
+      - validation_status
     _Symptom:
       type: object
       properties:
@@ -27102,14 +27235,34 @@ components:
           format: double
         agents:
           type: integer
+        target_members:
+          type: integer
+          nullable: true
+          description: Somme des objectifs de producteurs (lot 24D).
+        target_hectares:
+          type: number
+          format: double
+          nullable: true
+          description: Somme des objectifs de surface, en hectares.
+        bbox:
+          type: array
+          items:
+            type: number
+            format: double
+          nullable: true
+          description: Emprise des parcelles retenues (minLon, minLat, maxLon, maxLat),
+            pour la carte.
       required:
       - agents
       - area_m2
+      - bbox
       - cooperatives
       - ngos
       - organizations
       - parcels
       - producers
+      - target_hectares
+      - target_members
     _Zone:
       type: object
       properties:

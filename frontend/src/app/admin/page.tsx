@@ -19,8 +19,10 @@ import { ADMIN_NAV } from "@/lib/navigation";
 import {
   PERIODS,
   bucketLabel,
+  filtersQuery,
   isFiltered,
   overviewFilters,
+  progressToward,
   responseTime,
   share,
 } from "@/lib/overview";
@@ -218,7 +220,8 @@ export default async function AdminOverviewPage({
           hint={
             filters.zone || filters.crop
               ? "exploitants des parcelles retenues"
-              : "rattachés à une organisation"
+              : (progressToward(totals.producers, totals.target_members) ??
+                "rattachés à une organisation")
           }
         />
         <Stat
@@ -226,7 +229,12 @@ export default async function AdminOverviewPage({
           icon={MapIcon}
           iconTone="gold"
           value={NUM(totals.parcels)}
-          hint={`${hectares(totals.area_m2)} ha suivis`}
+          hint={
+            !filters.zone && !filters.crop && totals.target_hectares
+              ? `${hectares(totals.area_m2)} ha · ${progressToward(totals.area_m2 / 10_000, totals.target_hectares, "ha")}`
+              : `${hectares(totals.area_m2)} ha suivis`
+          }
+          href={`/admin/carte${filtersQuery(filters)}`}
         />
         <Stat
           label="Agents terrain"

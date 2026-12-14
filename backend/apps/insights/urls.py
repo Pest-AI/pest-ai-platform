@@ -8,6 +8,7 @@ from apps.insights.costs_api import (
     FixedCostViewSet,
     MonthlyBudgetViewSet,
 )
+from apps.insights.network_map import NetworkMapView
 from apps.insights.overview import OverviewView
 
 router = SimpleRouter()
@@ -17,6 +18,7 @@ router.register("platform/budgets", MonthlyBudgetViewSet, basename="platform-bud
 
 urlpatterns = [
     path("platform/overview/", OverviewView.as_view(), name="platform-overview"),
+    path("platform/parcels/map/", NetworkMapView.as_view(), name="platform-parcels-map"),
     path("platform/costs/", CostReportView.as_view(), name="platform-costs"),
     path("campaigns/<uuid:pk>/report/", CampaignReportView.as_view(), name="campaign-report"),
     *router.urls,
