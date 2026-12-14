@@ -8,6 +8,7 @@ from rest_framework import serializers
 from apps.agriculture.models import (
     AgriculturalCampaign,
     AgriculturalOperation,
+    CampaignStageCode,
     CampaignStatus,
     Crop,
     CropCycle,
@@ -152,6 +153,47 @@ class CampaignUpdateSerializer(CampaignWriteSerializer):
     season_type = serializers.ChoiceField(choices=SeasonType.choices, required=False)
     year = serializers.IntegerField(min_value=2000, max_value=2100, required=False)
     start_date = serializers.DateField(required=False)
+
+
+class StageResponsibleSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+
+
+class CampaignStageSerializer(serializers.Serializer):
+    """Lot 24A : une étape du parcours, avec le temps passé et le retard calculés."""
+
+    stage = serializers.ChoiceField(choices=CampaignStageCode.choices)
+    label = serializers.CharField()
+    state = serializers.ChoiceField(
+        choices=[("done", "Terminée"), ("current", "En cours"), ("todo", "À venir")]
+    )
+    started_on = serializers.DateField(allow_null=True)
+    ended_on = serializers.DateField(allow_null=True)
+    planned_days = serializers.IntegerField(
+        allow_null=True, help_text="Durée prévue ; null : selon le calendrier de la culture."
+    )
+    elapsed_days = serializers.IntegerField(
+        allow_null=True, help_text="Jours passés (jour d'entrée compris) ; null : pas commencée."
+    )
+    overdue_days = serializers.IntegerField(help_text="Jours au-delà de la durée prévue.")
+    responsible = StageResponsibleSerializer(allow_null=True)
+    note = serializers.CharField()
+
+
+class CampaignStageStartSerializer(serializers.Serializer):
+    stage = serializers.ChoiceField(choices=CampaignStageCode.choices)
+    started_on = serializers.DateField(required=False, help_text="Par défaut : aujourd'hui.")
+    planned_days = serializers.IntegerField(
+        required=False, min_value=1, max_value=366, help_text="Par défaut : durée de référence."
+    )
+    responsible = serializers.UUIDField(required=False, allow_null=True)
+    note = serializers.CharField(required=False, allow_blank=True, max_length=300, default="")
+
+
+class CampaignStageEndSerializer(serializers.Serializer):
+    stage = serializers.ChoiceField(choices=CampaignStageCode.choices)
+    ended_on = serializers.DateField(required=False, help_text="Par défaut : aujourd'hui.")
 
 
 class AgricultureArchiveSerializer(serializers.Serializer):

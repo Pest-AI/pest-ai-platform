@@ -17,6 +17,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from apps.accounts.models import User
 from apps.accounts.validators import normalize_phone_number
@@ -33,6 +34,7 @@ from apps.organizations.serializers import (
     MembershipSerializer,
     OrganizationAdminSerializer,
     OrganizationSerializer,
+    PersonSerializer,
     PlatformAgentCreateSerializer,
     PlatformAgentResultSerializer,
     PlatformAgentSerializer,
@@ -315,10 +317,17 @@ class PlatformOrganizationViewSet(
 
         data = dict(serializer.validated_data)
         lead = data.pop("lead_agronomist", None)
+        # Lot 24A : relations multiples posées après la création.
+        communes = data.pop("communes", None)
+        target_crops = data.pop("target_crops", None)
         with transaction.atomic():
             serializer.instance = _run(
                 services.create_organization, created_by=self.request.user, **data
             )
+            if communes:
+                serializer.instance.communes.set(communes)
+            if target_crops:
+                serializer.instance.target_crops.set(target_crops)
             if lead is not None:
                 set_lead(serializer.instance, lead, self.request.user)
 
@@ -621,4 +630,29 @@ class MyOrganizationsView(generics.ListAPIView):
             )
             .distinct()
             .order_by("name")
+        )
+
+
+class PlatformPeopleView(APIView):
+    """Lot 24A : chercher une personne déjà inscrite (nom, téléphone, e-mail) pour l'affecter."""
+
+    permission_classes = [IsAuthenticated, PlatformPermission]
+    required_permissions = {"GET": "platform.organizations.view"}
+
+    @extend_schema(
+        tags=["platform"],
+        summary="Chercher une personne",
+        description="Au plus 20 personnes actives dont le nom, l'e-mail (sans tenir compte des "
+        "accents ni de la casse) ou le téléphone (4 chiffres au moins) correspond à `q` "
+        "(2 caractères au moins ; sinon liste vide), avec leurs affectations en cours.",
+        parameters=[
+            OpenApiParameter("q", str, required=True, description="Nom, téléphone ou e-mail.")
+        ],
+        responses=PersonSerializer(many=True),
+    )
+    def get(self, request):
+        from apps.organizations import people
+
+        return Response(
+            PersonSerializer(people.search(request.query_params.get("q", "")), many=True).data
         )
