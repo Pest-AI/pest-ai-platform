@@ -70,32 +70,31 @@ export function doneLabel(doneOn: string | null, today: string): string {
 export type Task = { view: CycleView; step: StepView; when: string; done: boolean };
 
 /**
- * Travaux de la semaine : en retard, à faire maintenant, prévus dans les 7 jours, et ceux faits
- * cette semaine (cochés). Puis les suivants, « Plus tard ».
+ * Lot 20I : pour chaque champ, l'étape en cours seulement (la plus en retard, sinon celle du
+ * moment, sinon la prochaine prévue), et les étapes faites cette semaine (cochées). Les étapes
+ * suivantes ne s'affichent qu'une fois la précédente faite. `later` reste vide.
  */
 export function weekTasks(pack: Pack, local: LocalCheck[], today: string): { week: Task[]; later: Task[]; done: number; total: number } {
   const t = toDay(today);
   const week: Task[] = [];
-  const later: Task[] = [];
+  const rank = (st: string) => (st === "late" ? 0 : st === "now" ? 1 : 2);
   for (const c of pack.cycles) {
     const view = cycleView(pack, c.id, local, today);
     if (!view) continue;
+    const pending = view.steps
+      .filter((s) => s.state === "late" || s.state === "now" || (s.state === "upcoming" && s.due != null))
+      .sort((x, y) => rank(x.state) - rank(y.state) || (x.due ?? "").localeCompare(y.due ?? ""));
+    const current = pending[0];
+    if (current) week.push({ view, step: current, when: whenLabel(current.due, today, current.state), done: false });
     for (const step of view.steps) {
-      const due = step.due ? toDay(step.due) : null;
       const doneRecently = step.state === "done" && !step.fromCycle && step.doneOn != null && t - toDay(step.doneOn) <= 7;
-      const soon = step.state === "upcoming" && due != null && due - t <= 7;
-      if (step.state === "late" || step.state === "now" || soon || doneRecently) {
-        week.push({ view, step, when: doneRecently ? doneLabel(step.doneOn, today) : whenLabel(step.due, today, step.state), done: step.state === "done" });
-      } else if (step.state === "upcoming" && due != null) {
-        later.push({ view, step, when: shortDay(step.due), done: false });
-      }
+      if (doneRecently) week.push({ view, step, when: doneLabel(step.doneOn, today), done: true });
     }
   }
-  const rank = (x: Task) => (x.done ? 3 : x.step.state === "late" ? 0 : x.step.state === "now" ? 1 : 2);
-  week.sort((a, b) => rank(a) - rank(b) || (a.step.due ?? "").localeCompare(b.step.due ?? ""));
-  later.sort((a, b) => (a.step.due ?? "").localeCompare(b.step.due ?? ""));
+  const order = (x: Task) => (x.done ? 3 : rank(x.step.state));
+  week.sort((a, b) => order(a) - order(b) || (a.step.due ?? "").localeCompare(b.step.due ?? ""));
   const done = week.filter((x) => x.done).length;
-  return { week, later: later.slice(0, 4), done, total: week.length };
+  return { week, later: [], done, total: week.length };
 }
 
 /** Onglet d'un cycle : « Casier 12 », sinon le nom du champ, sinon la culture. */

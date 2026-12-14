@@ -64,8 +64,10 @@ class Advice:
 
 def producer_cycles(producer):
     """Cycles prévus ou en cours du producteur : il en est l'exploitant (cycle de la
-    coopérative) ou ils sont dans son espace personnel."""
-    from apps.agriculture.models import CropCycle
+    coopérative) ou ils sont dans son espace personnel. Lot 20I : la campagne en cours
+    seulement ; les cycles d'une campagne seulement prévue (saison suivante) attendent
+    qu'elle soit ouverte."""
+    from apps.agriculture.models import CampaignStatus, CropCycle
 
     return (
         CropCycle.objects.filter(
@@ -73,6 +75,7 @@ def producer_cycles(producer):
             is_archived=False,
             status__in=["planned", "in_progress"],
         )
+        .exclude(campaign__status=CampaignStatus.PLANNED)
         .select_related(
             "parcel__commune",
             "campaign",
