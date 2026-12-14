@@ -87,7 +87,7 @@ export default async function CampaignsPage() {
               </p>
             </Card>
           ) : (
-            <ul aria-label="Campagnes" className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <ul aria-label="Campagnes" className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {campaigns.map((c) => {
                 const st = CAMPAIGN_STATUS[c.status] ?? { label: c.status, tone: "neutral" as const };
                 return (

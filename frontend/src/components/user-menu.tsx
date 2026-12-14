@@ -1,22 +1,25 @@
 "use client";
 
-import { ArrowLeftRight, ChevronDown } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { LogoutButton } from "@/components/logout-button";
 
-/** Menu du profil (barre du haut) : espace actif, changement d'espace, déconnexion. */
+/** Menu du profil (barre du haut) : espace actif, équipe, changement d'espace, déconnexion. */
 export function UserMenu({
   initials,
   name,
   roleLabel,
   workspaceName,
+  links = [],
 }: {
   initials: string;
   name: string;
   roleLabel: string;
   workspaceName: string;
+  /** Liens en plus dans le menu (Équipe de la coopérative, lot 23). */
+  links?: { label: string; href: string }[];
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -44,7 +47,7 @@ export function UserMenu({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex items-center gap-2.5 rounded-full bg-canvas/90 py-1 pr-2.5 pl-1 shadow-card ring-1 ring-line backdrop-blur transition-colors hover:bg-canvas sm:pr-3.5"
+        className="flex items-center gap-2.5 rounded-full bg-canvas/95 py-1 pr-2.5 pl-1 text-ink shadow-card transition-colors hover:bg-canvas sm:pr-3.5"
       >
         <span className="grid size-9 place-items-center rounded-full bg-gold font-display text-[12px] font-extrabold text-deep">
           {initials}
@@ -65,6 +68,17 @@ export function UserMenu({
             </p>
           </div>
           <div className="p-1.5">
+            {links.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                role="menuitem"
+                className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[14px] hover:bg-surface"
+              >
+                <UsersRound className="size-4 text-muted" aria-hidden />
+                {l.label}
+              </Link>
+            ))}
             <Link
               href="/espaces"
               role="menuitem"
