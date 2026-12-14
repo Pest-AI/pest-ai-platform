@@ -4789,7 +4789,9 @@ paths:
       operationId: me_weather_retrieve
       description: 'Pour chaque lieu de ses cultures en cours (maille de 0,1°) : température
         du moment (Open-Meteo, toutes les 15 minutes au plus), journée annoncée, alertes
-        météo et cultures du jour.'
+        météo et cultures du jour. Lot 20H : avec `lat` et `lon` (position du téléphone,
+        arrondie à 0,1° par l''app), ce lieu vient en premier (`here`). La position
+        n''est pas enregistrée : seule la maille de 0,1° sert à la météo.'
       summary: Météo du moment et alertes
       parameters:
       - in: header
@@ -4800,6 +4802,16 @@ paths:
           La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
           Absent ou mal formé : 400. Pas d''adhésion active : 403.'
         required: true
+      - in: query
+        name: lat
+        schema:
+          type: number
+          format: double
+      - in: query
+        name: lon
+        schema:
+          type: number
+          format: double
       tags:
       - espace producteur
       security:
@@ -25808,6 +25820,10 @@ components:
           allOf:
           - $ref: '#/components/schemas/WeatherDay'
           nullable: true
+        here:
+          type: boolean
+          default: false
+          description: 'Lot 20H : lieu où se trouve le téléphone (lat, lon envoyés).'
       required:
       - current
       - parcels

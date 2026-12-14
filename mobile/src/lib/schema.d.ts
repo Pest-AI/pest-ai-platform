@@ -2364,7 +2364,7 @@ export interface paths {
         };
         /**
          * Météo du moment et alertes
-         * @description Pour chaque lieu de ses cultures en cours (maille de 0,1°) : température du moment (Open-Meteo, toutes les 15 minutes au plus), journée annoncée, alertes météo et cultures du jour.
+         * @description Pour chaque lieu de ses cultures en cours (maille de 0,1°) : température du moment (Open-Meteo, toutes les 15 minutes au plus), journée annoncée, alertes météo et cultures du jour. Lot 20H : avec `lat` et `lon` (position du téléphone, arrondie à 0,1° par l'app), ce lieu vient en premier (`here`). La position n'est pas enregistrée : seule la maille de 0,1° sert à la météo.
          */
         get: operations["me_weather_retrieve"];
         put?: never;
@@ -11500,6 +11500,11 @@ export interface components {
             parcels: components["schemas"]["AdviceParcel"][];
             current: components["schemas"]["CurrentWeather"] | null;
             today: components["schemas"]["WeatherDay"] | null;
+            /**
+             * @description Lot 20H : lieu où se trouve le téléphone (lat, lon envoyés).
+             * @default false
+             */
+            here: boolean;
         };
         WeatherSummary: {
             days: number;
@@ -15810,7 +15815,10 @@ export interface operations {
     };
     me_weather_retrieve: {
         parameters: {
-            query?: never;
+            query?: {
+                lat?: number;
+                lon?: number;
+            };
             header: {
                 /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
                 "X-Workspace": string;

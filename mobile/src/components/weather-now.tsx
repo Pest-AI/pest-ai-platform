@@ -6,7 +6,7 @@ import { useFocusEffect } from "expo-router";
 import { T } from "@/components/ui";
 import type { components } from "@/lib/schema";
 import { api } from "@/lib/client";
-import { cachedGet } from "@/lib/offline-cache";
+import { myWeather } from "@/lib/weather-position";
 import { colors, radius, shadow } from "@/theme";
 
 type MyWeather = components["schemas"]["MyWeather"];
@@ -30,7 +30,7 @@ export function WeatherNow({ workspace }: { workspace: string }) {
 
   useFocusEffect(
     useCallback(() => {
-      void cachedGet<MyWeather>(api, "/api/v1/me/weather/", { workspace })
+      void myWeather(api, workspace)
         .then((r) => {
           setData(r.data);
           setOffline(r.offline);

@@ -233,13 +233,32 @@ class AdviceAudioView(PersonalMixin, APIView):
         return response
 
 
+def _device_point(params):
+    """Position envoyée par le téléphone (lot 20H) ; ignorée si absente ou hors limites."""
+    from django.contrib.gis.geos import Point
+
+    try:
+        lat, lon = float(params["lat"]), float(params["lon"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        return None
+    return Point(round(lon, 1), round(lat, 1), srid=4326)
+
+
 class MyWeatherView(PersonalMixin, APIView):
     @extend_schema(
         tags=TAG,
         summary="Météo du moment et alertes",
         description="Pour chaque lieu de ses cultures en cours (maille de 0,1°) : température "
         "du moment (Open-Meteo, toutes les 15 minutes au plus), journée annoncée, alertes "
-        "météo et cultures du jour.",
+        "météo et cultures du jour. Lot 20H : avec `lat` et `lon` (position du téléphone, "
+        "arrondie à 0,1° par l'app), ce lieu vient en premier (`here`). La position n'est pas "
+        "enregistrée : seule la maille de 0,1° sert à la météo.",
+        parameters=[
+            OpenApiParameter("lat", float, required=False),
+            OpenApiParameter("lon", float, required=False),
+        ],
         responses=S.MyWeatherSerializer,
     )
     def get(self, request):
@@ -270,6 +289,20 @@ class MyWeatherView(PersonalMixin, APIView):
             ref = {"id": str(p.pk), "agroid": p.agroid, "local_name": p.local_name}
             if ref not in entry["parcels"]:
                 entry["parcels"].append(ref)
+        here = _device_point(request.query_params)
+        here_cell = weather.cell_of(here) if here is not None else None
+        if here_cell is not None:
+            # Lot 20H : le lieu du téléphone d'abord (nom du lieu de ses cultures s'il y est).
+            mine = places.pop(here_cell, None)
+            places = {
+                here_cell: {
+                    "point": here,
+                    "place": mine["place"] if mine else "Ma position",
+                    "parcels": mine["parcels"] if mine else [],
+                    "here": True,
+                },
+                **places,
+            }
         out = []
         for cell, entry in places.items():
             w = weather.for_point(entry["point"], today=today)
@@ -280,6 +313,7 @@ class MyWeatherView(PersonalMixin, APIView):
                     "parcels": entry["parcels"],
                     "current": weather.current_payload(weather.current(cell)),
                     "today": weather_api._day(day) if day else None,
+                    "here": entry.get("here", False),
                 }
             )
         items = [
