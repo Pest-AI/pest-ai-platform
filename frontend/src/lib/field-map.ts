@@ -25,7 +25,10 @@ export type FollowInfo = {
 };
 
 /** Ordre d'affichage de la légende ; couleurs de la maquette (or réservé à ce qui demande une action). */
-export const FOLLOW_STATES: Record<FollowState, { label: string; color: string }> = {
+export const FOLLOW_STATES: Record<
+  FollowState,
+  { label: string; color: string }
+> = {
   on_track: { label: "À jour", color: "#3a9442" },
   late: { label: "Étape en retard", color: "#e8aa17" },
   diagnostic: { label: "Diagnostic ouvert", color: "#dc2626" },
@@ -39,7 +42,13 @@ type Row = {
   crop: string;
   stage: string;
   operator: string;
-  counts: { total: number; done: number; skipped: number; late: number; key_late: number };
+  counts: {
+    total: number;
+    done: number;
+    skipped: number;
+    late: number;
+    key_late: number;
+  };
   next_step: { title: string; due: string | null; state: string } | null;
   delays: { severity: string; label: string }[];
 };
@@ -48,14 +57,28 @@ type Row = {
  * Avancement par parcelle. Une parcelle à plusieurs cycles garde le plus préoccupant
  * (diagnostic, puis retard, puis à jour).
  */
-export function followByParcel(rows: Row[], openDiagnostics: Record<string, number>): Record<string, FollowInfo> {
-  const rank: Record<FollowState, number> = { diagnostic: 3, late: 2, on_track: 1, no_cycle: 0 };
+export function followByParcel(
+  rows: Row[],
+  openDiagnostics: Record<string, number>,
+): Record<string, FollowInfo> {
+  const rank: Record<FollowState, number> = {
+    diagnostic: 3,
+    late: 2,
+    on_track: 1,
+    no_cycle: 0,
+  };
   const out: Record<string, FollowInfo> = {};
   for (const row of rows) {
     const id = row.parcel.id;
     const diags = openDiagnostics[id] ?? 0;
-    const delays = row.delays.filter((d) => d.severity !== "info").map((d) => d.label);
-    const state: FollowState = diags ? "diagnostic" : row.counts.late || delays.length ? "late" : "on_track";
+    const delays = row.delays
+      .filter((d) => d.severity !== "info")
+      .map((d) => d.label);
+    const state: FollowState = diags
+      ? "diagnostic"
+      : row.counts.late || delays.length
+        ? "late"
+        : "on_track";
     const info: FollowInfo = {
       state,
       crop: row.crop,
@@ -92,20 +115,52 @@ export function followByParcel(rows: Row[], openDiagnostics: Record<string, numb
 }
 
 /** Nombre de parcelles par état, pour la légende (les parcelles sans cycle ne sont pas comptées ici). */
-export function countStates(follow: Record<string, FollowInfo>): Record<FollowState, number> {
-  const counts: Record<FollowState, number> = { diagnostic: 0, late: 0, on_track: 0, no_cycle: 0 };
+export function countStates(
+  follow: Record<string, FollowInfo>,
+): Record<FollowState, number> {
+  const counts: Record<FollowState, number> = {
+    diagnostic: 0,
+    late: 0,
+    on_track: 0,
+    no_cycle: 0,
+  };
   for (const info of Object.values(follow)) counts[info.state] += 1;
   return counts;
 }
 
 /** Couleurs des spéculations sur la carte (couche « Cultures »), dans l'ordre d'apparition. */
-const CROP_PALETTE = ["#7c3aed", "#e11d48", "#0284c7", "#ea580c", "#16a34a", "#ca8a04", "#db2777", "#0d9488"];
+const CROP_PALETTE = [
+  "#7c3aed",
+  "#e11d48",
+  "#0284c7",
+  "#ea580c",
+  "#16a34a",
+  "#ca8a04",
+  "#db2777",
+  "#0d9488",
+];
 export const NO_CROP_COLOR = "#9aa7a0";
 
 /** Une couleur par culture présente dans la campagne (triées par nom, pour rester stables). */
-export function cropColors(follow: Record<string, FollowInfo>): Record<string, string> {
-  const crops = [...new Set(Object.values(follow).map((f) => f.crop).filter(Boolean))].sort((a, b) =>
-    a.localeCompare(b, "fr"),
+export function cropColors(
+  follow: Record<string, FollowInfo>,
+): Record<string, string> {
+  const crops = [
+    ...new Set(
+      Object.values(follow)
+        .map((f) => f.crop)
+        .filter(Boolean),
+    ),
+  ].sort((a, b) => a.localeCompare(b, "fr"));
+  return paletteFor(crops);
+}
+
+/** Couleur de chaque culture, dans l'ordre donné (carte du réseau, lot 24D). */
+export function paletteFor(crops: string[]): Record<string, string> {
+  return Object.fromEntries(
+    crops.map((crop, i) => [
+      crop,
+      CROP_PALETTE[i % CROP_PALETTE.length] as string,
+    ]),
   );
-  return Object.fromEntries(crops.map((crop, i) => [crop, CROP_PALETTE[i % CROP_PALETTE.length] as string]));
 }

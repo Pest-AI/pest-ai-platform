@@ -2,17 +2,46 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 
-import { ArrowRight, Crosshair, Expand, Layers, Loader2, Minus, Pentagon, Plus, Ruler, Search, X } from "lucide-react";
+import {
+  ArrowRight,
+  Crosshair,
+  Expand,
+  Layers,
+  Loader2,
+  Minus,
+  Pentagon,
+  Plus,
+  Ruler,
+  Search,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { GeoJSONSource, Map as MapLibreMap, MapLayerMouseEvent } from "maplibre-gl";
+import type {
+  GeoJSONSource,
+  Map as MapLibreMap,
+  MapLayerMouseEvent,
+} from "maplibre-gl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AgroIdBadge } from "@/components/agroid-badge";
 import { AgroIdPanel } from "@/components/agroid-panel";
 import { StatusPill } from "@/components/list-toolbar";
-import { FOLLOW_STATES, type FollowInfo, type FollowState, NO_CROP_COLOR, cropColors } from "@/lib/field-map";
-import { type Bbox, PARCEL_STATUS, bboxParam, formatArea, parcelStatus } from "@/lib/parcels";
+import {
+  FOLLOW_STATES,
+  type FollowInfo,
+  type FollowState,
+  NO_CROP_COLOR,
+  cropColors,
+  paletteFor,
+} from "@/lib/field-map";
+import {
+  type Bbox,
+  PARCEL_STATUS,
+  bboxParam,
+  formatArea,
+  parcelStatus,
+} from "@/lib/parcels";
 import { cn } from "@/lib/utils";
 
 /**
@@ -26,12 +55,19 @@ import { cn } from "@/lib/utils";
  *   retard, diagnostic ouvert, sans cycle) et panneau AgroID à droite, sans quitter la carte.
  */
 
-const SATELLITE = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
-const PLAN = "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png";
+const SATELLITE =
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+const PLAN =
+  "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png";
 const EMPTY = { type: "FeatureCollection" as const, features: [] };
 
 export type MapView = { center: [number, number]; zoom: number };
-export type MapFilters = { status?: string; producer?: string; campaign?: string; crop?: string };
+export type MapFilters = {
+  status?: string;
+  producer?: string;
+  campaign?: string;
+  crop?: string;
+};
 
 type Props = {
   view: MapView;
@@ -46,10 +82,32 @@ type Props = {
   follow?: Record<string, FollowInfo>;
   /** `full` : carte sur toute la page (page Carte), sans arrondi. */
   variant?: "card" | "full";
+  /**
+   * Carte du réseau (console PEST AI, lot 24D) : contours lus à `source` avec `params`, couleurs
+   * par culture (`crops` : noms des cultures, dans l'ordre de la légende), fiche de l'organisation.
+   */
+  network?: { source: string; params: Record<string, string>; crops: string[] };
 };
 
-type Selected = { id: string; agroid: string | null; local_name: string; status: string; area_m2: string; validation_status: string };
-type Found = { id: string; agroid: string | null; local_name: string; status: string; centroid: [number, number] | null };
+type Selected = {
+  id: string;
+  agroid: string | null;
+  local_name: string;
+  status: string;
+  area_m2: string;
+  validation_status: string;
+  /** Carte du réseau seulement. */
+  organization?: string;
+  organization_id?: string | null;
+  crop?: string;
+};
+type Found = {
+  id: string;
+  agroid: string | null;
+  local_name: string;
+  status: string;
+  centroid: [number, number] | null;
+};
 
 const STATUS_COLOR = [
   "match",
@@ -82,27 +140,42 @@ function featuresBbox(features: { geometry: unknown }[]): Bbox | null {
     if (!Array.isArray(c)) return;
     if (typeof c[0] === "number" && typeof c[1] === "number") {
       const [x, y] = c as [number, number];
-      box = box ? [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)] : [x, y, x, y];
+      box = box
+        ? [
+            Math.min(box[0], x),
+            Math.min(box[1], y),
+            Math.max(box[2], x),
+            Math.max(box[3], y),
+          ]
+        : [x, y, x, y];
       return;
     }
     for (const item of c) visit(item);
   };
-  for (const f of features) visit((f.geometry as { coordinates?: unknown } | null)?.coordinates);
+  for (const f of features)
+    visit((f.geometry as { coordinates?: unknown } | null)?.coordinates);
   return box;
 }
 
 type LayerMode = "follow" | "crop" | "status";
 
 /** Couleur des parcelles selon la couche choisie. */
-function colorExpression(mode: LayerMode, crops: Record<string, string>): string {
+function colorExpression(
+  mode: LayerMode,
+  crops: Record<string, string>,
+): string {
   if (mode === "follow") return FOLLOW_COLOR;
   if (mode === "status") return STATUS_COLOR;
   const pairs = Object.entries(crops).flat();
-  return (pairs.length ? ["match", ["get", "crop"], ...pairs, NO_CROP_COLOR] : NO_CROP_COLOR) as unknown as string;
+  return (pairs.length
+    ? ["match", ["get", "crop"], ...pairs, NO_CROP_COLOR]
+    : NO_CROP_COLOR) as unknown as string;
 }
 
 /** Repère au centre de chaque contour : visible quand on dézoome (contours trop petits). */
-function markers(features: { geometry: unknown; properties: Record<string, unknown> }[]) {
+function markers(
+  features: { geometry: unknown; properties: Record<string, unknown> }[],
+) {
   return {
     type: "FeatureCollection" as const,
     features: features.flatMap((f) => {
@@ -111,7 +184,10 @@ function markers(features: { geometry: unknown; properties: Record<string, unkno
         ? [
             {
               type: "Feature" as const,
-              geometry: { type: "Point" as const, coordinates: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] },
+              geometry: {
+                type: "Point" as const,
+                coordinates: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2],
+              },
               properties: f.properties,
             },
           ]
@@ -120,7 +196,12 @@ function markers(features: { geometry: unknown; properties: Record<string, unkno
   };
 }
 
-const FOLLOW_ORDER: FollowState[] = ["on_track", "late", "diagnostic", "no_cycle"];
+const FOLLOW_ORDER: FollowState[] = [
+  "on_track",
+  "late",
+  "diagnostic",
+  "no_cycle",
+];
 
 const LEGEND: [string, string][] = [
   [PARCEL_STATUS.active.color, "Active"],
@@ -153,7 +234,17 @@ function ToolButton({
   );
 }
 
-export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightClass, follow, variant = "card" }: Props) {
+export function ParcelMap({
+  view,
+  fitBbox,
+  filters,
+  total,
+  emptyLabel,
+  heightClass,
+  follow,
+  variant = "card",
+  network,
+}: Props) {
   const router = useRouter();
   const container = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
@@ -169,11 +260,34 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
   // les parcelles (synthèse) : la carte ne reste plus vide quand les parcelles sont ailleurs.
   const fitBboxRef = useRef(fitBbox);
   const refitted = useRef(false);
-  const [layer, setLayer] = useState<LayerMode>(follow ? "follow" : "status");
-  const crops = useMemo(() => (follow ? cropColors(follow) : {}), [follow]);
+  const [layer, setLayer] = useState<LayerMode>(
+    network ? "crop" : follow ? "follow" : "status",
+  );
+  const networkCrops = network?.crops.join("|");
+  const crops = useMemo(
+    () =>
+      networkCrops !== undefined
+        ? paletteFor(networkCrops ? networkCrops.split("|") : [])
+        : follow
+          ? cropColors(follow)
+          : {},
+    [follow, networkCrops],
+  );
+  const initialColor = colorExpression(layer, crops);
+  const networkRef = useRef(network);
+  const networkKey = network
+    ? `${network.source}?${new URLSearchParams(network.params)}`
+    : "";
   const [base, setBase] = useState<"satellite" | "plan">("satellite");
-  const [cursor, setCursor] = useState({ lat: view.center[1], lng: view.center[0], zoom: view.zoom });
-  const [shown, setShown] = useState<{ count: number; truncated: boolean } | null>(null);
+  const [cursor, setCursor] = useState({
+    lat: view.center[1],
+    lng: view.center[0],
+    zoom: view.zoom,
+  });
+  const [shown, setShown] = useState<{
+    count: number;
+    truncated: boolean;
+  } | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState<Selected | null>(null);
@@ -187,7 +301,11 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
     setSelected(props);
     const m = map.current;
     if (m?.getLayer("parcelles-selection")) {
-      m.setFilter("parcelles-selection", ["==", ["get", "id"], props?.id ?? ""]);
+      m.setFilter("parcelles-selection", [
+        "==",
+        ["get", "id"],
+        props?.id ?? "",
+      ]);
     }
   }, []);
 
@@ -204,7 +322,11 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
         Math.min(180, b.getEast()),
         Math.min(90, b.getNorth()),
       ];
-      const params = new URLSearchParams({ bbox: bboxParam(bbox) });
+      const net = networkRef.current;
+      const params = new URLSearchParams({
+        ...(net?.params ?? {}),
+        bbox: bboxParam(bbox),
+      });
       const f = filtersRef.current;
       if (f?.status) params.set("statut", f.status);
       if (f?.producer) params.set("producteur", f.producer);
@@ -215,7 +337,13 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
       request.current = controller;
       setLoading(true);
       try {
-        const res = await fetch(`/parcelles/carte?${params}`, { signal: controller.signal, cache: "no-store" });
+        const res = await fetch(
+          `${net?.source ?? "/parcelles/carte"}?${params}`,
+          {
+            signal: controller.signal,
+            cache: "no-store",
+          },
+        );
         if (res.redirected || res.status === 401) {
           router.push("/connexion?erreur=session");
           return;
@@ -225,18 +353,34 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
         // Page Carte : état de suivi de chaque parcelle, lu par la couche « Avancement ».
         const followed = followRef.current;
         if (followed) {
-          for (const f of data.features as { properties: Record<string, unknown> }[]) {
-            f.properties.follow = followed[f.properties.id as string]?.state ?? "no_cycle";
+          for (const f of data.features as {
+            properties: Record<string, unknown>;
+          }[]) {
+            f.properties.follow =
+              followed[f.properties.id as string]?.state ?? "no_cycle";
             f.properties.crop = followed[f.properties.id as string]?.crop ?? "";
           }
         }
         (m.getSource("parcelles") as GeoJSONSource | undefined)?.setData(data);
-        (m.getSource("reperes") as GeoJSONSource | undefined)?.setData(markers(data.features));
+        (m.getSource("reperes") as GeoJSONSource | undefined)?.setData(
+          markers(data.features),
+        );
         // Parcelle sélectionnée (par la recherche) : compléter sa carte avec les données chargées.
-        const match = data.features.find((f: { properties: Selected }) => f.properties.id === selectedId.current);
+        const match = data.features.find(
+          (f: { properties: Selected }) =>
+            f.properties.id === selectedId.current,
+        );
         if (match) setSelected(match.properties as Selected);
-        setShown({ count: data.features.length, truncated: Boolean(data.truncated) });
-        if (!fitted.current && !data.features.length && !refitted.current && fitBboxRef.current) {
+        setShown({
+          count: data.features.length,
+          truncated: Boolean(data.truncated),
+        });
+        if (
+          !fitted.current &&
+          !data.features.length &&
+          !refitted.current &&
+          fitBboxRef.current
+        ) {
           refitted.current = true;
           const b = fitBboxRef.current;
           m.fitBounds(
@@ -289,27 +433,52 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
               maxzoom: 19,
               attribution: "Imagerie © Esri, Maxar, Earthstar Geographics",
             },
-            plan: { type: "raster", tiles: [PLAN], tileSize: 256, attribution: "© OpenStreetMap, © CARTO" },
+            plan: {
+              type: "raster",
+              tiles: [PLAN],
+              tileSize: 256,
+              attribution: "© OpenStreetMap, © CARTO",
+            },
             parcelles: { type: "geojson", data: EMPTY },
             reperes: { type: "geojson", data: EMPTY },
           },
           layers: [
-            { id: "fond", type: "background", paint: { "background-color": "#16301f" } },
+            {
+              id: "fond",
+              type: "background",
+              paint: { "background-color": "#16301f" },
+            },
             { id: "satellite", type: "raster", source: "satellite" },
-            { id: "plan", type: "raster", source: "plan", layout: { visibility: "none" } },
+            {
+              id: "plan",
+              type: "raster",
+              source: "plan",
+              layout: { visibility: "none" },
+            },
             {
               id: "parcelles-surface",
               type: "fill",
               source: "parcelles",
-              paint: { "fill-color": follow ? FOLLOW_COLOR : STATUS_COLOR, "fill-opacity": follow ? 0.42 : 0.28 },
+              paint: {
+                "fill-color": initialColor,
+                "fill-opacity": layer === "status" ? 0.28 : 0.42,
+              },
             },
             {
               id: "parcelles-contour",
               type: "line",
               source: "parcelles",
               paint: {
-                "line-color": follow ? FOLLOW_COLOR : STATUS_COLOR,
-                "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1, 16, 2.5],
+                "line-color": initialColor,
+                "line-width": [
+                  "interpolate",
+                  ["linear"],
+                  ["zoom"],
+                  10,
+                  1,
+                  16,
+                  2.5,
+                ],
               },
             },
             {
@@ -319,8 +488,16 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
               source: "reperes",
               maxzoom: 14,
               paint: {
-                "circle-color": follow ? FOLLOW_COLOR : STATUS_COLOR,
-                "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 4, 13, 7],
+                "circle-color": initialColor,
+                "circle-radius": [
+                  "interpolate",
+                  ["linear"],
+                  ["zoom"],
+                  6,
+                  4,
+                  13,
+                  7,
+                ],
                 "circle-stroke-color": "#ffffff",
                 "circle-stroke-width": 2,
               },
@@ -335,10 +512,19 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
           ],
         },
       });
-      instance.addControl(new ScaleControl({ unit: "metric", maxWidth: 110 }), "bottom-right");
-      instance.addControl(new AttributionControl({ compact: true }), "bottom-right");
+      instance.addControl(
+        new ScaleControl({ unit: "metric", maxWidth: 110 }),
+        "bottom-right",
+      );
+      instance.addControl(
+        new AttributionControl({ compact: true }),
+        "bottom-right",
+      );
       // Crédits repliés derrière le bouton « i » (ils masqueraient la légende).
-      instance.getContainer().querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
+      instance
+        .getContainer()
+        .querySelector(".maplibregl-ctrl-attrib")
+        ?.classList.remove("maplibregl-compact-show");
       if (fitBbox) {
         instance.fitBounds(
           [
@@ -348,9 +534,12 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
           { padding: 48, maxZoom: 16, duration: 0 },
         );
       }
-      const update = (lng: number, lat: number) => setCursor({ lng, lat, zoom: instance?.getZoom() ?? view.zoom });
+      const update = (lng: number, lat: number) =>
+        setCursor({ lng, lat, zoom: instance?.getZoom() ?? view.zoom });
       instance.on("mousemove", (e) => update(e.lngLat.lng, e.lngLat.lat));
-      instance.on("zoomend", () => setCursor((c) => ({ ...c, zoom: instance?.getZoom() ?? c.zoom })));
+      instance.on("zoomend", () =>
+        setCursor((c) => ({ ...c, zoom: instance?.getZoom() ?? c.zoom })),
+      );
       instance.on("load", load);
       instance.on("moveend", load);
       instance.on("click", "parcelles-surface", (e: MapLayerMouseEvent) => {
@@ -358,7 +547,12 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
         if (props) select(props);
       });
       instance.on("click", (e) => {
-        if (!instance?.queryRenderedFeatures(e.point, { layers: ["parcelles-surface"] }).length) select(null);
+        if (
+          !instance?.queryRenderedFeatures(e.point, {
+            layers: ["parcelles-surface"],
+          }).length
+        )
+          select(null);
       });
       instance.on("mouseenter", "parcelles-surface", () => {
         if (instance) instance.getCanvas().style.cursor = "pointer";
@@ -385,15 +579,25 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
   const crop = filters?.crop;
   useEffect(() => {
     filtersRef.current = { status, producer, campaign, crop };
+    networkRef.current = network;
     if (map.current?.loaded()) load();
-  }, [status, producer, campaign, crop, load]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- network suivi par sa clé
+  }, [status, producer, campaign, crop, load, networkKey]);
 
   const switchBase = (next: "satellite" | "plan") => {
     setBase(next);
     const m = map.current;
     if (!m) return;
-    m.setLayoutProperty("satellite", "visibility", next === "satellite" ? "visible" : "none");
-    m.setLayoutProperty("plan", "visibility", next === "plan" ? "visible" : "none");
+    m.setLayoutProperty(
+      "satellite",
+      "visibility",
+      next === "satellite" ? "visible" : "none",
+    );
+    m.setLayoutProperty(
+      "plan",
+      "visibility",
+      next === "plan" ? "visible" : "none",
+    );
   };
 
   const switchLayer = (next: LayerMode) => {
@@ -402,7 +606,11 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
     if (!m) return;
     const color = colorExpression(next, crops);
     m.setPaintProperty("parcelles-surface", "fill-color", color);
-    m.setPaintProperty("parcelles-surface", "fill-opacity", next === "status" ? 0.28 : 0.42);
+    m.setPaintProperty(
+      "parcelles-surface",
+      "fill-opacity",
+      next === "status" ? 0.28 : 0.42,
+    );
     m.setPaintProperty("parcelles-contour", "line-color", color);
     m.setPaintProperty("parcelles-reperes", "circle-color", color);
   };
@@ -410,8 +618,19 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
   const goTo = (item: Found) => {
     setFound(null);
     // Sélection immédiate ; la surface s'ajoute quand la zone est chargée (voir load).
-    select({ id: item.id, agroid: item.agroid, local_name: item.local_name, status: item.status, area_m2: "", validation_status: "" });
-    if (item.centroid) map.current?.flyTo({ center: item.centroid, zoom: Math.max(map.current.getZoom(), 16) });
+    select({
+      id: item.id,
+      agroid: item.agroid,
+      local_name: item.local_name,
+      status: item.status,
+      area_m2: "",
+      validation_status: "",
+    });
+    if (item.centroid)
+      map.current?.flyTo({
+        center: item.centroid,
+        zoom: Math.max(map.current.getZoom(), 16),
+      });
   };
 
   const search = async (event: React.FormEvent) => {
@@ -420,8 +639,13 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
     if (q.length < 2) return;
     setSearching(true);
     try {
-      const res = await fetch(`/parcelles/localiser?q=${encodeURIComponent(q)}`, { cache: "no-store" });
-      const data = res.ok ? ((await res.json()) as { results: Found[] }) : { results: [] };
+      const res = await fetch(
+        `/parcelles/localiser?q=${encodeURIComponent(q)}`,
+        { cache: "no-store" },
+      );
+      const data = res.ok
+        ? ((await res.json()) as { results: Found[] })
+        : { results: [] };
       if (data.results.length === 1 && data.results[0]) goTo(data.results[0]);
       else setFound(data.results);
     } finally {
@@ -446,13 +670,22 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
       ref={frame}
       className={cn(
         "relative overflow-hidden bg-[#16301f]",
-        variant === "card" && "rounded-2xl shadow-[0_8px_24px_-12px_rgb(11_25_41/0.35)]",
-        heightClass ?? (variant === "full" ? "h-full" : "h-[460px] sm:h-[560px] lg:h-[620px]"),
+        variant === "card" &&
+          "rounded-2xl shadow-[0_8px_24px_-12px_rgb(11_25_41/0.35)]",
+        heightClass ??
+          (variant === "full"
+            ? "h-full"
+            : "h-[460px] sm:h-[560px] lg:h-[620px]"),
       )}
     >
       {/* Position en style direct : la feuille de MapLibre (.maplibregl-map { position: relative })
           n'est pas dans une couche CSS et l'emporterait sur les classes Tailwind. */}
-      <div ref={container} style={{ position: "absolute", inset: 0 }} aria-label="Carte des parcelles" role="region" />
+      <div
+        ref={container}
+        style={{ position: "absolute", inset: 0 }}
+        aria-label="Carte des parcelles"
+        role="region"
+      />
 
       {/* Barre d'outils flottante */}
       <div
@@ -462,50 +695,69 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
         )}
       >
         <div className="flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-night/80 p-1 shadow-pop backdrop-blur-md">
-          <form onSubmit={search} role="search" className="relative">
-            <label htmlFor="map-search" className="sr-only">
-              Localiser une parcelle par son AgroID ou son nom
-            </label>
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/45" aria-hidden />
-            <input
-              id="map-search"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setFound(null);
-              }}
-              disabled={total === 0}
-              placeholder="Localiser un AgroID, une parcelle…"
-              className="h-9 w-48 rounded-lg border border-white/10 bg-white/5 pr-8 pl-9 text-[13px] text-white placeholder:text-white/45 focus:border-gold/60 focus:outline-none disabled:cursor-default sm:w-60"
-            />
-            {searching ? (
-              <Loader2 className="absolute top-1/2 right-2.5 size-4 -translate-y-1/2 animate-spin text-white/60" aria-hidden />
-            ) : null}
-            {found !== null ? (
-              <div className="absolute top-11 left-0 z-10 w-72 overflow-hidden rounded-xl border border-line bg-canvas text-ink shadow-pop">
-                {found.length === 0 ? (
-                  <p className="px-4 py-3 text-[13px] text-muted">Aucune parcelle trouvée.</p>
-                ) : (
-                  <ul>
-                    {found.map((item) => (
-                      <li key={item.id}>
-                        <button
-                          type="button"
-                          onClick={() => goTo(item)}
-                          className="flex w-full items-center gap-2 px-3 py-2.5 text-left hover:bg-surface"
-                        >
-                          <AgroIdBadge code={item.agroid} tone="light" />
-                          <span className="min-w-0 flex-1 truncate text-[13px]">{item.local_name || "Sans nom"}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ) : null}
-          </form>
-          <span className="mx-1 hidden h-6 w-px bg-white/15 sm:block" aria-hidden />
-          <span className="inline-flex rounded-lg bg-white/5 p-0.5" role="group" aria-label="Fond de carte">
+          {network ? null : (
+            <form onSubmit={search} role="search" className="relative">
+              <label htmlFor="map-search" className="sr-only">
+                Localiser une parcelle par son AgroID ou son nom
+              </label>
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/45"
+                aria-hidden
+              />
+              <input
+                id="map-search"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setFound(null);
+                }}
+                disabled={total === 0}
+                placeholder="Localiser un AgroID, une parcelle…"
+                className="h-9 w-48 rounded-lg border border-white/10 bg-white/5 pr-8 pl-9 text-[13px] text-white placeholder:text-white/45 focus:border-gold/60 focus:outline-none disabled:cursor-default sm:w-60"
+              />
+              {searching ? (
+                <Loader2
+                  className="absolute top-1/2 right-2.5 size-4 -translate-y-1/2 animate-spin text-white/60"
+                  aria-hidden
+                />
+              ) : null}
+              {found !== null ? (
+                <div className="absolute top-11 left-0 z-10 w-72 overflow-hidden rounded-xl border border-line bg-canvas text-ink shadow-pop">
+                  {found.length === 0 ? (
+                    <p className="px-4 py-3 text-[13px] text-muted">
+                      Aucune parcelle trouvée.
+                    </p>
+                  ) : (
+                    <ul>
+                      {found.map((item) => (
+                        <li key={item.id}>
+                          <button
+                            type="button"
+                            onClick={() => goTo(item)}
+                            className="flex w-full items-center gap-2 px-3 py-2.5 text-left hover:bg-surface"
+                          >
+                            <AgroIdBadge code={item.agroid} tone="light" />
+                            <span className="min-w-0 flex-1 truncate text-[13px]">
+                              {item.local_name || "Sans nom"}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ) : null}
+            </form>
+          )}
+          <span
+            className="mx-1 hidden h-6 w-px bg-white/15 sm:block"
+            aria-hidden
+          />
+          <span
+            className="inline-flex rounded-lg bg-white/5 p-0.5"
+            role="group"
+            aria-label="Fond de carte"
+          >
             {(
               [
                 ["satellite", "Satellite"],
@@ -519,15 +771,21 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
                 aria-pressed={base === key}
                 className={cn(
                   "h-8 rounded-md px-3 text-[13px] font-semibold transition-colors",
-                  base === key ? "bg-leaf text-white" : "text-white/75 hover:text-white",
+                  base === key
+                    ? "bg-leaf text-white"
+                    : "text-white/75 hover:text-white",
                 )}
               >
                 {label}
               </button>
             ))}
           </span>
-          {follow ? (
-            <span className="inline-flex items-center rounded-lg bg-white/5 p-0.5" role="group" aria-label="Couche affichée">
+          {follow || network ? (
+            <span
+              className="inline-flex items-center rounded-lg bg-white/5 p-0.5"
+              role="group"
+              aria-label="Couche affichée"
+            >
               <Layers className="mx-1.5 size-4 text-white/60" aria-hidden />
               {(
                 [
@@ -535,20 +793,24 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
                   ["crop", "Cultures"],
                   ["status", "Statut AgroID"],
                 ] as const
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => switchLayer(key)}
-                  aria-pressed={layer === key}
-                  className={cn(
-                    "h-8 rounded-md px-3 text-[13px] font-semibold transition-colors",
-                    layer === key ? "bg-gold text-deep" : "text-white/75 hover:text-white",
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
+              )
+                .filter(([key]) => !network || key !== "follow")
+                .map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => switchLayer(key)}
+                    aria-pressed={layer === key}
+                    className={cn(
+                      "h-8 rounded-md px-3 text-[13px] font-semibold transition-colors",
+                      layer === key
+                        ? "bg-gold text-deep"
+                        : "text-white/75 hover:text-white",
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
             </span>
           ) : (
             <ToolButton label="Couches" disabled>
@@ -568,7 +830,10 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
           <ToolButton label="Zoom avant" onClick={() => map.current?.zoomIn()}>
             <Plus className="size-4" aria-hidden />
           </ToolButton>
-          <ToolButton label="Zoom arrière" onClick={() => map.current?.zoomOut()}>
+          <ToolButton
+            label="Zoom arrière"
+            onClick={() => map.current?.zoomOut()}
+          >
             <Minus className="size-4" aria-hidden />
           </ToolButton>
           <ToolButton
@@ -589,7 +854,11 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
           </ToolButton>
           <ToolButton
             label="Plein écran"
-            onClick={() => (document.fullscreenElement ? document.exitFullscreen() : frame.current?.requestFullscreen())}
+            onClick={() =>
+              document.fullscreenElement
+                ? document.exitFullscreen()
+                : frame.current?.requestFullscreen()
+            }
           >
             <Expand className="size-4" aria-hidden />
           </ToolButton>
@@ -598,11 +867,20 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
 
       {/* Compteur de la zone affichée */}
       {total > 0 && !(follow && selected) ? (
-        <div className="absolute top-3 right-3 max-sm:hidden" aria-live="polite">
+        <div
+          className="absolute top-3 right-3 max-sm:hidden"
+          aria-live="polite"
+        >
           <span className="tabular inline-flex h-9 items-center gap-2 rounded-xl border border-white/10 bg-night/80 px-3 font-mono text-[12px] text-white/90 backdrop-blur-md">
-            {loading ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
-            {shown ? `${shown.count} / ${total} parcelle${total > 1 ? "s" : ""}` : `${total} parcelle${total > 1 ? "s" : ""}`}
-            {shown?.truncated ? <span className="text-gold">· zoomez</span> : null}
+            {loading ? (
+              <Loader2 className="size-3.5 animate-spin" aria-hidden />
+            ) : null}
+            {shown
+              ? `${shown.count} / ${total} parcelle${total > 1 ? "s" : ""}`
+              : `${total} parcelle${total > 1 ? "s" : ""}`}
+            {shown?.truncated ? (
+              <span className="text-gold">· zoomez</span>
+            ) : null}
           </span>
         </div>
       ) : null}
@@ -638,20 +916,52 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
                 <X className="size-4" aria-hidden />
               </button>
             </div>
-            <p className="mt-2 truncate text-[16px] font-semibold">{selected.local_name || "Parcelle sans nom"}</p>
+            <p className="mt-2 truncate text-[16px] font-semibold">
+              {selected.local_name || "Parcelle sans nom"}
+            </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <StatusPill tone={selectedStatus.tone}>{selectedStatus.label}</StatusPill>
+              <StatusPill tone={selectedStatus.tone}>
+                {selectedStatus.label}
+              </StatusPill>
               {selected.area_m2 ? (
-                <span className="tabular font-mono text-[13px] text-muted">{formatArea(selected.area_m2)}</span>
+                <span className="tabular font-mono text-[13px] text-muted">
+                  {formatArea(selected.area_m2)}
+                </span>
               ) : null}
             </div>
-            <Link
-              href={`/parcelles/${selected.id}`}
-              className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-forest text-[13px] font-semibold text-white hover:bg-forest/90"
-            >
-              Ouvrir la fiche
-              <ArrowRight className="size-4" aria-hidden />
-            </Link>
+            {network ? (
+              <dl className="mt-3 space-y-1 text-[13px]">
+                <div className="flex gap-2">
+                  <dt className="text-muted">Organisation</dt>
+                  <dd className="min-w-0 truncate font-semibold">
+                    {selected.organization || "Non rattachée"}
+                  </dd>
+                </div>
+                <div className="flex gap-2">
+                  <dt className="text-muted">Culture en place</dt>
+                  <dd className="font-semibold">{selected.crop || "Aucune"}</dd>
+                </div>
+              </dl>
+            ) : null}
+            {network ? (
+              selected.organization_id ? (
+                <Link
+                  href={`/admin/organisations/${selected.organization_id}`}
+                  className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-forest text-[13px] font-semibold text-white hover:bg-forest/90"
+                >
+                  Ouvrir l’organisation
+                  <ArrowRight className="size-4" aria-hidden />
+                </Link>
+              ) : null
+            ) : (
+              <Link
+                href={`/parcelles/${selected.id}`}
+                className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-forest text-[13px] font-semibold text-white hover:bg-forest/90"
+              >
+                Ouvrir la fiche
+                <ArrowRight className="size-4" aria-hidden />
+              </Link>
+            )}
           </div>
         </div>
       ) : null}
@@ -660,20 +970,33 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
       <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-3 rounded-xl border border-white/10 bg-night/80 px-3 py-2 text-[12px] text-white/90 backdrop-blur-md">
           {(follow && layer === "follow"
-            ? FOLLOW_ORDER.map((k): [string, string] => [FOLLOW_STATES[k].color, FOLLOW_STATES[k].label])
-            : follow && layer === "crop"
-              ? [...Object.entries(crops).map(([crop, color]): [string, string] => [color, crop]), [NO_CROP_COLOR, "Sans culture"] as [string, string]]
+            ? FOLLOW_ORDER.map((k): [string, string] => [
+                FOLLOW_STATES[k].color,
+                FOLLOW_STATES[k].label,
+              ])
+            : (follow || network) && layer === "crop"
+              ? [
+                  ...Object.entries(crops).map(
+                    ([crop, color]): [string, string] => [color, crop],
+                  ),
+                  [NO_CROP_COLOR, "Sans culture"] as [string, string],
+                ]
               : LEGEND
           ).map(([color, label]) => (
             <span key={label} className="inline-flex items-center gap-1.5">
-              <span className="size-2.5 rounded-sm" style={{ backgroundColor: color }} aria-hidden />
+              <span
+                className="size-2.5 rounded-sm"
+                style={{ backgroundColor: color }}
+                aria-hidden
+              />
               {label}
             </span>
           ))}
         </span>
         <span className="tabular hidden items-center gap-2 rounded-xl border border-white/10 bg-night/80 px-3 py-2 font-mono text-[12px] text-white/90 backdrop-blur-md sm:inline-flex">
           <Crosshair className="size-3.5 text-gold" aria-hidden />
-          {Math.abs(cursor.lat).toFixed(5)}° {cursor.lat >= 0 ? "N" : "S"}, {Math.abs(cursor.lng).toFixed(5)}° {cursor.lng >= 0 ? "E" : "W"}
+          {Math.abs(cursor.lat).toFixed(5)}° {cursor.lat >= 0 ? "N" : "S"},{" "}
+          {Math.abs(cursor.lng).toFixed(5)}° {cursor.lng >= 0 ? "E" : "W"}
           <span className="text-white/40">|</span>Z{cursor.zoom.toFixed(1)}
         </span>
       </div>

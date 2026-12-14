@@ -140,8 +140,8 @@ export const ADMIN_NAV: NavSection[] = [
   {
     items: [
       { label: "Accueil", icon: "home", href: "/admin" },
-      // Lot 23B : carte de toutes les parcelles suivies.
-      { label: "Carte", icon: "map" },
+      // Lot 24D : carte de toutes les parcelles suivies par le réseau.
+      { label: "Carte", icon: "map", href: "/admin/carte" },
       {
         label: "Organisations",
         icon: "building",

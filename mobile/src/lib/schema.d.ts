@@ -4257,6 +4257,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/parcels/map/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Carte du réseau (GeoJSON)
+         * @description Contours courants des parcelles suivies par le réseau dans l'emprise `bbox` (obligatoire). Au plus 1000 parcelles : si `truncated` vaut true, zoomez. Filtres de la vue d'ensemble. Propriétés : AgroID, nom local, statut, surface, organisation, culture en place. Aucune donnée nominative.
+         */
+        get: operations["platform_parcels_map_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/people/": {
         parameters: {
             query?: never;
@@ -7906,6 +7926,11 @@ export interface components {
             alerts: components["schemas"]["AlertItem"][];
             realtime_enabled: boolean;
             sources: string[];
+        };
+        NetworkMap: {
+            type: string;
+            truncated: boolean;
+            features: components["schemas"]["_Feature"][];
         };
         NewGeometryRequest: {
             /** @description Contour GeoJSON : Polygon, MultiPolygon ou Feature, coordonnées [longitude, latitude] en WGS 84, anneau fermé (le dernier point répète le premier). */
@@ -11968,6 +11993,13 @@ export interface components {
             cycles: number;
             parcels: number;
         };
+        _Feature: {
+            type: string;
+            /** Format: uuid */
+            id: string;
+            geometry: unknown;
+            properties: components["schemas"]["_Properties"];
+        };
         _Issue: {
             code: string;
             name: string;
@@ -12021,6 +12053,9 @@ export interface components {
             last_activity: string | null;
             /** @description Agronome référent. */
             lead_agronomist: string | null;
+            target_members: number | null;
+            /** Format: double */
+            target_hectares: number | null;
         };
         _Period: {
             days: number;
@@ -12037,6 +12072,22 @@ export interface components {
             observations: number;
             diagnostics: number;
         };
+        _Properties: {
+            /** Format: uuid */
+            id: string;
+            agroid: string;
+            local_name: string;
+            status: string;
+            area_m2: string;
+            validation_status: string;
+            /** Format: uuid */
+            organization_id: string | null;
+            /** @description Sigle ou nom de l'organisation. */
+            organization: string;
+            /** @description Code de la culture en place, ou vide. */
+            crop: string;
+            crop_name: string;
+        };
         _Symptom: {
             code: string;
             label: string;
@@ -12051,6 +12102,15 @@ export interface components {
             /** Format: double */
             area_m2: number;
             agents: number;
+            /** @description Somme des objectifs de producteurs (lot 24D). */
+            target_members: number | null;
+            /**
+             * Format: double
+             * @description Somme des objectifs de surface, en hectares.
+             */
+            target_hectares: number | null;
+            /** @description Emprise des parcelles retenues (minLon, minLat, maxLon, maxLat), pour la carte. */
+            bbox: number[] | null;
         };
         _Zone: {
             code: string;
@@ -19085,6 +19145,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Overview"];
+                };
+            };
+        };
+    };
+    platform_parcels_map_retrieve: {
+        parameters: {
+            query: {
+                /** @description minLon,minLat,maxLon,maxLat */
+                bbox: string;
+                /** @description Code de culture. */
+                crop?: string;
+                /** @description Identifiant. */
+                organization?: string;
+                organization_type?: "company" | "cooperative" | "institution" | "ngo" | "public_agency" | "union";
+                zone?: "niayes" | "vfs";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkMap"];
                 };
             };
         };
