@@ -1,4 +1,4 @@
-import { ArrowLeft, FileUp } from "lucide-react";
+import { FileUp } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -43,11 +43,8 @@ export default async function NewParcelPage() {
       user={{ firstName: me.first_name, lastName: me.last_name, roleLabel: primaryRoleLabel(roles) }}
       breadcrumbs={[org.short_name || org.name, "Parcelles & AgroID", "Nouvelle parcelle"]}
     >
-      <Link href="/parcelles" className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-brand-700 hover:underline">
-        <ArrowLeft className="size-4" aria-hidden />
-        Parcelles
-      </Link>
       <PageHeader
+        back={{ href: "/parcelles", label: "Parcelles" }}
         context={`${org.name} · ${typeLabel}`}
         title="Nouvelle parcelle"
         description="Pour une parcelle notée sur papier ou relevée hors de l'app terrain. L'agent de terrain reste le moyen principal d'enregistrement."

@@ -1,9 +1,10 @@
-import { ArrowLeft, FileText, Plus, Ruler, Sprout, Wheat } from "lucide-react";
+import { FileText, Plus, Ruler, Sprout, Wheat } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AppShell, PageHeader, Stat, StatRow } from "@/components/app-shell";
+import { CampaignJourney } from "@/components/campaign-journey";
 import { type CycleRow, CycleTable } from "@/components/cycle-table";
 import { StatusPill } from "@/components/list-toolbar";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,8 @@ import {
   campaignPeriod,
   formatKg,
 } from "@/lib/agriculture";
+import { campaignJourney } from "@/lib/campaign-journey";
+import { loadJourneyInput } from "@/lib/campaign-journey-data";
 import { COOPERATIVE_NAV } from "@/lib/navigation";
 import { loadOrgContext } from "@/lib/org-context";
 import { hectares } from "@/lib/parcels";
@@ -69,6 +72,8 @@ export default async function CampaignPage({
       {},
     ),
   ).sort((a, b) => b[1] - a[1]);
+  // Lot 23C : frise des 7 étapes de la campagne.
+  const journey = campaignJourney(await loadJourneyInput(ctx, campaign));
   const canAddCycle =
     ctx.can("crop_cycles.manage") &&
     campaign.status !== "closed" &&
@@ -82,14 +87,8 @@ export default async function CampaignPage({
       user={ctx.shell.user}
       breadcrumbs={[ctx.shell.workspace.name, "Campagnes", campaign.name]}
     >
-      <Link
-        href="/campagnes"
-        className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-brand-700 hover:underline"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        Campagnes
-      </Link>
       <PageHeader
+        back={{ href: "/campagnes", label: "Campagnes" }}
         context={`${SEASONS[campaign.season_type] ?? campaign.season_type} · ${campaign.year} · ${campaignPeriod(campaign.start_date, campaign.end_date)}`}
         title={campaign.name}
         actions={
@@ -118,6 +117,8 @@ export default async function CampaignPage({
           </div>
         }
       />
+
+      <CampaignJourney steps={journey} />
 
       <StatRow>
         <Stat

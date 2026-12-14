@@ -1,6 +1,4 @@
-import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { AppShell, PageHeader } from "@/components/app-shell";
@@ -59,11 +57,8 @@ export default async function NewUnitPage({ params }: { params: Promise<{ id: st
       breadcrumbs={[ctx.org.short_name || ctx.org.name, "Parcelles & AgroID", p.agroid ?? "Parcelle", "Nouvelle unité"]}
       search={null}
     >
-      <Link href={`/parcelles/${id}`} className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-brand-700 hover:underline">
-        <ArrowLeft className="size-4" aria-hidden />
-        Fiche parcelle
-      </Link>
       <PageHeader
+        back={{ href: `/parcelles/${id}`, label: "Fiche parcelle" }}
         context={p.agroid ?? "Parcelle"}
         title="Nouvelle unité de culture"
         description={`${p.local_name || "Parcelle"} : une zone de la parcelle consacrée à une culture (tomate sur 1 ha, riz sur un autre…).`}

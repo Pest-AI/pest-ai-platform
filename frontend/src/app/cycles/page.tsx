@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -54,11 +54,8 @@ export default async function CyclesPage({ searchParams }: { searchParams: Promi
       user={ctx.shell.user}
       breadcrumbs={[ctx.shell.workspace.name, "Campagnes", "Cycles"]}
     >
-      <Link href="/campagnes" className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-brand-700 hover:underline">
-        <ArrowLeft className="size-4" aria-hidden />
-        Campagnes
-      </Link>
       <PageHeader
+        back={{ href: "/campagnes", label: "Campagnes" }}
         context={`${ctx.org.name} · ${ctx.typeLabel}`}
         title="Cycles de culture"
         description="Chaque cycle suit une culture sur une parcelle : semis, opérations, récoltes."
