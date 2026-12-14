@@ -371,6 +371,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/{id}/stages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Parcours de la campagne
+         * @description Les 7 étapes dans l'ordre (ouverture, préparation, enrôlement, mise en place, suivi, récolte, bilan) : état, dates, durée prévue, jours passés, retard, responsable.
+         */
+        get: operations["campaigns_stages_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{id}/stages/end/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Terminer une étape
+         * @description Choisit le jeu de permissions selon l'espace et fournit le contexte vérifié.
+         */
+        post: operations["campaigns_stages_end_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{id}/stages/start/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Entrer dans une étape
+         * @description Termine l'étape précédente encore ouverte à la même date. Responsable : membre actif de l'organisation ou de PEST AI. Refusé si une étape suivante a commencé, si la date est dans le futur ou si la campagne est clôturée.
+         */
+        post: operations["campaigns_stages_start_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/communes/": {
         parameters: {
             query?: never;
@@ -4197,6 +4257,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/people/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chercher une personne
+         * @description Au plus 20 personnes actives dont le nom, l'e-mail (sans tenir compte des accents ni de la casse) ou le téléphone (4 chiffres au moins) correspond à `q` (2 caractères au moins ; sinon liste vide), avec leurs affectations en cours.
+         */
+        get: operations["platform_people_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/producers/": {
         parameters: {
             query?: never;
@@ -5595,6 +5675,53 @@ export interface components {
             health: components["schemas"]["ReportHealth"];
             attention: string[];
         };
+        /** @description Lot 24A : une étape du parcours, avec le temps passé et le retard calculés. */
+        CampaignStage: {
+            stage: components["schemas"]["StageEnum"];
+            label: string;
+            state: components["schemas"]["CampaignStageStateEnum"];
+            /** Format: date */
+            started_on: string | null;
+            /** Format: date */
+            ended_on: string | null;
+            /** @description Durée prévue ; null : selon le calendrier de la culture. */
+            planned_days: number | null;
+            /** @description Jours passés (jour d'entrée compris) ; null : pas commencée. */
+            elapsed_days: number | null;
+            /** @description Jours au-delà de la durée prévue. */
+            overdue_days: number;
+            responsible: components["schemas"]["StageResponsible"] | null;
+            note: string;
+        };
+        CampaignStageEndRequest: {
+            stage: components["schemas"]["StageEnum"];
+            /**
+             * Format: date
+             * @description Par défaut : aujourd'hui.
+             */
+            ended_on?: string;
+        };
+        CampaignStageStartRequest: {
+            stage: components["schemas"]["StageEnum"];
+            /**
+             * Format: date
+             * @description Par défaut : aujourd'hui.
+             */
+            started_on?: string;
+            /** @description Par défaut : durée de référence. */
+            planned_days?: number;
+            /** Format: uuid */
+            responsible?: string | null;
+            /** @default  */
+            note: string;
+        };
+        /**
+         * @description * `done` - Terminée
+         *     * `current` - En cours
+         *     * `todo` - À venir
+         * @enum {string}
+         */
+        CampaignStageStateEnum: "done" | "current" | "todo";
         /**
          * @description * `planned` - Prévue
          *     * `active` - En cours
@@ -8484,6 +8611,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Campaign"][];
         };
+        PaginatedCampaignStageList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["CampaignStage"][];
+        };
         PaginatedCaseList: {
             /** @example 123 */
             count: number;
@@ -9274,6 +9416,19 @@ export interface components {
              * @description Ex. union de coopératives. Ne donne AUCUN droit d'accès implicite.
              */
             parent_organization?: string | null;
+            /** @description Code de la zone agro-écologique (vfs, niayes…) ; null pour la retirer. */
+            agro_zone?: string | null;
+            /** @description Codes des communes où l'organisation travaille. */
+            communes?: string[];
+            /** @description Objectif : nombre de producteurs membres suivis. */
+            target_members?: number | null;
+            /**
+             * Format: decimal
+             * @description Objectif : hectares suivis.
+             */
+            target_hectares?: string | null;
+            /** @description Codes des spéculations visées. */
+            target_crops?: string[];
             /**
              * Format: uuid
              * @description Agronome PEST AI référent (facultatif) ; null pour le retirer.
@@ -9452,6 +9607,34 @@ export interface components {
          * @enum {string}
          */
         PerceivedFertilityEnum: "good" | "medium" | "poor" | "unknown";
+        Person: {
+            /** Format: uuid */
+            id: string;
+            first_name: string;
+            last_name: string;
+            phone_number: string;
+            email: string;
+            account_activated: boolean;
+            /** @description A un rôle de plateforme PEST AI. */
+            platform_admin: boolean;
+            assignments: components["schemas"]["PersonAssignment"][];
+        };
+        PersonAssignment: {
+            organization: components["schemas"]["PersonOrganization"];
+            /** @description invited, active, suspended */
+            status: string;
+            /** @description pest_ai, cooperative ou vide */
+            employer: string;
+            /** @description Codes des rôles. */
+            roles: string[];
+        };
+        PersonOrganization: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            short_name: string;
+            organization_type: string;
+        };
         PersonalAccessRequest: {
             /** Format: uuid */
             producer: string;
@@ -9774,6 +9957,19 @@ export interface components {
              * @description Ex. union de coopératives. Ne donne AUCUN droit d'accès implicite.
              */
             parent_organization?: string | null;
+            /** @description Code de la zone agro-écologique (vfs, niayes…) ; null pour la retirer. */
+            agro_zone?: string | null;
+            /** @description Codes des communes où l'organisation travaille. */
+            communes?: string[];
+            /** @description Objectif : nombre de producteurs membres suivis. */
+            target_members?: number | null;
+            /**
+             * Format: decimal
+             * @description Objectif : hectares suivis.
+             */
+            target_hectares?: string | null;
+            /** @description Codes des spéculations visées. */
+            target_crops?: string[];
             readonly is_archived: boolean;
             /** Format: date-time */
             readonly archived_at: string | null;
@@ -9806,6 +10002,19 @@ export interface components {
              * @description Ex. union de coopératives. Ne donne AUCUN droit d'accès implicite.
              */
             parent_organization?: string | null;
+            /** @description Code de la zone agro-écologique (vfs, niayes…) ; null pour la retirer. */
+            agro_zone?: string | null;
+            /** @description Codes des communes où l'organisation travaille. */
+            communes?: string[];
+            /** @description Objectif : nombre de producteurs membres suivis. */
+            target_members?: number | null;
+            /**
+             * Format: decimal
+             * @description Objectif : hectares suivis.
+             */
+            target_hectares?: string | null;
+            /** @description Codes des spéculations visées. */
+            target_crops?: string[];
             /**
              * Format: uuid
              * @description Agronome PEST AI référent (facultatif) ; null pour le retirer.
@@ -11234,6 +11443,22 @@ export interface components {
             itineraries: components["schemas"]["CampaignItinerary"][];
         };
         /**
+         * @description * `opening` - Ouverture
+         *     * `preparation` - Préparation
+         *     * `enrolment` - Enrôlement
+         *     * `setup` - Mise en place
+         *     * `follow` - Suivi
+         *     * `harvest` - Récolte
+         *     * `report` - Bilan
+         * @enum {string}
+         */
+        StageEnum: "opening" | "preparation" | "enrolment" | "setup" | "follow" | "harvest" | "report";
+        StageResponsible: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        /**
          * @description * `sowing` - Semis
          *     * `transplanting` - Repiquage
          * @enum {string}
@@ -12489,6 +12714,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CampaignReport"];
+                };
+            };
+        };
+    };
+    campaigns_stages_list: {
+        parameters: {
+            query?: {
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) campagne agricole. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCampaignStageList"];
+                };
+            };
+        };
+    };
+    campaigns_stages_end_create: {
+        parameters: {
+            query?: {
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) campagne agricole. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignStageEndRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CampaignStageEndRequest"];
+                "multipart/form-data": components["schemas"]["CampaignStageEndRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCampaignStageList"];
+                };
+            };
+        };
+    };
+    campaigns_stages_start_create: {
+        parameters: {
+            query?: {
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) campagne agricole. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignStageStartRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CampaignStageStartRequest"];
+                "multipart/form-data": components["schemas"]["CampaignStageStartRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCampaignStageList"];
                 };
             };
         };
@@ -18753,6 +19074,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Overview"];
+                };
+            };
+        };
+    };
+    platform_people_list: {
+        parameters: {
+            query: {
+                /** @description Nom, téléphone ou e-mail. */
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"][];
                 };
             };
         };

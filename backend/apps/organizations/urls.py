@@ -8,6 +8,7 @@ from apps.organizations.views import (
     PlatformAgentViewSet,
     PlatformAgronomistViewSet,
     PlatformOrganizationViewSet,
+    PlatformPeopleView,
 )
 
 router = SimpleRouter()
@@ -21,5 +22,7 @@ router.register("platform/agronomists", PlatformAgronomistViewSet, basename="pla
 urlpatterns = [
     path("organizations/", MyOrganizationsView.as_view(), name="my-organizations"),
     path("organization/", CurrentOrganizationView.as_view(), name="current-organization"),
+    # Lot 24A : avant le routeur, pour ne pas être pris pour un identifiant.
+    path("platform/people/", PlatformPeopleView.as_view(), name="platform-people"),
     *router.urls,
 ]

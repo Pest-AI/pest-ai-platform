@@ -12,6 +12,9 @@ from rest_framework import serializers
 
 from apps.accounts.models import User
 from apps.accounts.validators import normalize_phone_number, validate_e164
+from apps.agriculture.models import Crop
+from apps.diagnostics.models import AgroZone
+from apps.geo.models import Commune
 from apps.organizations import constants as C
 from apps.organizations.models import Employer, Organization, OrganizationMembership
 
@@ -66,6 +69,30 @@ class LeadSerializer(serializers.Serializer):
 class PlatformOrganizationSerializer(serializers.ModelSerializer):
     """Création et gestion par le Super Admin (portée plateforme)."""
 
+    # Lot 24A : zone, communes et objectifs, par leurs codes (référentiels /agro-zones/,
+    # /communes/, /crops/).
+    agro_zone = serializers.SlugRelatedField(
+        slug_field="code",
+        queryset=AgroZone.objects.filter(is_active=True),
+        required=False,
+        allow_null=True,
+        help_text="Code de la zone agro-écologique (vfs, niayes…) ; null pour la retirer.",
+    )
+    communes = serializers.SlugRelatedField(
+        slug_field="code",
+        many=True,
+        queryset=Commune.objects.filter(is_active=True),
+        required=False,
+        help_text="Codes des communes où l'organisation travaille.",
+    )
+    target_crops = serializers.SlugRelatedField(
+        slug_field="code",
+        many=True,
+        queryset=Crop.objects.filter(is_active=True),
+        required=False,
+        help_text="Codes des spéculations visées.",
+    )
+
     lead_agronomist = serializers.UUIDField(
         write_only=True,
         required=False,
@@ -111,6 +138,11 @@ class PlatformOrganizationSerializer(serializers.ModelSerializer):
             "phone_number",
             "email",
             "parent_organization",
+            "agro_zone",
+            "communes",
+            "target_members",
+            "target_hectares",
+            "target_crops",
             "is_archived",
             "archived_at",
             "archive_reason",
@@ -129,6 +161,24 @@ class PlatformOrganizationSerializer(serializers.ModelSerializer):
 
     def validate_member_number_prefix(self, value):
         return _validate_prefix(value)
+
+    def validate_target_hectares(self, value):
+        if value is not None and value <= 0:
+            raise serializers.ValidationError("La surface visée doit être positive.")
+        return value
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        # Les communes doivent être dans la zone choisie (communes sans zone : acceptées).
+        zone = attrs.get("agro_zone", getattr(self.instance, "agro_zone", None))
+        communes = attrs.get("communes")
+        if zone is not None and communes:
+            outside = [c.name for c in communes if c.agro_zone_id and c.agro_zone_id != zone.pk]
+            if outside:
+                raise serializers.ValidationError(
+                    {"communes": f"Hors de la zone {zone.name} : {', '.join(outside)}."}
+                )
+        return attrs
 
 
 class MemberUserSerializer(serializers.ModelSerializer):
@@ -300,3 +350,31 @@ class PlatformAgronomistCreateSerializer(PlatformAgentCreateSerializer):
 
 class ArchiveSerializer(serializers.Serializer):
     reason = serializers.CharField(min_length=3)
+
+
+# Lot 24A : recherche de personne (affectations dans la console).
+
+
+class PersonOrganizationSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    short_name = serializers.CharField()
+    organization_type = serializers.CharField()
+
+
+class PersonAssignmentSerializer(serializers.Serializer):
+    organization = PersonOrganizationSerializer()
+    status = serializers.CharField(help_text="invited, active, suspended")
+    employer = serializers.CharField(help_text="pest_ai, cooperative ou vide")
+    roles = serializers.ListField(child=serializers.CharField(), help_text="Codes des rôles.")
+
+
+class PersonSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    first_name = serializers.CharField()
+    last_name = serializers.CharField()
+    phone_number = serializers.CharField()
+    email = serializers.CharField()
+    account_activated = serializers.BooleanField()
+    platform_admin = serializers.BooleanField(help_text="A un rôle de plateforme PEST AI.")
+    assignments = PersonAssignmentSerializer(many=True)

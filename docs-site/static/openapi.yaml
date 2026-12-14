@@ -698,6 +698,149 @@ paths:
               schema:
                 $ref: '#/components/schemas/CampaignReport'
           description: ''
+  /api/v1/campaigns/{id}/stages/:
+    get:
+      operationId: campaigns_stages_list
+      description: 'Les 7 étapes dans l''ordre (ouverture, préparation, enrôlement,
+        mise en place, suivi, récolte, bilan) : état, dates, durée prévue, jours passés,
+        retard, responsable.'
+      summary: Parcours de la campagne
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) campagne agricole.
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      tags:
+      - agriculture
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCampaignStageList'
+          description: ''
+  /api/v1/campaigns/{id}/stages/end/:
+    post:
+      operationId: campaigns_stages_end_create
+      description: Choisit le jeu de permissions selon l'espace et fournit le contexte
+        vérifié.
+      summary: Terminer une étape
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) campagne agricole.
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      tags:
+      - agriculture
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampaignStageEndRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CampaignStageEndRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CampaignStageEndRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCampaignStageList'
+          description: ''
+  /api/v1/campaigns/{id}/stages/start/:
+    post:
+      operationId: campaigns_stages_start_create
+      description: 'Termine l''étape précédente encore ouverte à la même date. Responsable
+        : membre actif de l''organisation ou de PEST AI. Refusé si une étape suivante
+        a commencé, si la date est dans le futur ou si la campagne est clôturée.'
+      summary: Entrer dans une étape
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) campagne agricole.
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      tags:
+      - agriculture
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampaignStageStartRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CampaignStageStartRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CampaignStageStartRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCampaignStageList'
+          description: ''
   /api/v1/communes/:
     get:
       operationId: communes_list
@@ -8735,6 +8878,34 @@ paths:
               schema:
                 $ref: '#/components/schemas/Overview'
           description: ''
+  /api/v1/platform/people/:
+    get:
+      operationId: platform_people_list
+      description: Au plus 20 personnes actives dont le nom, l'e-mail (sans tenir
+        compte des accents ni de la casse) ou le téléphone (4 chiffres au moins) correspond
+        à `q` (2 caractères au moins ; sinon liste vide), avec leurs affectations
+        en cours.
+      summary: Chercher une personne
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Nom, téléphone ou e-mail.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Person'
+          description: ''
   /api/v1/platform/producers/:
     get:
       operationId: platform_producers_retrieve
@@ -11758,6 +11929,98 @@ components:
       - itinerary
       - organization
       - scope
+    CampaignStage:
+      type: object
+      description: 'Lot 24A : une étape du parcours, avec le temps passé et le retard
+        calculés.'
+      properties:
+        stage:
+          $ref: '#/components/schemas/StageEnum'
+        label:
+          type: string
+        state:
+          $ref: '#/components/schemas/CampaignStageStateEnum'
+        started_on:
+          type: string
+          format: date
+          nullable: true
+        ended_on:
+          type: string
+          format: date
+          nullable: true
+        planned_days:
+          type: integer
+          nullable: true
+          description: 'Durée prévue ; null : selon le calendrier de la culture.'
+        elapsed_days:
+          type: integer
+          nullable: true
+          description: 'Jours passés (jour d''entrée compris) ; null : pas commencée.'
+        overdue_days:
+          type: integer
+          description: Jours au-delà de la durée prévue.
+        responsible:
+          allOf:
+          - $ref: '#/components/schemas/StageResponsible'
+          nullable: true
+        note:
+          type: string
+      required:
+      - elapsed_days
+      - ended_on
+      - label
+      - note
+      - overdue_days
+      - planned_days
+      - responsible
+      - stage
+      - started_on
+      - state
+    CampaignStageEndRequest:
+      type: object
+      properties:
+        stage:
+          $ref: '#/components/schemas/StageEnum'
+        ended_on:
+          type: string
+          format: date
+          description: 'Par défaut : aujourd''hui.'
+      required:
+      - stage
+    CampaignStageStartRequest:
+      type: object
+      properties:
+        stage:
+          $ref: '#/components/schemas/StageEnum'
+        started_on:
+          type: string
+          format: date
+          description: 'Par défaut : aujourd''hui.'
+        planned_days:
+          type: integer
+          maximum: 366
+          minimum: 1
+          description: 'Par défaut : durée de référence.'
+        responsible:
+          type: string
+          format: uuid
+          nullable: true
+        note:
+          type: string
+          default: ''
+          maxLength: 300
+      required:
+      - stage
+    CampaignStageStateEnum:
+      enum:
+      - done
+      - current
+      - todo
+      type: string
+      description: |-
+        * `done` - Terminée
+        * `current` - En cours
+        * `todo` - À venir
     CampaignStatusEnum:
       enum:
       - planned
@@ -18851,6 +19114,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Campaign'
+    PaginatedCampaignStageList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CampaignStage'
     PaginatedCaseList:
       type: object
       required:
@@ -20487,6 +20773,36 @@ components:
           format: uuid
           nullable: true
           description: Ex. union de coopératives. Ne donne AUCUN droit d'accès implicite.
+        agro_zone:
+          type: string
+          minLength: 1
+          description: Code de la zone agro-écologique (vfs, niayes…) ; null pour
+            la retirer.
+          nullable: true
+        communes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          description: Codes des communes où l'organisation travaille.
+        target_members:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          description: 'Objectif : nombre de producteurs membres suivis.'
+        target_hectares:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+          description: 'Objectif : hectares suivis.'
+        target_crops:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          description: Codes des spéculations visées.
         lead_agronomist:
           type: string
           format: uuid
@@ -20882,6 +21198,76 @@ components:
         * `medium` - Moyenne
         * `poor` - Faible
         * `unknown` - Ne sait pas
+    Person:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+        phone_number:
+          type: string
+        email:
+          type: string
+        account_activated:
+          type: boolean
+        platform_admin:
+          type: boolean
+          description: A un rôle de plateforme PEST AI.
+        assignments:
+          type: array
+          items:
+            $ref: '#/components/schemas/PersonAssignment'
+      required:
+      - account_activated
+      - assignments
+      - email
+      - first_name
+      - id
+      - last_name
+      - phone_number
+      - platform_admin
+    PersonAssignment:
+      type: object
+      properties:
+        organization:
+          $ref: '#/components/schemas/PersonOrganization'
+        status:
+          type: string
+          description: invited, active, suspended
+        employer:
+          type: string
+          description: pest_ai, cooperative ou vide
+        roles:
+          type: array
+          items:
+            type: string
+          description: Codes des rôles.
+      required:
+      - employer
+      - organization
+      - roles
+      - status
+    PersonOrganization:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        short_name:
+          type: string
+        organization_type:
+          type: string
+      required:
+      - id
+      - name
+      - organization_type
+      - short_name
     PersonalAccessRequest:
       type: object
       properties:
@@ -21676,6 +22062,33 @@ components:
           format: uuid
           nullable: true
           description: Ex. union de coopératives. Ne donne AUCUN droit d'accès implicite.
+        agro_zone:
+          type: string
+          description: Code de la zone agro-écologique (vfs, niayes…) ; null pour
+            la retirer.
+          nullable: true
+        communes:
+          type: array
+          items:
+            type: string
+          description: Codes des communes où l'organisation travaille.
+        target_members:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          description: 'Objectif : nombre de producteurs membres suivis.'
+        target_hectares:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+          description: 'Objectif : hectares suivis.'
+        target_crops:
+          type: array
+          items:
+            type: string
+          description: Codes des spéculations visées.
         is_archived:
           type: boolean
           readOnly: true
@@ -21754,6 +22167,36 @@ components:
           format: uuid
           nullable: true
           description: Ex. union de coopératives. Ne donne AUCUN droit d'accès implicite.
+        agro_zone:
+          type: string
+          minLength: 1
+          description: Code de la zone agro-écologique (vfs, niayes…) ; null pour
+            la retirer.
+          nullable: true
+        communes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          description: Codes des communes où l'organisation travaille.
+        target_members:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          description: 'Objectif : nombre de producteurs membres suivis.'
+        target_hectares:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+          description: 'Objectif : hectares suivis.'
+        target_crops:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          description: Codes des spéculations visées.
         lead_agronomist:
           type: string
           format: uuid
@@ -25256,6 +25699,35 @@ components:
       required:
       - code
       - itineraries
+      - name
+    StageEnum:
+      enum:
+      - opening
+      - preparation
+      - enrolment
+      - setup
+      - follow
+      - harvest
+      - report
+      type: string
+      description: |-
+        * `opening` - Ouverture
+        * `preparation` - Préparation
+        * `enrolment` - Enrôlement
+        * `setup` - Mise en place
+        * `follow` - Suivi
+        * `harvest` - Récolte
+        * `report` - Bilan
+    StageResponsible:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
       - name
     StepAnchorEnum:
       enum:

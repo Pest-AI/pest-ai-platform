@@ -8,6 +8,26 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 24A — décembre 2026
+
+Premier lot de « Organisation de la plateforme » (document du projet). **Deux migrations.**
+
+- **Organisation : zone et objectifs** (`organizations/0005_zone_et_objectifs`) : zone
+  agro-écologique (`agro_zone`, code), communes (`communes`, codes, dans la zone choisie),
+  objectifs (`target_members`, `target_hectares` > 0, `target_crops`). Lus et écrits par
+  `/platform/organizations/` (console PEST AI). Champs facultatifs : rien ne change pour les
+  organisations existantes.
+- **Campagne : parcours chronométré** (`agriculture/0005_journal_des_etapes`, table
+  `agriculture_campaign_stage`) : les 7 étapes (ouverture, préparation, enrôlement, mise en
+  place, suivi, récolte, bilan) avec date d'entrée, date de fin, durée prévue (7, 7, 21, selon
+  le calendrier, selon le calendrier, selon le calendrier, 14 jours) et responsable.
+  `GET /campaigns/{id}/stages/` (temps passé et retard calculés), `POST …/stages/start/`
+  (termine l'étape précédente à la même date ; jamais en arrière ni dans le futur),
+  `POST …/stages/end/`. Permissions `campaigns.view` et `campaigns.manage`.
+- **Recherche de personne** : `GET /platform/people/?q=` (console PEST AI) : nom, e-mail sans
+  tenir compte des accents ni de la casse, ou téléphone (4 chiffres au moins) ; 20 résultats au
+  plus avec leurs affectations en cours.
+
 ## Lot 23G — décembre 2026
 
 - **Police unique : Century Gothic** (décision du 14/12/2026). Tout le Web OS (titres, texte,

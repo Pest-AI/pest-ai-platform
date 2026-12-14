@@ -17,7 +17,7 @@ from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from apps.agriculture import serializers, services
+from apps.agriculture import serializers, services, stages
 from apps.agriculture.models import (
     AgriculturalCampaign,
     Crop,
@@ -117,6 +117,10 @@ class CampaignViewSet(
         "create": "campaigns.manage",
         "partial_update": "campaigns.manage",
         "archive": "campaigns.manage",
+        # Lot 24A : parcours chronométré de la campagne.
+        "stages": "campaigns.view",
+        "start_stage": "campaigns.manage",
+        "end_stage": "campaigns.manage",
     }
     # Lot 20G : le producteur lit ses campagnes ; seuls PEST AI et l'agent les gèrent.
     PERSONAL_PERMISSIONS = {
@@ -195,6 +199,84 @@ class CampaignViewSet(
         campaign = self._get(self.get_queryset())
         _run(services.archive, campaign, by=request.user, reason=s.validated_data["reason"])
         return Response(serializers.CampaignSerializer(self._get(self.get_queryset())).data)
+
+    # ── Lot 24A : parcours chronométré (7 étapes) ──────────────────────────
+
+    def _org_campaign(self):
+        campaign = self._get(self.get_queryset())
+        if campaign.organization_id is None:
+            raise ValidationError("Le parcours ne concerne que les campagnes d'une organisation.")
+        return campaign
+
+    def _stages(self, campaign):
+        return Response(
+            serializers.CampaignStageSerializer(stages.journal(campaign), many=True).data
+        )
+
+    @extend_schema(
+        tags=TAG,
+        summary="Parcours de la campagne",
+        description="Les 7 étapes dans l'ordre (ouverture, préparation, enrôlement, mise en "
+        "place, suivi, récolte, bilan) : état, dates, durée prévue, jours passés, retard, "
+        "responsable.",
+        responses=serializers.CampaignStageSerializer(many=True),
+    )
+    @action(detail=True, methods=["get"])
+    def stages(self, request, pk=None):
+        return self._stages(self._org_campaign())
+
+    @extend_schema(
+        tags=TAG,
+        summary="Entrer dans une étape",
+        description="Termine l'étape précédente encore ouverte à la même date. Responsable : "
+        "membre actif de l'organisation ou de PEST AI. Refusé si une étape suivante a commencé, "
+        "si la date est dans le futur ou si la campagne est clôturée.",
+        request=serializers.CampaignStageStartSerializer,
+        responses=serializers.CampaignStageSerializer(many=True),
+    )
+    @action(detail=True, methods=["post"], url_path="stages/start")
+    def start_stage(self, request, pk=None):
+        s = serializers.CampaignStageStartSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        campaign = self._org_campaign()
+        data = dict(s.validated_data)
+        responsible = data.pop("responsible", None)
+        if responsible is not None:
+            responsible = stage_responsible(campaign, responsible)
+        _run(stages.start_stage, campaign, by=request.user, responsible=responsible, **data)
+        return self._stages(campaign)
+
+    @extend_schema(
+        tags=TAG,
+        summary="Terminer une étape",
+        request=serializers.CampaignStageEndSerializer,
+        responses=serializers.CampaignStageSerializer(many=True),
+    )
+    @action(detail=True, methods=["post"], url_path="stages/end")
+    def end_stage(self, request, pk=None):
+        s = serializers.CampaignStageEndSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        campaign = self._org_campaign()
+        _run(stages.end_stage, campaign, by=request.user, **s.validated_data)
+        return self._stages(campaign)
+
+
+def stage_responsible(campaign, user_id):
+    """Responsable d'étape : membre actif de l'organisation de la campagne ou de PEST AI."""
+    from apps.accounts.models import User
+    from apps.organizations.models import Organization, OrganizationMembership
+
+    member = OrganizationMembership.objects.filter(
+        user_id=user_id,
+        status=OrganizationMembership.Status.ACTIVE,
+        user__is_active=True,
+    ).filter(
+        Q(organization_id=campaign.organization_id)
+        | Q(organization__organization_type=Organization.OrganizationType.PEST_AI)
+    )
+    if not member.exists():
+        raise ValidationError({"responsible": "Personne introuvable dans cette organisation."})
+    return User.objects.get(pk=user_id)
 
 
 # ── Cycles ───────────────────────────────────────────────────────────────

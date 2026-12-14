@@ -169,6 +169,79 @@ class AgriculturalCampaign(BaseModel, ArchivableModel, SpaceModel):
 # ── Cycles ───────────────────────────────────────────────────────────────
 
 
+class CampaignStageCode(models.TextChoices):
+    """Lot 24A : les 7 étapes du parcours d'une campagne (« Organisation de la plateforme »)."""
+
+    OPENING = "opening", "Ouverture"
+    PREPARATION = "preparation", "Préparation"
+    ENROLMENT = "enrolment", "Enrôlement"
+    SETUP = "setup", "Mise en place"
+    FOLLOW = "follow", "Suivi"
+    HARVEST = "harvest", "Récolte"
+    REPORT = "report", "Bilan"
+
+
+# Durées prévues par défaut (jours), validées le 14/12/2026. None : selon le calendrier de la
+# culture (fenêtre de semis, durée du cycle, fenêtre de récolte).
+STAGE_PLANNED_DAYS: dict[str, int | None] = {
+    CampaignStageCode.OPENING: 7,
+    CampaignStageCode.PREPARATION: 7,
+    CampaignStageCode.ENROLMENT: 21,
+    CampaignStageCode.SETUP: None,
+    CampaignStageCode.FOLLOW: None,
+    CampaignStageCode.HARVEST: None,
+    CampaignStageCode.REPORT: 14,
+}
+
+
+class CampaignStage(BaseModel):
+    """Journal daté d'une étape de campagne : entrée, fin, durée prévue, responsable."""
+
+    Code = CampaignStageCode
+
+    campaign = models.ForeignKey(
+        AgriculturalCampaign, on_delete=models.CASCADE, related_name="stages"
+    )
+    stage = models.CharField(max_length=16, choices=CampaignStageCode.choices)
+    started_on = models.DateField()
+    ended_on = models.DateField(null=True, blank=True)
+    planned_days = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="Durée prévue en jours ; vide : selon le calendrier."
+    )
+    responsible = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="campaign_stages",
+        help_text="Personne qui porte l'étape.",
+    )
+    note = models.CharField(max_length=300, blank=True, default="")
+
+    class Meta:
+        db_table = "agriculture_campaign_stage"
+        ordering = ["started_on", "created_at"]
+        verbose_name = "étape de campagne"
+        verbose_name_plural = "étapes de campagne"
+        constraints = [
+            models.UniqueConstraint(fields=["campaign", "stage"], name="campaign_stage_unique"),
+            models.CheckConstraint(
+                condition=Q(stage__in=CampaignStageCode.values), name="campaign_stage_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(ended_on__isnull=True) | Q(ended_on__gte=models.F("started_on")),
+                name="campaign_stage_dates_ordered",
+            ),
+            models.CheckConstraint(
+                condition=Q(planned_days__isnull=True) | Q(planned_days__gt=0),
+                name="campaign_stage_planned_positive",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.campaign} : {self.get_stage_display()}"
+
+
 class CropCycleStatus(models.TextChoices):
     PLANNED = "planned", "Prévu"
     IN_PROGRESS = "in_progress", "En cours"
