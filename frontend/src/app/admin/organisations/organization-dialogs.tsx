@@ -5,6 +5,11 @@ import { useActionState, useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import {
+  ChosenPerson,
+  type FoundPerson,
+  PersonSearch,
+} from "@/components/person-search";
 import { PhoneField } from "@/components/phone-field";
 import { toInternationalPhone } from "@/lib/phone";
 import { Input } from "@/components/ui/input";
@@ -300,6 +305,9 @@ function DesignateForm({
     designateAdmin,
     { status: "idle" },
   );
+  // Lot 24C : chercher d'abord une personne inscrite.
+  const [chosen, setChosen] = useState<FoundPerson | null>(null);
+  const [creating, setCreating] = useState(false);
   if (state.status === "done") {
     return (
       <div className="space-y-4 px-6 py-5">
@@ -321,13 +329,48 @@ function DesignateForm({
       <input type="hidden" name="organization_id" value={organizationId} />
       <div className="space-y-4 px-6 py-5">
         {state.status === "error" ? <Alert>{state.message}</Alert> : null}
-        <AdminFields values={v} />
+        {chosen ? (
+          <>
+            <ChosenPerson person={chosen} onChange={() => setChosen(null)} />
+            <input
+              type="hidden"
+              name="admin_phone"
+              value={chosen.phone_number}
+            />
+            <input
+              type="hidden"
+              name="admin_first_name"
+              value={chosen.first_name}
+            />
+            <input
+              type="hidden"
+              name="admin_last_name"
+              value={chosen.last_name}
+            />
+          </>
+        ) : creating || v ? (
+          <>
+            <AdminFields values={v} />
+            <button
+              type="button"
+              onClick={() => setCreating(false)}
+              className="text-[13px] font-bold text-brand-700 hover:underline"
+            >
+              Chercher plutôt une personne inscrite
+            </button>
+          </>
+        ) : (
+          <PersonSearch onPick={setChosen} onCreate={() => setCreating(true)} />
+        )}
       </div>
       <div className="flex justify-end gap-2 border-t border-line bg-surface px-6 py-4">
         <Button type="button" variant="secondary" onClick={onDone}>
           Annuler
         </Button>
-        <Button type="submit" disabled={pending}>
+        <Button
+          type="submit"
+          disabled={pending || (!chosen && !creating && !v)}
+        >
           {pending ? "Envoi…" : "Désigner l'administrateur"}
         </Button>
       </div>

@@ -4,6 +4,11 @@ import { CircleCheck, Plus } from "lucide-react";
 import { useActionState, useState } from "react";
 
 import { ActivationCodePanel } from "@/app/equipe/activation-code";
+import {
+  ChosenPerson,
+  type FoundPerson,
+  PersonSearch,
+} from "@/components/person-search";
 import { PhoneField } from "@/components/phone-field";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -93,6 +98,9 @@ function CreateForm({
     createAgent,
     { status: "idle" },
   );
+  // Lot 24C : on cherche d'abord une personne inscrite ; « nouvelle personne » ouvre la saisie.
+  const [chosen, setChosen] = useState<FoundPerson | null>(null);
+  const [creating, setCreating] = useState(false);
 
   if (state.status === "done") {
     const { agent } = state;
@@ -193,62 +201,108 @@ function CreateForm({
           </p>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="phone_number">Numéro de téléphone</Label>
-          <PhoneField
-            id="phone_number"
-            defaultValue={
-              v?.phone_number
-                ? toInternationalPhone(v.phone_number, v.phone_country || "SN")
-                : undefined
-            }
-            autoComplete="off"
-            required
-          />
+          <p className="text-[14px] font-semibold">Personne</p>
+          {chosen ? (
+            <>
+              <ChosenPerson person={chosen} onChange={() => setChosen(null)} />
+              <input
+                type="hidden"
+                name="phone_number"
+                value={chosen.phone_number}
+              />
+              <input
+                type="hidden"
+                name="first_name"
+                value={chosen.first_name}
+              />
+              <input type="hidden" name="last_name" value={chosen.last_name} />
+            </>
+          ) : creating ? (
+            <button
+              type="button"
+              onClick={() => setCreating(false)}
+              className="text-[13px] font-bold text-brand-700 hover:underline"
+            >
+              Chercher plutôt une personne inscrite
+            </button>
+          ) : (
+            <>
+              <PersonSearch
+                onPick={setChosen}
+                onCreate={() => setCreating(true)}
+              />
+              <p className="text-[12px] text-muted">
+                Cherchez d&apos;abord si la personne a déjà un compte, pour ne
+                pas la ressaisir.
+              </p>
+            </>
+          )}
         </div>
-        {kind === "agronomist" ? (
+        {creating && !chosen ? (
+          <>
+            <div className="space-y-1.5">
+              <Label htmlFor="phone_number">Numéro de téléphone</Label>
+              <PhoneField
+                id="phone_number"
+                defaultValue={
+                  v?.phone_number
+                    ? toInternationalPhone(
+                        v.phone_number,
+                        v.phone_country || "SN",
+                      )
+                    : undefined
+                }
+                autoComplete="off"
+                required
+              />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="first_name">Prénom</Label>
+                <Input
+                  id="first_name"
+                  name="first_name"
+                  autoComplete="off"
+                  defaultValue={v?.first_name}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="last_name">Nom</Label>
+                <Input
+                  id="last_name"
+                  name="last_name"
+                  autoComplete="off"
+                  defaultValue={v?.last_name}
+                />
+              </div>
+            </div>
+            <p className="-mt-2 text-[12px] text-muted">
+              Prénom et nom sont nécessaires si la personne n&apos;a pas encore
+              de compte. {WORDING[kind].hint}
+            </p>
+          </>
+        ) : null}
+        {kind === "agronomist" && (chosen || creating) ? (
           <div className="space-y-1.5">
             <Label htmlFor="email">E-mail de connexion</Label>
             <Input
+              key={chosen?.id ?? "nouveau"}
               id="email"
               name="email"
               type="email"
               autoComplete="off"
-              defaultValue={v?.email}
+              defaultValue={chosen?.email || v?.email}
               required
             />
           </div>
         ) : null}
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="first_name">Prénom</Label>
-            <Input
-              id="first_name"
-              name="first_name"
-              autoComplete="off"
-              defaultValue={v?.first_name}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="last_name">Nom</Label>
-            <Input
-              id="last_name"
-              name="last_name"
-              autoComplete="off"
-              defaultValue={v?.last_name}
-            />
-          </div>
-        </div>
-        <p className="-mt-2 text-[12px] text-muted">
-          Prénom et nom sont nécessaires si la personne n&apos;a pas encore de
-          compte. {WORDING[kind].hint}
-        </p>
       </div>
       <div className="flex justify-end gap-2 border-t border-line bg-surface px-6 py-4">
         <Button type="button" variant="secondary" onClick={onDone}>
           Annuler
         </Button>
-        <Button type="submit" disabled={pending}>
-          {pending ? "Création…" : "Créer et affecter"}
+        <Button type="submit" disabled={pending || (!chosen && !creating)}>
+          {pending ? "Création…" : chosen ? "Affecter" : "Créer et affecter"}
         </Button>
       </div>
     </form>
