@@ -16,7 +16,12 @@ from apps.agriculture.models import Crop
 from apps.diagnostics.models import AgroZone
 from apps.geo.models import Commune
 from apps.organizations import constants as C
-from apps.organizations.models import Employer, Organization, OrganizationMembership
+from apps.organizations.models import (
+    Employer,
+    MembershipStatus,
+    Organization,
+    OrganizationMembership,
+)
 
 
 def _validate_prefix(value: str) -> str:
@@ -66,6 +71,14 @@ class LeadSerializer(serializers.Serializer):
     last_name = serializers.CharField()
 
 
+class OrganizationManagerSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    first_name = serializers.CharField()
+    last_name = serializers.CharField()
+    phone_number = serializers.CharField()
+    status = serializers.CharField(help_text="invited ou active")
+
+
 class PlatformOrganizationSerializer(serializers.ModelSerializer):
     """Création et gestion par le Super Admin (portée plateforme)."""
 
@@ -100,6 +113,33 @@ class PlatformOrganizationSerializer(serializers.ModelSerializer):
         help_text="Agronome PEST AI référent (facultatif) ; null pour le retirer.",
     )
     lead = serializers.SerializerMethodField(help_text="Agronome référent actuel.")
+    managers = serializers.SerializerMethodField(
+        help_text="Lot 24B : administrateurs et gérants (invités ou actifs) de l'organisation."
+    )
+
+    @extend_schema_field(OrganizationManagerSerializer(many=True))
+    def get_managers(self, obj):
+        rows = (
+            OrganizationMembership.objects.filter(
+                organization=obj,
+                status__in=[MembershipStatus.INVITED, MembershipStatus.ACTIVE],
+                role_assignments__revoked_at__isnull=True,
+                role_assignments__role__code__in=[C.ORGANIZATION_ADMIN, C.COOPERATIVE_MANAGER],
+            )
+            .select_related("user")
+            .distinct()
+            .order_by("created_at")
+        )
+        return [
+            {
+                "id": m.user_id,
+                "first_name": m.user.first_name,
+                "last_name": m.user.last_name,
+                "phone_number": m.user.phone_number,
+                "status": m.status,
+            }
+            for m in rows
+        ]
 
     @extend_schema_field(LeadSerializer(allow_null=True))
     def get_lead(self, obj):
@@ -149,6 +189,7 @@ class PlatformOrganizationSerializer(serializers.ModelSerializer):
             "created_at",
             "lead_agronomist",
             "lead",
+            "managers",
         ]
         read_only_fields = [
             "id",
@@ -157,6 +198,7 @@ class PlatformOrganizationSerializer(serializers.ModelSerializer):
             "archive_reason",
             "created_at",
             "lead",
+            "managers",
         ]
 
     def validate_member_number_prefix(self, value):

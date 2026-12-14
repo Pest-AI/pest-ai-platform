@@ -8,6 +8,25 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 24B — décembre 2026
+
+Assistant « Ouvrir une organisation » de la console. **Aucune migration.**
+
+- **Assistant en 6 étapes** (`/admin/organisations/ouvrir`) : identité et zone (communes filtrées
+  par zone), objectifs (producteurs, hectares, spéculations), contrat (offre et dates, limites
+  reprises de l'offre), équipe, première campagne (annonce honnête : les campagnes de référence
+  arrivent au lot 24E), récapitulatif. Le brouillon est une organisation « en attente »
+  enregistrée à chaque étape ; une organisation en attente de la liste rouvre l'assistant.
+- **Règle d'ouverture** : gérant, agronome référent de l'équipe PEST AI, au moins un agent
+  terrain et un contrat en cours ou à venir. Le bouton « Ouvrir l'organisation » reste désactivé
+  tant qu'il manque un point ; il passe l'organisation au statut « Active ».
+- **Recherche de personne** : nom, téléphone ou e-mail (`GET /platform/people/`, lot 24A), liste
+  déroulante, puis « Créer une nouvelle personne » si besoin. Le code d'activation d'une
+  personne invitée s'affiche après l'affectation.
+- **API** : `managers` (lecture seule) sur `/platform/organizations/` : gérants et
+  administrateurs invités ou actifs.
+- Bouton « Ouvrir une organisation » sur la liste des organisations et l'accueil de la console.
+
 ## Lot 24A — décembre 2026
 
 Premier lot de « Organisation de la plateforme » (document du projet). **Deux migrations.**

@@ -12,6 +12,7 @@ import { redirect } from "next/navigation";
 import { AppShell, PageHeader, Stat, StatRow } from "@/components/app-shell";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
 import { ADMIN_NAV } from "@/lib/navigation";
@@ -112,6 +113,13 @@ export default async function AdminOverviewPage({
           filtered
             ? `Filtré : ${scope.join(" · ")}. Activité des ${periodLabel}.`
             : `Tout le réseau : ${NUM(totals.organizations)} organisation${totals.organizations > 1 ? "s" : ""}. Activité des ${periodLabel}.`
+        }
+        actions={
+          <Button asChild variant="gold">
+            <Link href="/admin/organisations/ouvrir">
+              Ouvrir une organisation
+            </Link>
+          </Button>
         }
       />
 

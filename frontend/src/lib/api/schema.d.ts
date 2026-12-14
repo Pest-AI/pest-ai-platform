@@ -8407,6 +8407,15 @@ export interface components {
             /** @default  */
             last_name: string;
         };
+        OrganizationManager: {
+            /** Format: uuid */
+            id: string;
+            first_name: string;
+            last_name: string;
+            phone_number: string;
+            /** @description invited ou active */
+            status: string;
+        };
         OrganizationRef: {
             id: string;
             name: string;
@@ -9978,6 +9987,8 @@ export interface components {
             readonly created_at: string;
             /** @description Agronome référent actuel. */
             readonly lead: components["schemas"]["Lead"] | null;
+            /** @description Lot 24B : administrateurs et gérants (invités ou actifs) de l'organisation. */
+            readonly managers: components["schemas"]["OrganizationManager"][];
         };
         /** @description Création et gestion par le Super Admin (portée plateforme). */
         PlatformOrganizationRequest: {
