@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, ArrowRight, CalendarClock, Eye, Loader2, MapPin, TriangleAlert, UserRound, X } from "lucide-react";
+import { Activity, ArrowRight, CalendarClock, Eye, Loader2, Printer, TriangleAlert, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -172,20 +172,22 @@ export function AgroIdPanel({
 
         <div className="grid gap-2">
           <Link
-            href={`/parcelles/${parcel.id}/fiche`}
+            href={`/parcelles/${parcel.id}`}
             className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-forest text-[14px] font-bold text-white hover:bg-brand-700"
           >
             Ouvrir la fiche AgroID
             <ArrowRight className="size-4" aria-hidden />
           </Link>
           <div className="grid grid-cols-2 gap-2">
-            <Link
-              href={`/parcelles/${parcel.id}`}
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-line-strong text-[13px] font-semibold hover:bg-surface"
-            >
-              <MapPin className="size-4" aria-hidden />
-              La parcelle
-            </Link>
+            {parcel.agroid ? (
+              <Link
+                href={`/parcelles/${parcel.id}/fiche`}
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-line-strong text-[13px] font-semibold hover:bg-surface"
+              >
+                <Printer className="size-4" aria-hidden />
+                Imprimer
+              </Link>
+            ) : null}
             {details?.operator?.id ? (
               <Link
                 href={`/producteurs/${details.operator.id}`}

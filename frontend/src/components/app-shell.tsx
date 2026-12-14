@@ -5,6 +5,7 @@ import {
   CalendarRange,
   ChartColumn,
   CheckSquare,
+  ChevronLeft,
   ChevronsUpDown,
   CircleHelp,
   Eye,
@@ -478,12 +479,15 @@ export async function AppShell({
  * (le bouton principal y passe en or, réservé à ce qui demande une action).
  */
 export function PageHeader({
+  back,
   overline,
   context,
   title,
   description,
   actions,
 }: {
+  /** Retour vers la page parente, en pastille au-dessus du titre (lot 23C). */
+  back?: { href: string; label: string };
   overline?: string;
   context?: string;
   title: string;
@@ -500,6 +504,15 @@ export function PageHeader({
     >
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div className="min-w-0">
+          {back ? (
+            <Link
+              href={back.href}
+              className="mb-3 inline-flex h-8 max-w-full items-center gap-1 rounded-full bg-white/10 pr-3.5 pl-2 text-[13px] font-semibold text-white transition-colors hover:bg-white/20"
+            >
+              <ChevronLeft className="size-4 shrink-0" aria-hidden />
+              <span className="truncate">{back.label}</span>
+            </Link>
+          ) : null}
           {overline ? (
             <p className="inline-flex rounded-md bg-white/10 px-2.5 py-1 text-[12px] font-bold text-gold">
               {overline}

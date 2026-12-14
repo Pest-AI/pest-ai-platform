@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarDays, MapPin, CheckCircle2, Circle, ClipboardList, Droplets, Fingerprint, FlaskConical, History, Images, Printer, Ruler, ShieldCheck, Sprout, TriangleAlert, UserRound } from "lucide-react";
+import { ArrowRight, CalendarClock, CalendarDays, MapPin, CheckCircle2, Circle, ClipboardList, Droplets, Fingerprint, FlaskConical, History, Images, Printer, Ruler, ShieldCheck, Sprout, TriangleAlert, UserRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -6,12 +6,14 @@ import { notFound, redirect } from "next/navigation";
 import { QrCode } from "@/components/qr-code";
 import { SoilAssessmentCard } from "@/components/soil-assessment-card";
 import { WeatherCard } from "@/components/weather-card";
-import { AppShell } from "@/components/app-shell";
+import { AppShell, PageHeader } from "@/components/app-shell";
 import { StatusPill } from "@/components/list-toolbar";
 import { ParcelShape } from "@/components/parcel-shape";
 import { Alert } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { currentWorkspace, getApi } from "@/lib/api/client";
+import { getCampaignScope } from "@/lib/campaign";
+import { type FollowInfo, FOLLOW_STATES, followByParcel } from "@/lib/field-map";
 import { agroidUrl } from "@/lib/qr";
 import { COOPERATIVE_NAV } from "@/lib/navigation";
 import {
@@ -57,6 +59,67 @@ function Section({ title, icon: Icon, children }: { title: string; icon: React.C
 
 function Empty({ children }: { children: React.ReactNode }) {
   return <p className="rounded-xl bg-surface px-4 py-4 text-center text-[13px] text-muted">{children}</p>;
+}
+
+/** Saison en cours de la parcelle (lot 23C, maquette « Fiche AgroID ») : culture, avancement, étape. */
+function SeasonCard({ info, cycleId, campaign }: { info: FollowInfo; cycleId: string | null; campaign: string }) {
+  const state = FOLLOW_STATES[info.state];
+  const progress = info.total ? Math.round((info.done / info.total) * 100) : 0;
+  return (
+    <section aria-label="Saison en cours" className="mt-4 rounded-[26px] bg-canvas p-5 shadow-card sm:p-6">
+      <div className="flex flex-wrap items-center gap-5">
+        <div
+          className="grid size-20 shrink-0 place-items-center rounded-full"
+          style={{ background: `conic-gradient(${state.color} ${progress * 3.6}deg, #e8efe8 0deg)` }}
+        >
+          <span className="tabular grid size-[62px] place-items-center rounded-full bg-canvas font-mono text-[16px] font-semibold text-forest">
+            {info.total ? `${progress}%` : "–"}
+          </span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] text-muted">Saison en cours{campaign ? `, ${campaign}` : ""}</p>
+          <h2 className="text-[22px] leading-7">{info.crop || "Culture"}</h2>
+          <p className="mt-0.5 inline-flex items-center gap-1.5 text-[13.5px] text-muted">
+            <span className="size-2.5 rounded-full" style={{ backgroundColor: state.color }} aria-hidden />
+            {info.stage ? `${info.stage} · ` : ""}
+            {state.label}
+            {info.total ? ` · ${info.done}/${info.total} étapes` : ""}
+          </p>
+        </div>
+        {info.next ? (
+          <div className={info.next.state === "late" ? "rounded-[20px] bg-warning-bg px-4 py-3" : "rounded-[20px] bg-surface px-4 py-3"}>
+            <p className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold">
+              <CalendarClock className="size-4" aria-hidden />
+              {info.next.state === "late" ? "Étape en retard" : "Prochaine étape"}
+            </p>
+            <p className="text-[13px] text-muted">
+              {info.next.title}
+              {info.next.due ? `, ${formatDate(info.next.due)}` : ""}
+            </p>
+          </div>
+        ) : null}
+        {cycleId ? (
+          <Link
+            href={`/cycles/${cycleId}`}
+            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-forest px-4 text-[13.5px] font-bold text-white hover:bg-brand-700"
+          >
+            Voir le cycle
+            <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        ) : null}
+      </div>
+      {info.delays.length ? (
+        <ul className="mt-3 flex flex-wrap gap-2">
+          {info.delays.map((d) => (
+            <li key={d} className="inline-flex items-center gap-1.5 rounded-full bg-warning-bg px-3 py-1 text-[12.5px] font-semibold text-warning">
+              <TriangleAlert className="size-3.5" aria-hidden />
+              {d}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
 }
 
 export default async function ParcelPage({
@@ -117,6 +180,17 @@ export default async function ParcelPage({
   const files = filesResult.data ?? null;
   const visitRefs = visitRefsResult.data ?? null;
   const site = p.site_profile;
+  const operator = p.operators.find((o) => o.is_current && o.operator_role === "primary");
+  // Lot 23C : saison en cours de la parcelle (campagne de la barre latérale).
+  const scope = await getCampaignScope();
+  const followRows = cycles
+    ? ((
+        await api.GET("/api/v1/itineraries/follow-up/", { params: { header, query: { campaign: scope?.selected?.id } } })
+      ).data?.rows ?? []).filter((r) => r.parcel.id === p.id)
+    : [];
+  const season = followByParcel(followRows, {})[p.id] ?? null;
+  const seasonCycle = followRows[0]?.cycle ?? null;
+  const campaignName = scope?.selected?.name ?? "";
   const siteValue = (f: string) => {
     const raw = site ? (site as unknown as Record<string, string>)[f] : "";
     return raw ? (siteRefs[f]?.find((i) => i.value === raw)?.label ?? raw) : "";
@@ -134,10 +208,30 @@ export default async function ParcelPage({
       breadcrumbs={[org.short_name || org.name, "Parcelles & AgroID", p.agroid ?? "Brouillon"]}
       search={{ action: "/parcelles", placeholder: "Rechercher un AgroID ou une parcelle…" }}
     >
-      <Link href="/parcelles" className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-brand-700 hover:underline">
-        <ArrowLeft className="size-4" aria-hidden />
-        Parcelles
-      </Link>
+      <PageHeader
+        back={operator ? { href: `/producteurs/${operator.producer}`, label: operator.producer_name } : { href: "/parcelles", label: "Parcelles" }}
+        context={p.agroid ? `AgroID ${p.agroid}` : "AgroID en attente"}
+        title={p.local_name || "Parcelle sans nom"}
+        description={`${p.registration_channel === "producer_self" ? "Déclarée par le producteur" : "Enregistrée par l'organisation"} le ${formatDate(p.created_at)}${p.commune ? `, ${p.commune.name}` : ""}${p.access === "view" ? ", consultation seule" : ""}`}
+        actions={
+          p.agroid ? (
+            <Link
+              href={`/parcelles/${p.id}/fiche`}
+              className="group flex shrink-0 items-center gap-3 rounded-[20px] bg-white p-2 pr-4 text-ink shadow-card transition-transform hover:-translate-y-px"
+              title="Imprimer la fiche AgroID"
+            >
+              <QrCode value={agroidUrl(p.agroid)} size={64} label={`QR code de l'AgroID ${p.agroid}`} />
+              <span className="max-w-[9rem] text-[13px] leading-5 font-bold">
+                Fiche à poser au champ
+                <span className="mt-0.5 flex items-center gap-1 text-[12.5px] font-bold text-forest group-hover:underline">
+                  <Printer className="size-3.5" aria-hidden />
+                  Imprimer
+                </span>
+              </span>
+            </Link>
+          ) : null
+        }
+      />
 
       {unitAdded ? (
         <Alert tone="info" className="mt-3">
@@ -150,67 +244,37 @@ export default async function ParcelPage({
         </Alert>
       ) : null}
 
-      {/* En-tête : carte d'identité AgroID (même objet que dans l'app terrain) */}
-      <section
-        aria-label="Identité de la parcelle"
-        className="relative mt-3 overflow-hidden rounded-3xl bg-deep p-5 text-white shadow-pop sm:p-7"
-        style={{ backgroundImage: "repeating-linear-gradient(-32deg, rgb(255 255 255 / 0.045) 0 1px, transparent 1px 14px)" }}
-      >
-        <svg aria-hidden viewBox="0 0 260 220" className="pointer-events-none absolute -top-8 -right-10 h-[240px] w-[280px]">
-          <path d="M40 60 L190 22 L236 150 L96 196 Z" fill="rgb(232 170 23 / 0.07)" stroke="rgb(232 170 23 / 0.35)" strokeWidth="1.5" strokeLinejoin="round" />
-          <path d="M74 78 L178 52 L210 140 L110 172 Z" fill="none" stroke="rgb(232 170 23 / 0.18)" strokeDasharray="4 6" strokeLinejoin="round" />
-        </svg>
-        <div className="relative flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-gold px-3 text-[12px] font-extrabold text-deep">
-              <Fingerprint className="size-3.5" aria-hidden />
-              AgroID
-            </span>
-            <p className="tabular mt-3 font-mono text-[18px] tracking-wide text-white sm:text-[20px]">{p.agroid ?? "En attente"}</p>
-            <h1 className="mt-1 text-[28px] leading-9 font-extrabold tracking-[-0.02em] text-white sm:text-[34px] sm:leading-[42px]">
-              {p.local_name || "Parcelle sans nom"}
-            </h1>
-            <p className="mt-1 text-[13.5px] font-semibold text-white/70">
-              {p.registration_channel === "producer_self" ? "Déclarée par le producteur" : "Enregistrée par l'organisation"} le{" "}
-              {formatDate(p.created_at)}
-              {p.access === "view" ? " · consultation seule" : ""}
-            </p>
-          </div>
-          {p.agroid ? (
-            <Link
-              href={`/parcelles/${p.id}/fiche`}
-              className="group flex shrink-0 items-center gap-3 self-start rounded-2xl bg-white p-2.5 pr-4 text-ink shadow-card transition-transform hover:-translate-y-px"
-              title="Imprimer la fiche AgroID"
-            >
-              <QrCode value={agroidUrl(p.agroid)} size={84} label={`QR code de l'AgroID ${p.agroid}`} />
-              <span className="max-w-[9rem] text-[13px] leading-5 font-bold">
-                Fiche à poser au champ
-                <span className="mt-1 flex items-center gap-1 text-[12.5px] font-bold text-forest group-hover:underline">
-                  <Printer className="size-3.5" aria-hidden />
-                  Imprimer
-                </span>
-              </span>
-            </Link>
-          ) : null}
-        </div>
-        <dl className="relative mt-6 grid grid-cols-3 divide-x divide-white/15 rounded-2xl bg-white/[0.08] py-3 text-center">
-          <div>
-            <dt className="text-[12px] font-semibold text-white/65">Surface</dt>
-            <dd className="tabular mt-0.5 font-mono text-[16px] text-white">{formatArea(p.current_area_m2)}</dd>
-          </div>
-          <div>
-            <dt className="text-[12px] font-semibold text-white/65">Statut</dt>
-            <dd className="mt-0.5 flex items-center justify-center gap-1.5 text-[15px] font-bold text-white">
-              <span className="size-2 rounded-full" style={{ backgroundColor: st.color }} aria-hidden />
+      {/* Carte d'identité AgroID (même objet que dans l'app terrain) */}
+      <section aria-label="Identité de la parcelle" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[
+          ["AgroID", <span key="a" className="tabular font-mono text-[15px]">{p.agroid ?? "En attente"}</span>, Fingerprint],
+          ["Surface", <span key="s" className="tabular font-mono">{formatArea(p.current_area_m2)}</span>, Ruler],
+          [
+            "Statut",
+            <span key="t" className="inline-flex items-center gap-1.5">
+              <span className="size-2.5 rounded-full" style={{ backgroundColor: st.color }} aria-hidden />
               {st.label}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-[12px] font-semibold text-white/65">Fiche complète à</dt>
-            <dd className="tabular mt-0.5 font-mono text-[16px] text-gold">{p.completeness.percent} %</dd>
-          </div>
-        </dl>
+            </span>,
+            ShieldCheck,
+          ],
+          ["Fiche complète à", <span key="c" className="tabular font-mono">{p.completeness.percent} %</span>, ClipboardList],
+        ].map(([label, value, Icon]) => {
+          const I = Icon as React.ComponentType<{ className?: string }>;
+          return (
+            <div key={label as string} className="flex items-center gap-3 rounded-[20px] bg-canvas p-4 shadow-card">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-forest text-gold">
+                <I className="size-[18px]" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[12.5px] text-muted">{label as string}</span>
+                <span className="block truncate text-[15px] font-semibold">{value as React.ReactNode}</span>
+              </span>
+            </div>
+          );
+        })}
       </section>
+
+      {season ? <SeasonCard info={season} cycleId={seasonCycle} campaign={campaignName} /> : null}
 
       <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-5">
         <div className="space-y-4">

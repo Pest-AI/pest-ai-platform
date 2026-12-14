@@ -1,6 +1,4 @@
-import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { AppShell, PageHeader } from "@/components/app-shell";
 import { Alert } from "@/components/ui/alert";
@@ -50,11 +48,8 @@ export default async function NewCyclePage({ searchParams }: { searchParams: Pro
       user={ctx.shell.user}
       breadcrumbs={[ctx.shell.workspace.name, "Campagnes", "Nouveau cycle"]}
     >
-      <Link href={back} className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-brand-700 hover:underline">
-        <ArrowLeft className="size-4" aria-hidden />
-        Retour
-      </Link>
       <PageHeader
+        back={{ href: back, label: "Retour" }}
         context={`${ctx.org.name} · ${ctx.typeLabel}`}
         title="Nouveau cycle de culture"
         description="Une culture sur une parcelle, pour une saison. L'exploitant principal de la parcelle est repris automatiquement."

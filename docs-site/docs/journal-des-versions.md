@@ -8,6 +8,26 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 23C — décembre 2026
+
+- **Parcours d'une campagne en 7 étapes** (`src/lib/campaign-journey.ts`) : ouverture,
+  préparation, enrôlement, mise en place, suivi, récolte, bilan ; chaque étape est faite, en
+  cours, à débloquer ou à venir, avec une ligne d'explication et l'écran où agir. Calculé dans le
+  Web OS à partir des routes existantes (contrat, producteurs, synthèse des parcelles, cycles de
+  la campagne, suivi des itinéraires, `organization/oversight`). Aucune API ni migration.
+- **Accueil de la coopérative** refait : bandeau doré des actions en attente, tuiles Carte,
+  Campagne, Producteurs, Suivi terrain, frise de la campagne choisie, puis À surveiller,
+  derniers producteurs, contrat et invitations. La carte de l'ancien tableau de bord est
+  désormais la page Carte.
+- **Page Campagne** : frise des 7 étapes en tête.
+- **Fiche parcelle (fiche AgroID)** : en-tête vert (retour vers l'exploitant, QR à imprimer),
+  identité en quatre cases et carte « Saison en cours » (culture, avancement, prochaine étape ou
+  retard, lien vers le cycle). Le panneau de la Carte ouvre désormais cette fiche ; « Imprimer »
+  ouvre la fiche à poser au champ.
+- `PageHeader` accepte `back` (pastille de retour au-dessus du titre) : corrige les liens de
+  retour qui étaient masqués par l'en-tête vert depuis le lot 23A (campagne, cycles, nouvelle
+  parcelle, unité de culture, itinéraire).
+
 ## Lot 23B — décembre 2026
 
 - **Web OS : page Carte** (`/carte`, rubrique « Carte » de la coopérative) : carte sur toute
