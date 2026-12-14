@@ -204,7 +204,7 @@ export default async function DashboardPage() {
     },
     {
       label: "Suivi terrain",
-      href: "/demandes-aide",
+      href: "/suivi",
       icon: Radio,
       value: oversight ? String(pending) : "—",
       unit: oversight ? "à traiter" : "",
@@ -235,7 +235,7 @@ export default async function DashboardPage() {
 
       {pending ? (
         <Link
-          href="/demandes-aide"
+          href="/suivi"
           className="flex items-center gap-4 rounded-[26px] bg-gold px-5 py-4 text-deep shadow-pop transition-transform hover:-translate-y-0.5 sm:px-6"
         >
           <span className="grid size-12 shrink-0 place-items-center rounded-full bg-deep text-gold">
