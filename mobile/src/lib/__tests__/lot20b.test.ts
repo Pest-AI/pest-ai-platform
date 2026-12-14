@@ -70,15 +70,18 @@ const pack = {
 } as Pack;
 
 describe("mes travaux", () => {
-  it("garde la semaine (à faire, fait), puis plus tard", () => {
+  it("lot 20I : seulement l'étape en cours de chaque champ, et celles faites cette semaine", () => {
     const r = weekTasks(pack, [], "2026-12-09");
-    expect(r.week.map((t) => t.step.id)).toEqual(["engrais", "traiter", "arroser"]);
-    expect(r.week.map((t) => t.when)).toEqual(["Aujourd'hui", "Mardi", "Fait le 6 déc."]);
-    expect([r.done, r.total]).toEqual([1, 3]);
-    expect(r.later.map((t) => t.step.id)).toEqual(["recolte"]);
+    expect(r.week.map((t) => t.step.id)).toEqual(["engrais", "arroser"]);
+    expect(r.week.map((t) => t.when)).toEqual(["Aujourd'hui", "Fait le 6 déc."]);
+    expect([r.done, r.total]).toEqual([1, 2]);
+    expect(r.later).toEqual([]);
     // Coché sur le téléphone, pas encore envoyé : déjà compté.
     const local = [{ cycle: "c1", step: "engrais", status: "done" as const, done_on: "2026-12-09", at: "2026-12-09T09:00:00Z" }];
-    expect(weekTasks(pack, local, "2026-12-09").done).toBe(2);
+    const after = weekTasks(pack, local, "2026-12-09");
+    expect(after.done).toBe(2);
+    // L'engrais fait, l'étape suivante (traiter) devient l'étape en cours.
+    expect(after.week.filter((t) => !t.done).map((t) => t.step.id)).toEqual(["traiter"]);
   });
 });
 

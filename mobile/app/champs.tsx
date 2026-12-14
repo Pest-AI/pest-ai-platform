@@ -1,6 +1,6 @@
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
 import type { LucideIcon } from "lucide-react-native";
-import { Check, ChevronLeft, Eye, List, ListChecks, Plus, ShieldCheck, Sprout, Wheat } from "lucide-react-native";
+import { Check, ChevronLeft, Eye, List, ListChecks, ShieldCheck, Sprout, Wheat } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -87,7 +87,6 @@ export default function MyFieldsScreen() {
                 })}
               </ScrollView>
               <RoundButton Icon={List} label="Tous mes champs" onPress={() => router.push("/parcelles")} />
-              <RoundButton Icon={Plus} label="Tracer un champ" onPress={() => router.push("/parcelles/nouvelle")} />
             </View>
 
             {loading && !pack ? (

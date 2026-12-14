@@ -162,3 +162,15 @@ demande de l'aide et **déclare** ses récoltes et ses travaux (confirmés par l
 - Sans service météo branché sur le serveur (`OPEN_METEO_API_KEY` vide), l'accueil affiche
   « Météo indisponible pour le moment » au lieu d'une température.
 - API : `GET /api/v1/me/weather/?lat=…&lon=…`, lieu du téléphone marqué `here`.
+
+## Campagne et étape en cours seulement (lot 20I)
+
+- **Campagne** : le producteur ne voit que les champs de la campagne en cours. Les cycles
+  rattachés à une campagne seulement prévue (la saison suivante) apparaissent quand PEST AI ou
+  l'agronome l'ouvre. Les cycles sans campagne restent visibles. Cela vaut pour Mes champs, Mes
+  travaux, les conseils, la météo de ses champs et les alertes.
+- **Étape en cours** : Mes travaux montre, pour chaque champ, une seule étape à faire (la plus
+  en retard, sinon celle du moment, sinon la prochaine prévue), plus les étapes faites cette
+  semaine. L'étape suivante apparaît quand celle-ci est faite. Plus de liste « Plus tard ».
+- Mes champs : le bouton « Tracer un champ » est retiré (seul l'agent enregistre les champs,
+  décision du 09/12/2026).
