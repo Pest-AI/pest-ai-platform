@@ -19,6 +19,8 @@ const PAGES = {
   agent: "/admin/agents",
   agronomist: "/admin/agronomes",
 } as const;
+/** Lot 23D : page unique « Utilisateurs et accès » de la console. */
+const USERS_PAGE = "/admin/utilisateurs";
 type Kind = keyof typeof BASES;
 
 function kindOf(form: FormData): Kind {
@@ -100,6 +102,7 @@ export async function createAgent(
   if (!data)
     return { status: "error", message: apiErrorMessage(error), values: v };
   revalidatePath(PAGES[kind]);
+  revalidatePath(USERS_PAGE);
   const user = data.user as {
     first_name: string;
     last_name: string;
@@ -153,6 +156,7 @@ export async function agentAction(
     if (!response.ok)
       return { status: "error", message: apiErrorMessage(error) };
     revalidatePath(PAGES[kind]);
+    revalidatePath(USERS_PAGE);
     return { status: "idle" };
   }
   if (!["suspend", "reactivate", "revoke"].includes(op))
@@ -160,5 +164,6 @@ export async function agentAction(
   const { error, response } = await post(`${BASES[kind]}${id}/${op}/`);
   if (!response.ok) return { status: "error", message: apiErrorMessage(error) };
   revalidatePath(PAGES[kind]);
+  revalidatePath(USERS_PAGE);
   return { status: "idle" };
 }

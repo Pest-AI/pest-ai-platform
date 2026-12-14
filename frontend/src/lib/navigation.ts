@@ -98,9 +98,10 @@ export const COOPERATIVE_NAV: NavSection[] = [
       {
         label: "Suivi terrain",
         icon: "radio",
-        href: "/demandes-aide",
-        match: ["/demandes-aide", "/diagnostics", "/observations", "/conflits", "/agronomie"],
+        href: "/suivi",
+        match: ["/suivi", "/demandes-aide", "/diagnostics", "/observations", "/conflits", "/agronomie"],
         tabs: [
+          { label: "À traiter", href: "/suivi" },
           { label: "Demandes d'aide", href: "/demandes-aide" },
           { label: "Diagnostics", href: "/diagnostics" },
           { label: "Observations", href: "/observations" },
@@ -152,14 +153,14 @@ export const ADMIN_NAV: NavSection[] = [
         ],
       },
       {
-        // Lot 23D : page unique. En attendant, les pages existantes en onglets.
         label: "Utilisateurs et accès",
         icon: "key",
-        href: "/admin/agents",
-        match: ["/admin/agents", "/admin/agronomes", "/admin/appareils"],
+        href: "/admin/utilisateurs",
+        match: ["/admin/utilisateurs", "/admin/agents", "/admin/agronomes", "/admin/appareils"],
         tabs: [
+          { label: "Toutes les personnes", href: "/admin/utilisateurs" },
           { label: "Agents terrain", href: "/admin/agents" },
-          { label: "Agronomes", href: "/admin/agronomes" },
+          { label: "Agronomes et spécialités", href: "/admin/agronomes" },
           { label: "Appareils", href: "/admin/appareils" },
         ],
       },

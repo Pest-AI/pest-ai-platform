@@ -19,6 +19,7 @@ describe("navigation du lot 23", () => {
     expect(labelOf(COOPERATIVE_NAV, "/cycles")).toBe("Campagne");
     expect(labelOf(COOPERATIVE_NAV, "/sms")).toBe("Producteurs");
     expect(labelOf(COOPERATIVE_NAV, "/conflits")).toBe("Suivi terrain");
+    expect(labelOf(COOPERATIVE_NAV, "/suivi")).toBe("Suivi terrain");
     expect(labelOf(COOPERATIVE_NAV, "/rendements")).toBe("Rapports");
     expect(labelOf(COOPERATIVE_NAV, "/notifications")).toBeNull();
   });
@@ -27,6 +28,7 @@ describe("navigation du lot 23", () => {
     expect(labelOf(ADMIN_NAV, "/admin")).toBe("Accueil");
     expect(labelOf(ADMIN_NAV, "/admin/contrats")).toBe("Offres et contrats");
     expect(labelOf(ADMIN_NAV, "/admin/appareils")).toBe("Utilisateurs et accès");
+    expect(labelOf(ADMIN_NAV, "/admin/utilisateurs")).toBe("Utilisateurs et accès");
     expect(labelOf(ADMIN_NAV, "/connaissances/communes")).toBe("Agronomie");
     expect(labelOf(ADMIN_NAV, "/admin/sms", [ADMIN_SETTINGS])).toBe("Paramètres");
   });

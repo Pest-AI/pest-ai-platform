@@ -8,6 +8,21 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 23D — décembre 2026
+
+- **Console : Utilisateurs et accès** (`/admin/utilisateurs`) : une seule liste des agents
+  terrain et des agronomes affectés par PEST AI (une ligne par affectation), filtres par profil
+  et par accès, recherche par nom, téléphone ou e-mail (sans accents), invitations en tête,
+  boutons « Nouvel agent » et « Nouvel agronome », « Gérer » (suspendre, réactiver, retirer,
+  employeur). Les pages Agents terrain, Agronomes et spécialités et Appareils restent en
+  onglets. Les actions de gestion rafraîchissent aussi cette page.
+- **Coopérative : Suivi terrain unifié** (`/suivi`) : une seule file, le plus ancien d'abord,
+  des demandes d'aide ouvertes, des récoltes et travaux déclarés à confirmer, des diagnostics en
+  attente de l'agronome et des conflits de saisie ouverts, avec un filtre par type et l'écran où
+  traiter chaque élément ; plus de 48 h : signalé en or. La rubrique Suivi terrain, le bandeau
+  doré et la tuile de l'Accueil ouvrent cette page.
+- Aucune API ni migration.
+
 ## Lot 23C — décembre 2026
 
 - **Parcours d'une campagne en 7 étapes** (`src/lib/campaign-journey.ts`) : ouverture,
