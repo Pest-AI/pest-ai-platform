@@ -11,6 +11,18 @@ export const SEASONS: Record<string, string> = {
   other: "Autre",
 };
 
+/** Lot 22 : début proposé selon la saison (mois-jour), modifiable dans le formulaire. */
+export const SEASON_START: Record<string, string> = {
+  rainy: "07-01",
+  cold_dry: "11-01",
+  hot_dry: "03-01",
+};
+
+/** Nom automatique d'une campagne : « Hivernage 2027 » (l'API ajoute (2) s'il est déjà pris). */
+export function campaignName(season: string, year: number | string): string {
+  return `${SEASONS[season] ?? "Campagne"} ${year}`;
+}
+
 export const CAMPAIGN_STATUS: Record<string, { label: string; tone: Tone }> = {
   planned: { label: "Prévue", tone: "neutral" },
   active: { label: "En cours", tone: "success" },

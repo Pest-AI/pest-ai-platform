@@ -17,10 +17,12 @@ export const metadata: Metadata = { title: "Campagnes" };
 
 export default async function CampaignsPage() {
   const ctx = await loadOrgContext();
-  const [campaignsResult, cyclesResult] = await Promise.all([
+  const [campaignsResult, cyclesResult, cropsResult] = await Promise.all([
     ctx.api.GET("/api/v1/campaigns/", { params: { header: ctx.header } }),
     ctx.api.GET("/api/v1/crop-cycles/", { params: { header: ctx.header, query: { status: "in_progress" } } }),
+    ctx.api.GET("/api/v1/crops/"),
   ]);
+  const cropOptions = (cropsResult.data ?? []).map((c) => ({ code: c.code, name: c.name_fr }));
   const campaigns = campaignsResult.data?.results ?? null;
   const active = campaigns?.filter((c) => c.status === "active") ?? [];
   const totalCycles = campaigns?.reduce((n, c) => n + (c.cycle_count ?? 0), 0) ?? 0;
@@ -49,7 +51,7 @@ export default async function CampaignsPage() {
                   </Link>
                 </Button>
               ) : null}
-              {ctx.can("campaigns.manage") ? <NewCampaignButton /> : null}
+              {ctx.can("campaigns.manage") ? <NewCampaignButton crops={cropOptions} /> : null}
             </div>
           ) : undefined
         }
@@ -104,6 +106,9 @@ export default async function CampaignsPage() {
                         <StatusPill tone={st.tone}>{st.label}</StatusPill>
                       </div>
                       <p className="mt-2 text-[13px] text-muted">{campaignPeriod(c.start_date, c.end_date)}</p>
+                      {c.speculations.length ? (
+                        <p className="mt-1 truncate text-[13px]">{c.speculations.map((s) => s.name).join(" · ")}</p>
+                      ) : null}
                       <p className="mt-4 border-t border-line pt-3 text-[13px]">
                         <span className="tabular font-mono font-semibold">{c.cycle_count ?? 0}</span>{" "}
                         <span className="text-muted">cycle{(c.cycle_count ?? 0) > 1 ? "s" : ""} de culture</span>

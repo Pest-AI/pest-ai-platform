@@ -149,3 +149,16 @@ demande de l'aide et **déclare** ses récoltes et ses travaux (confirmés par l
   modifications de parcelle disparaissent d'eux-mêmes (droits de l'espace).
 - Grand écran (PC, tablette) : le menu latéral du producteur est le sien (Accueil, Mes champs,
   Messages, Ma carte AgroID, et « Photo d'une plante »), plus celui de l'agent.
+
+## Météo selon la position du téléphone (lot 20H)
+
+- L'accueil, l'écran Alertes et la carte météo montrent d'abord la météo **là où se trouve le
+  téléphone** (« Ma position », ou le nom du lieu de ses cultures s'il y est), puis celle des
+  lieux de ses cultures.
+- La position est **arrondie à 0,1°** (environ 11 km) sur le téléphone avant d'être envoyée :
+  c'est la maille de la météo. Le serveur ne l'enregistre pas.
+- Le navigateur demande l'accord **une seule fois**. Refusé ou sans signal : la dernière position
+  connue, sinon la météo du lieu de ses cultures.
+- Sans service météo branché sur le serveur (`OPEN_METEO_API_KEY` vide), l'accueil affiche
+  « Météo indisponible pour le moment » au lieu d'une température.
+- API : `GET /api/v1/me/weather/?lat=…&lon=…`, lieu du téléphone marqué `here`.

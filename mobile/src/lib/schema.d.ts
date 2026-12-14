@@ -2364,7 +2364,7 @@ export interface paths {
         };
         /**
          * Météo du moment et alertes
-         * @description Pour chaque lieu de ses cultures en cours (maille de 0,1°) : température du moment (Open-Meteo, toutes les 15 minutes au plus), journée annoncée, alertes météo et cultures du jour.
+         * @description Pour chaque lieu de ses cultures en cours (maille de 0,1°) : température du moment (Open-Meteo, toutes les 15 minutes au plus), journée annoncée, alertes météo et cultures du jour. Lot 20H : avec `lat` et `lon` (position du téléphone, arrondie à 0,1° par l'app), ce lieu vient en premier (`here`). La position n'est pas enregistrée : seule la maille de 0,1° sert à la météo.
          */
         get: operations["me_weather_retrieve"];
         put?: never;
@@ -5560,6 +5560,9 @@ export interface components {
             /** Format: date */
             readonly end_date: string | null;
             readonly status: components["schemas"]["CampaignStatusEnum"];
+            /** @description Lot 22 : spéculations (codes). Vide : toutes les cultures. */
+            readonly crops: string[];
+            readonly speculations: components["schemas"]["Speculation"][];
             /** @default 0 */
             readonly cycle_count: number;
             readonly is_archived: boolean;
@@ -5567,6 +5570,12 @@ export interface components {
             readonly created_at: string;
             /** Format: date-time */
             readonly updated_at: string;
+        };
+        CampaignItinerary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            version: number;
         };
         CampaignRef: {
             /** Format: uuid */
@@ -5594,7 +5603,8 @@ export interface components {
          */
         CampaignStatusEnum: "planned" | "active" | "closed";
         CampaignWriteRequest: {
-            name: string;
+            /** @description Lot 22 : vide, nom automatique « Saison année » (ex. Hivernage 2027). */
+            name?: string;
             season_type: components["schemas"]["SeasonTypeEnum"];
             year: number;
             /** Format: date */
@@ -5602,6 +5612,8 @@ export interface components {
             /** Format: date */
             end_date?: string | null;
             status?: components["schemas"]["CampaignStatusEnum"];
+            /** @description Spéculations (codes de culture). Vide : toutes les cultures. */
+            crops?: string[];
         };
         CancelRequest: {
             reason: string;
@@ -9093,6 +9105,8 @@ export interface components {
             /** Format: date */
             end_date?: string | null;
             status?: components["schemas"]["CampaignStatusEnum"];
+            /** @description Spéculations (codes de culture). Vide : toutes les cultures. */
+            crops?: string[];
         };
         PatchedContractWriteRequest: {
             duration_seasons?: number | null;
@@ -11213,6 +11227,12 @@ export interface components {
             code: string;
             name: string;
         };
+        Speculation: {
+            code: string;
+            name: string;
+            /** @description Itinéraires validés pour cette culture et cette saison. */
+            itineraries: components["schemas"]["CampaignItinerary"][];
+        };
         /**
          * @description * `sowing` - Semis
          *     * `transplanting` - Repiquage
@@ -11480,6 +11500,11 @@ export interface components {
             parcels: components["schemas"]["AdviceParcel"][];
             current: components["schemas"]["CurrentWeather"] | null;
             today: components["schemas"]["WeatherDay"] | null;
+            /**
+             * @description Lot 20H : lieu où se trouve le téléphone (lat, lon envoyés).
+             * @default false
+             */
+            here: boolean;
         };
         WeatherSummary: {
             days: number;
@@ -15790,7 +15815,10 @@ export interface operations {
     };
     me_weather_retrieve: {
         parameters: {
-            query?: never;
+            query?: {
+                lat?: number;
+                lon?: number;
+            };
             header: {
                 /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
                 "X-Workspace": string;

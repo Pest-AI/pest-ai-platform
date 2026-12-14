@@ -62,8 +62,51 @@ class CropRefSerializer(serializers.Serializer):
 # ── Campagnes ────────────────────────────────────────────────────────────
 
 
+class CampaignItinerarySerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    version = serializers.IntegerField()
+
+
+class SpeculationSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    name = serializers.CharField()
+    itineraries = CampaignItinerarySerializer(
+        many=True, help_text="Itinéraires validés pour cette culture et cette saison."
+    )
+
+
 class CampaignSerializer(serializers.ModelSerializer):
     cycle_count = serializers.IntegerField(read_only=True, default=0)
+    crops = serializers.SlugRelatedField(
+        many=True,
+        read_only=True,
+        slug_field="code",
+        help_text="Lot 22 : spéculations (codes). Vide : toutes les cultures.",
+    )
+    speculations = serializers.SerializerMethodField()
+
+    @extend_schema_field(SpeculationSerializer(many=True))
+    def get_speculations(self, obj):
+        from apps.itineraries.models import ItineraryStatus, TechnicalItinerary
+
+        crops = list(obj.crops.all())
+        if not crops:
+            return []
+        found = TechnicalItinerary.objects.filter(
+            crop__in=crops,
+            status=ItineraryStatus.VALIDATED,
+            season_type__in=["", obj.season_type],
+        ).order_by("name", "-version")
+        by_crop: dict = {}
+        for it in found:
+            by_crop.setdefault(it.crop_id, []).append(
+                {"id": it.pk, "name": it.name, "version": it.version}
+            )
+        return [
+            {"code": c.code, "name": c.name_fr, "itineraries": by_crop.get(c.pk, [])}
+            for c in sorted(crops, key=lambda c: c.name_fr)
+        ]
 
     class Meta:
         model = AgriculturalCampaign
@@ -75,6 +118,8 @@ class CampaignSerializer(serializers.ModelSerializer):
             "start_date",
             "end_date",
             "status",
+            "crops",
+            "speculations",
             "cycle_count",
             "is_archived",
             "created_at",
@@ -84,12 +129,22 @@ class CampaignSerializer(serializers.ModelSerializer):
 
 
 class CampaignWriteSerializer(serializers.Serializer):
-    name = serializers.CharField(max_length=150)
+    name = serializers.CharField(
+        max_length=150,
+        required=False,
+        allow_blank=True,
+        help_text="Lot 22 : vide, nom automatique « Saison année » (ex. Hivernage 2027).",
+    )
     season_type = serializers.ChoiceField(choices=SeasonType.choices)
     year = serializers.IntegerField(min_value=2000, max_value=2100)
     start_date = serializers.DateField()
     end_date = serializers.DateField(required=False, allow_null=True)
     status = serializers.ChoiceField(choices=CampaignStatus.choices, required=False)
+    crops = serializers.ListField(
+        child=serializers.CharField(max_length=32),
+        required=False,
+        help_text="Spéculations (codes de culture). Vide : toutes les cultures.",
+    )
 
 
 class CampaignUpdateSerializer(CampaignWriteSerializer):

@@ -23,6 +23,25 @@ Les deux espaces sont séparés : une organisation ne voit que ses campagnes et 
 
 Saisons (D-18) : `rainy` hivernage, `cold_dry` contre-saison froide, `hot_dry` contre-saison chaude, `other`. Une campagne clôturée ne se modifie plus et n'accepte plus de cycle.
 
+### Formulaire de campagne (lot 22)
+
+- **Saison** et **année** se choisissent dans une liste (année précédente à deux ans plus tard).
+- **Nom automatique** : « Hivernage 2027 », « Contre-saison froide 2027 »… S'il est déjà pris,
+  l'API ajoute « (2) », « (3) ». L'API accepte encore un nom saisi (`name`), facultatif.
+- **Début proposé** selon la saison (hivernage 1er juillet, contre-saison froide 1er novembre,
+  contre-saison chaude 1er mars), modifiable.
+- **Spéculations** (`crops`, codes de culture) : les cultures suivies pendant la campagne. Un
+  cycle rattaché à la campagne doit porter une de ces cultures (Web OS et app terrain ne
+  proposent qu'elles ; l'API refuse les autres, y compris à la synchronisation). Aucune
+  spéculation : toutes les cultures. Elles se changent depuis la fiche de la campagne tant
+  qu'elle n'est pas clôturée.
+- **Itinéraires** : la fiche de la campagne affiche, pour chaque spéculation, les itinéraires
+  techniques validés pour sa saison (ou toutes saisons), ou signale qu'il n'y en a pas
+  (`speculations` dans la réponse de l'API).
+- Création : PEST AI et les agronomes affectés (`campaigns.manage`) ; la coopérative consulte.
+- Migration : `agriculture/0004_speculations_de_campagne` (nouvelle table de liaison, sans
+  perte).
+
 ## Cycles
 
 | Méthode | Adresse | Rôle |

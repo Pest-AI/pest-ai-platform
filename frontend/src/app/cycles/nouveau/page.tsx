@@ -63,7 +63,7 @@ export default async function NewCyclePage({ searchParams }: { searchParams: Pro
         <div className="mt-6">
           <CycleForm
             crops={(cropsResult.data ?? []).map((c) => ({ code: c.code, name_fr: c.name_fr, varieties: c.varieties }))}
-            campaigns={campaigns.map((c) => ({ id: c.id, name: c.name }))}
+            campaigns={campaigns.map((c) => ({ id: c.id, name: c.name, crops: c.crops }))}
             defaultCampaign={defaultCampaign}
             initialParcel={initialParcel}
           />

@@ -31,6 +31,7 @@ import { api } from "@/lib/client";
 import { type Eligibility, anyAllowed } from "@/lib/eligibility";
 import { formColumn } from "@/lib/layout";
 import { cachedGet } from "@/lib/offline-cache";
+import { myWeather } from "@/lib/weather-position";
 import { initials } from "@/lib/pin";
 import { LANG_SHORT, type ProducerLang, producerLang, setProducerLang } from "@/lib/producer-lang";
 import { kmh, notedToday, orderAdvice, pct, seasonNow, sky } from "@/lib/producer-home";
@@ -68,7 +69,7 @@ export function ProducerHome() {
   const load = useCallback(
     (language: ProducerLang) => {
       if (!workspace) return;
-      void cachedGet<MyWeather>(api, "/api/v1/me/weather/", { workspace })
+      void myWeather(api, workspace)
         .then((r) => setWeather(r.data))
         .catch(() => undefined);
       void cachedGet<AdviceList>(api, "/api/v1/me/advice/", { workspace, query: { lang: language } })
@@ -184,7 +185,10 @@ export function ProducerHome() {
                     {`${Math.round(now.temperature_c)}°`}
                   </T>
                 ) : (
-                  <T style={{ color: colors.onForestMuted, fontSize: 15, fontWeight: "700", flexShrink: 1 }}>Météo disponible avec le réseau</T>
+                  <T style={{ color: colors.onForestMuted, fontSize: 15, fontWeight: "700", flexShrink: 1 }}>
+                    {/* Lot 20H : service météo non branché sur ce serveur, ou pas encore de réseau. */}
+                    {weather && !weather.realtime_enabled ? "Météo indisponible pour le moment" : "Météo disponible avec le réseau"}
+                  </T>
                 )}
               </View>
               <View style={{ flexDirection: "row", gap: 16, display: now ? "flex" : "none" }}>

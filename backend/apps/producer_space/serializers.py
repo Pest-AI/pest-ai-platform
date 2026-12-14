@@ -144,6 +144,9 @@ class WeatherPlaceSerializer(serializers.Serializer):
     parcels = AdviceParcelSerializer(many=True)
     current = CurrentWeatherSerializer(allow_null=True)
     today = WeatherDaySerializer(allow_null=True)
+    here = serializers.BooleanField(
+        default=False, help_text="Lot 20H : lieu où se trouve le téléphone (lat, lon envoyés)."
+    )
 
 
 class MyWeatherSerializer(serializers.Serializer):

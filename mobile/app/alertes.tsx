@@ -11,6 +11,7 @@ import { canPlayAudio, useAdviceAudio } from "@/lib/advice-audio";
 import { api } from "@/lib/client";
 import { formColumn } from "@/lib/layout";
 import { cachedGet } from "@/lib/offline-cache";
+import { myWeather } from "@/lib/weather-position";
 import { type AlertRow, alertRows } from "@/lib/producer-home";
 import { type ProducerLang, producerLang } from "@/lib/producer-lang";
 import type { components } from "@/lib/schema";
@@ -47,7 +48,7 @@ export default function AlertsScreen() {
       void producerLang(me?.preferred_language).then(async (l) => {
         setLang(l);
         const [w, a] = await Promise.all([
-          cachedGet<MyWeather>(api, "/api/v1/me/weather/", { workspace })
+          myWeather(api, workspace)
             .then((r) => r.data)
             .catch(() => null),
           cachedGet<AdviceList>(api, "/api/v1/me/advice/", { workspace, query: { lang: l } })
