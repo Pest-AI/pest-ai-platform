@@ -8002,6 +8002,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/MonthlyBudget'
           description: ''
+  /api/v1/platform/calendar-campaigns/:
+    get:
+      operationId: platform_calendar_campaigns_list
+      description: 'Pour la zone et l''année (des semis) : dates calculées depuis
+        les calendriers culturaux validés, état à la date du jour (ouverte, en retard,
+        trop tard…), itinéraires validés de la spéculation, campagne type déjà préparée.
+        Rien sans calendrier validé.'
+      summary: Campagnes possibles selon le calendrier cultural
+      parameters:
+      - in: query
+        name: year
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: zone
+        schema:
+          type: string
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CalendarProposal'
+          description: ''
   /api/v1/platform/contracts/:
     get:
       operationId: platform_contracts_list
@@ -8939,6 +8971,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Overview'
+          description: ''
+  /api/v1/platform/parcels/{id}/:
+    get:
+      operationId: platform_parcels_retrieve
+      description: AgroID, statut, surface, commune, contour courant, organisations
+        qui la suivent et cycles de culture. Aucune donnée nominative (pas de nom
+        d'exploitant).
+      summary: Fiche AgroID d'une parcelle du réseau
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NetworkParcel'
           description: ''
   /api/v1/platform/parcels/map/:
     get:
@@ -11992,6 +12049,69 @@ components:
           $ref: '#/components/schemas/CalendarDecisionDecisionEnum'
       required:
       - decision
+    CalendarProposal:
+      type: object
+      properties:
+        calendar:
+          type: string
+          format: uuid
+          description: Calendrier cultural d'origine.
+        crop:
+          $ref: '#/components/schemas/_ProposalCrop'
+        season_type:
+          type: string
+        season_label:
+          type: string
+        year:
+          type: integer
+        name:
+          type: string
+          description: Nom proposé pour la campagne type.
+        start_date:
+          type: string
+          format: date
+          description: Semis − 35 jours (ouverture, préparation, enrôlement).
+        sowing_start:
+          type: string
+          format: date
+        sowing_end:
+          type: string
+          format: date
+        harvest_end:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          description: Récolte au plus tard + 14 jours de bilan.
+        window:
+          $ref: '#/components/schemas/Window'
+        itineraries:
+          type: array
+          items:
+            $ref: '#/components/schemas/_ProposalItinerary'
+        reference:
+          allOf:
+          - $ref: '#/components/schemas/_ProposalReference'
+          nullable: true
+        source:
+          type: string
+      required:
+      - calendar
+      - crop
+      - end_date
+      - harvest_end
+      - itineraries
+      - name
+      - reference
+      - season_label
+      - season_type
+      - source
+      - sowing_end
+      - sowing_start
+      - start_date
+      - window
+      - year
     CalendarStage:
       type: object
       properties:
@@ -17766,6 +17886,76 @@ components:
       - features
       - truncated
       - type
+    NetworkParcel:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        agroid:
+          type: string
+          nullable: true
+        agroid_assigned_at:
+          type: string
+          format: date-time
+          nullable: true
+        local_name:
+          type: string
+        status:
+          type: string
+        status_label:
+          type: string
+        area_m2:
+          type: string
+          nullable: true
+        validation_status:
+          type: string
+          nullable: true
+        capture_method:
+          type: string
+          nullable: true
+        commune:
+          type: string
+          nullable: true
+        department:
+          type: string
+          nullable: true
+        centroid:
+          type: array
+          items:
+            type: number
+            format: double
+          nullable: true
+        geometry:
+          nullable: true
+        organizations:
+          type: array
+          items:
+            $ref: '#/components/schemas/_SheetOrg'
+        cycles:
+          type: array
+          items:
+            $ref: '#/components/schemas/_SheetCycle'
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - agroid
+      - agroid_assigned_at
+      - area_m2
+      - capture_method
+      - centroid
+      - commune
+      - created_at
+      - cycles
+      - department
+      - geometry
+      - id
+      - local_name
+      - organizations
+      - status
+      - status_label
+      - validation_status
     NewGeometryRequest:
       type: object
       properties:
@@ -24087,6 +24277,11 @@ components:
           type: boolean
           readOnly: true
           description: Vrai si la campagne n'est pas terminée à la date du jour.
+        window:
+          allOf:
+          - $ref: '#/components/schemas/Window'
+          readOnly: true
+          description: Où en est la campagne à la date du jour.
         campaigns_count:
           type: integer
           readOnly: true
@@ -24112,6 +24307,7 @@ components:
       - sowing_start
       - start_date
       - status
+      - window
       - year
       - zone
       - zone_name
@@ -27044,6 +27240,42 @@ components:
       description: |-
         * `browser` - browser
         * `device` - device
+    Window:
+      type: object
+      properties:
+        state:
+          $ref: '#/components/schemas/WindowStateEnum'
+        label:
+          type: string
+          description: « Enrôlement ouvert », « En retard de 12 jours »…
+        advice:
+          type: string
+          description: Vaut-il encore la peine d'enrôler ?
+        late_days:
+          type: integer
+          description: Jours après la date d'ouverture idéale.
+        days_to_sowing_end:
+          type: integer
+      required:
+      - advice
+      - days_to_sowing_end
+      - label
+      - late_days
+      - state
+    WindowStateEnum:
+      enum:
+      - upcoming
+      - open
+      - late
+      - too_late
+      - past
+      type: string
+      description: |-
+        * `upcoming` - upcoming
+        * `open` - open
+        * `late` - late
+        * `too_late` - too_late
+        * `past` - past
     WorkspaceContext:
       type: object
       properties:
@@ -27742,6 +27974,44 @@ components:
       - organization_id
       - status
       - validation_status
+    _ProposalCrop:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+      required:
+      - code
+      - name
+    _ProposalItinerary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        version:
+          type: integer
+      required:
+      - id
+      - name
+      - version
+    _ProposalReference:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        status:
+          type: string
+      required:
+      - id
+      - name
+      - status
     _ReferenceCrop:
       type: object
       properties:
@@ -27800,6 +28070,56 @@ components:
       - id
       - name
       - version
+    _SheetCycle:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        crop:
+          type: string
+        status:
+          type: string
+        status_label:
+          type: string
+        campaign:
+          type: string
+          nullable: true
+        sowing_date:
+          type: string
+          format: date
+          nullable: true
+        expected_harvest_date:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - campaign
+      - crop
+      - expected_harvest_date
+      - id
+      - sowing_date
+      - status
+      - status_label
+    _SheetOrg:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        short_name:
+          type: string
+        since:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - id
+      - name
+      - short_name
+      - since
     _Symptom:
       type: object
       properties:

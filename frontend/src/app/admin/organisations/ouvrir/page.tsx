@@ -26,7 +26,7 @@ import {
   stepOf,
 } from "@/lib/opening";
 import { formatPhone } from "@/lib/phone";
-import { phaseOf, pickYear, yearOptions } from "@/lib/reference-campaigns";
+import { pickYear, yearOptions } from "@/lib/reference-campaigns";
 import { ORGANIZATION_TYPE_LABELS, formatDate } from "@/lib/spaces";
 import { cn } from "@/lib/utils";
 
@@ -591,7 +591,6 @@ export default async function OpenOrganizationPage({
                         const taken = campaigns.some(
                           (c) => c.reference === r.id,
                         );
-                        const phase = phaseOf(r);
                         const fits = (org.target_crops ?? []).some((code) =>
                           r.crops.includes(code),
                         );
@@ -601,7 +600,7 @@ export default async function OpenOrganizationPage({
                             className="rounded-[20px] border border-line p-4"
                           >
                             <p className="text-[12.5px] text-muted">
-                              {r.season_label} {r.year} · {phase.label}
+                              {r.season_label} {r.year}
                             </p>
                             <p className="text-[15px] font-bold">{r.name}</p>
                             <p className="mt-1 text-[13px]">
@@ -616,6 +615,21 @@ export default async function OpenOrganizationPage({
                               Semis du {formatDate(r.sowing_start)} au{" "}
                               {formatDate(r.sowing_end)}, fin le{" "}
                               {formatDate(r.end_date)}
+                            </p>
+                            <p
+                              className={cn(
+                                "mt-2 rounded-xl px-3 py-2 text-[13px]",
+                                r.window.state === "late"
+                                  ? "bg-warning-bg text-warning"
+                                  : r.window.state === "too_late"
+                                    ? "bg-danger/10 text-danger"
+                                    : "bg-brand-50 text-forest",
+                              )}
+                            >
+                              <span className="font-bold">
+                                {r.window.label}.
+                              </span>{" "}
+                              {r.window.advice}
                             </p>
                             <form action={chooseReference} className="mt-3">
                               <input type="hidden" name="id" value={org.id} />

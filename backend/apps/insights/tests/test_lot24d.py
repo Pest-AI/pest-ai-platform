@@ -49,3 +49,19 @@ def test_objectifs_et_emprise(admin, parcel, org):
 
     empty = admin.get(overview.URL, {"zone": "niayes"}).json()["totals"]
     assert empty["bbox"] is None
+
+
+def test_fiche_agroid_du_reseau(admin, parcel, org, make_member, api):
+    """Lot 24G : un clic sur un point de la carte ouvre la fiche AgroID (console)."""
+    r = admin.get(f"/api/v1/platform/parcels/{parcel['id']}/")
+    assert r.status_code == 200, r.json()
+    sheet = r.json()
+    assert sheet["agroid"] and sheet["geometry"]["type"] in ("Polygon", "MultiPolygon")
+    assert [o["id"] for o in sheet["organizations"]] == [str(org.pk)]
+    assert sheet["cycles"] == [] and float(sheet["area_m2"]) > 0
+    assert (
+        admin.get("/api/v1/platform/parcels/00000000-0000-0000-0000-000000000000/").status_code
+        == 404
+    )
+    manager, _ = make_member(org, "organization_admin")
+    assert api.as_user(manager).get(f"/api/v1/platform/parcels/{parcel['id']}/").status_code == 403

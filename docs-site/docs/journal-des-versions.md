@@ -8,6 +8,29 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 24G — décembre 2026
+
+Campagnes possibles selon le calendrier cultural ; fiche AgroID depuis la carte.
+**Aucune migration.**
+
+- **Campagnes possibles** (console, Organisations → Campagnes types) : pour la zone et l'année
+  choisies, la plateforme part de la date du jour et des calendriers culturaux validés et propose
+  les campagnes de l'année (une par spéculation et saison). Dates calculées, jamais inventées :
+  ouverture 35 jours avant les semis (ouverture 7, préparation 7, enrôlement 21), fin après la
+  récolte la plus tardive et le bilan (14 jours).
+- **État à la date du jour et conseil** : « Ouverture dans N jours », « Enrôlement ouvert »,
+  « En retard de N jours » avec le conseil (encore possible, possible si l'enrôlement est rapide,
+  risqué), « Trop tard pour enrôler », « Terminée ». Affiché aussi sur chaque campagne type et
+  dans l'assistant « Ouvrir une organisation » (étape 5).
+- **« Préparer cette campagne type »** préremplit le formulaire : nom, saison, année, spéculation,
+  dates et itinéraires techniques validés de la spéculation.
+- **Carte** : un clic sur un repère (carte dézoomée) ouvre la parcelle comme un clic sur son
+  contour. Dans la console, « Ouvrir la fiche AgroID » mène à une fiche en lecture seule
+  (`/admin/parcelles/{id}`) : AgroID, contour, statut, surface, commune, organisations qui la
+  suivent, cycles de culture ; sans donnée nominative.
+- **API** : `GET platform/calendar-campaigns/?zone=&year=`, `GET platform/parcels/{id}/` ;
+  champ `window` sur les campagnes types.
+
 ## Lot 24F — décembre 2026
 
 Frise chronométrée, « Ce qu'il faut faire maintenant » et enrôlement en trois volets.
