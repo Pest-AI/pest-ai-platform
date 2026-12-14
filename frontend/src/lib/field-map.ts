@@ -97,3 +97,15 @@ export function countStates(follow: Record<string, FollowInfo>): Record<FollowSt
   for (const info of Object.values(follow)) counts[info.state] += 1;
   return counts;
 }
+
+/** Couleurs des spéculations sur la carte (couche « Cultures »), dans l'ordre d'apparition. */
+const CROP_PALETTE = ["#7c3aed", "#e11d48", "#0284c7", "#ea580c", "#16a34a", "#ca8a04", "#db2777", "#0d9488"];
+export const NO_CROP_COLOR = "#9aa7a0";
+
+/** Une couleur par culture présente dans la campagne (triées par nom, pour rester stables). */
+export function cropColors(follow: Record<string, FollowInfo>): Record<string, string> {
+  const crops = [...new Set(Object.values(follow).map((f) => f.crop).filter(Boolean))].sort((a, b) =>
+    a.localeCompare(b, "fr"),
+  );
+  return Object.fromEntries(crops.map((crop, i) => [crop, CROP_PALETTE[i % CROP_PALETTE.length] as string]));
+}
