@@ -149,3 +149,121 @@ class NetworkMapView(APIView):
     )
     def get(self, request):
         return Response(network_map(request.query_params))
+
+
+# ── Fiche AgroID d'une parcelle du réseau (lot 24G) ──────────────────────────────
+
+
+class _SheetOrgSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    short_name = serializers.CharField()
+    since = serializers.DateField(allow_null=True)
+
+
+class _SheetCycleSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    crop = serializers.CharField()
+    status = serializers.CharField()
+    status_label = serializers.CharField()
+    campaign = serializers.CharField(allow_null=True)
+    sowing_date = serializers.DateField(allow_null=True)
+    expected_harvest_date = serializers.DateField(allow_null=True)
+
+
+class NetworkParcelSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    agroid = serializers.CharField(allow_null=True)
+    agroid_assigned_at = serializers.DateTimeField(allow_null=True)
+    local_name = serializers.CharField()
+    status = serializers.CharField()
+    status_label = serializers.CharField()
+    area_m2 = serializers.CharField(allow_null=True)
+    validation_status = serializers.CharField(allow_null=True)
+    capture_method = serializers.CharField(allow_null=True)
+    commune = serializers.CharField(allow_null=True)
+    department = serializers.CharField(allow_null=True)
+    centroid = serializers.ListField(child=serializers.FloatField(), allow_null=True)
+    geometry = serializers.JSONField(allow_null=True)
+    organizations = _SheetOrgSerializer(many=True)
+    cycles = _SheetCycleSerializer(many=True)
+    created_at = serializers.DateTimeField()
+
+
+def network_parcel(pk) -> dict:
+    from django.http import Http404
+
+    from apps.agriculture.models import CropCycle
+    from apps.parcels.models import LinkStatus, Parcel, ParcelOrganizationLink
+
+    _, links, parcels = network_scope(_filters({}))
+    parcel = (
+        Parcel.objects.filter(pk=pk, pk__in=parcels.values("pk"))
+        .select_related("commune__department")
+        .first()
+    )
+    if parcel is None:
+        raise Http404
+    current = selectors.current_geometries([parcel.pk]).first()
+    orgs = [
+        {"id": oid, "name": name, "short_name": short, "since": since}
+        for oid, name, short, since in ParcelOrganizationLink.objects.filter(
+            parcel=parcel, status=LinkStatus.ACTIVE, end_date__isnull=True
+        )
+        .order_by("start_date")
+        .values_list(
+            "organization_id", "organization__name", "organization__short_name", "start_date"
+        )
+    ]
+    cycles = [
+        {
+            "id": c.pk,
+            "crop": (c.confirmed_crop or c.declared_crop).name_fr,
+            "status": c.status,
+            "status_label": c.get_status_display(),
+            "campaign": c.campaign.name if c.campaign_id else None,
+            "sowing_date": c.sowing_date,
+            "expected_harvest_date": c.expected_harvest_date,
+        }
+        for c in CropCycle.objects.filter(parcel=parcel, is_archived=False)
+        .select_related("declared_crop", "confirmed_crop", "campaign")
+        .order_by("-created_at")[:10]
+    ]
+    centroid = (
+        [round(parcel.centroid.x, 6), round(parcel.centroid.y, 6)] if parcel.centroid else None
+    )
+    return {
+        "id": parcel.pk,
+        "agroid": parcel.agroid,
+        "agroid_assigned_at": parcel.agroid_assigned_at,
+        "local_name": parcel.local_name,
+        "status": parcel.status,
+        "status_label": parcel.get_status_display(),
+        "area_m2": str(current.area_m2) if current else None,
+        "validation_status": current.validation_status if current else None,
+        "capture_method": current.get_capture_method_display() if current else None,
+        "commune": parcel.commune.name if parcel.commune_id else None,
+        "department": parcel.commune.department.name if parcel.commune_id else None,
+        "centroid": centroid,
+        "geometry": geo.to_geojson(current.geometry) if current else None,
+        "organizations": orgs,
+        "cycles": cycles,
+        "created_at": parcel.created_at,
+    }
+
+
+class NetworkParcelView(APIView):
+    """Fiche AgroID d'une parcelle du réseau, pour la console (lecture seule, non nominative)."""
+
+    permission_classes = [IsAuthenticated, PlatformPermission]
+    required_permissions = {"GET": "platform.organizations.view"}
+
+    @extend_schema(
+        tags=["platform"],
+        summary="Fiche AgroID d'une parcelle du réseau",
+        description="AgroID, statut, surface, commune, contour courant, organisations qui la "
+        "suivent et cycles de culture. Aucune donnée nominative (pas de nom d'exploitant).",
+        responses=NetworkParcelSerializer,
+    )
+    def get(self, request, pk):
+        return Response(NetworkParcelSerializer(network_parcel(pk)).data)

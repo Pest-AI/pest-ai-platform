@@ -1,7 +1,11 @@
 from django.urls import path
 from rest_framework.routers import SimpleRouter
 
-from apps.agriculture.reference_api import OrganizationCampaignsView, ReferenceCampaignViewSet
+from apps.agriculture.reference_api import (
+    CalendarProposalsView,
+    OrganizationCampaignsView,
+    ReferenceCampaignViewSet,
+)
 from apps.agriculture.views import CampaignViewSet, CropCycleViewSet, CropViewSet
 
 router = SimpleRouter()
@@ -14,6 +18,11 @@ router.register(
 )
 
 urlpatterns = [
+    path(
+        "platform/calendar-campaigns/",
+        CalendarProposalsView.as_view(),
+        name="platform-calendar-campaigns",
+    ),
     path(
         "platform/organizations/<uuid:pk>/campaigns/",
         OrganizationCampaignsView.as_view(),

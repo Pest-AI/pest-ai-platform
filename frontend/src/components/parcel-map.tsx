@@ -546,20 +546,27 @@ export function ParcelMap({
         const props = e.features?.[0]?.properties as Selected | undefined;
         if (props) select(props);
       });
+      // Lot 24G : un clic sur un repère (carte dézoomée) ouvre aussi la fiche AgroID.
+      instance.on("click", "parcelles-reperes", (e: MapLayerMouseEvent) => {
+        const props = e.features?.[0]?.properties as Selected | undefined;
+        if (props) select(props);
+      });
       instance.on("click", (e) => {
         if (
           !instance?.queryRenderedFeatures(e.point, {
-            layers: ["parcelles-surface"],
+            layers: ["parcelles-surface", "parcelles-reperes"],
           }).length
         )
           select(null);
       });
-      instance.on("mouseenter", "parcelles-surface", () => {
-        if (instance) instance.getCanvas().style.cursor = "pointer";
-      });
-      instance.on("mouseleave", "parcelles-surface", () => {
-        if (instance) instance.getCanvas().style.cursor = "";
-      });
+      for (const layerId of ["parcelles-surface", "parcelles-reperes"]) {
+        instance.on("mouseenter", layerId, () => {
+          if (instance) instance.getCanvas().style.cursor = "pointer";
+        });
+        instance.on("mouseleave", layerId, () => {
+          if (instance) instance.getCanvas().style.cursor = "";
+        });
+      }
       map.current = instance;
     });
     return () => {
@@ -944,15 +951,23 @@ export function ParcelMap({
               </dl>
             ) : null}
             {network ? (
-              selected.organization_id ? (
+              <div className="mt-3 grid gap-2">
                 <Link
-                  href={`/admin/organisations/${selected.organization_id}`}
-                  className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-forest text-[13px] font-semibold text-white hover:bg-forest/90"
+                  href={`/admin/parcelles/${selected.id}`}
+                  className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-forest text-[13px] font-semibold text-white hover:bg-forest/90"
                 >
-                  Ouvrir l’organisation
+                  Ouvrir la fiche AgroID
                   <ArrowRight className="size-4" aria-hidden />
                 </Link>
-              ) : null
+                {selected.organization_id ? (
+                  <Link
+                    href={`/admin/organisations/${selected.organization_id}`}
+                    className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-line-strong text-[13px] font-semibold hover:bg-surface"
+                  >
+                    Ouvrir l’organisation
+                  </Link>
+                ) : null}
+              </div>
             ) : (
               <Link
                 href={`/parcelles/${selected.id}`}

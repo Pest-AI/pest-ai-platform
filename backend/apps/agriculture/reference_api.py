@@ -10,7 +10,12 @@ from __future__ import annotations
 
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
-from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
+from drf_spectacular.utils import (
+    OpenApiParameter,
+    extend_schema,
+    extend_schema_field,
+    extend_schema_view,
+)
 from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -18,7 +23,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.agriculture import references
+from apps.agriculture import calendar_proposals, references
 from apps.agriculture.models import (
     AgriculturalCampaign,
     Crop,
@@ -46,6 +51,14 @@ class _ReferenceItinerarySerializer(serializers.Serializer):
     version = serializers.IntegerField()
 
 
+class WindowSerializer(serializers.Serializer):
+    state = serializers.ChoiceField(choices=["upcoming", "open", "late", "too_late", "past"])
+    label = serializers.CharField(help_text="« Enrôlement ouvert », « En retard de 12 jours »…")
+    advice = serializers.CharField(help_text="Vaut-il encore la peine d'enrôler ?")
+    late_days = serializers.IntegerField(help_text="Jours après la date d'ouverture idéale.")
+    days_to_sowing_end = serializers.IntegerField()
+
+
 class ReferenceCampaignSerializer(serializers.ModelSerializer):
     zone = serializers.SlugRelatedField(slug_field="code", queryset=AgroZone.objects.all())
     zone_name = serializers.CharField(source="zone.name", read_only=True)
@@ -68,6 +81,7 @@ class ReferenceCampaignSerializer(serializers.ModelSerializer):
     campaigns_count = serializers.IntegerField(
         read_only=True, help_text="Campagnes d'organisations créées d'après elle."
     )
+    window = serializers.SerializerMethodField(help_text="Où en est la campagne à la date du jour.")
 
     class Meta:
         model = ReferenceCampaign
@@ -91,6 +105,7 @@ class ReferenceCampaignSerializer(serializers.ModelSerializer):
             "status",
             "published_at",
             "is_current",
+            "window",
             "campaigns_count",
             "created_at",
         ]
@@ -98,6 +113,17 @@ class ReferenceCampaignSerializer(serializers.ModelSerializer):
 
     def get_is_current(self, obj) -> bool:
         return references.is_current(obj)
+
+    @extend_schema_field(WindowSerializer)
+    def get_window(self, obj):
+        return calendar_proposals.window_dict(
+            calendar_proposals.window_status(
+                start=obj.start_date,
+                sowing_start=obj.sowing_start,
+                sowing_end=obj.sowing_end,
+                end=obj.end_date,
+            )
+        )
 
     def validate(self, attrs):
         # Ordre des dates contrôlé ici pour un message clair (la base le garantit aussi).
@@ -286,3 +312,72 @@ class OrganizationCampaignsView(APIView):
         return Response(
             OrganizationCampaignSerializer(campaign).data, status=status.HTTP_201_CREATED
         )
+
+
+class _ProposalCropSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    name = serializers.CharField()
+
+
+class _ProposalItinerarySerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    version = serializers.IntegerField()
+
+
+class _ProposalReferenceSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    status = serializers.CharField()
+
+
+class CalendarProposalSerializer(serializers.Serializer):
+    calendar = serializers.UUIDField(help_text="Calendrier cultural d'origine.")
+    crop = _ProposalCropSerializer()
+    season_type = serializers.CharField()
+    season_label = serializers.CharField()
+    year = serializers.IntegerField()
+    name = serializers.CharField(help_text="Nom proposé pour la campagne type.")
+    start_date = serializers.DateField(
+        help_text="Semis − 35 jours (ouverture, préparation, enrôlement)."
+    )
+    sowing_start = serializers.DateField()
+    sowing_end = serializers.DateField()
+    harvest_end = serializers.DateField()
+    end_date = serializers.DateField(help_text="Récolte au plus tard + 14 jours de bilan.")
+    window = WindowSerializer()
+    itineraries = _ProposalItinerarySerializer(many=True)
+    reference = _ProposalReferenceSerializer(allow_null=True)
+    source = serializers.CharField()
+
+
+class CalendarProposalsView(APIView):
+    """Campagnes possibles de l'année pour une zone, d'après les calendriers culturaux validés."""
+
+    permission_classes = [IsAuthenticated, PlatformPermission]
+    required_permissions = {"GET": READ}
+
+    @extend_schema(
+        tags=["platform"],
+        summary="Campagnes possibles selon le calendrier cultural",
+        description="Pour la zone et l'année (des semis) : dates calculées depuis les calendriers "
+        "culturaux validés, état à la date du jour (ouverte, en retard, trop tard…), itinéraires "
+        "validés de la spéculation, campagne type déjà préparée. Rien sans calendrier validé.",
+        parameters=[
+            OpenApiParameter("zone", str, required=True),
+            OpenApiParameter("year", int, required=True),
+        ],
+        responses=CalendarProposalSerializer(many=True),
+    )
+    def get(self, request):
+        zone = AgroZone.objects.filter(code=request.query_params.get("zone", "")).first()
+        if zone is None:
+            raise ValidationError({"zone": "Zone inconnue."})
+        try:
+            year = int(request.query_params.get("year", ""))
+        except ValueError as exc:
+            raise ValidationError({"year": "Année invalide."}) from exc
+        if not 2000 <= year <= 2100:
+            raise ValidationError({"year": "Année invalide."})
+        rows = calendar_proposals.proposals(zone, year)
+        return Response(CalendarProposalSerializer(rows, many=True).data)

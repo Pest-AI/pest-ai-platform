@@ -47,6 +47,7 @@ export default async function ReferenceCampaignsPage({
     annee?: string;
     toutes?: string;
     nouvelle?: string;
+    proposition?: string;
     erreur?: string;
     ok?: string;
   }>;
@@ -70,6 +71,21 @@ export default async function ReferenceCampaignsPage({
     : (zones[0]?.code ?? "");
   const year = pickYear(sp.annee);
   const all = sp.toutes === "1";
+  // Lot 24G : campagnes possibles de l'année d'après les calendriers culturaux validés.
+  const { data: proposalData } = zone
+    ? await api.GET("/api/v1/platform/calendar-campaigns/", {
+        params: { query: { zone, year } },
+      })
+    : { data: [] };
+  const proposals = proposalData ?? [];
+  const pre = proposals.find((p) => p.calendar === sp.proposition) ?? null;
+  const preItineraries = new Set(pre?.itineraries.map((i) => i.id) ?? []);
+  const today = new Date().toLocaleDateString("fr-FR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Africa/Dakar",
+  });
   const { data: refs } = await api.GET(
     "/api/v1/platform/reference-campaigns/",
     {
@@ -210,6 +226,89 @@ export default async function ReferenceCampaignsPage({
         </Link>
       </div>
 
+      <section
+        aria-label="Campagnes possibles selon le calendrier cultural"
+        className="mb-6"
+      >
+        <h2 className="text-[17px] font-bold">
+          Campagnes possibles en {year} selon le calendrier cultural, {zoneName}
+        </h2>
+        <p className="mt-1 text-[13.5px] text-muted">
+          Au {today}. Dates calculées depuis les calendriers culturaux validés :
+          ouverture 35 jours avant les semis (ouverture, préparation,
+          enrôlement), fin après la récolte la plus tardive et le bilan.
+        </p>
+        {proposals.length ? (
+          <ul className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">
+            {proposals.map((p) => (
+              <li
+                key={p.calendar}
+                className="rounded-[20px] bg-canvas p-4 shadow-card"
+              >
+                <p className="text-[12.5px] text-muted">
+                  {p.season_label} {p.year}
+                </p>
+                <p className="text-[15px] font-bold">{p.crop.name}</p>
+                <WindowNote window={p.window} />
+                <dl className="mt-2 space-y-1 text-[13px]">
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-muted">Ouverture</dt>
+                    <dd className="font-semibold">
+                      {formatDate(p.start_date)}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-muted">Semis</dt>
+                    <dd className="font-semibold">
+                      {formatDate(p.sowing_start)} au {formatDate(p.sowing_end)}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-muted">Fin (bilan compris)</dt>
+                    <dd className="font-semibold">{formatDate(p.end_date)}</dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-muted">Itinéraires validés</dt>
+                    <dd className="text-right font-semibold">
+                      {p.itineraries.length
+                        ? p.itineraries.map((i) => i.name).join(", ")
+                        : "Aucun"}
+                    </dd>
+                  </div>
+                </dl>
+                <div className="mt-3">
+                  {p.reference ? (
+                    <span className="text-[13px] font-semibold text-forest">
+                      Campagne type déjà préparée : {p.reference.name}
+                    </span>
+                  ) : p.window.state === "past" ||
+                    p.window.state === "too_late" ? (
+                    <span className="text-[13px] text-muted">
+                      Trop tard pour cette année.
+                    </span>
+                  ) : (
+                    <Button asChild size="sm">
+                      <Link
+                        href={`${link({ nouvelle: "1", proposition: p.calendar })}#nouvelle`}
+                      >
+                        Préparer cette campagne type
+                      </Link>
+                    </Button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-3 rounded-2xl border border-dashed border-line-strong px-4 py-4 text-[14px] text-muted">
+            Aucun calendrier cultural validé pour {zoneName || "cette zone"}.
+            Les agronomes les saisissent dans Agronomie, Référentiels, «
+            Calendriers culturaux » : aucune date n’est inventée.
+          </p>
+        )}
+      </section>
+
+      <h2 className="mb-3 text-[17px] font-bold">Campagnes types préparées</h2>
       {rows.length === 0 ? (
         <Card className="p-8 text-center">
           <CalendarRange className="mx-auto size-8 text-muted" aria-hidden />
@@ -244,6 +343,7 @@ export default async function ReferenceCampaignsPage({
                     <StatusPill tone={phase.tone}>{phase.label}</StatusPill>
                   </div>
                 </div>
+                <WindowNote window={r.window} />
                 <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-[13.5px]">
                   <div>
                     <dt className="text-muted">Spéculations</dt>
@@ -316,11 +416,20 @@ export default async function ReferenceCampaignsPage({
       <details
         id="nouvelle"
         open={sp.nouvelle === "1"}
+        key={pre?.calendar ?? "vierge"}
         className="mt-6 rounded-2xl bg-canvas p-5 shadow-card sm:p-7"
       >
         <summary className="cursor-pointer text-[17px] font-bold">
           Nouvelle campagne type
         </summary>
+        {pre ? (
+          <p className="mt-3 rounded-xl bg-brand-50 px-4 py-3 text-[13.5px]">
+            Préremplie d’après le calendrier cultural ({pre.crop.name},{" "}
+            {pre.season_label.toLowerCase()}) : dates et itinéraires validés.
+            Vérifiez puis enregistrez.
+            {pre.source ? ` Source du calendrier : ${pre.source}.` : ""}
+          </p>
+        ) : null}
         <form
           action={createReference}
           className="mt-4 grid gap-4 sm:grid-cols-2"
@@ -331,6 +440,7 @@ export default async function ReferenceCampaignsPage({
             <input
               name="name"
               required
+              defaultValue={pre?.name}
               placeholder="Oignon de contre-saison froide, Niayes"
               className={field}
             />
@@ -352,7 +462,7 @@ export default async function ReferenceCampaignsPage({
               <span className="text-[13px] font-semibold">Saison</span>
               <select
                 name="season_type"
-                defaultValue="cold_dry"
+                defaultValue={pre?.season_type ?? "cold_dry"}
                 className={field}
               >
                 {SEASONS.map(([v, l]) => (
@@ -364,7 +474,11 @@ export default async function ReferenceCampaignsPage({
             </label>
             <label className="block">
               <span className="text-[13px] font-semibold">Année</span>
-              <select name="year" defaultValue={String(year)} className={field}>
+              <select
+                name="year"
+                defaultValue={String(pre?.year ?? year)}
+                className={field}
+              >
                 {yearOptions().map((y) => (
                   <option key={y} value={y}>
                     {y}
@@ -385,6 +499,7 @@ export default async function ReferenceCampaignsPage({
                     type="checkbox"
                     name="crops"
                     value={c.code}
+                    defaultChecked={pre?.crop.code === c.code}
                     className="sr-only"
                   />
                   {c.name_fr}
@@ -396,21 +511,45 @@ export default async function ReferenceCampaignsPage({
             <span className="text-[13px] font-semibold">
               Début de la campagne
             </span>
-            <input name="start_date" type="date" required className={field} />
+            <input
+              name="start_date"
+              type="date"
+              required
+              defaultValue={pre?.start_date}
+              className={field}
+            />
           </label>
           <label className="block">
             <span className="text-[13px] font-semibold">
               Fin de la campagne (bilan compris)
             </span>
-            <input name="end_date" type="date" required className={field} />
+            <input
+              name="end_date"
+              type="date"
+              required
+              defaultValue={pre?.end_date}
+              className={field}
+            />
           </label>
           <label className="block">
             <span className="text-[13px] font-semibold">Semis à partir du</span>
-            <input name="sowing_start" type="date" required className={field} />
+            <input
+              name="sowing_start"
+              type="date"
+              required
+              defaultValue={pre?.sowing_start}
+              className={field}
+            />
           </label>
           <label className="block">
             <span className="text-[13px] font-semibold">Semis jusqu’au</span>
-            <input name="sowing_end" type="date" required className={field} />
+            <input
+              name="sowing_end"
+              type="date"
+              required
+              defaultValue={pre?.sowing_end}
+              className={field}
+            />
           </label>
           <fieldset className="sm:col-span-2">
             <legend className="text-[13px] font-semibold">
@@ -428,6 +567,7 @@ export default async function ReferenceCampaignsPage({
                       type="checkbox"
                       name="itineraries"
                       value={i.id}
+                      defaultChecked={preItineraries.has(i.id)}
                       className="size-4 accent-forest"
                     />
                     <span>
@@ -465,5 +605,32 @@ export default async function ReferenceCampaignsPage({
         </form>
       </details>
     </AppShell>
+  );
+}
+
+const WINDOW_TONE: Record<string, string> = {
+  upcoming: "bg-surface text-ink",
+  open: "bg-brand-50 text-forest",
+  late: "bg-warning-bg text-warning",
+  too_late: "bg-danger/10 text-danger",
+  past: "bg-surface text-muted",
+};
+
+/** État de la campagne à la date du jour et conseil : vaut-il encore la peine d'enrôler ? */
+function WindowNote({
+  window,
+}: {
+  window: { state: string; label: string; advice: string };
+}) {
+  return (
+    <div
+      className={cn(
+        "mt-2 rounded-xl px-3 py-2 text-[13px]",
+        WINDOW_TONE[window.state] ?? "bg-surface",
+      )}
+    >
+      <p className="font-bold">{window.label}</p>
+      <p className="mt-0.5">{window.advice}</p>
+    </div>
   );
 }

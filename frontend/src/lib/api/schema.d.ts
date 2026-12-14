@@ -3855,6 +3855,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/calendar-campaigns/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Campagnes possibles selon le calendrier cultural
+         * @description Pour la zone et l'année (des semis) : dates calculées depuis les calendriers culturaux validés, état à la date du jour (ouverte, en retard, trop tard…), itinéraires validés de la spéculation, campagne type déjà préparée. Rien sans calendrier validé.
+         */
+        get: operations["platform_calendar_campaigns_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/contracts/": {
         parameters: {
             query?: never;
@@ -4273,6 +4293,26 @@ export interface paths {
          * @description Chiffres agrégés du réseau. Sans filtre : toutes les organisations (hors PEST AI et organisations archivées). Aucune donnée nominative.
          */
         get: operations["platform_overview_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/parcels/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fiche AgroID d'une parcelle du réseau
+         * @description AgroID, statut, surface, commune, contour courant, organisations qui la suivent et cycles de culture. Aucune donnée nominative (pas de nom d'exploitant).
+         */
+        get: operations["platform_parcels_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5718,6 +5758,39 @@ export interface components {
         CalendarDecisionDecisionEnum: "validate" | "retire";
         CalendarDecisionRequest: {
             decision: components["schemas"]["CalendarDecisionDecisionEnum"];
+        };
+        CalendarProposal: {
+            /**
+             * Format: uuid
+             * @description Calendrier cultural d'origine.
+             */
+            calendar: string;
+            crop: components["schemas"]["_ProposalCrop"];
+            season_type: string;
+            season_label: string;
+            year: number;
+            /** @description Nom proposé pour la campagne type. */
+            name: string;
+            /**
+             * Format: date
+             * @description Semis − 35 jours (ouverture, préparation, enrôlement).
+             */
+            start_date: string;
+            /** Format: date */
+            sowing_start: string;
+            /** Format: date */
+            sowing_end: string;
+            /** Format: date */
+            harvest_end: string;
+            /**
+             * Format: date
+             * @description Récolte au plus tard + 14 jours de bilan.
+             */
+            end_date: string;
+            window: components["schemas"]["Window"];
+            itineraries: components["schemas"]["_ProposalItinerary"][];
+            reference: components["schemas"]["_ProposalReference"] | null;
+            source: string;
         };
         CalendarStage: {
             name: string;
@@ -8033,6 +8106,27 @@ export interface components {
             type: string;
             truncated: boolean;
             features: components["schemas"]["_Feature"][];
+        };
+        NetworkParcel: {
+            /** Format: uuid */
+            id: string;
+            agroid: string | null;
+            /** Format: date-time */
+            agroid_assigned_at: string | null;
+            local_name: string;
+            status: string;
+            status_label: string;
+            area_m2: string | null;
+            validation_status: string | null;
+            capture_method: string | null;
+            commune: string | null;
+            department: string | null;
+            centroid: number[] | null;
+            geometry: unknown;
+            organizations: components["schemas"]["_SheetOrg"][];
+            cycles: components["schemas"]["_SheetCycle"][];
+            /** Format: date-time */
+            created_at: string;
         };
         NewGeometryRequest: {
             /** @description Contour GeoJSON : Polygon, MultiPolygon ou Feature, coordonnées [longitude, latitude] en WGS 84, anneau fermé (le dernier point répète le premier). */
@@ -10796,6 +10890,8 @@ export interface components {
             readonly published_at: string | null;
             /** @description Vrai si la campagne n'est pas terminée à la date du jour. */
             readonly is_current: boolean;
+            /** @description Où en est la campagne à la date du jour. */
+            readonly window: components["schemas"]["Window"];
             /** @description Campagnes d'organisations créées d'après elle. */
             readonly campaigns_count: number;
             /** Format: date-time */
@@ -12061,6 +12157,25 @@ export interface components {
          * @enum {string}
          */
         WebSessionKindEnum: "browser" | "device";
+        Window: {
+            state: components["schemas"]["WindowStateEnum"];
+            /** @description « Enrôlement ouvert », « En retard de 12 jours »… */
+            label: string;
+            /** @description Vaut-il encore la peine d'enrôler ? */
+            advice: string;
+            /** @description Jours après la date d'ouverture idéale. */
+            late_days: number;
+            days_to_sowing_end: number;
+        };
+        /**
+         * @description * `upcoming` - upcoming
+         *     * `open` - open
+         *     * `late` - late
+         *     * `too_late` - too_late
+         *     * `past` - past
+         * @enum {string}
+         */
+        WindowStateEnum: "upcoming" | "open" | "late" | "too_late" | "past";
         WorkspaceContext: {
             kind: components["schemas"]["WorkspaceContextKindEnum"];
             /** Format: uuid */
@@ -12327,6 +12442,22 @@ export interface components {
             crop: string;
             crop_name: string;
         };
+        _ProposalCrop: {
+            code: string;
+            name: string;
+        };
+        _ProposalItinerary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            version: number;
+        };
+        _ProposalReference: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            status: string;
+        };
         _ReferenceCrop: {
             code: string;
             name: string;
@@ -12348,6 +12479,26 @@ export interface components {
             name: string;
             crop: string;
             version: number;
+        };
+        _SheetCycle: {
+            /** Format: uuid */
+            id: string;
+            crop: string;
+            status: string;
+            status_label: string;
+            campaign: string | null;
+            /** Format: date */
+            sowing_date: string | null;
+            /** Format: date */
+            expected_harvest_date: string | null;
+        };
+        _SheetOrg: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            short_name: string;
+            /** Format: date */
+            since: string | null;
         };
         _Symptom: {
             code: string;
@@ -18691,6 +18842,28 @@ export interface operations {
             };
         };
     };
+    platform_calendar_campaigns_list: {
+        parameters: {
+            query: {
+                year: number;
+                zone: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarProposal"][];
+                };
+            };
+        };
+    };
     platform_contracts_list: {
         parameters: {
             query?: {
@@ -19454,6 +19627,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Overview"];
+                };
+            };
+        };
+    };
+    platform_parcels_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkParcel"];
                 };
             };
         };
