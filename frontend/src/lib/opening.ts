@@ -47,6 +47,8 @@ export type OpeningState = {
   } | null;
   contracts: { status: string }[];
   agents: Person[];
+  /** Campagnes de l'organisation (lot 24E) ; facultatif à l'ouverture. */
+  campaigns?: { id: string }[];
 };
 
 export type Check = {
@@ -106,6 +108,13 @@ export function checklist(state: OpeningState): Check[] {
       ),
       required: true,
       step: "contrat",
+    },
+    {
+      key: "campaign",
+      label: "Première campagne (d’après une campagne type)",
+      done: Boolean(state.campaigns?.length),
+      required: false,
+      step: "campagne",
     },
     {
       key: "manager",

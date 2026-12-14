@@ -8,6 +8,29 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 24E — décembre 2026
+
+Campagnes de référence (« campagnes types ») par zone et spéculation. **Une migration**
+(`agriculture/0006_campagnes_de_reference`) : une table nouvelle et un champ facultatif sur la
+campagne ; aucune donnée existante n'est modifiée.
+
+- **Campagne type** (table `agriculture_reference_campaign`) : zone agroécologique, saison, année,
+  spéculations, itinéraires techniques validés (facultatifs), début de campagne, fenêtre de semis,
+  fin de campagne, notes. Brouillon → publiée → retirée ; jamais supprimée ; publiée, elle ne se
+  modifie plus. Préparée dans la console : Organisations → « Campagnes types ».
+- **Règle d'affichage** (14/12/2026) : on choisit la zone, la plateforme affiche ses campagnes
+  types actuelles (fin pas encore passée à la date du jour) ; l'année est présélectionnée sur
+  l'année en cours, un sélecteur permet de préparer la saison suivante.
+- **Campagne d'une organisation d'après une campagne type** : saison, année, dates et
+  spéculations en héritent ; la campagne garde sa référence (`reference`). Une seule campagne
+  par référence et par organisation ; jamais une référence d'une autre zone.
+- **Assistant « Ouvrir une organisation »**, étape 5 : les campagnes types publiées et actuelles
+  de la zone de l'organisation, avec « spéculation visée » quand elles correspondent aux
+  objectifs. Étape facultative (aucune campagne type publiée au départ).
+- **API** : `platform/reference-campaigns/` (filtres `zone`, `year`, `crop`, `status`,
+  `current`), `…/{id}/publish/`, `…/{id}/retire/` ;
+  `GET/POST platform/organizations/{id}/campaigns/`. Super Admin.
+
 ## Lot 24D — décembre 2026
 
 Carte du réseau et objectifs dans la vue d'ensemble de la console. **Aucune migration.**

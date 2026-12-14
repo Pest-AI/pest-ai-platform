@@ -232,6 +232,29 @@ export async function setLead(form: FormData) {
   to(id, "equipe");
 }
 
+/**
+ * Étape 5 : première campagne d'après une campagne de référence de la zone (lot 24E). Saison,
+ * année, dates et spéculations en héritent ; l'API vérifie la zone et que la référence est
+ * publiée et actuelle.
+ */
+export async function chooseReference(form: FormData) {
+  const id = text(form, "id");
+  if (!UUID.test(id)) to(null, "identite");
+  const reference = text(form, "reference");
+  if (!UUID.test(reference))
+    to(id, "campagne", { erreur: "Choisissez une campagne type." });
+  const api = await getApi();
+  const { data, error } = await api.POST(
+    "/api/v1/platform/organizations/{id}/campaigns/",
+    {
+      params: { path: { id } },
+      body: { reference },
+    },
+  );
+  if (!data) to(id, "campagne", { erreur: apiErrorMessage(error) });
+  to(id, "campagne", { campagne: data.name });
+}
+
 /** Étape 6 : ouvrir l'organisation (statut « active »). L'assistant vérifie la règle avant. */
 export async function openOrganization(form: FormData) {
   const id = text(form, "id");

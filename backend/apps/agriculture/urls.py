@@ -1,10 +1,23 @@
+from django.urls import path
 from rest_framework.routers import SimpleRouter
 
+from apps.agriculture.reference_api import OrganizationCampaignsView, ReferenceCampaignViewSet
 from apps.agriculture.views import CampaignViewSet, CropCycleViewSet, CropViewSet
 
 router = SimpleRouter()
 router.register("crops", CropViewSet, basename="crop")
 router.register("campaigns", CampaignViewSet, basename="campaign")
 router.register("crop-cycles", CropCycleViewSet, basename="crop-cycle")
+# Lot 24E : campagnes de référence (console PEST AI).
+router.register(
+    "platform/reference-campaigns", ReferenceCampaignViewSet, basename="reference-campaign"
+)
 
-urlpatterns = router.urls
+urlpatterns = [
+    path(
+        "platform/organizations/<uuid:pk>/campaigns/",
+        OrganizationCampaignsView.as_view(),
+        name="platform-organization-campaigns",
+    ),
+    *router.urls,
+]

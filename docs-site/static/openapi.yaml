@@ -8762,6 +8762,68 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlatformOrganization'
           description: ''
+  /api/v1/platform/organizations/{id}/campaigns/:
+    get:
+      operationId: platform_organizations_campaigns_list
+      description: Campagnes d'une organisation, vues de la console ; création d'après
+        une référence.
+      summary: Campagnes d'une organisation
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrganizationCampaign'
+          description: ''
+    post:
+      operationId: platform_organizations_campaigns_create
+      description: 'Saison, année, dates et spéculations héritées de la référence
+        (publiée, pas terminée, de la zone de l''organisation). Nom : celui de la
+        référence par défaut.'
+      summary: Créer la campagne d'une organisation d'après une campagne de référence
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FromReferenceRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FromReferenceRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FromReferenceRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationCampaign'
+          description: ''
   /api/v1/platform/organizations/{id}/contracts/:
     get:
       operationId: platform_organizations_contracts_list
@@ -9045,6 +9107,178 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OpenAccount'
+          description: ''
+  /api/v1/platform/reference-campaigns/:
+    get:
+      operationId: platform_reference_campaigns_list
+      description: 'Filtres : `zone` (code), `year`, `crop` (code), `status`, `current=true`
+        (pas encore terminées à la date du jour). Sans filtre de statut : toutes.'
+      summary: Campagnes de référence
+      parameters:
+      - in: query
+        name: crop
+        schema:
+          type: string
+      - in: query
+        name: current
+        schema:
+          type: boolean
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - draft
+          - published
+          - retired
+      - in: query
+        name: year
+        schema:
+          type: integer
+      - in: query
+        name: zone
+        schema:
+          type: string
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReferenceCampaign'
+          description: ''
+    post:
+      operationId: platform_reference_campaigns_create
+      summary: Préparer une campagne de référence
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReferenceCampaignRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReferenceCampaignRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReferenceCampaignRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferenceCampaign'
+          description: ''
+  /api/v1/platform/reference-campaigns/{id}/:
+    get:
+      operationId: platform_reference_campaigns_retrieve
+      summary: Campagne de référence
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) campagne de référence.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferenceCampaign'
+          description: ''
+    patch:
+      operationId: platform_reference_campaigns_partial_update
+      summary: Modifier un brouillon
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) campagne de référence.
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReferenceCampaignRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedReferenceCampaignRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedReferenceCampaignRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferenceCampaign'
+          description: ''
+  /api/v1/platform/reference-campaigns/{id}/publish/:
+    post:
+      operationId: platform_reference_campaigns_publish_create
+      summary: Publier
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) campagne de référence.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferenceCampaign'
+          description: ''
+  /api/v1/platform/reference-campaigns/{id}/retire/:
+    post:
+      operationId: platform_reference_campaigns_retire_create
+      summary: Retirer
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) campagne de référence.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferenceCampaign'
           description: ''
   /api/v1/platform/services/:
     get:
@@ -15378,6 +15612,17 @@ components:
           maxLength: 4000
       required:
       - outcome
+    FromReferenceRequest:
+      type: object
+      properties:
+        reference:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 150
+      required:
+      - reference
     GeneralConditionEnum:
       enum:
       - good
@@ -18710,6 +18955,54 @@ components:
           maxLength: 100
       required:
       - phone_number
+    OrganizationCampaign:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        season_type:
+          allOf:
+          - $ref: '#/components/schemas/SeasonTypeEnum'
+          readOnly: true
+        season_label:
+          type: string
+          readOnly: true
+        year:
+          type: integer
+          readOnly: true
+        start_date:
+          type: string
+          format: date
+          readOnly: true
+        end_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/CampaignStatusEnum'
+          readOnly: true
+        reference:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+      required:
+      - end_date
+      - id
+      - name
+      - reference
+      - season_label
+      - season_type
+      - start_date
+      - status
+      - year
     OrganizationManager:
       type: object
       properties:
@@ -21072,6 +21365,52 @@ components:
           type: string
           maxLength: 100
         availability_note:
+          type: string
+    PatchedReferenceCampaignRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        zone:
+          type: string
+          minLength: 1
+          description: vfs, niayes…
+        season_type:
+          $ref: '#/components/schemas/SeasonTypeEnum'
+        year:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        crops:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            description: rice, onion, tomato, maize, chili…
+        itineraries:
+          type: array
+          items:
+            type: string
+            format: uuid
+        start_date:
+          type: string
+          format: date
+          description: Début de la campagne (ouverture, préparation).
+        sowing_start:
+          type: string
+          format: date
+          description: Début de la fenêtre de semis.
+        sowing_end:
+          type: string
+          format: date
+          description: Fin de la fenêtre de semis.
+        end_date:
+          type: string
+          format: date
+          description: Fin de la campagne (récoltes faites, bilan).
+        notes:
           type: string
     PatchedReferenceYieldWriteRequest:
       type: object
@@ -23641,6 +23980,176 @@ components:
       required:
       - id
       - label
+    ReferenceCampaign:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 150
+        zone:
+          type: string
+          description: vfs, niayes…
+        zone_name:
+          type: string
+          readOnly: true
+        season_type:
+          $ref: '#/components/schemas/SeasonTypeEnum'
+        season_label:
+          type: string
+          readOnly: true
+        year:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        crops:
+          type: array
+          items:
+            type: string
+            description: rice, onion, tomato, maize, chili…
+        crop_details:
+          type: array
+          items:
+            $ref: '#/components/schemas/_ReferenceCrop'
+          readOnly: true
+        itineraries:
+          type: array
+          items:
+            type: string
+            format: uuid
+        itinerary_details:
+          type: array
+          items:
+            $ref: '#/components/schemas/_ReferenceItinerary'
+          readOnly: true
+        start_date:
+          type: string
+          format: date
+          description: Début de la campagne (ouverture, préparation).
+        sowing_start:
+          type: string
+          format: date
+          description: Début de la fenêtre de semis.
+        sowing_end:
+          type: string
+          format: date
+          description: Fin de la fenêtre de semis.
+        end_date:
+          type: string
+          format: date
+          description: Fin de la campagne (récoltes faites, bilan).
+        notes:
+          type: string
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ReferenceCampaignStatusEnum'
+          readOnly: true
+        published_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        is_current:
+          type: boolean
+          readOnly: true
+          description: Vrai si la campagne n'est pas terminée à la date du jour.
+        campaigns_count:
+          type: integer
+          readOnly: true
+          description: Campagnes d'organisations créées d'après elle.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - campaigns_count
+      - created_at
+      - crop_details
+      - crops
+      - end_date
+      - id
+      - is_current
+      - itinerary_details
+      - name
+      - published_at
+      - season_label
+      - season_type
+      - sowing_end
+      - sowing_start
+      - start_date
+      - status
+      - year
+      - zone
+      - zone_name
+    ReferenceCampaignRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        zone:
+          type: string
+          minLength: 1
+          description: vfs, niayes…
+        season_type:
+          $ref: '#/components/schemas/SeasonTypeEnum'
+        year:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        crops:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            description: rice, onion, tomato, maize, chili…
+        itineraries:
+          type: array
+          items:
+            type: string
+            format: uuid
+        start_date:
+          type: string
+          format: date
+          description: Début de la campagne (ouverture, préparation).
+        sowing_start:
+          type: string
+          format: date
+          description: Début de la fenêtre de semis.
+        sowing_end:
+          type: string
+          format: date
+          description: Fin de la fenêtre de semis.
+        end_date:
+          type: string
+          format: date
+          description: Fin de la campagne (récoltes faites, bilan).
+        notes:
+          type: string
+      required:
+      - crops
+      - end_date
+      - name
+      - season_type
+      - sowing_end
+      - sowing_start
+      - start_date
+      - year
+      - zone
+    ReferenceCampaignStatusEnum:
+      enum:
+      - draft
+      - published
+      - retired
+      type: string
+      description: |-
+        * `draft` - Brouillon
+        * `published` - Publiée
+        * `retired` - Retirée
     ReferenceYield:
       type: object
       properties:
@@ -27202,6 +27711,64 @@ components:
       - organization_id
       - status
       - validation_status
+    _ReferenceCrop:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+      required:
+      - code
+      - name
+    _ReferenceCropRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+        name:
+          type: string
+          minLength: 1
+      required:
+      - code
+      - name
+    _ReferenceItinerary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        crop:
+          type: string
+        version:
+          type: integer
+      required:
+      - crop
+      - id
+      - name
+      - version
+    _ReferenceItineraryRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+        crop:
+          type: string
+          minLength: 1
+        version:
+          type: integer
+      required:
+      - crop
+      - id
+      - name
+      - version
     _Symptom:
       type: object
       properties:

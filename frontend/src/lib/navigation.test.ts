@@ -27,6 +27,7 @@ describe("navigation du lot 23", () => {
   it("ne confond pas l'accueil de la console avec ses autres pages", () => {
     expect(labelOf(ADMIN_NAV, "/admin")).toBe("Accueil");
     expect(labelOf(ADMIN_NAV, "/admin/carte")).toBe("Carte");
+    expect(labelOf(ADMIN_NAV, "/admin/campagnes-types")).toBe("Organisations");
     expect(labelOf(ADMIN_NAV, "/admin/contrats")).toBe("Offres et contrats");
     expect(labelOf(ADMIN_NAV, "/admin/appareils")).toBe("Utilisateurs et accès");
     expect(labelOf(ADMIN_NAV, "/admin/utilisateurs")).toBe("Utilisateurs et accès");

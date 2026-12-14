@@ -4216,6 +4216,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/organizations/{id}/campaigns/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Campagnes d'une organisation
+         * @description Campagnes d'une organisation, vues de la console ; création d'après une référence.
+         */
+        get: operations["platform_organizations_campaigns_list"];
+        put?: never;
+        /**
+         * Créer la campagne d'une organisation d'après une campagne de référence
+         * @description Saison, année, dates et spéculations héritées de la référence (publiée, pas terminée, de la zone de l'organisation). Nom : celui de la référence par défaut.
+         */
+        post: operations["platform_organizations_campaigns_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/organizations/{id}/contracts/": {
         parameters: {
             query?: never;
@@ -4351,6 +4375,79 @@ export interface paths {
          * @description Lot 20F. Comme pour une coopérative. Réservé au Super Admin.
          */
         post: operations["platform_producers_account_reset_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/reference-campaigns/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Campagnes de référence
+         * @description Filtres : `zone` (code), `year`, `crop` (code), `status`, `current=true` (pas encore terminées à la date du jour). Sans filtre de statut : toutes.
+         */
+        get: operations["platform_reference_campaigns_list"];
+        put?: never;
+        /** Préparer une campagne de référence */
+        post: operations["platform_reference_campaigns_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/reference-campaigns/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Campagne de référence */
+        get: operations["platform_reference_campaigns_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier un brouillon */
+        patch: operations["platform_reference_campaigns_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/platform/reference-campaigns/{id}/publish/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publier */
+        post: operations["platform_reference_campaigns_publish_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/reference-campaigns/{id}/retire/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retirer */
+        post: operations["platform_reference_campaigns_retire_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7062,6 +7159,11 @@ export interface components {
             outcome: components["schemas"]["OutcomeEnum"];
             note?: string;
         };
+        FromReferenceRequest: {
+            /** Format: uuid */
+            reference: string;
+            name?: string;
+        };
         /**
          * @description * `good` - Bon
          *     * `average` - Moyen
@@ -8432,6 +8534,21 @@ export interface components {
             /** @default  */
             last_name: string;
         };
+        OrganizationCampaign: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            readonly season_type: components["schemas"]["SeasonTypeEnum"];
+            readonly season_label: string;
+            readonly year: number;
+            /** Format: date */
+            readonly start_date: string;
+            /** Format: date */
+            readonly end_date: string | null;
+            readonly status: components["schemas"]["CampaignStatusEnum"];
+            /** Format: uuid */
+            readonly reference: string | null;
+        };
         OrganizationManager: {
             /** Format: uuid */
             id: string;
@@ -9546,6 +9663,36 @@ export interface components {
             treatment_duration?: string;
             availability_note?: string;
         };
+        PatchedReferenceCampaignRequest: {
+            name?: string;
+            /** @description vfs, niayes… */
+            zone?: string;
+            season_type?: components["schemas"]["SeasonTypeEnum"];
+            year?: number;
+            crops?: string[];
+            itineraries?: string[];
+            /**
+             * Format: date
+             * @description Début de la campagne (ouverture, préparation).
+             */
+            start_date?: string;
+            /**
+             * Format: date
+             * @description Début de la fenêtre de semis.
+             */
+            sowing_start?: string;
+            /**
+             * Format: date
+             * @description Fin de la fenêtre de semis.
+             */
+            sowing_end?: string;
+            /**
+             * Format: date
+             * @description Fin de la campagne (récoltes faites, bilan).
+             */
+            end_date?: string;
+            notes?: string;
+        };
         PatchedReferenceYieldWriteRequest: {
             /** @description rice, onion, tomato, maize, chili… */
             crop?: string;
@@ -10599,6 +10746,88 @@ export interface components {
             id: string;
             label: string;
         };
+        ReferenceCampaign: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            /** @description vfs, niayes… */
+            zone: string;
+            readonly zone_name: string;
+            season_type: components["schemas"]["SeasonTypeEnum"];
+            readonly season_label: string;
+            year: number;
+            crops: string[];
+            readonly crop_details: components["schemas"]["_ReferenceCrop"][];
+            itineraries?: string[];
+            readonly itinerary_details: components["schemas"]["_ReferenceItinerary"][];
+            /**
+             * Format: date
+             * @description Début de la campagne (ouverture, préparation).
+             */
+            start_date: string;
+            /**
+             * Format: date
+             * @description Début de la fenêtre de semis.
+             */
+            sowing_start: string;
+            /**
+             * Format: date
+             * @description Fin de la fenêtre de semis.
+             */
+            sowing_end: string;
+            /**
+             * Format: date
+             * @description Fin de la campagne (récoltes faites, bilan).
+             */
+            end_date: string;
+            notes?: string;
+            readonly status: components["schemas"]["ReferenceCampaignStatusEnum"];
+            /** Format: date-time */
+            readonly published_at: string | null;
+            /** @description Vrai si la campagne n'est pas terminée à la date du jour. */
+            readonly is_current: boolean;
+            /** @description Campagnes d'organisations créées d'après elle. */
+            readonly campaigns_count: number;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        ReferenceCampaignRequest: {
+            name: string;
+            /** @description vfs, niayes… */
+            zone: string;
+            season_type: components["schemas"]["SeasonTypeEnum"];
+            year: number;
+            crops: string[];
+            itineraries?: string[];
+            /**
+             * Format: date
+             * @description Début de la campagne (ouverture, préparation).
+             */
+            start_date: string;
+            /**
+             * Format: date
+             * @description Début de la fenêtre de semis.
+             */
+            sowing_start: string;
+            /**
+             * Format: date
+             * @description Fin de la fenêtre de semis.
+             */
+            sowing_end: string;
+            /**
+             * Format: date
+             * @description Fin de la campagne (récoltes faites, bilan).
+             */
+            end_date: string;
+            notes?: string;
+        };
+        /**
+         * @description * `draft` - Brouillon
+         *     * `published` - Publiée
+         *     * `retired` - Retirée
+         * @enum {string}
+         */
+        ReferenceCampaignStatusEnum: "draft" | "published" | "retired";
         ReferenceYield: {
             /** Format: uuid */
             id: string;
@@ -12087,6 +12316,28 @@ export interface components {
             /** @description Code de la culture en place, ou vide. */
             crop: string;
             crop_name: string;
+        };
+        _ReferenceCrop: {
+            code: string;
+            name: string;
+        };
+        _ReferenceCropRequest: {
+            code: string;
+            name: string;
+        };
+        _ReferenceItinerary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            crop: string;
+            version: number;
+        };
+        _ReferenceItineraryRequest: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            crop: string;
+            version: number;
         };
         _Symptom: {
             code: string;
@@ -19071,6 +19322,54 @@ export interface operations {
             };
         };
     };
+    platform_organizations_campaigns_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationCampaign"][];
+                };
+            };
+        };
+    };
+    platform_organizations_campaigns_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FromReferenceRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["FromReferenceRequest"];
+                "multipart/form-data": components["schemas"]["FromReferenceRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationCampaign"];
+                };
+            };
+        };
+    };
     platform_organizations_contracts_list: {
         parameters: {
             query?: never;
@@ -19261,6 +19560,150 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OpenAccount"];
+                };
+            };
+        };
+    };
+    platform_reference_campaigns_list: {
+        parameters: {
+            query?: {
+                crop?: string;
+                current?: boolean;
+                status?: "draft" | "published" | "retired";
+                year?: number;
+                zone?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceCampaign"][];
+                };
+            };
+        };
+    };
+    platform_reference_campaigns_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferenceCampaignRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReferenceCampaignRequest"];
+                "multipart/form-data": components["schemas"]["ReferenceCampaignRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceCampaign"];
+                };
+            };
+        };
+    };
+    platform_reference_campaigns_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) campagne de référence. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceCampaign"];
+                };
+            };
+        };
+    };
+    platform_reference_campaigns_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) campagne de référence. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedReferenceCampaignRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedReferenceCampaignRequest"];
+                "multipart/form-data": components["schemas"]["PatchedReferenceCampaignRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceCampaign"];
+                };
+            };
+        };
+    };
+    platform_reference_campaigns_publish_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) campagne de référence. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceCampaign"];
+                };
+            };
+        };
+    };
+    platform_reference_campaigns_retire_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) campagne de référence. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceCampaign"];
                 };
             };
         };
