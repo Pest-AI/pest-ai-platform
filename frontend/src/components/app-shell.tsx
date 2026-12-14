@@ -76,13 +76,26 @@ const ICONS: Record<NavIcon, React.ComponentType<{ className?: string }>> = {
 
 /** Agronome de coopérative : les référentiels PEST AI s'ajoutent en dernière entrée. */
 function withKnowledge(nav: NavSection[]): NavSection[] {
-  if (nav.some((s) => s.items.some((i) => i.href === KNOWLEDGE_ITEM.href))) return nav;
-  return nav.map((s, i) => (i === nav.length - 1 ? { ...s, items: [...s.items, KNOWLEDGE_ITEM] } : s));
+  if (nav.some((s) => s.items.some((i) => i.href === KNOWLEDGE_ITEM.href)))
+    return nav;
+  return nav.map((s, i) =>
+    i === nav.length - 1 ? { ...s, items: [...s.items, KNOWLEDGE_ITEM] } : s,
+  );
 }
 
-export type ShellUser = { firstName: string; lastName: string; roleLabel: string };
+export type ShellUser = {
+  firstName: string;
+  lastName: string;
+  roleLabel: string;
+};
 /** `pestAi` : espace de l'organisation PEST AI, celui des agronomes qui valident. */
-export type ShellWorkspace = { name: string; roleLabel: string; initials: string; dark?: boolean; pestAi?: boolean };
+export type ShellWorkspace = {
+  name: string;
+  roleLabel: string;
+  initials: string;
+  dark?: boolean;
+  pestAi?: boolean;
+};
 
 export function initials(first: string, last: string) {
   return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase() || "?";
@@ -91,7 +104,15 @@ export function initials(first: string, last: string) {
 type CampaignScope = Awaited<ReturnType<typeof getCampaignScope>>;
 
 /** Une entrée de la barre : blanche quand elle est active, comme l'onglet actif de l'app. */
-function NavLink({ item, active, console }: { item: NavItem; active: boolean; console: boolean }) {
+function NavLink({
+  item,
+  active,
+  console,
+}: {
+  item: NavItem;
+  active: boolean;
+  console: boolean;
+}) {
   const Icon = ICONS[item.icon];
   if (!item.href) {
     return (
@@ -102,7 +123,9 @@ function NavLink({ item, active, console }: { item: NavItem; active: boolean; co
       >
         <Icon className="size-[19px] shrink-0" />
         <span className="flex-1 truncate">{item.label}</span>
-        <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-white/55">Bientôt</span>
+        <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-white/55">
+          Bientôt
+        </span>
       </span>
     );
   }
@@ -113,14 +136,26 @@ function NavLink({ item, active, console }: { item: NavItem; active: boolean; co
       className={cn(
         "flex h-11 items-center gap-3 rounded-xl px-3 text-[14px] transition-colors",
         active
-          ? cn("bg-white font-bold shadow-card", console ? "text-night" : "text-forest")
-          : cn("font-medium text-white", console ? "hover:bg-white/[0.08]" : "hover:bg-brand-800"),
+          ? cn(
+              "bg-white font-bold shadow-card",
+              console ? "text-night" : "text-forest",
+            )
+          : cn(
+              "font-medium text-white",
+              console ? "hover:bg-white/[0.08]" : "hover:bg-brand-800",
+            ),
       )}
     >
       <Icon
         className={cn(
           "size-[19px] shrink-0",
-          active ? (console ? "text-night" : "text-forest") : console ? "text-white/55" : "text-brand-200",
+          active
+            ? console
+              ? "text-night"
+              : "text-forest"
+            : console
+              ? "text-white/55"
+              : "text-brand-200",
         )}
       />
       <span className="truncate">{item.label}</span>
@@ -147,15 +182,31 @@ function SidebarContent({
   return (
     <div className="relative flex h-full flex-col overflow-hidden">
       <div className="flex h-[72px] items-center px-5">
-        <Link href="/espaces" aria-label="Accueil PEST AI OS" className="flex min-w-0 items-center gap-3 rounded-xl">
+        <Link
+          href="/espaces"
+          aria-label="Accueil PEST AI OS"
+          className="flex min-w-0 items-center gap-3 rounded-xl"
+        >
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white p-1.5 shadow-card">
-            <Image src="/brand/pest-ai-mark.png" alt="" width={280} height={310} className="h-7 w-auto" priority />
+            <Image
+              src="/brand/pest-ai-mark.png"
+              alt=""
+              width={280}
+              height={310}
+              className="h-7 w-auto"
+              priority
+            />
           </span>
           <span className="min-w-0">
             <span className="block font-display text-[17px] leading-none font-bold text-white">
               PEST AI <span className="text-gold">OS</span>
             </span>
-            <span className={cn("mt-1 block truncate text-[12px] leading-none", console ? "text-white/55" : "text-brand-200")}>
+            <span
+              className={cn(
+                "mt-1 block truncate text-[12px] leading-none",
+                console ? "text-white/55" : "text-brand-200",
+              )}
+            >
               {spaceLabel}
             </span>
           </span>
@@ -168,41 +219,72 @@ function SidebarContent({
           title="Changer d'espace"
           className={cn(
             "group flex items-center gap-2.5 rounded-xl px-3 py-2 transition-colors",
-            console ? "bg-white/[0.07] hover:bg-white/[0.12]" : "bg-brand-800 hover:bg-brand-700",
+            console
+              ? "bg-white/[0.07] hover:bg-white/[0.12]"
+              : "bg-brand-800 hover:bg-brand-700",
           )}
         >
-          <Building2 className={cn("size-4 shrink-0", console ? "text-white/55" : "text-brand-200")} aria-hidden />
-          <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-white">{workspace.name}</span>
-          <ChevronsUpDown className="size-4 shrink-0 text-white/45 group-hover:text-white/80" aria-label="Changer d'espace" />
+          <Building2
+            className={cn(
+              "size-4 shrink-0",
+              console ? "text-white/55" : "text-brand-200",
+            )}
+            aria-hidden
+          />
+          <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-white">
+            {workspace.name}
+          </span>
+          <ChevronsUpDown
+            className="size-4 shrink-0 text-white/45 group-hover:text-white/80"
+            aria-label="Changer d'espace"
+          />
         </Link>
         {campaign && campaign.options.length ? (
           <Suspense fallback={null}>
-            <CampaignSwitcher options={campaign.options} selected={campaign.selected} />
+            <CampaignSwitcher
+              options={campaign.options}
+              selected={campaign.selected}
+            />
           </Suspense>
         ) : null}
       </div>
 
-      <nav aria-label="Navigation principale" className="flex-1 overflow-y-auto px-4 pb-4">
+      <nav
+        aria-label="Navigation principale"
+        className="flex-1 overflow-y-auto px-4 pb-4"
+      >
         <ul className="space-y-1">
           {nav
             .flatMap((s) => s.items)
             .map((item) => (
               <li key={item.label}>
-                <NavLink item={item} active={item === current} console={console} />
+                <NavLink
+                  item={item}
+                  active={item === current}
+                  console={console}
+                />
               </li>
             ))}
         </ul>
       </nav>
 
       <div className="space-y-1 border-t border-white/10 p-4">
-        {console ? <NavLink item={ADMIN_SETTINGS} active={current === ADMIN_SETTINGS} console /> : null}
+        {console ? (
+          <NavLink
+            item={ADMIN_SETTINGS}
+            active={current === ADMIN_SETTINGS}
+            console
+          />
+        ) : null}
         <a
           href="https://docs.pestai.africa"
           target="_blank"
           rel="noreferrer"
           className={cn(
             "flex h-11 items-center gap-3 rounded-xl px-3 text-[14px] transition-colors hover:text-white",
-            console ? "text-white/60 hover:bg-white/[0.08]" : "text-brand-200 hover:bg-brand-800",
+            console
+              ? "text-white/60 hover:bg-white/[0.08]"
+              : "text-brand-200 hover:bg-brand-800",
           )}
         >
           <CircleHelp className="size-[19px] shrink-0" aria-hidden />
@@ -228,7 +310,11 @@ export async function AppShell({
   workspace,
   user,
   spaceLabel,
-  search = { action: "/producteurs", placeholder: "Rechercher un producteur, un village, un téléphone…" },
+  search = {
+    action: "/producteurs",
+    placeholder: "Rechercher un producteur, un village, un téléphone…",
+  },
+  layout = "page",
   children,
 }: {
   nav: NavSection[];
@@ -239,6 +325,8 @@ export async function AppShell({
   backdrop?: React.ReactNode;
   spaceLabel?: string;
   search?: { action: string; placeholder: string } | null;
+  /** `map` : la page est une carte sur toute la hauteur, sans en-tête vert ni marges (lot 23B). */
+  layout?: "page" | "map";
   children: React.ReactNode;
 }) {
   const label = spaceLabel ?? `Espace ${workspace.roleLabel}`;
@@ -249,7 +337,8 @@ export async function AppShell({
   // Espace PEST AI : navigation de l'agronome qui valide (pas de registre ni de campagnes).
   if (workspace.pestAi && nav === COOPERATIVE_NAV) nav = AGRONOMY_NAV;
   // Agronome de coopérative : les référentiels PEST AI s'ajoutent à la barre.
-  if (!console && (await getKnowledgeAccess()).can_view) nav = withKnowledge(nav);
+  if (!console && (await getKnowledgeAccess()).can_view)
+    nav = withKnowledge(nav);
   const unread = await getUnreadCount();
   const current = activeItem(nav, activeHref, console ? [ADMIN_SETTINGS] : []);
   const tabs = current?.tabs && current.tabs.length > 1 ? current.tabs : null;
@@ -266,7 +355,12 @@ export async function AppShell({
   );
   return (
     <div className="min-h-dvh lg:pl-64">
-      <aside className={cn("fixed inset-y-0 left-0 z-30 hidden w-64 lg:block", console ? "bg-night" : "bg-brand-900")}>
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-30 hidden w-64 lg:block",
+          console ? "bg-night" : "bg-brand-900",
+        )}
+      >
         {sidebar}
       </aside>
 
@@ -275,11 +369,18 @@ export async function AppShell({
           <MobileNav dark={console}>{sidebar}</MobileNav>
           <div className="flex min-w-0 flex-1">
             {search ? (
-              <form action={search.action} role="search" className="relative hidden w-full max-w-lg md:block">
+              <form
+                action={search.action}
+                role="search"
+                className="relative hidden w-full max-w-lg md:block"
+              >
                 <label htmlFor="global-search" className="sr-only">
                   Recherche
                 </label>
-                <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-white/60" aria-hidden />
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-white/60"
+                  aria-hidden
+                />
                 <input
                   id="global-search"
                   name="q"
@@ -292,7 +393,11 @@ export async function AppShell({
           <Link
             href="/notifications"
             title="Notifications"
-            aria-label={unread.unread ? `Notifications : ${unread.unread} non lue${unread.unread > 1 ? "s" : ""}` : "Notifications"}
+            aria-label={
+              unread.unread
+                ? `Notifications : ${unread.unread} non lue${unread.unread > 1 ? "s" : ""}`
+                : "Notifications"
+            }
             className="relative grid size-10 shrink-0 place-items-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/[0.18]"
           >
             <Bell className="size-[18px]" aria-hidden />
@@ -313,38 +418,55 @@ export async function AppShell({
             name={`${user.firstName} ${user.lastName}`}
             roleLabel={user.roleLabel}
             workspaceName={workspace.name}
-            links={coopTeam ? [{ label: "Équipe de la coopérative", href: "/equipe" }] : []}
+            links={
+              coopTeam
+                ? [{ label: "Équipe de la coopérative", href: "/equipe" }]
+                : []
+            }
           />
         </header>
 
-        {/* Prolongement vert de la barre du haut : onglets de la rubrique, arrondi en bas. */}
-        <div className="rounded-b-[36px] bg-brand-800 px-4 pb-10 sm:px-6 lg:px-8">
-          {tabs ? (
-            <nav aria-label={`Pages de la rubrique ${current?.label ?? ""}`} className="mx-auto max-w-[1280px] pt-1">
-              <ul className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-brand-900/45 p-1">
-                {tabs.map((t) => {
-                  const active = t === tab;
-                  return (
-                    <li key={t.href} className="shrink-0">
-                      <Link
-                        href={t.href}
-                        aria-current={active ? "page" : undefined}
-                        className={cn(
-                          "flex h-9 items-center rounded-full px-4 text-[13.5px] whitespace-nowrap transition-colors",
-                          active ? "bg-white font-bold text-forest" : "font-medium text-white/85 hover:bg-white/10 hover:text-white",
-                        )}
-                      >
-                        {t.label}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </nav>
-          ) : null}
-        </div>
+        {layout === "map" ? (
+          <main className="h-[calc(100dvh-4rem)]">{children}</main>
+        ) : (
+          <>
+            {/* Prolongement vert de la barre du haut : onglets de la rubrique, arrondi en bas. */}
+            <div className="rounded-b-[36px] bg-brand-800 px-4 pb-10 sm:px-6 lg:px-8">
+              {tabs ? (
+                <nav
+                  aria-label={`Pages de la rubrique ${current?.label ?? ""}`}
+                  className="mx-auto max-w-[1280px] pt-1"
+                >
+                  <ul className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-brand-900/45 p-1">
+                    {tabs.map((t) => {
+                      const active = t === tab;
+                      return (
+                        <li key={t.href} className="shrink-0">
+                          <Link
+                            href={t.href}
+                            aria-current={active ? "page" : undefined}
+                            className={cn(
+                              "flex h-9 items-center rounded-full px-4 text-[13.5px] whitespace-nowrap transition-colors",
+                              active
+                                ? "bg-white font-bold text-forest"
+                                : "font-medium text-white/85 hover:bg-white/10 hover:text-white",
+                            )}
+                          >
+                            {t.label}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </nav>
+              ) : null}
+            </div>
 
-        <main className="mx-auto w-full max-w-[1280px] px-4 pt-6 pb-10 sm:px-6 lg:px-8">{children}</main>
+            <main className="mx-auto w-full max-w-[1280px] px-4 pt-6 pb-10 sm:px-6 lg:px-8">
+              {children}
+            </main>
+          </>
+        )}
       </div>
     </div>
   );
@@ -379,9 +501,13 @@ export function PageHeader({
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div className="min-w-0">
           {overline ? (
-            <p className="inline-flex rounded-md bg-white/10 px-2.5 py-1 text-[12px] font-bold text-gold">{overline}</p>
+            <p className="inline-flex rounded-md bg-white/10 px-2.5 py-1 text-[12px] font-bold text-gold">
+              {overline}
+            </p>
           ) : null}
-          {context ? <p className="truncate text-[13px] text-brand-200">{context}</p> : null}
+          {context ? (
+            <p className="truncate text-[13px] text-brand-200">{context}</p>
+          ) : null}
           <h1
             className={cn(
               "text-[28px] leading-9 font-bold tracking-[-0.01em] text-white sm:text-[34px] sm:leading-[42px]",
@@ -390,7 +516,11 @@ export function PageHeader({
           >
             {title}
           </h1>
-          {description ? <p className="mt-1.5 max-w-2xl text-[14px] text-brand-200">{description}</p> : null}
+          {description ? (
+            <p className="mt-1.5 max-w-2xl text-[14px] text-brand-200">
+              {description}
+            </p>
+          ) : null}
         </div>
         {actions ? (
           <div
@@ -411,7 +541,11 @@ export function PageHeader({
 
 /** Grille d'indicateurs (maquette AI Studio) : 2 colonnes sur mobile, 4 sur grand écran. */
 export function StatRow({ children }: { children: React.ReactNode }) {
-  return <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-3.5">{children}</div>;
+  return (
+    <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-3.5">
+      {children}
+    </div>
+  );
 }
 
 const STAT_ICON_TONES = {
@@ -456,7 +590,9 @@ export function Stat({
   const content = (
     <>
       <div className="min-w-0">
-        <p className="text-[13px] leading-4 font-bold text-muted sm:truncate sm:text-[13.5px]">{label}</p>
+        <p className="text-[13px] leading-4 font-bold text-muted sm:truncate sm:text-[13.5px]">
+          {label}
+        </p>
         <p
           className={cn(
             "tabular mt-2 font-mono text-[24px] leading-none font-semibold sm:text-[28px]",
@@ -464,7 +600,11 @@ export function Stat({
           )}
         >
           {value}
-          {unit && value !== "—" ? <span className="ml-1 text-[16px] font-medium text-muted">{unit}</span> : null}
+          {unit && value !== "—" ? (
+            <span className="ml-1 text-[16px] font-medium text-muted">
+              {unit}
+            </span>
+          ) : null}
         </p>
         {hint ? (
           <p
@@ -480,7 +620,12 @@ export function Stat({
         ) : null}
       </div>
       {Icon ? (
-        <span className={cn("grid size-11 shrink-0 place-items-center rounded-2xl max-sm:hidden", STAT_ICON_TONES[iconTone])}>
+        <span
+          className={cn(
+            "grid size-11 shrink-0 place-items-center rounded-2xl max-sm:hidden",
+            STAT_ICON_TONES[iconTone],
+          )}
+        >
           <Icon className="size-5" aria-hidden />
         </span>
       ) : null}

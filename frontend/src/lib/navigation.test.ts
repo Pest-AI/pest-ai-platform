@@ -14,7 +14,8 @@ describe("navigation du lot 23", () => {
 
   it("rattache chaque page de la coopérative à sa rubrique", () => {
     expect(labelOf(COOPERATIVE_NAV, "/tableau-de-bord")).toBe("Accueil");
-    expect(labelOf(COOPERATIVE_NAV, "/parcelles")).toBe("Carte");
+    expect(labelOf(COOPERATIVE_NAV, "/carte")).toBe("Carte");
+    expect(labelOf(COOPERATIVE_NAV, "/parcelles")).toBe("Producteurs");
     expect(labelOf(COOPERATIVE_NAV, "/cycles")).toBe("Campagne");
     expect(labelOf(COOPERATIVE_NAV, "/sms")).toBe("Producteurs");
     expect(labelOf(COOPERATIVE_NAV, "/conflits")).toBe("Suivi terrain");
