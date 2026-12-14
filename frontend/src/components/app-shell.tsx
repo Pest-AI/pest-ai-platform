@@ -539,9 +539,10 @@ export function PageHeader({
           <div
             className={cn(
               "flex flex-wrap items-center gap-2",
-              "[&_.btn-primary]:bg-gold [&_.btn-primary]:text-deep [&_.btn-primary]:shadow-none [&_.btn-primary:hover]:bg-[#f0b52a]",
-              "[&_.btn-secondary]:border-transparent [&_.btn-secondary]:bg-brand-700 [&_.btn-secondary]:text-white [&_.btn-secondary:hover]:bg-brand-600",
-              "[&_.btn-ghost]:text-white [&_.btn-ghost:hover]:bg-white/10",
+              // Marqueurs or/vert du bandeau, sauf dans une fenêtre modale ouverte depuis le bandeau (lot 24C).
+              "[&_.btn-primary:not(dialog_*)]:bg-gold [&_.btn-primary:not(dialog_*)]:text-deep [&_.btn-primary:not(dialog_*)]:shadow-none [&_.btn-primary:not(dialog_*):hover]:bg-[#f0b52a]",
+              "[&_.btn-secondary:not(dialog_*)]:border-transparent [&_.btn-secondary:not(dialog_*)]:bg-brand-700 [&_.btn-secondary:not(dialog_*)]:text-white [&_.btn-secondary:not(dialog_*):hover]:bg-brand-600",
+              "[&_.btn-ghost:not(dialog_*)]:text-white [&_.btn-ghost:not(dialog_*):hover]:bg-white/10",
             )}
           >
             {actions}

@@ -8,6 +8,19 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 24C — décembre 2026
+
+Affectations avec recherche de personne. **Aucune migration, aucun changement d'API.**
+
+- **Nouvel agent, nouvel agronome** (console, fiche d'une organisation, Utilisateurs et accès) :
+  on cherche d'abord la personne par nom, téléphone ou e-mail, puis on la choisit dans la liste ;
+  « Créer une nouvelle personne » ouvre la saisie habituelle. Le bouton devient « Affecter »
+  pour une personne déjà inscrite.
+- **Administrateur d'une organisation** (fiche) : même recherche avant la saisie.
+- Composant commun `PersonSearch`, aussi utilisé par l'assistant du lot 24B.
+- Correction : les fenêtres ouvertes depuis le bandeau vert gardent les couleurs normales des
+  boutons (« Annuler » n'apparaît plus en vert plein, ni le bouton principal en or).
+
 ## Lot 24B — décembre 2026
 
 Assistant « Ouvrir une organisation » de la console. **Aucune migration.**
