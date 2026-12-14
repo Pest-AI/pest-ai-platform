@@ -11642,6 +11642,17 @@ components:
           allOf:
           - $ref: '#/components/schemas/CampaignStatusEnum'
           readOnly: true
+        crops:
+          type: array
+          items:
+            type: string
+          readOnly: true
+          description: 'Lot 22 : spéculations (codes). Vide : toutes les cultures.'
+        speculations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Speculation'
+          readOnly: true
         cycle_count:
           type: integer
           readOnly: true
@@ -11659,16 +11670,32 @@ components:
           readOnly: true
       required:
       - created_at
+      - crops
       - cycle_count
       - end_date
       - id
       - is_archived
       - name
       - season_type
+      - speculations
       - start_date
       - status
       - updated_at
       - year
+    CampaignItinerary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        version:
+          type: integer
+      required:
+      - id
+      - name
+      - version
     CampaignRef:
       type: object
       properties:
@@ -11734,7 +11761,8 @@ components:
       properties:
         name:
           type: string
-          minLength: 1
+          description: 'Lot 22 : vide, nom automatique « Saison année » (ex. Hivernage
+            2027).'
           maxLength: 150
         season_type:
           $ref: '#/components/schemas/SeasonTypeEnum'
@@ -11751,8 +11779,14 @@ components:
           nullable: true
         status:
           $ref: '#/components/schemas/CampaignStatusEnum'
+        crops:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 32
+          description: 'Spéculations (codes de culture). Vide : toutes les cultures.'
       required:
-      - name
       - season_type
       - start_date
       - year
@@ -20035,6 +20069,13 @@ components:
           nullable: true
         status:
           $ref: '#/components/schemas/CampaignStatusEnum'
+        crops:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 32
+          description: 'Spéculations (codes de culture). Vide : toutes les cultures.'
     PatchedContractWriteRequest:
       type: object
       properties:
@@ -25187,6 +25228,22 @@ components:
           type: string
       required:
       - code
+      - name
+    Speculation:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        itineraries:
+          type: array
+          items:
+            $ref: '#/components/schemas/CampaignItinerary'
+          description: Itinéraires validés pour cette culture et cette saison.
+      required:
+      - code
+      - itineraries
       - name
     StepAnchorEnum:
       enum:

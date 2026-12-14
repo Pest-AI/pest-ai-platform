@@ -18,7 +18,7 @@ import { COOPERATIVE_NAV } from "@/lib/navigation";
 import { loadOrgContext } from "@/lib/org-context";
 import { hectares } from "@/lib/parcels";
 
-import { CampaignStatusActions } from "../campaign-dialogs";
+import { CampaignStatusActions, SpeculationsButton } from "../campaign-dialogs";
 
 export const metadata: Metadata = { title: "Campagne" };
 
@@ -30,14 +30,19 @@ export default async function CampaignPage({
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const ctx = await loadOrgContext();
-  const [campaignResult, cyclesResult] = await Promise.all([
+  const [campaignResult, cyclesResult, cropsResult] = await Promise.all([
     ctx.api.GET("/api/v1/campaigns/{id}/", {
       params: { header: ctx.header, path: { id } },
     }),
     ctx.api.GET("/api/v1/crop-cycles/", {
       params: { header: ctx.header, query: { campaign: id } },
     }),
+    ctx.api.GET("/api/v1/crops/"),
   ]);
+  const cropOptions = (cropsResult.data ?? []).map((c) => ({
+    code: c.code,
+    name: c.name_fr,
+  }));
   const campaign = campaignResult.data;
   if (!campaign) notFound();
   const cycles = (cyclesResult.data?.results ?? []) as CycleRow[];
@@ -135,6 +140,52 @@ export default async function CampaignPage({
           hint="récoltes enregistrées"
         />
       </StatRow>
+
+      {/* Lot 22 : spéculations de la campagne et itinéraires validés pour la saison. */}
+      <Card className="mt-5 rounded-2xl px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-display text-[16px] font-semibold">Spéculations</p>
+          {ctx.can("campaigns.manage") &&
+          !campaign.is_archived &&
+          campaign.status !== "closed" ? (
+            <SpeculationsButton
+              campaignId={campaign.id}
+              crops={cropOptions}
+              selected={campaign.crops}
+            />
+          ) : null}
+        </div>
+        {campaign.speculations.length === 0 ? (
+          <p className="mt-2 text-[13.5px] text-muted">
+            Toutes les cultures : aucune spéculation choisie pour cette
+            campagne.
+          </p>
+        ) : (
+          <ul className="mt-2 divide-y divide-line">
+            {campaign.speculations.map((s) => (
+              <li
+                key={s.code}
+                className="flex flex-wrap items-baseline justify-between gap-2 py-2.5"
+              >
+                <span className="text-[14px] font-semibold">{s.name}</span>
+                {s.itineraries.length ? (
+                  <span className="flex flex-wrap gap-2 text-[13px]">
+                    {s.itineraries.map((i) => (
+                      <span key={i.id} className="font-semibold text-forest">
+                        {i.name} (v{i.version})
+                      </span>
+                    ))}
+                  </span>
+                ) : (
+                  <span className="text-[13px] font-semibold text-[#8a5a00]">
+                    Aucun itinéraire validé pour cette saison
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
 
       {byCrop.length > 0 ? (
         <Card className="mt-5 flex flex-wrap items-center gap-2 rounded-2xl p-4">

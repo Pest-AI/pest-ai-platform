@@ -5560,6 +5560,9 @@ export interface components {
             /** Format: date */
             readonly end_date: string | null;
             readonly status: components["schemas"]["CampaignStatusEnum"];
+            /** @description Lot 22 : spéculations (codes). Vide : toutes les cultures. */
+            readonly crops: string[];
+            readonly speculations: components["schemas"]["Speculation"][];
             /** @default 0 */
             readonly cycle_count: number;
             readonly is_archived: boolean;
@@ -5567,6 +5570,12 @@ export interface components {
             readonly created_at: string;
             /** Format: date-time */
             readonly updated_at: string;
+        };
+        CampaignItinerary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            version: number;
         };
         CampaignRef: {
             /** Format: uuid */
@@ -5594,7 +5603,8 @@ export interface components {
          */
         CampaignStatusEnum: "planned" | "active" | "closed";
         CampaignWriteRequest: {
-            name: string;
+            /** @description Lot 22 : vide, nom automatique « Saison année » (ex. Hivernage 2027). */
+            name?: string;
             season_type: components["schemas"]["SeasonTypeEnum"];
             year: number;
             /** Format: date */
@@ -5602,6 +5612,8 @@ export interface components {
             /** Format: date */
             end_date?: string | null;
             status?: components["schemas"]["CampaignStatusEnum"];
+            /** @description Spéculations (codes de culture). Vide : toutes les cultures. */
+            crops?: string[];
         };
         CancelRequest: {
             reason: string;
@@ -9093,6 +9105,8 @@ export interface components {
             /** Format: date */
             end_date?: string | null;
             status?: components["schemas"]["CampaignStatusEnum"];
+            /** @description Spéculations (codes de culture). Vide : toutes les cultures. */
+            crops?: string[];
         };
         PatchedContractWriteRequest: {
             duration_seasons?: number | null;
@@ -11212,6 +11226,12 @@ export interface components {
         SoilZoneRef: {
             code: string;
             name: string;
+        };
+        Speculation: {
+            code: string;
+            name: string;
+            /** @description Itinéraires validés pour cette culture et cette saison. */
+            itineraries: components["schemas"]["CampaignItinerary"][];
         };
         /**
          * @description * `sowing` - Semis

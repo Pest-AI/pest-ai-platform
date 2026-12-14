@@ -49,14 +49,15 @@ export async function createCampaign(_prev: FormState, form: FormData): Promise<
   const year = Number(text(form, "year"));
   if (!start) return { status: "error", message: "Indiquez la date de début." };
   const season = text(form, "season_type") as "rainy" | "cold_dry" | "hot_dry" | "other";
+  // Lot 22 : nom automatique côté API (« Hivernage 2027 »), spéculations cochées.
   const { data, error, response } = await ctx.api.POST("/api/v1/campaigns/", {
     params: { header: ctx.header },
     body: {
-      name: text(form, "name"),
       season_type: season,
       year: Number.isInteger(year) ? year : Number(start.slice(0, 4)),
       start_date: start,
       end_date: optionalDate(form, "end_date"),
+      crops: form.getAll("crops").map(String),
     },
   });
   if (!response.ok || !data) {
@@ -74,6 +75,21 @@ export async function changeCampaignStatus(_prev: FormState, form: FormData): Pr
   const { error, response } = await ctx.api.PATCH("/api/v1/campaigns/{id}/", {
     params: { header: ctx.header, path: { id } },
     body: { status },
+  });
+  if (!response.ok) return { status: "error", message: forbidden(response.status) ?? apiErrorMessage(error) };
+  revalidatePath(`/campagnes/${id}`);
+  revalidatePath("/campagnes");
+  return { status: "done" };
+}
+
+/** Lot 22 : spéculations de la campagne (aucune cochée = toutes les cultures). */
+export async function updateSpeculations(_prev: FormState, form: FormData): Promise<FormState> {
+  const ctx = await context();
+  const id = text(form, "campaign_id");
+  if (!ctx || !UUID.test(id)) return { status: "error", message: "Campagne introuvable." };
+  const { error, response } = await ctx.api.PATCH("/api/v1/campaigns/{id}/", {
+    params: { header: ctx.header, path: { id } },
+    body: { crops: form.getAll("crops").map(String) },
   });
   if (!response.ok) return { status: "error", message: forbidden(response.status) ?? apiErrorMessage(error) };
   revalidatePath(`/campagnes/${id}`);

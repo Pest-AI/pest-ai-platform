@@ -61,21 +61,48 @@ def _check_campaign_dates(start: date, end: date | None) -> None:
 
 
 @transaction.atomic
+def campaign_name(workspace, season_type: str, year: int) -> str:
+    """Lot 22 : nom automatique « Hivernage 2027 », puis « Hivernage 2027 (2) »… si déjà pris."""
+    from apps.agriculture.models import SeasonType
+
+    base = f"{SeasonType(season_type).label} {year}"
+    taken = {
+        n.lower()
+        for n in AgriculturalCampaign.objects.for_workspace(workspace)
+        .filter(name__istartswith=base)
+        .values_list("name", flat=True)
+    }
+    name, n = base, 2
+    while name.lower() in taken:
+        name, n = f"{base} ({n})", n + 1
+    return name
+
+
+def campaign_crops(codes) -> list[Crop]:
+    """Spéculations choisies (codes de culture actifs, sans doublon)."""
+    codes = list(dict.fromkeys(c for c in (codes or []) if c))
+    crops = list(Crop.objects.filter(code__in=codes, is_active=True))
+    unknown = set(codes) - {c.code for c in crops}
+    if unknown:
+        raise ValidationError({"crops": f"Culture inconnue : {', '.join(sorted(unknown))}."})
+    return crops
+
+
 def create_campaign(
     *,
     workspace,
     by,
-    name: str,
     season_type: str,
     year: int,
     start_date: date,
+    name: str = "",
     end_date: date | None = None,
     status: str = CampaignStatus.PLANNED,
+    crops=None,
 ):
     _check_campaign_dates(start_date, end_date)
-    name = (name or "").strip()
-    if not name:
-        raise ValidationError({"name": "Donnez un nom à la campagne."})
+    chosen = campaign_crops(crops)
+    name = (name or "").strip() or campaign_name(workspace, season_type, year)
     if AgriculturalCampaign.objects.for_workspace(workspace).filter(name__iexact=name).exists():
         raise ValidationError({"name": "Une campagne porte déjà ce nom dans cet espace."})
     campaign = AgriculturalCampaign(
@@ -90,6 +117,7 @@ def create_campaign(
     _stamp(campaign, by, creating=True)
     campaign.full_clean(exclude=["organization", "personal_producer"])
     campaign.save()
+    campaign.crops.set(chosen)
     attach_field_records(campaign)
     return campaign
 
@@ -141,6 +169,7 @@ def update_campaign(campaign: AgriculturalCampaign, *, by, **fields) -> Agricult
     campaign = AgriculturalCampaign.objects.select_for_update().get(pk=campaign.pk)
     if campaign.status == CampaignStatus.CLOSED and set(fields) - {"status"}:
         raise ValidationError("Campagne clôturée : elle ne se modifie plus.")
+    crops = fields.pop("crops", None)
     new_status = fields.pop("status", None)
     if new_status and new_status != campaign.status:
         if new_status not in CAMPAIGN_TRANSITIONS[campaign.status]:
@@ -165,6 +194,8 @@ def update_campaign(campaign: AgriculturalCampaign, *, by, **fields) -> Agricult
     _stamp(campaign, by, creating=False)
     campaign.full_clean(exclude=["organization", "personal_producer"])
     campaign.save()
+    if crops is not None:
+        campaign.crops.set(campaign_crops(crops))
     attach_field_records(campaign)
     return campaign
 
@@ -247,6 +278,14 @@ def create_crop_cycle(
             raise ValidationError({"campaign": "Campagne introuvable dans votre espace."})
         if campaign.status == CampaignStatus.CLOSED:
             raise ValidationError({"campaign": "Campagne clôturée : aucun nouveau cycle."})
+        planned = set(campaign.crops.values_list("pk", flat=True))
+        if planned and declared_crop.pk not in planned:  # lot 22
+            raise ValidationError(
+                {
+                    "declared_crop": f"{declared_crop.name_fr} n'est pas une spéculation de la "
+                    f"campagne {campaign.name}."
+                }
+            )
     if status not in (CropCycleStatus.PLANNED, CropCycleStatus.IN_PROGRESS):
         raise ValidationError({"status": "Un cycle démarre « prévu » ou « en cours »."})
     cycle = CropCycle(

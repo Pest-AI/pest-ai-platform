@@ -127,8 +127,14 @@ class CampaignViewSet(
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
             return AgriculturalCampaign.objects.none()
-        qs = AgriculturalCampaign.objects.for_workspace(self.workspace).annotate(
-            cycle_count=Count("crop_cycles", filter=Q(crop_cycles__is_archived=False))
+        qs = (
+            AgriculturalCampaign.objects.for_workspace(self.workspace)
+            .annotate(
+                cycle_count=Count(
+                    "crop_cycles", filter=Q(crop_cycles__is_archived=False), distinct=True
+                )
+            )
+            .prefetch_related("crops")
         )
         params = self.request.query_params
         if self.action == "list":

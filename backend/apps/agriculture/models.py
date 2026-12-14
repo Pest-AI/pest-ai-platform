@@ -116,6 +116,14 @@ class AgriculturalCampaign(BaseModel, ArchivableModel, SpaceModel):
     status = models.CharField(
         max_length=32, choices=CampaignStatus.choices, default=CampaignStatus.PLANNED
     )
+    # Lot 22 : spéculations suivies pendant la campagne (vide : toutes les cultures).
+    crops = models.ManyToManyField(
+        "agriculture.Crop",
+        blank=True,
+        related_name="campaigns",
+        db_table="agriculture_campaign_crops",
+        help_text="Spéculations de la campagne. Vide : toutes les cultures.",
+    )
 
     class Meta:
         db_table = "agriculture_campaign"
