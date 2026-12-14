@@ -50,7 +50,9 @@ export default async function MapPage() {
       <ParcelMap
         view={DEFAULT_VIEW}
         fitBbox={fitBbox}
-        filters={{ campaign: campaign?.id }}
+        // Toutes les parcelles de l'organisation : celles sans cycle dans la campagne apparaissent
+        // « sans cycle » (filtrer sur la campagne les cachait toutes au début d'une saison).
+        filters={{}}
         total={summary ? summary.count : 0}
         emptyLabel={summary ? "Aucune parcelle cartographiée pour le moment" : "Parcelles non accessibles avec votre rôle"}
         follow={follow}

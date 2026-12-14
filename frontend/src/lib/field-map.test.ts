@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { countStates, followByParcel } from "./field-map";
+import { countStates, cropColors, followByParcel } from "./field-map";
 
 const row = (id: string, extra: Partial<Parameters<typeof followByParcel>[0][number]> = {}) => ({
   parcel: { id },
@@ -48,5 +48,17 @@ describe("avancement des parcelles sur la carte", () => {
     expect(followByParcel([row("a", { delays: [{ severity: "info", label: "Semé hors fenêtre" }] })], {}).a?.state).toBe(
       "on_track",
     );
+  });
+});
+
+describe("couleurs des cultures", () => {
+  it("donne une couleur stable par culture, triée par nom", () => {
+    const follow = followByParcel(
+      [row("a", { crop: "Tomate" }), row("b", { crop: "Oignon" }), row("c", { crop: "Tomate" })],
+      {},
+    );
+    const colors = cropColors(follow);
+    expect(Object.keys(colors)).toEqual(["Oignon", "Tomate"]);
+    expect(colors.Oignon).not.toBe(colors.Tomate);
   });
 });

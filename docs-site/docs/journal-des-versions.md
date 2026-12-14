@@ -8,6 +8,18 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 23F — décembre 2026
+
+- **Correctif de la Carte** : elle ne demandait que les parcelles ayant un cycle dans la
+  campagne choisie ; au début d'une saison (campagne sans cycle), elle affichait « aucune
+  parcelle » alors que les contours existaient. Elle montre désormais toutes les parcelles de
+  l'organisation (celles sans cycle en gris, « sans cycle ») et, si rien n'est visible au premier
+  affichage, se recadre sur l'emprise de toutes les parcelles.
+- **Repères** : un point au centre de chaque parcelle quand on dézoome (zoom < 14), aux couleurs
+  de la couche choisie.
+- **Couche « Cultures »** : une couleur par spéculation de la campagne, légende par culture
+  (« Sans culture » en gris).
+
 ## Lot 23E — décembre 2026
 
 - **Console : fiche Organisation** (`/admin/organisations/{id}`, ouverte depuis la liste) :

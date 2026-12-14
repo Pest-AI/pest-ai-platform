@@ -6,12 +6,12 @@ import { ArrowRight, Crosshair, Expand, Layers, Loader2, Minus, Pentagon, Plus, 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { GeoJSONSource, Map as MapLibreMap, MapLayerMouseEvent } from "maplibre-gl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AgroIdBadge } from "@/components/agroid-badge";
 import { AgroIdPanel } from "@/components/agroid-panel";
 import { StatusPill } from "@/components/list-toolbar";
-import { FOLLOW_STATES, type FollowInfo, type FollowState } from "@/lib/field-map";
+import { FOLLOW_STATES, type FollowInfo, type FollowState, NO_CROP_COLOR, cropColors } from "@/lib/field-map";
 import { type Bbox, PARCEL_STATUS, bboxParam, formatArea, parcelStatus } from "@/lib/parcels";
 import { cn } from "@/lib/utils";
 
@@ -91,6 +91,35 @@ function featuresBbox(features: { geometry: unknown }[]): Bbox | null {
   return box;
 }
 
+type LayerMode = "follow" | "crop" | "status";
+
+/** Couleur des parcelles selon la couche choisie. */
+function colorExpression(mode: LayerMode, crops: Record<string, string>): string {
+  if (mode === "follow") return FOLLOW_COLOR;
+  if (mode === "status") return STATUS_COLOR;
+  const pairs = Object.entries(crops).flat();
+  return (pairs.length ? ["match", ["get", "crop"], ...pairs, NO_CROP_COLOR] : NO_CROP_COLOR) as unknown as string;
+}
+
+/** Repère au centre de chaque contour : visible quand on dézoome (contours trop petits). */
+function markers(features: { geometry: unknown; properties: Record<string, unknown> }[]) {
+  return {
+    type: "FeatureCollection" as const,
+    features: features.flatMap((f) => {
+      const box = featuresBbox([f]);
+      return box
+        ? [
+            {
+              type: "Feature" as const,
+              geometry: { type: "Point" as const, coordinates: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] },
+              properties: f.properties,
+            },
+          ]
+        : [];
+    }),
+  };
+}
+
 const FOLLOW_ORDER: FollowState[] = ["on_track", "late", "diagnostic", "no_cycle"];
 
 const LEGEND: [string, string][] = [
@@ -136,7 +165,12 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
   // Premier chargement : la carte se cadre sur les contours reçus (l'emprise des centroïdes
   // de la synthèse ne suffit pas toujours à bien cadrer).
   const fitted = useRef(false);
-  const [layer, setLayer] = useState<"follow" | "status">(follow ? "follow" : "status");
+  // Si rien n'est visible au premier chargement, on se recadre une fois sur l'emprise de toutes
+  // les parcelles (synthèse) : la carte ne reste plus vide quand les parcelles sont ailleurs.
+  const fitBboxRef = useRef(fitBbox);
+  const refitted = useRef(false);
+  const [layer, setLayer] = useState<LayerMode>(follow ? "follow" : "status");
+  const crops = useMemo(() => (follow ? cropColors(follow) : {}), [follow]);
   const [base, setBase] = useState<"satellite" | "plan">("satellite");
   const [cursor, setCursor] = useState({ lat: view.center[1], lng: view.center[0], zoom: view.zoom });
   const [shown, setShown] = useState<{ count: number; truncated: boolean } | null>(null);
@@ -193,13 +227,26 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
         if (followed) {
           for (const f of data.features as { properties: Record<string, unknown> }[]) {
             f.properties.follow = followed[f.properties.id as string]?.state ?? "no_cycle";
+            f.properties.crop = followed[f.properties.id as string]?.crop ?? "";
           }
         }
         (m.getSource("parcelles") as GeoJSONSource | undefined)?.setData(data);
+        (m.getSource("reperes") as GeoJSONSource | undefined)?.setData(markers(data.features));
         // Parcelle sélectionnée (par la recherche) : compléter sa carte avec les données chargées.
         const match = data.features.find((f: { properties: Selected }) => f.properties.id === selectedId.current);
         if (match) setSelected(match.properties as Selected);
         setShown({ count: data.features.length, truncated: Boolean(data.truncated) });
+        if (!fitted.current && !data.features.length && !refitted.current && fitBboxRef.current) {
+          refitted.current = true;
+          const b = fitBboxRef.current;
+          m.fitBounds(
+            [
+              [b[0], b[1]],
+              [b[2], b[3]],
+            ],
+            { padding: 48, maxZoom: 16, duration: 0 },
+          );
+        }
         if (!fitted.current && data.features.length) {
           fitted.current = true;
           const box = featuresBbox(data.features);
@@ -244,6 +291,7 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
             },
             plan: { type: "raster", tiles: [PLAN], tileSize: 256, attribution: "© OpenStreetMap, © CARTO" },
             parcelles: { type: "geojson", data: EMPTY },
+            reperes: { type: "geojson", data: EMPTY },
           },
           layers: [
             { id: "fond", type: "background", paint: { "background-color": "#16301f" } },
@@ -262,6 +310,19 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
               paint: {
                 "line-color": follow ? FOLLOW_COLOR : STATUS_COLOR,
                 "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1, 16, 2.5],
+              },
+            },
+            {
+              // Repères : seulement quand on dézoome, là où les contours deviennent invisibles.
+              id: "parcelles-reperes",
+              type: "circle",
+              source: "reperes",
+              maxzoom: 14,
+              paint: {
+                "circle-color": follow ? FOLLOW_COLOR : STATUS_COLOR,
+                "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 4, 13, 7],
+                "circle-stroke-color": "#ffffff",
+                "circle-stroke-width": 2,
               },
             },
             {
@@ -335,14 +396,15 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
     m.setLayoutProperty("plan", "visibility", next === "plan" ? "visible" : "none");
   };
 
-  const switchLayer = (next: "follow" | "status") => {
+  const switchLayer = (next: LayerMode) => {
     setLayer(next);
     const m = map.current;
     if (!m) return;
-    const color = next === "follow" ? FOLLOW_COLOR : STATUS_COLOR;
+    const color = colorExpression(next, crops);
     m.setPaintProperty("parcelles-surface", "fill-color", color);
-    m.setPaintProperty("parcelles-surface", "fill-opacity", next === "follow" ? 0.42 : 0.28);
+    m.setPaintProperty("parcelles-surface", "fill-opacity", next === "status" ? 0.28 : 0.42);
     m.setPaintProperty("parcelles-contour", "line-color", color);
+    m.setPaintProperty("parcelles-reperes", "circle-color", color);
   };
 
   const goTo = (item: Found) => {
@@ -470,6 +532,7 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
               {(
                 [
                   ["follow", "Avancement"],
+                  ["crop", "Cultures"],
                   ["status", "Statut AgroID"],
                 ] as const
               ).map(([key, label]) => (
@@ -598,7 +661,9 @@ export function ParcelMap({ view, fitBbox, filters, total, emptyLabel, heightCla
         <span className="inline-flex items-center gap-3 rounded-xl border border-white/10 bg-night/80 px-3 py-2 text-[12px] text-white/90 backdrop-blur-md">
           {(follow && layer === "follow"
             ? FOLLOW_ORDER.map((k): [string, string] => [FOLLOW_STATES[k].color, FOLLOW_STATES[k].label])
-            : LEGEND
+            : follow && layer === "crop"
+              ? [...Object.entries(crops).map(([crop, color]): [string, string] => [color, crop]), [NO_CROP_COLOR, "Sans culture"] as [string, string]]
+              : LEGEND
           ).map(([color, label]) => (
             <span key={label} className="inline-flex items-center gap-1.5">
               <span className="size-2.5 rounded-sm" style={{ backgroundColor: color }} aria-hidden />
