@@ -1,8 +1,5 @@
-// Polices (lot 23) : titres en TeX Gyre Adventor (version libre de la Century Gothic de la charte,
-// la même que l'app terrain), texte et tableaux en Inter, chiffres et identifiants en JetBrains Mono.
-import "@fontsource-variable/inter";
-import "@fontsource-variable/jetbrains-mono";
-
+// Police unique de la charte : Century Gothic, ou TeX Gyre Adventor (sa version libre, la même que
+// l'app terrain) quand le poste ne l'a pas. Aucune autre police (décision du 14/12/2026).
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 

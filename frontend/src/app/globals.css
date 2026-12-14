@@ -47,12 +47,13 @@
   --color-info: #1f4a72;
   --color-info-bg: #eaf1f7;
 
-  /* Typographie (lot 23, refonte du Web OS dans l'esprit de l'app producteur) :
-     titres en TeX Gyre Adventor (Century Gothic libre de la charte, chargée par layout.tsx),
-     texte et tableaux en Inter, chiffres et identifiants en JetBrains Mono. */
-  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-gothic), "Century Gothic", "Inter Variable", ui-sans-serif, sans-serif;
-  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  /* Typographie : une seule police, la Century Gothic de la charte (décision du 14/12/2026).
+     « Century Gothic » quand le poste l'a, sinon TeX Gyre Adventor, sa version libre, chargée
+     par layout.tsx (mêmes fichiers que l'app terrain). Titres, texte, tableaux, chiffres et
+     identifiants : la même police ; les chiffres restent alignés grâce à la classe `tabular`. */
+  --font-sans: "Century Gothic", var(--font-gothic), ui-sans-serif, sans-serif;
+  --font-display: "Century Gothic", var(--font-gothic), ui-sans-serif, sans-serif;
+  --font-mono: "Century Gothic", var(--font-gothic), ui-sans-serif, sans-serif;
 
   /* Rayons de l'app producteur (theme.ts : 20, 26, 36) */
   --radius-2xl: 1.25rem; /* cartes : 20 px comme l'app (16 px avant le lot 23) */

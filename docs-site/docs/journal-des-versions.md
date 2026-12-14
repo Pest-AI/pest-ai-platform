@@ -8,6 +8,14 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 23G — décembre 2026
+
+- **Police unique : Century Gothic** (décision du 14/12/2026). Tout le Web OS (titres, texte,
+  tableaux, chiffres, identifiants AgroID) utilise « Century Gothic » quand le poste l'a, sinon
+  TeX Gyre Adventor, sa version libre (`src/app/fonts`, mêmes fichiers que l'app terrain). Inter
+  et JetBrains Mono ne sont plus chargées ; la dépendance `@fontsource-variable/inter` est
+  retirée. Les chiffres restent alignés avec la classe `tabular`. Page de maintenance alignée.
+
 ## Lot 23F — décembre 2026
 
 - **Correctif de la Carte** : elle ne demandait que les parcelles ayant un cycle dans la
