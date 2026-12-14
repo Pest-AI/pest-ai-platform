@@ -8,6 +8,18 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 23E — décembre 2026
+
+- **Console : fiche Organisation** (`/admin/organisations/{id}`, ouverte depuis la liste) :
+  en-tête vert (type, statut, contrat en cours), boutons « Administrateur », « Nouvel agent »
+  et « Nouvel agronome » limités à cette organisation, onglets **Aperçu** (chiffres clés,
+  équipe, contrat en cours, coordonnées), **Équipe affectée** (une carte par personne, avec
+  « Gérer ») et **Contrats** (historique, limites, services). Création et modification des
+  contrats : toujours dans Offres et contrats.
+- Les référentiels sont en onglets depuis le lot 23A. La **Carte de la console** reste
+  « Bientôt » : elle demande une route de l'API sur toutes les organisations (lot à part).
+- Aucune API ni migration.
+
 ## Lot 23D — décembre 2026
 
 - **Console : Utilisateurs et accès** (`/admin/utilisateurs`) : une seule liste des agents

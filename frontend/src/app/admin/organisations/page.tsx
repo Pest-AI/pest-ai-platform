@@ -182,9 +182,12 @@ export default async function AdminOrganizationsPage({
                         {organizationInitials(o.name)}
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-[14px] font-semibold">
+                        <Link
+                          href={`/admin/organisations/${o.id}`}
+                          className="block truncate text-[14px] font-semibold hover:text-forest hover:underline"
+                        >
                           {o.name}
-                        </span>
+                        </Link>
                         {o.short_name ? (
                           <span className="block truncate text-[12px] text-muted">
                             {o.short_name}
