@@ -70,4 +70,11 @@ describe("assistant « Ouvrir une organisation »", () => {
     });
     expect(empty.filter((c) => c.done)).toEqual([]);
   });
+
+  it("la première campagne est facultative (lot 24E)", () => {
+    const checks = checklist({ ...complete, campaigns: [] });
+    expect(checks.find((c) => c.key === "campaign")).toMatchObject({ done: false, required: false });
+    expect(readyToOpen(checks)).toBe(true);
+    expect(stepDone(checklist({ ...complete, campaigns: [{ id: "c1" }] }), "campagne")).toBe(false);
+  });
 });

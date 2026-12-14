@@ -26,6 +26,7 @@ import {
   stepOf,
 } from "@/lib/opening";
 import { formatPhone } from "@/lib/phone";
+import { phaseOf, pickYear, yearOptions } from "@/lib/reference-campaigns";
 import { ORGANIZATION_TYPE_LABELS, formatDate } from "@/lib/spaces";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +35,7 @@ import {
   openOrganization,
   saveContract,
   saveIdentity,
+  chooseReference,
   saveObjectives,
   setLead,
 } from "./actions";
@@ -83,6 +85,8 @@ export default async function OpenOrganizationPage({
     role?: string;
     code?: string;
     personne?: string;
+    annee?: string;
+    campagne?: string;
   }>;
 }) {
   const sp = await searchParams;
@@ -101,6 +105,7 @@ export default async function OpenOrganizationPage({
     zonesResult,
     cropsResult,
     teamResult,
+    campaignsResult,
   ] = await Promise.all([
     id
       ? api.GET("/api/v1/platform/organizations/{id}/", {
@@ -127,6 +132,11 @@ export default async function OpenOrganizationPage({
     api.GET("/api/v1/platform/agronomists/", {
       params: { query: { team: "pest_ai" } },
     }),
+    id
+      ? api.GET("/api/v1/platform/organizations/{id}/campaigns/", {
+          params: { path: { id } },
+        })
+      : null,
   ]);
   const org = orgResult?.data ?? null;
   if (id && !org) redirect("/admin/organisations");
@@ -151,10 +161,29 @@ export default async function OpenOrganizationPage({
         ]),
     ).values(),
   ];
+  const campaigns = campaignsResult?.data ?? [];
+  // Étape 5 (lot 24E) : campagnes types publiées et actuelles de la zone, année en cours par défaut.
+  const refYear = pickYear(sp.annee);
+  const references =
+    step === "campagne" && org?.agro_zone
+      ? ((
+          await api.GET("/api/v1/platform/reference-campaigns/", {
+            params: {
+              query: {
+                zone: org.agro_zone,
+                year: refYear,
+                status: "published",
+                current: true,
+              },
+            },
+          })
+        ).data ?? [])
+      : [];
   const checks = checklist({
     organization: org,
     contracts,
     agents,
+    campaigns,
   });
   const zones = zonesResult.data ?? [];
   const crops = cropsResult.data ?? [];
@@ -196,12 +225,15 @@ export default async function OpenOrganizationPage({
       />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
-        <nav aria-label="Étapes" className="min-w-0 lg:sticky lg:top-4 lg:self-start">
+        <nav
+          aria-label="Étapes"
+          className="min-w-0 lg:sticky lg:top-4 lg:self-start"
+        >
           <ol className="flex gap-2 overflow-x-auto lg:flex-col">
             {STEPS.map((s, i) => {
               const done =
                 s.key === "campagne"
-                  ? index > i
+                  ? campaigns.length > 0 || index > i
                   : s.key === "recapitulatif"
                     ? false
                     : stepDone(checks, s.key);
@@ -486,30 +518,137 @@ export default async function OpenOrganizationPage({
             <div className="space-y-5">
               <StepTitle
                 title="Première campagne"
-                text="La première campagne part d'une campagne de référence préparée par PEST AI pour la zone et la spéculation."
+                text="Choisissez une campagne type préparée par PEST AI pour la zone : la campagne de l'organisation en hérite (saison, dates, spéculations). Étape facultative."
               />
-              <p className="flex items-start gap-3 rounded-2xl bg-gold/15 px-4 py-3 text-[14px]">
-                <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-                <span>
-                  Les campagnes de référence par zone arrivent avec le lot 24E :
-                  elles s’afficheront ici selon la zone
-                  {zoneName ? ` (${zoneName})` : ""} et la date du jour. En
-                  attendant, la campagne se crée depuis la page Campagnes une
-                  fois l’organisation ouverte. Cette étape peut être passée.
-                </span>
-              </p>
-              <div>
-                <p className="text-[13px] font-semibold">Spéculations visées</p>
-                <p className="mt-1 text-[14px]">
-                  {(org.target_crops ?? [])
-                    .map(
-                      (code) =>
-                        crops.find((c) => c.code === code)?.name_fr ?? code,
-                    )
-                    .join(", ") || "Aucune pour l'instant (étape Objectifs)."}
+              {sp.campagne ? (
+                <p
+                  role="status"
+                  className="flex items-start gap-2 rounded-xl bg-brand-50 px-4 py-3 text-[14px]"
+                >
+                  <CircleCheck
+                    className="mt-0.5 size-4 shrink-0 text-forest"
+                    aria-hidden
+                  />
+                  Campagne « {sp.campagne} » créée pour l’organisation.
                 </p>
-              </div>
-              <StepActions step={step} id={id} />
+              ) : null}
+              {campaigns.length ? (
+                <div>
+                  <p className="text-[13px] font-semibold">
+                    Campagnes de l’organisation
+                  </p>
+                  <ul className="mt-2 space-y-2">
+                    {campaigns.map((c) => (
+                      <li
+                        key={c.id}
+                        className="rounded-[20px] border border-line px-4 py-3 text-[14px]"
+                      >
+                        <span className="font-semibold">{c.name}</span>
+                        <span className="block text-[12.5px] text-muted">
+                          {c.season_label} {c.year}, du{" "}
+                          {formatDate(c.start_date)}
+                          {c.end_date ? ` au ${formatDate(c.end_date)}` : ""}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              {!org.agro_zone ? (
+                <p className="flex items-start gap-3 rounded-2xl bg-gold/15 px-4 py-3 text-[14px]">
+                  <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  <span>
+                    Choisissez d’abord la zone agroécologique (étape Identité) :
+                    les campagnes types proposées dépendent de la zone.
+                  </span>
+                </p>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[13px] font-semibold">
+                      Campagnes types actuelles, {zoneName}
+                    </span>
+                    <span className="flex-1" />
+                    {yearOptions().map((y) => (
+                      <Link
+                        key={y}
+                        href={`${BASE}?id=${org.id}&etape=campagne&annee=${y}`}
+                        aria-current={y === refYear ? "page" : undefined}
+                        className={cn(
+                          "rounded-full border px-3 py-1.5 text-[13px] font-semibold",
+                          y === refYear
+                            ? "border-forest bg-forest text-white"
+                            : "border-line-strong hover:border-forest/40",
+                        )}
+                      >
+                        {y}
+                      </Link>
+                    ))}
+                  </div>
+                  {references.length ? (
+                    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {references.map((r) => {
+                        const taken = campaigns.some(
+                          (c) => c.reference === r.id,
+                        );
+                        const phase = phaseOf(r);
+                        const fits = (org.target_crops ?? []).some((code) =>
+                          r.crops.includes(code),
+                        );
+                        return (
+                          <li
+                            key={r.id}
+                            className="rounded-[20px] border border-line p-4"
+                          >
+                            <p className="text-[12.5px] text-muted">
+                              {r.season_label} {r.year} · {phase.label}
+                            </p>
+                            <p className="text-[15px] font-bold">{r.name}</p>
+                            <p className="mt-1 text-[13px]">
+                              {r.crop_details.map((c) => c.name).join(", ")}
+                              {fits ? (
+                                <span className="ml-2 rounded-full bg-brand-50 px-2 py-0.5 text-[12px] font-semibold text-forest">
+                                  spéculation visée
+                                </span>
+                              ) : null}
+                            </p>
+                            <p className="mt-1 text-[12.5px] text-muted">
+                              Semis du {formatDate(r.sowing_start)} au{" "}
+                              {formatDate(r.sowing_end)}, fin le{" "}
+                              {formatDate(r.end_date)}
+                            </p>
+                            <form action={chooseReference} className="mt-3">
+                              <input type="hidden" name="id" value={org.id} />
+                              <input
+                                type="hidden"
+                                name="reference"
+                                value={r.id}
+                              />
+                              <Button type="submit" size="sm" disabled={taken}>
+                                {taken
+                                  ? "Déjà choisie"
+                                  : "Choisir cette campagne"}
+                              </Button>
+                            </form>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    <p className="rounded-2xl border border-dashed border-line-strong px-4 py-4 text-[14px] text-muted">
+                      Aucune campagne type publiée et actuelle pour {zoneName}{" "}
+                      en {refYear}. Préparez-la dans Organisations, Campagnes
+                      types, ou passez cette étape : la campagne pourra être
+                      créée plus tard.
+                    </p>
+                  )}
+                </>
+              )}
+              <StepActions
+                step={step}
+                id={id}
+                skippable={campaigns.length === 0}
+              />
             </div>
           ) : null}
 
@@ -873,10 +1012,13 @@ function StepActions({
   step,
   id,
   submit,
+  skippable = true,
 }: {
   step: StepKey;
   id: string | null;
   submit?: string;
+  /** Étape facultative pas encore faite : « Passer cette étape » au lieu de « Continuer ». */
+  skippable?: boolean;
 }) {
   const prev = previousStep(step);
   const next = nextStep(step);
@@ -893,7 +1035,9 @@ function StepActions({
       ) : id ? (
         <Button asChild>
           <Link href={`${BASE}?id=${id}&etape=${next}`}>
-            {step === "campagne" ? "Passer cette étape" : "Continuer"}
+            {step === "campagne" && skippable
+              ? "Passer cette étape"
+              : "Continuer"}
           </Link>
         </Button>
       ) : null}

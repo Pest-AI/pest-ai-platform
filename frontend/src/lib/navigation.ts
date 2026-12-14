@@ -146,10 +146,12 @@ export const ADMIN_NAV: NavSection[] = [
         label: "Organisations",
         icon: "building",
         href: "/admin/organisations",
-        match: ["/admin/organisations", "/admin/producteurs"],
+        match: ["/admin/organisations", "/admin/producteurs", "/admin/campagnes-types"],
         tabs: [
           { label: "Organisations", href: "/admin/organisations" },
           { label: "Producteurs", href: "/admin/producteurs" },
+          // Lot 24E : campagnes de référence préparées par PEST AI, par zone et spéculation.
+          { label: "Campagnes types", href: "/admin/campagnes-types" },
         ],
       },
       {

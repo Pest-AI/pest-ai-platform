@@ -102,6 +102,85 @@ class CampaignStatus(models.TextChoices):
     CLOSED = "closed", "Clôturée"
 
 
+class ReferenceStatus(models.TextChoices):
+    DRAFT = "draft", "Brouillon"
+    PUBLISHED = "published", "Publiée"
+    RETIRED = "retired", "Retirée"
+
+
+class ReferenceCampaign(BaseModel):
+    """Campagne de référence (lot 24E) : campagne type préparée par PEST AI pour une zone
+    agroécologique, une saison et une année, avec ses spéculations, ses itinéraires techniques
+    validés et son calendrier. Une organisation y est affectée : sa campagne en hérite.
+
+    Seules les campagnes publiées sont proposées aux organisations, et seulement si elles sont
+    « actuelles » : fin de campagne pas encore passée à la date du jour. Jamais supprimées."""
+
+    Status = ReferenceStatus
+
+    name = models.CharField(max_length=150)
+    zone = models.ForeignKey(
+        "diagnostics.AgroZone", on_delete=models.PROTECT, related_name="reference_campaigns"
+    )
+    season_type = models.CharField(max_length=32, choices=SeasonType.choices)
+    year = models.PositiveIntegerField()
+    crops = models.ManyToManyField(
+        "agriculture.Crop",
+        related_name="reference_campaigns",
+        db_table="agriculture_reference_campaign_crops",
+    )
+    itineraries = models.ManyToManyField(
+        "itineraries.TechnicalItinerary",
+        blank=True,
+        related_name="reference_campaigns",
+        db_table="agriculture_reference_campaign_itineraries",
+        help_text="Itinéraires techniques validés proposés pour cette campagne.",
+    )
+    start_date = models.DateField(help_text="Début de la campagne (ouverture, préparation).")
+    sowing_start = models.DateField(help_text="Début de la fenêtre de semis.")
+    sowing_end = models.DateField(help_text="Fin de la fenêtre de semis.")
+    end_date = models.DateField(help_text="Fin de la campagne (récoltes faites, bilan).")
+    notes = models.TextField(blank=True, default="")
+    status = models.CharField(
+        max_length=12, choices=ReferenceStatus.choices, default=ReferenceStatus.DRAFT
+    )
+    published_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "agriculture_reference_campaign"
+        ordering = ["-year", "start_date", "name"]
+        verbose_name = "campagne de référence"
+        verbose_name_plural = "campagnes de référence"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["zone", "season_type", "year", "name"], name="reference_campaign_unique"
+            ),
+            models.CheckConstraint(
+                condition=Q(season_type__in=SeasonType.values),
+                name="reference_campaign_season_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=ReferenceStatus.values),
+                name="reference_campaign_status_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(year__gte=2000, year__lte=2100), name="reference_campaign_year_range"
+            ),
+            models.CheckConstraint(
+                condition=Q(sowing_start__gte=models.F("start_date"))
+                & Q(sowing_end__gte=models.F("sowing_start"))
+                & Q(end_date__gte=models.F("sowing_end")),
+                name="reference_campaign_dates_order",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["zone", "status", "end_date"], name="reference_campaign_current"),
+        ]
+
+    def __str__(self) -> str:
+        return self.name
+
+
 class AgriculturalCampaign(BaseModel, ArchivableModel, SpaceModel):
     """Campagne agricole d'une organisation ou d'un producteur (période opérationnelle)."""
 
@@ -123,6 +202,14 @@ class AgriculturalCampaign(BaseModel, ArchivableModel, SpaceModel):
         related_name="campaigns",
         db_table="agriculture_campaign_crops",
         help_text="Spéculations de la campagne. Vide : toutes les cultures.",
+    )
+    # Lot 24E : campagne de référence d'origine (la campagne en a hérité ses dates et cultures).
+    reference = models.ForeignKey(
+        ReferenceCampaign,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="campaigns",
     )
 
     class Meta:
