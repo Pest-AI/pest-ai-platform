@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import { AppShell, PageHeader, Stat, StatRow } from "@/components/app-shell";
 import { CampaignJourney } from "@/components/campaign-journey";
+import { CampaignNow } from "@/components/campaign-now";
 import { type CycleRow, CycleTable } from "@/components/cycle-table";
 import { StatusPill } from "@/components/list-toolbar";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,11 @@ import {
   formatKg,
 } from "@/lib/agriculture";
 import { campaignJourney } from "@/lib/campaign-journey";
-import { loadJourneyInput } from "@/lib/campaign-journey-data";
+import {
+  loadCampaignTiming,
+  loadJourneyInput,
+} from "@/lib/campaign-journey-data";
+import { timeline } from "@/lib/campaign-timing";
 import { COOPERATIVE_NAV } from "@/lib/navigation";
 import { loadOrgContext } from "@/lib/org-context";
 import { hectares } from "@/lib/parcels";
@@ -27,10 +32,13 @@ export const metadata: Metadata = { title: "Campagne" };
 
 export default async function CampaignPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ etape?: string; etape_erreur?: string }>;
 }) {
   const { id } = await params;
+  const sp = await searchParams;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const ctx = await loadOrgContext();
   const [campaignResult, cyclesResult, cropsResult] = await Promise.all([
@@ -73,7 +81,16 @@ export default async function CampaignPage({
     ),
   ).sort((a, b) => b[1] - a[1]);
   // Lot 23C : frise des 7 étapes de la campagne.
-  const journey = campaignJourney(await loadJourneyInput(ctx, campaign));
+  // Lot 24F : frise chronométrée (journal des étapes) et enrôlement en trois volets.
+  const [journeyInput, timing] = await Promise.all([
+    loadJourneyInput(ctx, campaign),
+    loadCampaignTiming(ctx, campaign.id),
+  ]);
+  const line = timeline(
+    campaignJourney(journeyInput),
+    timing.journal,
+    timing.enrolment,
+  );
   const canAddCycle =
     ctx.can("crop_cycles.manage") &&
     campaign.status !== "closed" &&
@@ -118,7 +135,28 @@ export default async function CampaignPage({
         }
       />
 
-      <CampaignJourney steps={journey} />
+      {sp.etape_erreur ? (
+        <p
+          role="alert"
+          className="mb-4 rounded-xl bg-danger/10 px-4 py-3 text-[14px] text-danger"
+        >
+          {sp.etape_erreur === "1" ? "Étape non lancée." : sp.etape_erreur}
+        </p>
+      ) : null}
+      <CampaignJourney steps={line.steps} />
+      <CampaignNow
+        className="mt-4"
+        campaignId={campaign.id}
+        campaignStart={campaign.start_date}
+        focus={line.focus}
+        current={line.current}
+        next={line.next}
+        journalStarted={line.journalStarted}
+        parts={line.parts}
+        canManage={ctx.can("campaigns.manage") && !campaign.is_archived}
+        closed={campaign.status === "closed"}
+        back={`/campagnes/${campaign.id}`}
+      />
 
       <StatRow>
         <Stat
