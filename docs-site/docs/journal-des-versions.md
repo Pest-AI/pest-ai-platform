@@ -8,6 +8,26 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 24F — décembre 2026
+
+Frise chronométrée, « Ce qu'il faut faire maintenant » et enrôlement en trois volets.
+**Aucune migration.**
+
+- **Frise chronométrée** (accueil de la coopérative et fiche d'une campagne) : pour chaque étape,
+  depuis quand, jour N sur la durée prévue, durée réelle une fois faite, et **retard** en jours
+  au-delà de la durée prévue (journal des étapes du lot 24A).
+- **« Ce qu'il faut faire maintenant »** : l'étape en cours, son responsable (personne désignée,
+  sinon le responsable prévu : PEST AI, agronome, agent…), le retard éventuel et le bouton vers
+  l'écran où agir. Le gestionnaire de campagne (`campaigns.manage`) lance la frise (étape
+  Ouverture au début de la campagne, jamais dans le futur) puis passe à l'étape suivante ;
+  l'étape d'avant se termine à la même date.
+- **Enrôlement en trois volets** : la coopérative (fiche complète, équipe terrain), les
+  producteurs (enregistrés sur l'objectif, comptes ouverts), les parcelles (contours collectés,
+  AgroID validés, surface couverte sur l'objectif), avec barres de progression.
+- **API** : la fiche de l'organisation (`GET /organization/`) donne aussi sa zone et ses
+  objectifs, en lecture seule (seule la console les fixe) ; la liste des producteurs se filtre
+  sur les comptes ouverts (`account=true|false`).
+
 ## Lot 24E — décembre 2026
 
 Campagnes de référence (« campagnes types ») par zone et spéculation. **Une migration**

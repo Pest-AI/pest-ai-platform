@@ -9484,6 +9484,11 @@ paths:
           La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
           Absent ou mal formé : 400. Pas d''adhésion active : 403.'
         required: true
+      - in: query
+        name: account
+        schema:
+          type: boolean
+        description: 'true : seulement les producteurs qui ont un compte.'
       - name: page
         required: false
         in: query
@@ -18923,7 +18928,30 @@ components:
           type: string
           format: date-time
           readOnly: true
+        agro_zone:
+          type: string
+          description: vfs, niayes…
+          readOnly: true
+        target_members:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: 'Objectif : nombre de producteurs membres suivis.'
+        target_hectares:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          description: 'Objectif : hectares suivis.'
+        target_crops:
+          type: array
+          items:
+            type: string
+            description: rice, onion, tomato, maize, chili…
+          readOnly: true
       required:
+      - agro_zone
       - country_code
       - created_at
       - id
@@ -18933,6 +18961,9 @@ components:
       - organization_type
       - parent_organization
       - status
+      - target_crops
+      - target_hectares
+      - target_members
     OrganizationAdminRequest:
       type: object
       description: |-

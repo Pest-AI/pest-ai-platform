@@ -99,6 +99,9 @@ def _candidate(producer: Producer, organization) -> dict:
             OpenApiParameter("status", str, enum=["active", "inactive"]),
             OpenApiParameter("sex", str, enum=["female", "male", "unspecified"]),
             OpenApiParameter(
+                "account", bool, description="true : seulement les producteurs qui ont un compte."
+            ),
+            OpenApiParameter(
                 "relationship",
                 str,
                 enum=["member", "beneficiary", "client"],
@@ -199,6 +202,9 @@ class ProducerViewSet(
             queryset = queryset.filter(status=params["status"])
         if params.get("sex") in ("female", "male", "unspecified"):
             queryset = queryset.filter(sex=params["sex"])
+        # Lot 24F : comptes producteurs ouverts (enrôlement).
+        if params.get("account") in ("true", "false"):
+            queryset = queryset.filter(user__isnull=params["account"] == "false")
         if params.get("relationship") in ("member", "beneficiary", "client"):
             queryset = queryset.filter(
                 assignments__organization=organization,

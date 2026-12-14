@@ -8520,6 +8520,16 @@ export interface components {
             readonly is_archived: boolean;
             /** Format: date-time */
             readonly created_at: string;
+            /** @description vfs, niayes… */
+            readonly agro_zone: string;
+            /** @description Objectif : nombre de producteurs membres suivis. */
+            readonly target_members: number | null;
+            /**
+             * Format: decimal
+             * @description Objectif : hectares suivis.
+             */
+            readonly target_hectares: string | null;
+            readonly target_crops: string[];
         };
         /**
          * @description Désignation d'un administrateur d'organisation par le Super Admin.
@@ -19851,6 +19861,8 @@ export interface operations {
     producers_list: {
         parameters: {
             query?: {
+                /** @description true : seulement les producteurs qui ont un compte. */
+                account?: boolean;
                 /** @description Un numéro de page de l'ensemble des résultats. */
                 page?: number;
                 /** @description Texte recherché. */

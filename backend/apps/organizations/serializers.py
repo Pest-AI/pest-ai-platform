@@ -32,6 +32,11 @@ def _validate_prefix(value: str) -> str:
 
 
 class OrganizationSerializer(serializers.ModelSerializer):
+    # Lot 24F : zone et objectifs fixés par PEST AI à l'ouverture, lus par l'organisation
+    # (enrôlement en trois volets). Seule la console les modifie.
+    agro_zone = serializers.SlugRelatedField(slug_field="code", read_only=True)
+    target_crops = serializers.SlugRelatedField(slug_field="code", many=True, read_only=True)
+
     class Meta:
         model = Organization
         fields = [
@@ -49,6 +54,10 @@ class OrganizationSerializer(serializers.ModelSerializer):
             "parent_organization",
             "is_archived",
             "created_at",
+            "agro_zone",
+            "target_members",
+            "target_hectares",
+            "target_crops",
         ]
         read_only_fields = [
             "id",
@@ -59,6 +68,8 @@ class OrganizationSerializer(serializers.ModelSerializer):
             "parent_organization",
             "is_archived",
             "created_at",
+            "target_members",
+            "target_hectares",
         ]
 
     def validate_member_number_prefix(self, value):
