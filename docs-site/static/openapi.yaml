@@ -18641,6 +18641,27 @@ components:
           maxLength: 100
       required:
       - phone_number
+    OrganizationManager:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+        phone_number:
+          type: string
+        status:
+          type: string
+          description: invited ou active
+      required:
+      - first_name
+      - id
+      - last_name
+      - phone_number
+      - status
     OrganizationRef:
       type: object
       properties:
@@ -22110,6 +22131,13 @@ components:
           nullable: true
           readOnly: true
           description: Agronome référent actuel.
+        managers:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrganizationManager'
+          readOnly: true
+          description: 'Lot 24B : administrateurs et gérants (invités ou actifs) de
+            l''organisation.'
       required:
       - archive_reason
       - archived_at
@@ -22117,6 +22145,7 @@ components:
       - id
       - is_archived
       - lead
+      - managers
       - name
       - organization_type
     PlatformOrganizationRequest:
