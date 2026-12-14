@@ -58,7 +58,7 @@ async function refreshTokens(refresh: string): Promise<Refreshed | "expired" | "
 function waitingPage() {
   const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="refresh" content="6"><title>Connexion au serveur… · PEST AI OS</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0d2a1b;color:#fff;font-family:"Urbanist Variable",Urbanist,"Century Gothic",system-ui,sans-serif}
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0d2a1b;color:#fff;font-family:"Century Gothic","TeX Gyre Adventor",system-ui,sans-serif}
 main{text-align:center;padding:24px;max-width:420px}.dot{width:14px;height:14px;border-radius:50%;background:#e8aa17;margin:0 auto 22px;animation:p 1.2s ease-in-out infinite}
 @keyframes p{50%{transform:scale(1.6);opacity:.5}}@media (prefers-reduced-motion:reduce){.dot{animation:none}}
 h1{font-size:22px;margin:0 0 8px}p{color:rgba(255,255,255,.72);line-height:1.5;margin:0}</style></head>
