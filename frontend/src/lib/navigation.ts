@@ -72,8 +72,7 @@ export const COOPERATIVE_NAV: NavSection[] = [
   {
     items: [
       { label: "Accueil", icon: "home", href: "/tableau-de-bord" },
-      // Lot 23B : vraie carte plein écran. En attendant, registre des parcelles et AgroID.
-      { label: "Carte", icon: "map", href: "/parcelles", match: ["/parcelles"] },
+      { label: "Carte", icon: "map", href: "/carte", match: ["/carte"] },
       {
         label: "Campagne",
         icon: "calendar",
@@ -89,9 +88,10 @@ export const COOPERATIVE_NAV: NavSection[] = [
         label: "Producteurs",
         icon: "users",
         href: "/producteurs",
-        match: ["/producteurs", "/sms"],
+        match: ["/producteurs", "/parcelles", "/sms"],
         tabs: [
           { label: "Producteurs", href: "/producteurs" },
+          { label: "Parcelles et AgroID", href: "/parcelles" },
           { label: "SMS aux producteurs", href: "/sms" },
         ],
       },

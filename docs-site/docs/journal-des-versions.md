@@ -8,6 +8,20 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 23B — décembre 2026
+
+- **Web OS : page Carte** (`/carte`, rubrique « Carte » de la coopérative) : carte sur toute
+  la page (`AppShell layout="map"`), couche **Avancement** de la campagne choisie (à jour,
+  étape en retard, diagnostic ouvert, sans cycle) ou **Statut AgroID**, et **panneau AgroID**
+  au clic : culture, avancement de l'itinéraire, étape en retard ou prochaine, retards du
+  calendrier, visites, derniers diagnostics, liens vers la fiche AgroID, la parcelle et le
+  producteur. Aucune API ni migration : l'avancement est calculé dans le Web OS
+  (`src/lib/field-map.ts`) à partir de `GET /itineraries/follow-up/` et des diagnostics ouverts
+  (première page de `GET /diagnostics/`) ; les détails du panneau passent par la route du
+  Web OS `GET /carte/parcelle?id=…`.
+- « Parcelles et AgroID » devient un onglet de la rubrique Producteurs.
+- Les cartes (page Carte et Accueil) se cadrent sur les contours chargés au premier affichage.
+
 ## Lot 23A — décembre 2026
 
 - **Web OS : coque au nouveau design** (direction artistique de l'app producteur, voir
