@@ -3,5 +3,10 @@
   "framework": "docusaurus-2",
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm build",
-  "outputDirectory": "build"
+  "outputDirectory": "build",
+  "git": {
+    "deploymentEnabled": {
+      "lot/**": false
+    }
+  }
 }
