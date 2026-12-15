@@ -5,6 +5,7 @@ from apps.agriculture.reference_api import (
     CalendarProposalsView,
     OrganizationCampaignsView,
     ReferenceCampaignViewSet,
+    RenewalsView,
 )
 from apps.agriculture.views import CampaignViewSet, CropCycleViewSet, CropViewSet
 
@@ -18,6 +19,7 @@ router.register(
 )
 
 urlpatterns = [
+    path("platform/renewals/", RenewalsView.as_view(), name="platform-renewals"),
     path(
         "platform/calendar-campaigns/",
         CalendarProposalsView.as_view(),

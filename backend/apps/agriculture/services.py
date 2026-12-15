@@ -114,8 +114,13 @@ def create_campaign(
         status=status,
     )
     campaign.set_space(workspace)
+    # Lot 24H : une campagne de coopérative est couverte par un contrat (sinon refus).
+    if workspace.kind == "organization":
+        from apps.agriculture.coverage import contract_for_new
+
+        campaign.contract = contract_for_new(workspace.organization, start_date, end_date)
     _stamp(campaign, by, creating=True)
-    campaign.full_clean(exclude=["organization", "personal_producer"])
+    campaign.full_clean(exclude=["organization", "personal_producer", "contract"])
     campaign.save()
     campaign.crops.set(chosen)
     attach_field_records(campaign)

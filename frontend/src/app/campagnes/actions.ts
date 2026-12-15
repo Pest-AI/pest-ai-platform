@@ -77,6 +77,37 @@ export async function createCampaign(
   redirect(`/campagnes/${data.id}`);
 }
 
+/**
+ * Lot 24H : campagne d'après une campagne type de PEST AI (dates et spéculations héritées).
+ * Refusée si la coopérative est sous contrat et qu'aucun contrat ne la couvre.
+ */
+export async function createFromReference(
+  _prev: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const ctx = await context();
+  const reference = text(form, "reference");
+  if (!ctx || !UUID.test(reference))
+    return { status: "error", message: "Campagne type introuvable." };
+  const { data, error, response } = await ctx.api.POST(
+    "/api/v1/campaigns/from-reference/",
+    {
+      params: { header: ctx.header },
+      body: { reference },
+    },
+  );
+  if (!response.ok || !data) {
+    return {
+      status: "error",
+      message:
+        forbidden(response.status) ??
+        apiErrorMessage(error, "Campagne non créée."),
+    };
+  }
+  revalidatePath("/campagnes");
+  redirect(`/campagnes/${data.id}`);
+}
+
 export async function changeCampaignStatus(
   _prev: FormState,
   form: FormData,

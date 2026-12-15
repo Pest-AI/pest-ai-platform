@@ -211,6 +211,15 @@ class AgriculturalCampaign(BaseModel, ArchivableModel, SpaceModel):
         on_delete=models.PROTECT,
         related_name="campaigns",
     )
+    # Lot 24H : contrat qui couvre la campagne (une offre couvre N campagnes). Vide : coopérative
+    # sans contrat (enregistrée avant les offres) ou campagne personnelle.
+    contract = models.ForeignKey(
+        "contracts.OrganizationContract",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="campaigns",
+    )
 
     class Meta:
         db_table = "agriculture_campaign"

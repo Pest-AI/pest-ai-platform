@@ -10,17 +10,30 @@ import { getApi } from "@/lib/api/client";
 import { employerLabel } from "@/lib/employers";
 import { ADMIN_NAV } from "@/lib/navigation";
 import { formatPhone } from "@/lib/phone";
-import { ORGANIZATION_STATUS, ORGANIZATION_TYPE_LABELS, formatDate } from "@/lib/spaces";
+import {
+  ORGANIZATION_STATUS,
+  ORGANIZATION_TYPE_LABELS,
+  formatDate,
+} from "@/lib/spaces";
 import { cn } from "@/lib/utils";
 
-import { type AgentRow, ManageAgentDialog, NewAgentDialog } from "../../agents/agent-dialogs";
+import {
+  type AgentRow,
+  ManageAgentDialog,
+  NewAgentDialog,
+} from "../../agents/agent-dialogs";
 import { DesignateAdminDialog } from "../organization-dialogs";
 
-export const metadata: Metadata = { title: "Organisation · Console d'administration" };
+export const metadata: Metadata = {
+  title: "Organisation · Console d'administration",
+};
 
 const UUID = /^[0-9a-f-]{36}$/;
 
-const CONTRACT_STATUS: Record<string, { label: string; tone: "success" | "warning" | "neutral" | "danger" }> = {
+const CONTRACT_STATUS: Record<
+  string,
+  { label: string; tone: "success" | "warning" | "neutral" | "danger" }
+> = {
   active: { label: "En cours", tone: "success" },
   expiring: { label: "Fin proche", tone: "warning" },
   upcoming: { label: "À venir", tone: "neutral" },
@@ -61,38 +74,77 @@ export default async function OrganizationPage({
   if (!me) redirect("/connexion?erreur=session");
   if (!me.is_platform_admin) redirect("/espaces?erreur=acces");
 
-  const [orgResult, contractsResult, agentsResult, agronomistsResult] = await Promise.all([
-    api.GET("/api/v1/platform/organizations/{id}/", { params: { path: { id } } }),
-    api.GET("/api/v1/platform/organizations/{id}/contracts/", { params: { path: { id } } }),
-    api.GET("/api/v1/platform/agents/", { params: { query: { organization: id } } }),
-    api.GET("/api/v1/platform/agronomists/", { params: { query: { organization: id } } }),
-  ]);
+  const [orgResult, contractsResult, agentsResult, agronomistsResult] =
+    await Promise.all([
+      api.GET("/api/v1/platform/organizations/{id}/", {
+        params: { path: { id } },
+      }),
+      api.GET("/api/v1/platform/organizations/{id}/contracts/", {
+        params: { path: { id } },
+      }),
+      api.GET("/api/v1/platform/agents/", {
+        params: { query: { organization: id } },
+      }),
+      api.GET("/api/v1/platform/agronomists/", {
+        params: { query: { organization: id } },
+      }),
+    ]);
   const org = orgResult.data;
   if (!org) {
     if (orgResult.response.status === 404) notFound();
     redirect("/admin/organisations");
   }
-  const contracts = [...(contractsResult.data ?? [])].sort((a, b) => b.start_date.localeCompare(a.start_date));
-  const current = contracts.find((c) => c.status === "active" || c.status === "expiring") ?? null;
+  const contracts = [...(contractsResult.data ?? [])].sort((a, b) =>
+    b.start_date.localeCompare(a.start_date),
+  );
+  const current =
+    contracts.find((c) => c.status === "active" || c.status === "expiring") ??
+    null;
   const team = [
-    ...(agentsResult.data?.results ?? []).map((a) => ({ kind: "agent" as const, ...a })),
-    ...(agronomistsResult.data?.results ?? []).map((a) => ({ kind: "agronomist" as const, ...a })),
+    ...(agentsResult.data?.results ?? []).map((a) => ({
+      kind: "agent" as const,
+      ...a,
+    })),
+    ...(agronomistsResult.data?.results ?? []).map((a) => ({
+      kind: "agronomist" as const,
+      ...a,
+    })),
   ].filter((p) => p.status !== "revoked");
-  const agents = team.filter((p) => p.kind === "agent" && p.status !== "suspended").length;
+  const agents = team.filter(
+    (p) => p.kind === "agent" && p.status !== "suspended",
+  ).length;
   const pestAi = org.organization_type === "pest_ai";
-  const typeLabel = ORGANIZATION_TYPE_LABELS[org.organization_type] ?? org.organization_type;
+  const typeLabel =
+    ORGANIZATION_TYPE_LABELS[org.organization_type] ?? org.organization_type;
   const status = org.is_archived
     ? { label: "Archivée", tone: "neutral" as const }
-    : (ORGANIZATION_STATUS[org.status ?? "pending"] ?? { label: String(org.status), tone: "neutral" as const });
-  const option = [{ id: org.id, name: org.short_name ? `${org.name} (${org.short_name})` : org.name }];
+    : (ORGANIZATION_STATUS[org.status ?? "pending"] ?? {
+        label: String(org.status),
+        tone: "neutral" as const,
+      });
+  const option = [
+    {
+      id: org.id,
+      name: org.short_name ? `${org.name} (${org.short_name})` : org.name,
+    },
+  ];
   const open = !org.is_archived && org.status !== "closed";
 
   return (
     <AppShell
       nav={ADMIN_NAV}
       activeHref="/admin/organisations"
-      workspace={{ name: "Console d'administration", roleLabel: "Plateforme PEST AI", initials: "PA", dark: true }}
-      user={{ firstName: me.first_name, lastName: me.last_name, roleLabel: "Super-admin" }}
+      workspace={{
+        name: "Console d'administration",
+        roleLabel: "Plateforme PEST AI",
+        initials: "PA",
+        dark: true,
+      }}
+      user={{
+        firstName: me.first_name,
+        lastName: me.last_name,
+        roleLabel: "Super-admin",
+      }}
       breadcrumbs={["Console d'administration", "Organisations", org.name]}
       spaceLabel="Console Admin"
       search={null}
@@ -111,7 +163,10 @@ export default async function OrganizationPage({
         actions={
           open ? (
             <>
-              <DesignateAdminDialog organizationId={org.id} organization={org.name} />
+              <DesignateAdminDialog
+                organizationId={org.id}
+                organization={org.name}
+              />
               {!pestAi ? <NewAgentDialog organizations={option} /> : null}
               <NewAgentDialog organizations={option} kind="agronomist" />
             </>
@@ -119,7 +174,10 @@ export default async function OrganizationPage({
         }
       />
 
-      <nav aria-label="Onglets de l'organisation" className="flex w-fit max-w-full flex-wrap gap-1 rounded-full bg-canvas p-1 shadow-card">
+      <nav
+        aria-label="Onglets de l'organisation"
+        className="flex w-fit max-w-full flex-wrap gap-1 rounded-full bg-canvas p-1 shadow-card"
+      >
         {TABS.map(([value, label]) => (
           <Link
             key={label}
@@ -127,11 +185,17 @@ export default async function OrganizationPage({
             aria-current={tab === value ? "page" : undefined}
             className={cn(
               "inline-flex h-9 items-center rounded-full px-4 text-[13.5px] transition-colors",
-              tab === value ? "bg-forest font-bold text-white" : "font-medium hover:bg-surface",
+              tab === value
+                ? "bg-forest font-bold text-white"
+                : "font-medium hover:bg-surface",
             )}
           >
             {label}
-            {value === "equipe" ? <span className="tabular ml-2 font-mono text-[12px] opacity-70">{team.length}</span> : null}
+            {value === "equipe" ? (
+              <span className="tabular ml-2 font-mono text-[12px] opacity-70">
+                {team.length}
+              </span>
+            ) : null}
           </Link>
         ))}
       </nav>
@@ -143,12 +207,25 @@ export default async function OrganizationPage({
               {[
                 ["Contrat", current ? current.offer_name : "Aucun"],
                 ["Agents terrain", String(agents)],
-                ["Agronomes", String(team.filter((p) => p.kind === "agronomist").length)],
-                ["Référent", org.lead ? `${org.lead.first_name} ${org.lead.last_name}` : "À désigner"],
+                [
+                  "Agronomes",
+                  String(team.filter((p) => p.kind === "agronomist").length),
+                ],
+                [
+                  "Référent",
+                  org.lead
+                    ? `${org.lead.first_name} ${org.lead.last_name}`
+                    : "À désigner",
+                ],
               ].map(([label, value]) => (
-                <div key={label} className="rounded-[20px] bg-canvas p-4 shadow-card">
+                <div
+                  key={label}
+                  className="rounded-[20px] bg-canvas p-4 shadow-card"
+                >
                   <p className="text-[12.5px] text-muted">{label}</p>
-                  <p className="mt-0.5 truncate text-[16px] font-semibold">{value}</p>
+                  <p className="mt-0.5 truncate text-[16px] font-semibold">
+                    {value}
+                  </p>
                 </div>
               ))}
             </div>
@@ -161,20 +238,35 @@ export default async function OrganizationPage({
               <ul className="mt-3 space-y-2.5 text-[14px]">
                 {[
                   [MapPin, org.address || "Adresse non renseignée"],
-                  [Phone, org.phone_number ? formatPhone(org.phone_number) : "Téléphone non renseigné"],
+                  [
+                    Phone,
+                    org.phone_number
+                      ? formatPhone(org.phone_number)
+                      : "Téléphone non renseigné",
+                  ],
                   [Mail, org.email || "E-mail non renseigné"],
-                  [UserRound, org.short_name ? `Nom court : ${org.short_name}` : "Pas de nom court"],
+                  [
+                    UserRound,
+                    org.short_name
+                      ? `Nom court : ${org.short_name}`
+                      : "Pas de nom court",
+                  ],
                 ].map(([Icon, text]) => {
                   const I = Icon as React.ComponentType<{ className?: string }>;
                   return (
-                    <li key={text as string} className="flex items-center gap-2.5">
+                    <li
+                      key={text as string}
+                      className="flex items-center gap-2.5"
+                    >
                       <I className="size-4 shrink-0 text-muted" />
                       <span className="min-w-0 truncate">{text as string}</span>
                     </li>
                   );
                 })}
               </ul>
-              <p className="mt-3 text-[12.5px] text-muted">Créée le {formatDate(org.created_at)}</p>
+              <p className="mt-3 text-[12.5px] text-muted">
+                Créée le {formatDate(org.created_at)}
+              </p>
             </Card>
           </div>
         </div>
@@ -189,11 +281,16 @@ export default async function OrganizationPage({
       {tab === "contrat" ? (
         <div className="mt-4 space-y-3">
           {contracts.length === 0 ? (
-            <Card className="px-6 py-12 text-center text-[14px] text-muted">Aucun contrat pour cette organisation.</Card>
+            <Card className="px-6 py-12 text-center text-[14px] text-muted">
+              Aucun contrat pour cette organisation.
+            </Card>
           ) : (
             contracts.map((c) => <ContractCard key={c.id} contract={c} wide />)
           )}
-          <Link href="/admin/contrats" className="inline-flex text-[13.5px] font-semibold text-brand-700 hover:underline">
+          <Link
+            href="/admin/contrats"
+            className="inline-flex text-[13.5px] font-semibold text-brand-700 hover:underline"
+          >
             Créer ou modifier un contrat dans Offres et contrats
           </Link>
         </div>
@@ -208,23 +305,48 @@ type Person = {
   status: string;
   employer?: string;
   organization: { name: string; short_name?: string | null };
-  user: { first_name: string; last_name: string; phone_number: string; email?: string | null; account_activated: boolean };
+  user: {
+    first_name: string;
+    last_name: string;
+    phone_number: string;
+    email?: string | null;
+    account_activated: boolean;
+  };
 };
 
 /** Équipe affectée : une carte par personne (maquette), gestion au bouton « Gérer ». */
-function TeamGrid({ team, preview = false }: { team: Person[]; preview?: boolean }) {
+function TeamGrid({
+  team,
+  preview = false,
+}: {
+  team: Person[];
+  preview?: boolean;
+}) {
   if (team.length === 0) {
     return (
       <div className="rounded-[26px] border-2 border-dashed border-line-strong px-6 py-10 text-center">
-        <p className="font-display text-[17px] font-bold">Personne n&apos;est encore affecté</p>
-        <p className="mt-1 text-[13.5px] text-muted">Affectez un agent terrain et un agronome avec les boutons de l&apos;en-tête.</p>
+        <p className="font-display text-[17px] font-bold">
+          Personne n&apos;est encore affecté
+        </p>
+        <p className="mt-1 text-[13.5px] text-muted">
+          Affectez un agent terrain et un agronome avec les boutons de
+          l&apos;en-tête.
+        </p>
       </div>
     );
   }
   return (
-    <ul className={cn("grid grid-cols-1 gap-3", !preview && "md:grid-cols-2 xl:grid-cols-3")} aria-label="Équipe affectée">
+    <ul
+      className={cn(
+        "grid grid-cols-1 gap-3",
+        !preview && "md:grid-cols-2 xl:grid-cols-3",
+      )}
+      aria-label="Équipe affectée"
+    >
       {team.map((p) => {
-        const st = PERSON_STATUS[p.status as keyof typeof PERSON_STATUS] ?? PERSON_STATUS.invited;
+        const st =
+          PERSON_STATUS[p.status as keyof typeof PERSON_STATUS] ??
+          PERSON_STATUS.invited;
         const row: AgentRow = {
           id: p.id,
           email: p.user.email ?? undefined,
@@ -237,7 +359,10 @@ function TeamGrid({ team, preview = false }: { team: Person[]; preview?: boolean
           employer: p.employer,
         };
         return (
-          <li key={`${p.kind}-${p.id}`} className="flex items-center gap-3 rounded-[20px] bg-canvas p-4 shadow-card">
+          <li
+            key={`${p.kind}-${p.id}`}
+            className="flex items-center gap-3 rounded-[20px] bg-canvas p-4 shadow-card"
+          >
             <span className="grid size-12 shrink-0 place-items-center rounded-full bg-brand-50 font-display text-[13px] font-bold text-forest">
               {`${p.user.first_name.charAt(0)}${p.user.last_name.charAt(0)}`.toUpperCase()}
             </span>
@@ -252,7 +377,9 @@ function TeamGrid({ team, preview = false }: { team: Person[]; preview?: boolean
               <span className="mt-0.5 flex flex-wrap items-center gap-2">
                 <StatusPill tone={st.tone}>{st.label}</StatusPill>
                 <span className="tabular text-[12px] text-muted">
-                  {p.kind === "agronomist" && p.user.email ? p.user.email : formatPhone(p.user.phone_number)}
+                  {p.kind === "agronomist" && p.user.email
+                    ? p.user.email
+                    : formatPhone(p.user.phone_number)}
                 </span>
               </span>
             </span>
@@ -275,22 +402,61 @@ type ContractLike = {
   max_hectares?: string | null;
   services_detail: { code: string; label: string }[];
   has_document: boolean;
+  duration_seasons?: number | null;
+  campaigns_used?: number;
 };
 
-function ContractCard({ contract, wide = false }: { contract: ContractLike; wide?: boolean }) {
-  const st = CONTRACT_STATUS[contract.status] ?? { label: contract.status, tone: "neutral" as const };
+function ContractCard({
+  contract,
+  wide = false,
+}: {
+  contract: ContractLike;
+  wide?: boolean;
+}) {
+  const st = CONTRACT_STATUS[contract.status] ?? {
+    label: contract.status,
+    tone: "neutral" as const,
+  };
   return (
     <Card className={cn("p-5", wide && "sm:p-6")}>
       <div className="flex items-start justify-between gap-3">
         <h2 className="text-[17px]">Contrat {contract.offer_name}</h2>
         <StatusPill tone={st.tone}>{st.label}</StatusPill>
       </div>
-      <dl className={cn("mt-3 grid gap-2 text-[14px]", wide ? "sm:grid-cols-4" : "grid-cols-2")}>
+      <dl
+        className={cn(
+          "mt-3 grid gap-2 text-[14px]",
+          wide ? "sm:grid-cols-5" : "grid-cols-2",
+        )}
+      >
         {[
-          ["Période", `${formatDate(contract.start_date)}${contract.end_date ? ` au ${formatDate(contract.end_date)}` : ""}`],
-          ["Producteurs", contract.max_producers ? `${contract.max_producers} au plus` : "Sans limite"],
-          ["Agents", contract.max_agents ? `${contract.max_agents} au plus` : "Sans limite"],
-          ["Surface", contract.max_hectares ? `${Number(contract.max_hectares)} ha au plus` : "Sans limite"],
+          [
+            "Période",
+            `${formatDate(contract.start_date)}${contract.end_date ? ` au ${formatDate(contract.end_date)}` : ""}`,
+          ],
+          // Lot 24H : le contrat couvre des campagnes.
+          [
+            "Campagnes couvertes",
+            `${contract.campaigns_used ?? 0}${contract.duration_seasons ? ` sur ${contract.duration_seasons}` : " (sans limite)"}`,
+          ],
+          [
+            "Producteurs",
+            contract.max_producers
+              ? `${contract.max_producers} au plus`
+              : "Sans limite",
+          ],
+          [
+            "Agents",
+            contract.max_agents
+              ? `${contract.max_agents} au plus`
+              : "Sans limite",
+          ],
+          [
+            "Surface",
+            contract.max_hectares
+              ? `${Number(contract.max_hectares)} ha au plus`
+              : "Sans limite",
+          ],
         ].map(([label, value]) => (
           <div key={label}>
             <dt className="text-[12.5px] text-muted">{label}</dt>
@@ -299,9 +465,15 @@ function ContractCard({ contract, wide = false }: { contract: ContractLike; wide
         ))}
       </dl>
       {contract.services_detail.length ? (
-        <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Services inclus">
+        <ul
+          className="mt-3 flex flex-wrap gap-1.5"
+          aria-label="Services inclus"
+        >
           {contract.services_detail.map((s) => (
-            <li key={s.code} className="rounded-md bg-brand-50 px-2 py-1 text-[12px] font-semibold text-forest">
+            <li
+              key={s.code}
+              className="rounded-md bg-brand-50 px-2 py-1 text-[12px] font-semibold text-forest"
+            >
               {s.label}
             </li>
           ))}
