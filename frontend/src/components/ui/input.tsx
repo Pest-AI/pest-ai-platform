@@ -3,7 +3,7 @@ import type * as React from "react";
 import { cn } from "@/lib/utils";
 
 const FIELD =
-  "flex h-[52px] w-full items-center rounded-2xl border border-ink/40 bg-canvas text-[16px] text-ink transition-colors sm:text-[18px] " +
+  "flex h-[50px] w-full items-center rounded-xl border border-ink/40 bg-canvas text-[16px] text-ink transition-colors sm:text-[18px] " +
   "hover:border-brand-300 " +
   "focus-within:border-brand-500 focus-within:ring-1 focus-within:ring-brand-200 focus-within:outline-none " +
   "focus:border-brand-500 focus:ring-1 focus:ring-brand-200 focus:outline-none";
