@@ -15,6 +15,12 @@ from apps.diagnostics.my_cooperatives import MyCooperativesView
 from apps.diagnostics.products_api import ProductViewSet
 from apps.diagnostics.research_api import ResearchCaseViewSet, ResearchDossierViewSet
 from apps.diagnostics.surveillance import HotspotsView, ReportView, ZoneAlertViewSet
+from apps.diagnostics.team import (
+    DesignateView,
+    InvitationAnswerView,
+    MyInvitationsView,
+    TeamView,
+)
 from apps.diagnostics.todo import AgronomistTodoView
 from apps.diagnostics.views import (
     CropListView,
@@ -71,6 +77,20 @@ urlpatterns = [
         AgronomistMapView.as_view(),
         name="agronomist-parcels-map",
     ),
+    # Lot 26B : invitations à rejoindre une coopérative, page Équipe des principaux.
+    path("agronomist/invitations/", MyInvitationsView.as_view(), name="agronomist-invitations"),
+    path(
+        "agronomist/invitations/<uuid:organization_id>/accept/",
+        InvitationAnswerView.as_view(answer="accept"),
+        name="agronomist-invitation-accept",
+    ),
+    path(
+        "agronomist/invitations/<uuid:organization_id>/decline/",
+        InvitationAnswerView.as_view(answer="decline"),
+        name="agronomist-invitation-decline",
+    ),
+    path("agronomist/team/", TeamView.as_view(), name="agronomist-team"),
+    path("agronomist/team/designate/", DesignateView.as_view(), name="agronomist-designate"),
     # Lot 25D : conseils de l'agronome aux producteurs de ses coopératives.
     path("agronomist/advice/", AdviceListView.as_view(), name="agronomist-advice"),
     path(

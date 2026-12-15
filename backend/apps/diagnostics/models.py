@@ -678,6 +678,9 @@ class AgronomistProfile(BaseModel):
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="agronomist_profile"
     )
     title = models.CharField(max_length=120, blank=True, default="", help_text="Fonction.")
+    # Lot 26A : l'agronome principal voit toutes les coopératives et tous les diagnostics ;
+    # les autres agronomes PEST AI, seulement ceux des coopératives dont ils sont référents.
+    is_principal = models.BooleanField(default=False)
     crops = models.ManyToManyField("agriculture.Crop", blank=True, related_name="+")
     zones = models.ManyToManyField(AgroZone, blank=True, related_name="+")
 
@@ -687,6 +690,16 @@ class AgronomistProfile(BaseModel):
 
     def __str__(self) -> str:
         return f"Agronome {self.user_id}"
+
+
+class LeadAgronomistQuerySet(models.QuerySet):
+    """Lot 26B : un agronome désigné doit accepter l'invitation avant de voir la coopérative."""
+
+    def accepted(self):
+        return self.filter(agronomist__isnull=False, accepted_at__isnull=False)
+
+    def pending(self):
+        return self.filter(agronomist__isnull=False, accepted_at__isnull=True)
 
 
 class LeadAgronomist(BaseModel):
@@ -716,6 +729,10 @@ class LeadAgronomist(BaseModel):
         related_name="+",
         help_text="Adhésion ouverte par cette affectation (révoquée quand elle prend fin).",
     )
+    # Lot 26B : invitation acceptée par l'agronome (vide : en attente de sa réponse).
+    accepted_at = models.DateTimeField(null=True, blank=True)
+
+    objects = LeadAgronomistQuerySet.as_manager()
 
     class Meta:
         db_table = "diagnostics_lead_agronomist"

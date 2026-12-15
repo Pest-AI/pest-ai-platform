@@ -27,6 +27,10 @@ export async function saveSpecialties(
           .slice(0, 120),
         crops: form.getAll("crops").map(String),
         zones: form.getAll("zones").map(String),
+        // Lot 26A : agronome principal, seulement pour un agronome de l'équipe PEST AI.
+        ...(form.get("principal_field")
+          ? { principal: form.get("principal") === "on" }
+          : {}),
         // Coopératives pilotées : envoyées seulement si la fenêtre les proposait.
         ...(form.get("lead_field")
           ? { organizations: form.getAll("organizations").map(String) }
