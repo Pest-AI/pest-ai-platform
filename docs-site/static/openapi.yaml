@@ -164,6 +164,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/MyAgronomist'
           description: ''
+  /api/v1/agronomist/organizations/:
+    get:
+      operationId: agronomist_organizations_list
+      description: 'Une carte par organisation suivie : campagne en cours et étape,
+        enrôlement face aux objectifs, diagnostics en attente, cycles en retard, demandes
+        d''aide ouvertes. Celles où l''agronome doit agir viennent d''abord.'
+      summary: Mes coopératives (agronome référent)
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MyCooperative'
+          description: ''
   /api/v1/agronomist/summary/:
     get:
       operationId: agronomist_summary_retrieve
@@ -17978,6 +17998,90 @@ components:
       - contract
       - usage
       - warnings
+    MyCooperative:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        zone:
+          type: string
+          nullable: true
+        place:
+          type: string
+          nullable: true
+          description: Département de la 1re commune.
+        state:
+          allOf:
+          - $ref: '#/components/schemas/MyCooperativeStateEnum'
+          description: |-
+            yours : étape Préparation, à l'agronome d'agir.
+
+            * `yours` - yours
+            * `late` - late
+            * `on_time` - on_time
+            * `not_started` - not_started
+            * `no_campaign` - no_campaign
+        campaign:
+          allOf:
+          - $ref: '#/components/schemas/_Campaign'
+          nullable: true
+        producers:
+          type: integer
+        target_members:
+          type: integer
+          nullable: true
+        area_m2:
+          type: number
+          format: double
+        target_hectares:
+          type: number
+          format: double
+          nullable: true
+        returning:
+          allOf:
+          - $ref: '#/components/schemas/_Returning'
+          nullable: true
+        diagnostics_waiting:
+          type: integer
+        diagnostics_urgent:
+          type: integer
+        late_cycles:
+          type: integer
+        help_open:
+          type: integer
+      required:
+      - area_m2
+      - campaign
+      - diagnostics_urgent
+      - diagnostics_waiting
+      - help_open
+      - id
+      - late_cycles
+      - name
+      - place
+      - producers
+      - returning
+      - state
+      - target_hectares
+      - target_members
+      - zone
+    MyCooperativeStateEnum:
+      enum:
+      - yours
+      - late
+      - on_time
+      - not_started
+      - no_campaign
+      type: string
+      description: |-
+        * `yours` - yours
+        * `late` - late
+        * `on_time` - on_time
+        * `not_started` - not_started
+        * `no_campaign` - no_campaign
     MyHarvest:
       type: object
       properties:
@@ -28065,6 +28169,33 @@ components:
       - observations
       - parcels_visited
       - visits
+    _Campaign:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        status:
+          type: string
+        start_date:
+          type: string
+          format: date
+        stage:
+          allOf:
+          - $ref: '#/components/schemas/_Stage'
+          nullable: true
+          description: Étape en cours, sinon null.
+        stage_count:
+          type: integer
+      required:
+      - id
+      - name
+      - stage
+      - stage_count
+      - start_date
+      - status
     _Crop:
       type: object
       properties:
@@ -28498,6 +28629,21 @@ components:
       - name
       - start_date
       - window
+    _Returning:
+      type: object
+      properties:
+        previous_campaign:
+          type: string
+        previous:
+          type: integer
+          description: Producteurs de la campagne précédente.
+        returning:
+          type: integer
+          description: Ré-enrôlés pour celle-ci.
+      required:
+      - previous
+      - previous_campaign
+      - returning
     _RosterCampaign:
       type: object
       properties:
@@ -28640,6 +28786,31 @@ components:
       - name
       - short_name
       - since
+    _Stage:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        position:
+          type: integer
+          description: Rang de l'étape, de 1 à 7.
+        elapsed_days:
+          type: integer
+          nullable: true
+        planned_days:
+          type: integer
+          nullable: true
+        overdue_days:
+          type: integer
+      required:
+      - code
+      - elapsed_days
+      - label
+      - overdue_days
+      - planned_days
+      - position
     _StageDateRequest:
       type: object
       properties:

@@ -83,6 +83,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agronomist/organizations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mes coopératives (agronome référent)
+         * @description Une carte par organisation suivie : campagne en cours et étape, enrôlement face aux objectifs, diagnostics en attente, cycles en retard, demandes d'aide ouvertes. Celles où l'agronome doit agir viennent d'abord.
+         */
+        get: operations["agronomist_organizations_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agronomist/summary/": {
         parameters: {
             query?: never;
@@ -8171,6 +8191,45 @@ export interface components {
             usage: components["schemas"]["Usage"];
             warnings: string[];
         };
+        MyCooperative: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            zone: string | null;
+            /** @description Département de la 1re commune. */
+            place: string | null;
+            /**
+             * @description yours : étape Préparation, à l'agronome d'agir.
+             *
+             *     * `yours` - yours
+             *     * `late` - late
+             *     * `on_time` - on_time
+             *     * `not_started` - not_started
+             *     * `no_campaign` - no_campaign
+             */
+            state: components["schemas"]["MyCooperativeStateEnum"];
+            campaign: components["schemas"]["_Campaign"] | null;
+            producers: number;
+            target_members: number | null;
+            /** Format: double */
+            area_m2: number;
+            /** Format: double */
+            target_hectares: number | null;
+            returning: components["schemas"]["_Returning"] | null;
+            diagnostics_waiting: number;
+            diagnostics_urgent: number;
+            late_cycles: number;
+            help_open: number;
+        };
+        /**
+         * @description * `yours` - yours
+         *     * `late` - late
+         *     * `on_time` - on_time
+         *     * `not_started` - not_started
+         *     * `no_campaign` - no_campaign
+         * @enum {string}
+         */
+        MyCooperativeStateEnum: "yours" | "late" | "on_time" | "not_started" | "no_campaign";
         MyHarvest: {
             id: string;
             /** Format: uuid */
@@ -12510,6 +12569,17 @@ export interface components {
             /** Format: double */
             median_response_hours: number | null;
         };
+        _Campaign: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            status: string;
+            /** Format: date */
+            start_date: string;
+            /** @description Étape en cours, sinon null. */
+            stage: components["schemas"]["_Stage"] | null;
+            stage_count: number;
+        };
         _Crop: {
             code: string;
             name: string;
@@ -12682,6 +12752,13 @@ export interface components {
             start_date: string;
             window: components["schemas"]["Window"];
         };
+        _Returning: {
+            previous_campaign: string;
+            /** @description Producteurs de la campagne précédente. */
+            previous: number;
+            /** @description Ré-enrôlés pour celle-ci. */
+            returning: number;
+        };
         _RosterCampaign: {
             /** Format: uuid */
             id: string;
@@ -12744,6 +12821,15 @@ export interface components {
             short_name: string;
             /** Format: date */
             since: string | null;
+        };
+        _Stage: {
+            code: string;
+            label: string;
+            /** @description Rang de l'étape, de 1 à 7. */
+            position: number;
+            elapsed_days: number | null;
+            planned_days: number | null;
+            overdue_days: number;
         };
         _StageDateRequest: {
             stage: components["schemas"]["StageEnum"];
@@ -12926,6 +13012,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyAgronomist"];
+                };
+            };
+        };
+    };
+    agronomist_organizations_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyCooperative"][];
                 };
             };
         };
