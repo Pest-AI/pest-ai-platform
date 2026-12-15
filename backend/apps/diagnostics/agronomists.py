@@ -10,7 +10,7 @@ from rest_framework.views import APIView
 
 from apps.agriculture.models import Crop
 from apps.core.permissions import PlatformPermission
-from apps.diagnostics.access import KnowledgePermission, knowledge_access
+from apps.diagnostics.access import KnowledgePermission, is_principal, knowledge_access
 from apps.diagnostics.models import AgronomistProfile, AgroZone, LeadAgronomist
 from apps.organizations import constants as C
 from apps.organizations.models import MembershipRole, Organization
@@ -19,12 +19,22 @@ from apps.organizations.models import MembershipRole, Organization
 class AgronomistProfileSerializer(serializers.Serializer):
     user = serializers.UUIDField(read_only=True)
     title = serializers.CharField(required=False, allow_blank=True, max_length=120)
+    principal = serializers.BooleanField(
+        required=False,
+        help_text="Lot 26A : agronome principal (toutes les coopératives et tous les "
+        "diagnostics) ; sinon, seulement les coopératives dont il est référent.",
+    )
     crops = serializers.ListField(child=serializers.CharField(max_length=32), required=False)
     zones = serializers.ListField(child=serializers.CharField(max_length=32), required=False)
     organizations = serializers.ListField(
         child=serializers.UUIDField(),
         required=False,
         help_text="Organisations dont il est l'agronome référent (agronome PEST AI seulement).",
+    )
+    pending_organizations = serializers.ListField(
+        child=serializers.UUIDField(),
+        read_only=True,
+        help_text="Lot 26B : parmi elles, celles dont il n'a pas encore accepté l'invitation.",
     )
 
     def validate_organizations(self, ids):
@@ -53,18 +63,28 @@ class AgronomistProfileSerializer(serializers.Serializer):
 
 class MyAgronomistSerializer(AgronomistProfileSerializer):
     is_reviewer = serializers.BooleanField(read_only=True)
+    is_principal = serializers.BooleanField(
+        read_only=True, help_text="Lot 26A : voit toutes les coopératives."
+    )
 
 
 def profile_data(user, profile: AgronomistProfile | None) -> dict:
     return {
         "user": user.pk,
         "title": profile.title if profile else "",
+        "principal": bool(profile and profile.is_principal),
         "crops": sorted(profile.crops.values_list("code", flat=True)) if profile else [],
         "zones": sorted(profile.zones.values_list("code", flat=True)) if profile else [],
         "organizations": [
             str(pk)
             for pk in LeadAgronomist.objects.filter(agronomist=user)
             .order_by("organization__name")
+            .values_list("organization_id", flat=True)
+        ],
+        "pending_organizations": [
+            str(pk)
+            for pk in LeadAgronomist.objects.pending()
+            .filter(agronomist=user)
             .values_list("organization_id", flat=True)
         ],
     }
@@ -122,6 +142,7 @@ class AgronomistProfileDetailView(APIView):
             user=user, defaults={"created_by": request.user, "updated_by": request.user}
         )
         profile.title = data.get("title", profile.title)
+        profile.is_principal = data.get("principal", profile.is_principal)
         profile.updated_by = request.user
         profile.save()
         if "crops" in data:
@@ -161,6 +182,7 @@ class MyAgronomistProfileView(APIView):
             {
                 **profile_data(request.user, profile),
                 "is_reviewer": knowledge_access(request.user).manage,
+                "is_principal": is_principal(request.user),
             }
         )
 
@@ -204,6 +226,7 @@ class AgronomistSummaryView(APIView):
         from django.db.models import Q
         from django.utils import timezone
 
+        from apps.diagnostics.access import scoped_diagnostics
         from apps.diagnostics.diagnosis import followups_due
         from apps.diagnostics.models import (
             Diagnostic,
@@ -215,7 +238,10 @@ class AgronomistSummaryView(APIView):
         )
 
         user = request.user
-        waiting = Diagnostic.objects.filter(status=DiagnosticStatus.TO_REVIEW)
+        # Lot 26A : seulement ce qu'il peut trancher (tout, s'il est agronome principal).
+        waiting = scoped_diagnostics(
+            user, Diagnostic.objects.filter(status=DiagnosticStatus.TO_REVIEW)
+        )
         oldest = waiting.order_by("created_at").values_list("created_at", flat=True).first()
         now = timezone.now()
         draft = ValidationStatus.DRAFT
@@ -265,7 +291,8 @@ class AgronomistSummaryView(APIView):
                             reviewed_at__gte=since,
                         ).count(),
                     }
-                    for lead in LeadAgronomist.objects.filter(agronomist=user)
+                    for lead in LeadAgronomist.objects.accepted()
+                    .filter(agronomist=user)
                     .select_related("organization")
                     .order_by("organization__name")
                 ],

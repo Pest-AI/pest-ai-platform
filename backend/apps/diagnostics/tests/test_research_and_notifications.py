@@ -27,7 +27,13 @@ def client(user):
 @pytest.fixture
 def team(make_org, make_member):
     pest_ai = make_org("PEST AI", organization_type=Organization.OrganizationType.PEST_AI)
-    return make_member(pest_ai, "agronomist")[0], make_member(pest_ai, "agronomist")[0]
+    from apps.diagnostics.models import AgronomistProfile
+
+    first, second = make_member(pest_ai, "agronomist")[0], make_member(pest_ai, "agronomist")[0]
+    # Lot 26A : agronomes principaux (voient toutes les coopératives).
+    AgronomistProfile.objects.create(user=first, is_principal=True)
+    AgronomistProfile.objects.create(user=second, is_principal=True)
+    return first, second
 
 
 def test_notifications_et_suivi(agent, parcel, team, tomato_issues):

@@ -8,7 +8,7 @@ retard, demandes d'aide). L'étape Préparation revient à l'agronome : la carte
 from __future__ import annotations
 
 from django.db.models import Sum
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import serializers
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -61,6 +61,10 @@ class MyCooperativeSerializer(serializers.Serializer):
     diagnostics_urgent = serializers.IntegerField()
     late_cycles = serializers.IntegerField()
     help_open = serializers.IntegerField()
+    lead = serializers.CharField(
+        allow_null=True, help_text="Lot 26A : nom de l'agronome référent (null : aucun)."
+    )
+    mine = serializers.BooleanField(help_text="Lot 26A : l'agronome connecté en est le référent.")
 
 
 def current_campaign(organization):
@@ -152,6 +156,18 @@ def late_cycles(organization) -> int:
     return late
 
 
+def _lead_name(organization) -> str | None:
+    lead = (
+        LeadAgronomist.objects.filter(organization=organization, agronomist__isnull=False)
+        .select_related("agronomist")
+        .first()
+    )
+    if lead is None:
+        return None
+    name = f"{lead.agronomist.first_name} {lead.agronomist.last_name}".strip()
+    return name or "Agronome référent"
+
+
 def cooperative_card(organization) -> dict:
     from apps.actors.models import ProducerOrganizationAssignment
     from apps.parcels.models import LinkStatus, ParcelOrganizationLink
@@ -197,21 +213,41 @@ def cooperative_card(organization) -> dict:
         "help_open": HelpRequest.objects.filter(
             organization=organization, status=HelpStatus.OPEN
         ).count(),
+        "lead": _lead_name(organization),
     }
 
 
-# Ordre d'affichage : ce qui demande l'agronome d'abord.
+# Ordre d'affichage : ce qui demande l'agronome d'abord (les siennes avant les autres).
 STATE_ORDER = {"yours": 0, "late": 1, "not_started": 2, "on_time": 3, "no_campaign": 4}
 
 
-def my_cooperatives(user) -> list[dict]:
-    leads = (
-        LeadAgronomist.objects.filter(agronomist=user, organization__is_archived=False)
-        .select_related("organization__agro_zone")
-        .order_by("organization__name")
+def my_cooperatives(user, everything: bool = False) -> list[dict]:
+    """Ses coopératives (référent). Lot 26A : `everything` donne toutes les coopératives et
+    programmes ouverts, pour un agronome principal."""
+    from apps.organizations.models import Organization
+
+    if everything:
+        orgs = (
+            Organization.objects.filter(is_archived=False, status=Organization.Status.ACTIVE)
+            .exclude(organization_type=Organization.OrganizationType.PEST_AI)
+            .select_related("agro_zone")
+            .order_by("name")
+        )
+    else:
+        orgs = [
+            lead.organization
+            for lead in LeadAgronomist.objects.accepted()
+            .filter(agronomist=user, organization__is_archived=False)
+            .select_related("organization__agro_zone")
+            .order_by("organization__name")
+        ]
+    led = set(
+        LeadAgronomist.objects.accepted()
+        .filter(agronomist=user)
+        .values_list("organization_id", flat=True)
     )
-    cards = [cooperative_card(lead.organization) for lead in leads]
-    cards.sort(key=lambda c: (STATE_ORDER[c["state"]], c["name"].lower()))
+    cards = [{**cooperative_card(org), "mine": org.pk in led} for org in orgs]
+    cards.sort(key=lambda c: (not c["mine"], STATE_ORDER[c["state"]], c["name"].lower()))
     return cards
 
 
@@ -226,7 +262,19 @@ class MyCooperativesView(APIView):
         description="Une carte par organisation suivie : campagne en cours et étape, "
         "enrôlement face aux objectifs, diagnostics en attente, cycles en retard, demandes "
         "d'aide ouvertes. Celles où l'agronome doit agir viennent d'abord.",
+        parameters=[
+            OpenApiParameter(
+                "all",
+                bool,
+                required=False,
+                description="Lot 26A : toutes les coopératives (agronome principal seulement).",
+            )
+        ],
         responses=MyCooperativeSerializer(many=True),
     )
     def get(self, request):
-        return Response(MyCooperativeSerializer(my_cooperatives(request.user), many=True).data)
+        from apps.diagnostics.access import is_principal
+
+        everything = request.query_params.get("all") in ("1", "true") and is_principal(request.user)
+        cards = my_cooperatives(request.user, everything=everything)
+        return Response(MyCooperativeSerializer(cards, many=True).data)
