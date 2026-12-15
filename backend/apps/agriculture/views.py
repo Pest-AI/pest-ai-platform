@@ -24,6 +24,10 @@ from apps.agriculture.models import (
     CropCycle,
     HarvestRecord,
 )
+from apps.agriculture.reference_api import (
+    CampaignOptionsSerializer,
+    FromReferenceRequestSerializer,
+)
 from apps.core.permissions import WorkspacePermission
 from apps.core.workspace import PERSONAL
 from apps.parcels.serializers import CycleSoilPreparationSerializer
@@ -121,6 +125,9 @@ class CampaignViewSet(
         "stages": "campaigns.view",
         "start_stage": "campaigns.manage",
         "end_stage": "campaigns.manage",
+        # Lot 24H : campagnes types de PEST AI et calendrier cultural de la zone.
+        "campaign_options": "campaigns.manage",
+        "from_reference": "campaigns.manage",
     }
     # Lot 20G : le producteur lit ses campagnes ; seuls PEST AI et l'agent les gèrent.
     PERSONAL_PERMISSIONS = {
@@ -245,6 +252,98 @@ class CampaignViewSet(
             responsible = stage_responsible(campaign, responsible)
         _run(stages.start_stage, campaign, by=request.user, responsible=responsible, **data)
         return self._stages(campaign)
+
+    @extend_schema(
+        tags=TAG,
+        summary="Campagnes proposées à la coopérative",
+        description="Lot 24H. Pour la zone de la coopérative et l'année choisie (par défaut "
+        "l'année en cours) : campagnes types publiées et actuelles de PEST AI, puis campagnes "
+        "possibles selon le calendrier cultural (dates calculées, état à la date du jour). "
+        "Contrat : celui qui couvrirait une campagne commençant à la date indiquée.",
+        parameters=[OpenApiParameter("year", int, required=False)],
+        responses=CampaignOptionsSerializer,
+    )
+    @action(detail=False, methods=["get"], url_path="options")
+    def campaign_options(self, request):
+        from django.utils import timezone
+
+        from apps.agriculture import calendar_proposals, references
+        from apps.agriculture.models import ReferenceCampaign, ReferenceStatus
+        from apps.contracts.models import OrganizationContract
+
+        org = self.workspace.organization if self.workspace.kind != PERSONAL else None
+        try:
+            year = int(request.query_params.get("year") or timezone.localdate().year)
+        except ValueError as exc:
+            raise ValidationError({"year": "Année invalide."}) from exc
+        zone = getattr(org, "agro_zone", None)
+        refs = []
+        proposals = []
+        if zone is not None:
+            refs = list(
+                ReferenceCampaign.objects.filter(
+                    zone=zone, year=year, status=ReferenceStatus.PUBLISHED
+                )
+                .filter(references.current_q())
+                .select_related("zone")
+                .prefetch_related("crops", "itineraries__crop")
+            )
+            proposals = calendar_proposals.proposals(zone, year)
+        taken = (
+            set(
+                AgriculturalCampaign.objects.filter(
+                    organization=org, reference__in=refs, is_archived=False
+                ).values_list("reference_id", flat=True)
+            )
+            if org
+            else set()
+        )
+        return Response(
+            CampaignOptionsSerializer(
+                {
+                    "zone": {"code": zone.code, "name": zone.name} if zone else None,
+                    "year": year,
+                    "under_contract": bool(
+                        org and OrganizationContract.objects.filter(organization=org).exists()
+                    ),
+                    "references": [{"reference": r, "taken": r.pk in taken} for r in refs],
+                    "calendar": proposals,
+                }
+            ).data
+        )
+
+    @extend_schema(
+        tags=TAG,
+        summary="Créer la campagne d'après une campagne type",
+        description="Lot 24H. Saison, année, dates et spéculations héritées de la campagne type "
+        "(publiée, actuelle, de la zone de la coopérative). Refusé si la coopérative est sous "
+        "contrat et qu'aucun contrat ne couvre la campagne (« Contrat à renouveler »).",
+        request=FromReferenceRequestSerializer,
+        responses={201: serializers.CampaignSerializer},
+    )
+    @action(detail=False, methods=["post"], url_path="from-reference")
+    def from_reference(self, request):
+        from apps.agriculture import references
+        from apps.agriculture.models import ReferenceCampaign
+
+        if self.workspace.kind == PERSONAL:
+            raise ValidationError("Réservé aux campagnes d'une organisation.")
+        s = FromReferenceRequestSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        reference = ReferenceCampaign.objects.filter(pk=s.validated_data["reference"]).first()
+        if reference is None:
+            raise ValidationError({"reference": "Campagne type introuvable."})
+        campaign = _run(
+            references.campaign_from_reference,
+            organization=self.workspace.organization,
+            reference=reference,
+            by=request.user,
+            name=s.validated_data.get("name", ""),
+        )
+        return Response(
+            serializers.CampaignSerializer(campaign, context=self.get_serializer_context()).data,
+            status=status.HTTP_201_CREATED,
+        )
 
     @extend_schema(
         tags=TAG,

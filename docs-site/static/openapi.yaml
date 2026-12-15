@@ -841,6 +841,79 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedCampaignStageList'
           description: ''
+  /api/v1/campaigns/from-reference/:
+    post:
+      operationId: campaigns_from_reference_create
+      description: Lot 24H. Saison, année, dates et spéculations héritées de la campagne
+        type (publiée, actuelle, de la zone de la coopérative). Refusé si la coopérative
+        est sous contrat et qu'aucun contrat ne couvre la campagne (« Contrat à renouveler
+        »).
+      summary: Créer la campagne d'après une campagne type
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - agriculture
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FromReferenceRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FromReferenceRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FromReferenceRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Campaign'
+          description: ''
+  /api/v1/campaigns/options/:
+    get:
+      operationId: campaigns_options_retrieve
+      description: 'Lot 24H. Pour la zone de la coopérative et l''année choisie (par
+        défaut l''année en cours) : campagnes types publiées et actuelles de PEST
+        AI, puis campagnes possibles selon le calendrier cultural (dates calculées,
+        état à la date du jour). Contrat : celui qui couvrirait une campagne commençant
+        à la date indiquée.'
+      summary: Campagnes proposées à la coopérative
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: query
+        name: year
+        schema:
+          type: integer
+      tags:
+      - agriculture
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignOptions'
+          description: ''
   /api/v1/communes/:
     get:
       operationId: communes_list
@@ -9337,6 +9410,27 @@ paths:
               schema:
                 $ref: '#/components/schemas/ReferenceCampaign'
           description: ''
+  /api/v1/platform/renewals/:
+    get:
+      operationId: platform_renewals_list
+      description: Lot 24H. Pour chaque campagne type publiée et encore ouverte à
+        l'enrôlement, les coopératives sous contrat de la zone sans campagne d'après
+        elle et sans contrat qui la couvrirait (fin du contrat avant la campagne,
+        ou campagnes toutes utilisées).
+      summary: Contrats à renouveler
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Renewal'
+          description: ''
   /api/v1/platform/services/:
     get:
       operationId: platform_services_list
@@ -12292,6 +12386,33 @@ components:
       - id
       - name
       - version
+    CampaignOptions:
+      type: object
+      properties:
+        zone:
+          allOf:
+          - $ref: '#/components/schemas/_ZoneRef'
+          nullable: true
+        year:
+          type: integer
+        under_contract:
+          type: boolean
+          description: 'Vrai si la coopérative a des contrats : chaque campagne doit
+            être couverte.'
+        references:
+          type: array
+          items:
+            $ref: '#/components/schemas/_ReferenceOption'
+        calendar:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarProposal'
+      required:
+      - calendar
+      - references
+      - under_contract
+      - year
+      - zone
     CampaignRef:
       type: object
       properties:
@@ -13081,6 +13202,10 @@ components:
           minimum: 0
           nullable: true
           description: 'Durée prévue en saisons (vide : sans durée fixe).'
+        campaigns_used:
+          type: integer
+          readOnly: true
+          description: 'Lot 24H : campagnes de la coopérative couvertes par ce contrat.'
         max_producers:
           type: integer
           maximum: 2147483647
@@ -13136,6 +13261,7 @@ components:
           format: date-time
           readOnly: true
       required:
+      - campaigns_used
       - created_at
       - has_document
       - id
@@ -15738,6 +15864,17 @@ components:
       required:
       - outcome
     FromReferenceRequest:
+      type: object
+      properties:
+        reference:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 150
+      required:
+      - reference
+    FromReferenceRequestRequest:
       type: object
       properties:
         reference:
@@ -19008,6 +19145,10 @@ components:
           minimum: 0
           nullable: true
           description: 'Durée prévue en saisons (vide : sans durée fixe).'
+        campaigns_used:
+          type: integer
+          readOnly: true
+          description: 'Lot 24H : campagnes de la coopérative couvertes par ce contrat.'
         max_producers:
           type: integer
           maximum: 2147483647
@@ -19047,6 +19188,7 @@ components:
           format: date-time
           readOnly: true
       required:
+      - campaigns_used
       - created_at
       - id
       - offer
@@ -24631,6 +24773,24 @@ components:
         * `member` - Membre
         * `beneficiary` - Bénéficiaire
         * `client` - Client
+    Renewal:
+      type: object
+      properties:
+        organization:
+          $ref: '#/components/schemas/_RenewalOrg'
+        reference:
+          $ref: '#/components/schemas/_RenewalRef'
+        last_contract:
+          allOf:
+          - $ref: '#/components/schemas/_RenewalContract'
+          nullable: true
+        reason:
+          type: string
+      required:
+      - last_contract
+      - organization
+      - reason
+      - reference
     RentTypeEnum:
       enum:
       - cash
@@ -28070,6 +28230,72 @@ components:
       - id
       - name
       - version
+    _ReferenceOption:
+      type: object
+      properties:
+        reference:
+          $ref: '#/components/schemas/ReferenceCampaign'
+        taken:
+          type: boolean
+          description: La coopérative a déjà une campagne d'après elle.
+      required:
+      - reference
+      - taken
+    _RenewalContract:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        offer_name:
+          type: string
+        end_date:
+          type: string
+          format: date
+          nullable: true
+        status:
+          type: string
+        seasons:
+          type: integer
+          nullable: true
+        seasons_used:
+          type: integer
+      required:
+      - end_date
+      - id
+      - offer_name
+      - seasons
+      - seasons_used
+      - status
+    _RenewalOrg:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
+    _RenewalRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        start_date:
+          type: string
+          format: date
+        window:
+          $ref: '#/components/schemas/Window'
+      required:
+      - id
+      - name
+      - start_date
+      - window
     _SheetCycle:
       type: object
       properties:
@@ -28213,6 +28439,16 @@ components:
       - importance
       - presence
       - risk_months
+    _ZoneRef:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+      required:
+      - code
+      - name
     _ZoneRow:
       type: object
       properties:

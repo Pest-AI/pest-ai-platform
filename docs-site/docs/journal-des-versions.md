@@ -8,6 +8,35 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 24H — décembre 2026
+
+Le contrat couvre des campagnes ; renouvellement ; « Nouvelle campagne » de la coopérative.
+**Une migration** (`agriculture/0007_campagne_et_contrat`) : un champ facultatif sur la
+campagne (son contrat) ; aucune donnée existante n'est modifiée.
+
+- **Principe** (validé le 15/12/2026) : le contrat est le cadre commercial (offre, prix,
+  limites, nombre de campagnes couvertes : « durée en campagnes » de l'offre, vide = sans
+  limite) ; chaque campagne de la coopérative est rattachée au contrat dont la période recoupe
+  la sienne et à qui il reste des campagnes. Un contrat signé après l'ouverture (enrôlement en
+  retard) couvre donc encore la campagne.
+- **Règle** : une coopérative sous contrat ne crée pas de campagne qu'aucun contrat ne couvre
+  (« Contrat à renouveler »). Une coopérative sans aucun contrat (enregistrée avant les offres)
+  n'est pas limitée, comme pour le reste des contrats. À la signature, les campagnes encore
+  sans contrat de la période lui sont rattachées.
+- **Assistant « Ouvrir une organisation »** : « Première campagne » passe avant « Contrat » ;
+  le contrat commence à l'ouverture de la campagne et, pour une offre d'une campagne, se
+  termine avec elle (dates modifiables).
+- **Console, Offres et contrats → « À renouveler »** : coopératives d'une zone où une campagne
+  type est publiée et encore ouverte, sans campagne d'après elle et sans contrat qui la couvre,
+  avec la raison (contrat terminé avant, commencé après, campagnes toutes utilisées). Fiche
+  d'un contrat : « Campagnes couvertes : 1 sur 2 ».
+- **« Nouvelle campagne » de la coopérative** : d'abord les campagnes types publiées par PEST AI
+  pour sa zone et l'année choisie, avec leur état du jour (un clic crée la campagne, dates et
+  spéculations héritées) ; sinon une campagne libre, dont le calendrier cultural de la zone
+  remplit la saison, les dates et la spéculation.
+- **API** : `GET /campaigns/options/?year=`, `POST /campaigns/from-reference/`,
+  `GET /platform/renewals/` ; champ `campaigns_used` sur les contrats.
+
 ## Lot 24G — décembre 2026
 
 Campagnes possibles selon le calendrier cultural ; fiche AgroID depuis la carte.

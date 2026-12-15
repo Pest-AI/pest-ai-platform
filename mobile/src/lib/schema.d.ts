@@ -431,6 +431,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/from-reference/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Créer la campagne d'après une campagne type
+         * @description Lot 24H. Saison, année, dates et spéculations héritées de la campagne type (publiée, actuelle, de la zone de la coopérative). Refusé si la coopérative est sous contrat et qu'aucun contrat ne couvre la campagne (« Contrat à renouveler »).
+         */
+        post: operations["campaigns_from_reference_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/options/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Campagnes proposées à la coopérative
+         * @description Lot 24H. Pour la zone de la coopérative et l'année choisie (par défaut l'année en cours) : campagnes types publiées et actuelles de PEST AI, puis campagnes possibles selon le calendrier cultural (dates calculées, état à la date du jour). Contrat : celui qui couvrirait une campagne commençant à la date indiquée.
+         */
+        get: operations["campaigns_options_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/communes/": {
         parameters: {
             query?: never;
@@ -4494,6 +4534,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/renewals/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Contrats à renouveler
+         * @description Lot 24H. Pour chaque campagne type publiée et encore ouverte à l'enrôlement, les coopératives sous contrat de la zone sans campagne d'après elle et sans contrat qui la couvrirait (fin du contrat avant la campagne, ou campagnes toutes utilisées).
+         */
+        get: operations["platform_renewals_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/services/": {
         parameters: {
             query?: never;
@@ -5847,6 +5907,14 @@ export interface components {
             name: string;
             version: number;
         };
+        CampaignOptions: {
+            zone: components["schemas"]["_ZoneRef"] | null;
+            year: number;
+            /** @description Vrai si la coopérative a des contrats : chaque campagne doit être couverte. */
+            under_contract: boolean;
+            references: components["schemas"]["_ReferenceOption"][];
+            calendar: components["schemas"]["CalendarProposal"][];
+        };
         CampaignRef: {
             /** Format: uuid */
             id: string;
@@ -6190,6 +6258,8 @@ export interface components {
             notes?: string;
             /** @description Durée prévue en saisons (vide : sans durée fixe). */
             duration_seasons?: number | null;
+            /** @description Lot 24H : campagnes de la coopérative couvertes par ce contrat. */
+            readonly campaigns_used: number;
             max_producers?: number | null;
             max_agents?: number | null;
             /** Format: decimal */
@@ -7233,6 +7303,11 @@ export interface components {
             note?: string;
         };
         FromReferenceRequest: {
+            /** Format: uuid */
+            reference: string;
+            name?: string;
+        };
+        FromReferenceRequestRequest: {
             /** Format: uuid */
             reference: string;
             name?: string;
@@ -8573,6 +8648,8 @@ export interface components {
             signatory?: string;
             /** @description Durée prévue en saisons (vide : sans durée fixe). */
             duration_seasons?: number | null;
+            /** @description Lot 24H : campagnes de la coopérative couvertes par ce contrat. */
+            readonly campaigns_used: number;
             max_producers?: number | null;
             max_agents?: number | null;
             /** Format: decimal */
@@ -11027,6 +11104,12 @@ export interface components {
          * @enum {string}
          */
         RelationshipTypeEnum: "member" | "beneficiary" | "client";
+        Renewal: {
+            organization: components["schemas"]["_RenewalOrg"];
+            reference: components["schemas"]["_RenewalRef"];
+            last_contract: components["schemas"]["_RenewalContract"] | null;
+            reason: string;
+        };
         /**
          * @description * `cash` - En argent
          *     * `harvest_share` - Part de la récolte
@@ -12480,6 +12563,34 @@ export interface components {
             crop: string;
             version: number;
         };
+        _ReferenceOption: {
+            reference: components["schemas"]["ReferenceCampaign"];
+            /** @description La coopérative a déjà une campagne d'après elle. */
+            taken: boolean;
+        };
+        _RenewalContract: {
+            /** Format: uuid */
+            id: string;
+            offer_name: string;
+            /** Format: date */
+            end_date: string | null;
+            status: string;
+            seasons: number | null;
+            seasons_used: number;
+        };
+        _RenewalOrg: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        _RenewalRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: date */
+            start_date: string;
+            window: components["schemas"]["Window"];
+        };
         _SheetCycle: {
             /** Format: uuid */
             id: string;
@@ -12534,6 +12645,10 @@ export interface components {
             presence: string;
             importance: string;
             risk_months: number[];
+        };
+        _ZoneRef: {
+            code: string;
+            name: string;
         };
         _ZoneRow: {
             /** @description null : hors des zones suivies. */
@@ -13293,6 +13408,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedCampaignStageList"];
+                };
+            };
+        };
+    };
+    campaigns_from_reference_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FromReferenceRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["FromReferenceRequestRequest"];
+                "multipart/form-data": components["schemas"]["FromReferenceRequestRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Campaign"];
+                };
+            };
+        };
+    };
+    campaigns_options_retrieve: {
+        parameters: {
+            query?: {
+                year?: number;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignOptions"];
                 };
             };
         };
@@ -19908,6 +20075,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReferenceCampaign"];
+                };
+            };
+        };
+    };
+    platform_renewals_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Renewal"][];
                 };
             };
         };

@@ -39,6 +39,7 @@ import {
   saveObjectives,
   setLead,
 } from "./actions";
+import { ContractTerms } from "./contract-terms";
 import { AssignFields } from "./person-picker";
 import { ZoneCommunes } from "./zone-communes";
 
@@ -461,7 +462,11 @@ export default async function OpenOrganizationPage({
           ) : null}
 
           {step === "contrat" && org ? (
-            <ContractStep orgId={org.id} contracts={contracts} />
+            <ContractStep
+              orgId={org.id}
+              contracts={contracts}
+              campaigns={campaigns}
+            />
           ) : null}
 
           {step === "equipe" && org ? (
@@ -518,7 +523,7 @@ export default async function OpenOrganizationPage({
             <div className="space-y-5">
               <StepTitle
                 title="Première campagne"
-                text="Choisissez une campagne type préparée par PEST AI pour la zone : la campagne de l'organisation en hérite (saison, dates, spéculations). Étape facultative."
+                text="Choisissez une campagne type préparée par PEST AI pour la zone : la campagne de l'organisation en hérite (saison, dates, spéculations), et le contrat, à l'étape suivante, en prendra les dates. Étape facultative."
               />
               {sp.campagne ? (
                 <p
@@ -767,6 +772,7 @@ async function ZoneCommunesLoader({
 async function ContractStep({
   orgId,
   contracts,
+  campaigns,
 }: {
   orgId: string;
   contracts: {
@@ -775,7 +781,10 @@ async function ContractStep({
     offer_name: string;
     start_date: string;
     end_date?: string | null;
+    duration_seasons?: number | null;
+    campaigns_used: number;
   }[];
+  campaigns: { name: string; start_date: string; end_date?: string | null }[];
 }) {
   const live = contracts.filter((c) =>
     ["active", "expiring", "upcoming"].includes(c.status),
@@ -796,8 +805,10 @@ async function ContractStep({
           <span>
             Contrat <strong>{c.offer_name}</strong> du{" "}
             {formatDate(c.start_date)}
-            {c.end_date ? ` au ${formatDate(c.end_date)}` : ""}. Il se modifie
-            depuis la page Contrats.
+            {c.end_date ? ` au ${formatDate(c.end_date)}` : ""}, campagnes
+            couvertes : {c.campaigns_used}
+            {c.duration_seasons ? ` sur ${c.duration_seasons}` : ""}. Il se
+            modifie depuis la page Contrats.
           </span>
         </p>
         <StepActions step="contrat" id={orgId} />
@@ -827,55 +838,16 @@ async function ContractStep({
           .
         </p>
       ) : (
-        <fieldset className="sm:col-span-2">
-          <legend className="text-[13px] font-semibold">Offre</legend>
-          <div className="mt-2 grid gap-2 sm:grid-cols-2">
-            {offers.map((o, i) => (
-              <label
-                key={o.id}
-                className="cursor-pointer rounded-2xl border border-line-strong p-3 has-checked:border-forest has-checked:bg-brand-50"
-              >
-                <span className="flex items-center gap-2 font-semibold">
-                  <input
-                    type="radio"
-                    name="offer"
-                    value={o.id}
-                    defaultChecked={i === 0}
-                    className="size-4 accent-forest"
-                  />
-                  {o.name}
-                </span>
-                <span className="mt-1 block text-[12.5px] text-muted">
-                  {[
-                    o.max_producers ? `${o.max_producers} producteurs` : null,
-                    o.max_agents ? `${o.max_agents} agents` : null,
-                    o.max_hectares ? `${Number(o.max_hectares)} ha` : null,
-                    o.duration_seasons
-                      ? `${o.duration_seasons} saison${o.duration_seasons > 1 ? "s" : ""}`
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(", ") || "Sans limite fixée"}
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      )}
-      <label className="block">
-        <span className="text-[13px] font-semibold">Début</span>
-        <input
-          name="start_date"
-          type="date"
-          required
-          defaultValue={today}
-          className={field}
+        <ContractTerms
+          offers={offers}
+          campaign={
+            [...campaigns].sort((a, b) =>
+              a.start_date.localeCompare(b.start_date),
+            )[0] ?? null
+          }
+          today={today}
         />
-      </label>
-      <label className="block">
-        <span className="text-[13px] font-semibold">Fin (facultatif)</span>
-        <input name="end_date" type="date" className={field} />
-      </label>
+      )}
       <label className="block">
         <span className="text-[13px] font-semibold">Signé le (facultatif)</span>
         <input name="signed_on" type="date" className={field} />

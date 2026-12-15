@@ -93,6 +93,9 @@ class ContractSerializer(serializers.ModelSerializer):
     )
     services_detail = serializers.SerializerMethodField()
     has_document = serializers.SerializerMethodField()
+    campaigns_used = serializers.SerializerMethodField(
+        help_text="Lot 24H : campagnes de la coopérative couvertes par ce contrat."
+    )
 
     class Meta:
         model = OrganizationContract
@@ -109,6 +112,7 @@ class ContractSerializer(serializers.ModelSerializer):
             "signatory",
             "notes",
             "duration_seasons",
+            "campaigns_used",
             "max_producers",
             "max_agents",
             "max_hectares",
@@ -133,6 +137,9 @@ class ContractSerializer(serializers.ModelSerializer):
 
     def get_has_document(self, obj) -> bool:
         return bool(obj.document_key)
+
+    def get_campaigns_used(self, obj) -> int:
+        return obj.campaigns.filter(is_archived=False).count()
 
 
 class OrgContractSerializer(ContractSerializer):

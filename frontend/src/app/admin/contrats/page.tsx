@@ -1,4 +1,10 @@
-import { CircleAlert, FileSignature, ScrollText, Users } from "lucide-react";
+import {
+  CircleAlert,
+  FileSignature,
+  RefreshCw,
+  ScrollText,
+  Users,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -77,12 +83,19 @@ export default async function ContractsPage() {
   const { data: me } = await api.GET("/api/v1/me/");
   if (!me) redirect("/connexion?erreur=session");
   if (!me.is_platform_admin) redirect("/espaces?erreur=acces");
-  const [{ data: rows }, { data: offers }, { data: services }] =
-    await Promise.all([
-      api.GET("/api/v1/platform/contracts/"),
-      api.GET("/api/v1/platform/offers/"),
-      api.GET("/api/v1/platform/services/"),
-    ]);
+  const [
+    { data: rows },
+    { data: offers },
+    { data: services },
+    { data: renewalRows },
+  ] = await Promise.all([
+    api.GET("/api/v1/platform/contracts/"),
+    api.GET("/api/v1/platform/offers/"),
+    api.GET("/api/v1/platform/services/"),
+    // Lot 24H : coopératives dont le contrat ne couvre pas la prochaine campagne de leur zone.
+    api.GET("/api/v1/platform/renewals/"),
+  ]);
+  const renewals = renewalRows ?? [];
   const list = rows ?? [];
   const active = (offers ?? []).filter((o) => o.status === "active");
   const withContract = list.filter(
@@ -155,6 +168,52 @@ export default async function ContractsPage() {
           </Link>{" "}
           pour signer un contrat.
         </Card>
+      ) : null}
+      {renewals.length ? (
+        <section
+          aria-label="À renouveler"
+          className="mt-5 rounded-2xl border border-gold/50 bg-gold/10 p-5"
+        >
+          <h2 className="flex items-center gap-2 text-[17px] font-bold">
+            <RefreshCw className="size-4" aria-hidden />À renouveler pour la
+            prochaine campagne ({renewals.length})
+          </h2>
+          <p className="mt-1 text-[13.5px] text-muted">
+            Une campagne type est publiée pour leur zone, mais leur contrat ne
+            la couvre pas : elles ne peuvent pas créer cette campagne tant que
+            le nouveau contrat n’est pas signé.
+          </p>
+          <ul className="mt-3 divide-y divide-gold/30">
+            {renewals.map((r) => (
+              <li
+                key={`${r.organization.id}-${r.reference.id}`}
+                className="flex flex-wrap items-center justify-between gap-3 py-3"
+              >
+                <div className="min-w-0">
+                  <p className="font-semibold">{r.organization.name}</p>
+                  <p className="text-[13px] text-muted">
+                    {r.reference.name} · ouverture le{" "}
+                    {formatDate(r.reference.start_date)} ·{" "}
+                    {r.reference.window.label}
+                  </p>
+                  <p className="text-[13px]">
+                    {r.reason}
+                    {r.last_contract
+                      ? ` Dernier contrat : ${r.last_contract.offer_name}, ${r.last_contract.seasons_used}${r.last_contract.seasons ? ` / ${r.last_contract.seasons}` : ""} campagne(s).`
+                      : ""}
+                  </p>
+                </div>
+                <Button asChild size="sm">
+                  <Link
+                    href={`/admin/organisations/${r.organization.id}?onglet=contrat`}
+                  >
+                    Renouveler le contrat
+                  </Link>
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
       <div className="mt-5 space-y-3">
         {list.map((r) => {
