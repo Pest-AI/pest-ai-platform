@@ -8,6 +8,21 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 25B — décembre 2026
+
+Espace agronome : « À faire ». **Aucune migration.**
+
+- **Web OS** : la page `/agronome` devient une seule liste rangée par urgence (maquette
+  validée). **Urgent** : diagnostics de gravité forte (les siens et ceux que personne n'a
+  pris), campagnes de ses coopératives à l'étape Préparation, demandes qui lui sont
+  attribuées. **Cette semaine** : file commune, suivis à 7 jours, cycles en retard et
+  demandes d'aide ouvertes par coopérative, calendriers culturaux manquants pour ses zones
+  (profil et zones de ses coopératives) et ses cultures. **Quand vous pouvez** : fiches de la
+  base, calendriers et itinéraires en brouillon à valider ; puis ses chiffres sur 30 jours.
+  Les lignes d'une coopérative s'ouvrent dans l'espace de cette coopérative.
+- **API** : `GET /agronomist/todo/` (lignes `level`, `kind`, `title`, `detail`, `action`,
+  `href`, `organization`, et le nombre de lignes par niveau).
+
 ## Lot 25A — décembre 2026
 
 Espace agronome : « Mes coopératives ». **Aucune migration.**

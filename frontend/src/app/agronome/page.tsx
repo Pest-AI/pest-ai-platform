@@ -1,12 +1,16 @@
 import {
   ArrowRight,
   BookOpen,
+  CalendarDays,
   Clock,
   Inbox,
   Leaf,
+  MessageCircle,
+  Route,
   RotateCcw,
+  Sprout,
   TriangleAlert,
-  UserRound,
+  Users,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -14,42 +18,56 @@ import { redirect } from "next/navigation";
 
 import { AppShell, PageHeader } from "@/components/app-shell";
 import { Card } from "@/components/ui/card";
+import {
+  LEVELS,
+  type TodoItem,
+  byLevel,
+  isStrong,
+  rowTone,
+  todoHeadline,
+} from "@/lib/agronomist-todo";
 import { getApi } from "@/lib/api/client";
 import { getKnowledgeAccess } from "@/lib/knowledge";
 import { COOPERATIVE_NAV } from "@/lib/navigation";
 import { loadOrgContext } from "@/lib/org-context";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Mon travail · Agronome" };
+export const metadata: Metadata = { title: "À faire · Agronome" };
 
 /**
- * Tableau de bord de l'agronome PEST AI : ses demandes de diagnostic (proposées selon ses
- * zones et cultures), la file commune, les fiches de la base à valider pour lui, ses chiffres.
+ * Lot 25B : « À faire » de l'agronome, une seule liste rangée par urgence (urgent, cette
+ * semaine, quand vous pouvez), puis ses chiffres sur 30 jours. Les lignes d'une coopérative
+ * s'ouvrent dans l'espace de cette coopérative.
  */
 export default async function AgronomistHomePage() {
   const access = await getKnowledgeAccess();
   if (!access.can_view) redirect("/tableau-de-bord");
   const ctx = await loadOrgContext();
   const api = await getApi();
-  const [summary, me, crops, zones] = await Promise.all([
+  const [todo, summary, me] = await Promise.all([
+    api.GET("/api/v1/agronomist/todo/"),
     api.GET("/api/v1/agronomist/summary/"),
     api.GET("/api/v1/agronomist/me/"),
-    api.GET("/api/v1/knowledge/crops/"),
-    api.GET("/api/v1/knowledge/zones/"),
   ]);
+  const items = todo.data?.items ?? [];
+  const groups = byLevel(items);
   const s = summary.data;
-  const profile = me.data;
-  const cropName = Object.fromEntries(
-    (crops.data ?? []).map((c) => [c.code, c.name_fr]),
-  );
-  const zoneName = Object.fromEntries(
-    (zones.data ?? []).map((z) => [z.code, z.name]),
-  );
-  const specialties = [
-    ...(profile?.zones ?? []).map((z) => zoneName[z] ?? z),
-    ...(profile?.crops ?? []).map((c) => cropName[c] ?? c),
-  ];
-  const reviewer = profile?.is_reviewer ?? false;
+  const reviewer = me.data?.is_reviewer ?? false;
+  const coops = s?.organizations.length ?? 0;
+  const today = new Intl.DateTimeFormat("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "Africa/Dakar",
+  }).format(new Date());
+  const context = [
+    today.charAt(0).toUpperCase() + today.slice(1),
+    coops
+      ? `${coops} coopérative${coops > 1 ? "s" : ""} suivie${coops > 1 ? "s" : ""}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <AppShell
@@ -57,198 +75,54 @@ export default async function AgronomistHomePage() {
       activeHref="/agronome"
       workspace={ctx.shell.workspace}
       user={ctx.shell.user}
-      breadcrumbs={[ctx.shell.workspace.name, "Mon travail"]}
+      breadcrumbs={[ctx.shell.workspace.name, "À faire"]}
       search={null}
     >
       <PageHeader
-        context={profile?.title || "Agronome"}
+        context={context}
         title={`Bonjour ${ctx.shell.user.firstName}`}
         description={
-          specialties.length
-            ? `Vous suivez : ${specialties.join(", ")}. Les demandes de vos coopératives, puis de ces zones et cultures, vous sont proposées en premier.`
-            : "Vos zones et cultures ne sont pas encore renseignées : demandez à l'administration PEST AI de les ajouter, pour recevoir les demandes qui vous concernent."
+          todo.error
+            ? "Votre liste n'a pas pu être chargée."
+            : todoHeadline(items)
         }
       />
 
-      {s ? (
+      {todo.error ? (
+        <Card className="p-6 text-[14px] text-muted">
+          La liste « À faire » est indisponible pour le moment. Rechargez la
+          page dans un instant.
+        </Card>
+      ) : (
         <>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-            <Tile
-              href="/diagnostics?assignee=me"
-              icon={UserRound}
-              label="Pour moi"
-              value={s.to_review_mine}
-              hint="demandes proposées ou prises"
-              strong={s.to_review_mine > 0}
-            />
-            <Tile
-              href="/diagnostics?assignee=none"
-              icon={Inbox}
-              label="File commune"
-              value={s.to_review_unassigned}
-              hint="sans agronome attribué"
-            />
-            <Tile
-              href="/diagnostics?statut=followups"
-              icon={RotateCcw}
-              label="Suivis à faire"
-              value={s.followups_due}
-              hint="réponses d'il y a 7 jours"
-              tone={s.followups_due ? "warning" : undefined}
-            />
-            <Tile
-              href="/diagnostics"
-              icon={TriangleAlert}
-              label="Gravité forte"
-              value={s.urgent}
-              hint="à traiter en priorité"
-              tone={s.urgent ? "warning" : undefined}
-            />
-            <Tile
-              href="/diagnostics"
-              icon={Clock}
-              label="Plus ancienne attente"
-              value={s.oldest_waiting_hours ?? 0}
-              unit="h"
-              hint={
-                s.oldest_waiting_hours === null
-                  ? "aucune demande en attente"
-                  : "depuis la demande"
-              }
-              tone={(s.oldest_waiting_hours ?? 0) >= 24 ? "warning" : undefined}
-            />
-          </div>
-
-          {reviewer ? (
-            <Card className="mt-5 p-6">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-[17px]">Mes coopératives</h2>
-                <span className="text-[12.5px] text-muted">
-                  Vous êtes leur agronome référent : leurs demandes vous
-                  arrivent en premier, et vous consultez leur espace.
-                </span>
-              </div>
-              {s.organizations.length === 0 ? (
-                <p className="mt-3 rounded-xl bg-surface px-4 py-4 text-[13.5px] text-muted">
-                  Aucune coopérative ne vous est encore confiée :
-                  l&apos;administration PEST AI les attribue depuis la console
-                  (Agronomes → Spécialités).
-                </p>
-              ) : (
-                <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                  {s.organizations.map((o) => (
-                    <li
-                      key={o.id}
-                      className="rounded-xl border border-line px-4 py-3"
-                    >
-                      <p className="truncate text-[14px] font-semibold">
-                        {o.name}
-                      </p>
-                      <p className="mt-1 text-[13px] text-muted">
-                        <span
-                          className={cn(
-                            "font-semibold",
-                            o.to_review ? "text-ink" : "",
-                          )}
-                        >
-                          {o.to_review} demande{o.to_review > 1 ? "s" : ""} en
-                          attente
-                        </span>
-                        {" · "}
-                        {o.validated_30d} répondue
-                        {o.validated_30d > 1 ? "s" : ""} en 30 jours
-                      </p>
-                      <form
-                        action="/api/session/workspace"
-                        method="post"
-                        className="mt-2.5"
-                      >
-                        <input
-                          type="hidden"
-                          name="workspace"
-                          value={`org:${o.id}`}
-                        />
-                        <button
-                          type="submit"
-                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line-strong px-3 text-[13px] font-bold hover:bg-surface"
-                        >
-                          Parcelles et fiches{" "}
-                          <ArrowRight className="size-3.5" aria-hidden />
-                        </button>
-                      </form>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-          ) : null}
-
-          <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-            <Card className="p-6">
-              <div className="flex items-start gap-4">
-                <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-deep text-gold">
-                  <BookOpen className="size-6" aria-hidden />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-[17px]">
-                    Base de connaissances à valider
-                  </h2>
-                  <p className="mt-1 text-[14px] text-muted">
-                    {s.knowledge_to_review_mine} fiche
-                    {s.knowledge_to_review_mine > 1 ? "s" : ""} pour vos
-                    cultures et zones, {s.knowledge_to_review_total} au total.
-                    Seul ce qui est validé sert à l&apos;IA et aux réponses.
+          <Section level="urgent" items={groups.urgent} />
+          <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+            <Section level="week" items={groups.week} />
+            <div className="flex flex-col gap-5">
+              {reviewer || groups.later.length ? (
+                <Section level="later" items={groups.later} compact />
+              ) : null}
+              {s ? (
+                <Card className="rounded-[26px] p-6">
+                  <h2 className="text-[16px]">Mes 30 derniers jours</h2>
+                  <p className="mt-2 text-[15px] font-semibold">
+                    {s.reviewed_30d} diagnostic
+                    {s.reviewed_30d > 1 ? "s" : ""}
+                    {s.median_response_hours === null
+                      ? ""
+                      : `, réponse en ${s.median_response_hours} h`}
                   </p>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <Link
-                      href="/connaissances?statut=to_review&mes=1"
-                      className="inline-flex h-10 items-center gap-2 rounded-xl bg-deep px-4 text-[14px] font-bold text-white hover:bg-forest"
-                    >
-                      Mes fiches à valider{" "}
-                      <ArrowRight className="size-4" aria-hidden />
-                    </Link>
-                    <Link
-                      href="/connaissances?statut=to_review"
-                      className="inline-flex h-10 items-center rounded-xl border border-line-strong px-4 text-[14px] font-bold hover:bg-surface"
-                    >
-                      Toutes
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            </Card>
-
-            <Card className="p-6">
-              <h2 className="text-[17px]">Mes 30 derniers jours</h2>
-              <dl className="mt-4 grid grid-cols-3 gap-3">
-                <Figure
-                  label="Demandes tranchées"
-                  value={String(s.reviewed_30d)}
-                />
-                <Figure
-                  label="Délai médian"
-                  value={
-                    s.median_response_hours === null
-                      ? "—"
-                      : `${s.median_response_hours} h`
-                  }
-                />
-                <Figure
-                  label="Accord avec l'IA"
-                  value={
-                    s.ai_agreement_rate === null
-                      ? "—"
-                      : `${Math.round(s.ai_agreement_rate * 100)} %`
-                  }
-                />
-              </dl>
-              <p className="mt-4 text-[12.5px] text-muted">
-                Accord avec l&apos;IA : part des réponses où vous avez retenu sa
-                première proposition. Il mesure sa fiabilité, pas la vôtre.
-              </p>
-            </Card>
+                  <p className="mt-1 text-[13px] text-muted">
+                    Accord avec l&apos;IA :{" "}
+                    {s.ai_agreement_rate === null
+                      ? "pas encore mesuré"
+                      : `${Math.round(s.ai_agreement_rate * 100)} %`}
+                    . Il mesure la fiabilité de l&apos;IA, pas la vôtre.
+                  </p>
+                </Card>
+              ) : null}
+            </div>
           </div>
-
           {!reviewer ? (
             <p className="mt-5 flex items-center gap-2 rounded-xl bg-surface px-4 py-3 text-[13.5px] text-muted">
               <Leaf className="size-4" aria-hidden /> Vous consultez : la
@@ -256,89 +130,141 @@ export default async function AgronomistHomePage() {
             </p>
           ) : null}
         </>
-      ) : (
-        <Card className="mt-6 p-6 text-[14px] text-muted">
-          Tableau de bord indisponible pour le moment.
-        </Card>
       )}
     </AppShell>
   );
 }
 
-function Tile({
-  href,
-  icon: Icon,
-  label,
-  value,
-  unit,
-  hint,
-  strong,
-  tone,
+const DOT = {
+  urgent: "bg-danger",
+  week: "bg-gold",
+  later: "bg-leaf",
+} as const;
+
+function Section({
+  level,
+  items,
+  compact,
 }: {
-  href: string;
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  value: number;
-  unit?: string;
-  hint: string;
-  strong?: boolean;
-  tone?: "warning";
+  level: TodoItem["level"];
+  items: TodoItem[];
+  compact?: boolean;
 }) {
+  const meta = LEVELS.find((l) => l.level === level)!;
   return (
-    <Link
-      href={href}
-      className={cn(
-        "group flex flex-col justify-between gap-4 rounded-2xl p-5 shadow-card transition-shadow hover:shadow-pop",
-        strong ? "bg-deep text-white" : "bg-canvas",
+    <Card className="rounded-[26px] p-6">
+      <div className="mb-3 flex items-center gap-2">
+        <span className={cn("size-2.5 rounded-full", DOT[level])} />
+        <h2 className="flex-1 text-[16px]">{meta.title}</h2>
+        <span className="text-[13px] text-muted">{items.length}</span>
+      </div>
+      {items.length === 0 ? (
+        <p className="rounded-xl bg-surface px-4 py-3 text-[13.5px] text-muted">
+          {meta.empty}
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {items.map((item) => (
+            <li key={item.key}>
+              <Row item={item} compact={compact} />
+            </li>
+          ))}
+        </ul>
       )}
-    >
-      <span className="flex items-center justify-between">
-        <span
-          className={cn(
-            "text-[14px] font-bold",
-            strong ? "text-white/80" : "text-muted",
-          )}
-        >
-          {label}
-        </span>
-        <Icon
-          className={cn(
-            "size-5",
-            strong ? "text-gold" : tone ? "text-[#b07d00]" : "text-forest",
-          )}
-          aria-hidden
-        />
-      </span>
-      <span>
-        <span
-          className={cn(
-            "tabular block font-mono text-[34px] leading-none font-semibold",
-            strong ? "text-gold" : tone ? "text-[#b07d00]" : "",
-          )}
-        >
-          {value}
-          {unit ? <span className="ml-1 text-[18px]">{unit}</span> : null}
-        </span>
-        <span
-          className={cn(
-            "mt-1.5 block text-[13px]",
-            strong ? "text-white/70" : "text-muted",
-          )}
-        >
-          {hint}
-        </span>
-      </span>
-    </Link>
+    </Card>
   );
 }
 
-function Figure({ label, value }: { label: string; value: string }) {
+const ICONS: Record<
+  TodoItem["kind"],
+  React.ComponentType<{ className?: string }>
+> = {
+  urgent_diagnostics: TriangleAlert,
+  prepare_campaign: CalendarDays,
+  my_requests: Inbox,
+  followups: RotateCcw,
+  late_cycles: Clock,
+  missing_calendar: CalendarDays,
+  help_requests: MessageCircle,
+  shared_queue: Users,
+  knowledge: BookOpen,
+  calendars_to_validate: CalendarDays,
+  itineraries_to_validate: Route,
+};
+
+const ROW = {
+  danger: "bg-danger-bg",
+  warning: "bg-warning-bg",
+  plain: "bg-surface",
+} as const;
+
+const ICON_TONE = {
+  danger: "text-danger",
+  warning: "text-[#8a5a00]",
+  plain: "text-forest",
+} as const;
+
+function Row({ item, compact }: { item: TodoItem; compact?: boolean }) {
+  const tone = rowTone(item);
+  const Icon = ICONS[item.kind] ?? Sprout;
   return (
-    <div className="rounded-xl bg-surface p-3">
-      <dt className="text-[12px] font-bold text-muted">{label}</dt>
-      <dd className="tabular mt-1 font-mono text-[22px] font-semibold">
-        {value}
-      </dd>
+    <div
+      className={cn(
+        "flex items-center gap-4 rounded-xl px-4 py-3",
+        ROW[tone],
+        compact && "gap-3",
+      )}
+    >
+      <Icon className={cn("size-5 shrink-0", ICON_TONE[tone])} aria-hidden />
+      <div className="min-w-0 flex-1">
+        <p className="text-[14px] font-semibold">{item.title}</p>
+        {item.detail ? (
+          <p className="text-[12.5px] text-muted">{item.detail}</p>
+        ) : null}
+      </div>
+      <Go item={item} />
     </div>
+  );
+}
+
+function Go({ item }: { item: TodoItem }) {
+  const strong = isStrong(item);
+  const className = cn(
+    "inline-flex shrink-0 items-center gap-1.5 text-[13px] font-bold",
+    strong
+      ? cn(
+          "h-9 rounded-full px-4",
+          item.kind === "prepare_campaign"
+            ? "bg-gold text-deep hover:brightness-95"
+            : "bg-deep text-white hover:bg-forest",
+        )
+      : "text-forest hover:underline",
+  );
+  const label = (
+    <>
+      {item.action}
+      {strong ? null : <ArrowRight className="size-3.5" aria-hidden />}
+    </>
+  );
+  // Ligne d'une coopérative : on entre dans son espace, puis on ouvre la page.
+  if (item.organization) {
+    return (
+      <form action="/api/session/workspace" method="post">
+        <input
+          type="hidden"
+          name="workspace"
+          value={`org:${item.organization}`}
+        />
+        <input type="hidden" name="next" value={item.href} />
+        <button type="submit" className={className}>
+          {label}
+        </button>
+      </form>
+    );
+  }
+  return (
+    <Link href={item.href} className={className}>
+      {label}
+    </Link>
   );
 }

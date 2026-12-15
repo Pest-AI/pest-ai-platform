@@ -13,6 +13,7 @@ from apps.diagnostics.my_cooperatives import MyCooperativesView
 from apps.diagnostics.products_api import ProductViewSet
 from apps.diagnostics.research_api import ResearchCaseViewSet, ResearchDossierViewSet
 from apps.diagnostics.surveillance import HotspotsView, ReportView, ZoneAlertViewSet
+from apps.diagnostics.todo import AgronomistTodoView
 from apps.diagnostics.views import (
     CropListView,
     ImportInitialView,
@@ -59,6 +60,8 @@ urlpatterns = [
         MyCooperativesView.as_view(),
         name="agronomist-organizations",
     ),
+    # Lot 25B : « À faire » de l'agronome, rangé par urgence.
+    path("agronomist/todo/", AgronomistTodoView.as_view(), name="agronomist-todo"),
     path("research/report/", ReportView.as_view(), name="research-report"),
     path("knowledge/zones/", ZoneListView.as_view(), name="knowledge-zones"),
     path("knowledge/crops/", CropListView.as_view(), name="knowledge-crops"),
