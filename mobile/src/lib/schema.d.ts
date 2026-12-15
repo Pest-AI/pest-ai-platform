@@ -127,6 +127,97 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agronomist/invitations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mes invitations à rejoindre une coopérative */
+        get: operations["agronomist_invitations_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomist/invitations/{organization_id}/accept/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Répondre à une invitation (accepter ou refuser)
+         * @description Accepter ou refuser l'invitation d'une coopérative.
+         */
+        post: operations["agronomist_invitations_accept_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomist/invitations/{organization_id}/decline/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Répondre à une invitation (accepter ou refuser)
+         * @description Accepter ou refuser l'invitation d'une coopérative.
+         */
+        post: operations["agronomist_invitations_decline_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomist/knowledge/assign/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Réattribuer une fiche (agronome principal) */
+        post: operations["agronomist_knowledge_assign_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomist/knowledge/queue/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fiches de la base à valider, et par qui */
+        get: operations["agronomist_knowledge_queue_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agronomist/map/": {
         parameters: {
             query?: never;
@@ -218,6 +309,43 @@ export interface paths {
         get: operations["agronomist_summary_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomist/team/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Équipe agronomique (agronomes principaux) */
+        get: operations["agronomist_team_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomist/team/designate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Désigner l'agronome référent d'une coopérative (invitation)
+         * @description Réservé aux agronomes principaux. L'agronome reçoit une invitation à accepter ; l'ancien référent perd l'accès. Se désigner soi-même ne demande pas d'acceptation.
+         */
+        post: operations["agronomist_team_designate_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5811,13 +5939,19 @@ export interface components {
             /** Format: uuid */
             readonly user: string;
             title?: string;
+            /** @description Lot 26A : agronome principal (toutes les coopératives et tous les diagnostics) ; sinon, seulement les coopératives dont il est référent. */
+            principal?: boolean;
             crops?: string[];
             zones?: string[];
             /** @description Organisations dont il est l'agronome référent (agronome PEST AI seulement). */
             organizations?: string[];
+            /** @description Lot 26B : parmi elles, celles dont il n'a pas encore accepté l'invitation. */
+            readonly pending_organizations: string[];
         };
         AgronomistProfileRequest: {
             title?: string;
+            /** @description Lot 26A : agronome principal (toutes les coopératives et tous les diagnostics) ; sinon, seulement les coopératives dont il est référent. */
+            principal?: boolean;
             crops?: string[];
             zones?: string[];
             /** @description Organisations dont il est l'agronome référent (agronome PEST AI seulement). */
@@ -5948,6 +6082,16 @@ export interface components {
          * @enum {string}
          */
         ArrangementTypeEnum: "owner_operated" | "rental" | "sharecropping" | "loan" | "other" | "unknown";
+        AssignRequest: {
+            kind: components["schemas"]["KnowledgeKindEnum"];
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Vide : revenir à la répartition par culture.
+             */
+            agronomist: string | null;
+        };
         Assignment: {
             /** Format: uuid */
             readonly id: string;
@@ -7154,6 +7298,12 @@ export interface components {
          * @enum {string}
          */
         DelaySeverityEnum: "info" | "warning" | "danger";
+        DesignateRequest: {
+            /** Format: uuid */
+            organization: string;
+            /** Format: uuid */
+            agronomist: string;
+        };
         DetachProducerRequest: {
             /**
              * Format: date
@@ -7476,6 +7626,32 @@ export interface components {
          * @enum {string}
          */
         EvidenceEnum: "declared" | "observed" | "measured";
+        Fiche: {
+            kind: components["schemas"]["KnowledgeKindEnum"];
+            readonly kind_label: string;
+            /** Format: uuid */
+            id: string;
+            title: string;
+            detail: string;
+            readonly crops: string[];
+            assignees: components["schemas"]["_Person"][];
+            /**
+             * @description manual : réattribuée ; crop : par culture ; none : aux principaux.
+             *
+             *     * `manual` - manual
+             *     * `crop` - crop
+             *     * `none` - none
+             */
+            source: components["schemas"]["FicheSourceEnum"];
+            href: string;
+        };
+        /**
+         * @description * `manual` - manual
+         *     * `crop` - crop
+         *     * `none` - none
+         * @enum {string}
+         */
+        FicheSourceEnum: "manual" | "crop" | "none";
         FieldGuide: {
             /** @description Change quand une fiche change. */
             version: string;
@@ -7883,6 +8059,19 @@ export interface components {
          * @enum {string}
          */
         ImportanceEnum: "major" | "moderate" | "minor" | "unknown";
+        Invitation: {
+            /** Format: uuid */
+            organization: string;
+            name: string;
+            zone: string | null;
+            place: string | null;
+            producers: number;
+            /** @description Campagne en cours et étape. */
+            campaign: string | null;
+            invited_by: string;
+            /** Format: date-time */
+            invited_at: string;
+        };
         /** @description Adhésion créée, avec le code d'activation à transmettre (affiché une seule fois). */
         InvitationResult: {
             /** Format: uuid */
@@ -8205,6 +8394,14 @@ export interface components {
             is_ai_supported?: boolean;
             is_active?: boolean;
         };
+        /**
+         * @description * `issue` - Fiche phytosanitaire
+         *     * `calendar` - Calendrier cultural
+         *     * `itinerary` - Itinéraire technique
+         *     * `yield` - Rendement de référence
+         * @enum {string}
+         */
+        KnowledgeKindEnum: "issue" | "calendar" | "itinerary" | "yield";
         KnowledgeRef: {
             /** Format: uuid */
             id: string;
@@ -8384,11 +8581,17 @@ export interface components {
             /** Format: uuid */
             readonly user: string;
             title?: string;
+            /** @description Lot 26A : agronome principal (toutes les coopératives et tous les diagnostics) ; sinon, seulement les coopératives dont il est référent. */
+            principal?: boolean;
             crops?: string[];
             zones?: string[];
             /** @description Organisations dont il est l'agronome référent (agronome PEST AI seulement). */
             organizations?: string[];
+            /** @description Lot 26B : parmi elles, celles dont il n'a pas encore accepté l'invitation. */
+            readonly pending_organizations: string[];
             readonly is_reviewer: boolean;
+            /** @description Lot 26A : voit toutes les coopératives. */
+            readonly is_principal: boolean;
         };
         /** @description Ce que voit la coopérative : son contrat, son utilisation, les alertes. */
         MyContract: {
@@ -8425,6 +8628,10 @@ export interface components {
             diagnostics_urgent: number;
             late_cycles: number;
             help_open: number;
+            /** @description Lot 26A : nom de l'agronome référent (null : aucun). */
+            lead: string | null;
+            /** @description Lot 26A : l'agronome connecté en est le référent. */
+            mine: boolean;
         };
         /**
          * @description * `yours` - yours
@@ -8624,9 +8831,10 @@ export interface components {
          *     * `declaration_new` - Déclaration d'un producteur à confirmer
          *     * `declaration_done` - Déclaration confirmée ou refusée
          *     * `advice` - Conseil de l'agronome
+         *     * `team_invitation` - Équipe agronomique : invitation ou réponse
          * @enum {string}
          */
-        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert" | "budget" | "cycle_delay" | "help_request" | "help_reply" | "producer_new" | "weather_alert" | "crop_alert" | "weekly_summary" | "agenda_reminder" | "declaration_new" | "declaration_done" | "advice";
+        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert" | "budget" | "cycle_delay" | "help_request" | "help_reply" | "producer_new" | "weather_alert" | "crop_alert" | "weekly_summary" | "agenda_reminder" | "declaration_new" | "declaration_done" | "advice" | "team_invitation";
         /** @enum {unknown} */
         NullEnum: null;
         Observation: {
@@ -11155,6 +11363,12 @@ export interface components {
             /** Format: uri */
             endpoint: string;
         };
+        Queue: {
+            items: components["schemas"]["Fiche"][];
+            counts: {
+                [key: string]: number;
+            };
+        };
         QueueCounts: {
             followups: number;
             to_review: number;
@@ -12353,6 +12567,24 @@ export interface components {
             readonly resolution_notes: string;
             readonly can_apply_client: boolean;
         };
+        Team: {
+            members: components["schemas"]["TeamMember"][];
+            /** @description Coopératives ouvertes sans référent. */
+            without_lead: components["schemas"]["_OrgRef"][];
+        };
+        TeamMember: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            title: string;
+            principal: boolean;
+            /** @description Coopératives rejointes (référent). */
+            organizations: components["schemas"]["_OrgRef"][];
+            /** @description Invitations en attente de sa réponse. */
+            invitations: components["schemas"]["_OrgRef"][];
+            /** @description Cultures suivies. */
+            crops: string[];
+        };
         /**
          * @description * `titled_property` - Titre foncier
          *     * `communal_allocation` - Affectation communale (domaine national)
@@ -12893,6 +13125,11 @@ export interface components {
             zones: components["schemas"]["_Option"][];
             crops: components["schemas"]["_Option"][];
         };
+        _OrgRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         _OrgRow: {
             /** Format: uuid */
             id: string;
@@ -12924,6 +13161,11 @@ export interface components {
             /** Format: date-time */
             until: string;
             bucket: components["schemas"]["BucketEnum"];
+        };
+        _Person: {
+            /** Format: uuid */
+            id: string;
+            readonly name: string;
         };
         _Point: {
             /** Format: date */
@@ -13348,6 +13590,110 @@ export interface operations {
             };
         };
     };
+    agronomist_invitations_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invitation"][];
+                };
+            };
+        };
+    };
+    agronomist_invitations_accept_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    agronomist_invitations_decline_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    agronomist_knowledge_assign_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AssignRequest"];
+                "multipart/form-data": components["schemas"]["AssignRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    agronomist_knowledge_queue_retrieve: {
+        parameters: {
+            query?: {
+                scope?: "all" | "mine" | "unassigned";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Queue"];
+                };
+            };
+        };
+    };
     agronomist_map_retrieve: {
         parameters: {
             query?: {
@@ -13393,7 +13739,10 @@ export interface operations {
     };
     agronomist_organizations_list: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Lot 26A : toutes les coopératives (agronome principal seulement). */
+                all?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -13452,6 +13801,49 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AgronomistSummary"];
                 };
+            };
+        };
+    };
+    agronomist_team_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Team"];
+                };
+            };
+        };
+    };
+    agronomist_team_designate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DesignateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DesignateRequest"];
+                "multipart/form-data": components["schemas"]["DesignateRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

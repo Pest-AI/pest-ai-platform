@@ -247,6 +247,108 @@ paths:
                 items:
                   $ref: '#/components/schemas/Hotspot'
           description: ''
+  /api/v1/agronomist/invitations/:
+    get:
+      operationId: agronomist_invitations_list
+      summary: Mes invitations à rejoindre une coopérative
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Invitation'
+          description: ''
+  /api/v1/agronomist/invitations/{organization_id}/accept/:
+    post:
+      operationId: agronomist_invitations_accept_create
+      description: Accepter ou refuser l'invitation d'une coopérative.
+      summary: Répondre à une invitation (accepter ou refuser)
+      parameters:
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/agronomist/invitations/{organization_id}/decline/:
+    post:
+      operationId: agronomist_invitations_decline_create
+      description: Accepter ou refuser l'invitation d'une coopérative.
+      summary: Répondre à une invitation (accepter ou refuser)
+      parameters:
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/agronomist/knowledge/assign/:
+    post:
+      operationId: agronomist_knowledge_assign_create
+      summary: Réattribuer une fiche (agronome principal)
+      tags:
+      - diagnostics
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AssignRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AssignRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/agronomist/knowledge/queue/:
+    get:
+      operationId: agronomist_knowledge_queue_retrieve
+      summary: Fiches de la base à valider, et par qui
+      parameters:
+      - in: query
+        name: scope
+        schema:
+          type: string
+          enum:
+          - all
+          - mine
+          - unassigned
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Queue'
+          description: ''
   /api/v1/agronomist/map/:
     get:
       operationId: agronomist_map_retrieve
@@ -296,6 +398,12 @@ paths:
         enrôlement face aux objectifs, diagnostics en attente, cycles en retard, demandes
         d''aide ouvertes. Celles où l''agronome doit agir viennent d''abord.'
       summary: Mes coopératives (agronome référent)
+      parameters:
+      - in: query
+        name: all
+        schema:
+          type: boolean
+        description: 'Lot 26A : toutes les coopératives (agronome principal seulement).'
       tags:
       - diagnostics
       security:
@@ -361,6 +469,47 @@ paths:
               schema:
                 $ref: '#/components/schemas/AgronomistSummary'
           description: ''
+  /api/v1/agronomist/team/:
+    get:
+      operationId: agronomist_team_retrieve
+      summary: Équipe agronomique (agronomes principaux)
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+          description: ''
+  /api/v1/agronomist/team/designate/:
+    post:
+      operationId: agronomist_team_designate_create
+      description: Réservé aux agronomes principaux. L'agronome reçoit une invitation
+        à accepter ; l'ancien référent perd l'accès. Se désigner soi-même ne demande
+        pas d'acceptation.
+      summary: Désigner l'agronome référent d'une coopérative (invitation)
+      tags:
+      - diagnostics
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DesignateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DesignateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DesignateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/agronomist/todo/:
     get:
       operationId: agronomist_todo_retrieve
@@ -11986,6 +12135,10 @@ components:
         title:
           type: string
           maxLength: 120
+        principal:
+          type: boolean
+          description: 'Lot 26A : agronome principal (toutes les coopératives et tous
+            les diagnostics) ; sinon, seulement les coopératives dont il est référent.'
         crops:
           type: array
           items:
@@ -12003,7 +12156,16 @@ components:
             format: uuid
           description: Organisations dont il est l'agronome référent (agronome PEST
             AI seulement).
+        pending_organizations:
+          type: array
+          items:
+            type: string
+            format: uuid
+          readOnly: true
+          description: 'Lot 26B : parmi elles, celles dont il n''a pas encore accepté
+            l''invitation.'
       required:
+      - pending_organizations
       - user
     AgronomistProfileRequest:
       type: object
@@ -12011,6 +12173,10 @@ components:
         title:
           type: string
           maxLength: 120
+        principal:
+          type: boolean
+          description: 'Lot 26A : agronome principal (toutes les coopératives et tous
+            les diagnostics) ; sinon, seulement les coopératives dont il est référent.'
         crops:
           type: array
           items:
@@ -12308,6 +12474,23 @@ components:
         * `loan` - Prêt
         * `other` - Autre
         * `unknown` - Inconnu
+    AssignRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/KnowledgeKindEnum'
+        id:
+          type: string
+          format: uuid
+        agronomist:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'Vide : revenir à la répartition par culture.'
+      required:
+      - agronomist
+      - id
+      - kind
     Assignment:
       type: object
       properties:
@@ -15354,6 +15537,18 @@ components:
         * `info` - Information
         * `warning` - Attention
         * `danger` - Urgent
+    DesignateRequest:
+      type: object
+      properties:
+        organization:
+          type: string
+          format: uuid
+        agronomist:
+          type: string
+          format: uuid
+      required:
+      - agronomist
+      - organization
     DetachProducerRequest:
       type: object
       properties:
@@ -16076,6 +16271,61 @@ components:
         * `declared` - Déclaré par le producteur
         * `observed` - Constaté par l'agent
         * `measured` - Mesuré ou analysé
+    Fiche:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/KnowledgeKindEnum'
+        kind_label:
+          type: string
+          readOnly: true
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        detail:
+          type: string
+        crops:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        assignees:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Person'
+        source:
+          allOf:
+          - $ref: '#/components/schemas/FicheSourceEnum'
+          description: |-
+            manual : réattribuée ; crop : par culture ; none : aux principaux.
+
+            * `manual` - manual
+            * `crop` - crop
+            * `none` - none
+        href:
+          type: string
+      required:
+      - assignees
+      - crops
+      - detail
+      - href
+      - id
+      - kind
+      - kind_label
+      - source
+      - title
+    FicheSourceEnum:
+      enum:
+      - manual
+      - crop
+      - none
+      type: string
+      description: |-
+        * `manual` - manual
+        * `crop` - crop
+        * `none` - none
     FieldGuide:
       type: object
       properties:
@@ -17071,6 +17321,40 @@ components:
         * `moderate` - Modéré
         * `minor` - Secondaire
         * `unknown` - Inconnu
+    Invitation:
+      type: object
+      properties:
+        organization:
+          type: string
+          format: uuid
+        name:
+          type: string
+        zone:
+          type: string
+          nullable: true
+        place:
+          type: string
+          nullable: true
+        producers:
+          type: integer
+        campaign:
+          type: string
+          nullable: true
+          description: Campagne en cours et étape.
+        invited_by:
+          type: string
+        invited_at:
+          type: string
+          format: date-time
+      required:
+      - campaign
+      - invited_at
+      - invited_by
+      - name
+      - organization
+      - place
+      - producers
+      - zone
     InvitationResult:
       type: object
       description: Adhésion créée, avec le code d'activation à transmettre (affiché
@@ -17950,6 +18234,18 @@ components:
       - code
       - id
       - name_fr
+    KnowledgeKindEnum:
+      enum:
+      - issue
+      - calendar
+      - itinerary
+      - yield
+      type: string
+      description: |-
+        * `issue` - Fiche phytosanitaire
+        * `calendar` - Calendrier cultural
+        * `itinerary` - Itinéraire technique
+        * `yield` - Rendement de référence
     KnowledgeRef:
       type: object
       properties:
@@ -18335,6 +18631,10 @@ components:
         title:
           type: string
           maxLength: 120
+        principal:
+          type: boolean
+          description: 'Lot 26A : agronome principal (toutes les coopératives et tous
+            les diagnostics) ; sinon, seulement les coopératives dont il est référent.'
         crops:
           type: array
           items:
@@ -18352,11 +18652,25 @@ components:
             format: uuid
           description: Organisations dont il est l'agronome référent (agronome PEST
             AI seulement).
+        pending_organizations:
+          type: array
+          items:
+            type: string
+            format: uuid
+          readOnly: true
+          description: 'Lot 26B : parmi elles, celles dont il n''a pas encore accepté
+            l''invitation.'
         is_reviewer:
           type: boolean
           readOnly: true
+        is_principal:
+          type: boolean
+          readOnly: true
+          description: 'Lot 26A : voit toutes les coopératives.'
       required:
+      - is_principal
       - is_reviewer
+      - pending_organizations
       - user
     MyContract:
       type: object
@@ -18431,6 +18745,13 @@ components:
           type: integer
         help_open:
           type: integer
+        lead:
+          type: string
+          nullable: true
+          description: 'Lot 26A : nom de l''agronome référent (null : aucun).'
+        mine:
+          type: boolean
+          description: 'Lot 26A : l''agronome connecté en est le référent.'
       required:
       - area_m2
       - campaign
@@ -18439,6 +18760,8 @@ components:
       - help_open
       - id
       - late_cycles
+      - lead
+      - mine
       - name
       - place
       - producers
@@ -18919,6 +19242,7 @@ components:
       - declaration_new
       - declaration_done
       - advice
+      - team_invitation
       type: string
       description: |-
         * `diagnostic_new` - Nouvelle demande de diagnostic
@@ -18940,6 +19264,7 @@ components:
         * `declaration_new` - Déclaration d'un producteur à confirmer
         * `declaration_done` - Déclaration confirmée ou refusée
         * `advice` - Conseil de l'agronome
+        * `team_invitation` - Équipe agronomique : invitation ou réponse
     NullEnum:
       enum:
       - null
@@ -24659,6 +24984,20 @@ components:
           maxLength: 1000
       required:
       - endpoint
+    Queue:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Fiche'
+        counts:
+          type: object
+          additionalProperties:
+            type: integer
+      required:
+      - counts
+      - items
     QueueCounts:
       type: object
       properties:
@@ -27607,6 +27946,56 @@ components:
       - resolved_by_name
       - server_row_version
       - summary
+    Team:
+      type: object
+      properties:
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamMember'
+        without_lead:
+          type: array
+          items:
+            $ref: '#/components/schemas/_OrgRef'
+          description: Coopératives ouvertes sans référent.
+      required:
+      - members
+      - without_lead
+    TeamMember:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        title:
+          type: string
+        principal:
+          type: boolean
+        organizations:
+          type: array
+          items:
+            $ref: '#/components/schemas/_OrgRef'
+          description: Coopératives rejointes (référent).
+        invitations:
+          type: array
+          items:
+            $ref: '#/components/schemas/_OrgRef'
+          description: Invitations en attente de sa réponse.
+        crops:
+          type: array
+          items:
+            type: string
+          description: Cultures suivies.
+      required:
+      - crops
+      - id
+      - invitations
+      - name
+      - organizations
+      - principal
+      - title
     TenureTypeEnum:
       enum:
       - titled_property
@@ -28827,6 +29216,17 @@ components:
       - organization_types
       - organizations
       - zones
+    _OrgRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
     _OrgRow:
       type: object
       properties:
@@ -28909,6 +29309,18 @@ components:
       - days
       - since
       - until
+    _Person:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
     _Point:
       type: object
       properties:
