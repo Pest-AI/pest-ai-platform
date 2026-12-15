@@ -16,6 +16,10 @@ export type Specialties = {
   crops: string[];
   zones: string[];
   organizations: string[];
+  /** Lot 26A : agronome principal (toutes les coopératives). */
+  principal: boolean;
+  /** Lot 26B : coopératives dont il n'a pas encore accepté l'invitation. */
+  pending?: string[];
 };
 /** Organisation qu'un agronome PEST AI peut piloter, avec son référent actuel. */
 export type LeadChoice = Choice & { currentLead: string | null };
@@ -83,6 +87,27 @@ export function SpecialtiesDialog({
               selected={value.zones}
             />
             {leadChoices ? (
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line px-4 py-3 has-[:checked]:border-gold has-[:checked]:bg-warning-bg">
+                <input type="hidden" name="principal_field" value="1" />
+                <input
+                  type="checkbox"
+                  name="principal"
+                  defaultChecked={value.principal}
+                  className="mt-1 accent-forest"
+                />
+                <span>
+                  <span className="block text-[14px] font-semibold">
+                    Agronome principal
+                  </span>
+                  <span className="block text-[12.5px] text-muted">
+                    Voit toutes les coopératives et tous les diagnostics, et
+                    reçoit les demandes sans référent. Sinon : seulement les
+                    coopératives dont il est référent.
+                  </span>
+                </span>
+              </label>
+            ) : null}
+            {leadChoices ? (
               <fieldset>
                 <input type="hidden" name="lead_field" value="1" />
                 <legend className="text-[14px] font-semibold">
@@ -91,7 +116,7 @@ export function SpecialtiesDialog({
                 <p className="mt-0.5 text-[12.5px] text-muted">
                   Agronome référent : leurs demandes de diagnostic lui sont
                   proposées en premier. Une coopérative n&apos;a qu&apos;un
-                  référent.
+                  référent. Il reçoit une invitation à accepter.
                 </p>
                 {leadChoices.length === 0 ? (
                   <p className="mt-2 text-[13px] text-muted">
@@ -114,6 +139,11 @@ export function SpecialtiesDialog({
                           <span className="min-w-0 flex-1 truncate font-semibold">
                             {o.name}
                           </span>
+                          {value.pending?.includes(o.code) ? (
+                            <span className="shrink-0 rounded-full bg-warning-bg px-2 py-0.5 text-[12px] font-semibold text-[#8a5a00]">
+                              invitation en attente
+                            </span>
+                          ) : null}
                           {o.currentLead &&
                           !value.organizations.includes(o.code) ? (
                             <span className="shrink-0 text-[12px] text-muted">

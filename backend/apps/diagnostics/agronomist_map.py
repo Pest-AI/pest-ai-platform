@@ -29,9 +29,11 @@ from apps.parcels.views import MAP_LIMIT, parse_bbox
 
 
 def _lead_orgs(user):
-    return LeadAgronomist.objects.filter(
-        agronomist=user, organization__is_archived=False
-    ).values_list("organization_id", flat=True)
+    return (
+        LeadAgronomist.objects.accepted()
+        .filter(agronomist=user, organization__is_archived=False)
+        .values_list("organization_id", flat=True)
+    )
 
 
 def scope(user, params):

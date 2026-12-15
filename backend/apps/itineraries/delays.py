@@ -30,7 +30,7 @@ def organizations_followed(user):
     )
     led = Organization.objects.filter(
         status=Organization.Status.ACTIVE,
-        pk__in=LeadAgronomist.objects.filter(agronomist=user).values("organization_id"),
+        pk__in=LeadAgronomist.objects.accepted().filter(agronomist=user).values("organization_id"),
     )
     return (managed | led).distinct()
 

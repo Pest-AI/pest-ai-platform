@@ -8,7 +8,7 @@ from rest_framework.test import APIClient
 from apps.agriculture import stages
 from apps.agriculture.models import AgriculturalCampaign
 from apps.agriculture.tests import test_agriculture as base
-from apps.diagnostics.leads import set_lead
+from apps.diagnostics.leads import accept, set_lead
 from apps.organizations.models import Organization
 
 pytestmark = pytest.mark.django_db
@@ -46,7 +46,9 @@ def campaign(admin):
 def test_cartes_de_mes_cooperatives(agronomist, orgs, admin_user, campaign):
     guede, podor = orgs
     set_lead(guede, agronomist, admin_user)
+    accept(guede, agronomist)  # lot 26B : il accepte l'invitation
     set_lead(podor, agronomist, admin_user)
+    accept(podor, agronomist)  # lot 26B : il accepte l'invitation
     guede.target_members = 15
     guede.save()
 
@@ -89,6 +91,7 @@ def test_cartes_de_mes_cooperatives(agronomist, orgs, admin_user, campaign):
 
 def test_seulement_les_siennes_et_droits(agronomist, orgs, admin_user, make_org, make_member):
     set_lead(orgs[0], agronomist, admin_user)
+    accept(orgs[0], agronomist)  # lot 26B : il accepte l'invitation
     other = make_member(make_org("PEST AI bis"), "agronomist")[0]
     assert as_user(other).get(URL).json() == []
     agent = make_member(orgs[0], "field_agent")[0]

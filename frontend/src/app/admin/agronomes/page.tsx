@@ -287,7 +287,7 @@ export default async function AdminAgronomistsPage({
                       <span className="truncate">{row.organization}</span>
                       {pestAi ? (
                         <span className="shrink-0 rounded-md bg-deep px-2 py-0.5 text-[11.5px] font-bold text-gold">
-                          Valide
+                          {profile?.principal ? "Principal" : "Valide"}
                         </span>
                       ) : null}
                     </span>
@@ -319,6 +319,8 @@ export default async function AdminAgronomistsPage({
                           crops: profile?.crops ?? [],
                           zones: profile?.zones ?? [],
                           organizations: profile?.organizations ?? [],
+                          principal: profile?.principal ?? false,
+                          pending: profile?.pending_organizations ?? [],
                         }}
                         crops={cropChoices}
                         zones={zoneChoices}

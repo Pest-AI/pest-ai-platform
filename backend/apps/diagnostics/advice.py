@@ -65,9 +65,8 @@ def audience(organization, crop=None) -> dict:
 
 def _my_org(user, organization_id):
     lead = (
-        LeadAgronomist.objects.filter(
-            agronomist=user, organization_id=organization_id, organization__is_archived=False
-        )
+        LeadAgronomist.objects.accepted()
+        .filter(agronomist=user, organization_id=organization_id, organization__is_archived=False)
         .select_related("organization")
         .first()
     )
