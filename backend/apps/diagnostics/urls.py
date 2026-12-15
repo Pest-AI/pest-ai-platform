@@ -9,6 +9,7 @@ from apps.diagnostics.agronomists import (
 )
 from apps.diagnostics.diagnosis_api import DiagnosticViewSet, ReviewQueueViewSet
 from apps.diagnostics.field_guide import FieldGuideView
+from apps.diagnostics.my_cooperatives import MyCooperativesView
 from apps.diagnostics.products_api import ProductViewSet
 from apps.diagnostics.research_api import ResearchCaseViewSet, ResearchDossierViewSet
 from apps.diagnostics.surveillance import HotspotsView, ReportView, ZoneAlertViewSet
@@ -52,6 +53,12 @@ urlpatterns = [
     path("agronomist/me/", MyAgronomistProfileView.as_view(), name="agronomist-me"),
     path("agronomist/summary/", AgronomistSummaryView.as_view(), name="agronomist-summary"),
     path("agronomist/hotspots/", HotspotsView.as_view(), name="agronomist-hotspots"),
+    # Lot 25A : cartes « Mes coopératives » de l'agronome référent.
+    path(
+        "agronomist/organizations/",
+        MyCooperativesView.as_view(),
+        name="agronomist-organizations",
+    ),
     path("research/report/", ReportView.as_view(), name="research-report"),
     path("knowledge/zones/", ZoneListView.as_view(), name="knowledge-zones"),
     path("knowledge/crops/", CropListView.as_view(), name="knowledge-crops"),

@@ -8,6 +8,23 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 25A — décembre 2026
+
+Espace agronome : « Mes coopératives ». **Aucune migration.**
+
+- **Web OS** : la rubrique « Mes coopératives » de l'agronome PEST AI (jusqu'ici « Bientôt »)
+  ouvre `/agronome/cooperatives` : une carte par organisation dont il est le référent, avec la
+  campagne en cours et son étape (« Étape 3 sur 7 : Enrôlement, jour 44 sur 21 »), un badge
+  (À vous, Retard N j, Dans les temps, Parcours à lancer, Sans campagne), les jauges
+  ré-enrôlés, producteurs et surface face aux objectifs, et les diagnostics en attente, cycles
+  en retard et demandes d'aide ouvertes. À l'étape Préparation, la carte est encadrée en or et
+  son bouton « Préparer la campagne » ouvre la campagne dans l'espace de la coopérative ;
+  sinon « Ouvrir l'espace de la coopérative ». Les cartes où il doit agir viennent d'abord.
+- **Session** : `POST /api/session/workspace` accepte un champ `next` (adresse du site
+  seulement, sinon le tableau de bord).
+- **API** : `GET /agronomist/organizations/`. Cycles en retard : même règle que le suivi des
+  itinéraires (étape en retard ou retard de calendrier).
+
 ## Lot 24J — décembre 2026
 
 Ré-enrôlement d'une campagne à l'autre. **Une migration** (`agriculture/0008_reenrolement`) :

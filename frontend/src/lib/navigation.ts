@@ -126,8 +126,8 @@ export const AGRONOMY_NAV: NavSection[] = [
     items: [
       { label: "À faire", icon: "check", href: "/agronome" },
       { label: "Carte", icon: "map", href: "/surveillance", match: ["/surveillance"] },
-      // Lot 23C : liste des coopératives suivies et de leurs campagnes.
-      { label: "Mes coopératives", icon: "building" },
+      // Lot 25A : coopératives dont il est l'agronome référent, et leurs campagnes.
+      { label: "Mes coopératives", icon: "building", href: "/agronome/cooperatives" },
       { label: "Diagnostics", icon: "leaf", href: "/diagnostics", match: ["/diagnostics"] },
       { label: "Référentiels", icon: "book", href: "/connaissances", match: ["/connaissances"], tabs: KNOWLEDGE_TABS },
       { label: "Recherche", icon: "scroll", href: "/recherche/dossiers", match: ["/recherche"], tabs: RESEARCH_TABS },
