@@ -88,8 +88,11 @@ def _item(level, kind, title, detail="", *, count=1, action="Y aller", href, org
 
 
 def _diagnostics(user, lead_orgs: set) -> list[dict]:
+    from apps.diagnostics.access import scoped_diagnostics
+
     items = []
-    waiting = Diagnostic.objects.filter(status=DiagnosticStatus.TO_REVIEW)
+    # Lot 26A : un agronome qui n'est pas principal ne voit que ses coopératives.
+    waiting = scoped_diagnostics(user, Diagnostic.objects.filter(status=DiagnosticStatus.TO_REVIEW))
     # Les miennes et celles que personne n'a prises : pas celles d'un collègue.
     open_to_me = waiting.filter(Q(assigned_to=user) | Q(assigned_to__isnull=True))
     urgent = open_to_me.filter(observation__severity="high")
@@ -324,7 +327,8 @@ def _references(user, profile, leads) -> list[dict]:
 def todo(user) -> dict:
     profile = AgronomistProfile.objects.filter(user=user).prefetch_related("crops", "zones").first()
     leads = list(
-        LeadAgronomist.objects.filter(agronomist=user, organization__is_archived=False)
+        LeadAgronomist.objects.accepted()
+        .filter(agronomist=user, organization__is_archived=False)
         .select_related("organization__agro_zone")
         .order_by("organization__name")
     )

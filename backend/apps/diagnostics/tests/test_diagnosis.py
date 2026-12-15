@@ -60,6 +60,10 @@ def inline(settings, monkeypatch):
 def reviewer(make_org, make_member):
     pest_ai = make_org("PEST AI", organization_type=Organization.OrganizationType.PEST_AI)
     user = make_member(pest_ai, "agronomist")[0]
+    # Lot 26A : l'équipe des tests est agronome principale (voit toutes les coopératives).
+    from apps.diagnostics.models import AgronomistProfile
+
+    AgronomistProfile.objects.create(user=user, is_principal=True)
     c = APIClient()
     c.force_authenticate(user=user)
     return c
@@ -444,9 +448,9 @@ def test_repartition_entre_agronomes(agent, parcel, make_org, make_member, tomat
     vallee = make_member(pest_ai, "agronomist")[0]
     niayes = make_member(pest_ai, "agronomist")[0]
     tomato = Crop.objects.get(code="tomato")
-    p1 = AgronomistProfile.objects.create(user=vallee)
+    p1 = AgronomistProfile.objects.create(user=vallee, is_principal=True)
     p1.zones.set([AgroZone.objects.get(code="vfs")])
-    p2 = AgronomistProfile.objects.create(user=niayes)
+    p2 = AgronomistProfile.objects.create(user=niayes, is_principal=True)
     p2.zones.set([AgroZone.objects.get(code="niayes")])
     p2.crops.set([tomato])
 
@@ -498,7 +502,7 @@ def test_agronome_referent_de_la_cooperative(
     dethie = make_member(pest_ai, "agronomist")[0]
     ibrahima = make_member(pest_ai, "agronomist")[0]
     # Ibrahima suit la zone et la culture : il serait choisi sans référent.
-    profile = AgronomistProfile.objects.create(user=ibrahima)
+    profile = AgronomistProfile.objects.create(user=ibrahima, is_principal=True)
     profile.zones.set([AgroZone.objects.get(code="vfs")])
     profile.crops.set([Crop.objects.get(code="tomato")])
 
@@ -514,6 +518,11 @@ def test_agronome_referent_de_la_cooperative(
     url = f"/api/v1/platform/agronomist-profiles/{dethie.pk}/"
     saved = admin.put(url, {"organizations": [str(org.pk)]}, format="json")
     assert saved.status_code == 200 and saved.json()["organizations"] == [str(org.pk)]
+    # Lot 26B : c'est une invitation ; il l'accepte.
+    assert saved.json()["pending_organizations"] == [str(org.pk)]
+    from apps.diagnostics.leads import accept
+
+    accept(org, dethie)
 
     # Un agronome de coopérative ne peut pas être référent.
     coop_agro = make_member(org, "agronomist")[0]
@@ -539,7 +548,7 @@ def test_agronome_referent_de_la_cooperative(
     row = next(r for r in build_overview({})["organizations"] if r["id"] == org.pk)
     assert row["lead_agronomist"] == f"{dethie.first_name} {dethie.last_name}".strip()
 
-    # Le référent voit l'espace de la coopérative (parcelles, fiches) sans invitation à accepter.
+    # Le référent, une fois l'invitation acceptée, voit l'espace de la coopérative.
     c.credentials(HTTP_X_WORKSPACE=f"org:{org.pk}")
     assert c.get("/api/v1/parcels/").status_code == 200
     assert c.get(f"/api/v1/parcels/{parcel['id']}/").status_code == 200

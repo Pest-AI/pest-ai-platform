@@ -6,7 +6,7 @@ import pytest
 
 from apps.agriculture import stages
 from apps.agriculture.models import Crop
-from apps.diagnostics.leads import set_lead
+from apps.diagnostics.leads import accept, set_lead
 from apps.diagnostics.models import AgronomistProfile, AgroZone
 from apps.diagnostics.tests import test_lot25a as lot25a
 from apps.itineraries.models import CropCalendar
@@ -27,6 +27,7 @@ def test_a_faire_range_par_urgence(agronomist, orgs, admin_user, campaign):
     profile.crops.set([tomato])
     CropCalendar.objects.filter(crop=tomato).delete()
     set_lead(guede, agronomist, admin_user)
+    accept(guede, agronomist)  # lot 26B : il accepte l'invitation
     stages.start_stage(
         campaign,
         stage="preparation",

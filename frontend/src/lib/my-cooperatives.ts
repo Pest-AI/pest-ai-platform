@@ -16,7 +16,10 @@ export function badge(card: CoopCard): Badge {
   const overdue = card.campaign?.stage?.overdue_days ?? 0;
   switch (card.state) {
     case "yours":
-      return { label: "À vous", tone: "gold" };
+      // Lot 26A : vue « Toutes » de l'agronome principal ; la préparation revient au référent.
+      return card.mine
+        ? { label: "À vous", tone: "gold" }
+        : { label: "En préparation", tone: "warning" };
     case "late":
       return { label: `Retard ${overdue} j`, tone: "warning" };
     case "on_time":
@@ -43,7 +46,7 @@ export function stageLine(card: CoopCard): string {
 
 /** Ce que l'agronome a à faire, quand c'est à lui (étape Préparation). */
 export function yourTask(card: CoopCard): string | null {
-  return card.state === "yours"
+  return card.state === "yours" && card.mine
     ? "Choisir les spéculations, valider les itinéraires techniques"
     : null;
 }
@@ -117,7 +120,7 @@ export function primaryAction(card: CoopCard): {
   next: string;
   gold: boolean;
 } {
-  if (card.state === "yours" && card.campaign) {
+  if (card.state === "yours" && card.mine && card.campaign) {
     return {
       label: "Préparer la campagne",
       next: `/campagnes/${card.campaign.id}`,
@@ -137,11 +140,17 @@ export function headline(cards: CoopCard[]): string {
     return "Aucune coopérative ne vous est encore confiée.";
   const n = cards.length;
   const base = `${n} ${plural(n, "coopérative suivie", "coopératives suivies")}`;
-  const yours = cards.filter((c) => c.state === "yours").length;
+  const yours = cards.filter((c) => c.state === "yours" && c.mine).length;
   const late = cards.filter((c) => c.state === "late").length;
   const parts: string[] = [];
   if (yours)
     parts.push(`${yours} en préparation de campagne : c'est à vous d'agir`);
   if (late) parts.push(`${late} en retard`);
   return parts.length ? `${base}, dont ${parts.join(", ")}.` : `${base}.`;
+}
+
+/** Lot 26A : référent affiché dans la vue « Toutes » de l'agronome principal. */
+export function leadLine(card: CoopCard): string {
+  if (card.mine) return "Vous êtes le référent";
+  return card.lead ? `Référent : ${card.lead}` : "Sans référent";
 }

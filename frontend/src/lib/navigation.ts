@@ -99,7 +99,14 @@ export const COOPERATIVE_NAV: NavSection[] = [
         label: "Suivi terrain",
         icon: "radio",
         href: "/suivi",
-        match: ["/suivi", "/demandes-aide", "/diagnostics", "/observations", "/conflits", "/agronomie"],
+        match: [
+          "/suivi",
+          "/demandes-aide",
+          "/diagnostics",
+          "/observations",
+          "/conflits",
+          "/agronomie",
+        ],
         tabs: [
           { label: "À traiter", href: "/suivi" },
           { label: "Demandes d'aide", href: "/demandes-aide" },
@@ -126,7 +133,12 @@ export const AGRONOMY_NAV: NavSection[] = [
     items: [
       { label: "À faire", icon: "check", href: "/agronome" },
       // Lot 25C : carte de ses coopératives ; les foyers et alertes de zone restent dessous.
-      { label: "Carte", icon: "map", href: "/agronome/carte", match: ["/agronome/carte", "/surveillance"] },
+      {
+        label: "Carte",
+        icon: "map",
+        href: "/agronome/carte",
+        match: ["/agronome/carte", "/surveillance"],
+      },
       // Lot 25A : coopératives dont il est l'agronome référent, et leurs campagnes.
       // Lot 25D : onglet « Conseils » (écrits pour les producteurs de ses coopératives) ; la
       // barre garde 6 entrées au plus.
@@ -134,15 +146,38 @@ export const AGRONOMY_NAV: NavSection[] = [
         label: "Mes coopératives",
         icon: "building",
         href: "/agronome/cooperatives",
-        match: ["/agronome/cooperatives", "/agronome/conseils"],
+        match: [
+          "/agronome/cooperatives",
+          "/agronome/conseils",
+          "/agronome/equipe",
+        ],
         tabs: [
           { label: "Coopératives", href: "/agronome/cooperatives" },
           { label: "Conseils", href: "/agronome/conseils" },
+          // Lot 26B : équipe agronomique (réservée aux agronomes principaux).
+          { label: "Équipe", href: "/agronome/equipe" },
         ],
       },
-      { label: "Diagnostics", icon: "leaf", href: "/diagnostics", match: ["/diagnostics"] },
-      { label: "Référentiels", icon: "book", href: "/connaissances", match: ["/connaissances"], tabs: KNOWLEDGE_TABS },
-      { label: "Recherche", icon: "scroll", href: "/recherche/dossiers", match: ["/recherche"], tabs: RESEARCH_TABS },
+      {
+        label: "Diagnostics",
+        icon: "leaf",
+        href: "/diagnostics",
+        match: ["/diagnostics"],
+      },
+      {
+        label: "Référentiels",
+        icon: "book",
+        href: "/connaissances",
+        match: ["/connaissances"],
+        tabs: KNOWLEDGE_TABS,
+      },
+      {
+        label: "Recherche",
+        icon: "scroll",
+        href: "/recherche/dossiers",
+        match: ["/recherche"],
+        tabs: RESEARCH_TABS,
+      },
     ],
   },
 ];
@@ -158,7 +193,11 @@ export const ADMIN_NAV: NavSection[] = [
         label: "Organisations",
         icon: "building",
         href: "/admin/organisations",
-        match: ["/admin/organisations", "/admin/producteurs", "/admin/campagnes-types"],
+        match: [
+          "/admin/organisations",
+          "/admin/producteurs",
+          "/admin/campagnes-types",
+        ],
         tabs: [
           { label: "Organisations", href: "/admin/organisations" },
           { label: "Producteurs", href: "/admin/producteurs" },
@@ -170,7 +209,12 @@ export const ADMIN_NAV: NavSection[] = [
         label: "Utilisateurs et accès",
         icon: "key",
         href: "/admin/utilisateurs",
-        match: ["/admin/utilisateurs", "/admin/agents", "/admin/agronomes", "/admin/appareils"],
+        match: [
+          "/admin/utilisateurs",
+          "/admin/agents",
+          "/admin/agronomes",
+          "/admin/appareils",
+        ],
         tabs: [
           { label: "Toutes les personnes", href: "/admin/utilisateurs" },
           { label: "Agents terrain", href: "/admin/agents" },
@@ -192,7 +236,12 @@ export const ADMIN_NAV: NavSection[] = [
         label: "Agronomie",
         icon: "book",
         href: "/diagnostics",
-        match: ["/diagnostics", "/connaissances", "/recherche", "/surveillance"],
+        match: [
+          "/diagnostics",
+          "/connaissances",
+          "/recherche",
+          "/surveillance",
+        ],
         tabs: [
           { label: "Diagnostics", href: "/diagnostics" },
           { label: "Référentiels", href: "/connaissances" },
@@ -226,8 +275,13 @@ export function inItem(item: NavItem, path: string): boolean {
 }
 
 /** Rubrique de la page courante, ou `null` (notifications, équipe…). */
-export function activeItem(nav: NavSection[], path: string, extra: NavItem[] = []): NavItem | null {
-  for (const item of [...nav.flatMap((s) => s.items), ...extra]) if (inItem(item, path)) return item;
+export function activeItem(
+  nav: NavSection[],
+  path: string,
+  extra: NavItem[] = [],
+): NavItem | null {
+  for (const item of [...nav.flatMap((s) => s.items), ...extra])
+    if (inItem(item, path)) return item;
   return null;
 }
 
@@ -235,7 +289,11 @@ export function activeItem(nav: NavSection[], path: string, extra: NavItem[] = [
 export function activeTab(tabs: NavTab[], path: string): NavTab | null {
   let best: NavTab | null = null;
   for (const tab of tabs) {
-    if ((path === tab.href || path.startsWith(`${tab.href}/`)) && (!best || tab.href.length > best.href.length)) best = tab;
+    if (
+      (path === tab.href || path.startsWith(`${tab.href}/`)) &&
+      (!best || tab.href.length > best.href.length)
+    )
+      best = tab;
   }
   return best;
 }
