@@ -123,6 +123,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agronomist/todo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * À faire de l'agronome
+         * @description Une liste unique, rangée en trois niveaux : urgent, cette semaine, quand vous pouvez. Les lignes d'une coopérative s'ouvrent dans son espace.
+         */
+        get: operations["agronomist_todo_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/activate/": {
         parameters: {
             query?: never;
@@ -12159,6 +12179,50 @@ export interface components {
          * @enum {string}
          */
         TenureTypeEnum: "titled_property" | "communal_allocation" | "customary_right" | "family_land" | "lease" | "communal" | "other" | "unknown";
+        Todo: {
+            items: components["schemas"]["TodoItem"][];
+            /** @description Par niveau. */
+            counts: {
+                [key: string]: number;
+            };
+        };
+        TodoItem: {
+            /** @description Identifiant stable de la ligne. */
+            key: string;
+            level: components["schemas"]["TodoItemLevelEnum"];
+            kind: components["schemas"]["TodoItemKindEnum"];
+            title: string;
+            detail: string;
+            count: number;
+            /** @description Libellé du bouton. */
+            action: string;
+            /** @description Page à ouvrir (dans l'espace de la coopérative si `organization` est donné). */
+            href: string;
+            /** Format: uuid */
+            organization: string | null;
+        };
+        /**
+         * @description * `urgent_diagnostics` - urgent_diagnostics
+         *     * `prepare_campaign` - prepare_campaign
+         *     * `my_requests` - my_requests
+         *     * `followups` - followups
+         *     * `late_cycles` - late_cycles
+         *     * `missing_calendar` - missing_calendar
+         *     * `help_requests` - help_requests
+         *     * `shared_queue` - shared_queue
+         *     * `knowledge` - knowledge
+         *     * `calendars_to_validate` - calendars_to_validate
+         *     * `itineraries_to_validate` - itineraries_to_validate
+         * @enum {string}
+         */
+        TodoItemKindEnum: "urgent_diagnostics" | "prepare_campaign" | "my_requests" | "followups" | "late_cycles" | "missing_calendar" | "help_requests" | "shared_queue" | "knowledge" | "calendars_to_validate" | "itineraries_to_validate";
+        /**
+         * @description * `urgent` - urgent
+         *     * `week` - week
+         *     * `later` - later
+         * @enum {string}
+         */
+        TodoItemLevelEnum: "urgent" | "week" | "later";
         TopCandidate: {
             code: string;
             name_fr: string;
@@ -13050,6 +13114,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgronomistSummary"];
+                };
+            };
+        };
+    };
+    agronomist_todo_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Todo"];
                 };
             };
         };

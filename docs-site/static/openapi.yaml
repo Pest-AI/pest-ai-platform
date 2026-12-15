@@ -201,6 +201,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/AgronomistSummary'
           description: ''
+  /api/v1/agronomist/todo/:
+    get:
+      operationId: agronomist_todo_retrieve
+      description: 'Une liste unique, rangée en trois niveaux : urgent, cette semaine,
+        quand vous pouvez. Les lignes d''une coopérative s''ouvrent dans son espace.'
+      summary: À faire de l'agronome
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+          description: ''
   /api/v1/auth/activate/:
     post:
       operationId: auth_activate_create
@@ -27246,6 +27263,94 @@ components:
         * `communal` - Terre communautaire
         * `other` - Autre
         * `unknown` - Inconnu
+    Todo:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TodoItem'
+        counts:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Par niveau.
+      required:
+      - counts
+      - items
+    TodoItem:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Identifiant stable de la ligne.
+        level:
+          $ref: '#/components/schemas/TodoItemLevelEnum'
+        kind:
+          $ref: '#/components/schemas/TodoItemKindEnum'
+        title:
+          type: string
+        detail:
+          type: string
+        count:
+          type: integer
+        action:
+          type: string
+          description: Libellé du bouton.
+        href:
+          type: string
+          description: Page à ouvrir (dans l'espace de la coopérative si `organization`
+            est donné).
+        organization:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - action
+      - count
+      - detail
+      - href
+      - key
+      - kind
+      - level
+      - organization
+      - title
+    TodoItemKindEnum:
+      enum:
+      - urgent_diagnostics
+      - prepare_campaign
+      - my_requests
+      - followups
+      - late_cycles
+      - missing_calendar
+      - help_requests
+      - shared_queue
+      - knowledge
+      - calendars_to_validate
+      - itineraries_to_validate
+      type: string
+      description: |-
+        * `urgent_diagnostics` - urgent_diagnostics
+        * `prepare_campaign` - prepare_campaign
+        * `my_requests` - my_requests
+        * `followups` - followups
+        * `late_cycles` - late_cycles
+        * `missing_calendar` - missing_calendar
+        * `help_requests` - help_requests
+        * `shared_queue` - shared_queue
+        * `knowledge` - knowledge
+        * `calendars_to_validate` - calendars_to_validate
+        * `itineraries_to_validate` - itineraries_to_validate
+    TodoItemLevelEnum:
+      enum:
+      - urgent
+      - week
+      - later
+      type: string
+      description: |-
+        * `urgent` - urgent
+        * `week` - week
+        * `later` - later
     TopCandidate:
       type: object
       properties:
