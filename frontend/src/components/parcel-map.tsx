@@ -57,6 +57,10 @@ import { cn } from "@/lib/utils";
 
 const SATELLITE =
   "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+/** Couche « Surveillance » (lot 25C) : gravité forte en rouge, autre attente en orange. */
+const ALERT_HIGH = "#dc2626";
+const ALERT_WAITING = "#f59e0b";
+
 const PLAN =
   "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png";
 const EMPTY = { type: "FeatureCollection" as const, features: [] };
@@ -86,7 +90,18 @@ type Props = {
    * Carte du réseau (console PEST AI, lot 24D) : contours lus à `source` avec `params`, couleurs
    * par culture (`crops` : noms des cultures, dans l'ordre de la légende), fiche de l'organisation.
    */
-  network?: { source: string; params: Record<string, string>; crops: string[] };
+  network?: {
+    source: string;
+    params: Record<string, string>;
+    crops: string[];
+    /**
+     * Lot 25C, carte de l'agronome : la fiche s'ouvre dans l'espace de la coopérative, et la
+     * couche « Surveillance » (`alerts`) entoure en rouge les parcelles avec un diagnostic en
+     * attente.
+     */
+    popup?: "admin" | "agronomist";
+    alerts?: boolean;
+  };
 };
 
 type Selected = {
@@ -100,6 +115,11 @@ type Selected = {
   organization?: string;
   organization_id?: string | null;
   crop?: string;
+  /** Carte de l'agronome (lot 25C) : diagnostic en attente sur la parcelle. */
+  alert?: string;
+  alert_label?: string;
+  alert_detail?: string;
+  diagnostic?: string | null;
 };
 type Found = {
   id: string;
@@ -503,6 +523,56 @@ export function ParcelMap({
               },
             },
             {
+              // Lot 25C : couche « Surveillance » (diagnostic en attente), carte de l'agronome.
+              id: "parcelles-alerte",
+              type: "line",
+              source: "parcelles",
+              filter: ["!=", ["coalesce", ["get", "alert"], ""], ""],
+              layout: {
+                visibility: network?.alerts ? "visible" : "none",
+              },
+              paint: {
+                "line-color": [
+                  "match",
+                  ["get", "alert"],
+                  "high",
+                  ALERT_HIGH,
+                  ALERT_WAITING,
+                ],
+                "line-width": 4,
+              },
+            },
+            {
+              id: "reperes-alerte",
+              type: "circle",
+              source: "reperes",
+              maxzoom: 14,
+              filter: ["!=", ["coalesce", ["get", "alert"], ""], ""],
+              layout: {
+                visibility: network?.alerts ? "visible" : "none",
+              },
+              paint: {
+                "circle-color": "rgba(0,0,0,0)",
+                "circle-radius": [
+                  "interpolate",
+                  ["linear"],
+                  ["zoom"],
+                  6,
+                  8,
+                  13,
+                  12,
+                ],
+                "circle-stroke-color": [
+                  "match",
+                  ["get", "alert"],
+                  "high",
+                  ALERT_HIGH,
+                  ALERT_WAITING,
+                ],
+                "circle-stroke-width": 3,
+              },
+            },
+            {
               id: "parcelles-selection",
               type: "line",
               source: "parcelles",
@@ -590,6 +660,25 @@ export function ParcelMap({
     if (map.current?.loaded()) load();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- network suivi par sa clé
   }, [status, producer, campaign, crop, load, networkKey]);
+
+  // Couche « Surveillance » de la carte de l'agronome : affichée ou masquée.
+  const showAlerts = Boolean(network?.alerts);
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    const apply = () => {
+      for (const id of ["parcelles-alerte", "reperes-alerte"]) {
+        if (m.getLayer(id))
+          m.setLayoutProperty(
+            id,
+            "visibility",
+            showAlerts ? "visible" : "none",
+          );
+      }
+    };
+    if (m.isStyleLoaded()) apply();
+    else m.once("load", apply);
+  }, [showAlerts]);
 
   const switchBase = (next: "satellite" | "plan") => {
     setBase(next);
@@ -936,7 +1025,9 @@ export function ParcelMap({
                 </span>
               ) : null}
             </div>
-            {network ? (
+            {network?.popup === "agronomist" ? (
+              <AgronomistSheet parcel={selected} />
+            ) : network ? (
               <dl className="mt-3 space-y-1 text-[13px]">
                 <div className="flex gap-2">
                   <dt className="text-muted">Organisation</dt>
@@ -950,7 +1041,7 @@ export function ParcelMap({
                 </div>
               </dl>
             ) : null}
-            {network ? (
+            {network?.popup === "agronomist" ? null : network ? (
               <div className="mt-3 grid gap-2">
                 <Link
                   href={`/admin/parcelles/${selected.id}`}
@@ -995,6 +1086,13 @@ export function ParcelMap({
                     ([crop, color]): [string, string] => [color, crop],
                   ),
                   [NO_CROP_COLOR, "Sans culture"] as [string, string],
+                  // Lot 25C : couche « Surveillance » de la carte de l'agronome.
+                  ...(network?.alerts
+                    ? ([
+                        [ALERT_HIGH, "Diagnostic urgent"],
+                        [ALERT_WAITING, "Diagnostic en attente"],
+                      ] as [string, string][])
+                    : []),
                 ]
               : LEGEND
           ).map(([color, label]) => (
@@ -1016,5 +1114,84 @@ export function ParcelMap({
         </span>
       </div>
     </div>
+  );
+}
+
+/**
+ * Lot 25C : fiche de la carte de l'agronome. Le diagnostic se traite depuis son espace PEST AI ;
+ * la fiche AgroID s'ouvre dans l'espace de la coopérative (accès d'agronome référent).
+ */
+function AgronomistSheet({ parcel }: { parcel: Selected }) {
+  return (
+    <>
+      <dl className="mt-3 space-y-1 text-[13px]">
+        <div className="flex gap-2">
+          <dt className="text-muted">Coopérative</dt>
+          <dd className="min-w-0 truncate font-semibold">
+            {parcel.organization || "Non rattachée"}
+          </dd>
+        </div>
+        <div className="flex gap-2">
+          <dt className="text-muted">Culture en place</dt>
+          <dd className="font-semibold">{parcel.crop || "Aucune"}</dd>
+        </div>
+      </dl>
+      {parcel.alert ? (
+        <div
+          className={cn(
+            "mt-3 rounded-xl px-3 py-2",
+            parcel.alert === "high" ? "bg-danger-bg" : "bg-warning-bg",
+          )}
+        >
+          <p
+            className={cn(
+              "text-[12.5px] font-bold",
+              parcel.alert === "high" ? "text-danger" : "text-[#8a5a00]",
+            )}
+          >
+            {parcel.alert_label}
+          </p>
+          {parcel.alert_detail ? (
+            <p className="text-[12px] text-muted">{parcel.alert_detail}</p>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="mt-3 grid gap-2">
+        {parcel.alert && parcel.diagnostic ? (
+          <Link
+            href={`/diagnostics/${parcel.diagnostic}`}
+            className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-forest text-[13px] font-semibold text-white hover:bg-forest/90"
+          >
+            Répondre au diagnostic
+            <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        ) : null}
+        {parcel.organization_id ? (
+          <form action="/api/session/workspace" method="post">
+            <input
+              type="hidden"
+              name="workspace"
+              value={`org:${parcel.organization_id}`}
+            />
+            <input
+              type="hidden"
+              name="next"
+              value={`/parcelles/${parcel.id}`}
+            />
+            <button
+              type="submit"
+              className={cn(
+                "inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold",
+                parcel.alert && parcel.diagnostic
+                  ? "border border-line-strong hover:bg-surface"
+                  : "bg-forest text-white hover:bg-forest/90",
+              )}
+            >
+              Ouvrir la fiche AgroID
+            </button>
+          </form>
+        ) : null}
+      </div>
+    </>
   );
 }

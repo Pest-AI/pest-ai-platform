@@ -149,6 +149,33 @@ paths:
                 items:
                   $ref: '#/components/schemas/Hotspot'
           description: ''
+  /api/v1/agronomist/map/:
+    get:
+      operationId: agronomist_map_retrieve
+      description: Emprise, cultures en place et coopératives de la carte de l'agronome.
+      summary: Synthèse de la carte de l'agronome
+      parameters:
+      - in: query
+        name: crop
+        schema:
+          type: string
+        description: Code de culture.
+      - in: query
+        name: organization
+        schema:
+          type: string
+        description: Coopérative.
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgronomistMapSummary'
+          description: ''
   /api/v1/agronomist/me/:
     get:
       operationId: agronomist_me_retrieve
@@ -183,6 +210,41 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/MyCooperative'
+          description: ''
+  /api/v1/agronomist/parcels/map/:
+    get:
+      operationId: agronomist_parcels_map_retrieve
+      description: Parcelles des coopératives dont il est le référent, dans l'emprise
+        `bbox` (obligatoire, au plus 1000). Propriétés de la carte du réseau, plus
+        l'alerte de surveillance (diagnostic en attente) et le diagnostic à traiter.
+      summary: Carte de l'agronome (GeoJSON)
+      parameters:
+      - in: query
+        name: bbox
+        schema:
+          type: string
+        description: minLon,minLat,maxLon,maxLat
+        required: true
+      - in: query
+        name: crop
+        schema:
+          type: string
+        description: Code de culture.
+      - in: query
+        name: organization
+        schema:
+          type: string
+        description: Coopérative.
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgronomistMap'
           description: ''
   /api/v1/agronomist/summary/:
     get:
@@ -11688,6 +11750,54 @@ components:
       - code
       - id
       - name
+    AgronomistMap:
+      type: object
+      properties:
+        type:
+          type: string
+        truncated:
+          type: boolean
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/_AgronomistFeature'
+      required:
+      - features
+      - truncated
+      - type
+    AgronomistMapSummary:
+      type: object
+      properties:
+        parcels:
+          type: integer
+        area_m2:
+          type: number
+          format: double
+        alerts:
+          type: integer
+          description: Parcelles avec un diagnostic en attente.
+        bbox:
+          type: array
+          items:
+            type: number
+            format: double
+          nullable: true
+        organizations:
+          type: array
+          items:
+            $ref: '#/components/schemas/_MapOption'
+        crops:
+          type: array
+          items:
+            $ref: '#/components/schemas/_MapOption'
+          description: Cultures en place, la plus présente d'abord.
+      required:
+      - alerts
+      - area_m2
+      - bbox
+      - crops
+      - organizations
+      - parcels
     AgronomistProfile:
       type: object
       properties:
@@ -11742,6 +11852,68 @@ components:
             format: uuid
           description: Organisations dont il est l'agronome référent (agronome PEST
             AI seulement).
+    AgronomistProperties:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        agroid:
+          type: string
+        local_name:
+          type: string
+        status:
+          type: string
+        area_m2:
+          type: string
+        validation_status:
+          type: string
+        organization_id:
+          type: string
+          format: uuid
+          nullable: true
+        organization:
+          type: string
+          description: Sigle ou nom de l'organisation.
+        crop:
+          type: string
+          description: Code de la culture en place, ou vide.
+        crop_name:
+          type: string
+        alert:
+          oneOf:
+          - $ref: '#/components/schemas/AgronomistPropertiesAlertEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        alert_label:
+          type: string
+        alert_detail:
+          type: string
+        diagnostic:
+          type: string
+          format: uuid
+          nullable: true
+          description: Diagnostic à traiter.
+      required:
+      - agroid
+      - alert
+      - alert_detail
+      - alert_label
+      - area_m2
+      - crop
+      - crop_name
+      - diagnostic
+      - id
+      - local_name
+      - organization
+      - organization_id
+      - status
+      - validation_status
+    AgronomistPropertiesAlertEnum:
+      enum:
+      - waiting
+      - high
+      type: string
+      description: "* `` - \n* `waiting` - waiting\n* `high` - high"
     AgronomistSummary:
       type: object
       properties:
@@ -11838,16 +12010,6 @@ components:
         * `high` - Confiance haute : premiers conseils sans produit
         * `medium` - Confiance moyenne : en cours d'examen
         * `low` - Confiance faible : en cours d'examen
-    AlertEnum:
-      enum:
-      - none
-      - warning
-      - exceeded
-      type: string
-      description: |-
-        * `none` - none
-        * `warning` - warning
-        * `exceeded` - exceeded
     AlertItem:
       type: object
       properties:
@@ -13585,12 +13747,22 @@ components:
           format: double
           nullable: true
         alert:
-          $ref: '#/components/schemas/AlertEnum'
+          $ref: '#/components/schemas/CostBudgetAlertEnum'
       required:
       - alert
       - amount_usd
       - projected_percent
       - used_percent
+    CostBudgetAlertEnum:
+      enum:
+      - none
+      - warning
+      - exceeded
+      type: string
+      description: |-
+        * `none` - none
+        * `warning` - warning
+        * `exceeded` - exceeded
     CostDay:
       type: object
       properties:
@@ -28274,6 +28446,22 @@ components:
       - observations
       - parcels_visited
       - visits
+    _AgronomistFeature:
+      type: object
+      properties:
+        type:
+          type: string
+        id:
+          type: string
+          format: uuid
+        geometry: {}
+        properties:
+          $ref: '#/components/schemas/AgronomistProperties'
+      required:
+      - geometry
+      - id
+      - properties
+      - type
     _Campaign:
       type: object
       properties:
@@ -28398,6 +28586,19 @@ components:
       required:
       - code
       - label
+    _MapOption:
+      type: object
+      properties:
+        value:
+          type: string
+        label:
+          type: string
+        parcels:
+          type: integer
+      required:
+      - label
+      - parcels
+      - value
     _Option:
       type: object
       properties:

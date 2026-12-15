@@ -8,6 +8,23 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 25C — décembre 2026
+
+Espace agronome : la Carte. **Aucune migration.**
+
+- **Web OS** : la rubrique « Carte » de l'agronome PEST AI ouvre `/agronome/carte` (et non
+  plus la Surveillance, qui reste accessible par « Foyers et alertes de zone »). Les parcelles
+  des coopératives dont il est le référent, colorées par culture en place, avec les filtres
+  coopérative et culture. Couche **Surveillance** (affichée par défaut, `?surveillance=non`
+  pour la masquer) : contour rouge pour un diagnostic de gravité forte en attente, orange pour
+  un autre diagnostic en attente. Au clic : coopérative, culture, diagnostic en attente,
+  « Répondre au diagnostic » et « Ouvrir la fiche AgroID » (dans l'espace de la coopérative).
+- **Composant** `ParcelMap` : le mode `network` accepte `popup: "agronomist"` et `alerts`.
+- **API** : `GET /agronomist/map/` (emprise, parcelles, surface, alertes, coopératives et
+  cultures en place) et `GET /agronomist/parcels/map/` (GeoJSON : propriétés de la carte du
+  réseau plus `alert`, `alert_label`, `alert_detail`, `diagnostic`). La carte du réseau
+  partage désormais `map_features` avec celle de l'agronome (réponse inchangée).
+
 ## Lot 25B — décembre 2026
 
 Espace agronome : « À faire ». **Aucune migration.**
