@@ -8,6 +8,43 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 25D — décembre 2026
+
+Espace agronome : conseils aux producteurs. **Deux migrations** (`diagnostics/0013_conseils_agronome`,
+`notifications/0010_conseils_agronome`) : une table nouvelle et un type de notification en
+plus ; aucune donnée existante n'est modifiée.
+
+- **Principe** (choix du 15/12/2026) : l'agronome référent écrit un conseil ciblé pour les
+  producteurs d'une de ses coopératives, une culture ou toutes (ceux qui la cultivent : cycle
+  prévu ou en cours). Il arrive **dans l'app du producteur** seulement (pas de SMS) :
+  notification « Conseil de votre agronome », puis en tête de « Conseils du jour » pendant
+  14 jours, en français (texte libre, non traduit ; la voix le lit en français). Envoyé
+  directement, jamais modifié ni supprimé. Refusé si aucun producteur visé n'a l'app.
+- **Web OS** : onglet « Conseils » dans « Mes coopératives » (la barre garde 6 entrées) :
+  coopérative, culture, nombre de producteurs qui le recevront (et sans compte), titre
+  (80 caractères), conseil (600), historique des conseils envoyés.
+- **App** : icône du conseil de l'agronome dans les conseils ; la notification ouvre
+  « Conseils ».
+- **API** : `GET` et `POST /agronomist/advice/`, `GET /agronomist/advice/audience/` ;
+  `/me/advice/` : nouveau `kind` `agronomist` ; notification `advice`.
+
+## Lot 25C — décembre 2026
+
+Espace agronome : la Carte. **Aucune migration.**
+
+- **Web OS** : la rubrique « Carte » de l'agronome PEST AI ouvre `/agronome/carte` (et non
+  plus la Surveillance, qui reste accessible par « Foyers et alertes de zone »). Les parcelles
+  des coopératives dont il est le référent, colorées par culture en place, avec les filtres
+  coopérative et culture. Couche **Surveillance** (affichée par défaut, `?surveillance=non`
+  pour la masquer) : contour rouge pour un diagnostic de gravité forte en attente, orange pour
+  un autre diagnostic en attente. Au clic : coopérative, culture, diagnostic en attente,
+  « Répondre au diagnostic » et « Ouvrir la fiche AgroID » (dans l'espace de la coopérative).
+- **Composant** `ParcelMap` : le mode `network` accepte `popup: "agronomist"` et `alerts`.
+- **API** : `GET /agronomist/map/` (emprise, parcelles, surface, alertes, coopératives et
+  cultures en place) et `GET /agronomist/parcels/map/` (GeoJSON : propriétés de la carte du
+  réseau plus `alert`, `alert_label`, `alert_detail`, `diagnostic`). La carte du réseau
+  partage désormais `map_features` avec celle de l'agronome (réponse inchangée).
+
 ## Lot 25B — décembre 2026
 
 Espace agronome : « À faire ». **Aucune migration.**

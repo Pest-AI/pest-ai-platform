@@ -125,9 +125,21 @@ export const AGRONOMY_NAV: NavSection[] = [
   {
     items: [
       { label: "À faire", icon: "check", href: "/agronome" },
-      { label: "Carte", icon: "map", href: "/surveillance", match: ["/surveillance"] },
+      // Lot 25C : carte de ses coopératives ; les foyers et alertes de zone restent dessous.
+      { label: "Carte", icon: "map", href: "/agronome/carte", match: ["/agronome/carte", "/surveillance"] },
       // Lot 25A : coopératives dont il est l'agronome référent, et leurs campagnes.
-      { label: "Mes coopératives", icon: "building", href: "/agronome/cooperatives" },
+      // Lot 25D : onglet « Conseils » (écrits pour les producteurs de ses coopératives) ; la
+      // barre garde 6 entrées au plus.
+      {
+        label: "Mes coopératives",
+        icon: "building",
+        href: "/agronome/cooperatives",
+        match: ["/agronome/cooperatives", "/agronome/conseils"],
+        tabs: [
+          { label: "Coopératives", href: "/agronome/cooperatives" },
+          { label: "Conseils", href: "/agronome/conseils" },
+        ],
+      },
       { label: "Diagnostics", icon: "leaf", href: "/diagnostics", match: ["/diagnostics"] },
       { label: "Référentiels", icon: "book", href: "/connaissances", match: ["/connaissances"], tabs: KNOWLEDGE_TABS },
       { label: "Recherche", icon: "scroll", href: "/recherche/dossiers", match: ["/recherche"], tabs: RESEARCH_TABS },

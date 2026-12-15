@@ -45,6 +45,47 @@ export interface paths {
         patch: operations["agenda_partial_update"];
         trace?: never;
     };
+    "/api/v1/agronomist/advice/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mes conseils envoyés
+         * @description Les 50 derniers conseils écrits pour les producteurs de ses coopératives.
+         */
+        get: operations["agronomist_advice_list"];
+        put?: never;
+        /**
+         * Envoyer un conseil aux producteurs
+         * @description Un conseil pour les producteurs d'une de ses coopératives (une culture ou toutes) : notification dans leur app et en tête de leurs conseils pendant 14 jours. Les producteurs sans compte ne le reçoivent pas.
+         */
+        post: operations["agronomist_advice_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomist/advice/audience/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Qui recevra le conseil */
+        get: operations["agronomist_advice_audience_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agronomist/hotspots/": {
         parameters: {
             query?: never;
@@ -58,6 +99,26 @@ export interface paths {
          *     les parcelles suivies par ses organisations.
          */
         get: operations["agronomist_hotspots_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomist/map/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Synthèse de la carte de l'agronome
+         * @description Emprise, cultures en place et coopératives de la carte de l'agronome.
+         */
+        get: operations["agronomist_map_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -95,6 +156,26 @@ export interface paths {
          * @description Une carte par organisation suivie : campagne en cours et étape, enrôlement face aux objectifs, diagnostics en attente, cycles en retard, demandes d'aide ouvertes. Celles où l'agronome doit agir viennent d'abord.
          */
         get: operations["agronomist_organizations_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomist/parcels/map/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Carte de l'agronome (GeoJSON)
+         * @description Parcelles des coopératives dont il est le référent, dans l'emprise `bbox` (obligatoire, au plus 1000). Propriétés de la carte du réseau, plus l'alerte de surveillance (diagnostic en attente) et le diagnostic à traiter.
+         */
+        get: operations["agronomist_parcels_map_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5558,9 +5639,25 @@ export interface components {
             /** Format: date-time */
             readonly expires_at: string;
         };
+        Advice: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            organization: string;
+            organization_name: string;
+            crop?: string | null;
+            crop_name?: string | null;
+            title: string;
+            text: string;
+            recipients: number;
+            /** Format: date */
+            visible_until: string;
+            /** Format: date-time */
+            created_at: string;
+        };
         AdviceItem: {
             id: string;
-            /** @description delay, step, weather, stage, production */
+            /** @description delay, step, weather, stage, production, agronomist */
             kind: string;
             title: string;
             text: string;
@@ -5583,6 +5680,14 @@ export interface components {
             id: string;
             agroid: string;
             local_name: string;
+        };
+        AdviceWriteRequest: {
+            /** Format: uuid */
+            organization: string;
+            /** @description Code ; vide : toutes. */
+            crop?: string;
+            title: string;
+            text: string;
         };
         AgendaItem: {
             /** Format: uuid */
@@ -5659,6 +5764,22 @@ export interface components {
             name: string;
             description?: string;
         };
+        AgronomistMap: {
+            type: string;
+            truncated: boolean;
+            features: components["schemas"]["_AgronomistFeature"][];
+        };
+        AgronomistMapSummary: {
+            parcels: number;
+            /** Format: double */
+            area_m2: number;
+            /** @description Parcelles avec un diagnostic en attente. */
+            alerts: number;
+            bbox: number[] | null;
+            organizations: components["schemas"]["_MapOption"][];
+            /** @description Cultures en place, la plus présente d'abord. */
+            crops: components["schemas"]["_MapOption"][];
+        };
         AgronomistProfile: {
             /** Format: uuid */
             readonly user: string;
@@ -5675,6 +5796,37 @@ export interface components {
             /** @description Organisations dont il est l'agronome référent (agronome PEST AI seulement). */
             organizations?: string[];
         };
+        AgronomistProperties: {
+            /** Format: uuid */
+            id: string;
+            agroid: string;
+            local_name: string;
+            status: string;
+            area_m2: string;
+            validation_status: string;
+            /** Format: uuid */
+            organization_id: string | null;
+            /** @description Sigle ou nom de l'organisation. */
+            organization: string;
+            /** @description Code de la culture en place, ou vide. */
+            crop: string;
+            crop_name: string;
+            alert: components["schemas"]["AgronomistPropertiesAlertEnum"] | components["schemas"]["BlankEnum"];
+            alert_label: string;
+            alert_detail: string;
+            /**
+             * Format: uuid
+             * @description Diagnostic à traiter.
+             */
+            diagnostic: string | null;
+        };
+        /**
+         * @description * `` -
+         *     * `waiting` - waiting
+         *     * `high` - high
+         * @enum {string}
+         */
+        AgronomistPropertiesAlertEnum: "waiting" | "high";
         AgronomistSummary: {
             to_review_mine: number;
             to_review_unassigned: number;
@@ -5719,13 +5871,6 @@ export interface components {
          * @enum {string}
          */
         AiTierEnum: "high" | "medium" | "low";
-        /**
-         * @description * `none` - none
-         *     * `warning` - warning
-         *     * `exceeded` - exceeded
-         * @enum {string}
-         */
-        AlertEnum: "none" | "warning" | "exceeded";
         AlertItem: {
             /** @description alert_heavy_rain, alert_heat, alert_dry */
             kind: string;
@@ -5854,6 +5999,12 @@ export interface components {
              * @default false
              */
             consent: boolean;
+        };
+        Audience: {
+            /** @description Producteurs visés. */
+            producers: number;
+            /** @description Ceux qui le recevront (compte ouvert). */
+            with_app: number;
         };
         AudioRequestRequest: {
             id: string;
@@ -6438,8 +6589,15 @@ export interface components {
             used_percent: number | null;
             /** Format: double */
             projected_percent: number | null;
-            alert: components["schemas"]["AlertEnum"];
+            alert: components["schemas"]["CostBudgetAlertEnum"];
         };
+        /**
+         * @description * `none` - none
+         *     * `warning` - warning
+         *     * `exceeded` - exceeded
+         * @enum {string}
+         */
+        CostBudgetAlertEnum: "none" | "warning" | "exceeded";
         CostDay: {
             /** Format: date */
             date: string;
@@ -8438,9 +8596,10 @@ export interface components {
          *     * `agenda_reminder` - Rappel de l'agenda
          *     * `declaration_new` - Déclaration d'un producteur à confirmer
          *     * `declaration_done` - Déclaration confirmée ou refusée
+         *     * `advice` - Conseil de l'agronome
          * @enum {string}
          */
-        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert" | "budget" | "cycle_delay" | "help_request" | "help_reply" | "producer_new" | "weather_alert" | "crop_alert" | "weekly_summary" | "agenda_reminder" | "declaration_new" | "declaration_done";
+        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert" | "budget" | "cycle_delay" | "help_request" | "help_reply" | "producer_new" | "weather_alert" | "crop_alert" | "weekly_summary" | "agenda_reminder" | "declaration_new" | "declaration_done" | "advice";
         /** @enum {unknown} */
         NullEnum: null;
         Observation: {
@@ -12633,6 +12792,13 @@ export interface components {
             /** Format: double */
             median_response_hours: number | null;
         };
+        _AgronomistFeature: {
+            type: string;
+            /** Format: uuid */
+            id: string;
+            geometry: unknown;
+            properties: components["schemas"]["AgronomistProperties"];
+        };
         _Campaign: {
             /** Format: uuid */
             id: string;
@@ -12683,6 +12849,11 @@ export interface components {
         _Item: {
             code: string;
             label: string;
+        };
+        _MapOption: {
+            value: string;
+            label: string;
+            parcels: number;
         };
         _Option: {
             value: string;
@@ -13039,6 +13210,74 @@ export interface operations {
             };
         };
     };
+    agronomist_advice_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Advice"][];
+                };
+            };
+        };
+    };
+    agronomist_advice_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdviceWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AdviceWriteRequest"];
+                "multipart/form-data": components["schemas"]["AdviceWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Advice"];
+                };
+            };
+        };
+    };
+    agronomist_advice_audience_retrieve: {
+        parameters: {
+            query: {
+                /** @description Code de culture. */
+                crop?: string;
+                /** @description Coopérative. */
+                organization: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Audience"];
+                };
+            };
+        };
+    };
     agronomist_hotspots_list: {
         parameters: {
             query?: {
@@ -13057,6 +13296,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Hotspot"][];
+                };
+            };
+        };
+    };
+    agronomist_map_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Code de culture. */
+                crop?: string;
+                /** @description Coopérative. */
+                organization?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgronomistMapSummary"];
                 };
             };
         };
@@ -13095,6 +13358,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyCooperative"][];
+                };
+            };
+        };
+    };
+    agronomist_parcels_map_retrieve: {
+        parameters: {
+            query: {
+                /** @description minLon,minLat,maxLon,maxLat */
+                bbox: string;
+                /** @description Code de culture. */
+                crop?: string;
+                /** @description Coopérative. */
+                organization?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgronomistMap"];
                 };
             };
         };

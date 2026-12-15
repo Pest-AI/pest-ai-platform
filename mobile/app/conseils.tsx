@@ -1,6 +1,6 @@
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
 import type { LucideIcon } from "lucide-react-native";
-import { Check, ChevronLeft, ChevronRight, CloudRain, LifeBuoy, MapPin, Pause, Play, Shovel, Sprout, TriangleAlert, Wheat, Wrench } from "lucide-react-native";
+import { Check, ChevronLeft, ChevronRight, CloudRain, LifeBuoy, MapPin, Megaphone, Pause, Play, Shovel, Sprout, TriangleAlert, Wheat, Wrench } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -18,7 +18,7 @@ import { LANG_SHORT, type ProducerLang, producerLang, setProducerLang } from "@/
 import { useSession } from "@/lib/session";
 import { colors, shadow } from "@/theme";
 
-const ICONS: Record<string, LucideIcon> = { delay: TriangleAlert, step: Wrench, weather: CloudRain, stage: Sprout, production: Wheat, soil: Shovel };
+const ICONS: Record<string, LucideIcon> = { delay: TriangleAlert, step: Wrench, weather: CloudRain, stage: Sprout, production: Wheat, soil: Shovel, agronomist: Megaphone };
 
 /**
  * Conseil du jour (lot 20B, maquette « Conseil du jour ») : un conseil à la fois, à écouter avec

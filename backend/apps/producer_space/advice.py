@@ -41,7 +41,7 @@ def wolof_enabled() -> bool:
 @dataclass
 class Advice:
     id: str
-    kind: str  # delay | step | weather | stage | production | soil
+    kind: str  # delay | step | weather | stage | production | soil | agronomist
     priority: int
     parcel: dict
     cycle: str
@@ -49,7 +49,8 @@ class Advice:
     wo: str
 
     def payload(self, lang: str) -> dict:
-        wo = lang == "wo" and wolof_enabled()
+        # Conseil de l'agronome (lot 25D) : texte libre en français, jamais présenté en wolof.
+        wo = lang == "wo" and wolof_enabled() and self.kind != "agronomist"
         return {
             "id": self.id,
             "kind": self.kind,
@@ -214,8 +215,36 @@ def build(producer, *, today=None) -> list[Advice]:
         if estimate.expected_kg:
             add("production", "production", 4, "production", amount=_amount(estimate.expected_kg))
     out.extend(_soil_advice(producer, today))
+    out.extend(_agronomist_advice(producer, today))
     out.sort(key=lambda a: a.priority)
     return out[:MAX_ITEMS]
+
+
+def _agronomist_advice(producer, today) -> list[Advice]:
+    """Lot 25D : conseils écrits par l'agronome référent de sa coopérative (en français : le
+    texte libre n'est pas traduit ; la voix le lit en français)."""
+    from apps.diagnostics.advice import for_producer
+
+    out = []
+    for advice, cycle in for_producer(producer, list(producer_cycles(producer)), today):
+        parcel = cycle.parcel
+        text = f"{advice.title}. {advice.text}"
+        out.append(
+            Advice(
+                id=f"agronomist:{advice.pk}",
+                kind="agronomist",
+                priority=1,
+                parcel={
+                    "id": str(parcel.pk),
+                    "agroid": parcel.agroid,
+                    "local_name": parcel.local_name,
+                },
+                cycle=str(cycle.pk),
+                fr=text,
+                wo=text,
+            )
+        )
+    return out
 
 
 def _when(days, due, today) -> tuple[str, str]:
