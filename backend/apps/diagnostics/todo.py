@@ -88,8 +88,11 @@ def _item(level, kind, title, detail="", *, count=1, action="Y aller", href, org
 
 
 def _diagnostics(user, lead_orgs: set) -> list[dict]:
+    from apps.diagnostics.access import scoped_diagnostics
+
     items = []
-    waiting = Diagnostic.objects.filter(status=DiagnosticStatus.TO_REVIEW)
+    # Lot 26A : un agronome qui n'est pas principal ne voit que ses coopératives.
+    waiting = scoped_diagnostics(user, Diagnostic.objects.filter(status=DiagnosticStatus.TO_REVIEW))
     # Les miennes et celles que personne n'a prises : pas celles d'un collègue.
     open_to_me = waiting.filter(Q(assigned_to=user) | Q(assigned_to__isnull=True))
     urgent = open_to_me.filter(observation__severity="high")
@@ -227,7 +230,7 @@ def _cooperatives(leads) -> list[dict]:
 def _references(user, profile, leads) -> list[dict]:
     """Calendriers manquants pour ses zones et cultures ; fiches, calendriers et itinéraires
     à valider (agronome PEST AI seulement)."""
-    from apps.itineraries.models import CropCalendar, ItineraryStatus, TechnicalItinerary
+    from apps.itineraries.models import CropCalendar, ItineraryStatus
 
     items = []
     crops = list(profile.crops.all()) if profile else []
@@ -263,59 +266,30 @@ def _references(user, profile, leads) -> list[dict]:
     if not knowledge_access(user).manage:
         return items
 
-    from apps.diagnostics.models import PlantHealthIssue, ValidationStatus
+    # Lot 26C : sa part de la base (par culture, ou fiches qu'on lui a données).
+    from apps.diagnostics.knowledge_queue import mine_by_kind
+    from apps.diagnostics.models import KnowledgeKind
 
-    draft = ValidationStatus.DRAFT
-    to_review = PlantHealthIssue.objects.filter(
-        Q(validation_status=draft)
-        | Q(crops__validation_status=draft)
-        | Q(crops__zones__validation_status=draft)
-        | Q(crops__protocols__validation_status=draft)
-    ).exclude(validation_status=ValidationStatus.RETIRED)
-    if profile:
-        to_review = to_review.filter(
-            Q(crops__crop__in=profile.crops.all()) | Q(crops__zones__zone__in=profile.zones.all())
-        )
-    n = to_review.distinct().count()
-    if n:
+    counts = mine_by_kind(user)
+    total = sum(counts.values())
+    if total:
+        parts = [
+            f"{n} {KnowledgeKind(kind).label.lower()}{'s' if n > 1 else ''}"
+            for kind, n in sorted(counts.items(), key=lambda kv: -kv[1])
+        ]
         items.append(
             _item(
                 "later",
                 "knowledge",
-                f"{n} {_plural(n, 'fiche', 'fiches')} de la base à valider",
-                "Pour vos cultures et zones : seul ce qui est validé sert à l'IA",
-                count=n,
+                f"{total} {_plural(total, 'fiche', 'fiches')} de votre part à valider",
+                ", ".join(parts)
+                .replace("rendement de références", "rendements de référence")
+                .replace("calendrier culturals", "calendriers culturaux")
+                .replace("itinéraire techniques", "itinéraires techniques")
+                .replace("fiche phytosanitaires", "fiches phytosanitaires"),
+                count=total,
                 action="Valider",
-                href="/connaissances?statut=to_review&mes=1",
-            )
-        )
-    scope = Q()
-    if crops:
-        scope = Q(crop__in=crops)
-    n = CropCalendar.objects.filter(scope, status=ItineraryStatus.DRAFT).count()
-    if n:
-        items.append(
-            _item(
-                "later",
-                "calendars_to_validate",
-                f"{n} {_plural(n, 'calendrier cultural', 'calendriers culturaux')} à valider",
-                "Brouillons de vos cultures",
-                count=n,
-                action="Valider",
-                href="/connaissances/calendriers",
-            )
-        )
-    n = TechnicalItinerary.objects.filter(scope, status=ItineraryStatus.DRAFT).count()
-    if n:
-        items.append(
-            _item(
-                "later",
-                "itineraries_to_validate",
-                f"{n} {_plural(n, 'itinéraire technique', 'itinéraires techniques')} à valider",
-                "Brouillons de vos cultures",
-                count=n,
-                action="Valider",
-                href="/connaissances/itineraires",
+                href="/connaissances/a-valider",
             )
         )
     return items
@@ -324,7 +298,8 @@ def _references(user, profile, leads) -> list[dict]:
 def todo(user) -> dict:
     profile = AgronomistProfile.objects.filter(user=user).prefetch_related("crops", "zones").first()
     leads = list(
-        LeadAgronomist.objects.filter(agronomist=user, organization__is_archived=False)
+        LeadAgronomist.objects.accepted()
+        .filter(agronomist=user, organization__is_archived=False)
         .select_related("organization__agro_zone")
         .order_by("organization__name")
     )

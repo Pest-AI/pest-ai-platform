@@ -8,6 +8,61 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 26C — décembre 2026
+
+**Répartition de la base de connaissances par spéculation.**
+
+- Chaque fiche en brouillon (fiche phytosanitaire, calendrier cultural, itinéraire technique,
+  rendement de référence) revient aux agronomes qui suivent sa culture dans leur profil.
+- Un agronome principal peut donner une fiche précise à un autre agronome (par exemple une
+  maladie), ou la remettre « par culture ». Une fiche que personne ne suit revient aux principaux.
+- Nouvelle page **Référentiels → À valider** avec trois vues : *Ma part*, *Toutes*, *Non
+  attribuées*.
+- Dans *À faire*, la section « plus tard » devient une seule ligne : « N fiches de votre part à
+  valider ».
+- API : `GET /api/v1/agronomist/knowledge/queue/?scope=` et
+  `POST /api/v1/agronomist/knowledge/assign/` (principaux uniquement).
+- Migration : `diagnostics 0017_repartition_base` (nouvelle table, aucune donnée modifiée).
+
+## Lot 26B — décembre 2026
+
+Équipe agronomique : invitation à rejoindre une coopérative, page Équipe. **Deux migrations**
+(`diagnostics/0016_invitation_referent`, `notifications/0011_invitation_equipe`) : les
+référents déjà en place sont considérés comme ayant accepté (rien ne change pour eux).
+
+- **Invitation** : désigner un agronome référent (console ou page Équipe) lui envoie une
+  invitation (notification, et carte en tête de son « À faire » : « Accepter et rejoindre » ou
+  « Refuser »). Tant qu'il n'a pas accepté, il ne voit pas la coopérative et ses demandes vont
+  aux agronomes principaux. S'il refuse, la coopérative redevient sans référent et les
+  principaux sont prévenus. Un agronome qui se désigne lui-même n'a rien à accepter.
+- **Page Équipe** (Mes coopératives → Équipe, agronomes principaux seulement) : agronomes,
+  niveau, coopératives rejointes, invitations en attente, cultures ; coopératives sans référent
+  avec « Inviter ». Créer un compte d'agronome ou changer son niveau reste dans la console.
+- **Console** : « invitation en attente » sur les coopératives pilotées pas encore acceptées.
+- **API** : `GET /agronomist/invitations/`, `POST /agronomist/invitations/{id}/accept/` et
+  `/decline/`, `GET /agronomist/team/`, `POST /agronomist/team/designate/` ;
+  `pending_organizations` dans les profils d'agronome ; notification `team_invitation`.
+
+## Lot 26A — décembre 2026
+
+Équipe agronomique : agronome principal et périmètre des agronomes. **Une migration**
+(`diagnostics/0015_agronome_principal`) : un champ ajouté au profil d'agronome ; **les agronomes
+PEST AI déjà en poste deviennent agronomes principaux** (ils gardent toute leur vue).
+
+- **Règle** (décision du 15/12/2026, Thierno) : l'**agronome principal** (Thierno, Déthié,
+  Ibrahima) voit toutes les coopératives et tous les diagnostics. Un autre agronome PEST AI ne
+  voit et ne tranche que les diagnostics des coopératives dont il est référent, et ceux qui lui
+  sont attribués (file, fiche, actions, compteurs, « À faire », synthèse).
+- **Répartition** : sans référent, une demande est proposée à un agronome principal (zone et
+  culture), sinon reste dans la file commune des principaux ; la notification va aux principaux.
+- **Console** (Utilisateurs et accès → Agronomes → Spécialités) : case « Agronome principal »
+  pour un agronome de l'équipe PEST AI ; badge « Principal » dans la liste.
+- **Espace agronome** : un principal a deux onglets dans Mes coopératives, « Mes coopératives »
+  et « Toutes » (les siennes d'abord, référent ou « Sans référent » sur chaque carte).
+- **API** : `principal` dans les profils d'agronome (console) ; `is_principal` dans
+  `/agronomist/me/` ; `/agronomist/organizations/?all=1` (principal seulement), champs `lead` et
+  `mine` sur les cartes.
+
 ## Lot 25E — décembre 2026
 
 Conseil vocal de l'agronome. **Une migration** (`diagnostics/0014_conseil_vocal`) : trois

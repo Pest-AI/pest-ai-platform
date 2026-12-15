@@ -255,6 +255,7 @@ SPECTACULAR_SETTINGS = {
         "MembershipStatusEnum": "apps.organizations.models.MembershipStatus",
         "EmployerEnum": "apps.organizations.models.Employer",
         "DiagnosticStatusEnum": "apps.diagnostics.models.DiagnosticStatus",
+        "KnowledgeKindEnum": "apps.diagnostics.models.KnowledgeKind",
         "AnalysisStatusEnum": "apps.diagnostics.models.AnalysisStatus",
         "DiagnosticDecisionEnum": "apps.diagnostics.models.ReviewDecision",
         "ResearchCaseStatusEnum": "apps.diagnostics.models.CaseStatus",
