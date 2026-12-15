@@ -47,7 +47,7 @@ export function PhoneField({
           "flex w-full items-center rounded-lg border border-ink/40 bg-canvas text-[16px] text-ink transition-colors sm:text-[18px] " +
             "hover:border-brand-600 " +
             "focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-200 focus-within:outline-none",
-          large ? "h-[52px] rounded-2xl" : "h-11",
+          large ? "h-[52px] rounded-xl" : "h-11",
         )}
       >
         <label htmlFor={countryId} className="sr-only">
