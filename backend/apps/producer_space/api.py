@@ -221,15 +221,16 @@ class AdviceAudioView(PersonalMixin, APIView):
         s = S.AudioRequestSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         item = advice.find(self.producer, s.validated_data["id"])
-        if item is None:
-            raise NotFound("Ce conseil n'est plus d'actualité : rafraîchissez la page.")
-        if item.recorded is not None:
+        if item is not None and item.recorded is not None:
             # Lot 25E : la voix de l'agronome, enregistrée ; pas de synthèse ni de service voix.
             from apps.diagnostics.advice import recording
             from apps.diagnostics.models import AgronomistAdvice
 
             return recording(AgronomistAdvice.objects.get(pk=item.id.split(":", 1)[1]))
-        require_producer_service(self.producer, "voice")  # lot 21C
+        # Lot 21C : la synthèse vocale relève du contrat ; vérifié avant tout le reste.
+        require_producer_service(self.producer, "voice")
+        if item is None:
+            raise NotFound("Ce conseil n'est plus d'actualité : rafraîchissez la page.")
         data = item.payload(_lang(s.validated_data.get("lang")))
         try:
             audio = voice.audio_for(data["text"], language=data["language"], user=request.user)
