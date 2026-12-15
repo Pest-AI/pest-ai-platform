@@ -14,6 +14,7 @@ import {
   counters,
   gauges,
   headline,
+  leadLine,
   primaryAction,
   stageLine,
   yourTask,
@@ -28,13 +29,21 @@ export const metadata: Metadata = { title: "Mes coopératives · Agronome" };
  * Lot 25A : les coopératives dont l'agronome PEST AI est le référent, une carte chacune.
  * Celles où il doit agir (étape Préparation) viennent d'abord, encadrées en or.
  */
-export default async function MyCooperativesPage() {
+export default async function MyCooperativesPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
   const access = await getKnowledgeAccess();
   if (!access.can_view) redirect("/tableau-de-bord");
+  // Lot 26A : l'agronome principal peut voir toutes les coopératives (l'API le revérifie).
+  const everything = (await searchParams).toutes === "1";
   const ctx = await loadOrgContext();
   const api = await getApi();
   const [list, me, crops, zones] = await Promise.all([
-    api.GET("/api/v1/agronomist/organizations/"),
+    api.GET("/api/v1/agronomist/organizations/", {
+      params: { query: { all: everything || undefined } },
+    }),
     api.GET("/api/v1/agronomist/me/"),
     api.GET("/api/v1/knowledge/crops/"),
     api.GET("/api/v1/knowledge/zones/"),
@@ -51,9 +60,12 @@ export default async function MyCooperativesPage() {
     (profile?.zones ?? []).map((z) => zoneName[z] ?? z).join(" et "),
     (profile?.crops ?? []).map((c) => cropName[c] ?? c).join(", "),
   ].filter(Boolean);
-  const context = [profile?.title || "Agronome PEST AI", ...followed].join(
-    " · ",
-  );
+  const principal = profile?.is_principal ?? false;
+  const showAll = everything && principal;
+  const context = [
+    profile?.title || (principal ? "Agronome principal" : "Agronome PEST AI"),
+    ...followed,
+  ].join(" · ");
 
   return (
     <AppShell
@@ -66,8 +78,12 @@ export default async function MyCooperativesPage() {
     >
       <PageHeader
         context={context}
-        title="Mes coopératives"
-        description={headline(cards)}
+        title={showAll ? "Toutes les coopératives" : "Mes coopératives"}
+        description={
+          showAll
+            ? `${cards.length} coopérative${cards.length > 1 ? "s" : ""} ouverte${cards.length > 1 ? "s" : ""} ; les vôtres d'abord.`
+            : headline(cards)
+        }
         actions={
           cards.length ? (
             <Link
@@ -79,6 +95,32 @@ export default async function MyCooperativesPage() {
           ) : null
         }
       />
+
+      {principal ? (
+        <nav
+          aria-label="Coopératives affichées"
+          className="mb-5 inline-flex gap-1 rounded-full bg-subtle p-1"
+        >
+          {[
+            ["Mes coopératives", "/agronome/cooperatives", !showAll],
+            ["Toutes", "/agronome/cooperatives?toutes=1", showAll],
+          ].map(([label, href, active]) => (
+            <Link
+              key={String(label)}
+              href={String(href)}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "rounded-full px-4 py-1.5 text-[13.5px]",
+                active
+                  ? "bg-canvas font-bold text-ink shadow-sm"
+                  : "text-muted hover:text-ink",
+              )}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
 
       {list.error ? (
         <Card className="p-6 text-[14px] text-muted">
@@ -95,7 +137,7 @@ export default async function MyCooperativesPage() {
         <ul className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
           {cards.map((c) => (
             <li key={c.id}>
-              <CoopCardView card={c} />
+              <CoopCardView card={c} showLead={showAll} />
             </li>
           ))}
         </ul>
@@ -111,7 +153,13 @@ const BADGE: Record<Badge["tone"], string> = {
   neutral: "bg-subtle text-muted",
 };
 
-function CoopCardView({ card }: { card: CoopCard }) {
+function CoopCardView({
+  card,
+  showLead,
+}: {
+  card: CoopCard;
+  showLead: boolean;
+}) {
   const b = badge(card);
   const task = yourTask(card);
   const action = primaryAction(card);
@@ -128,6 +176,16 @@ function CoopCardView({ card }: { card: CoopCard }) {
           <h2 className="truncate text-[19px]">{card.name}</h2>
           {where ? (
             <p className="mt-0.5 text-[12.5px] text-muted">{where}</p>
+          ) : null}
+          {showLead ? (
+            <p
+              className={cn(
+                "mt-0.5 text-[12.5px] font-semibold",
+                card.lead || card.mine ? "text-forest" : "text-[#8a5a00]",
+              )}
+            >
+              {leadLine(card)}
+            </p>
           ) : null}
         </div>
         <span

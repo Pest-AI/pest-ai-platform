@@ -916,15 +916,21 @@ class ReviewQueueViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
         return QueueDetailSerializer if self.action == "retrieve" else QueueItemSerializer
 
     def get_queryset(self):
-        queryset = Diagnostic.objects.select_related(
-            "parcel",
-            "crop",
-            "zone",
-            "organization",
-            "observation",
-            "issue",
-            "protocol",
-            "requested_by",
+        from apps.diagnostics.access import scoped_diagnostics
+
+        # Lot 26A : un agronome qui n'est pas principal ne voit que ses coopératives.
+        queryset = scoped_diagnostics(
+            self.request.user,
+            Diagnostic.objects.select_related(
+                "parcel",
+                "crop",
+                "zone",
+                "organization",
+                "observation",
+                "issue",
+                "protocol",
+                "requested_by",
+            ),
         )
         if self.action != "list":
             return queryset
@@ -1001,14 +1007,16 @@ class ReviewQueueViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
     )
     @action(detail=False, methods=["get"])
     def counts(self, request):
-        rows = Diagnostic.objects.aggregate(
+        from apps.diagnostics.access import scoped_diagnostics
+
+        rows = scoped_diagnostics(request.user, Diagnostic.objects.all()).aggregate(
             **{
                 key: Count("id", filter=Q(status__in=statuses))
                 for key, statuses in STATUS_FILTERS.items()
                 if key != "followups"
             }
         )
-        rows["followups"] = diagnosis.followups_due().count()
+        rows["followups"] = scoped_diagnostics(request.user, diagnosis.followups_due()).count()
         return Response(rows)
 
     @extend_schema(

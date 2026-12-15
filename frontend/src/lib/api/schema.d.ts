@@ -5811,6 +5811,8 @@ export interface components {
             /** Format: uuid */
             readonly user: string;
             title?: string;
+            /** @description Lot 26A : agronome principal (toutes les coopératives et tous les diagnostics) ; sinon, seulement les coopératives dont il est référent. */
+            principal?: boolean;
             crops?: string[];
             zones?: string[];
             /** @description Organisations dont il est l'agronome référent (agronome PEST AI seulement). */
@@ -5818,6 +5820,8 @@ export interface components {
         };
         AgronomistProfileRequest: {
             title?: string;
+            /** @description Lot 26A : agronome principal (toutes les coopératives et tous les diagnostics) ; sinon, seulement les coopératives dont il est référent. */
+            principal?: boolean;
             crops?: string[];
             zones?: string[];
             /** @description Organisations dont il est l'agronome référent (agronome PEST AI seulement). */
@@ -8384,11 +8388,15 @@ export interface components {
             /** Format: uuid */
             readonly user: string;
             title?: string;
+            /** @description Lot 26A : agronome principal (toutes les coopératives et tous les diagnostics) ; sinon, seulement les coopératives dont il est référent. */
+            principal?: boolean;
             crops?: string[];
             zones?: string[];
             /** @description Organisations dont il est l'agronome référent (agronome PEST AI seulement). */
             organizations?: string[];
             readonly is_reviewer: boolean;
+            /** @description Lot 26A : voit toutes les coopératives. */
+            readonly is_principal: boolean;
         };
         /** @description Ce que voit la coopérative : son contrat, son utilisation, les alertes. */
         MyContract: {
@@ -8425,6 +8433,10 @@ export interface components {
             diagnostics_urgent: number;
             late_cycles: number;
             help_open: number;
+            /** @description Lot 26A : nom de l'agronome référent (null : aucun). */
+            lead: string | null;
+            /** @description Lot 26A : l'agronome connecté en est le référent. */
+            mine: boolean;
         };
         /**
          * @description * `yours` - yours
@@ -13393,7 +13405,10 @@ export interface operations {
     };
     agronomist_organizations_list: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Lot 26A : toutes les coopératives (agronome principal seulement). */
+                all?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;

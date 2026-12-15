@@ -678,6 +678,9 @@ class AgronomistProfile(BaseModel):
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="agronomist_profile"
     )
     title = models.CharField(max_length=120, blank=True, default="", help_text="Fonction.")
+    # Lot 26A : l'agronome principal voit toutes les coopératives et tous les diagnostics ;
+    # les autres agronomes PEST AI, seulement ceux des coopératives dont ils sont référents.
+    is_principal = models.BooleanField(default=False)
     crops = models.ManyToManyField("agriculture.Crop", blank=True, related_name="+")
     zones = models.ManyToManyField(AgroZone, blank=True, related_name="+")
 

@@ -60,6 +60,10 @@ def inline(settings, monkeypatch):
 def reviewer(make_org, make_member):
     pest_ai = make_org("PEST AI", organization_type=Organization.OrganizationType.PEST_AI)
     user = make_member(pest_ai, "agronomist")[0]
+    # Lot 26A : l'équipe des tests est agronome principale (voit toutes les coopératives).
+    from apps.diagnostics.models import AgronomistProfile
+
+    AgronomistProfile.objects.create(user=user, is_principal=True)
     c = APIClient()
     c.force_authenticate(user=user)
     return c
@@ -444,9 +448,9 @@ def test_repartition_entre_agronomes(agent, parcel, make_org, make_member, tomat
     vallee = make_member(pest_ai, "agronomist")[0]
     niayes = make_member(pest_ai, "agronomist")[0]
     tomato = Crop.objects.get(code="tomato")
-    p1 = AgronomistProfile.objects.create(user=vallee)
+    p1 = AgronomistProfile.objects.create(user=vallee, is_principal=True)
     p1.zones.set([AgroZone.objects.get(code="vfs")])
-    p2 = AgronomistProfile.objects.create(user=niayes)
+    p2 = AgronomistProfile.objects.create(user=niayes, is_principal=True)
     p2.zones.set([AgroZone.objects.get(code="niayes")])
     p2.crops.set([tomato])
 
@@ -498,7 +502,7 @@ def test_agronome_referent_de_la_cooperative(
     dethie = make_member(pest_ai, "agronomist")[0]
     ibrahima = make_member(pest_ai, "agronomist")[0]
     # Ibrahima suit la zone et la culture : il serait choisi sans référent.
-    profile = AgronomistProfile.objects.create(user=ibrahima)
+    profile = AgronomistProfile.objects.create(user=ibrahima, is_principal=True)
     profile.zones.set([AgroZone.objects.get(code="vfs")])
     profile.crops.set([Crop.objects.get(code="tomato")])
 

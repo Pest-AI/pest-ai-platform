@@ -6,6 +6,7 @@ import {
   counters,
   gauges,
   headline,
+  leadLine,
   primaryAction,
   stageLine,
 } from "./my-cooperatives";
@@ -41,6 +42,8 @@ function card(over: Partial<CoopCard> = {}): CoopCard {
     diagnostics_urgent: 1,
     late_cycles: 8,
     help_open: 1,
+    lead: null,
+    mine: true,
     ...over,
   } as CoopCard;
 }
@@ -96,5 +99,15 @@ describe("cartes Mes coopératives", () => {
       "3 coopératives suivies, dont 1 en préparation de campagne : c'est à vous d'agir, 1 en retard.",
     );
     expect(headline([])).toBe("Aucune coopérative ne vous est encore confiée.");
+  });
+
+  it("vue Toutes de l'agronome principal", () => {
+    const other = card({ state: "yours", mine: false, lead: "Awa Ndiaye" });
+    expect(badge(other)).toEqual({ label: "En préparation", tone: "warning" });
+    expect(primaryAction(other).next).toBe("/tableau-de-bord");
+    expect(leadLine(other)).toBe("Référent : Awa Ndiaye");
+    expect(leadLine(card({ mine: false }))).toBe("Sans référent");
+    expect(leadLine(card())).toBe("Vous êtes le référent");
+    expect(headline([other])).toBe("1 coopérative suivie.");
   });
 });

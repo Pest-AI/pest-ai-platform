@@ -8,6 +8,26 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 26A — décembre 2026
+
+Équipe agronomique : agronome principal et périmètre des agronomes. **Une migration**
+(`diagnostics/0015_agronome_principal`) : un champ ajouté au profil d'agronome ; **les agronomes
+PEST AI déjà en poste deviennent agronomes principaux** (ils gardent toute leur vue).
+
+- **Règle** (décision du 15/12/2026, Thierno) : l'**agronome principal** (Thierno, Déthié,
+  Ibrahima) voit toutes les coopératives et tous les diagnostics. Un autre agronome PEST AI ne
+  voit et ne tranche que les diagnostics des coopératives dont il est référent, et ceux qui lui
+  sont attribués (file, fiche, actions, compteurs, « À faire », synthèse).
+- **Répartition** : sans référent, une demande est proposée à un agronome principal (zone et
+  culture), sinon reste dans la file commune des principaux ; la notification va aux principaux.
+- **Console** (Utilisateurs et accès → Agronomes → Spécialités) : case « Agronome principal »
+  pour un agronome de l'équipe PEST AI ; badge « Principal » dans la liste.
+- **Espace agronome** : un principal a deux onglets dans Mes coopératives, « Mes coopératives »
+  et « Toutes » (les siennes d'abord, référent ou « Sans référent » sur chaque carte).
+- **API** : `principal` dans les profils d'agronome (console) ; `is_principal` dans
+  `/agronomist/me/` ; `/agronomist/organizations/?all=1` (principal seulement), champs `lead` et
+  `mine` sur les cartes.
+
 ## Lot 25E — décembre 2026
 
 Conseil vocal de l'agronome. **Une migration** (`diagnostics/0014_conseil_vocal`) : trois
