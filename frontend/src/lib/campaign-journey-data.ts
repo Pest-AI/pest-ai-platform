@@ -90,6 +90,7 @@ export async function loadCampaignTiming(
     producersResult,
     accountsResult,
     summaryResult,
+    rosterResult,
   ] = await Promise.all([
     ctx.api.GET("/api/v1/campaigns/{id}/stages/", {
       params: { header, path: { id: campaignId } },
@@ -101,6 +102,10 @@ export async function loadCampaignTiming(
       params: { header, query: { account: true } },
     }),
     ctx.api.GET("/api/v1/parcels/summary/", { params: { header } }),
+    // Lot 24J : ré-enrôlement (refusé à un rôle sans accès aux producteurs : volet sans).
+    ctx.api.GET("/api/v1/campaigns/{id}/enrolment/", {
+      params: { header, path: { id: campaignId } },
+    }),
   ]);
   const org = orgResult.data;
   const summary = summaryResult.data;
@@ -127,6 +132,10 @@ export async function loadCampaignTiming(
             areaHa: Number(summary.total_area_m2) / 10_000,
           }
         : null,
+      roster: rosterResult.data ? rosterResult.data.counts : null,
+      rosterHref: rosterResult.data
+        ? `/campagnes/${campaignId}/enrolement`
+        : undefined,
     },
   };
 }

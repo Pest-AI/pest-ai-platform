@@ -481,3 +481,72 @@ class HarvestCreateSerializer(serializers.Serializer):
     )
     measurement_method = serializers.ChoiceField(choices=MeasurementMethod.choices)
     notes = serializers.CharField(required=False, allow_blank=True)
+
+
+class _StageDateSerializer(serializers.Serializer):
+    stage = serializers.ChoiceField(choices=CampaignStageCode.choices)
+    started_on = serializers.DateField()
+
+
+class CampaignStageDatesSerializer(serializers.Serializer):
+    """Lot 24I : nouvelles dates d'entrée des étapes déjà commencées."""
+
+    dates = _StageDateSerializer(many=True, allow_empty=False)
+
+    def validate_dates(self, value):
+        codes = [item["stage"] for item in value]
+        if len(codes) != len(set(codes)):
+            raise serializers.ValidationError("Une étape apparaît deux fois.")
+        return value
+
+
+# ── Lot 24J : ré-enrôlement ──────────────────────────────────────────────────
+
+
+class _RosterProducerSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    first_name = serializers.CharField()
+    last_name = serializers.CharField()
+    producer_code = serializers.CharField(allow_null=True)
+    locality = serializers.CharField()
+    section = serializers.CharField()
+
+
+class _RosterRowSerializer(serializers.Serializer):
+    producer = _RosterProducerSerializer()
+    previous = serializers.BooleanField(help_text="Participait à la campagne précédente.")
+    parcels = serializers.IntegerField(help_text="Parcelles qu'il exploite (AgroID).")
+    status = serializers.ChoiceField(choices=["enrolled", "left", "pending"])
+    decided_on = serializers.DateField(allow_null=True)
+
+
+class _RosterCountsSerializer(serializers.Serializer):
+    previous = serializers.IntegerField(help_text="Participants de la campagne précédente.")
+    returning = serializers.IntegerField(help_text="Ré-enrôlés (déjà là la campagne d'avant).")
+    new = serializers.IntegerField(help_text="Nouveaux enrôlés.")
+    left = serializers.IntegerField(help_text="Ne continuent pas.")
+    pending = serializers.IntegerField(help_text="À confirmer.")
+
+
+class _RosterCampaignSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+
+
+class CampaignRosterSerializer(serializers.Serializer):
+    previous_campaign = _RosterCampaignSerializer(allow_null=True)
+    counts = _RosterCountsSerializer()
+    producers = _RosterRowSerializer(many=True)
+
+
+class EnrolmentDecisionSerializer(serializers.Serializer):
+    producer = serializers.UUIDField()
+    status = serializers.ChoiceField(choices=["enrolled", "left"])
+    note = serializers.CharField(max_length=255, required=False, allow_blank=True)
+
+
+class EnrolmentDecisionResultSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    producer = serializers.UUIDField(source="producer_id")
+    status = serializers.CharField()
+    decided_on = serializers.DateField()

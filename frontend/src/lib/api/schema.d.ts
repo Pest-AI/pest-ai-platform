@@ -351,6 +351,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/{id}/enrolment/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ré-enrôlement : producteurs à confirmer
+         * @description Lot 24J. Producteurs rattachés à la coopérative, ceux de la campagne précédente en tête, avec leur décision (enrolled, left, pending) et les comptes : ré-enrôlés, nouveaux, ne continuent pas, à confirmer.
+         */
+        get: operations["campaigns_enrolment_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{id}/enrolment/decide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ré-enrôlement : enrôler un producteur ou noter qu'il ne continue pas
+         * @description Lot 24J. Décision modifiable ; rejouée telle quelle depuis l'app terrain hors ligne (file d'envoi).
+         */
+        post: operations["campaigns_enrolment_decide_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/{id}/report/": {
         parameters: {
             query?: never;
@@ -385,6 +425,26 @@ export interface paths {
         get: operations["campaigns_stages_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{id}/stages/dates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Corriger les dates des étapes passées
+         * @description Lot 24I. Dates d'entrée des étapes déjà commencées (campagne en route avant la frise) : dans l'ordre des étapes, jamais dans le futur ; chaque étape se termine à l'entrée dans la suivante.
+         */
+        post: operations["campaigns_stages_dates_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5933,6 +5993,11 @@ export interface components {
             health: components["schemas"]["ReportHealth"];
             attention: string[];
         };
+        CampaignRoster: {
+            previous_campaign: components["schemas"]["_RosterCampaign"] | null;
+            counts: components["schemas"]["_RosterCounts"];
+            producers: components["schemas"]["_RosterRow"][];
+        };
         /** @description Lot 24A : une étape du parcours, avec le temps passé et le retard calculés. */
         CampaignStage: {
             stage: components["schemas"]["StageEnum"];
@@ -5950,6 +6015,10 @@ export interface components {
             overdue_days: number;
             responsible: components["schemas"]["StageResponsible"] | null;
             note: string;
+        };
+        /** @description Lot 24I : nouvelles dates d'entrée des étapes déjà commencées. */
+        CampaignStageDatesRequest: {
+            dates: components["schemas"]["_StageDateRequest"][];
         };
         CampaignStageEndRequest: {
             stage: components["schemas"]["StageEnum"];
@@ -7107,6 +7176,27 @@ export interface components {
             /** Format: date */
             end_date: string;
         };
+        EnrolmentDecisionRequest: {
+            /** Format: uuid */
+            producer: string;
+            status: components["schemas"]["EnrolmentDecisionStatusEnum"];
+            note?: string;
+        };
+        EnrolmentDecisionResult: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            producer: string;
+            status: string;
+            /** Format: date */
+            decided_on: string;
+        };
+        /**
+         * @description * `enrolled` - enrolled
+         *     * `left` - left
+         * @enum {string}
+         */
+        EnrolmentDecisionStatusEnum: "enrolled" | "left";
         /** @description Foncier déclaré à l'enrôlement (J18b) : l'exploitant est-il le propriétaire ? */
         EnrolmentOwnershipRequest: {
             /**
@@ -7121,6 +7211,7 @@ export interface components {
         };
         /**
          * @description * `attachment` - attachment
+         *     * `campaign_enrolment` - campaign_enrolment
          *     * `crop_cycle` - crop_cycle
          *     * `crop_operation` - crop_operation
          *     * `cultivation_unit` - cultivation_unit
@@ -7144,7 +7235,7 @@ export interface components {
          *     * `visit` - visit
          * @enum {string}
          */
-        EntityTypeEnum: "attachment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "diagnostic_crop" | "diagnostic_treated" | "harvest" | "help_request" | "itinerary_check" | "my_harvest" | "my_observation" | "my_photo" | "my_step" | "parcel" | "parcel_commune" | "parcel_crop_intent" | "parcel_site" | "producer" | "producer_consent" | "soil_test" | "visit";
+        EntityTypeEnum: "attachment" | "campaign_enrolment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "diagnostic_crop" | "diagnostic_treated" | "harvest" | "help_request" | "itinerary_check" | "my_harvest" | "my_observation" | "my_photo" | "my_step" | "parcel" | "parcel_commune" | "parcel_crop_intent" | "parcel_site" | "producer" | "producer_consent" | "soil_test" | "visit";
         Evidence: {
             /** Format: uuid */
             readonly id: string;
@@ -12591,6 +12682,49 @@ export interface components {
             start_date: string;
             window: components["schemas"]["Window"];
         };
+        _RosterCampaign: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        _RosterCounts: {
+            /** @description Participants de la campagne précédente. */
+            previous: number;
+            /** @description Ré-enrôlés (déjà là la campagne d'avant). */
+            returning: number;
+            /** @description Nouveaux enrôlés. */
+            new: number;
+            /** @description Ne continuent pas. */
+            left: number;
+            /** @description À confirmer. */
+            pending: number;
+        };
+        _RosterProducer: {
+            /** Format: uuid */
+            id: string;
+            first_name: string;
+            last_name: string;
+            producer_code: string | null;
+            locality: string;
+            section: string;
+        };
+        _RosterRow: {
+            producer: components["schemas"]["_RosterProducer"];
+            /** @description Participait à la campagne précédente. */
+            previous: boolean;
+            /** @description Parcelles qu'il exploite (AgroID). */
+            parcels: number;
+            status: components["schemas"]["_RosterRowStatusEnum"];
+            /** Format: date */
+            decided_on: string | null;
+        };
+        /**
+         * @description * `enrolled` - enrolled
+         *     * `left` - left
+         *     * `pending` - pending
+         * @enum {string}
+         */
+        _RosterRowStatusEnum: "enrolled" | "left" | "pending";
         _SheetCycle: {
             /** Format: uuid */
             id: string;
@@ -12610,6 +12744,11 @@ export interface components {
             short_name: string;
             /** Format: date */
             since: string | null;
+        };
+        _StageDateRequest: {
+            stage: components["schemas"]["StageEnum"];
+            /** Format: date */
+            started_on: string;
         };
         _Symptom: {
             code: string;
@@ -13292,6 +13431,62 @@ export interface operations {
             };
         };
     };
+    campaigns_enrolment_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) campagne agricole. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignRoster"];
+                };
+            };
+        };
+    };
+    campaigns_enrolment_decide_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) campagne agricole. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnrolmentDecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EnrolmentDecisionRequest"];
+                "multipart/form-data": components["schemas"]["EnrolmentDecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrolmentDecisionResult"];
+                };
+            };
+        };
+    };
     campaigns_report_retrieve: {
         parameters: {
             query?: never;
@@ -13333,6 +13528,40 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCampaignStageList"];
+                };
+            };
+        };
+    };
+    campaigns_stages_dates_create: {
+        parameters: {
+            query?: {
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) campagne agricole. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignStageDatesRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CampaignStageDatesRequest"];
+                "multipart/form-data": components["schemas"]["CampaignStageDatesRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {

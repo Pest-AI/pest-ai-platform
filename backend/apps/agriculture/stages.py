@@ -152,3 +152,45 @@ def end_stage(
     row.updated_by = by
     row.save(update_fields=["ended_on", "updated_by", "updated_at"])
     return row
+
+
+@transaction.atomic
+def set_dates(campaign: AgriculturalCampaign, *, by, dates: dict) -> list[CampaignStage]:
+    """Lot 24I : corriger les dates d'entrée des étapes déjà commencées (campagne déjà en route
+    avant la frise). Les dates suivent l'ordre des étapes, jamais dans le futur ; chaque étape se
+    termine à l'entrée dans la suivante. Une étape non commencée ne se date pas ici."""
+    _check_open(campaign)
+    rows = {s.stage: s for s in campaign.stages.select_for_update()}
+    unknown = [code for code in dates if code not in rows]
+    if unknown:
+        raise ValidationError({"dates": "Seules les étapes déjà commencées se datent ici."})
+    today = _today()
+    started = [code for code in ORDER if code in rows]
+    new = {code: dates.get(code, rows[code].started_on) for code in started}
+    previous = None
+    for code in started:
+        day = new[code]
+        label = CampaignStageCode(code).label
+        if day > today:
+            raise ValidationError({"dates": f"{label} : la date ne peut pas être dans le futur."})
+        if previous is not None and day < new[previous]:
+            raise ValidationError(
+                {
+                    "dates": f"{label} commence avant {CampaignStageCode(previous).label} : "
+                    "les dates suivent l'ordre des étapes."
+                }
+            )
+        previous = code
+    for i, code in enumerate(started):
+        row = rows[code]
+        row.started_on = new[code]
+        if i + 1 < len(started):
+            row.ended_on = new[started[i + 1]]
+        elif row.ended_on is not None and row.ended_on < row.started_on:
+            raise ValidationError(
+                {"dates": f"{row.get_stage_display()} : terminée avant sa date d'entrée."}
+            )
+        row.updated_by = by
+        row.full_clean()
+        row.save(update_fields=["started_on", "ended_on", "updated_by", "updated_at"])
+    return [rows[code] for code in started]
