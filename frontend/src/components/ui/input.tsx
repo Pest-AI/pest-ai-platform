@@ -3,7 +3,10 @@ import type * as React from "react";
 import { cn } from "@/lib/utils";
 
 const FIELD =
-  "flex h-11 w-full items-center rounded-lg border border-field bg-canvas text-[15px] text-ink transition-colors focus-within:border-brand-800 focus-within:ring-3 focus-within:ring-gold/35";
+  "flex h-[52px] w-full items-center rounded-2xl border border-ink/40 bg-canvas text-[16px] text-ink transition-colors sm:text-[18px] " +
+  "hover:border-brand-300 " +
+  "focus-within:border-brand-500 focus-within:ring-1 focus-within:ring-brand-200 focus-within:outline-none " +
+  "focus:border-brand-500 focus:ring-1 focus:ring-brand-200 focus:outline-none";
 
 /** Champ de saisie, avec un préfixe et un élément de fin facultatifs (indicatif, bouton…). */
 export function Input({
