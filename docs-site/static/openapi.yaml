@@ -665,6 +665,86 @@ paths:
               schema:
                 $ref: '#/components/schemas/Campaign'
           description: ''
+  /api/v1/campaigns/{id}/enrolment/:
+    get:
+      operationId: campaigns_enrolment_retrieve
+      description: 'Lot 24J. Producteurs rattachés à la coopérative, ceux de la campagne
+        précédente en tête, avec leur décision (enrolled, left, pending) et les comptes
+        : ré-enrôlés, nouveaux, ne continuent pas, à confirmer.'
+      summary: 'Ré-enrôlement : producteurs à confirmer'
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) campagne agricole.
+        required: true
+      tags:
+      - agriculture
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignRoster'
+          description: ''
+  /api/v1/campaigns/{id}/enrolment/decide/:
+    post:
+      operationId: campaigns_enrolment_decide_create
+      description: Lot 24J. Décision modifiable ; rejouée telle quelle depuis l'app
+        terrain hors ligne (file d'envoi).
+      summary: 'Ré-enrôlement : enrôler un producteur ou noter qu''il ne continue
+        pas'
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) campagne agricole.
+        required: true
+      tags:
+      - agriculture
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrolmentDecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EnrolmentDecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EnrolmentDecisionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrolmentDecisionResult'
+          description: ''
   /api/v1/campaigns/{id}/report/:
     get:
       operationId: campaigns_report_retrieve
@@ -729,6 +809,58 @@ paths:
           type: integer
       tags:
       - agriculture
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCampaignStageList'
+          description: ''
+  /api/v1/campaigns/{id}/stages/dates/:
+    post:
+      operationId: campaigns_stages_dates_create
+      description: 'Lot 24I. Dates d''entrée des étapes déjà commencées (campagne
+        en route avant la frise) : dans l''ordre des étapes, jamais dans le futur
+        ; chaque étape se termine à l''entrée dans la suivante.'
+      summary: Corriger les dates des étapes passées
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) campagne agricole.
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      tags:
+      - agriculture
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampaignStageDatesRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CampaignStageDatesRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CampaignStageDatesRequest'
+        required: true
       security:
       - jwtAuth: []
       responses:
@@ -12463,6 +12595,23 @@ components:
       - itinerary
       - organization
       - scope
+    CampaignRoster:
+      type: object
+      properties:
+        previous_campaign:
+          allOf:
+          - $ref: '#/components/schemas/_RosterCampaign'
+          nullable: true
+        counts:
+          $ref: '#/components/schemas/_RosterCounts'
+        producers:
+          type: array
+          items:
+            $ref: '#/components/schemas/_RosterRow'
+      required:
+      - counts
+      - previous_campaign
+      - producers
     CampaignStage:
       type: object
       description: 'Lot 24A : une étape du parcours, avec le temps passé et le retard
@@ -12510,6 +12659,16 @@ components:
       - stage
       - started_on
       - state
+    CampaignStageDatesRequest:
+      type: object
+      description: 'Lot 24I : nouvelles dates d''entrée des étapes déjà commencées.'
+      properties:
+        dates:
+          type: array
+          items:
+            $ref: '#/components/schemas/_StageDateRequest'
+      required:
+      - dates
     CampaignStageEndRequest:
       type: object
       properties:
@@ -15376,6 +15535,47 @@ components:
           format: date
       required:
       - end_date
+    EnrolmentDecisionRequest:
+      type: object
+      properties:
+        producer:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/EnrolmentDecisionStatusEnum'
+        note:
+          type: string
+          maxLength: 255
+      required:
+      - producer
+      - status
+    EnrolmentDecisionResult:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        producer:
+          type: string
+          format: uuid
+        status:
+          type: string
+        decided_on:
+          type: string
+          format: date
+      required:
+      - decided_on
+      - id
+      - producer
+      - status
+    EnrolmentDecisionStatusEnum:
+      enum:
+      - enrolled
+      - left
+      type: string
+      description: |-
+        * `enrolled` - enrolled
+        * `left` - left
     EnrolmentOwnershipRequest:
       type: object
       description: 'Foncier déclaré à l''enrôlement (J18b) : l''exploitant est-il
@@ -15400,6 +15600,7 @@ components:
     EntityTypeEnum:
       enum:
       - attachment
+      - campaign_enrolment
       - crop_cycle
       - crop_operation
       - cultivation_unit
@@ -15424,6 +15625,7 @@ components:
       type: string
       description: |-
         * `attachment` - attachment
+        * `campaign_enrolment` - campaign_enrolment
         * `crop_cycle` - crop_cycle
         * `crop_operation` - crop_operation
         * `cultivation_unit` - cultivation_unit
@@ -28296,6 +28498,98 @@ components:
       - name
       - start_date
       - window
+    _RosterCampaign:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
+    _RosterCounts:
+      type: object
+      properties:
+        previous:
+          type: integer
+          description: Participants de la campagne précédente.
+        returning:
+          type: integer
+          description: Ré-enrôlés (déjà là la campagne d'avant).
+        new:
+          type: integer
+          description: Nouveaux enrôlés.
+        left:
+          type: integer
+          description: Ne continuent pas.
+        pending:
+          type: integer
+          description: À confirmer.
+      required:
+      - left
+      - new
+      - pending
+      - previous
+      - returning
+    _RosterProducer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+        producer_code:
+          type: string
+          nullable: true
+        locality:
+          type: string
+        section:
+          type: string
+      required:
+      - first_name
+      - id
+      - last_name
+      - locality
+      - producer_code
+      - section
+    _RosterRow:
+      type: object
+      properties:
+        producer:
+          $ref: '#/components/schemas/_RosterProducer'
+        previous:
+          type: boolean
+          description: Participait à la campagne précédente.
+        parcels:
+          type: integer
+          description: Parcelles qu'il exploite (AgroID).
+        status:
+          $ref: '#/components/schemas/_RosterRowStatusEnum'
+        decided_on:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - decided_on
+      - parcels
+      - previous
+      - producer
+      - status
+    _RosterRowStatusEnum:
+      enum:
+      - enrolled
+      - left
+      - pending
+      type: string
+      description: |-
+        * `enrolled` - enrolled
+        * `left` - left
+        * `pending` - pending
     _SheetCycle:
       type: object
       properties:
@@ -28346,6 +28640,17 @@ components:
       - name
       - short_name
       - since
+    _StageDateRequest:
+      type: object
+      properties:
+        stage:
+          $ref: '#/components/schemas/StageEnum'
+        started_on:
+          type: string
+          format: date
+      required:
+      - stage
+      - started_on
     _Symptom:
       type: object
       properties:

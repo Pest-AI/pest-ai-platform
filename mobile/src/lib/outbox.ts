@@ -43,7 +43,8 @@ export type EntityType =
   | "parcel_crop_intent"
   | "help_request"
   | "producer_consent"
-  | "diagnostic_treated";
+  | "diagnostic_treated"
+  | "campaign_enrolment";
 
 export type OutboxStatus = "pending" | "applied" | "rejected" | "conflict";
 

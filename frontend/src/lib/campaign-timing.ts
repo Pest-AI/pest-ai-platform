@@ -129,7 +129,15 @@ export type EnrolmentInput = {
     active: number;
     toReview: number;
     areaHa: number;
+  } | null; /** Lot 24J : ré-enrôlement de la campagne (comptes du serveur). */
+  roster?: {
+    previous: number;
+    returning: number;
+    new: number;
+    left: number;
+    pending: number;
   } | null;
+  rosterHref?: string;
 };
 
 export type Gauge = {
@@ -196,7 +204,7 @@ export function enrolmentParts(input: EnrolmentInput): Part[] {
       done:
         Boolean(org?.targetMembers) &&
         producers >= (org?.targetMembers ?? Infinity),
-      href: "/producteurs",
+      href: input.rosterHref ?? "/producteurs",
       gauges: [
         {
           label: "Enregistrés",
@@ -211,6 +219,7 @@ export function enrolmentParts(input: EnrolmentInput): Part[] {
             ? `${accounts} sur ${producers} enregistrés`
             : undefined,
         },
+        ...(input.roster ? [rosterGauge(input.roster)] : []),
       ],
     },
     {
@@ -262,6 +271,28 @@ export function timeline(
     current,
     next: nextStage(journal),
     journalStarted: journal.some((e) => e.started_on),
+    /** Lot 24I : étapes déjà commencées, dont on peut corriger les dates. */
+    started: journal.filter((e) => e.started_on),
     parts: enrolmentParts(enrolment),
+  };
+}
+
+/** Lot 24J : ré-enrôlés sur les participants de la campagne d'avant, et le détail. */
+function rosterGauge(r: NonNullable<EnrolmentInput["roster"]>): Gauge {
+  const plural = (n: number, one: string, many: string) => (n > 1 ? many : one);
+  return {
+    label: "Ré-enrôlés",
+    value: r.returning,
+    target: r.previous || null,
+    hint:
+      [
+        r.new ? `${r.new} ${plural(r.new, "nouveau", "nouveaux")}` : "",
+        r.left
+          ? `${r.left} ${plural(r.left, "ne continue pas", "ne continuent pas")}`
+          : "",
+        r.pending ? `${r.pending} à confirmer` : "",
+      ]
+        .filter(Boolean)
+        .join(", ") || undefined,
   };
 }

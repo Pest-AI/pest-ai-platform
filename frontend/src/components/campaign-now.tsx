@@ -1,7 +1,7 @@
 import { ArrowRight, CircleAlert, Clock, UserRound } from "lucide-react";
 import Link from "next/link";
 
-import { startStage } from "@/app/campagnes/actions";
+import { setStageDates, startStage } from "@/app/campagnes/actions";
 import { Button } from "@/components/ui/button";
 import {
   type Part,
@@ -29,6 +29,7 @@ export function CampaignNow({
   back,
   closed,
   className,
+  started = [],
 }: {
   campaignId: string;
   campaignStart: string;
@@ -42,6 +43,8 @@ export function CampaignNow({
   back: string;
   closed: boolean;
   className?: string;
+  /** Lot 24I : étapes déjà commencées, pour corriger leurs dates. */
+  started?: StageEntry[];
 }) {
   const today = new Date().toISOString().slice(0, 10);
   const showEnrolment =
@@ -146,6 +149,45 @@ export function CampaignNow({
             </Button>
           ) : null}
         </div>
+      ) : null}
+
+      {canManage && !closed && started.length ? (
+        <details className="mt-4 rounded-2xl border border-line px-4 py-3">
+          <summary className="cursor-pointer text-[14px] font-semibold">
+            Corriger les dates des étapes passées
+          </summary>
+          <p className="mt-2 text-[13px] text-muted">
+            Pour une campagne déjà en route avant la frise : indiquez la vraie
+            date d’entrée dans chaque étape. Les dates suivent l’ordre des
+            étapes, jamais dans le futur ; chaque étape se termine à l’entrée
+            dans la suivante.
+          </p>
+          <form
+            action={setStageDates}
+            className="mt-3 grid gap-3 sm:grid-cols-3"
+          >
+            <input type="hidden" name="campaign_id" value={campaignId} />
+            <input type="hidden" name="back" value={back} />
+            {started.map((e) => (
+              <label key={e.stage} className="block">
+                <span className="text-[13px] font-semibold">{e.label}</span>
+                <input
+                  type="date"
+                  name={`date_${e.stage}`}
+                  defaultValue={e.started_on ?? undefined}
+                  max={today}
+                  required
+                  className="mt-1 h-10 w-full rounded-xl border border-line-strong bg-canvas px-3 text-[14px] focus:border-brand-600 focus:outline-none"
+                />
+              </label>
+            ))}
+            <div className="sm:col-span-3">
+              <Button type="submit" size="sm">
+                Enregistrer les dates
+              </Button>
+            </div>
+          </form>
+        </details>
       ) : null}
 
       {showEnrolment ? (

@@ -125,6 +125,11 @@ class CampaignViewSet(
         "stages": "campaigns.view",
         "start_stage": "campaigns.manage",
         "end_stage": "campaigns.manage",
+        # Lot 24I : corriger les dates des étapes passées.
+        "stage_dates": "campaigns.manage",
+        # Lot 24J : ré-enrôlement (l'agent confirme qui continue).
+        "enrolment": "producers.view",
+        "enrol": "producers.create",
         # Lot 24H : campagnes types de PEST AI et calendrier cultural de la zone.
         "campaign_options": "campaigns.manage",
         "from_reference": "campaigns.manage",
@@ -251,6 +256,66 @@ class CampaignViewSet(
         if responsible is not None:
             responsible = stage_responsible(campaign, responsible)
         _run(stages.start_stage, campaign, by=request.user, responsible=responsible, **data)
+        return self._stages(campaign)
+
+    @extend_schema(
+        tags=TAG,
+        summary="Ré-enrôlement : producteurs à confirmer",
+        description="Lot 24J. Producteurs rattachés à la coopérative, ceux de la campagne "
+        "précédente en tête, avec leur décision (enrolled, left, pending) et les comptes : "
+        "ré-enrôlés, nouveaux, ne continuent pas, à confirmer.",
+        responses=serializers.CampaignRosterSerializer,
+    )
+    @action(detail=True, methods=["get"])
+    def enrolment(self, request, pk=None):
+        from apps.agriculture import enrolment
+
+        return Response(
+            serializers.CampaignRosterSerializer(enrolment.roster(self._org_campaign())).data
+        )
+
+    @extend_schema(
+        tags=TAG,
+        summary="Ré-enrôlement : enrôler un producteur ou noter qu'il ne continue pas",
+        description="Lot 24J. Décision modifiable ; rejouée telle quelle depuis l'app terrain "
+        "hors ligne (file d'envoi).",
+        request=serializers.EnrolmentDecisionSerializer,
+        responses=serializers.EnrolmentDecisionResultSerializer,
+    )
+    @action(detail=True, methods=["post"], url_path="enrolment/decide")
+    def enrol(self, request, pk=None):
+        from apps.agriculture import enrolment
+
+        s = serializers.EnrolmentDecisionSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        row = enrolment.decide(
+            self._org_campaign(),
+            producer_id=s.validated_data["producer"],
+            status=s.validated_data["status"],
+            note=s.validated_data.get("note", ""),
+            by=request.user,
+        )
+        return Response(
+            serializers.EnrolmentDecisionResultSerializer(row).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+    @extend_schema(
+        tags=TAG,
+        summary="Corriger les dates des étapes passées",
+        description="Lot 24I. Dates d'entrée des étapes déjà commencées (campagne en route avant "
+        "la frise) : dans l'ordre des étapes, jamais dans le futur ; chaque étape se termine à "
+        "l'entrée dans la suivante.",
+        request=serializers.CampaignStageDatesSerializer,
+        responses=serializers.CampaignStageSerializer(many=True),
+    )
+    @action(detail=True, methods=["post"], url_path="stages/dates")
+    def stage_dates(self, request, pk=None):
+        s = serializers.CampaignStageDatesSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        campaign = self._org_campaign()
+        dates = {item["stage"]: item["started_on"] for item in s.validated_data["dates"]}
+        _run(stages.set_dates, campaign, by=request.user, dates=dates)
         return self._stages(campaign)
 
     @extend_schema(

@@ -454,6 +454,7 @@ export default async function DashboardPage() {
           parts={line.parts}
           canManage={ctx.can("campaigns.manage") && !campaign.is_archived}
           closed={campaign.status === "closed"}
+          started={line.started}
           back="/tableau-de-bord"
         />
       ) : null}

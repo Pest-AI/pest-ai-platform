@@ -152,6 +152,29 @@ describe("timeline", () => {
     expect(t.focus?.key).toBe("enrolment");
     expect(t.next?.stage).toBe("setup");
     expect(t.journalStarted).toBe(true);
+    expect(t.started.map((e) => e.stage)).toEqual([
+      "opening",
+      "preparation",
+      "enrolment",
+    ]);
     expect(t.parts).toHaveLength(3);
+  });
+});
+
+describe("ré-enrôlement dans l'enrôlement (lot 24J)", () => {
+  it("ajoute la jauge des ré-enrôlés sur la campagne d'avant", () => {
+    const parts = enrolmentParts({
+      organization: { hasZone: true, targetMembers: 150, targetHectares: 80 },
+      agents: 1,
+      producers: 60,
+      accounts: 10,
+      parcels: null,
+      roster: { previous: 40, returning: 30, new: 8, left: 2, pending: 20 },
+      rosterHref: "/campagnes/c1/enrolement",
+    });
+    const gauge = parts[1]!.gauges.find((g) => g.label === "Ré-enrôlés")!;
+    expect(gaugePercent(gauge)).toBe(75);
+    expect(gauge.hint).toBe("8 nouveaux, 2 ne continuent pas, 20 à confirmer");
+    expect(parts[1]!.href).toBe("/campagnes/c1/enrolement");
   });
 });

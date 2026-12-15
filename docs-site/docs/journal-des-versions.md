@@ -8,6 +8,38 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 24J — décembre 2026
+
+Ré-enrôlement d'une campagne à l'autre. **Une migration** (`agriculture/0008_reenrolement`) :
+une table nouvelle ; aucune donnée existante n'est modifiée.
+
+- **Principe** : au début d'une campagne, l'agent confirme d'un geste qui continue et qui ne
+  continue pas, les producteurs de la campagne précédente en tête ; les nouveaux s'enregistrent
+  comme d'habitude puis se confirment. Parcelles et AgroID suivent le producteur : rien n'est
+  ressaisi. Une décision se change, elle n'est jamais supprimée. Participation à la campagne
+  précédente : enrôlement confirmé, ou (campagnes d'avant ce lot) un cycle dont il était
+  l'exploitant.
+- **App terrain** : tuile « Ré-enrôlement » sur l'accueil de l'agent ; liste « À confirmer » /
+  « Tous », recherche, boutons « Continue » et « Ne continue pas ». **Hors ligne** : la liste
+  vient de la dernière copie, les gestes passent par la file d'envoi et partent au retour du
+  réseau (idempotents).
+- **Web OS** : page « Ré-enrôlement » de la campagne (ré-enrôlés sur les participants d'avant,
+  nouveaux, ne continuent pas, à confirmer ; décisions pour qui a le droit d'enregistrer des
+  producteurs) ; jauge « Ré-enrôlés » dans le volet « Les producteurs » de l'enrôlement.
+- **API** : `GET /campaigns/{id}/enrolment/`, `POST /campaigns/{id}/enrolment/decide/` ;
+  synchronisation : type `campaign_enrolment`.
+
+## Lot 24I — décembre 2026
+
+Corriger les dates des étapes passées. **Aucune migration.**
+
+- Pour une campagne déjà en route avant la frise : sur la fiche de la campagne et l'accueil,
+  « Corriger les dates des étapes passées » (gestionnaire de campagne) donne la vraie date
+  d'entrée dans chaque étape déjà commencée. Les dates suivent l'ordre des étapes, jamais dans
+  le futur ; chaque étape se termine à l'entrée dans la suivante. La frise affiche alors les
+  vraies durées et le vrai retard.
+- **API** : `POST /campaigns/{id}/stages/dates/` (`campaigns.manage`).
+
 ## Lot 24H — décembre 2026
 
 Le contrat couvre des campagnes ; renouvellement ; « Nouvelle campagne » de la coopérative.
