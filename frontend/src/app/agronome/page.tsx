@@ -28,6 +28,7 @@ import {
   rowTone,
   todoHeadline,
 } from "@/lib/agronomist-todo";
+import { getAgronomistTodo } from "@/lib/agronomist-todo-server";
 import { getApi } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
 import { getKnowledgeAccess } from "@/lib/knowledge";
@@ -55,7 +56,7 @@ export default async function AgronomistHomePage({
   const ctx = await loadOrgContext();
   const api = await getApi();
   const [todo, summary, me, invites] = await Promise.all([
-    api.GET("/api/v1/agronomist/todo/"),
+    getAgronomistTodo(),
     api.GET("/api/v1/agronomist/summary/"),
     api.GET("/api/v1/agronomist/me/"),
     api.GET("/api/v1/agronomist/invitations/"),

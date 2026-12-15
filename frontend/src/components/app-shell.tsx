@@ -48,6 +48,7 @@ import {
   type NavItem,
   type NavSection,
 } from "@/lib/navigation";
+import { getUrgentTodoCount } from "@/lib/agronomist-todo-server";
 import { getUnreadCount } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 
@@ -109,10 +110,13 @@ function NavLink({
   item,
   active,
   console,
+  badge = 0,
 }: {
   item: NavItem;
   active: boolean;
   console: boolean;
+  /** Lot 26E : pastille (choses urgentes de « À faire »). */
+  badge?: number;
 }) {
   const Icon = ICONS[item.icon];
   if (!item.href) {
@@ -159,7 +163,15 @@ function NavLink({
               : "text-brand-200",
         )}
       />
-      <span className="truncate">{item.label}</span>
+      <span className="flex-1 truncate">{item.label}</span>
+      {badge ? (
+        <span
+          aria-label={`${badge} urgent${badge > 1 ? "s" : ""}`}
+          className="tabular min-w-5 rounded-full bg-danger px-1.5 py-0.5 text-center font-mono text-[11px] leading-none font-bold text-white"
+        >
+          {badge > 99 ? "99+" : badge}
+        </span>
+      ) : null}
     </Link>
   );
 }
@@ -172,6 +184,7 @@ function SidebarContent({
   spaceLabel,
   campaign,
   console,
+  badges = {},
 }: {
   nav: NavSection[];
   current: NavItem | null;
@@ -179,6 +192,8 @@ function SidebarContent({
   spaceLabel: string;
   campaign: CampaignScope | null;
   console: boolean;
+  /** Pastilles par adresse de rubrique (lot 26E). */
+  badges?: Record<string, number>;
 }) {
   return (
     <div className="relative flex h-full flex-col overflow-hidden">
@@ -263,6 +278,7 @@ function SidebarContent({
                   item={item}
                   active={item === current}
                   console={console}
+                  badge={item.href ? badges[item.href] : 0}
                 />
               </li>
             ))}
@@ -337,10 +353,15 @@ export async function AppShell({
   const coopTeam = nav === COOPERATIVE_NAV && !workspace.pestAi;
   // Espace PEST AI : navigation de l'agronome qui valide (pas de registre ni de campagnes).
   if (workspace.pestAi && nav === COOPERATIVE_NAV) nav = AGRONOMY_NAV;
+  const agronomy = nav === AGRONOMY_NAV;
   // Agronome de coopérative : les référentiels PEST AI s'ajoutent à la barre.
   if (!console && (await getKnowledgeAccess()).can_view)
     nav = withKnowledge(nav);
   const unread = await getUnreadCount();
+  // Lot 26E : pastille des choses urgentes sur « À faire » de l'agronome.
+  const badges: Record<string, number> = agronomy
+    ? { "/agronome": await getUrgentTodoCount() }
+    : {};
   const current = activeItem(nav, activeHref, console ? [ADMIN_SETTINGS] : []);
   const tabs = current?.tabs && current.tabs.length > 1 ? current.tabs : null;
   const tab = tabs ? activeTab(tabs, activeHref) : null;
@@ -352,6 +373,7 @@ export async function AppShell({
       spaceLabel={label}
       campaign={campaign}
       console={console}
+      badges={badges}
     />
   );
   return (

@@ -120,6 +120,8 @@ type Selected = {
   alert_label?: string;
   alert_detail?: string;
   diagnostic?: string | null;
+  /** Lot 26E : exploitant principal en cours. */
+  producer?: string;
 };
 type Found = {
   id: string;
@@ -1129,6 +1131,12 @@ function AgronomistSheet({ parcel }: { parcel: Selected }) {
           <dt className="text-muted">Coopérative</dt>
           <dd className="min-w-0 truncate font-semibold">
             {parcel.organization || "Non rattachée"}
+          </dd>
+        </div>
+        <div className="flex gap-2">
+          <dt className="text-muted">Exploitant</dt>
+          <dd className="min-w-0 truncate font-semibold">
+            {parcel.producer || "Non renseigné"}
           </dd>
         </div>
         <div className="flex gap-2">

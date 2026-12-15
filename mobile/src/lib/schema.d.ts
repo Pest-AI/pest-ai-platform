@@ -5972,6 +5972,10 @@ export interface components {
             /** @description Code de la culture en place, ou vide. */
             crop: string;
             crop_name: string;
+            /** @description Lot 26E : exploitant principal en cours, ou vide. */
+            producer: string;
+            /** Format: uuid */
+            producer_id: string | null;
             alert: components["schemas"]["AgronomistPropertiesAlertEnum"] | components["schemas"]["BlankEnum"];
             alert_label: string;
             alert_detail: string;

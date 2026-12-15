@@ -12231,6 +12231,13 @@ components:
           description: Code de la culture en place, ou vide.
         crop_name:
           type: string
+        producer:
+          type: string
+          description: 'Lot 26E : exploitant principal en cours, ou vide.'
+        producer_id:
+          type: string
+          format: uuid
+          nullable: true
         alert:
           oneOf:
           - $ref: '#/components/schemas/AgronomistPropertiesAlertEnum'
@@ -12257,6 +12264,8 @@ components:
       - local_name
       - organization
       - organization_id
+      - producer
+      - producer_id
       - status
       - validation_status
     AgronomistPropertiesAlertEnum:
