@@ -21,6 +21,8 @@ export function apiBaseUrl(env: Record<string, string | undefined>): string {
   return url.trim().replace(/\/+$/, "");
 }
 
-export const API_BASE_URL = apiBaseUrl(process.env);
+export const API_BASE_URL = apiBaseUrl({
+  API_BASE_URL: "https://api-staging.pestai.africa",
+});
 
 export const IS_PRODUCTION = process.env.NODE_ENV === "production";
