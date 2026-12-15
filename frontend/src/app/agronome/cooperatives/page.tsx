@@ -71,7 +71,7 @@ export default async function MyCooperativesPage() {
         actions={
           cards.length ? (
             <Link
-              href="/surveillance"
+              href="/agronome/carte"
               className="inline-flex h-11 items-center gap-2 rounded-full bg-gold px-5 text-[14px] font-bold text-deep hover:brightness-95"
             >
               <Map className="size-4" aria-hidden /> Voir sur la carte

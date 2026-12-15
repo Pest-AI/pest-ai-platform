@@ -1,6 +1,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
+from apps.diagnostics.agronomist_map import AgronomistMapSummaryView, AgronomistMapView
 from apps.diagnostics.agronomists import (
     AgronomistProfileDetailView,
     AgronomistProfileListView,
@@ -62,6 +63,13 @@ urlpatterns = [
     ),
     # Lot 25B : « À faire » de l'agronome, rangé par urgence.
     path("agronomist/todo/", AgronomistTodoView.as_view(), name="agronomist-todo"),
+    # Lot 25C : carte de l'agronome (parcelles de ses coopératives, surveillance).
+    path("agronomist/map/", AgronomistMapSummaryView.as_view(), name="agronomist-map"),
+    path(
+        "agronomist/parcels/map/",
+        AgronomistMapView.as_view(),
+        name="agronomist-parcels-map",
+    ),
     path("research/report/", ReportView.as_view(), name="research-report"),
     path("knowledge/zones/", ZoneListView.as_view(), name="knowledge-zones"),
     path("knowledge/crops/", CropListView.as_view(), name="knowledge-crops"),

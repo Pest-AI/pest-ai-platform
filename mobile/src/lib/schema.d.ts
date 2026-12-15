@@ -66,6 +66,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agronomist/map/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Synthèse de la carte de l'agronome
+         * @description Emprise, cultures en place et coopératives de la carte de l'agronome.
+         */
+        get: operations["agronomist_map_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agronomist/me/": {
         parameters: {
             query?: never;
@@ -95,6 +115,26 @@ export interface paths {
          * @description Une carte par organisation suivie : campagne en cours et étape, enrôlement face aux objectifs, diagnostics en attente, cycles en retard, demandes d'aide ouvertes. Celles où l'agronome doit agir viennent d'abord.
          */
         get: operations["agronomist_organizations_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomist/parcels/map/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Carte de l'agronome (GeoJSON)
+         * @description Parcelles des coopératives dont il est le référent, dans l'emprise `bbox` (obligatoire, au plus 1000). Propriétés de la carte du réseau, plus l'alerte de surveillance (diagnostic en attente) et le diagnostic à traiter.
+         */
+        get: operations["agronomist_parcels_map_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5659,6 +5699,22 @@ export interface components {
             name: string;
             description?: string;
         };
+        AgronomistMap: {
+            type: string;
+            truncated: boolean;
+            features: components["schemas"]["_AgronomistFeature"][];
+        };
+        AgronomistMapSummary: {
+            parcels: number;
+            /** Format: double */
+            area_m2: number;
+            /** @description Parcelles avec un diagnostic en attente. */
+            alerts: number;
+            bbox: number[] | null;
+            organizations: components["schemas"]["_MapOption"][];
+            /** @description Cultures en place, la plus présente d'abord. */
+            crops: components["schemas"]["_MapOption"][];
+        };
         AgronomistProfile: {
             /** Format: uuid */
             readonly user: string;
@@ -5675,6 +5731,37 @@ export interface components {
             /** @description Organisations dont il est l'agronome référent (agronome PEST AI seulement). */
             organizations?: string[];
         };
+        AgronomistProperties: {
+            /** Format: uuid */
+            id: string;
+            agroid: string;
+            local_name: string;
+            status: string;
+            area_m2: string;
+            validation_status: string;
+            /** Format: uuid */
+            organization_id: string | null;
+            /** @description Sigle ou nom de l'organisation. */
+            organization: string;
+            /** @description Code de la culture en place, ou vide. */
+            crop: string;
+            crop_name: string;
+            alert: components["schemas"]["AgronomistPropertiesAlertEnum"] | components["schemas"]["BlankEnum"];
+            alert_label: string;
+            alert_detail: string;
+            /**
+             * Format: uuid
+             * @description Diagnostic à traiter.
+             */
+            diagnostic: string | null;
+        };
+        /**
+         * @description * `` -
+         *     * `waiting` - waiting
+         *     * `high` - high
+         * @enum {string}
+         */
+        AgronomistPropertiesAlertEnum: "waiting" | "high";
         AgronomistSummary: {
             to_review_mine: number;
             to_review_unassigned: number;
@@ -5719,13 +5806,6 @@ export interface components {
          * @enum {string}
          */
         AiTierEnum: "high" | "medium" | "low";
-        /**
-         * @description * `none` - none
-         *     * `warning` - warning
-         *     * `exceeded` - exceeded
-         * @enum {string}
-         */
-        AlertEnum: "none" | "warning" | "exceeded";
         AlertItem: {
             /** @description alert_heavy_rain, alert_heat, alert_dry */
             kind: string;
@@ -6438,8 +6518,15 @@ export interface components {
             used_percent: number | null;
             /** Format: double */
             projected_percent: number | null;
-            alert: components["schemas"]["AlertEnum"];
+            alert: components["schemas"]["CostBudgetAlertEnum"];
         };
+        /**
+         * @description * `none` - none
+         *     * `warning` - warning
+         *     * `exceeded` - exceeded
+         * @enum {string}
+         */
+        CostBudgetAlertEnum: "none" | "warning" | "exceeded";
         CostDay: {
             /** Format: date */
             date: string;
@@ -12633,6 +12720,13 @@ export interface components {
             /** Format: double */
             median_response_hours: number | null;
         };
+        _AgronomistFeature: {
+            type: string;
+            /** Format: uuid */
+            id: string;
+            geometry: unknown;
+            properties: components["schemas"]["AgronomistProperties"];
+        };
         _Campaign: {
             /** Format: uuid */
             id: string;
@@ -12683,6 +12777,11 @@ export interface components {
         _Item: {
             code: string;
             label: string;
+        };
+        _MapOption: {
+            value: string;
+            label: string;
+            parcels: number;
         };
         _Option: {
             value: string;
@@ -13061,6 +13160,30 @@ export interface operations {
             };
         };
     };
+    agronomist_map_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Code de culture. */
+                crop?: string;
+                /** @description Coopérative. */
+                organization?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgronomistMapSummary"];
+                };
+            };
+        };
+    };
     agronomist_me_retrieve: {
         parameters: {
             query?: never;
@@ -13095,6 +13218,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyCooperative"][];
+                };
+            };
+        };
+    };
+    agronomist_parcels_map_retrieve: {
+        parameters: {
+            query: {
+                /** @description minLon,minLat,maxLon,maxLat */
+                bbox: string;
+                /** @description Code de culture. */
+                crop?: string;
+                /** @description Coopérative. */
+                organization?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgronomistMap"];
                 };
             };
         };

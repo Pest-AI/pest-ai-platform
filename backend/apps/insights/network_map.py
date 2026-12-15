@@ -62,6 +62,12 @@ def network_map(params) -> dict:
         raise ValidationError({"bbox": "Emprise obligatoire pour la carte."})
     f = _filters(params)
     _, links, parcels = network_scope(f)
+    return map_features(links, parcels, bbox)
+
+
+def map_features(links, parcels, bbox) -> dict:
+    """Contours courants des parcelles retenues dans l'emprise, avec organisation et culture en
+    place (carte du réseau, lot 24D ; carte de l'agronome, lot 25C)."""
     parcels = parcels.filter(
         geometries__is_current=True, geometries__geometry__intersects=bbox
     ).distinct()
