@@ -8,6 +8,16 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 26E — décembre 2026
+
+**Finitions de l'espace agronome.**
+
+- Pastille rouge sur **À faire** dans la barre latérale : le nombre de choses urgentes (demandes
+  remontées, diagnostics graves, campagnes à préparer, demandes qui vous sont attribuées).
+- Carte de l'agronome : la fiche d'une parcelle affiche l'**exploitant** principal en cours.
+- API : propriétés `producer` et `producer_id` dans `agronomist/parcels/map/`.
+- Aucune migration.
+
 ## Lot 26D — décembre 2026
 
 **Remontée aux agronomes principaux.**
