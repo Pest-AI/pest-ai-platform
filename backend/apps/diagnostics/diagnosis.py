@@ -803,21 +803,29 @@ def due_reminders(user) -> None:
 
     from django.db.models import Q
 
-    from apps.diagnostics.access import knowledge_access
+    from apps.diagnostics.access import is_principal, knowledge_access, scoped_diagnostics
+    from apps.diagnostics.escalation import notices, overdue_q
     from apps.notifications.models import Kind
     from apps.notifications.services import notify
 
     if not knowledge_access(user).manage:
         return
     now = timezone.now()
+    # Lot 26D : les demandes en retard remontent aux principaux.
+    notices(user)
+    # Lot 26A : seulement ce que l'agronome peut voir.
     waiting = (
-        Diagnostic.objects.filter(
+        scoped_diagnostics(user, Diagnostic.objects.all())
+        .filter(
             status=DiagnosticStatus.TO_REVIEW,
             created_at__lte=now - timedelta(hours=WAITING_HOURS),
         )
         .filter(Q(assigned_to=user) | Q(assigned_to__isnull=True))
         .select_related("crop", "zone")
     )
+    if is_principal(user):
+        # Déjà annoncées comme remontées : pas de second rappel.
+        waiting = waiting.exclude(overdue_q(now))
     for d in waiting[:50]:
         notify(
             user,

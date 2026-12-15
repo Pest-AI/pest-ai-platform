@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/app-shell";
 import { StatusPill } from "@/components/list-toolbar";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
-import { DIAGNOSTIC_STATUS, QUEUE_TABS, confidenceLabel, waited } from "@/lib/diagnostics";
+import { DIAGNOSTIC_STATUS, QUEUE_TABS, confidenceLabel, escalationBadge, waited } from "@/lib/diagnostics";
 import { getKnowledgeAccess } from "@/lib/knowledge";
 import { loadOrgContext } from "@/lib/org-context";
 import { cn } from "@/lib/utils";
@@ -32,11 +32,13 @@ export default async function DiagnosticsPage({ searchParams }: { searchParams: 
 async function ReviewQueue({ sp }: { sp: Record<string, string | undefined> }) {
   const tab = QUEUE_TABS.some(([v]) => v === sp.statut) ? (sp.statut as string) : "to_review";
   const assignee = sp.assignee === "me" || sp.assignee === "none" ? sp.assignee : "";
+  // Lot 26D : demandes remontées aux principaux faute de réponse à temps.
+  const escalated = tab === "to_review" && sp.remontees === "1";
   const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
   const api = await getApi();
   const [counts, list] = await Promise.all([
     api.GET("/api/v1/diagnostic-reviews/counts/"),
-    api.GET("/api/v1/diagnostic-reviews/", { params: { query: { status: tab as never, page, assignee: (assignee || undefined) as never } } }),
+    api.GET("/api/v1/diagnostic-reviews/", { params: { query: { status: tab as never, page, assignee: (assignee || undefined) as never, escalated: escalated ? "1" : undefined } } }),
   ]);
   const c = (counts.data ?? {}) as Record<string, number>;
   const rows = list.data?.results ?? [];
@@ -87,15 +89,28 @@ async function ReviewQueue({ sp }: { sp: Record<string, string | undefined> }) {
             <Link
               key={value}
               href={`/diagnostics?statut=${tab}${value ? `&assignee=${value}` : ""}`}
-              aria-current={assignee === value ? "page" : undefined}
+              aria-current={assignee === value && !escalated ? "page" : undefined}
               className={cn(
                 "inline-flex h-8 items-center rounded-lg px-3 font-semibold",
-                assignee === value ? "bg-brand-50 text-forest ring-1 ring-brand-100" : "text-muted hover:text-ink",
+                assignee === value && !escalated ? "bg-brand-50 text-forest ring-1 ring-brand-100" : "text-muted hover:text-ink",
               )}
             >
               {label}
             </Link>
           ))}
+          {tab === "to_review" && (c.escalated || escalated) ? (
+            <Link
+              href={escalated ? "/diagnostics?statut=to_review" : "/diagnostics?statut=to_review&remontees=1"}
+              aria-current={escalated ? "page" : undefined}
+              className={cn(
+                "inline-flex h-8 items-center gap-1.5 rounded-lg px-3 font-semibold",
+                escalated ? "bg-danger-bg text-danger ring-1 ring-danger/30" : "text-danger hover:bg-danger-bg",
+              )}
+            >
+              Remontées aux principaux
+              <span className="tabular font-mono text-[12px]">{c.escalated ?? 0}</span>
+            </Link>
+          ) : null}
         </nav>
       ) : null}
 
@@ -125,6 +140,19 @@ async function ReviewQueue({ sp }: { sp: Record<string, string | undefined> }) {
                       <MapPin className="size-3.5" aria-hidden /> {d.zone ?? "Zone non déterminée"}
                     </span>
                     {d.severity === "high" ? <span className="rounded-md bg-danger-bg px-2 py-0.5 text-[12px] font-bold text-danger">Gravité forte</span> : null}
+                    {(() => {
+                      const badge = escalationBadge(d.escalation);
+                      return badge ? (
+                        <span
+                          className={cn(
+                            "rounded-md px-2 py-0.5 text-[12px] font-bold",
+                            badge.tone === "danger" ? "bg-danger text-white" : "bg-warning-bg text-[#8a5a00]",
+                          )}
+                        >
+                          {badge.text}
+                        </span>
+                      ) : null;
+                    })()}
                   </span>
                   <span className="mt-1 block truncate text-[13.5px] text-muted">
                     <span className="tabular font-mono">{d.parcel.agroid ?? "AgroID en attente"}</span> · {d.space}
