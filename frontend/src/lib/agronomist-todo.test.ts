@@ -39,6 +39,7 @@ describe("À faire de l'agronome", () => {
 
   it("ton, bouton et sous-titre", () => {
     expect(rowTone(item({ kind: "urgent_diagnostics" }))).toBe("danger");
+    expect(rowTone(item({ kind: "escalated" }))).toBe("danger");
     expect(rowTone(item({ kind: "prepare_campaign" }))).toBe("warning");
     expect(rowTone(item({}))).toBe("plain");
     expect(isStrong(item({ level: "urgent" }))).toBe(true);

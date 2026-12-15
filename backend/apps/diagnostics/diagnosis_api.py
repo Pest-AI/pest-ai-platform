@@ -461,6 +461,11 @@ class OptionSerializer(serializers.Serializer):
     protocols = OptionProtocolSerializer(many=True)
 
 
+class EscalationSerializer(serializers.Serializer):
+    escalated = serializers.BooleanField()
+    hours = serializers.IntegerField()
+
+
 class QueueItemSerializer(serializers.ModelSerializer):
     status_label = serializers.CharField(source="get_status_display", read_only=True)
     parcel = serializers.SerializerMethodField()
@@ -473,6 +478,11 @@ class QueueItemSerializer(serializers.ModelSerializer):
     severity = serializers.SerializerMethodField()
     assigned_to_name = serializers.SerializerMethodField()
     assigned_to_me = serializers.SerializerMethodField()
+    escalation = serializers.SerializerMethodField(
+        help_text="Lot 26D : remontée aux principaux (24 h si gravité forte, 72 h sinon). "
+        "`hours` : heures restantes avant la remontée, ou écoulées depuis. Vide si la "
+        "demande n'attend pas de réponse."
+    )
 
     class Meta:
         model = Diagnostic
@@ -492,7 +502,14 @@ class QueueItemSerializer(serializers.ModelSerializer):
             "severity",
             "assigned_to_name",
             "assigned_to_me",
+            "escalation",
         ]
+
+    @extend_schema_field(EscalationSerializer(allow_null=True))
+    def get_escalation(self, obj) -> dict | None:
+        from apps.diagnostics.escalation import state
+
+        return state(obj)
 
     @extend_schema_field(ParcelBriefSerializer)
     def get_parcel(self, obj) -> dict:
@@ -725,6 +742,7 @@ class QueueCountsSerializer(serializers.Serializer):
     in_progress = serializers.IntegerField()
     validated = serializers.IntegerField()
     rejected = serializers.IntegerField()
+    escalated = serializers.IntegerField(help_text="Lot 26D : remontées aux principaux.")
 
 
 # --- Demandeur (X-Workspace) ------------------------------------------------------------------
@@ -946,6 +964,10 @@ class ReviewQueueViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
             queryset = queryset.filter(assigned_to=self.request.user)
         elif params.get("assignee") == "none":
             queryset = queryset.filter(assigned_to__isnull=True)
+        if params.get("escalated") == "1":
+            from apps.diagnostics.escalation import overdue_q
+
+            queryset = queryset.filter(overdue_q())
         newest_first = params.get("status") in ("validated", "rejected")
         return queryset.order_by("-reviewed_at" if newest_first else "created_at")
 
@@ -957,6 +979,13 @@ class ReviewQueueViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
             OpenApiParameter("crop", str, required=False),
             OpenApiParameter("zone", str, required=False),
             OpenApiParameter("assignee", str, required=False, enum=["me", "none"]),
+            OpenApiParameter(
+                "escalated",
+                str,
+                required=False,
+                enum=["1"],
+                description="Lot 26D : seulement les demandes remontées aux principaux.",
+            ),
         ],
     )
     def list(self, request, *args, **kwargs):
@@ -1017,6 +1046,11 @@ class ReviewQueueViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
             }
         )
         rows["followups"] = scoped_diagnostics(request.user, diagnosis.followups_due()).count()
+        # Lot 26D : demandes remontées aux principaux.
+        from apps.diagnostics.escalation import overdue
+
+        mine = scoped_diagnostics(request.user, Diagnostic.objects.all())
+        rows["escalated"] = overdue(mine).count()
         return Response(rows)
 
     @extend_schema(

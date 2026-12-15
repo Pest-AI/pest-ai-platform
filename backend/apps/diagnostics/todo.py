@@ -1,7 +1,8 @@
 """Lot 25B : « À faire » de l'agronome, une seule liste rangée par urgence.
 
 Trois niveaux (maquette validée le 15/12/2026) :
-- urgent : diagnostics de gravité forte, campagnes à l'étape Préparation de ses coopératives,
+- urgent : (principaux) demandes remontées faute de réponse à temps (lot 26D) ; diagnostics de
+  gravité forte, campagnes à l'étape Préparation de ses coopératives,
   demandes de diagnostic qui lui sont attribuées ;
 - week (cette semaine) : suivis à faire, cycles en retard, calendriers culturaux manquants
   pour ses zones et cultures, demandes d'aide ouvertes, file commune ;
@@ -37,6 +38,7 @@ class TodoItemSerializer(serializers.Serializer):
     level = serializers.ChoiceField(choices=LEVELS)
     kind = serializers.ChoiceField(
         choices=[
+            "escalated",
             "urgent_diagnostics",
             "prepare_campaign",
             "my_requests",
@@ -87,12 +89,53 @@ def _item(level, kind, title, detail="", *, count=1, action="Y aller", href, org
     }
 
 
+def _countdown(queryset) -> str:
+    """Lot 26D : délai avant que la première demande remonte aux principaux, ou combien y
+    sont déjà remontées."""
+    from apps.diagnostics.escalation import state
+
+    states = [s for d in queryset.select_related("observation") if (s := state(d))]
+    up = sum(1 for s in states if s["escalated"])
+    if up:
+        return f"{up} déjà {_plural(up, 'remontée', 'remontées')} aux principaux"
+    left = [s["hours"] for s in states]
+    return f"remonte aux principaux dans {min(left)} h" if left else ""
+
+
 def _diagnostics(user, lead_orgs: set) -> list[dict]:
-    from apps.diagnostics.access import scoped_diagnostics
+    from apps.diagnostics.access import is_principal, scoped_diagnostics
+    from apps.diagnostics.escalation import overdue, overdue_q, state
 
     items = []
     # Lot 26A : un agronome qui n'est pas principal ne voit que ses coopératives.
     waiting = scoped_diagnostics(user, Diagnostic.objects.filter(status=DiagnosticStatus.TO_REVIEW))
+    if is_principal(user):
+        # Lot 26D : en tête, les demandes que personne n'a traitées à temps.
+        late = overdue(waiting).select_related("observation", "organization")
+        n = late.count()
+        if n:
+            grave = late.filter(observation__severity="high").count()
+            orgs = {d.organization.name for d in late if d.organization_id}
+            parts = []
+            if grave:
+                parts.append(f"dont {grave} de gravité forte")
+            if orgs:
+                parts.append(", ".join(sorted(orgs)[:3]) + (" …" if len(orgs) > 3 else ""))
+            worst = max(state(d)["hours"] for d in late)
+            parts.append(f"jusqu'à {worst} h de retard")
+            items.append(
+                _item(
+                    "urgent",
+                    "escalated",
+                    f"{n} {_plural(n, 'demande remontée', 'demandes remontées')} aux principaux",
+                    " · ".join(parts),
+                    count=n,
+                    action="Reprendre",
+                    href="/diagnostics?remontees=1",
+                )
+            )
+        # Déjà comptées ci-dessus.
+        waiting = waiting.exclude(overdue_q())
     # Les miennes et celles que personne n'a prises : pas celles d'un collègue.
     open_to_me = waiting.filter(Q(assigned_to=user) | Q(assigned_to__isnull=True))
     urgent = open_to_me.filter(observation__severity="high")
@@ -104,6 +147,8 @@ def _diagnostics(user, lead_orgs: set) -> list[dict]:
         if mine:
             parts.append(f"{mine} dans vos coopératives")
         parts.append(f"la plus ancienne attend depuis {_hours(oldest.created_at)} h")
+        if countdown := _countdown(urgent):
+            parts.append(countdown)
         items.append(
             _item(
                 "urgent",
@@ -124,7 +169,14 @@ def _diagnostics(user, lead_orgs: set) -> list[dict]:
                 "urgent",
                 "my_requests",
                 f"{n} {_plural(n, 'demande', 'demandes')} de diagnostic pour vous",
-                f"La plus ancienne attend depuis {_hours(oldest.created_at)} h",
+                " · ".join(
+                    p
+                    for p in (
+                        f"La plus ancienne attend depuis {_hours(oldest.created_at)} h",
+                        _countdown(mine),
+                    )
+                    if p
+                ),
                 count=n,
                 action="Ouvrir",
                 href="/diagnostics?assignee=me",

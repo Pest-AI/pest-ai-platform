@@ -7611,6 +7611,10 @@ export interface components {
          * @enum {string}
          */
         EntityTypeEnum: "attachment" | "campaign_enrolment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "diagnostic_crop" | "diagnostic_treated" | "harvest" | "help_request" | "itinerary_check" | "my_harvest" | "my_observation" | "my_photo" | "my_step" | "parcel" | "parcel_commune" | "parcel_crop_intent" | "parcel_site" | "producer" | "producer_consent" | "soil_test" | "visit";
+        Escalation: {
+            escalated: boolean;
+            hours: number;
+        };
         Evidence: {
             /** Format: uuid */
             readonly id: string;
@@ -11375,6 +11379,8 @@ export interface components {
             in_progress: number;
             validated: number;
             rejected: number;
+            /** @description Lot 26D : remontées aux principaux. */
+            escalated: number;
         };
         QueueDetail: {
             /** Format: uuid */
@@ -11395,6 +11401,8 @@ export interface components {
             readonly severity: string;
             readonly assigned_to_name: string | null;
             readonly assigned_to_me: boolean;
+            /** @description Lot 26D : remontée aux principaux (24 h si gravité forte, 72 h sinon). `hours` : heures restantes avant la remontée, ou écoulées depuis. Vide si la demande n'attend pas de réponse. */
+            readonly escalation: components["schemas"]["Escalation"] | null;
             /**
              * @description Partie de la plante photographiée, selon le demandeur.
              *
@@ -11460,6 +11468,8 @@ export interface components {
             readonly severity: string;
             readonly assigned_to_name: string | null;
             readonly assigned_to_me: boolean;
+            /** @description Lot 26D : remontée aux principaux (24 h si gravité forte, 72 h sinon). `hours` : heures restantes avant la remontée, ou écoulées depuis. Vide si la demande n'attend pas de réponse. */
+            readonly escalation: components["schemas"]["Escalation"] | null;
         };
         ReadKindsRequest: {
             kinds: components["schemas"]["NotificationKindEnum"][];
@@ -12620,7 +12630,8 @@ export interface components {
             organization: string | null;
         };
         /**
-         * @description * `urgent_diagnostics` - urgent_diagnostics
+         * @description * `escalated` - escalated
+         *     * `urgent_diagnostics` - urgent_diagnostics
          *     * `prepare_campaign` - prepare_campaign
          *     * `my_requests` - my_requests
          *     * `followups` - followups
@@ -12633,7 +12644,7 @@ export interface components {
          *     * `itineraries_to_validate` - itineraries_to_validate
          * @enum {string}
          */
-        TodoItemKindEnum: "urgent_diagnostics" | "prepare_campaign" | "my_requests" | "followups" | "late_cycles" | "missing_calendar" | "help_requests" | "shared_queue" | "knowledge" | "calendars_to_validate" | "itineraries_to_validate";
+        TodoItemKindEnum: "escalated" | "urgent_diagnostics" | "prepare_campaign" | "my_requests" | "followups" | "late_cycles" | "missing_calendar" | "help_requests" | "shared_queue" | "knowledge" | "calendars_to_validate" | "itineraries_to_validate";
         /**
          * @description * `urgent` - urgent
          *     * `week` - week
@@ -15174,6 +15185,8 @@ export interface operations {
             query?: {
                 assignee?: "me" | "none";
                 crop?: string;
+                /** @description Lot 26D : seulement les demandes remontées aux principaux. */
+                escalated?: "1";
                 /** @description Un numéro de page de l'ensemble des résultats. */
                 page?: number;
                 status?: "followups" | "in_progress" | "rejected" | "to_review" | "validated";

@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  ArrowUpCircle,
   BookOpen,
   CalendarDays,
   Clock,
@@ -207,6 +208,7 @@ const ICONS: Record<
   TodoItem["kind"],
   React.ComponentType<{ className?: string }>
 > = {
+  escalated: ArrowUpCircle,
   urgent_diagnostics: TriangleAlert,
   prepare_campaign: CalendarDays,
   my_requests: Inbox,
