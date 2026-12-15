@@ -45,6 +45,67 @@ export interface paths {
         patch: operations["agenda_partial_update"];
         trace?: never;
     };
+    "/api/v1/agronomist/advice/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mes conseils envoyés
+         * @description Les 50 derniers conseils écrits pour les producteurs de ses coopératives.
+         */
+        get: operations["agronomist_advice_list"];
+        put?: never;
+        /**
+         * Envoyer un conseil aux producteurs
+         * @description Un conseil pour les producteurs d'une de ses coopératives (une culture ou toutes) : notification dans leur app et en tête de leurs conseils pendant 14 jours. Les producteurs sans compte ne le reçoivent pas.
+         */
+        post: operations["agronomist_advice_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomist/advice/{id}/audio/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Réécouter mon conseil vocal
+         * @description L'agronome réécoute un message vocal qu'il a envoyé.
+         */
+        get: operations["agronomist_advice_audio_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomist/advice/audience/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Qui recevra le conseil */
+        get: operations["agronomist_advice_audience_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agronomist/hotspots/": {
         parameters: {
             query?: never;
@@ -2243,7 +2304,7 @@ export interface paths {
         put?: never;
         /**
          * Écouter un conseil
-         * @description Audio WAV du conseil (synthèse ADIA, voix wolof ; le français est lu aussi). Gardé après la première lecture : jamais refacturé. 503 si la voix n'est pas activée ou ne répond pas, 429 au-delà de la limite du jour.
+         * @description Audio WAV du conseil (synthèse ADIA, voix wolof ; le français est lu aussi). Gardé après la première lecture : jamais refacturé. 503 si la voix n'est pas activée ou ne répond pas, 429 au-delà de la limite du jour. Lot 25E : un conseil `recorded` renvoie le message vocal de l'agronome (audio/webm, ogg ou mp4).
          */
         post: operations["me_advice_audio_create"];
         delete?: never;
@@ -5598,9 +5659,27 @@ export interface components {
             /** Format: date-time */
             readonly expires_at: string;
         };
+        Advice: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            organization: string;
+            organization_name: string;
+            crop?: string | null;
+            crop_name?: string | null;
+            title: string;
+            text: string;
+            recipients: number;
+            readonly has_audio: boolean;
+            audio_seconds: number | null;
+            /** Format: date */
+            visible_until: string;
+            /** Format: date-time */
+            created_at: string;
+        };
         AdviceItem: {
             id: string;
-            /** @description delay, step, weather, stage, production */
+            /** @description delay, step, weather, stage, production, agronomist */
             kind: string;
             title: string;
             text: string;
@@ -5609,6 +5688,9 @@ export interface components {
             /** Format: uuid */
             cycle: string;
             urgent: boolean;
+            /** @description Lot 25E : message vocal de l'agronome, lu tel quel (sans synthèse). */
+            recorded: boolean;
+            audio_seconds: number | null;
         };
         AdviceList: {
             /** Format: date-time */
@@ -5623,6 +5705,16 @@ export interface components {
             id: string;
             agroid: string;
             local_name: string;
+        };
+        AdviceWriteRequest: {
+            /** Format: uuid */
+            organization: string;
+            /** @description Code ; vide : toutes. */
+            crop?: string;
+            title: string;
+            text?: string;
+            /** @description Lot 25E : message vocal, {"data": base64, "mime": "audio/webm", "seconds": 40} ; 120 s au plus. */
+            audio?: unknown;
         };
         AgendaItem: {
             /** Format: uuid */
@@ -5934,6 +6026,12 @@ export interface components {
              * @default false
              */
             consent: boolean;
+        };
+        Audience: {
+            /** @description Producteurs visés. */
+            producers: number;
+            /** @description Ceux qui le recevront (compte ouvert). */
+            with_app: number;
         };
         AudioRequestRequest: {
             id: string;
@@ -8525,9 +8623,10 @@ export interface components {
          *     * `agenda_reminder` - Rappel de l'agenda
          *     * `declaration_new` - Déclaration d'un producteur à confirmer
          *     * `declaration_done` - Déclaration confirmée ou refusée
+         *     * `advice` - Conseil de l'agronome
          * @enum {string}
          */
-        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert" | "budget" | "cycle_delay" | "help_request" | "help_reply" | "producer_new" | "weather_alert" | "crop_alert" | "weekly_summary" | "agenda_reminder" | "declaration_new" | "declaration_done";
+        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert" | "budget" | "cycle_delay" | "help_request" | "help_reply" | "producer_new" | "weather_alert" | "crop_alert" | "weekly_summary" | "agenda_reminder" | "declaration_new" | "declaration_done" | "advice";
         /** @enum {unknown} */
         NullEnum: null;
         Observation: {
@@ -13134,6 +13233,95 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgendaItem"];
+                };
+            };
+        };
+    };
+    agronomist_advice_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Advice"][];
+                };
+            };
+        };
+    };
+    agronomist_advice_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdviceWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AdviceWriteRequest"];
+                "multipart/form-data": components["schemas"]["AdviceWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Advice"];
+                };
+            };
+        };
+    };
+    agronomist_advice_audio_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/*": string;
+                };
+            };
+        };
+    };
+    agronomist_advice_audience_retrieve: {
+        parameters: {
+            query: {
+                /** @description Code de culture. */
+                crop?: string;
+                /** @description Coopérative. */
+                organization: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Audience"];
                 };
             };
         };

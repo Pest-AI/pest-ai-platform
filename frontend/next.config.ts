@@ -21,6 +21,8 @@ const csp = [
   "font-src 'self' data:",
   `connect-src 'self' ${MAP_TILES.join(" ")}${isDev ? " ws:" : ""}`,
   "worker-src 'self' blob:",
+  // Lot 25E : réécoute du message vocal enregistré, avant l'envoi (URL blob:).
+  "media-src 'self' blob:",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -32,7 +34,8 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+  // Lot 25E : micro autorisé pour le site lui-même seulement (conseil vocal de l'agronome).
+  { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), payment=()" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   ...(isDev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]),
 ];

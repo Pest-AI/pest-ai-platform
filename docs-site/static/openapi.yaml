@@ -123,6 +123,104 @@ paths:
               schema:
                 $ref: '#/components/schemas/AgendaItem'
           description: ''
+  /api/v1/agronomist/advice/:
+    get:
+      operationId: agronomist_advice_list
+      description: Les 50 derniers conseils écrits pour les producteurs de ses coopératives.
+      summary: Mes conseils envoyés
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Advice'
+          description: ''
+    post:
+      operationId: agronomist_advice_create
+      description: 'Un conseil pour les producteurs d''une de ses coopératives (une
+        culture ou toutes) : notification dans leur app et en tête de leurs conseils
+        pendant 14 jours. Les producteurs sans compte ne le reçoivent pas.'
+      summary: Envoyer un conseil aux producteurs
+      tags:
+      - diagnostics
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdviceWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdviceWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdviceWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Advice'
+          description: ''
+  /api/v1/agronomist/advice/{id}/audio/:
+    get:
+      operationId: agronomist_advice_audio_retrieve
+      description: L'agronome réécoute un message vocal qu'il a envoyé.
+      summary: Réécouter mon conseil vocal
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            audio/*:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/agronomist/advice/audience/:
+    get:
+      operationId: agronomist_advice_audience_retrieve
+      summary: Qui recevra le conseil
+      parameters:
+      - in: query
+        name: crop
+        schema:
+          type: string
+        description: Code de culture.
+      - in: query
+        name: organization
+        schema:
+          type: string
+        description: Coopérative.
+        required: true
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Audience'
+          description: ''
   /api/v1/agronomist/hotspots/:
     get:
       operationId: agronomist_hotspots_list
@@ -4591,7 +4689,9 @@ paths:
       operationId: me_advice_audio_create
       description: 'Audio WAV du conseil (synthèse ADIA, voix wolof ; le français
         est lu aussi). Gardé après la première lecture : jamais refacturé. 503 si
-        la voix n''est pas activée ou ne répond pas, 429 au-delà de la limite du jour.'
+        la voix n''est pas activée ou ne répond pas, 429 au-delà de la limite du jour.
+        Lot 25E : un conseil `recorded` renvoie le message vocal de l''agronome (audio/webm,
+        ogg ou mp4).'
       summary: Écouter un conseil
       parameters:
       - in: header
@@ -11511,6 +11611,52 @@ components:
       required:
       - activation_code
       - expires_at
+    Advice:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization:
+          type: string
+          format: uuid
+        organization_name:
+          type: string
+        crop:
+          type: string
+          nullable: true
+        crop_name:
+          type: string
+          nullable: true
+        title:
+          type: string
+        text:
+          type: string
+        recipients:
+          type: integer
+        has_audio:
+          type: boolean
+          readOnly: true
+        audio_seconds:
+          type: integer
+          nullable: true
+        visible_until:
+          type: string
+          format: date
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - audio_seconds
+      - created_at
+      - has_audio
+      - id
+      - organization
+      - organization_name
+      - recipients
+      - text
+      - title
+      - visible_until
     AdviceItem:
       type: object
       properties:
@@ -11518,7 +11664,7 @@ components:
           type: string
         kind:
           type: string
-          description: delay, step, weather, stage, production
+          description: delay, step, weather, stage, production, agronomist
         title:
           type: string
         text:
@@ -11532,12 +11678,21 @@ components:
           format: uuid
         urgent:
           type: boolean
+        recorded:
+          type: boolean
+          description: 'Lot 25E : message vocal de l''agronome, lu tel quel (sans
+            synthèse).'
+        audio_seconds:
+          type: integer
+          nullable: true
       required:
+      - audio_seconds
       - cycle
       - id
       - kind
       - language
       - parcel
+      - recorded
       - text
       - title
       - urgent
@@ -11577,6 +11732,29 @@ components:
       - agroid
       - id
       - local_name
+    AdviceWriteRequest:
+      type: object
+      properties:
+        organization:
+          type: string
+          format: uuid
+        crop:
+          type: string
+          description: 'Code ; vide : toutes.'
+        title:
+          type: string
+          minLength: 3
+          maxLength: 80
+        text:
+          type: string
+          maxLength: 600
+        audio:
+          nullable: true
+          description: 'Lot 25E : message vocal, {"data": base64, "mime": "audio/webm",
+            "seconds": 40} ; 120 s au plus.'
+      required:
+      - organization
+      - title
     AgendaItem:
       type: object
       properties:
@@ -12333,6 +12511,18 @@ components:
       required:
       - content_base64
       - purpose
+    Audience:
+      type: object
+      properties:
+        producers:
+          type: integer
+          description: Producteurs visés.
+        with_app:
+          type: integer
+          description: Ceux qui le recevront (compte ouvert).
+      required:
+      - producers
+      - with_app
     AudioRequestRequest:
       type: object
       properties:
@@ -18728,6 +18918,7 @@ components:
       - agenda_reminder
       - declaration_new
       - declaration_done
+      - advice
       type: string
       description: |-
         * `diagnostic_new` - Nouvelle demande de diagnostic
@@ -18748,6 +18939,7 @@ components:
         * `agenda_reminder` - Rappel de l'agenda
         * `declaration_new` - Déclaration d'un producteur à confirmer
         * `declaration_done` - Déclaration confirmée ou refusée
+        * `advice` - Conseil de l'agronome
     NullEnum:
       enum:
       - null

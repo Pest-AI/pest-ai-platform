@@ -8,6 +8,45 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 25E — décembre 2026
+
+Conseil vocal de l'agronome. **Une migration** (`diagnostics/0014_conseil_vocal`) : trois
+colonnes ajoutées aux conseils ; le texte devient facultatif quand il y a un message vocal.
+
+- **Web OS** (Mes coopératives → Conseils) : « Enregistrer un message vocal » (en wolof ou en
+  français, 2 minutes au plus), réécoute avant l'envoi, recommencer ou supprimer. Le conseil
+  peut être écrit, vocal ou les deux. Les conseils vocaux envoyés se réécoutent dans
+  l'historique.
+- **App du producteur** : le conseil vocal arrive comme les autres (notification « Votre
+  agronome vous a laissé un message vocal (N s) », en tête de « Conseils du jour ») ; le
+  bouton « Écouter votre agronome » joue **sa voix**, sans synthèse ni service voix.
+- **Sécurité** : `Permissions-Policy` du Web OS passe à `microphone=(self)` (le site
+  lui-même seulement) et la CSP ajoute `media-src 'self' blob:` (réécoute avant l'envoi).
+- **API** : `POST /agronomist/advice/` accepte `audio` (`{data, mime, seconds}`, même format
+  que les messages vocaux des demandes d'aide) ; `GET /agronomist/advice/{id}/audio/` ;
+  `/me/advice/` : `recorded` et `audio_seconds` ; `POST /me/advice/audio/` renvoie
+  l'enregistrement pour un conseil `recorded`.
+
+## Lot 25D — décembre 2026
+
+Espace agronome : conseils aux producteurs. **Deux migrations** (`diagnostics/0013_conseils_agronome`,
+`notifications/0010_conseils_agronome`) : une table nouvelle et un type de notification en
+plus ; aucune donnée existante n'est modifiée.
+
+- **Principe** (choix du 15/12/2026) : l'agronome référent écrit un conseil ciblé pour les
+  producteurs d'une de ses coopératives, une culture ou toutes (ceux qui la cultivent : cycle
+  prévu ou en cours). Il arrive **dans l'app du producteur** seulement (pas de SMS) :
+  notification « Conseil de votre agronome », puis en tête de « Conseils du jour » pendant
+  14 jours, en français (texte libre, non traduit ; la voix le lit en français). Envoyé
+  directement, jamais modifié ni supprimé. Refusé si aucun producteur visé n'a l'app.
+- **Web OS** : onglet « Conseils » dans « Mes coopératives » (la barre garde 6 entrées) :
+  coopérative, culture, nombre de producteurs qui le recevront (et sans compte), titre
+  (80 caractères), conseil (600), historique des conseils envoyés.
+- **App** : icône du conseil de l'agronome dans les conseils ; la notification ouvre
+  « Conseils ».
+- **API** : `GET` et `POST /agronomist/advice/`, `GET /agronomist/advice/audience/` ;
+  `/me/advice/` : nouveau `kind` `agronomist` ; notification `advice`.
+
 ## Lot 25C — décembre 2026
 
 Espace agronome : la Carte. **Aucune migration.**
