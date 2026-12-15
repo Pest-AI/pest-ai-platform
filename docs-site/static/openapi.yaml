@@ -296,6 +296,12 @@ paths:
         enrôlement face aux objectifs, diagnostics en attente, cycles en retard, demandes
         d''aide ouvertes. Celles où l''agronome doit agir viennent d''abord.'
       summary: Mes coopératives (agronome référent)
+      parameters:
+      - in: query
+        name: all
+        schema:
+          type: boolean
+        description: 'Lot 26A : toutes les coopératives (agronome principal seulement).'
       tags:
       - diagnostics
       security:
@@ -11986,6 +11992,10 @@ components:
         title:
           type: string
           maxLength: 120
+        principal:
+          type: boolean
+          description: 'Lot 26A : agronome principal (toutes les coopératives et tous
+            les diagnostics) ; sinon, seulement les coopératives dont il est référent.'
         crops:
           type: array
           items:
@@ -12011,6 +12021,10 @@ components:
         title:
           type: string
           maxLength: 120
+        principal:
+          type: boolean
+          description: 'Lot 26A : agronome principal (toutes les coopératives et tous
+            les diagnostics) ; sinon, seulement les coopératives dont il est référent.'
         crops:
           type: array
           items:
@@ -18335,6 +18349,10 @@ components:
         title:
           type: string
           maxLength: 120
+        principal:
+          type: boolean
+          description: 'Lot 26A : agronome principal (toutes les coopératives et tous
+            les diagnostics) ; sinon, seulement les coopératives dont il est référent.'
         crops:
           type: array
           items:
@@ -18355,7 +18373,12 @@ components:
         is_reviewer:
           type: boolean
           readOnly: true
+        is_principal:
+          type: boolean
+          readOnly: true
+          description: 'Lot 26A : voit toutes les coopératives.'
       required:
+      - is_principal
       - is_reviewer
       - user
     MyContract:
@@ -18431,6 +18454,13 @@ components:
           type: integer
         help_open:
           type: integer
+        lead:
+          type: string
+          nullable: true
+          description: 'Lot 26A : nom de l''agronome référent (null : aucun).'
+        mine:
+          type: boolean
+          description: 'Lot 26A : l''agronome connecté en est le référent.'
       required:
       - area_m2
       - campaign
@@ -18439,6 +18469,8 @@ components:
       - help_open
       - id
       - late_cycles
+      - lead
+      - mine
       - name
       - place
       - producers

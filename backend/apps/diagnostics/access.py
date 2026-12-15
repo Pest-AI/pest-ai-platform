@@ -62,3 +62,45 @@ class KnowledgePermission(BasePermission):
                 path=request.path,
             )
         return allowed
+
+
+# ── Lot 26A : agronome principal et périmètre des agronomes ────────────────────────────────
+
+
+def is_principal(user) -> bool:
+    """Agronome principal (désigné dans la console) ou administration PEST AI : voit toutes les
+    coopératives et tous les diagnostics."""
+    if not user or not user.is_authenticated or not user.is_active:
+        return False
+    if has_active_platform_role(user):
+        return True
+    from apps.diagnostics.models import AgronomistProfile
+
+    return (
+        AgronomistProfile.objects.filter(user=user, is_principal=True).exists()
+        and knowledge_access(user).manage
+    )
+
+
+def diagnostic_scope(user):
+    """Filtre Q des diagnostics qu'un agronome peut voir et trancher, ou None (tous).
+
+    Agronome principal : tous. Autre agronome PEST AI : ceux des coopératives dont il est
+    l'agronome référent, et ceux qui lui sont attribués."""
+    from django.db.models import Q
+
+    from apps.diagnostics.models import LeadAgronomist
+
+    if is_principal(user):
+        return None
+    if not user or not user.is_authenticated:
+        return Q(pk__in=[])
+    mine = LeadAgronomist.objects.filter(agronomist=user, organization__is_archived=False).values(
+        "organization"
+    )
+    return Q(organization__in=mine) | Q(assigned_to=user)
+
+
+def scoped_diagnostics(user, queryset):
+    scope = diagnostic_scope(user)
+    return queryset if scope is None else queryset.filter(scope)

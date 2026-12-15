@@ -16,6 +16,8 @@ export type Specialties = {
   crops: string[];
   zones: string[];
   organizations: string[];
+  /** Lot 26A : agronome principal (toutes les coopératives). */
+  principal: boolean;
 };
 /** Organisation qu'un agronome PEST AI peut piloter, avec son référent actuel. */
 export type LeadChoice = Choice & { currentLead: string | null };
@@ -82,6 +84,27 @@ export function SpecialtiesDialog({
               options={zones}
               selected={value.zones}
             />
+            {leadChoices ? (
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line px-4 py-3 has-[:checked]:border-gold has-[:checked]:bg-warning-bg">
+                <input type="hidden" name="principal_field" value="1" />
+                <input
+                  type="checkbox"
+                  name="principal"
+                  defaultChecked={value.principal}
+                  className="mt-1 accent-forest"
+                />
+                <span>
+                  <span className="block text-[14px] font-semibold">
+                    Agronome principal
+                  </span>
+                  <span className="block text-[12.5px] text-muted">
+                    Voit toutes les coopératives et tous les diagnostics, et
+                    reçoit les demandes sans référent. Sinon : seulement les
+                    coopératives dont il est référent.
+                  </span>
+                </span>
+              </label>
+            ) : null}
             {leadChoices ? (
               <fieldset>
                 <input type="hidden" name="lead_field" value="1" />
