@@ -849,3 +849,37 @@ class ZoneAlert(BaseModel):
 
     def __str__(self) -> str:
         return self.title
+
+
+class AgronomistAdvice(BaseModel):
+    """Lot 25D : conseil de l'agronome référent pour les producteurs d'une coopérative (une
+    culture, ou toutes), écrit, vocal (lot 25E) ou les deux. Envoyé dans leur app
+    (notification et « Conseils du jour »), visible jusqu'à `visible_until`. Jamais modifié
+    ni supprimé après l'envoi."""
+
+    organization = models.ForeignKey(
+        "organizations.Organization", on_delete=models.PROTECT, related_name="+"
+    )
+    crop = models.ForeignKey(
+        "agriculture.Crop",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+        help_text="Vide : tous les producteurs de la coopérative.",
+    )
+    title = models.CharField(max_length=80)
+    text = models.TextField(max_length=600, blank=True, default="")
+    # Lot 25E : message vocal de l'agronome (enregistré dans le Web OS), écouté dans l'app.
+    audio_key = models.CharField(max_length=255, blank=True, default="")
+    audio_mime = models.CharField(max_length=40, blank=True, default="")
+    audio_seconds = models.PositiveSmallIntegerField(null=True, blank=True)
+    visible_until = models.DateField()
+    recipients = models.PositiveIntegerField(default=0, help_text="Producteurs avec l'app.")
+
+    class Meta:
+        db_table = "diagnostics_agronomist_advice"
+        ordering = ["-created_at"]
+        verbose_name = "conseil de l'agronome"
+        verbose_name_plural = "conseils de l'agronome"
+        indexes = [models.Index(fields=["organization", "visible_until"], name="advice_org_until")]

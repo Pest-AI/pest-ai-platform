@@ -12,13 +12,17 @@ class AdviceParcelSerializer(serializers.Serializer):
 
 class AdviceItemSerializer(serializers.Serializer):
     id = serializers.CharField()
-    kind = serializers.CharField(help_text="delay, step, weather, stage, production")
+    kind = serializers.CharField(help_text="delay, step, weather, stage, production, agronomist")
     title = serializers.CharField()
     text = serializers.CharField()
     language = serializers.CharField()
     parcel = AdviceParcelSerializer()
     cycle = serializers.UUIDField()
     urgent = serializers.BooleanField()
+    recorded = serializers.BooleanField(
+        help_text="Lot 25E : message vocal de l'agronome, lu tel quel (sans synthèse)."
+    )
+    audio_seconds = serializers.IntegerField(allow_null=True)
 
 
 class AdviceListSerializer(serializers.Serializer):
