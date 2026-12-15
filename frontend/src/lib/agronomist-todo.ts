@@ -32,9 +32,11 @@ export function byLevel(items: TodoItem[]): Record<TodoLevel, TodoItem[]> {
   return out;
 }
 
-/** Fond de la ligne : rouge pour la gravité forte, or pour la campagne à préparer. */
+/** Fond de la ligne : rouge pour la gravité forte et les demandes remontées aux principaux
+ * (lot 26D), or pour la campagne à préparer. */
 export function rowTone(item: TodoItem): "danger" | "warning" | "plain" {
-  if (item.kind === "urgent_diagnostics") return "danger";
+  if (item.kind === "urgent_diagnostics" || item.kind === "escalated")
+    return "danger";
   if (item.kind === "prepare_campaign") return "warning";
   return "plain";
 }

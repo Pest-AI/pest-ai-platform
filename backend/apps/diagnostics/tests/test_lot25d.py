@@ -3,7 +3,7 @@
 import pytest
 from rest_framework.test import APIClient
 
-from apps.diagnostics.leads import set_lead
+from apps.diagnostics.leads import accept, set_lead
 from apps.diagnostics.models import AgronomistAdvice
 from apps.notifications.models import Notification
 from apps.organizations.models import Organization
@@ -33,6 +33,7 @@ def agronomist(org, make_org, make_member):
     pest_ai = make_org("PEST AI", organization_type=Organization.OrganizationType.PEST_AI)
     user = make_member(pest_ai, "agronomist")[0]
     set_lead(org, user, make_member(org, "organization_admin")[0])
+    accept(org, user)  # lot 26B : il accepte l'invitation
     return user
 
 

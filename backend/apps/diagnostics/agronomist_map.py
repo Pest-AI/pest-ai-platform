@@ -29,9 +29,11 @@ from apps.parcels.views import MAP_LIMIT, parse_bbox
 
 
 def _lead_orgs(user):
-    return LeadAgronomist.objects.filter(
-        agronomist=user, organization__is_archived=False
-    ).values_list("organization_id", flat=True)
+    return (
+        LeadAgronomist.objects.accepted()
+        .filter(agronomist=user, organization__is_archived=False)
+        .values_list("organization_id", flat=True)
+    )
 
 
 def scope(user, params):
@@ -92,7 +94,32 @@ def alerts_for(parcel_ids) -> dict:
     return out
 
 
+def producers_for(parcel_ids) -> dict:
+    """Lot 26E : par parcelle, l'exploitant principal en cours (sinon un co-exploitant)."""
+    from apps.parcels.models import OperatorRole, ParcelOperatorAssignment
+
+    out: dict = {}
+    rows = (
+        ParcelOperatorAssignment.objects.filter(parcel_id__in=parcel_ids, end_date__isnull=True)
+        .select_related("producer")
+        .order_by("parcel_id", "start_date")
+    )
+    for row in rows:
+        known = out.get(row.parcel_id)
+        if known and known[2] == OperatorRole.PRIMARY:
+            continue
+        if known and row.operator_role != OperatorRole.PRIMARY:
+            continue
+        name = f"{row.producer.first_name} {row.producer.last_name}".strip()
+        out[row.parcel_id] = (str(row.producer_id), name, row.operator_role)
+    return {k: {"producer_id": v[0], "producer": v[1]} for k, v in out.items()}
+
+
 class AgronomistPropertiesSerializer(_PropertiesSerializer):
+    producer = serializers.CharField(
+        allow_blank=True, help_text="Lot 26E : exploitant principal en cours, ou vide."
+    )
+    producer_id = serializers.UUIDField(allow_null=True)
     alert = serializers.ChoiceField(choices=["", "waiting", "high"])
     alert_label = serializers.CharField(allow_blank=True)
     alert_detail = serializers.CharField(allow_blank=True)
@@ -136,10 +163,15 @@ class AgronomistMapView(APIView):
             raise ValidationError({"bbox": "Emprise obligatoire pour la carte."})
         _, links, parcels = scope(request.user, request.query_params)
         data = map_features(links, parcels, bbox)
-        alerts = alerts_for([f["id"] for f in data["features"]])
+        ids = [f["id"] for f in data["features"]]
+        alerts = alerts_for(ids)
+        producers = producers_for(ids)
         empty = {"alert": "", "alert_label": "", "alert_detail": "", "diagnostic": None}
+        nobody = {"producer": "", "producer_id": None}
         for feature in data["features"]:
-            feature["properties"].update(alerts.get(uuid.UUID(feature["id"]), empty))
+            key = uuid.UUID(feature["id"])
+            feature["properties"].update(alerts.get(key, empty))
+            feature["properties"].update(producers.get(key, nobody))
         return Response(data)
 
 

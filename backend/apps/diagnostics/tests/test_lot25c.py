@@ -5,7 +5,7 @@ import uuid
 import pytest
 from rest_framework.test import APIClient
 
-from apps.diagnostics.leads import set_lead
+from apps.diagnostics.leads import accept, set_lead
 from apps.diagnostics.models import Diagnostic, DiagnosticStatus
 from apps.field_ops.models import Observation
 from apps.field_ops.tests import test_visits as visits
@@ -67,6 +67,7 @@ def test_carte_de_mes_cooperatives(agronomist, org, agent, parcel, make_org, mak
     assert client.get(SUMMARY).json()["parcels"] == 0
 
     set_lead(org, agronomist, make_member(org, "organization_admin")[0])
+    accept(org, agronomist)  # lot 26B : il accepte l'invitation
     assert client.get(MAP).status_code == 400  # emprise obligatoire
     [feature] = client.get(MAP, {"bbox": BBOX}).json()["features"]
     props = feature["properties"]

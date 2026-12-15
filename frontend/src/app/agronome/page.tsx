@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  ArrowUpCircle,
   BookOpen,
   CalendarDays,
   Clock,
@@ -10,6 +11,7 @@ import {
   RotateCcw,
   Sprout,
   TriangleAlert,
+  UserPlus,
   Users,
 } from "lucide-react";
 import type { Metadata } from "next";
@@ -26,11 +28,15 @@ import {
   rowTone,
   todoHeadline,
 } from "@/lib/agronomist-todo";
+import { getAgronomistTodo } from "@/lib/agronomist-todo-server";
 import { getApi } from "@/lib/api/client";
+import type { components } from "@/lib/api/schema";
 import { getKnowledgeAccess } from "@/lib/knowledge";
 import { COOPERATIVE_NAV } from "@/lib/navigation";
 import { loadOrgContext } from "@/lib/org-context";
 import { cn } from "@/lib/utils";
+
+import { answerInvitation } from "./actions";
 
 export const metadata: Metadata = { title: "À faire · Agronome" };
 
@@ -39,16 +45,23 @@ export const metadata: Metadata = { title: "À faire · Agronome" };
  * semaine, quand vous pouvez), puis ses chiffres sur 30 jours. Les lignes d'une coopérative
  * s'ouvrent dans l'espace de cette coopérative.
  */
-export default async function AgronomistHomePage() {
+export default async function AgronomistHomePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
   const access = await getKnowledgeAccess();
   if (!access.can_view) redirect("/tableau-de-bord");
+  const notice = (await searchParams).invitation;
   const ctx = await loadOrgContext();
   const api = await getApi();
-  const [todo, summary, me] = await Promise.all([
-    api.GET("/api/v1/agronomist/todo/"),
+  const [todo, summary, me, invites] = await Promise.all([
+    getAgronomistTodo(),
     api.GET("/api/v1/agronomist/summary/"),
     api.GET("/api/v1/agronomist/me/"),
+    api.GET("/api/v1/agronomist/invitations/"),
   ]);
+  const invitations = invites.data ?? [];
   const items = todo.data?.items ?? [];
   const groups = byLevel(items);
   const s = summary.data;
@@ -95,6 +108,23 @@ export default async function AgronomistHomePage() {
         </Card>
       ) : (
         <>
+          {notice === "refusee" || notice === "erreur" ? (
+            <p
+              className={cn(
+                "mb-5 rounded-xl px-4 py-3 text-[13.5px]",
+                notice === "erreur"
+                  ? "bg-danger-bg text-danger"
+                  : "bg-surface text-muted",
+              )}
+            >
+              {notice === "erreur"
+                ? "La réponse à l'invitation n'a pas pu être enregistrée : réessayez."
+                : "Invitation refusée : les agronomes principaux sont prévenus."}
+            </p>
+          ) : null}
+          {invitations.map((inv) => (
+            <Invitation key={inv.organization} invitation={inv} />
+          ))}
           <Section level="urgent" items={groups.urgent} />
           <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
             <Section level="week" items={groups.week} />
@@ -179,6 +209,7 @@ const ICONS: Record<
   TodoItem["kind"],
   React.ComponentType<{ className?: string }>
 > = {
+  escalated: ArrowUpCircle,
   urgent_diagnostics: TriangleAlert,
   prepare_campaign: CalendarDays,
   my_requests: Inbox,
@@ -266,5 +297,62 @@ function Go({ item }: { item: TodoItem }) {
     <Link href={item.href} className={className}>
       {label}
     </Link>
+  );
+}
+
+/** Lot 26B : invitation à rejoindre une coopérative comme agronome référent. */
+function Invitation({
+  invitation,
+}: {
+  invitation: components["schemas"]["Invitation"];
+}) {
+  const details = [
+    invitation.zone,
+    invitation.place,
+    `${invitation.producers} producteur${invitation.producers > 1 ? "s" : ""}`,
+    invitation.campaign,
+  ].filter(Boolean);
+  return (
+    <Card className="mb-5 flex flex-wrap items-center gap-5 rounded-[26px] p-6 ring-2 ring-gold">
+      <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-gold">
+        <UserPlus className="size-7 text-deep" aria-hidden />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[12.5px] font-bold text-[#8a5a00]">
+          Invitation · envoyée par {invitation.invited_by}
+        </p>
+        <h2 className="text-[19px]">
+          Rejoindre {invitation.name} comme agronome référent
+        </h2>
+        <p className="mt-0.5 text-[13.5px] text-muted">{details.join(" · ")}</p>
+        <p className="mt-0.5 text-[12.5px] text-muted">
+          En acceptant : ses diagnostics, sa carte, ses producteurs et ses
+          conseils s&apos;ajoutent à votre espace.
+        </p>
+      </div>
+      <form action={answerInvitation} className="flex shrink-0 flex-col gap-2">
+        <input
+          type="hidden"
+          name="organization"
+          value={invitation.organization}
+        />
+        <button
+          type="submit"
+          name="answer"
+          value="accept"
+          className="h-11 rounded-full bg-deep px-6 text-[14px] font-bold text-white hover:bg-forest"
+        >
+          Accepter et rejoindre
+        </button>
+        <button
+          type="submit"
+          name="answer"
+          value="decline"
+          className="h-11 rounded-full border border-line-strong px-6 text-[14px] font-bold hover:bg-surface"
+        >
+          Refuser
+        </button>
+      </form>
+    </Card>
   );
 }

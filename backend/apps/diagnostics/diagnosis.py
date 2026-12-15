@@ -554,10 +554,16 @@ def reviewers():
     )
 
 
+def principals():
+    """Lot 26A : agronomes principaux en activité (voient toutes les coopératives)."""
+    return reviewers().filter(agronomist_profile__is_principal=True)
+
+
 def route(diagnostic) -> None:
     """Propose un agronome : d'abord le référent de l'organisation qui demande ; sinon selon la
-    zone (2 points) et la culture (1 point) qu'il suit, le moins chargé à égalité. Personne ne
-    correspond : la demande reste à tous."""
+    zone (2 points) et la culture (1 point) qu'il suit, le moins chargé à égalité, parmi les
+    agronomes principaux (lot 26A : les autres ne voient que leurs coopératives). Personne ne
+    correspond : la demande reste dans la file commune des principaux."""
     from django.db.models import Count, Q
 
     from apps.diagnostics.models import AgronomistProfile, LeadAgronomist
@@ -565,9 +571,8 @@ def route(diagnostic) -> None:
     if diagnostic.assigned_to_id or diagnostic.status != DiagnosticStatus.TO_REVIEW:
         return
     lead = (
-        LeadAgronomist.objects.filter(
-            organization_id=diagnostic.organization_id, agronomist__in=reviewers()
-        )
+        LeadAgronomist.objects.accepted()
+        .filter(organization_id=diagnostic.organization_id, agronomist__in=reviewers())
         .values_list("agronomist_id", flat=True)
         .first()
         if diagnostic.organization_id
@@ -584,7 +589,7 @@ def route(diagnostic) -> None:
         .values_list("assigned_to")
         .annotate(n=Count("id"))
     )
-    profiles = AgronomistProfile.objects.filter(user__in=reviewers()).annotate(
+    profiles = AgronomistProfile.objects.filter(user__in=principals()).annotate(
         zone_match=Count("zones", filter=Q(zones=diagnostic.zone_id), distinct=True),
         crop_match=Count("crops", filter=Q(crops=diagnostic.crop_id), distinct=True),
     )
@@ -727,14 +732,14 @@ def _label(diagnostic) -> str:
 
 
 def announce(diagnostic) -> None:
-    """Nouvelle demande : à l'agronome proposé, sinon à toute l'équipe PEST AI."""
+    """Nouvelle demande : à l'agronome proposé, sinon aux agronomes principaux (lot 26A)."""
     from apps.notifications.models import Kind
     from apps.notifications.services import notify_many
 
     if diagnostic.status != DiagnosticStatus.TO_REVIEW:
         return
     urgent = diagnostic.observation.severity == "high"
-    recipients = [diagnostic.assigned_to] if diagnostic.assigned_to_id else list(reviewers())
+    recipients = [diagnostic.assigned_to] if diagnostic.assigned_to_id else list(principals())
     notify_many(
         recipients,
         kind=Kind.DIAGNOSTIC_URGENT if urgent else Kind.DIAGNOSTIC_NEW,
@@ -798,21 +803,29 @@ def due_reminders(user) -> None:
 
     from django.db.models import Q
 
-    from apps.diagnostics.access import knowledge_access
+    from apps.diagnostics.access import is_principal, knowledge_access, scoped_diagnostics
+    from apps.diagnostics.escalation import notices, overdue_q
     from apps.notifications.models import Kind
     from apps.notifications.services import notify
 
     if not knowledge_access(user).manage:
         return
     now = timezone.now()
+    # Lot 26D : les demandes en retard remontent aux principaux.
+    notices(user)
+    # Lot 26A : seulement ce que l'agronome peut voir.
     waiting = (
-        Diagnostic.objects.filter(
+        scoped_diagnostics(user, Diagnostic.objects.all())
+        .filter(
             status=DiagnosticStatus.TO_REVIEW,
             created_at__lte=now - timedelta(hours=WAITING_HOURS),
         )
         .filter(Q(assigned_to=user) | Q(assigned_to__isnull=True))
         .select_related("crop", "zone")
     )
+    if is_principal(user):
+        # Déjà annoncées comme remontées : pas de second rappel.
+        waiting = waiting.exclude(overdue_q(now))
     for d in waiting[:50]:
         notify(
             user,

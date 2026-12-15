@@ -2165,6 +2165,13 @@ paths:
         name: crop
         schema:
           type: string
+      - in: query
+        name: escalated
+        schema:
+          type: string
+          enum:
+          - '1'
+        description: 'Lot 26D : seulement les demandes remontées aux principaux.'
       - name: page
         required: false
         in: query
@@ -12224,6 +12231,13 @@ components:
           description: Code de la culture en place, ou vide.
         crop_name:
           type: string
+        producer:
+          type: string
+          description: 'Lot 26E : exploitant principal en cours, ou vide.'
+        producer_id:
+          type: string
+          format: uuid
+          nullable: true
         alert:
           oneOf:
           - $ref: '#/components/schemas/AgronomistPropertiesAlertEnum'
@@ -12250,6 +12264,8 @@ components:
       - local_name
       - organization
       - organization_id
+      - producer
+      - producer_id
       - status
       - validation_status
     AgronomistPropertiesAlertEnum:
@@ -16241,6 +16257,16 @@ components:
         * `producer_consent` - producer_consent
         * `soil_test` - soil_test
         * `visit` - visit
+    Escalation:
+      type: object
+      properties:
+        escalated:
+          type: boolean
+        hours:
+          type: integer
+      required:
+      - escalated
+      - hours
     Evidence:
       type: object
       properties:
@@ -25011,7 +25037,11 @@ components:
           type: integer
         rejected:
           type: integer
+        escalated:
+          type: integer
+          description: 'Lot 26D : remontées aux principaux.'
       required:
+      - escalated
       - followups
       - in_progress
       - rejected
@@ -25077,6 +25107,14 @@ components:
         assigned_to_me:
           type: boolean
           readOnly: true
+        escalation:
+          allOf:
+          - $ref: '#/components/schemas/Escalation'
+          nullable: true
+          readOnly: true
+          description: 'Lot 26D : remontée aux principaux (24 h si gravité forte,
+            72 h sinon). `hours` : heures restantes avant la remontée, ou écoulées
+            depuis. Vide si la demande n''attend pas de réponse.'
         plant_part:
           description: |-
             Partie de la plante photographiée, selon le demandeur.
@@ -25191,6 +25229,7 @@ components:
       - created_at
       - crop
       - crop_check
+      - escalation
       - followup_due
       - id
       - issue
@@ -25271,11 +25310,20 @@ components:
         assigned_to_me:
           type: boolean
           readOnly: true
+        escalation:
+          allOf:
+          - $ref: '#/components/schemas/Escalation'
+          nullable: true
+          readOnly: true
+          description: 'Lot 26D : remontée aux principaux (24 h si gravité forte,
+            72 h sinon). `hours` : heures restantes avant la remontée, ou écoulées
+            depuis. Vide si la demande n''attend pas de réponse.'
       required:
       - assigned_to_me
       - assigned_to_name
       - created_at
       - crop
+      - escalation
       - id
       - issue
       - parcel
@@ -28070,6 +28118,7 @@ components:
       - title
     TodoItemKindEnum:
       enum:
+      - escalated
       - urgent_diagnostics
       - prepare_campaign
       - my_requests
@@ -28083,6 +28132,7 @@ components:
       - itineraries_to_validate
       type: string
       description: |-
+        * `escalated` - escalated
         * `urgent_diagnostics` - urgent_diagnostics
         * `prepare_campaign` - prepare_campaign
         * `my_requests` - my_requests

@@ -8,6 +8,32 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 26E — décembre 2026
+
+**Finitions de l'espace agronome.**
+
+- Pastille rouge sur **À faire** dans la barre latérale : le nombre de choses urgentes (demandes
+  remontées, diagnostics graves, campagnes à préparer, demandes qui vous sont attribuées).
+- Carte de l'agronome : la fiche d'une parcelle affiche l'**exploitant** principal en cours.
+- API : propriétés `producer` et `producer_id` dans `agronomist/parcels/map/`.
+- Aucune migration.
+
+## Lot 26D — décembre 2026
+
+**Remontée aux agronomes principaux.**
+
+- Une demande de diagnostic (avec son observation de terrain) qui reste sans réponse remonte aux
+  agronomes principaux : après **24 h** pour une gravité forte, **72 h** sinon.
+- Les principaux reçoivent une notification urgente, une seule fois par demande, et voient en tête
+  de leur *À faire* : « N demandes remontées aux principaux ».
+- Le référent garde la demande. Son *À faire* indique « remonte aux principaux dans N h », ou que
+  la demande est déjà remontée.
+- File des diagnostics : badge « Remontée aux principaux · +N h » ou « Remonte dans N h » (12
+  dernières heures), et filtre « Remontées aux principaux ».
+- Les rappels « en attente depuis 24 h » respectent désormais le périmètre de l'agronome (lot 26A).
+- API : champ `escalation` dans la file, paramètre `escalated=1`, compteur `escalated`.
+- Aucune migration : l'état se calcule à partir de la date de la demande.
+
 ## Lot 26C — décembre 2026
 
 **Répartition de la base de connaissances par spéculation.**
