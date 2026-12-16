@@ -29,10 +29,12 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import type * as React from "react";
+import { cookies } from "next/headers";
 import { Suspense } from "react";
 
 import { CampaignSwitcher } from "@/components/campaign-switcher";
 import { MobileNav } from "@/components/mobile-nav";
+import { SidebarToggle } from "@/components/sidebar-toggle";
 import { UserMenu } from "@/components/user-menu";
 import { getCampaignScope } from "@/lib/campaign";
 import { getKnowledgeAccess } from "@/lib/knowledge";
@@ -50,6 +52,7 @@ import {
 } from "@/lib/navigation";
 import { getUrgentTodoCount } from "@/lib/agronomist-todo-server";
 import { getUnreadCount } from "@/lib/notifications";
+import { isCollapsed, SIDEBAR_COOKIE } from "@/lib/sidebar";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<NavIcon, React.ComponentType<{ className?: string }>> = {
@@ -105,30 +108,59 @@ export function initials(first: string, last: string) {
 
 type CampaignScope = Awaited<ReturnType<typeof getCampaignScope>>;
 
+/**
+ * Lot 26F : classes de la barre réduite, appliquées seulement à la barre de l'écran large
+ * (`rail`). Le tiroir des petits écrans est dans la même coquille : il garde son affichage.
+ */
+const RAIL = {
+  center:
+    "group-data-[nav=collapsed]/shell:justify-center group-data-[nav=collapsed]/shell:px-0",
+  label: "group-data-[nav=collapsed]/shell:sr-only",
+  hide: "group-data-[nav=collapsed]/shell:hidden",
+  badge:
+    "group-data-[nav=collapsed]/shell:absolute group-data-[nav=collapsed]/shell:top-1 group-data-[nav=collapsed]/shell:right-1 group-data-[nav=collapsed]/shell:min-w-4 group-data-[nav=collapsed]/shell:px-1 group-data-[nav=collapsed]/shell:text-[10px]",
+  head: "group-data-[nav=collapsed]/shell:px-[18px]",
+};
+
 /** Une entrée de la barre : blanche quand elle est active, comme l'onglet actif de l'app. */
 function NavLink({
   item,
   active,
   console,
   badge = 0,
+  rail = false,
 }: {
   item: NavItem;
   active: boolean;
   console: boolean;
   /** Lot 26E : pastille (choses urgentes de « À faire »). */
   badge?: number;
+  /** Lot 26F : barre de l'écran large, qui peut être réduite aux icônes. */
+  rail?: boolean;
 }) {
   const Icon = ICONS[item.icon];
   if (!item.href) {
     return (
       <span
         aria-disabled="true"
-        title="Bientôt disponible"
-        className="flex h-11 cursor-default items-center gap-3 rounded-xl px-3 text-[14px] text-white/40"
+        title={
+          rail ? `${item.label} : bientôt disponible` : "Bientôt disponible"
+        }
+        className={cn(
+          "flex h-11 cursor-default items-center gap-3 rounded-xl px-3 text-[14px] text-white/40",
+          rail && RAIL.center,
+        )}
       >
         <Icon className="size-[19px] shrink-0" />
-        <span className="flex-1 truncate">{item.label}</span>
-        <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-white/55">
+        <span className={cn("flex-1 truncate", rail && RAIL.label)}>
+          {item.label}
+        </span>
+        <span
+          className={cn(
+            "rounded-md bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-white/55",
+            rail && RAIL.hide,
+          )}
+        >
           Bientôt
         </span>
       </span>
@@ -138,8 +170,10 @@ function NavLink({
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
+      title={rail ? item.label : undefined}
       className={cn(
-        "flex h-11 items-center gap-3 rounded-xl px-3 text-[14px] transition-colors",
+        "relative flex h-11 items-center gap-3 rounded-xl px-3 text-[14px] transition-colors",
+        rail && RAIL.center,
         active
           ? cn(
               "bg-white font-bold shadow-card",
@@ -163,11 +197,16 @@ function NavLink({
               : "text-brand-200",
         )}
       />
-      <span className="flex-1 truncate">{item.label}</span>
+      <span className={cn("flex-1 truncate", rail && RAIL.label)}>
+        {item.label}
+      </span>
       {badge ? (
         <span
           aria-label={`${badge} urgent${badge > 1 ? "s" : ""}`}
-          className="tabular min-w-5 rounded-full bg-danger px-1.5 py-0.5 text-center font-mono text-[11px] leading-none font-bold text-white"
+          className={cn(
+            "tabular min-w-5 rounded-full bg-danger px-1.5 py-0.5 text-center font-mono text-[11px] leading-none font-bold text-white",
+            rail && RAIL.badge,
+          )}
         >
           {badge > 99 ? "99+" : badge}
         </span>
@@ -185,6 +224,7 @@ function SidebarContent({
   campaign,
   console,
   badges = {},
+  rail = false,
 }: {
   nav: NavSection[];
   current: NavItem | null;
@@ -194,10 +234,12 @@ function SidebarContent({
   console: boolean;
   /** Pastilles par adresse de rubrique (lot 26E). */
   badges?: Record<string, number>;
+  /** Lot 26F : barre de l'écran large, réductible aux icônes. */
+  rail?: boolean;
 }) {
   return (
     <div className="relative flex h-full flex-col overflow-hidden">
-      <div className="flex h-[72px] items-center px-5">
+      <div className={cn("flex h-[72px] items-center px-5", rail && RAIL.head)}>
         <Link
           href="/espaces"
           aria-label="Accueil PEST AI OS"
@@ -213,7 +255,7 @@ function SidebarContent({
               priority
             />
           </span>
-          <span className="min-w-0">
+          <span className={cn("min-w-0", rail && RAIL.hide)}>
             <span className="block font-display text-[17px] leading-none font-bold text-white">
               PEST AI <span className="text-gold">OS</span>
             </span>
@@ -232,9 +274,12 @@ function SidebarContent({
       <div className="space-y-2 px-4 pb-4">
         <Link
           href="/espaces"
-          title="Changer d'espace"
+          title={
+            rail ? `${workspace.name} : changer d'espace` : "Changer d'espace"
+          }
           className={cn(
             "group flex items-center gap-2.5 rounded-xl px-3 py-2 transition-colors",
+            rail && RAIL.center,
             console
               ? "bg-white/[0.07] hover:bg-white/[0.12]"
               : "bg-brand-800 hover:bg-brand-700",
@@ -247,21 +292,32 @@ function SidebarContent({
             )}
             aria-hidden
           />
-          <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-white">
+          <span
+            className={cn(
+              "min-w-0 flex-1 truncate text-[13px] font-semibold text-white",
+              rail && RAIL.label,
+            )}
+          >
             {workspace.name}
           </span>
           <ChevronsUpDown
-            className="size-4 shrink-0 text-white/45 group-hover:text-white/80"
+            className={cn(
+              "size-4 shrink-0 text-white/45 group-hover:text-white/80",
+              rail && RAIL.hide,
+            )}
             aria-label="Changer d'espace"
           />
         </Link>
         {campaign && campaign.options.length ? (
-          <Suspense fallback={null}>
-            <CampaignSwitcher
-              options={campaign.options}
-              selected={campaign.selected}
-            />
-          </Suspense>
+          // Barre réduite : le choix de campagne revient quand on l'agrandit.
+          <div className={cn(rail && RAIL.hide)}>
+            <Suspense fallback={null}>
+              <CampaignSwitcher
+                options={campaign.options}
+                selected={campaign.selected}
+              />
+            </Suspense>
+          </div>
         ) : null}
       </div>
 
@@ -279,6 +335,7 @@ function SidebarContent({
                   active={item === current}
                   console={console}
                   badge={item.href ? badges[item.href] : 0}
+                  rail={rail}
                 />
               </li>
             ))}
@@ -291,21 +348,24 @@ function SidebarContent({
             item={ADMIN_SETTINGS}
             active={current === ADMIN_SETTINGS}
             console
+            rail={rail}
           />
         ) : null}
         <a
           href="https://docs.pestai.africa"
           target="_blank"
           rel="noreferrer"
+          title={rail ? "Aide et support" : undefined}
           className={cn(
             "flex h-11 items-center gap-3 rounded-xl px-3 text-[14px] transition-colors hover:text-white",
+            rail && RAIL.center,
             console
               ? "text-white/60 hover:bg-white/[0.08]"
               : "text-brand-200 hover:bg-brand-800",
           )}
         >
           <CircleHelp className="size-[19px] shrink-0" aria-hidden />
-          Aide et support
+          <span className={cn(rail && RAIL.label)}>Aide et support</span>
         </a>
       </div>
     </div>
@@ -365,31 +425,40 @@ export async function AppShell({
   const current = activeItem(nav, activeHref, console ? [ADMIN_SETTINGS] : []);
   const tabs = current?.tabs && current.tabs.length > 1 ? current.tabs : null;
   const tab = tabs ? activeTab(tabs, activeHref) : null;
-  const sidebar = (
-    <SidebarContent
-      nav={nav}
-      current={current}
-      workspace={workspace}
-      spaceLabel={label}
-      campaign={campaign}
-      console={console}
-      badges={badges}
-    />
-  );
+  // Lot 26F : barre réduite aux icônes si l'utilisateur l'a choisi (cookie lu ici : pas de saut).
+  const collapsed = isCollapsed((await cookies()).get(SIDEBAR_COOKIE)?.value);
+  const sidebarProps = {
+    nav,
+    current,
+    workspace,
+    spaceLabel: label,
+    campaign,
+    console,
+    badges,
+  };
   return (
-    <div className="min-h-dvh lg:pl-64">
+    <div
+      data-shell
+      data-nav={collapsed ? "collapsed" : "expanded"}
+      className="group/shell min-h-dvh lg:pl-64 lg:transition-[padding] lg:duration-200 lg:data-[nav=collapsed]:pl-[76px] motion-reduce:transition-none"
+    >
       <aside
+        id="app-sidebar"
+        aria-label="Menu"
         className={cn(
-          "fixed inset-y-0 left-0 z-30 hidden w-64 lg:block",
+          "fixed inset-y-0 left-0 z-30 hidden w-64 transition-[width] duration-200 group-data-[nav=collapsed]/shell:w-[76px] motion-reduce:transition-none lg:block",
           console ? "bg-night" : "bg-brand-900",
         )}
       >
-        {sidebar}
+        <SidebarContent {...sidebarProps} rail />
       </aside>
 
       <div className="@container relative overflow-x-clip">
         <header className="sticky top-0 z-20 flex h-16 items-center gap-3 bg-brand-800 px-4 text-white sm:px-6 lg:px-8">
-          <MobileNav dark={console}>{sidebar}</MobileNav>
+          <SidebarToggle initialCollapsed={collapsed} />
+          <MobileNav dark={console}>
+            <SidebarContent {...sidebarProps} />
+          </MobileNav>
           <div className="flex min-w-0 flex-1">
             {search ? (
               <form
@@ -458,7 +527,7 @@ export async function AppShell({
               {tabs ? (
                 <nav
                   aria-label={`Pages de la rubrique ${current?.label ?? ""}`}
-                  className="mx-auto max-w-[1280px] pt-1"
+                  className="mx-auto max-w-[1440px] group-data-[nav=collapsed]/shell:max-w-[1620px] pt-1"
                 >
                   <ul className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-brand-900/45 p-1">
                     {tabs.map((t) => {
@@ -485,7 +554,7 @@ export async function AppShell({
               ) : null}
             </div>
 
-            <main className="mx-auto w-full max-w-[1280px] px-4 pt-6 pb-10 sm:px-6 lg:px-8">
+            <main className="mx-auto w-full max-w-[1440px] group-data-[nav=collapsed]/shell:max-w-[1620px] px-4 pt-6 pb-10 sm:px-6 lg:px-8">
               {children}
             </main>
           </>
