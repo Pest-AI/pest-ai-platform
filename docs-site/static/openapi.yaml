@@ -9725,6 +9725,195 @@ paths:
               schema:
                 $ref: '#/components/schemas/OpenAccount'
           description: ''
+  /api/v1/platform/programs/:
+    get:
+      operationId: platform_programs_list
+      description: Tous les programmes, ou ceux d'une organisation (porteuse ou participante).
+      summary: Programmes
+      parameters:
+      - in: query
+        name: organization
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - Programmes
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Program'
+          description: ''
+    post:
+      operationId: platform_programs_create
+      summary: Créer un programme
+      tags:
+      - Programmes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgramWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProgramWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProgramWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Program'
+          description: ''
+  /api/v1/platform/programs/{id}/:
+    get:
+      operationId: platform_programs_retrieve
+      summary: Un programme
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Programmes
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Program'
+          description: ''
+    patch:
+      operationId: platform_programs_partial_update
+      description: La porteuse ne change pas.
+      summary: Modifier un programme
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Programmes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProgramWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedProgramWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedProgramWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Program'
+          description: ''
+  /api/v1/platform/programs/{id}/close/:
+    post:
+      operationId: platform_programs_close_create
+      summary: Clôturer un programme
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Programmes
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Program'
+          description: ''
+  /api/v1/platform/programs/{id}/participants/:
+    post:
+      operationId: platform_programs_participants_create
+      description: La participation commence en partage agrégé.
+      summary: Inscrire une coopérative
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Programmes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParticipantWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ParticipantWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ParticipantWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Program'
+          description: ''
+  /api/v1/platform/programs/{id}/participants/{participation_pk}/withdraw/:
+    post:
+      operationId: platform_programs_participants_withdraw_create
+      summary: Retirer une coopérative
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: participation_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Programmes
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Program'
+          description: ''
   /api/v1/platform/reference-campaigns/:
     get:
       operationId: platform_reference_campaigns_list
@@ -10700,6 +10889,34 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MembershipNumberProposal'
+          description: ''
+  /api/v1/programs/:
+    get:
+      operationId: programs_list
+      description: Programmes portés par l'organisation active et leurs coopératives
+        participantes (aucune donnée des coopératives).
+      summary: Nos programmes
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - Programmes
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Program'
           description: ''
   /api/v1/push/key/:
     get:
@@ -15386,6 +15603,14 @@ components:
       - state_label
       - typical_kg
       - water_regime_label
+    DataSharingLevelEnum:
+      enum:
+      - aggregated
+      - detailed
+      type: string
+      description: |-
+        * `aggregated` - Chiffres agrégés
+        * `detailed` - Détail autorisé
     DecideDecisionEnum:
       enum:
       - confirm
@@ -22045,6 +22270,63 @@ components:
       - summary
       - unavailable
       - updated_at
+    Participant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        organization:
+          type: string
+          format: uuid
+          readOnly: true
+        organization_name:
+          type: string
+          readOnly: true
+        organization_type:
+          type: string
+          readOnly: true
+        joined_on:
+          type: string
+          format: date
+          readOnly: true
+        withdrawn_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        is_active:
+          type: boolean
+          readOnly: true
+        data_sharing_level:
+          allOf:
+          - $ref: '#/components/schemas/DataSharingLevelEnum'
+          readOnly: true
+        sharing_decided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - data_sharing_level
+      - id
+      - is_active
+      - joined_on
+      - organization
+      - organization_name
+      - organization_type
+      - sharing_decided_at
+      - withdrawn_at
+    ParticipantWriteRequest:
+      type: object
+      properties:
+        organization:
+          type: string
+          format: uuid
+          description: Coopérative ou union à inscrire.
+      required:
+      - organization
     PasswordChangeRequest:
       type: object
       properties:
@@ -22714,6 +22996,29 @@ components:
           type: string
           description: Liste, date.
           maxLength: 250
+    PatchedProgramWriteRequest:
+      type: object
+      properties:
+        organization:
+          type: string
+          format: uuid
+          description: Porteuse (création seulement).
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        description:
+          type: string
+        zone:
+          type: string
+          maxLength: 200
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          nullable: true
     PatchedProtocolWriteRequest:
       type: object
       properties:
@@ -24698,6 +25003,103 @@ components:
       description: |-
         * `active` - Homologué
         * `withdrawn` - Retiré
+    Program:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        organization:
+          type: string
+          format: uuid
+          readOnly: true
+          description: Organisation porteuse (ONG, bailleur, institution).
+        organization_name:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        zone:
+          type: string
+          readOnly: true
+          description: 'Par exemple : Vallée, département de Podor.'
+        start_date:
+          type: string
+          format: date
+          readOnly: true
+        end_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: 'Vide : sans date de fin.'
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ProgramStatusEnum'
+          readOnly: true
+        closed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        participants:
+          type: array
+          items:
+            $ref: '#/components/schemas/Participant'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - closed_at
+      - created_at
+      - description
+      - end_date
+      - id
+      - name
+      - organization
+      - organization_name
+      - participants
+      - start_date
+      - status
+      - zone
+    ProgramStatusEnum:
+      enum:
+      - active
+      - closed
+      type: string
+      description: |-
+        * `active` - En cours
+        * `closed` - Clôturé
+    ProgramWriteRequest:
+      type: object
+      properties:
+        organization:
+          type: string
+          format: uuid
+          description: Porteuse (création seulement).
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        description:
+          type: string
+        zone:
+          type: string
+          maxLength: 200
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          nullable: true
     Protocol:
       type: object
       description: Statut de validation (D-24) et qui a validé.

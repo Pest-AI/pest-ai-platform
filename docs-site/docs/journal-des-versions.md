@@ -8,6 +8,27 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 28A — décembre 2026
+
+**Programmes d'ONG : la base et la console.** Premier lot de l'espace ONG (décision D-04).
+
+- Nouvelle app `programs` (migration `programs 0001`) : `Program` (programme porté par une ONG,
+  un bailleur, une institution ou une agence publique) et `ProgramOrganization` (coopérative ou
+  union inscrite, avec son niveau de partage `aggregated` ou `detailed`).
+- Seul PEST AI crée un programme et y inscrit des coopératives, depuis la console : onglet
+  **Programmes** de la fiche d'une organisation (création, inscription, retrait, clôture). Sur la
+  fiche d'une coopérative, l'onglet liste les programmes auxquels elle participe.
+- Toute participation commence en partage agrégé. La base refuse un partage détaillé sans la
+  trace de qui l'a autorisé et quand (accord de la coopérative au lot 28C).
+- Rien n'est supprimé : un programme se clôture, une participation se retire et reste dans
+  l'historique.
+- API console : `platform/programs/` (liste, filtre `organization`, création),
+  `platform/programs/{id}/` (lecture, modification), `.../close/`, `.../participants/`,
+  `.../participants/{id}/withdraw/`. Organisation porteuse : `programs/` (ses programmes et leurs
+  participantes, aucune donnée des coopératives), permission `programs.view`
+  (gestionnaire de programme, administrateur, gérant).
+- Les chiffres agrégés (seuil de 5 personnes) et l'espace ONG du Web OS arrivent au lot 28B.
+
 ## Lot 26F — décembre 2026
 
 **Barre latérale réductible et contenu qui s'adapte.**

@@ -23,6 +23,7 @@ import {
   NewAgentDialog,
 } from "../../agents/agent-dialogs";
 import { DesignateAdminDialog } from "../organization-dialogs";
+import { CARRIER_TYPES, ProgramsTab } from "../programs-tab";
 
 export const metadata: Metadata = {
   title: "Organisation · Console d'administration",
@@ -51,7 +52,11 @@ const TABS = [
   ["", "Aperçu"],
   ["equipe", "Équipe affectée"],
   ["contrat", "Contrats"],
+  ["programmes", "Programmes"],
 ] as const;
+
+/** Nombre maximal de pages lues pour proposer les coopératives d'un programme. */
+const MAX_ORG_PAGES = 10;
 
 /**
  * Fiche d'une organisation dans la console (lot 23E, maquette « Console · Fiche organisation ») :
@@ -74,21 +79,29 @@ export default async function OrganizationPage({
   if (!me) redirect("/connexion?erreur=session");
   if (!me.is_platform_admin) redirect("/espaces?erreur=acces");
 
-  const [orgResult, contractsResult, agentsResult, agronomistsResult] =
-    await Promise.all([
-      api.GET("/api/v1/platform/organizations/{id}/", {
-        params: { path: { id } },
-      }),
-      api.GET("/api/v1/platform/organizations/{id}/contracts/", {
-        params: { path: { id } },
-      }),
-      api.GET("/api/v1/platform/agents/", {
-        params: { query: { organization: id } },
-      }),
-      api.GET("/api/v1/platform/agronomists/", {
-        params: { query: { organization: id } },
-      }),
-    ]);
+  const [
+    orgResult,
+    contractsResult,
+    agentsResult,
+    agronomistsResult,
+    programsResult,
+  ] = await Promise.all([
+    api.GET("/api/v1/platform/organizations/{id}/", {
+      params: { path: { id } },
+    }),
+    api.GET("/api/v1/platform/organizations/{id}/contracts/", {
+      params: { path: { id } },
+    }),
+    api.GET("/api/v1/platform/agents/", {
+      params: { query: { organization: id } },
+    }),
+    api.GET("/api/v1/platform/agronomists/", {
+      params: { query: { organization: id } },
+    }),
+    api.GET("/api/v1/platform/programs/", {
+      params: { query: { organization: id } },
+    }),
+  ]);
   const org = orgResult.data;
   if (!org) {
     if (orgResult.response.status === 404) notFound();
@@ -129,6 +142,30 @@ export default async function OrganizationPage({
     },
   ];
   const open = !org.is_archived && org.status !== "closed";
+  const carrier = CARRIER_TYPES.includes(org.organization_type);
+  const programs = programsResult.data ?? [];
+  // Lot 28A : coopératives et unions actives, proposées à l'inscription d'un programme.
+  const cooperatives: { id: string; name: string }[] = [];
+  if (tab === "programmes" && carrier) {
+    for (let page = 1; page <= MAX_ORG_PAGES; page++) {
+      const { data } = await api.GET("/api/v1/platform/organizations/", {
+        params: { query: { page } },
+      });
+      if (!data) break;
+      for (const o of data.results)
+        if (
+          !o.is_archived &&
+          o.status === "active" &&
+          (o.organization_type === "cooperative" ||
+            o.organization_type === "union")
+        )
+          cooperatives.push({
+            id: o.id,
+            name: o.short_name ? `${o.name} (${o.short_name})` : o.name,
+          });
+      if (!data.next) break;
+    }
+  }
 
   return (
     <AppShell
@@ -178,26 +215,33 @@ export default async function OrganizationPage({
         aria-label="Onglets de l'organisation"
         className="flex w-fit max-w-full flex-wrap gap-1 rounded-full bg-canvas p-1 shadow-card"
       >
-        {TABS.map(([value, label]) => (
-          <Link
-            key={label}
-            href={`/admin/organisations/${org.id}${value ? `?onglet=${value}` : ""}`}
-            aria-current={tab === value ? "page" : undefined}
-            className={cn(
-              "inline-flex h-9 items-center rounded-full px-4 text-[13.5px] transition-colors",
-              tab === value
-                ? "bg-forest font-bold text-white"
-                : "font-medium hover:bg-surface",
-            )}
-          >
-            {label}
-            {value === "equipe" ? (
-              <span className="tabular ml-2 font-mono text-[12px] opacity-70">
-                {team.length}
-              </span>
-            ) : null}
-          </Link>
-        ))}
+        {TABS.filter(([value]) => value !== "programmes" || !pestAi).map(
+          ([value, label]) => (
+            <Link
+              key={label}
+              href={`/admin/organisations/${org.id}${value ? `?onglet=${value}` : ""}`}
+              aria-current={tab === value ? "page" : undefined}
+              className={cn(
+                "inline-flex h-9 items-center rounded-full px-4 text-[13.5px] transition-colors",
+                tab === value
+                  ? "bg-forest font-bold text-white"
+                  : "font-medium hover:bg-surface",
+              )}
+            >
+              {label}
+              {value === "equipe" ? (
+                <span className="tabular ml-2 font-mono text-[12px] opacity-70">
+                  {team.length}
+                </span>
+              ) : null}
+              {value === "programmes" && programs.length ? (
+                <span className="tabular ml-2 font-mono text-[12px] opacity-70">
+                  {programs.length}
+                </span>
+              ) : null}
+            </Link>
+          ),
+        )}
       </nav>
 
       {tab === "" ? (
@@ -294,6 +338,16 @@ export default async function OrganizationPage({
             Créer ou modifier un contrat dans Offres et contrats
           </Link>
         </div>
+      ) : null}
+      {tab === "programmes" && !pestAi ? (
+        <ProgramsTab
+          organizationId={org.id}
+          organization={org.name}
+          carrier={carrier}
+          open={open}
+          programs={programs}
+          cooperatives={cooperatives}
+        />
       ) : null}
     </AppShell>
   );

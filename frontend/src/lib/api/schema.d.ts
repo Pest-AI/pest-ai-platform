@@ -4790,6 +4790,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/programs/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Programmes
+         * @description Tous les programmes, ou ceux d'une organisation (porteuse ou participante).
+         */
+        get: operations["platform_programs_list"];
+        put?: never;
+        /** Créer un programme */
+        post: operations["platform_programs_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/programs/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un programme */
+        get: operations["platform_programs_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier un programme
+         * @description La porteuse ne change pas.
+         */
+        patch: operations["platform_programs_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/platform/programs/{id}/close/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Clôturer un programme */
+        post: operations["platform_programs_close_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/programs/{id}/participants/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Inscrire une coopérative
+         * @description La participation commence en partage agrégé.
+         */
+        post: operations["platform_programs_participants_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/programs/{id}/participants/{participation_pk}/withdraw/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retirer une coopérative */
+        post: operations["platform_programs_participants_withdraw_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/reference-campaigns/": {
         parameters: {
             query?: never;
@@ -5221,6 +5317,26 @@ export interface paths {
          * @description Prochain numéro d'adhérent de l'organisation (« PRÉFIXE-000123 »), pour préremplir la saisie. Il n'est pas réservé : il est attribué à l'enregistrement.
          */
         get: operations["producers_membership_number_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/programs/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Nos programmes
+         * @description Programmes portés par l'organisation active et leurs coopératives participantes (aucune donnée des coopératives).
+         */
+        get: operations["programs_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7223,6 +7339,12 @@ export interface components {
             /** Format: double */
             actual_t_ha: number | null;
         };
+        /**
+         * @description * `aggregated` - Chiffres agrégés
+         *     * `detailed` - Détail autorisé
+         * @enum {string}
+         */
+        DataSharingLevelEnum: "aggregated" | "detailed";
         /**
          * @description * `confirm` - confirm
          *     * `reject` - reject
@@ -10113,6 +10235,29 @@ export interface components {
             /** @description Conditions du moment (Open-Meteo, avec l'abonnement). */
             current: components["schemas"]["CurrentWeather"] | null;
         };
+        Participant: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly organization: string;
+            readonly organization_name: string;
+            readonly organization_type: string;
+            /** Format: date */
+            readonly joined_on: string;
+            /** Format: date-time */
+            readonly withdrawn_at: string | null;
+            readonly is_active: boolean;
+            readonly data_sharing_level: components["schemas"]["DataSharingLevelEnum"];
+            /** Format: date-time */
+            readonly sharing_decided_at: string | null;
+        };
+        ParticipantWriteRequest: {
+            /**
+             * Format: uuid
+             * @description Coopérative ou union à inscrire.
+             */
+            organization: string;
+        };
         PasswordChangeRequest: {
             current_password: string;
             new_password: string;
@@ -10387,6 +10532,20 @@ export interface components {
             status?: components["schemas"]["ProductStatusEnum"];
             /** @description Liste, date. */
             source?: string;
+        };
+        PatchedProgramWriteRequest: {
+            /**
+             * Format: uuid
+             * @description Porteuse (création seulement).
+             */
+            organization?: string;
+            name?: string;
+            description?: string;
+            zone?: string;
+            /** Format: date */
+            start_date?: string;
+            /** Format: date */
+            end_date?: string | null;
         };
         PatchedProtocolWriteRequest: {
             /**
@@ -11226,6 +11385,53 @@ export interface components {
          * @enum {string}
          */
         ProductStatusEnum: "active" | "withdrawn";
+        Program: {
+            /** Format: uuid */
+            readonly id: string;
+            /**
+             * Format: uuid
+             * @description Organisation porteuse (ONG, bailleur, institution).
+             */
+            readonly organization: string;
+            readonly organization_name: string;
+            readonly name: string;
+            readonly description: string;
+            /** @description Par exemple : Vallée, département de Podor. */
+            readonly zone: string;
+            /** Format: date */
+            readonly start_date: string;
+            /**
+             * Format: date
+             * @description Vide : sans date de fin.
+             */
+            readonly end_date: string | null;
+            readonly status: components["schemas"]["ProgramStatusEnum"];
+            /** Format: date-time */
+            readonly closed_at: string | null;
+            readonly participants: components["schemas"]["Participant"][];
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `active` - En cours
+         *     * `closed` - Clôturé
+         * @enum {string}
+         */
+        ProgramStatusEnum: "active" | "closed";
+        ProgramWriteRequest: {
+            /**
+             * Format: uuid
+             * @description Porteuse (création seulement).
+             */
+            organization?: string;
+            name?: string;
+            description?: string;
+            zone?: string;
+            /** Format: date */
+            start_date?: string;
+            /** Format: date */
+            end_date?: string | null;
+        };
         /** @description Statut de validation (D-24) et qui a validé. */
         Protocol: {
             /** Format: uuid */
@@ -21098,6 +21304,170 @@ export interface operations {
             };
         };
     };
+    platform_programs_list: {
+        parameters: {
+            query?: {
+                organization?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Program"][];
+                };
+            };
+        };
+    };
+    platform_programs_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ProgramWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ProgramWriteRequest"];
+                "multipart/form-data": components["schemas"]["ProgramWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Program"];
+                };
+            };
+        };
+    };
+    platform_programs_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Program"];
+                };
+            };
+        };
+    };
+    platform_programs_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedProgramWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedProgramWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedProgramWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Program"];
+                };
+            };
+        };
+    };
+    platform_programs_close_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Program"];
+                };
+            };
+        };
+    };
+    platform_programs_participants_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParticipantWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ParticipantWriteRequest"];
+                "multipart/form-data": components["schemas"]["ParticipantWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Program"];
+                };
+            };
+        };
+    };
+    platform_programs_participants_withdraw_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                participation_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Program"];
+                };
+            };
+        };
+    };
     platform_reference_campaigns_list: {
         parameters: {
             query?: {
@@ -21824,6 +22194,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MembershipNumberProposal"];
+                };
+            };
+        };
+    };
+    programs_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Program"][];
                 };
             };
         };
