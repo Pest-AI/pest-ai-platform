@@ -10,14 +10,15 @@ intégration. La [référence API](pathname:///reference) reste la source exacte
 
 ## Lot 26F — décembre 2026
 
-**Barre latérale réductible.**
+**Barre latérale réductible et contenu qui s'adapte.**
 
-- Sur écran large, le bouton **Réduire le menu** (en bas de la barre latérale) la ramène aux
-  icônes (76 px) ; **Agrandir le menu** la rétablit. Le contenu et les cartes prennent la place
-  libérée.
-- Barre réduite : le nom de chaque rubrique apparaît au survol et reste lu par les lecteurs
-  d'écran ; la pastille de *À faire* se place sur l'icône ; le choix de campagne revient quand on
-  agrandit la barre.
+- Sur écran large, un bouton icône en haut à gauche de la barre verte réduit la barre latérale aux
+  icônes (76 px) ou l'agrandit. Son libellé (« Réduire le menu », « Agrandir le menu ») apparaît
+  au survol et reste lu par les lecteurs d'écran.
+- Barre réduite : le nom de chaque rubrique apparaît au survol ; la pastille de *À faire* se place
+  sur l'icône ; le choix de campagne revient quand on agrandit la barre.
+- Le contenu prend la place libérée : largeur maximale des pages portée à 1 440 px (barre
+  agrandie) et 1 620 px (barre réduite), au lieu de 1 280 px. Les onglets de rubrique suivent.
 - Le choix est gardé un an dans le cookie `pai_nav` (lu côté serveur : pas de saut à
   l'affichage), pour tous les espaces (coopérative, agronome, console).
 - Petits écrans : le menu en tiroir ne change pas.

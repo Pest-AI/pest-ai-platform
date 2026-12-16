@@ -4,19 +4,17 @@ import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useState } from "react";
 
 import { sidebarCookie } from "@/lib/sidebar";
-import { cn } from "@/lib/utils";
 
 /**
- * Lot 26F : réduit la barre latérale aux icônes, ou l'agrandit.
+ * Lot 26F : bouton de la barre du haut (écran large) qui réduit la barre latérale aux icônes,
+ * ou l'agrandit. Icône seule ; le libellé apparaît au survol et reste lu par les lecteurs d'écran.
  * Change l'attribut `data-nav` de la coquille (le style suit, sans recharger la page)
  * et garde le choix dans un cookie pour les pages suivantes.
  */
 export function SidebarToggle({
   initialCollapsed,
-  console,
 }: {
   initialCollapsed: boolean;
-  console: boolean;
 }) {
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   const label = collapsed ? "Agrandir le menu" : "Réduire le menu";
@@ -38,19 +36,11 @@ export function SidebarToggle({
       onClick={toggle}
       aria-expanded={!collapsed}
       aria-controls="app-sidebar"
+      aria-label={label}
       title={label}
-      className={cn(
-        "flex h-11 w-full items-center gap-3 rounded-xl px-3 text-[14px] transition-colors hover:text-white",
-        "group-data-[nav=collapsed]/shell:justify-center group-data-[nav=collapsed]/shell:px-0",
-        console
-          ? "text-white/60 hover:bg-white/[0.08]"
-          : "text-brand-200 hover:bg-brand-800",
-      )}
+      className="-ml-1.5 hidden size-9 shrink-0 place-items-center rounded-lg text-white/85 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none lg:grid"
     >
-      <Icon className="size-[19px] shrink-0" aria-hidden />
-      <span className="truncate group-data-[nav=collapsed]/shell:sr-only">
-        {label}
-      </span>
+      <Icon className="size-5" aria-hidden />
     </button>
   );
 }

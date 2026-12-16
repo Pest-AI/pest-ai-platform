@@ -225,7 +225,6 @@ function SidebarContent({
   console,
   badges = {},
   rail = false,
-  collapsed = false,
 }: {
   nav: NavSection[];
   current: NavItem | null;
@@ -235,9 +234,8 @@ function SidebarContent({
   console: boolean;
   /** Pastilles par adresse de rubrique (lot 26E). */
   badges?: Record<string, number>;
-  /** Lot 26F : barre de l'écran large, réductible ; `collapsed` : état au chargement. */
+  /** Lot 26F : barre de l'écran large, réductible aux icônes. */
   rail?: boolean;
-  collapsed?: boolean;
 }) {
   return (
     <div className="relative flex h-full flex-col overflow-hidden">
@@ -369,9 +367,6 @@ function SidebarContent({
           <CircleHelp className="size-[19px] shrink-0" aria-hidden />
           <span className={cn(rail && RAIL.label)}>Aide et support</span>
         </a>
-        {rail ? (
-          <SidebarToggle initialCollapsed={collapsed} console={console} />
-        ) : null}
       </div>
     </div>
   );
@@ -455,11 +450,12 @@ export async function AppShell({
           console ? "bg-night" : "bg-brand-900",
         )}
       >
-        <SidebarContent {...sidebarProps} rail collapsed={collapsed} />
+        <SidebarContent {...sidebarProps} rail />
       </aside>
 
       <div className="@container relative overflow-x-clip">
         <header className="sticky top-0 z-20 flex h-16 items-center gap-3 bg-brand-800 px-4 text-white sm:px-6 lg:px-8">
+          <SidebarToggle initialCollapsed={collapsed} />
           <MobileNav dark={console}>
             <SidebarContent {...sidebarProps} />
           </MobileNav>
@@ -531,7 +527,7 @@ export async function AppShell({
               {tabs ? (
                 <nav
                   aria-label={`Pages de la rubrique ${current?.label ?? ""}`}
-                  className="mx-auto max-w-[1280px] pt-1"
+                  className="mx-auto max-w-[1440px] group-data-[nav=collapsed]/shell:max-w-[1620px] pt-1"
                 >
                   <ul className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-brand-900/45 p-1">
                     {tabs.map((t) => {
@@ -558,7 +554,7 @@ export async function AppShell({
               ) : null}
             </div>
 
-            <main className="mx-auto w-full max-w-[1280px] px-4 pt-6 pb-10 sm:px-6 lg:px-8">
+            <main className="mx-auto w-full max-w-[1440px] group-data-[nav=collapsed]/shell:max-w-[1620px] px-4 pt-6 pb-10 sm:px-6 lg:px-8">
               {children}
             </main>
           </>
