@@ -519,44 +519,56 @@ export function PageHeader({
   return (
     <div
       className={cn(
-        // Pleine largeur de la colonne (100cqw) malgré le conteneur centré de <main>.
-        "relative mx-[calc((100%-100cqw)/2)] -mt-16 mb-6 rounded-b-[36px] bg-brand-800",
-        "px-[calc((100cqw-100%)/2)] pt-6 pb-9",
+        // 1. CORRIGER : arrondi et espacements verticaux plus doux sur mobile (rounded-b-[24px] -> sm:rounded-b-[36px], mb-4 -> sm:mb-6, pt-5 pb-6 -> sm:pt-6 sm:pb-9)
+        "relative mx-[calc((100%-100cqw)/2)] -mt-16 mb-4 rounded-b-[24px] bg-brand-800 sm:mb-6 sm:rounded-b-[36px]",
+        "px-[calc((100cqw-100%)/2)] pt-5 pb-6 sm:pt-6 sm:pb-9",
       )}
     >
-      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+      <div className="flex flex-col justify-between gap-3 sm:gap-4 lg:flex-row lg:items-end">
         <div className="min-w-0">
           {back ? (
             <Link
               href={back.href}
-              className="mb-3 inline-flex h-8 max-w-full items-center gap-1 rounded-full bg-white/10 pr-3.5 pl-2 text-[13px] font-semibold text-white transition-colors hover:bg-white/20"
+              // 2. CORRIGER : taille de texte responsive (text-[12px] sm:text-[13px]) et marge inférieure réduite sur mobile (mb-2.5 sm:mb-3)
+              className="mb-2.5 inline-flex h-8 max-w-full items-center gap-1 rounded-full bg-white/10 pr-3 pl-2 text-[12px] font-semibold text-white transition-colors hover:bg-white/20 sm:mb-3 sm:pr-3.5 sm:text-[13px]"
             >
               <ChevronLeft className="size-4 shrink-0" aria-hidden />
               <span className="truncate">{back.label}</span>
             </Link>
           ) : null}
+
           {overline ? (
-            <p className="inline-flex rounded-md bg-white/10 px-2.5 py-1 text-[12px] font-bold text-gold">
+            // 3. CORRIGER : taille de texte responsive (text-[11px] sm:text-[12px])
+            <p className="inline-flex rounded-md bg-white/10 px-2.5 py-1 text-[11px] font-bold text-gold sm:text-[12px]">
               {overline}
             </p>
           ) : null}
+
           {context ? (
-            <p className="truncate text-[13px] text-brand-200">{context}</p>
+            // 4. CORRIGER : line-clamp-2 sur mobile (au lieu de truncate qui coupe trop vite le nom de la coopérative + campagne) et truncate sur desktop, + taille responsive
+            <p className="line-clamp-2 text-[12px] leading-snug text-brand-200 sm:truncate sm:text-[13px]">
+              {context}
+            </p>
           ) : null}
+
           <h1
             className={cn(
-              "text-[28px] leading-9 font-bold tracking-[-0.01em] text-white sm:text-[34px] sm:leading-[42px]",
+              // 5. CORRIGER : titre à 24px sur petit écran (au lieu de 28px qui passe sur 2-3 lignes), break-words pour les longs prénoms
+              "text-[24px] leading-tight font-bold tracking-[-0.01em] break-words text-white sm:text-[32px] sm:leading-[40px] lg:text-[34px] lg:leading-[42px]",
               (overline || context) && "mt-1",
             )}
           >
             {title}
           </h1>
+
           {description ? (
-            <p className="mt-1.5 max-w-2xl text-[14px] text-brand-200">
+            // 6. CORRIGER : taille de texte responsive pour la description
+            <p className="mt-1.5 max-w-2xl text-[13px] leading-relaxed text-brand-200 sm:text-[14px]">
               {description}
             </p>
           ) : null}
         </div>
+
         {actions ? (
           <div
             className={cn(
@@ -608,6 +620,7 @@ export function Stat({
   icon: Icon,
   iconTone = "brand",
   href,
+  highlighted = false, // AJOUTER : prop pour mettre en avant certains indicateurs clés
 }: {
   label: string;
   value: string;
@@ -618,26 +631,32 @@ export function Stat({
   icon?: React.ComponentType<{ className?: string }>;
   iconTone?: keyof typeof STAT_ICON_TONES;
   href?: string;
+  highlighted?: boolean; // AJOUTER : type de la nouvelle prop
 }) {
   const cls = cn(
-    "flex items-start justify-between gap-3 rounded-2xl bg-canvas p-4 shadow-card sm:p-5",
-    href && "transition-shadow hover:shadow-pop",
+    // CORRIGER : espacements responsives + retour tactile + style mis en avant si `highlighted` est vrai
+    "flex items-start justify-between gap-2.5 rounded-2xl bg-canvas p-3.5 shadow-card transition-all sm:gap-3 sm:p-5",
+    highlighted && "bg-warning-bg/25 ring-2 ring-gold/80", // AJOUTER
+    href && "hover:shadow-pop active:scale-[0.99]", // CORRIGER
   );
   const content = (
     <>
       <div className="min-w-0">
-        <p className="text-[13px] leading-4 font-bold text-muted sm:truncate sm:text-[13.5px]">
+        {/* CORRIGER : taille de libellé responsive */}
+        <p className="text-[12px] leading-4 font-bold text-muted sm:truncate sm:text-[13.5px]">
           {label}
         </p>
         <p
           className={cn(
-            "tabular mt-2 font-mono text-[24px] leading-none font-semibold sm:text-[28px]",
+            // CORRIGER : chiffre responsive + mise en valeur visuelle quand `highlighted` est actif
+            "tabular mt-2 font-mono text-[22px] leading-none font-semibold sm:text-[28px]",
+            highlighted && "rounded-lg bg-gold/25 px-2 py-1 font-bold text-deep", // AJOUTER
             STAT_VALUE_TONES[valueTone],
           )}
         >
           {value}
           {unit && value !== "—" ? (
-            <span className="ml-1 text-[16px] font-medium text-muted">
+            <span className="ml-1 text-[13.5px] font-medium text-muted sm:text-[16px]"> {/* CORRIGER */}
               {unit}
             </span>
           ) : null}
@@ -645,9 +664,10 @@ export function Stat({
         {hint ? (
           <p
             className={cn(
-              "mt-2 text-[12px] leading-4 sm:truncate",
+              // CORRIGER : taille responsive pour `hint`
+              "mt-2 text-[11.5px] leading-4 sm:truncate sm:text-[12px]",
               hintTone === "success" && "font-medium text-leaf",
-              hintTone === "warning" && "font-medium text-[#b07d00]",
+              hintTone === "warning" && "font-semibold text-[#9a6b00]", // CORRIGER : contraste renforcé
               hintTone === "muted" && "text-muted",
             )}
           >
@@ -658,11 +678,11 @@ export function Stat({
       {Icon ? (
         <span
           className={cn(
-            "grid size-11 shrink-0 place-items-center rounded-2xl max-sm:hidden",
+            "grid size-10 shrink-0 place-items-center rounded-2xl max-sm:hidden sm:size-11", // CORRIGER : sm:size-11
             STAT_ICON_TONES[iconTone],
           )}
         >
-          <Icon className="size-5" aria-hidden />
+          <Icon className="size-4.5 sm:size-5" aria-hidden /> {/* CORRIGER */}
         </span>
       ) : null}
     </>
