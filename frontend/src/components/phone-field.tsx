@@ -44,15 +44,28 @@ export function PhoneField({
     <div>
       <div
         className={cn(
-          "flex w-full items-center rounded-lg border border-field bg-canvas text-[15px] text-ink transition-colors focus-within:border-brand-800 focus-within:ring-3 focus-within:ring-gold/35",
-          large ? "h-[52px] rounded-xl border-line-strong" : "h-11",
+          "flex w-full items-center bg-canvas text-ink transition-colors",
+          large
+            ? "h-[52px] rounded-xl border border-ink/40 text-[16px] hover:border-brand-600 focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-200 sm:text-[18px]"
+            : "h-11 rounded-lg border border-field text-[15px] focus-within:border-brand-800 focus-within:ring-3 focus-within:ring-gold/35",
         )}
       >
         <label htmlFor={countryId} className="sr-only">
           Pays
         </label>
-        <span className="relative flex h-full shrink-0 items-center rounded-l-lg border-r border-line bg-surface">
-          <span aria-hidden className="pointer-events-none flex items-center gap-1.5 pr-7 pl-3 text-[14px] font-medium">
+        <span
+          className={cn(
+            "relative flex h-full shrink-0 items-center border-r bg-surface",
+            large ? "rounded-l-xl border-ink/40" : "rounded-l-lg border-line",
+          )}
+        >
+          <span
+            aria-hidden
+            className={cn(
+              "pointer-events-none flex items-center gap-1.5 pr-7 pl-3 font-medium",
+              large ? "text-[14px] sm:text-[16px]" : "text-[14px]",
+            )}
+          >
             <span className="text-[18px] leading-none">{flag(country.iso)}</span>+{country.dial}
           </span>
           <ChevronDown aria-hidden className="pointer-events-none absolute right-2 size-3.5 text-muted" />
