@@ -38,6 +38,10 @@ import {
   organizationInitials,
   primaryRoleLabel,
 } from "@/lib/spaces";
+
+import { CooperativeSummaryCard } from "@/components/cooperative-summary-card";
+import { OnboardingDiagram, type OnboardingStep } from "@/components/onboarding-diagram";
+
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Accueil" };
@@ -253,92 +257,54 @@ export default async function DashboardPage() {
       )
     : null;
   const journey = line?.steps ?? null;
-  const focus = line?.focus ?? null;
-
   const pending = oversight
     ? oversight.help_open +
       oversight.declarations_pending +
       oversight.diagnostics_waiting
     : 0;
+
+  const toReview = summary?.to_review ?? pending;
+
   const late = oversight
     ? oversight.help_late + oversight.declarations_late
     : 0;
 
-  const steps: Step[] = [
-    { label: "Créer l'organisation", done: true },
+  const activeMembersCount = list
+    ? list.filter((m) => m.status === "active").length
+    : 1;
+
+  const steps: OnboardingStep[] = [
+    {
+      label: "Créer l'organisation",
+      detail: org.short_name || org.name,
+      done: true,
+    },
     {
       label: "Inviter l'équipe",
+      detail:
+        (list?.length ?? 0) > 1
+          ? `${list?.length} membre${(list?.length ?? 0) > 1 ? "s" : ""}`
+          : "Ajouter vos collaborateurs",
       done: (list?.length ?? 0) > 1,
       href: "/equipe",
     },
     {
       label: "Enregistrer les producteurs",
+      detail:
+        (producerCount ?? 0) > 0
+          ? `${producerCount} producteur${(producerCount ?? 0) > 1 ? "s" : ""}`
+          : "Constituer le registre",
       done: (producerCount ?? 0) > 0,
       href: "/producteurs",
     },
     {
       label: "Cartographier les parcelles",
+      detail:
+        parcelCount > 0
+          ? `${parcelCount} parcelle${parcelCount > 1 ? "s" : ""} AgroID`
+          : "Délimiter les champs",
       done: parcelCount > 0,
       href: summary ? "/parcelles" : undefined,
-    },
-  ];
-
-  const tiles: Tile[] = [
-    {
-      label: "Carte",
-      href: "/carte",
-      icon: MapIcon,
-      value: summary ? String(parcelCount) : "—",
-      unit: summary ? `parcelle${parcelCount > 1 ? "s" : ""}` : "",
-      hint: !summary
-        ? "Non accessible avec votre rôle"
-        : summary.to_review
-          ? `${summary.to_review} contour${summary.to_review > 1 ? "s" : ""} à vérifier`
-          : `${area} ha suivis`,
-      warn: Boolean(summary?.to_review),
-    },
-    {
-      label: "Campagne",
-      href: campaign ? `/campagnes/${campaign.id}` : "/campagnes",
-      icon: CalendarRange,
-      value: journey
-        ? String(journey.filter((j) => j.state === "done").length)
-        : "—",
-      unit: journey ? "/ 7 étapes" : "",
-      hint: focus
-        ? `${focus.label} : ${focus.detail}`
-        : campaign
-          ? "Campagne à jour"
-          : "Choisissez une campagne",
-      warn: focus?.state === "blocked",
-    },
-    {
-      label: "Producteurs",
-      href: "/producteurs",
-      icon: UsersRound,
-      value: producerCount === null ? "—" : String(producerCount),
-      unit: "",
-      hint:
-        producerCount === null
-          ? "Non accessible avec votre rôle"
-          : newProducers
-            ? `+${newProducers} cette semaine`
-            : "Rattachés à la coopérative",
-    },
-    {
-      label: "Suivi terrain",
-      href: "/suivi",
-      icon: Radio,
-      value: oversight ? String(pending) : "—",
-      unit: oversight ? "à traiter" : "",
-      hint: !oversight
-        ? "Réservé aux gérants"
-        : late
-          ? `dont ${late} en retard`
-          : pending
-            ? "Dans les délais"
-            : "Rien en attente",
-      warn: late > 0,
     },
   ];
 
@@ -365,38 +331,40 @@ export default async function DashboardPage() {
             : org.short_name || org.name
         }
         title={`Bonjour ${me.first_name}`}
-        description={[
-          producerCount !== null
-            ? `${producerCount} producteur${producerCount > 1 ? "s" : ""}`
-            : "",
-          summary
-            ? `${parcelCount} parcelle${parcelCount > 1 ? "s" : ""} AgroID`
-            : "",
-          area ? `${area} ha suivis` : "",
-        ]
-          .filter(Boolean)
-          .join(", ")}
       />
 
       {pending ? (
         <Link
           href="/suivi"
-          className="flex items-center gap-4 rounded-[26px] bg-gold px-5 py-4 text-deep shadow-pop transition-transform hover:-translate-y-0.5 sm:px-6"
+          className="group flex items-center gap-3 rounded-[20px] bg-gold px-4 py-3.5 text-deep shadow-pop transition-all hover:-translate-y-0.5 active:scale-[0.99] sm:gap-4 sm:rounded-[26px] sm:px-6 sm:py-4"
         >
-          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-deep text-gold">
-            <BellRing className="size-5" aria-hidden />
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-deep text-gold sm:size-12">
+            <BellRing className="size-4.5 sm:size-5" aria-hidden /> {/* CORRIGER : size-4.5 sm:size-5 */}
           </span>
+
           <span className="min-w-0 flex-1">
-            <span className="block font-display text-[19px] leading-6 font-bold">
-              {pending} chose{pending > 1 ? "s" : ""} demande
+            <span className="block font-display text-[16px] leading-snug font-bold sm:text-[19px] sm:leading-6">
+              <span className="tabular rounded-md bg-deep/12 px-1.5 py-0.5 font-mono text-[15px] font-extrabold sm:text-[18px]"> {/* AJOUTER : badge/mise en valeur du chiffre */}
+                {pending}
+              </span>{" "}
+              chose{pending > 1 ? "s" : ""} demande
               {pending > 1 ? "nt" : ""} votre attention
             </span>
-            <span className="block text-[13.5px]">
-              {late ? `Dont ${late} en retard. ` : ""}Demandes d&apos;aide,
-              récoltes à confirmer et diagnostics.
+
+            <span className="mt-1 block text-[12px] leading-relaxed text-deep/90 sm:mt-0.5 sm:text-[13.5px]">
+              {late ? (
+                <span className="mr-1.5 inline-flex items-center rounded-full bg-deep px-2 py-0.5 font-mono text-[11px] font-bold text-gold sm:text-[11.5px]"> {/* AJOUTER : mise en valeur des retards */}
+                  {late} en retard
+                </span>
+              ) : null}
+              Demandes d&apos;aide, récoltes à confirmer et diagnostics.
             </span>
           </span>
-          <ArrowRight className="size-5 shrink-0" aria-hidden />
+
+          <ArrowRight
+            className="size-4.5 shrink-0 transition-transform group-hover:translate-x-0.5 sm:size-5"
+            aria-hidden
+          />
         </Link>
       ) : null}
 
@@ -424,16 +392,16 @@ export default async function DashboardPage() {
         </section>
       ) : null}
 
-      <nav
-        aria-label="Accès rapides"
-        className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4"
-      >
-        {tiles.map((t) => (
-          <TileLink key={t.label} tile={t} />
-        ))}
-      </nav>
+      <CooperativeSummaryCard
+        orgName={org.short_name || org.name}
+        typeLabel={typeLabel}
+        producerCount={producerCount}
+        parcelCount={summary ? parcelCount : null}
+        areaHa={area}
+        activeMembers={activeMembersCount}
+      />
 
-      <Onboarding steps={steps} />
+      <OnboardingDiagram steps={steps} />
 
       {journey ? (
         <CampaignJourney

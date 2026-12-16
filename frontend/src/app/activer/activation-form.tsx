@@ -23,7 +23,7 @@ export function ActivationForm({ byEmail = false, email = "" }: { byEmail?: bool
         <div className="space-y-1.5">
           <Label htmlFor="email" className={LABEL}>E-mail</Label>
           <div className="mt-2.5">
-            <Input variant="auth" id="email" name="email" type="email" defaultValue={state.email} placeholder="exemple@email.com" autoComplete="username" required />
+            <Input id="email" name="email" type="email" defaultValue={state.email} placeholder="exemple@email.com" autoComplete="username" required />
           </div>
         </div>
       ) : (
@@ -34,11 +34,10 @@ export function ActivationForm({ byEmail = false, email = "" }: { byEmail?: bool
           </div>
         </div>
       )}
-      <div className="space-y-1.5">
+      <div className="space-y-1.">
         <Label htmlFor="code" className={LABEL}>Code d&apos;activation</Label>
         <div className="mt-2.5">
           <Input
-            variant="auth"
             id="code"
             name="code"
             defaultValue={state.code}
@@ -58,7 +57,7 @@ export function ActivationForm({ byEmail = false, email = "" }: { byEmail?: bool
       <div className="space-y-1.5">
         <Label htmlFor="password" className={LABEL}>Choisissez un mot de passe</Label>
         <div className="mt-2.5">
-          <PasswordInput variant="auth" id="password" name="password" autoComplete="new-password" aria-describedby="password-hint" required />
+          <PasswordInput id="password" name="password" autoComplete="new-password" aria-describedby="password-hint" required />
         </div>
         <p id="password-hint" className="text-[12px] leading-relaxed text-muted sm:text-[13px]">
           8 caractères minimum, pas uniquement des chiffres.
@@ -67,7 +66,7 @@ export function ActivationForm({ byEmail = false, email = "" }: { byEmail?: bool
       <div className="space-y-1.5">
         <Label htmlFor="password_confirm" className={LABEL}>Confirmez le mot de passe</Label>
         <div className="mt-2.5">
-          <PasswordInput variant="auth" id="password_confirm" name="password_confirm" autoComplete="new-password" required />
+          <PasswordInput id="password_confirm" name="password_confirm" autoComplete="new-password" required />
         </div>
       </div>
       <Button type="submit" size="lg" className="h-[52px] rounded-xl w-full text-[15px] font-medium sm:text-[16px]" disabled={pending}>
