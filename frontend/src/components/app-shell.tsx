@@ -582,7 +582,7 @@ export function PageHeader({
   overline?: string;
   context?: string;
   title: string;
-  description?: string;
+  description?: string | React.ReactNode;
   actions?: React.ReactNode;
 }) {
   return (
