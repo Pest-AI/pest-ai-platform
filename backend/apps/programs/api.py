@@ -1,0 +1,196 @@
+"""API des programmes d'ONG (lot 28A).
+
+Console (Super Admin) : `platform/programs/` (liste, filtre `organization`, création),
+`platform/programs/{id}/` (lecture, modification), `.../close/`, `.../participants/`
+(inscrire une coopérative), `.../participants/{pid}/withdraw/`.
+Organisation porteuse : `programs/` (ses programmes et leurs participantes, sans aucune donnée
+des coopératives ; les chiffres agrégés arrivent au lot 28B).
+"""
+
+from __future__ import annotations
+
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import Prefetch, Q
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.core.permissions import PlatformPermission, WorkspacePermission
+from apps.organizations.models import Organization
+from apps.programs import serializers as S
+from apps.programs import services
+from apps.programs.models import Program, ProgramOrganization
+
+TAG = ["Programmes"]
+
+
+def _run(fn, *args, **kwargs):
+    try:
+        return fn(*args, **kwargs)
+    except DjangoValidationError as exc:
+        raise ValidationError(
+            exc.message_dict if hasattr(exc, "error_dict") else exc.messages
+        ) from exc
+
+
+def _programs():
+    return Program.objects.select_related("organization").prefetch_related(
+        Prefetch(
+            "participations",
+            queryset=ProgramOrganization.objects.select_related("organization").order_by(
+                "organization__name"
+            ),
+        )
+    )
+
+
+def _org(pk, field="organization"):
+    org = Organization.objects.filter(pk=pk).first()
+    if org is None:
+        raise ValidationError({field: "Organisation introuvable."})
+    return org
+
+
+class PlatformMixin:
+    permission_classes = [IsAuthenticated, PlatformPermission]
+    required_permissions = {
+        "GET": "platform.organizations.view",
+        "POST": "platform.organizations.manage",
+        "PATCH": "platform.organizations.manage",
+    }
+
+    def program(self, pk) -> Program:
+        program = _programs().filter(pk=pk).first()
+        if program is None:
+            raise NotFound("Programme introuvable.")
+        return program
+
+
+class PlatformProgramsView(PlatformMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Programmes",
+        description="Tous les programmes, ou ceux d'une organisation (porteuse ou participante).",
+        parameters=[OpenApiParameter("organization", OpenApiTypes.UUID, required=False)],
+        responses=S.ProgramSerializer(many=True),
+    )
+    def get(self, request):
+        qs = _programs()
+        org = request.query_params.get("organization")
+        if org:
+            try:
+                qs = qs.filter(
+                    Q(organization_id=org)
+                    | Q(
+                        participations__organization_id=org,
+                        participations__withdrawn_at__isnull=True,
+                    )
+                ).distinct()
+            except DjangoValidationError as exc:
+                raise ValidationError({"organization": "Identifiant invalide."}) from exc
+        return Response(S.ProgramSerializer(qs, many=True).data)
+
+    @extend_schema(
+        tags=TAG,
+        summary="Créer un programme",
+        request=S.ProgramWriteSerializer,
+        responses={201: S.ProgramSerializer},
+    )
+    def post(self, request):
+        s = S.ProgramWriteSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        data = dict(s.validated_data)
+        if not data.get("organization") or not data.get("name") or not data.get("start_date"):
+            raise ValidationError(
+                {"name": "La porteuse, le nom et la date de début sont obligatoires."}
+            )
+        org = _org(data.pop("organization"))
+        program = _run(services.create_program, by=request.user, organization=org, **data)
+        return Response(S.ProgramSerializer(self.program(program.pk)).data, status=201)
+
+
+class PlatformProgramView(PlatformMixin, APIView):
+    @extend_schema(tags=TAG, summary="Un programme", responses=S.ProgramSerializer)
+    def get(self, request, pk):
+        return Response(S.ProgramSerializer(self.program(pk)).data)
+
+    @extend_schema(
+        tags=TAG,
+        summary="Modifier un programme",
+        description="La porteuse ne change pas.",
+        request=S.ProgramWriteSerializer,
+        responses=S.ProgramSerializer,
+    )
+    def patch(self, request, pk):
+        s = S.ProgramWriteSerializer(data=request.data, partial=True)
+        s.is_valid(raise_exception=True)
+        data = dict(s.validated_data)
+        if "organization" in data:
+            raise ValidationError({"organization": "La porteuse d'un programme ne change pas."})
+        _run(services.update_program, self.program(pk), by=request.user, **data)
+        return Response(S.ProgramSerializer(self.program(pk)).data)
+
+
+class PlatformProgramCloseView(PlatformMixin, APIView):
+    @extend_schema(
+        tags=TAG, summary="Clôturer un programme", request=None, responses=S.ProgramSerializer
+    )
+    def post(self, request, pk):
+        services.close_program(self.program(pk), by=request.user)
+        return Response(S.ProgramSerializer(self.program(pk)).data)
+
+
+class PlatformParticipantsView(PlatformMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Inscrire une coopérative",
+        description="La participation commence en partage agrégé.",
+        request=S.ParticipantWriteSerializer,
+        responses={201: S.ProgramSerializer},
+    )
+    def post(self, request, pk):
+        s = S.ParticipantWriteSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        program = self.program(pk)
+        _run(
+            services.add_participant,
+            program,
+            by=request.user,
+            organization=_org(s.validated_data["organization"]),
+        )
+        return Response(S.ProgramSerializer(self.program(pk)).data, status=201)
+
+
+class PlatformParticipantWithdrawView(PlatformMixin, APIView):
+    @extend_schema(
+        tags=TAG, summary="Retirer une coopérative", request=None, responses=S.ProgramSerializer
+    )
+    def post(self, request, pk, participation_pk):
+        participation = ProgramOrganization.objects.filter(
+            pk=participation_pk, program_id=pk
+        ).first()
+        if participation is None:
+            raise NotFound("Participation introuvable.")
+        services.withdraw_participant(participation, by=request.user)
+        return Response(S.ProgramSerializer(self.program(pk)).data)
+
+
+class MyProgramsView(APIView):
+    permission_classes = [IsAuthenticated, WorkspacePermission]
+    required_permissions = {"GET": "programs.view"}
+
+    @extend_schema(
+        tags=TAG,
+        summary="Nos programmes",
+        description="Programmes portés par l'organisation active et leurs coopératives "
+        "participantes (aucune donnée des coopératives).",
+        responses=S.ProgramSerializer(many=True),
+    )
+    def get(self, request):
+        org = request.workspace.organization
+        if org is None:
+            raise NotFound("Réservé aux organisations.")
+        return Response(S.ProgramSerializer(_programs().filter(organization=org), many=True).data)
