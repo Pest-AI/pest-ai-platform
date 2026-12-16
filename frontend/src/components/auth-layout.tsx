@@ -10,11 +10,11 @@ const FEATURES = [
   { n: "03", title: "Observations & diagnostics", text: "Retrouvez les informations terrain." },
 ];
 
-// x = bord gauche de l'icône, en px de design
+// Points de confiance du bas : répartis sur la largeur disponible (plus de position fixe).
 const TRUST = [
-  { icon: LockKeyhole, label: "Connexion chiffrée", x: 70, color: "#ffffff" },
-  { icon: UserCheck, label: "Accès sur invitation", x: 376, color: "#ffffff" },
-  { icon: Fingerprint, label: "Un AgroID par parcelle", x: 715, color: "#e8aa17" },
+  { icon: LockKeyhole, label: "Connexion chiffrée" },
+  { icon: UserCheck, label: "Accès sur invitation" },
+  { icon: Fingerprint, label: "Un AgroID par parcelle" },
 ];
 
 
@@ -71,7 +71,7 @@ export function AuthLayout({
             alt="PEST AI"
             width={340}
             height={391}
-            className="h-24 w-auto self-start drop-shadow-[0_2px_10px_rgb(255_255_255/0.6)] sm:h-28"
+            className="h-20 w-auto self-start rounded-2xl bg-white p-2 shadow-card sm:h-24"
           />
           <div>
             <h2 className="font-display text-[28px] leading-[34px] font-bold text-white sm:text-[36px] sm:leading-[42px]">
@@ -94,8 +94,8 @@ export function AuthLayout({
             width={340}
             height={391}
             priority
-            className="absolute"
-            style={{ left: u(75), top: u(16), height: u(88), width: "auto" }}
+            className="absolute bg-white shadow-card"
+            style={{ left: u(71), top: u(16), height: u(88), width: "auto", padding: u(10), borderRadius: u(18) }}
           />
 
           {/* Titre */}
@@ -183,26 +183,36 @@ export function AuthLayout({
             className="absolute inset-x-0 bottom-0 w-full"
             style={{ height: u(140) }}
           >
-            <path d="M0 17 C 300 -8, 760 -4, 1141 99 L1141 140 L0 140Z" fill="#184429" />
+            <path d="M0 17 C 300 -8, 760 -4, 1141 58 L1141 140 L0 140Z" fill="#184429" />
             <path
-              d="M0 17 C 300 -8, 760 -4, 1141 99"
+              d="M0 17 C 300 -8, 760 -4, 1141 58"
               stroke="#e8aa17"
               strokeWidth="3"
               vectorEffect="non-scaling-stroke"
             />
           </svg>
 
-          {/* Points de confiance */}
-          {TRUST.map(({ icon: Icon, label, x}) => (
-            <div
-              key={label}
-              className="absolute flex items-center whitespace-nowrap text-white"
-              style={{ left: u(x), top: u(904), transform: "translateY(-50%)", gap: u(13), fontSize: u(18.5) }}
-            >
-              <Icon strokeWidth={1.75} style={{ width: u(22), height: u(22), color: "#e8aa17" }} aria-hidden />
-              {label}
-            </div>
-          ))}
+          {/* Points de confiance : une rangée répartie sur la largeur, sous le filet or */}
+          <ul
+            className="absolute flex items-center justify-between text-white"
+            style={{ left: u(70), right: u(48), top: u(904), transform: "translateY(-50%)", gap: u(24) }}
+          >
+            {TRUST.map(({ icon: Icon, label }) => (
+              <li
+                key={label}
+                className="flex min-w-0 items-center whitespace-nowrap"
+                style={{ gap: u(12), fontSize: u(18.5) }}
+              >
+                <Icon
+                  strokeWidth={1.75}
+                  className="shrink-0"
+                  style={{ width: u(22), height: u(22), color: "#e8aa17" }}
+                  aria-hidden
+                />
+                <span className="truncate">{label}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
 

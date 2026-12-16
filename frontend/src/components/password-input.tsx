@@ -7,7 +7,10 @@ import { Input } from "@/components/ui/input";
 
 /** Champ mot de passe avec bouton afficher / masquer. */
 export function PasswordInput(
-  props: Omit<React.ComponentProps<"input">, "type" | "prefix"> & { icon?: React.ReactNode },
+  props: Omit<React.ComponentProps<"input">, "type" | "prefix"> & {
+    icon?: React.ReactNode;
+    variant?: "default" | "auth";
+  },
 ) {
   const [visible, setVisible] = useState(false);
   return (

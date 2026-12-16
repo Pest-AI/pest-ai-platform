@@ -44,10 +44,10 @@ export function PhoneField({
     <div>
       <div
         className={cn(
-          "flex w-full items-center rounded-lg border border-ink/40 bg-canvas text-[16px] text-ink transition-colors sm:text-[18px] " +
-            "hover:border-brand-600 " +
-            "focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-200 focus-within:outline-none",
-          large ? "h-[52px] rounded-xl" : "h-11",
+          "flex w-full items-center bg-canvas text-ink transition-colors",
+          large
+            ? "h-[52px] rounded-xl border border-ink/40 text-[16px] hover:border-brand-600 focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-200 sm:text-[18px]"
+            : "h-11 rounded-lg border border-field text-[15px] focus-within:border-brand-800 focus-within:ring-3 focus-within:ring-gold/35",
         )}
       >
         <label htmlFor={countryId} className="sr-only">
@@ -55,12 +55,18 @@ export function PhoneField({
         </label>
         <span
           className={cn(
-            "relative flex h-full shrink-0 items-center border-r border-ink/40 bg-surface",
-            large ? "rounded-l-2xl" : "rounded-l-lg",
+            "relative flex h-full shrink-0 items-center border-r bg-surface",
+            large ? "rounded-l-xl border-ink/40" : "rounded-l-lg border-line",
           )}
-        >  
-          <span aria-hidden className="pointer-events-none flex items-center gap-1.5 pr-7 pl-3 text-[14px] sm:text-[16px] font-medium">
-          <span className="text-[18px] leading-none">{flag(country.iso)}</span>+{country.dial}
+        >
+          <span
+            aria-hidden
+            className={cn(
+              "pointer-events-none flex items-center gap-1.5 pr-7 pl-3 font-medium",
+              large ? "text-[14px] sm:text-[16px]" : "text-[14px]",
+            )}
+          >
+            <span className="text-[18px] leading-none">{flag(country.iso)}</span>+{country.dial}
           </span>
           <ChevronDown aria-hidden className="pointer-events-none absolute right-2 size-3.5 text-muted" />
           <select
