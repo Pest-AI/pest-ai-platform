@@ -184,6 +184,68 @@ def invite_by_phone(
     return membership, code
 
 
+# -- Lot 28B : invitations par e-mail (ONG et agronomes) --------------------------------
+
+ROLE_IN_EMAIL = {
+    C.ORGANIZATION_ADMIN: "administrateur",
+    C.PROGRAM_MANAGER: "gestionnaire de programme",
+    C.AGRONOMIST: "agronome",
+    C.COOPERATIVE_MANAGER: "gérant",
+    C.FIELD_AGENT: "agent terrain",
+}
+
+
+def needs_email(organization: Organization) -> bool:
+    """Les membres des ONG et autres porteuses de programmes sont invités par e-mail."""
+    return organization.organization_type in C.EMAIL_ORGANIZATION_TYPES
+
+
+def check_invitation_email(*, phone_number: str, email: str) -> str:
+    """Normalise l'e-mail et vérifie qu'il peut aller avec ce numéro. Renvoie l'e-mail."""
+    from django.contrib.auth import get_user_model
+
+    User = get_user_model()
+    email = User.objects.normalize_email(email or "").strip()
+    if User.objects.filter(email__iexact=email).exclude(phone_number=phone_number).exists():
+        raise ValidationError({"email": "Cet e-mail est déjà utilisé par un autre compte."})
+    existing = User.objects.filter(phone_number=phone_number).first()
+    if existing and existing.email and existing.email.lower() != email.lower():
+        raise ValidationError(
+            {"email": "Ce numéro a déjà un compte avec un autre e-mail : utilisez celui-là."}
+        )
+    return email
+
+
+def attach_email(*, membership: OrganizationMembership, email: str) -> None:
+    """Enregistre l'e-mail sur le compte invité s'il n'en a pas encore."""
+    from django.contrib.auth import get_user_model
+
+    get_user_model().objects.filter(pk=membership.user_id, email__isnull=True).update(email=email)
+
+
+def send_invitation_email(*, membership: OrganizationMembership, code, invited_by):
+    """Envoie l'invitation par e-mail quand un code vient d'être émis et que le compte a une
+    adresse. Renvoie "sent", "failed", "off" ou None (rien à envoyer)."""
+    from apps.accounts.invitation_email import send_invitation
+
+    if not code:
+        return None
+    membership.user.refresh_from_db(fields=["email"])
+    codes = [
+        a.role.code
+        for a in membership.role_assignments.select_related("role").all()
+        if a.revoked_at is None
+    ]
+    role = next((ROLE_IN_EMAIL[c] for c in codes if c in ROLE_IN_EMAIL), "membre")
+    return send_invitation(
+        user=membership.user,
+        code=code,
+        organization=membership.organization,
+        role=role,
+        invited_by=invited_by,
+    )
+
+
 def _set_status(membership, *, allowed_from, new_status, actor, **extra):
     if membership.status not in allowed_from:
         raise ValidationError(f"Transition impossible : {membership.status} -> {new_status}.")

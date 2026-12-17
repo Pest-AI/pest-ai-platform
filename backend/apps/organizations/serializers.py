@@ -280,6 +280,14 @@ class InviteMemberSerializer(serializers.Serializer):
         required=False,
         default=list,
     )
+    email = serializers.EmailField(
+        max_length=254,
+        required=False,
+        allow_blank=True,
+        default="",
+        help_text="Lot 28B : obligatoire pour les ONG et autres porteuses de programmes ; "
+        "l'invitation part par e-mail et la personne se connecte avec cette adresse.",
+    )
 
     def validate_phone_number(self, value):
         phone = normalize_phone_number(value)
@@ -299,15 +307,29 @@ class InvitationResultSerializer(MembershipSerializer):
         help_text="Code à remettre à la personne si son compte n'est pas encore activé, "
         "sinon null. Affiché une seule fois.",
     )
+    invitation_email = serializers.ChoiceField(
+        choices=["sent", "failed", "off"],
+        allow_null=True,
+        read_only=True,
+        help_text="Lot 28B : sent (invitation envoyée par e-mail), failed (envoi échoué : "
+        "transmettre le code), off (envoi non configuré), null (pas d'e-mail à envoyer).",
+    )
 
     class Meta(MembershipSerializer.Meta):
-        fields = [*MembershipSerializer.Meta.fields, "activation_code"]
+        fields = [*MembershipSerializer.Meta.fields, "activation_code", "invitation_email"]
         read_only_fields = fields
 
 
 class ActivationCodeSerializer(serializers.Serializer):
     activation_code = serializers.CharField(read_only=True)
     expires_at = serializers.DateTimeField(read_only=True)
+    invitation_email = serializers.ChoiceField(
+        choices=["sent", "failed", "off"],
+        allow_null=True,
+        read_only=True,
+        help_text="Lot 28B : sent (invitation envoyée par e-mail), failed (envoi échoué : "
+        "transmettre le code), off (envoi non configuré), null (pas d'e-mail à envoyer).",
+    )
 
 
 class RoleCodeSerializer(serializers.Serializer):
@@ -324,6 +346,14 @@ class OrganizationAdminSerializer(serializers.Serializer):
     phone_number = serializers.CharField(max_length=32)
     first_name = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
     last_name = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
+    email = serializers.EmailField(
+        max_length=254,
+        required=False,
+        allow_blank=True,
+        default="",
+        help_text="Lot 28B : obligatoire pour les ONG et autres porteuses de programmes ; "
+        "l'invitation part par e-mail et la personne se connecte avec cette adresse.",
+    )
 
     def validate_phone_number(self, value):
         phone = normalize_phone_number(value)
@@ -389,14 +419,21 @@ class PlatformAgronomistSerializer(PlatformAgentSerializer):
 
 class PlatformAgronomistResultSerializer(PlatformAgronomistSerializer):
     activation_code = serializers.CharField(allow_null=True, read_only=True)
+    invitation_email = serializers.ChoiceField(
+        choices=["sent", "failed", "off"],
+        allow_null=True,
+        read_only=True,
+        help_text="Lot 28B : sent (invitation envoyée par e-mail), failed (envoi échoué : "
+        "transmettre le code), off (envoi non configuré), null (pas d'e-mail à envoyer).",
+    )
 
     class Meta(PlatformAgronomistSerializer.Meta):
-        fields = [*PlatformAgronomistSerializer.Meta.fields, "activation_code"]
+        fields = [*PlatformAgronomistSerializer.Meta.fields, "activation_code", "invitation_email"]
         read_only_fields = fields
 
 
 class PlatformAgronomistCreateSerializer(PlatformAgentCreateSerializer):
-    """Agronome : e-mail obligatoire (connexion au Web OS), en plus du téléphone."""
+    """Agronome : e-mail obligatoire (invitation et connexion au Web OS), en plus du téléphone."""
 
     email = serializers.EmailField(max_length=254)
 

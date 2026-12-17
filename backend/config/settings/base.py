@@ -378,6 +378,32 @@ SMS_QUIET_UNTIL = env.int("SMS_QUIET_UNTIL", default=6)
 VAPID_PUBLIC_KEY = env("VAPID_PUBLIC_KEY", default="")
 VAPID_PRIVATE_KEY = env("VAPID_PRIVATE_KEY", default="")
 VAPID_SUBJECT = env("VAPID_SUBJECT", default="mailto:contact@pestai.africa")
+
+# E-mails (lot 28B) : invitations des ONG et des agronomes, par le relais SMTP de Brevo.
+# Identifiants saisis dans Render par le fondateur, jamais dans le dépôt.
+# EMAIL_DELIVERY : "smtp" (envoi réel, dès qu'un mot de passe SMTP est saisi), "console"
+# (en local : l'e-mail s'affiche dans le terminal), "off" (staging ou production sans
+# identifiants : rien n'est envoyé, la console affiche le code à transmettre).
+EMAIL_HOST = env("EMAIL_HOST", default="smtp-relay.brevo.com")
+EMAIL_PORT = env.int("EMAIL_PORT", default=587)
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
+EMAIL_TIMEOUT = env.int("EMAIL_TIMEOUT", default=10)
+EMAIL_DELIVERY = env(
+    "EMAIL_DELIVERY",
+    default=(
+        "smtp" if EMAIL_HOST_PASSWORD else ("console" if PEST_AI_ENVIRONMENT == "local" else "off")
+    ),
+)
+EMAIL_BACKEND = (
+    "django.core.mail.backends.console.EmailBackend"
+    if EMAIL_DELIVERY == "console"
+    else "django.core.mail.backends.smtp.EmailBackend"
+)
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="PEST AI <no-reply@pestai.africa>")
+# Adresse du Web OS, pour les liens des e-mails (page « Activer mon compte »).
+WEB_APP_URL = env("WEB_APP_URL", default="http://localhost:3000").rstrip("/")
 PUSH_MODE = env("PUSH_MODE", default="thread")
 # Alertes du producteur (lot 8) : seuils.
 ALERT_HEAVY_RAIN_MM = env.int("ALERT_HEAVY_RAIN_MM", default=30)

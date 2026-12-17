@@ -292,6 +292,10 @@ PERMISSIONS += [
     (code, "personal", SCOPE_PERSONAL, description) for code, description in PERSONAL_PERMISSIONS
 ]
 
+# Lot 28B : organisations dont les membres sont invités et se connectent par e-mail
+# (ONG et autres porteuses de programmes). Mêmes types que les porteuses (apps.programs).
+EMAIL_ORGANIZATION_TYPES = ("ngo", "institution", "public_agency", "company")
+
 # Programmes d'ONG (lot 28A, D-04) : l'organisation porteuse consulte ses programmes et leurs
 # participantes. Les chiffres agrégés et le détail arrivent aux lots 28B et 28C.
 PERMISSIONS += [

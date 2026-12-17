@@ -48,6 +48,7 @@ export type CreatedAgent = {
   email: string;
   organization: string;
   code: string | null;
+  emailed?: boolean;
 };
 
 export type AgentFormState =
@@ -122,6 +123,10 @@ export async function createAgent(
       email: user.email ?? "",
       organization: organization.short_name || organization.name,
       code: (data.activation_code as string | null) ?? null,
+      // Lot 28B : l'invitation de l'agronome part aussi par e-mail.
+      emailed:
+        (data as { invitation_email?: string | null }).invitation_email ===
+        "sent",
     },
   };
 }
@@ -129,7 +134,7 @@ export async function createAgent(
 export type AgentActionState =
   | { status: "idle" }
   | { status: "error"; message: string }
-  | { status: "code"; code: string };
+  | { status: "code"; code: string; emailed?: boolean };
 
 /** Suspendre, réactiver, retirer l'agent de la coopérative, ou émettre un nouveau code. */
 export async function agentAction(
@@ -144,7 +149,13 @@ export async function agentAction(
   if (op === "code") {
     const { data, error } = await post(`${BASES[kind]}${id}/activation-code/`);
     if (!data) return { status: "error", message: apiErrorMessage(error) };
-    return { status: "code", code: String(data.activation_code) };
+    return {
+      status: "code",
+      code: String(data.activation_code),
+      emailed:
+        (data as { invitation_email?: string | null }).invitation_email ===
+        "sent",
+    };
   }
   if (op === "employer") {
     const employer = String(form.get("employer") ?? "");

@@ -131,6 +131,7 @@ function CreateForm({
             firstName={agent.firstName}
             phone={agent.phone}
             organization={agent.organization}
+            emailedTo={agent.emailed ? agent.email : null}
             message={
               kind === "agent"
                 ? agentMessage(
@@ -398,6 +399,7 @@ function Manage({
           firstName={agent.firstName}
           phone={agent.phone}
           organization={agent.organization}
+          emailedTo={state.emailed ? (agent.email ?? null) : null}
           message={
             kind === "agent"
               ? agentMessage(

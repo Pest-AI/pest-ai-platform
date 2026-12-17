@@ -19,7 +19,6 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.models import User
 from apps.accounts.validators import normalize_phone_number
 from apps.core.permissions import PlatformPermission, WorkspacePermission
 from apps.organizations import constants as C
@@ -85,6 +84,58 @@ class CurrentOrganizationView(generics.RetrieveUpdateAPIView):
 
     def perform_update(self, serializer):
         serializer.save(updated_by=self.request.user)
+
+
+def _invite(*, organization, data, invited_by, role_codes, email_required=False):
+    """Invitation par numéro ; lot 28B : pour une ONG (ou un agronome), l'e-mail est
+    obligatoire, enregistré sur le compte, et l'invitation part par e-mail.
+
+    Renvoie (adhésion, code en clair ou None, état de l'envoi de l'e-mail)."""
+    phone = normalize_phone_number(data["phone_number"])
+    email = (data.get("email") or "").strip()
+    if (email_required or services.needs_email(organization)) and not email:
+        raise ValidationError(
+            {
+                "email": "Indiquez l'e-mail : l'invitation part par e-mail et la personne se "
+                "connecte avec cette adresse."
+            }
+        )
+    if email:
+        email = _run(services.check_invitation_email, phone_number=phone, email=email)
+    membership, code = _run(
+        services.invite_by_phone,
+        organization=organization,
+        phone_number=phone,
+        first_name=data.get("first_name", ""),
+        last_name=data.get("last_name", ""),
+        invited_by=invited_by,
+        role_codes=role_codes,
+    )
+    if email:
+        services.attach_email(membership=membership, email=email)
+    sent = None
+    if email or services.needs_email(organization):
+        sent = services.send_invitation_email(
+            membership=membership, code=code, invited_by=invited_by
+        )
+    return membership, code, sent
+
+
+def _new_code(membership, code, activation, invited_by) -> dict:
+    """Nouveau code d'activation ; envoyé aussi par e-mail aux personnes qui se connectent
+    par e-mail (ONG, agronomes)."""
+    from apps.accounts.email_login import uses_email
+
+    sent = None
+    if membership.user.email and uses_email(membership.user):
+        sent = services.send_invitation_email(
+            membership=membership, code=code, invited_by=invited_by
+        )
+    return {
+        "activation_code": code,
+        "expires_at": activation.expires_at,
+        "invitation_email": sent,
+    }
 
 
 @extend_schema_view(
@@ -194,17 +245,16 @@ class MembershipViewSet(
         data = serializer.validated_data
         for code in data["roles"]:
             self._guard_role(code)
-        membership, code = _run(
-            services.invite_by_phone,
-            organization=request.workspace.organization,
-            phone_number=data["phone_number"],
-            first_name=data["first_name"],
-            last_name=data["last_name"],
+        organization = request.workspace.organization
+        membership, code, sent = _invite(
+            organization=organization,
+            data=data,
             invited_by=request.user,
             role_codes=data["roles"],
         )
         membership = self.get_queryset().get(pk=membership.pk)
         membership.activation_code = code
+        membership.invitation_email = sent
         return Response(InvitationResultSerializer(membership).data, status=status.HTTP_201_CREATED)
 
     def _respond(self, membership):
@@ -219,7 +269,7 @@ class MembershipViewSet(
         if membership.status == OrganizationMembership.Status.REVOKED:
             raise ValidationError("Cette adhésion est révoquée.")
         code, activation = _run(issue_activation_code, user=membership.user, issued_by=request.user)
-        return Response({"activation_code": code, "expires_at": activation.expires_at})
+        return Response(_new_code(membership, code, activation, request.user))
 
     @action(detail=True, methods=["post"])
     def suspend(self, request, pk=None):
@@ -363,12 +413,9 @@ class PlatformOrganizationViewSet(
         serializer = OrganizationAdminSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        membership, code = _run(
-            services.invite_by_phone,
+        membership, code, sent = _invite(
             organization=organization,
-            phone_number=data["phone_number"],
-            first_name=data["first_name"],
-            last_name=data["last_name"],
+            data=data,
             invited_by=request.user,
             role_codes=[C.ORGANIZATION_ADMIN],
         )
@@ -378,6 +425,7 @@ class PlatformOrganizationViewSet(
             .get(pk=membership.pk)
         )
         membership.activation_code = code
+        membership.invitation_email = sent
         return Response(InvitationResultSerializer(membership).data, status=status.HTTP_201_CREATED)
 
 
@@ -525,7 +573,7 @@ class PlatformAgentViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, views
 
         membership = self.get_object()
         code, activation = _run(issue_activation_code, user=membership.user, issued_by=request.user)
-        return Response({"activation_code": code, "expires_at": activation.expires_at})
+        return Response(_new_code(membership, code, activation, request.user))
 
 
 @extend_schema_view(
@@ -578,36 +626,24 @@ class PlatformAgronomistViewSet(PlatformAgentViewSet):
         serializer = PlatformAgronomistCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        email = User.objects.normalize_email(data["email"]).strip()
-        phone = normalize_phone_number(data["phone_number"])
-        taken = User.objects.filter(email__iexact=email).exclude(phone_number=phone).exists()
-        if taken:
-            raise ValidationError({"email": "Cet e-mail est déjà utilisé par un autre compte."})
-        existing = User.objects.filter(phone_number=phone).first()
-        if existing and existing.email and existing.email.lower() != email.lower():
-            raise ValidationError(
-                {"email": "Ce numéro a déjà un compte avec un autre e-mail : utilisez celui-là."}
-            )
         organization = Organization.objects.filter(pk=data["organization"]).first()
         if organization is None:
             raise ValidationError({"organization": "Organisation introuvable."})
         with transaction.atomic():
-            membership, code = _run(
-                services.invite_by_phone,
+            membership, code, sent = _invite(
                 organization=organization,
-                phone_number=phone,
-                first_name=data["first_name"],
-                last_name=data["last_name"],
+                data=data,
                 invited_by=request.user,
                 role_codes=[self.role_code],
+                email_required=True,
             )
-            User.objects.filter(pk=membership.user_id, email__isnull=True).update(email=email)
             if data.get("employer"):
                 membership.employer = data["employer"]
                 membership.updated_by = request.user
                 membership.save(update_fields=["employer", "updated_by", "updated_at"])
         membership = self.get_queryset().get(pk=membership.pk)
         membership.activation_code = code
+        membership.invitation_email = sent
         return Response(
             PlatformAgronomistResultSerializer(membership).data, status=status.HTTP_201_CREATED
         )

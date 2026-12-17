@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, MessageCircle } from "lucide-react";
+import { Check, CircleCheck, Copy, MessageCircle } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ export function ActivationCodePanel({
   phone,
   organization,
   message: customMessage,
+  emailedTo,
 }: {
   code: string;
   firstName: string;
@@ -19,6 +20,8 @@ export function ActivationCodePanel({
   organization: string;
   /** Message à transmettre (par défaut : invitation au Web OS). */
   message?: string;
+  /** Lot 28B : adresse à laquelle l'invitation vient de partir par e-mail. */
+  emailedTo?: string | null;
 }) {
   const [copied, setCopied] = useState(false);
   const origin = typeof window === "undefined" ? "https://app.pestai.africa" : window.location.origin;
@@ -29,7 +32,16 @@ export function ActivationCodePanel({
 
   return (
     <div className="rounded-lg border border-line bg-surface p-4">
-      <p className="text-[13px] text-muted">Code d&apos;activation à transmettre</p>
+      {emailedTo ? (
+        <p className="mb-3 flex items-start gap-2 text-[14px]" role="status">
+          <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
+          <span>
+            Invitation envoyée par e-mail à <span className="font-semibold">{emailedTo}</span>, avec le lien
+            d&apos;activation. Si elle n&apos;arrive pas, transmettez ce code.
+          </span>
+        </p>
+      ) : null}
+      <p className="text-[13px] text-muted">{emailedTo ? "Code de secours" : "Code d’activation à transmettre"}</p>
       <p className="mt-1 font-mono text-[28px] leading-9 font-medium tracking-[0.12em]" aria-live="polite">
         {code}
       </p>

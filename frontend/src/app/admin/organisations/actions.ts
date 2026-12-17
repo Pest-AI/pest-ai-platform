@@ -11,7 +11,13 @@ import { toInternationalPhone } from "@/lib/phone";
 type OrgType = components["schemas"]["OrganizationTypeEnum"];
 type OrgStatus = components["schemas"]["OrganizationStatusEnum"];
 
-export type AdminResult = { name: string; phone: string; code: string | null };
+export type AdminResult = {
+  name: string;
+  phone: string;
+  code: string | null;
+  /** Lot 28B : adresse à laquelle l'invitation est partie par e-mail. */
+  emailedTo?: string | null;
+};
 
 export type OrgFormState =
   | { status: "idle" }
@@ -35,6 +41,7 @@ function values(form: FormData) {
       "admin_phone_country",
       "admin_first_name",
       "admin_last_name",
+      "admin_email",
       "lead_agronomist",
     ].map((k) => [k, String(form.get(k) ?? "")]),
   );
@@ -53,6 +60,8 @@ async function designate(organizationId: string, v: Record<string, string>) {
         ),
         first_name: (v.admin_first_name ?? "").trim(),
         last_name: (v.admin_last_name ?? "").trim(),
+        // Lot 28B : obligatoire pour une ONG (invitation et connexion par e-mail).
+        email: (v.admin_email ?? "").trim(),
       },
     },
   );
@@ -62,6 +71,10 @@ async function designate(organizationId: string, v: Record<string, string>) {
       name: `${data.user.first_name} ${data.user.last_name}`,
       phone: data.user.phone_number,
       code: data.activation_code ?? null,
+      emailedTo:
+        data.invitation_email === "sent"
+          ? (v.admin_email ?? "").trim() || null
+          : null,
     },
   };
 }

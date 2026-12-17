@@ -8,6 +8,28 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 28B — décembre 2026
+
+**Invitations par e-mail pour les ONG et les agronomes.**
+
+- Les membres des ONG (et autres porteuses de programmes : institution, agence publique,
+  entreprise) sont invités et se connectent par e-mail, comme les agronomes. Le téléphone reste
+  obligatoire et reste l'identifiant du compte.
+- L'e-mail est obligatoire pour inviter quelqu'un dans une ONG : désignation de l'administrateur
+  (`platform/organizations/{id}/admins/`), assistant « Ouvrir une organisation », page Équipe
+  (`memberships/`). Les invitations des coopératives ne changent pas.
+- Dès qu'un code d'activation est émis pour une de ces personnes (invitation ou nouveau code),
+  un e-mail part avec le lien « Activer mon compte » : l'adresse et le code y sont déjà remplis,
+  la personne choisit son mot de passe. Le lien est à usage unique et valable 7 jours ; un
+  nouveau code annule l'ancien lien.
+- Les réponses portent `invitation_email` : `sent`, `failed` (envoi échoué), `off` (envoi non
+  configuré) ou `null`. La console affiche toujours le code, comme code de secours.
+- Envoi par le relais SMTP de Brevo. Variables : `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`
+  (secrets, saisis dans Render), `DEFAULT_FROM_EMAIL`, `WEB_APP_URL` (adresse du Web OS pour
+  les liens), `EMAIL_DELIVERY` (`smtp`, `console` en local, `off` sans identifiants). Le code
+  n'est jamais écrit dans les journaux.
+- Aucune migration.
+
 ## Lot 28A — décembre 2026
 
 **Programmes d'ONG : la base et la console.** Premier lot de l'espace ONG (décision D-04).

@@ -13,9 +13,10 @@ import { type ActivationState, activateAccount } from "./actions";
 
 const LABEL = "leading-[24px] font-medium text-ink text-[16px] sm:text-[18px] sm:leading-[24px]";
 
-/** `byEmail` : agronome, qui active son compte avec l'e-mail saisi par PEST AI. */
-export function ActivationForm({ byEmail = false, email = "" }: { byEmail?: boolean; email?: string }) {
-  const [state, action, pending] = useActionState<ActivationState, FormData>(activateAccount, { message: null, email });
+/** `byEmail` : agronome ou membre d'une ONG, qui active son compte avec son e-mail (lot 28B :
+ * le lien de l'e-mail d'invitation remplit l'adresse et le code). */
+export function ActivationForm({ byEmail = false, email = "", code = "" }: { byEmail?: boolean; email?: string; code?: string }) {
+  const [state, action, pending] = useActionState<ActivationState, FormData>(activateAccount, { message: null, email, code });
   return (
     <form action={action} className="mt-7 space-y-5" key={`${state.phone}-${state.code}-${state.message}`}>
       {state.message ? <Alert className="text-[14px] leading-snug sm:text-[15px]">{state.message}</Alert> : null}
@@ -52,7 +53,7 @@ export function ActivationForm({ byEmail = false, email = "" }: { byEmail?: bool
           />
         </div>
         <p id="code-hint" className="text-[12px] leading-relaxed text-muted sm:text-[13px]">
-          {byEmail ? "Code provisoire reçu de PEST AI, valable 7 jours." : "Reçu de votre organisation, valable 7 jours."}
+          {byEmail ? "Code reçu par e-mail ou de PEST AI, valable 7 jours." : "Reçu de votre organisation, valable 7 jours."}
         </p>
       </div>
       <div className="space-y-1.5">
