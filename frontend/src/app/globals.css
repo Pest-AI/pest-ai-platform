@@ -47,11 +47,19 @@
   --color-info: #1f4a72;
   --color-info-bg: #eaf1f7;
 
-  /* Typographie (refonte du 30/11) : Urbanist, géométrique comme la Century Gothic de la
-     charte, avec de vraies graisses (400 à 800), auto-hébergée. Même police que l'app terrain. */
-  --font-sans: "Urbanist Variable", "Urbanist", "Century Gothic", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Urbanist Variable", "Urbanist", "Century Gothic", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  /* Typographie : une seule police, la Century Gothic de la charte (décision du 14/12/2026).
+     « Century Gothic » quand le poste l'a, sinon TeX Gyre Adventor, sa version libre, chargée
+     par layout.tsx (mêmes fichiers que l'app terrain). Titres, texte, tableaux, chiffres et
+     identifiants : la même police ; les chiffres restent alignés grâce à la classe `tabular`. */
+  --font-sans: "Century Gothic", var(--font-gothic), ui-sans-serif, sans-serif;
+  --font-display: "Century Gothic", var(--font-gothic), ui-sans-serif, sans-serif;
+  --font-mono: "Century Gothic", var(--font-gothic), ui-sans-serif, sans-serif;
+
+  /* Rayons de l'app producteur (theme.ts : 20, 26, 36) */
+  --radius-2xl: 1.25rem; /* cartes : 20 px comme l'app (16 px avant le lot 23) */
+  --radius-card: 20px;
+  --radius-panel: 26px;
+  --radius-hero: 36px;
 
   /* Ombres discrètes */
   --shadow-card: 0 1px 2px rgb(13 42 27 / 0.04), 0 6px 18px -6px rgb(13 42 27 / 0.1);
@@ -63,12 +71,12 @@
     -webkit-text-size-adjust: 100%;
   }
   body {
-    @apply bg-surface font-sans text-[14.5px] leading-5 font-medium text-ink antialiased;
+    @apply bg-surface font-sans text-[14px] leading-5 text-ink antialiased;
   }
   h1,
   h2,
   h3 {
-    @apply font-display font-extrabold tracking-[-0.01em] text-ink;
+    @apply font-display font-bold tracking-[-0.01em] text-ink;
   }
   :focus-visible {
     outline: 2px solid var(--color-gold);

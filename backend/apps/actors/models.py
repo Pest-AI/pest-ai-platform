@@ -286,3 +286,40 @@ class ProducerOrganizationAssignment(ImmutableFieldsMixin, BaseModel):
 
     def __str__(self) -> str:
         return f"{self.producer} @ {self.organization}"
+
+
+class ProducerConsent(BaseModel):
+    """Accords recueillis par l'agent à l'enrôlement (lot 19F).
+
+    Une ligne par recueil, jamais modifiée ni supprimée : un changement d'avis crée une nouvelle
+    ligne et la plus récente fait foi. L'accord pour l'usage des données est obligatoire pour
+    enrôler ; l'accord vocal (le producteur dit « oui », souvent en wolof) en garde la trace
+    quand il ne lit pas le texte.
+    """
+
+    producer = models.ForeignKey(Producer, on_delete=models.PROTECT, related_name="consents")
+    organization = models.ForeignKey(
+        "organizations.Organization", on_delete=models.PROTECT, related_name="+"
+    )
+    data_use = models.BooleanField(help_text="Utilisation des données par PEST AI (obligatoire).")
+    sms = models.BooleanField(default=False, help_text="Conseils et alertes par SMS.")
+    coop_sharing = models.BooleanField(
+        default=False, help_text="Partage de ses données avec sa coopérative et sa section."
+    )
+    audio_key = models.CharField(max_length=255, blank=True, default="")
+    audio_mime = models.CharField(max_length=60, blank=True, default="")
+    audio_seconds = models.PositiveSmallIntegerField(null=True, blank=True)
+    recorded_at = models.DateTimeField(help_text="Moment du recueil (sur le téléphone).")
+
+    class Meta:
+        db_table = "actors_producer_consent"
+        verbose_name = "accord du producteur"
+        verbose_name_plural = "accords des producteurs"
+        ordering = ["-recorded_at", "-created_at"]
+        constraints = [
+            models.CheckConstraint(condition=Q(data_use=True), name="producer_consent_data_use"),
+        ]
+        indexes = [models.Index(fields=["producer", "-recorded_at"], name="producer_consent_idx")]
+
+    def __str__(self) -> str:
+        return f"Accords de {self.producer} ({self.recorded_at:%d/%m/%Y})"

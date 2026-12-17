@@ -17,6 +17,9 @@ MEMBERSHIP_CHANGE = "membership_change"
 ORGANIZATION_CHANGE = "organization_change"
 ACCOUNT_ACTIVATION = "account_activation"
 PRODUCER_CHANGE = "producer_change"
+DEVICE_CHANGE = "device_change"
+SESSIONS_CLOSED = "sessions_closed"
+PIN_CHANGE = "pin_change"
 
 
 def security_event(

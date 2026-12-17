@@ -20,22 +20,29 @@ const UUID = /^[0-9a-f-]{36}$/;
 export async function openProducerAccount(
   id: string,
   scope: "org" | "platform" = "org",
+  reset = false,
 ): Promise<AccountResult> {
   if (!UUID.test(id))
     return { status: "error", message: "Producteur inconnu." };
   const api = await getApi();
   let result;
+  // Lot 20F : « reset » réinitialise l'accès (code oublié) et donne un nouveau code.
   if (scope === "platform") {
-    result = await api.POST("/api/v1/platform/producers/{id}/account/", {
-      params: { path: { id } },
-    });
+    result = reset
+      ? await api.POST("/api/v1/platform/producers/{id}/account/reset/", {
+          params: { path: { id } },
+        })
+      : await api.POST("/api/v1/platform/producers/{id}/account/", {
+          params: { path: { id } },
+        });
   } else {
     const workspace = await currentWorkspace();
     if (!workspace)
       return { status: "error", message: "Choisissez d'abord un espace." };
-    result = await api.POST("/api/v1/producers/{id}/account/", {
-      params: { header: { "X-Workspace": workspace }, path: { id } },
-    });
+    const params = { header: { "X-Workspace": workspace }, path: { id } };
+    result = reset
+      ? await api.POST("/api/v1/producers/{id}/account/reset/", { params })
+      : await api.POST("/api/v1/producers/{id}/account/", { params });
   }
   const { data, error, response } = result;
   if (!response.ok || !data)

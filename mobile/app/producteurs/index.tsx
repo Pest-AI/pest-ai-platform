@@ -1,20 +1,19 @@
 import * as Linking from "expo-linking";
 import { Redirect, useRouter } from "expo-router";
-import { ChevronRight, MapPin, Phone, Search, UserPlus, UsersRound } from "lucide-react-native";
+import { ChevronRight, MapPin, MessageSquareText, Phone, ScanLine, Search, UserPlus, UsersRound } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { SpaceHeader } from "@/components/space-header";
-import { Alert, Avatar, Button, Input, T, initialsOf } from "@/components/ui";
+import { BandTitle, GreenBand, Initials, RoundButton } from "@/components/agent-ui";
+import { Alert, Button, Input, T, initialsOf } from "@/components/ui";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
-import { TYPE_LABELS, roleLabel } from "@/lib/labels";
 import { formatPhone } from "@/lib/phone";
 import { pageColumn, useLayout } from "@/lib/layout";
 import { useSession } from "@/lib/session";
 import type { Organization, Paginated, Producer, WorkspaceContext } from "@/lib/types";
-import { colors, radius } from "@/theme";
+import { colors, radius, shadow } from "@/theme";
 
 /** Producteurs de l'espace : registre (lecture), recherche, appel direct. */
 export default function ProducersScreen() {
@@ -110,16 +109,34 @@ export default function ProducersScreen() {
 
   const header = (
     <View>
-      <SpaceHeader
-        scopeName={org?.short_name || org?.name || membership?.organization_name || "…"}
-        title="Producteurs"
-        subtitle={`${TYPE_LABELS[org?.organization_type ?? ""] ?? ""} · ${roleLabel(membership?.roles ?? [])}`}
-      />
+      <GreenBand bottom={48}>
+        <View style={[pageColumn, { width: "100%" }]}>
+          <BandTitle
+            title="Producteurs"
+            subtitle={org?.short_name || org?.name || membership?.organization_name || undefined}
+            right={
+              <View style={{ flexDirection: "row", gap: 8 }}>
+                <RoundButton Icon={ScanLine} label="Scanner une carte AgroID" onPress={() => router.push("/scanner")} />
+                {canCreate ? <RoundButton Icon={UserPlus} label="Enrôler un producteur" gold onPress={() => router.push("/producteurs/nouveau")} /> : null}
+              </View>
+            }
+          />
+        </View>
+      </GreenBand>
 
-      <View style={[pageColumn, { paddingHorizontal: layout.rail ? 24 : 16, paddingTop: 16 }]}>
-        {canCreate ? (
-          <View>
-            <Button label="Enrôler un producteur" icon={<UserPlus size={18} color="#fff" />} onPress={() => router.push("/producteurs/nouveau")} />
+      <View style={[pageColumn, { paddingHorizontal: layout.rail ? 24 : 20, marginTop: -28 }]}>
+        {canView ? (
+          <View style={styles.search}>
+            <Input
+              icon={<Search size={20} color={colors.muted} />}
+              placeholder="Nom, village, téléphone, n° d'adhérent"
+              value={query}
+              onChangeText={onSearch}
+              accessibilityLabel="Rechercher un producteur"
+              returnKeyType="search"
+              autoCorrect={false}
+              end={!loading || count ? <T style={styles.count}>{count}</T> : undefined}
+            />
           </View>
         ) : null}
 
@@ -127,25 +144,6 @@ export default function ProducersScreen() {
           <View style={{ marginTop: 14, gap: 10 }}>
             <Alert>{error}</Alert>
             <Button label="Réessayer" variant="secondary" onPress={() => load()} />
-          </View>
-        ) : null}
-
-        {canView ? (
-          <View style={{ marginTop: 14 }}>
-            <Input
-              icon={<Search size={18} color={colors.muted} />}
-              placeholder="Nom, village, téléphone, n° d'adhérent"
-              value={query}
-              onChangeText={onSearch}
-              accessibilityLabel="Rechercher un producteur"
-              returnKeyType="search"
-              autoCorrect={false}
-            />
-            {!loading || count ? (
-              <T style={styles.count}>
-                {query ? `${count} résultat${count > 1 ? "s" : ""}` : `${count} producteur${count > 1 ? "s" : ""} rattaché${count > 1 ? "s" : ""}`}
-              </T>
-            ) : null}
           </View>
         ) : null}
         {canView === false ? (
@@ -170,7 +168,7 @@ export default function ProducersScreen() {
       refreshControl={<RefreshControl refreshing={loading && items.length > 0} onRefresh={() => load()} tintColor={colors.forest} />}
       onEndReached={more}
       onEndReachedThreshold={0.4}
-      ItemSeparatorComponent={() => <View style={{ height: layout.columns > 1 ? 12 : 10 }} />}
+      ItemSeparatorComponent={() => <View style={{ height: layout.columns > 1 ? 12 : 8 }} />}
       ListHeaderComponentStyle={{ marginBottom: 14 }}
       renderItem={({ item: p }) => (
         <Pressable
@@ -183,14 +181,17 @@ export default function ProducersScreen() {
             pressed && { backgroundColor: colors.subtle },
           ]}
         >
-          <Avatar initials={initialsOf(p.first_name, p.last_name)} size={48} />
-          <View style={{ flex: 1 }}>
-            <T style={{ fontSize: 16, fontWeight: "700" }} numberOfLines={1}>
-              {p.first_name} {p.last_name}
-            </T>
+          <Initials text={initialsOf(p.first_name, p.last_name)} seed={p.id} size={46} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              <T style={{ fontSize: 16, fontWeight: "700", flexShrink: 1 }} numberOfLines={1}>
+                {p.first_name} {p.last_name}
+              </T>
+              {p.sms_consent ? <MessageSquareText size={15} color={colors.leaf} strokeWidth={2.2} accessibilityLabel="Accepte les SMS" /> : null}
+            </View>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 }}>
               <MapPin size={13} color={colors.muted} />
-              <T style={{ fontSize: 13, color: colors.muted, flexShrink: 1 }} numberOfLines={1}>
+              <T style={{ fontSize: 13, fontWeight: "700", color: colors.muted, flexShrink: 1 }} numberOfLines={1}>
                 {p.locality_text || "Village non renseigné"}
                 {p.assignment?.membership_number ? ` · ${p.assignment.membership_number}` : ""}
               </T>
@@ -221,7 +222,7 @@ export default function ProducersScreen() {
             </T>
             {!query ? (
               <T style={{ fontSize: 14, color: colors.muted, textAlign: "center", marginTop: 4 }}>
-                L&apos;enregistrement depuis le téléphone arrive avec le mode hors ligne.
+                Touchez le bouton or en haut pour enrôler le premier.
               </T>
             ) : null}
           </View>
@@ -233,34 +234,32 @@ export default function ProducersScreen() {
 }
 
 const styles = StyleSheet.create({
-  h1: { fontSize: 28, fontWeight: "700", marginTop: 2 },
-  count: { fontSize: 15, fontWeight: "700", marginTop: 18 },
+  search: { borderRadius: radius.lg, ...shadow.card, shadowOpacity: 0.12, shadowRadius: 14 },
+  count: { fontSize: 15, fontWeight: "700", paddingRight: 16, color: colors.ink },
   row: {
-    marginHorizontal: 16,
+    marginHorizontal: 20,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     backgroundColor: colors.canvas,
     borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
-    padding: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    ...shadow.card,
   },
   call: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     backgroundColor: colors.brand50,
     alignItems: "center",
     justifyContent: "center",
   },
   empty: {
-    marginHorizontal: 16,
+    marginHorizontal: 20,
     alignItems: "center",
     backgroundColor: colors.canvas,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderRadius: radius.xl,
     paddingVertical: 32,
     paddingHorizontal: 20,
   },

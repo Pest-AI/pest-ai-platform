@@ -1,76 +1,88 @@
 # Contribuer à PEST AI OS
 
-Merci de contribuer. Ce guide décrit la façon de travailler sur le dépôt. Il est volontairement court : les détails sont dans [docs/06-developer-guide/](docs/06-developer-guide/).
+Ce guide décrit la façon de travailler sur le dépôt. Il est court ; les détails sont dans
+[docs/06-developer-guide/](docs/06-developer-guide/).
 
-## 1. Avant de commencer
+**Tu travailles sur le Web OS ?** Commence par le
+[guide du développeur Web OS](docs/06-developer-guide/developpeur-web-os.md).
 
-1. Installer l'environnement : [installation-mac.md](docs/06-developer-guide/installation-mac.md).
-2. Lire l'architecture : [docs/01-architecture/](docs/01-architecture/) et les ADR.
-3. Lire le modèle de données de référence : [docs/02-database/](docs/02-database/) (Database Design v2.2).
+## 1. Qui fait quoi
 
-## 2. Mode de travail : deux phases
-
-**Phase 1 — développement solo (actuelle).** Le fondateur est le seul développeur : il commite et pousse **directement sur `main`**. Le filet de sécurité est automatique :
-- `make verifier` avant chaque commit (qualité, migrations, tests) ;
-- pre-commit à chaque commit (format, secrets, fichiers `.env` bloqués) ;
-- la CI GitHub relance les contrôles et les tests à chaque push.
-
-**Phase 2 — équipe (dès l'arrivée d'un deuxième développeur).** On active la protection de `main` sur GitHub (pull request obligatoire, CI verte obligatoire) et chacun travaille sur sa branche, comme décrit ci-dessous.
-
-## 3. Branches (phase 2)
-
-- `main` est toujours stable et déployable. On n'y pousse plus directement.
-- Une branche par tâche, nommée `type/description-courte` :
-
-| Préfixe | Usage | Exemple |
+| Partie | Dossier | Responsable |
 |---|---|---|
-| `feat/` | Nouvelle fonctionnalité | `feat/parcelles-agroid` |
-| `fix/` | Correction de bug | `fix/sync-row-version` |
-| `chore/` | Outillage, configuration, dépendances | `chore/mise-a-jour-django` |
-| `docs/` | Documentation uniquement | `docs/guide-installation` |
-| `refactor/` | Restructuration sans changement fonctionnel | `refactor/services-organisations` |
-| `test/` | Ajout ou correction de tests | `test/permissions-workspace` |
+| API, base de données, infrastructure | `backend/`, `infrastructure/`, `render.yaml`, `.github/` | Thierno (fondateur) |
+| App terrain (PWA) | `mobile/` | Thierno |
+| Web OS | `frontend/` | Développeur front-end, relu par Thierno |
+| Documentation de l'API | `docs-site/` | Thierno |
 
-## 4. Messages de commit (toutes phases)
+Chacun reste dans son périmètre. Un changement hors périmètre se demande par un ticket.
+`.github/CODEOWNERS` fait demander automatiquement l'approbation du responsable.
 
-Format [Conventional Commits](https://www.conventionalcommits.org/fr/) :
+## 2. Environnements et branches
 
-```
-type(portée): résumé à l'impératif, en minuscules
+| Branche | Se déploie sur | Qui y fusionne |
+|---|---|---|
+| Branche de travail (`ui/…`, `fix/…`) | aperçu Vercel propre à la PR | son auteur |
+| `main` | **staging** : `app-staging`, `terrain-staging`, `api-staging` (`.pestai.africa`) | par PR, CI verte, approbation de Thierno |
+| `production` | **production** : `app`, `terrain`, `api` (`.pestai.africa`) | Thierno seul, après recette |
 
-Corps facultatif : pourquoi ce changement, pas comment.
-```
+**On ne pousse jamais directement sur `main` ni sur `production`** : c'est bloqué sur GitHub.
+Les livraisons préparées avec l'assistant (lots) suivent le même chemin : une branche
+`lot/…`, une PR, la CI, puis la fusion.
 
-Exemples :
-- `feat(accounts): ajouter l'authentification JWT`
-- `fix(parcels): corriger le calcul de surface en hectares`
-- `docs(adr): documenter le choix d'Expo`
+## 3. Le parcours d'un changement
 
-### Pull requests (phase 2)
+1. Un **ticket** décrit le besoin (modèles : Interface, Besoin d'API, Bug, Fonctionnalité).
+2. Une **branche** par ticket, depuis `main` à jour :
 
-1. Pousser la branche : `git push -u origin <branche>`.
-2. Ouvrir la PR : `gh pr create` (ou depuis GitHub), en remplissant le modèle.
-3. Attendre la CI verte.
-4. Fusion en **squash merge** sur `main`, puis suppression de la branche.
+   | Préfixe | Usage | Exemple |
+   |---|---|---|
+   | `ui/` | Amélioration d'interface | `ui/tableau-cycles-mobile` |
+   | `feat/` | Nouvelle fonctionnalité | `feat/bilan-campagne` |
+   | `fix/` | Correction de bug | `fix/filtre-campagne` |
+   | `lot/` | Livraison préparée avec l'assistant | `lot/12-portail-dev` |
+   | `docs/`, `chore/`, `refactor/`, `test/` | Documentation, outillage, restructuration, tests | `docs/guide-web-os` |
 
-Une PR = un sujet. Préférer plusieurs petites PR à une grosse.
+3. Des **commits** au format [Conventional Commits](https://www.conventionalcommits.org/fr/) :
+   `type(portée): résumé à l'impératif`, par exemple
+   `fix(web-os): aligner les colonnes du tableau des cycles`.
+4. **Contrôles locaux** avant de pousser : `make web-verifier` (Web OS), `make verifier`
+   (backend), `make mobile-verifier` (app terrain).
+5. Une **Pull Request** vers `main`, avec le modèle rempli : ticket, captures avant / après,
+   comment tester.
+6. **CI verte + approbation** → « **Squash and merge** », branche supprimée. Le changement part
+   en staging.
+7. **Recette en staging** (feuille de recette), puis **promotion en production** par Thierno :
+   ```bash
+   git switch production && git pull
+   git merge --ff-only main
+   git push
+   git switch main
+   ```
+
+Une PR = un sujet. Plusieurs petites PR plutôt qu'une grosse (au-delà de 400 lignes, découper).
+
+## 4. Rythme
+
+- **Chaque jour** : PR relues et fusionnées dans `main` (staging).
+- **Chaque semaine** : recette en staging, puis mise en production si tout est vert.
+- **Urgence en production** : même chemin, en accéléré (branche `fix/…`, PR, CI, staging,
+  production le jour même). Jamais de modification directe en production.
 
 ## 5. Qualité
 
-- `make verifier` avant chaque push : il lance pre-commit (Ruff, Black, sécurité), le contrôle des migrations et les tests.
-- `pre-commit` est obligatoire (installé avec `pre-commit install`) : il s'exécute à chaque commit.
-- La CI GitHub (`.github/workflows/backend.yml`) relance tout sur PostgreSQL + PostGIS à chaque push.
-- Toute nouvelle fonctionnalité backend arrive avec ses tests (`pytest`).
-- Standards de code : [coding-standards.md](docs/06-developer-guide/coding-standards.md).
+- `pre-commit` est obligatoire (`pre-commit install`) : format, secrets, fichiers `.env` bloqués.
+- Toute fonctionnalité arrive avec ses tests : `pytest` (backend), Vitest (Web OS et app
+  terrain), Playwright pour les parcours.
+- Standards : [coding-standards.md](docs/06-developer-guide/coding-standards.md).
 
-## 6. Règles de sécurité (non négociables)
+## 6. Sécurité (non négociable)
 
-- **Jamais de secret dans le dépôt** : mots de passe, clés API, tokens, fichiers `.env`. Seul `.env.example` (valeurs factices) est versionné.
-- Ne jamais afficher le contenu d'un `.env` dans une issue, une PR, un log ou un message.
-- Aucune migration n'est appliquée sur une base partagée (staging, production) sans validation.
-- Aucune donnée n'est supprimée et aucune base n'est réinitialisée sans accord explicite.
-- Les décisions d'architecture validées ne sont pas remplacées sans un nouvel ADR approuvé.
-
-## 7. Décisions d'architecture
-
-Toute décision structurante (nouvelle technologie, changement de modèle, nouveau service) fait l'objet d'un ADR dans [docs/01-architecture/adr/](docs/01-architecture/adr/), à partir du modèle `0000-modele.md`.
+- **Jamais de secret dans le dépôt**, une PR, un ticket ou un message : clés API, mots de passe,
+  tokens, fichiers `.env*` (seul `.env.example`, aux valeurs factices, est versionné).
+- **Aucune donnée réelle de producteur** dans les essais, les captures ou les tickets.
+- Seul Thierno accède à Render, aux secrets et aux données de production.
+- Aucune migration sur une base partagée sans validation ; aucune donnée supprimée, aucune base
+  réinitialisée sans accord explicite.
+- Une décision d'architecture validée ne change pas sans nouvel ADR approuvé
+  ([docs/01-architecture/adr/](docs/01-architecture/adr/), modèle `0000-modele.md`).

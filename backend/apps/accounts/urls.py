@@ -8,6 +8,7 @@ from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 from apps.accounts import sessions
+from apps.accounts.pin_views import MyPinView, PinTokenView, WebPinLoginView
 from apps.accounts.throttling import LoginAttemptThrottle
 from apps.accounts.views import (
     AcceptInvitationView,
@@ -103,11 +104,14 @@ urlpatterns = [
     path("auth/activate/", AccountActivationView.as_view(), name="account-activate"),
     # App terrain dans un navigateur (PWA) : jeton de renouvellement en cookie httpOnly.
     path("auth/web/token/", WebLoginView.as_view(), name="web-token"),
+    path("auth/web/pin/", WebPinLoginView.as_view(), name="web-pin"),
+    path("auth/pin/", PinTokenView.as_view(), name="pin-token"),
     path("auth/web/refresh/", WebRefreshView.as_view(), name="web-refresh"),
     path("auth/web/logout/", WebLogoutView.as_view(), name="web-logout"),
     # Compte connecté.
     path("me/", MeView.as_view(), name="me"),
     path("me/password/", PasswordChangeView.as_view(), name="me-password"),
+    path("me/pin/", MyPinView.as_view(), name="me-pin"),
     path(
         "me/memberships/<uuid:membership_id>/accept/",
         AcceptInvitationView.as_view(),

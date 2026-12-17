@@ -10,7 +10,7 @@ export function Card({ className, ...props }: React.ComponentProps<"div">) {
 export function SectionLabel({ className, ...props }: React.ComponentProps<"h2">) {
   return (
     <h2
-      className={cn("font-sans text-[15px] font-bold text-ink", className)}
+      className={cn("font-display text-[16px] font-bold text-ink", className)}
       {...props}
     />
   );

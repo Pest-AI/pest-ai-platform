@@ -13,7 +13,7 @@ Règles :
 
 import logging
 import threading
-from datetime import datetime
+from datetime import datetime, time, timedelta
 
 from django.conf import settings
 from django.db import IntegrityError, close_old_connections, transaction
@@ -81,9 +81,36 @@ def _weather_text(diagnostic) -> str:
     return for_point(parcel.centroid, fetch=False).context_text() if parcel else ""
 
 
+def _soil_text(diagnostic) -> str:
+    """Dernières mesures du sol de la parcelle et constats du bilan (lot 16b) ; vide si
+    aucune mesure. Aide à distinguer un problème du sol (pH, sel, carence) d'une maladie."""
+    parcel = diagnostic.parcel
+    if parcel is None:
+        return ""
+    from apps.parcels.soil_assessment import assess
+
+    result = assess(parcel)
+    if result["status"] != "ok":
+        return ""
+    measures = ", ".join(
+        f"{p['label']} {p['value']}{(' ' + p['unit']) if p['unit'] else ''}"
+        + (f" ({p['state_label'].lower()})" if p["state"] != "unknown" else "")
+        for p in result["parameters"]
+    )
+    findings = "; ".join(f["title"] for f in result["findings"])
+    text = f"{measures}, mesuré le {result['measured_at'][:10]}"
+    return f"{text}. Constats : {findings}." if findings else f"{text}."
+
+
 def request_diagnostic(
     *, workspace, user, observation, question="", consent=False, plant_part=""
 ) -> Diagnostic:
+    from apps.contracts.services import require_producer_service, require_service
+
+    if workspace.kind == "personal":  # lot 21C : diagnostic hors contrat
+        require_producer_service(workspace.producer, "diagnostic_ai")
+    else:
+        require_service(workspace.organization, "diagnostic_ai")
     if not photos_of(observation):
         raise ValidationError({"observation": "Ajoutez au moins une photo à l'observation."})
     if workspace.kind == "personal" and not consent:
@@ -216,6 +243,7 @@ def run_analysis(diagnostic_id) -> AIAnalysis | None:
                     Crop.objects.filter(is_active=True).values_list("code", "name_fr")
                 ),
                 weather=_weather_text(diagnostic),
+                soil=_soil_text(diagnostic),
             )
         )
         known = {item.code for item in knowledge}
@@ -526,10 +554,16 @@ def reviewers():
     )
 
 
+def principals():
+    """Lot 26A : agronomes principaux en activité (voient toutes les coopératives)."""
+    return reviewers().filter(agronomist_profile__is_principal=True)
+
+
 def route(diagnostic) -> None:
     """Propose un agronome : d'abord le référent de l'organisation qui demande ; sinon selon la
-    zone (2 points) et la culture (1 point) qu'il suit, le moins chargé à égalité. Personne ne
-    correspond : la demande reste à tous."""
+    zone (2 points) et la culture (1 point) qu'il suit, le moins chargé à égalité, parmi les
+    agronomes principaux (lot 26A : les autres ne voient que leurs coopératives). Personne ne
+    correspond : la demande reste dans la file commune des principaux."""
     from django.db.models import Count, Q
 
     from apps.diagnostics.models import AgronomistProfile, LeadAgronomist
@@ -537,9 +571,8 @@ def route(diagnostic) -> None:
     if diagnostic.assigned_to_id or diagnostic.status != DiagnosticStatus.TO_REVIEW:
         return
     lead = (
-        LeadAgronomist.objects.filter(
-            organization_id=diagnostic.organization_id, agronomist__in=reviewers()
-        )
+        LeadAgronomist.objects.accepted()
+        .filter(organization_id=diagnostic.organization_id, agronomist__in=reviewers())
         .values_list("agronomist_id", flat=True)
         .first()
         if diagnostic.organization_id
@@ -556,7 +589,7 @@ def route(diagnostic) -> None:
         .values_list("assigned_to")
         .annotate(n=Count("id"))
     )
-    profiles = AgronomistProfile.objects.filter(user__in=reviewers()).annotate(
+    profiles = AgronomistProfile.objects.filter(user__in=principals()).annotate(
         zone_match=Count("zones", filter=Q(zones=diagnostic.zone_id), distinct=True),
         crop_match=Count("crops", filter=Q(crops=diagnostic.crop_id), distinct=True),
     )
@@ -699,14 +732,14 @@ def _label(diagnostic) -> str:
 
 
 def announce(diagnostic) -> None:
-    """Nouvelle demande : à l'agronome proposé, sinon à toute l'équipe PEST AI."""
+    """Nouvelle demande : à l'agronome proposé, sinon aux agronomes principaux (lot 26A)."""
     from apps.notifications.models import Kind
     from apps.notifications.services import notify_many
 
     if diagnostic.status != DiagnosticStatus.TO_REVIEW:
         return
     urgent = diagnostic.observation.severity == "high"
-    recipients = [diagnostic.assigned_to] if diagnostic.assigned_to_id else list(reviewers())
+    recipients = [diagnostic.assigned_to] if diagnostic.assigned_to_id else list(principals())
     notify_many(
         recipients,
         kind=Kind.DIAGNOSTIC_URGENT if urgent else Kind.DIAGNOSTIC_NEW,
@@ -735,6 +768,32 @@ def _answer_notice(diagnostic, issue, review_row) -> None:
         link=f"/observations/{diagnostic.observation_id}",
         key=f"diag-answer-{review_row.pk if review_row else diagnostic.pk}",
     )
+    if issue is not None and diagnostic.parcel_id:
+        _answer_sms(diagnostic, issue)
+
+
+def _answer_sms(diagnostic, issue) -> None:
+    """Lot 17 : l'exploitant sans app est prévenu par SMS ; son agent lui explique les gestes
+    (jamais de produit dans le SMS)."""
+    from apps.messaging import services as sms
+
+    parcel = diagnostic.parcel
+    crop = diagnostic.crop
+    for producer in sms.parcel_producers(parcel):
+        lang = sms.language_of(producer)
+        sms.safe(
+            sms.phrase_alert,
+            producer,
+            key=f"diag:{diagnostic.pk}:{issue.pk}",
+            phrase="diagnostic",
+            crop=(
+                ((crop.name_wo or crop.name_fr) if lang == "wo" else crop.name_fr).lower()
+                if crop
+                else "culture"
+            ),
+            parcel=parcel.local_name or parcel.agroid,
+            issue=issue.name_fr,
+        )
 
 
 def due_reminders(user) -> None:
@@ -744,21 +803,29 @@ def due_reminders(user) -> None:
 
     from django.db.models import Q
 
-    from apps.diagnostics.access import knowledge_access
+    from apps.diagnostics.access import is_principal, knowledge_access, scoped_diagnostics
+    from apps.diagnostics.escalation import notices, overdue_q
     from apps.notifications.models import Kind
     from apps.notifications.services import notify
 
     if not knowledge_access(user).manage:
         return
     now = timezone.now()
+    # Lot 26D : les demandes en retard remontent aux principaux.
+    notices(user)
+    # Lot 26A : seulement ce que l'agronome peut voir.
     waiting = (
-        Diagnostic.objects.filter(
+        scoped_diagnostics(user, Diagnostic.objects.all())
+        .filter(
             status=DiagnosticStatus.TO_REVIEW,
             created_at__lte=now - timedelta(hours=WAITING_HOURS),
         )
         .filter(Q(assigned_to=user) | Q(assigned_to__isnull=True))
         .select_related("crop", "zone")
     )
+    if is_principal(user):
+        # Déjà annoncées comme remontées : pas de second rappel.
+        waiting = waiting.exclude(overdue_q(now))
     for d in waiting[:50]:
         notify(
             user,
@@ -810,4 +877,23 @@ def record_followup(*, diagnostic, user, outcome, note="") -> Diagnostic:
             "updated_at",
         ]
     )
+    return diagnostic
+
+
+def record_treatment(*, diagnostic, user, treated_on=None) -> Diagnostic:
+    """Lot 20C : le demandeur a appliqué le traitement de l'agronome (« J'ai traité »).
+
+    Seulement après la réponse validée. Une seule date gardée : la dernière déclarée.
+    """
+    if diagnostic.status != DiagnosticStatus.VALIDATED:
+        raise ValidationError("Le traitement se déclare après la réponse de l'agronome.")
+    now = timezone.now()
+    when = now
+    if treated_on is not None:
+        when = timezone.make_aware(datetime.combine(treated_on, time(12, 0)))
+        if when.date() > now.date() or when < diagnostic.created_at - timedelta(days=1):
+            raise ValidationError("Date de traitement impossible.")
+    diagnostic.treated_at = when
+    diagnostic.treated_by = user
+    diagnostic.save(update_fields=["treated_at", "treated_by", "updated_at"])
     return diagnostic

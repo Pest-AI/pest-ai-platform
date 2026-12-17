@@ -3,10 +3,10 @@ import { useMemo, useState } from "react";
 import { FlatList, Modal, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { T } from "@/components/ui";
+import { T, fontFor } from "@/components/ui";
 import { COUNTRIES, type Country } from "@/lib/countries";
 import { findCountry, flag, lengthHint } from "@/lib/phone";
-import { colors, fonts, radius } from "@/theme";
+import { colors, radius } from "@/theme";
 
 function plain(text: string) {
   return text
@@ -81,7 +81,7 @@ export function PhoneInput({
           autoFocus={autoFocus}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          style={[styles.input, { fontFamily: fonts.sans }]}
+          style={[styles.input, fontFor()]}
         />
       </View>
       {hint ? <T style={styles.hint}>{hint}</T> : null}
@@ -105,7 +105,7 @@ export function PhoneInput({
               value={query}
               onChangeText={setQuery}
               autoFocus
-              style={[styles.input, { fontFamily: fonts.sans }]}
+              style={[styles.input, fontFor()]}
             />
           </View>
           <FlatList

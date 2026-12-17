@@ -76,15 +76,35 @@ def resolve_workspace(request) -> WorkspaceContext:
     if kind == PERSONAL:
         # Espace personnel (D-01, cas B) : profil Producer actif lié au compte requis.
         # Les droits sont les permissions de portée personal, jamais un rôle (D-11).
+        from django.conf import settings
+
         from apps.actors.selectors import active_personal_profile
-        from apps.organizations.constants import PERSONAL_PERMISSION_CODES
+        from apps.organizations.constants import PERSONAL_GRANTED_CODES, PERSONAL_PERMISSION_CODES
 
         producer = active_personal_profile(user)
         if producer is None:
             security_event(ACCESS_DENIED, user=user, reason="personal_workspace_unavailable")
             raise PermissionDenied("Aucun profil producteur actif n'est associé à ce compte.")
+        from apps.contracts.services import (
+            PRODUCER_APP_CLOSED,
+            closed_message,
+            producer_has_service,
+        )
+
+        if not producer_has_service(producer, "producer_app"):  # lot 21C
+            security_event(ACCESS_DENIED, user=user, reason="producer_app_not_in_contract")
+            message = closed_message("producer_app", producer=True) + (
+                " Rapprochez-vous de votre agent ou de votre coopérative."
+            )
+            raise PermissionDenied({"detail": message, "code": PRODUCER_APP_CLOSED})
         return WorkspaceContext(
-            kind=PERSONAL, producer=producer, permission_codes=frozenset(PERSONAL_PERMISSION_CODES)
+            kind=PERSONAL,
+            producer=producer,
+            permission_codes=frozenset(
+                PERSONAL_PERMISSION_CODES
+                if settings.PRODUCER_SELF_MANAGEMENT
+                else PERSONAL_GRANTED_CODES
+            ),
         )
 
     membership = selectors.get_active_membership(user=user, organization_id=organization_id)
@@ -95,7 +115,9 @@ def resolve_workspace(request) -> WorkspaceContext:
             organization=membership.organization,
             membership=membership,
             role_codes=frozenset(roles),
-            permission_codes=frozenset(selectors.permission_codes_for_roles(roles)),
+            permission_codes=frozenset(
+                selectors.supervised_permission_codes(membership.organization, roles)
+            ),
         )
 
     # Exception contrôlée (section 9.7) : un super_admin actif peut CONSULTER

@@ -820,3 +820,66 @@ def completeness(parcel: Parcel) -> dict:
     blocks = [{"key": k, "label": label, "done": done[k]} for k, label in COMPLETENESS_BLOCKS]
     filled = sum(1 for b in blocks if b["done"])
     return {"percent": round(100 * filled / len(blocks)), "blocks": blocks}
+
+
+# ── Cultures prévues (lot 16) ─────────────────────────────────────────────
+
+
+def plan_crops(
+    parcel: Parcel,
+    *,
+    by,
+    intents: list[dict],
+    recorded_by_organization=None,
+    recorded_by_producer=None,
+) -> list:
+    """Ajoute les cultures prévues (plusieurs possibles). Une culture déjà prévue pour la même
+    saison est mise à jour (date de semis), jamais dupliquée."""
+    from apps.agriculture.models import Crop, SeasonType
+    from apps.parcels.models import CropIntentStatus, ParcelCropIntent
+
+    if parcel.status == ParcelStatus.RETIRED:
+        raise ValidationError("Parcelle retirée.")
+    if not intents:
+        raise ValidationError({"crops": "Choisissez au moins une culture."})
+    saved = []
+    for item in intents:
+        crop = item.get("crop")
+        if not isinstance(crop, Crop):
+            crop = Crop.objects.filter(code=crop, is_active=True).first()
+        if crop is None or not crop.is_active:
+            raise ValidationError({"crop": "Culture inconnue ou inactive."})
+        season = item.get("season_type") or ""
+        if season and season not in SeasonType.values:
+            raise ValidationError({"season_type": "Saison inconnue."})
+        sowing = item.get("planned_sowing_date")
+        intent = ParcelCropIntent.objects.filter(
+            parcel=parcel, crop=crop, season_type=season, status=CropIntentStatus.PLANNED
+        ).first()
+        if intent is None:
+            intent = ParcelCropIntent(
+                parcel=parcel,
+                crop=crop,
+                season_type=season,
+                created_by=by,
+                **_recorder(recorded_by_organization, recorded_by_producer),
+            )
+        if sowing is not None or intent.pk is None:
+            intent.planned_sowing_date = sowing
+        intent.updated_by = by
+        intent.full_clean(exclude=["created_by", "updated_by"])
+        intent.save()
+        saved.append(intent)
+    return saved
+
+
+def withdraw_crop_intent(intent, *, by):
+    from apps.parcels.models import CropIntentStatus
+
+    if intent.status != CropIntentStatus.PLANNED:
+        raise ValidationError("Cette culture n'est plus prévue.")
+    intent.status = CropIntentStatus.WITHDRAWN
+    intent.withdrawn_at = timezone.now()
+    intent.updated_by = by
+    intent.save(update_fields=["status", "withdrawn_at", "updated_by", "updated_at"])
+    return intent

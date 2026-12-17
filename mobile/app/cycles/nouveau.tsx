@@ -55,6 +55,17 @@ export default function NewCycleScreen() {
   }, [workspace, parcelle, expire]);
 
   const varieties = useMemo(() => crops.find((c) => c.code === crop)?.varieties ?? [], [crops, crop]);
+  // Lot 22 : seules les spéculations de la campagne choisie (toutes si la campagne n'en a pas).
+  const planned = campaigns.find((c) => c.id === campaign)?.crops ?? [];
+  const offered = planned.length ? crops.filter((c) => planned.includes(c.code)) : crops;
+  const chooseCampaign = (next: string) => {
+    setCampaign(next);
+    const allowed = campaigns.find((c) => c.id === next)?.crops ?? [];
+    if (crop && allowed.length && !allowed.includes(crop)) {
+      setCrop("");
+      setVariety("");
+    }
+  };
   const units = (parcel?.units ?? []).filter((u) => u.status === "active");
 
   if (status !== "signedIn") return <Redirect href="/connexion" />;
@@ -123,8 +134,16 @@ export default function NewCycleScreen() {
 
         <Card style={{ gap: 12 }}>
           <View style={{ gap: 6 }}>
+            <T style={styles.label}>Campagne</T>
+            {campaigns.length ? (
+              <Chips label="Campagne" options={campaigns.map((c) => [c.id, c.name] as const)} value={campaign} onChange={chooseCampaign} clearable />
+            ) : (
+              <T style={{ color: colors.muted, fontSize: 13 }}>Aucune campagne ouverte : le cycle sera enregistré hors campagne.</T>
+            )}
+          </View>
+          <View style={{ gap: 6 }}>
             <T style={styles.label}>Culture</T>
-            <Chips label="Culture" options={crops.map((c) => [c.code, c.name_fr] as const)} value={crop} onChange={(v) => { setCrop(v); setVariety(""); }} />
+            <Chips label="Culture" options={offered.map((c) => [c.code, c.name_fr] as const)} value={crop} onChange={(v) => { setCrop(v); setVariety(""); }} />
           </View>
           {varieties.length ? (
             <View style={{ gap: 6 }}>
@@ -138,14 +157,6 @@ export default function NewCycleScreen() {
               <Chips label="Unité de culture" options={units.map((u) => [u.id, u.pending ? `${u.name || "Unité"} (en attente)` : u.name ? `${u.code} · ${u.name}` : u.code] as const)} value={unit} onChange={setUnit} clearable />
             </View>
           ) : null}
-          <View style={{ gap: 6 }}>
-            <T style={styles.label}>Campagne</T>
-            {campaigns.length ? (
-              <Chips label="Campagne" options={campaigns.map((c) => [c.id, c.name] as const)} value={campaign} onChange={setCampaign} clearable />
-            ) : (
-              <T style={{ color: colors.muted, fontSize: 13 }}>Aucune campagne ouverte : le cycle sera enregistré hors campagne.</T>
-            )}
-          </View>
         </Card>
 
         <Card style={{ gap: 12 }}>

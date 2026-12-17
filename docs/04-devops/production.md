@@ -62,6 +62,7 @@ Ne réutilisez pas le jeton des photos : une fuite d'un jeton ne doit pas donner
 | `ADIA_API_KEY` | votre clé ADIA |
 | `OPEN_METEO_API_KEY` | votre clé Open-Meteo (même abonnement) |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | **nouvelles** clés : `cd backend && python manage.py generate_vapid_keys` |
+| `ORANGE_SMS_CLIENT_ID`, `ORANGE_SMS_CLIENT_SECRET` | lot 17 : « Client ID » et « Client secret » de l'application sur developer.orange.com (API « SMS Sénégal »). Sans elles, les SMS sont seulement enregistrés. Facultatif : `ORANGE_SMS_SENDER_NAME` (nom d'expéditeur accordé par Orange, ex. `PESTAI`) |
 
 Ces valeurs se saisissent dans Render seulement : jamais dans le dépôt, un e-mail ou une
 messagerie. Les réglages sans secret (environnement, adresses, référentiels validés seulement)
@@ -95,9 +96,12 @@ GoDaddy : CNAME `api` → `pestai-api.onrender.com`.
 **Web OS** (projet Vercel `pestai-web-os`) :
 
 1. Settings → Git → **Production Branch : `production`**.
-2. Settings → Environment Variables → `API_BASE_URL` :
-   - Production : `https://api.pestai.africa`
-   - Preview : `https://api-staging.pestai.africa`
+2. Aucune variable d'adresse à régler : le Web OS choisit lui-même son API selon
+   l'environnement Vercel (`VERCEL_ENV`) — production → `https://api.pestai.africa`, aperçu
+   (dont `app-staging`) → `https://api-staging.pestai.africa` (`frontend/src/lib/config.ts`,
+   depuis l'incident du 09/12/2026 où `app-staging` lisait la base de production).
+   `API_BASE_URL` ne sert plus qu'en local ; `API_BASE_URL_OVERRIDE` force une adresse pour
+   un dépannage.
 3. Settings → Domains : `app.pestai.africa` sur **Production** ; ajouter
    `app-staging.pestai.africa` et l'attribuer à la **branche `main`**.
 4. GoDaddy : CNAME `app-staging` → `cname.vercel-dns.com`.
@@ -179,3 +183,8 @@ casser l'ancienne version, puis l'ancienne est retirée dans une livraison suiva
   planifiée. Une sauvegarde en échec fait échouer `pestai-backup`.
 - Point de santé : `https://api.pestai.africa/api/v1/health/`.
 - Console PEST AI → Consommation et coûts : IA, voix, budget.
+
+## 13. Ce qui est fermé en production (lot 13)
+
+- **Console Django `/admin/`** et **description de l'API** (`/api/schema/`, `/api/docs/`) : non servies quand `PEST_AI_ENVIRONMENT=production` (réponse 404). Ouvertes en staging et en local. Pour les rouvrir un moment (dépannage), mettre `DJANGO_ADMIN_ENABLED=true` ou `API_DOCS_ENABLED=true` dans Render, puis les retirer. La console d'administration PEST AI du Web OS n'est pas concernée.
+- **Portail `docs.pestai.africa`** : identifiant et mot de passe d'équipe. Dans Vercel → projet de la documentation → Settings → Environment Variables (Production et Preview) : `DOCS_PASSWORD` (au moins 12 caractères, gardé dans le gestionnaire de mots de passe de l'équipe) et, si besoin, `DOCS_USER` (par défaut `pestai`), puis redéployer. **Sans `DOCS_PASSWORD`, le portail reste fermé** (« Documentation non configurée »).

@@ -12,14 +12,17 @@ import { redirect } from "next/navigation";
 import { AppShell, PageHeader, Stat, StatRow } from "@/components/app-shell";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
 import { ADMIN_NAV } from "@/lib/navigation";
 import {
   PERIODS,
   bucketLabel,
+  filtersQuery,
   isFiltered,
   overviewFilters,
+  progressToward,
   responseTime,
   share,
 } from "@/lib/overview";
@@ -112,6 +115,13 @@ export default async function AdminOverviewPage({
           filtered
             ? `Filtré : ${scope.join(" · ")}. Activité des ${periodLabel}.`
             : `Tout le réseau : ${NUM(totals.organizations)} organisation${totals.organizations > 1 ? "s" : ""}. Activité des ${periodLabel}.`
+        }
+        actions={
+          <Button asChild variant="gold">
+            <Link href="/admin/organisations/ouvrir">
+              Ouvrir une organisation
+            </Link>
+          </Button>
         }
       />
 
@@ -210,7 +220,8 @@ export default async function AdminOverviewPage({
           hint={
             filters.zone || filters.crop
               ? "exploitants des parcelles retenues"
-              : "rattachés à une organisation"
+              : (progressToward(totals.producers, totals.target_members) ??
+                "rattachés à une organisation")
           }
         />
         <Stat
@@ -218,7 +229,12 @@ export default async function AdminOverviewPage({
           icon={MapIcon}
           iconTone="gold"
           value={NUM(totals.parcels)}
-          hint={`${hectares(totals.area_m2)} ha suivis`}
+          hint={
+            !filters.zone && !filters.crop && totals.target_hectares
+              ? `${hectares(totals.area_m2)} ha · ${progressToward(totals.area_m2 / 10_000, totals.target_hectares, "ha")}`
+              : `${hectares(totals.area_m2)} ha suivis`
+          }
+          href={`/admin/carte${filtersQuery(filters)}`}
         />
         <Stat
           label="Agents terrain"

@@ -109,7 +109,16 @@ export default async function AdminOrganizationsPage({
         context="Plateforme PEST AI · Console d'administration"
         title="Organisations"
         description="Coopératives, ONG et programmes inscrits sur PEST AI OS."
-        actions={<CreateOrganizationDialog agronomists={agronomists} />}
+        actions={
+          <>
+            <Button asChild variant="gold">
+              <Link href="/admin/organisations/ouvrir">
+                Ouvrir une organisation
+              </Link>
+            </Button>
+            <CreateOrganizationDialog agronomists={agronomists} />
+          </>
+        }
       />
 
       <StatRow>
@@ -182,9 +191,16 @@ export default async function AdminOrganizationsPage({
                         {organizationInitials(o.name)}
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-[14px] font-semibold">
+                        <Link
+                          href={
+                            o.status === "pending" && !o.is_archived
+                              ? `/admin/organisations/ouvrir?id=${o.id}&etape=recapitulatif`
+                              : `/admin/organisations/${o.id}`
+                          }
+                          className="block truncate text-[14px] font-semibold hover:text-forest hover:underline"
+                        >
                           {o.name}
-                        </span>
+                        </Link>
                         {o.short_name ? (
                           <span className="block truncate text-[12px] text-muted">
                             {o.short_name}

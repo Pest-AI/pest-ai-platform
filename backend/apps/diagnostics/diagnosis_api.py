@@ -9,7 +9,9 @@
 
 import logging
 from datetime import datetime
+from decimal import Decimal
 
+from django.conf import settings
 from django.db.models import Count, Q
 from django.http import FileResponse, Http404
 from drf_spectacular.utils import (
@@ -31,6 +33,7 @@ from apps.diagnostics.access import knowledge_access
 from apps.diagnostics.models import (
     AIAnalysis,
     AITier,
+    AnalysisStatus,
     ControlProtocol,
     CropCheck,
     Diagnostic,
@@ -153,6 +156,24 @@ class ProvisionalSerializer(serializers.Serializer):
     advice = serializers.CharField(help_text="Premiers conseils, sans produit.")
 
 
+class AICandidateSerializer(serializers.Serializer):
+    name = serializers.CharField(help_text="Nom du problème (français).")
+    confidence = serializers.IntegerField(help_text="Confiance de l'IA, en pourcentage (0 à 100).")
+
+
+class AISummarySerializer(serializers.Serializer):
+    """Lot 19C : ce que l'IA a vu, pour l'écran de l'agent (jamais de produit)."""
+
+    tier = serializers.CharField(help_text="high, medium, low ou vide (pas encore analysé).")
+    confidence = serializers.IntegerField(
+        allow_null=True, help_text="Confiance de la première piste, en %."
+    )
+    threshold = serializers.IntegerField(
+        help_text="Seuil de confiance haute (réglage DIAGNOSTIC_HIGH_CONFIDENCE), en %."
+    )
+    candidates = AICandidateSerializer(many=True, help_text="Deux premières pistes au plus.")
+
+
 class CropCheckSerializer(serializers.Serializer):
     status = serializers.CharField(help_text="ok, mismatch, confirmed, corrected, detached.")
     label = serializers.CharField()
@@ -189,6 +210,14 @@ class DiagnosticSerializer(serializers.ModelSerializer):
     provisional = serializers.SerializerMethodField()
     products = serializers.SerializerMethodField()
     waiting_label = serializers.SerializerMethodField()
+    ai = serializers.SerializerMethodField()
+
+    parcel_area_ha = serializers.SerializerMethodField(
+        help_text="Surface de la parcelle en hectares (dose pour tout le champ)."
+    )
+    treated_at = serializers.DateTimeField(
+        read_only=True, help_text="« J'ai traité » : déclaré par le demandeur (lot 20C)."
+    )
 
     class Meta:
         model = Diagnostic
@@ -214,7 +243,40 @@ class DiagnosticSerializer(serializers.ModelSerializer):
             "provisional",
             "products",
             "waiting_label",
+            "ai",
+            "treated_at",
+            "parcel_area_ha",
         ]
+
+    @extend_schema_field(serializers.DecimalField(max_digits=10, decimal_places=4, allow_null=True))
+    def get_parcel_area_ha(self, obj):
+        """Lot 20C : surface de la parcelle, pour la dose « pour tout votre champ »."""
+        area = obj.parcel.current_area_m2 if obj.parcel_id else None
+        return None if area is None else round(Decimal(area) / Decimal(10000), 4)
+
+    @extend_schema_field(AISummarySerializer)
+    def get_ai(self, obj) -> dict:
+        """Confiance de l'IA et ses deux premières pistes (lot 19C). Les produits restent
+        toujours réservés à l'agronome : rien ici n'en recommande."""
+        threshold = round(float(settings.DIAGNOSTIC_HIGH_CONFIDENCE) * 100)
+        analysis = diagnosis.latest_analysis(obj)
+        candidates = []
+        if analysis is not None and analysis.status == AnalysisStatus.SUCCEEDED:
+            top = [c for c in (analysis.candidates or []) if isinstance(c, dict)][:2]
+            names = {
+                i.code: i.name_fr
+                for i in PlantHealthIssue.objects.filter(code__in=[c.get("code") for c in top])
+            }
+            for c in top:
+                confidence = max(0, min(100, round(float(c.get("confidence") or 0) * 100)))
+                name = names.get(c.get("code"), c.get("code") or "?")
+                candidates.append({"name": name, "confidence": confidence})
+        return {
+            "tier": obj.ai_tier or "",
+            "confidence": candidates[0]["confidence"] if candidates else None,
+            "threshold": threshold,
+            "candidates": candidates,
+        }
 
     def get_plant_part_label(self, obj) -> str:
         return obj.get_plant_part_display() if obj.plant_part else ""
@@ -399,6 +461,11 @@ class OptionSerializer(serializers.Serializer):
     protocols = OptionProtocolSerializer(many=True)
 
 
+class EscalationSerializer(serializers.Serializer):
+    escalated = serializers.BooleanField()
+    hours = serializers.IntegerField()
+
+
 class QueueItemSerializer(serializers.ModelSerializer):
     status_label = serializers.CharField(source="get_status_display", read_only=True)
     parcel = serializers.SerializerMethodField()
@@ -411,6 +478,11 @@ class QueueItemSerializer(serializers.ModelSerializer):
     severity = serializers.SerializerMethodField()
     assigned_to_name = serializers.SerializerMethodField()
     assigned_to_me = serializers.SerializerMethodField()
+    escalation = serializers.SerializerMethodField(
+        help_text="Lot 26D : remontée aux principaux (24 h si gravité forte, 72 h sinon). "
+        "`hours` : heures restantes avant la remontée, ou écoulées depuis. Vide si la "
+        "demande n'attend pas de réponse."
+    )
 
     class Meta:
         model = Diagnostic
@@ -430,7 +502,14 @@ class QueueItemSerializer(serializers.ModelSerializer):
             "severity",
             "assigned_to_name",
             "assigned_to_me",
+            "escalation",
         ]
+
+    @extend_schema_field(EscalationSerializer(allow_null=True))
+    def get_escalation(self, obj) -> dict | None:
+        from apps.diagnostics.escalation import state
+
+        return state(obj)
 
     @extend_schema_field(ParcelBriefSerializer)
     def get_parcel(self, obj) -> dict:
@@ -641,6 +720,12 @@ class DiagnosticDecisionSerializer(serializers.Serializer):
     )
 
 
+class TreatedSerializer(serializers.Serializer):
+    treated_on = serializers.DateField(
+        required=False, allow_null=True, help_text="Jour du traitement (aujourd'hui par défaut)."
+    )
+
+
 class CropChoiceSerializer(serializers.Serializer):
     choice = serializers.ChoiceField(
         choices=[
@@ -657,6 +742,7 @@ class QueueCountsSerializer(serializers.Serializer):
     in_progress = serializers.IntegerField()
     validated = serializers.IntegerField()
     rejected = serializers.IntegerField()
+    escalated = serializers.IntegerField(help_text="Lot 26D : remontées aux principaux.")
 
 
 # --- Demandeur (X-Workspace) ------------------------------------------------------------------
@@ -672,7 +758,7 @@ class DiagnosticWorkspacePermission(WorkspacePermission):
             return False
         workspace = resolve_workspace(request)
         request.workspace = workspace
-        verb = "request" if view.action in ("create", "crop") else "view"
+        verb = "request" if view.action in ("create", "crop", "treated") else "view"
         code = f"diagnostics.{verb}"
         if workspace.kind == "personal":
             code = f"personal.{code}"
@@ -791,6 +877,28 @@ class DiagnosticViewSet(
         diagnostic.refresh_from_db()
         return Response(DiagnosticSerializer(diagnostic).data)
 
+    @extend_schema(
+        tags=["diagnostics"],
+        summary="J'ai traité",
+        description="Lot 20C. Le demandeur (le producteur) déclare avoir appliqué le traitement "
+        "de l'agronome, après une réponse validée. Passe aussi par la file d'envoi "
+        "(`diagnostic_treated`), donc fonctionne sans réseau.",
+        request=TreatedSerializer,
+        responses=DiagnosticSerializer,
+    )
+    @action(detail=True, methods=["post"])
+    def treated(self, request, pk=None):
+        diagnostic = self.get_object()
+        serializer = TreatedSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        diagnosis.record_treatment(
+            diagnostic=diagnostic,
+            user=request.user,
+            treated_on=serializer.validated_data.get("treated_on"),
+        )
+        diagnostic.refresh_from_db()
+        return Response(DiagnosticSerializer(diagnostic).data)
+
 
 # --- Équipe agronomique PEST AI ---------------------------------------------------------------
 
@@ -826,15 +934,21 @@ class ReviewQueueViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
         return QueueDetailSerializer if self.action == "retrieve" else QueueItemSerializer
 
     def get_queryset(self):
-        queryset = Diagnostic.objects.select_related(
-            "parcel",
-            "crop",
-            "zone",
-            "organization",
-            "observation",
-            "issue",
-            "protocol",
-            "requested_by",
+        from apps.diagnostics.access import scoped_diagnostics
+
+        # Lot 26A : un agronome qui n'est pas principal ne voit que ses coopératives.
+        queryset = scoped_diagnostics(
+            self.request.user,
+            Diagnostic.objects.select_related(
+                "parcel",
+                "crop",
+                "zone",
+                "organization",
+                "observation",
+                "issue",
+                "protocol",
+                "requested_by",
+            ),
         )
         if self.action != "list":
             return queryset
@@ -850,6 +964,10 @@ class ReviewQueueViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
             queryset = queryset.filter(assigned_to=self.request.user)
         elif params.get("assignee") == "none":
             queryset = queryset.filter(assigned_to__isnull=True)
+        if params.get("escalated") == "1":
+            from apps.diagnostics.escalation import overdue_q
+
+            queryset = queryset.filter(overdue_q())
         newest_first = params.get("status") in ("validated", "rejected")
         return queryset.order_by("-reviewed_at" if newest_first else "created_at")
 
@@ -861,6 +979,13 @@ class ReviewQueueViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
             OpenApiParameter("crop", str, required=False),
             OpenApiParameter("zone", str, required=False),
             OpenApiParameter("assignee", str, required=False, enum=["me", "none"]),
+            OpenApiParameter(
+                "escalated",
+                str,
+                required=False,
+                enum=["1"],
+                description="Lot 26D : seulement les demandes remontées aux principaux.",
+            ),
         ],
     )
     def list(self, request, *args, **kwargs):
@@ -911,14 +1036,21 @@ class ReviewQueueViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
     )
     @action(detail=False, methods=["get"])
     def counts(self, request):
-        rows = Diagnostic.objects.aggregate(
+        from apps.diagnostics.access import scoped_diagnostics
+
+        rows = scoped_diagnostics(request.user, Diagnostic.objects.all()).aggregate(
             **{
                 key: Count("id", filter=Q(status__in=statuses))
                 for key, statuses in STATUS_FILTERS.items()
                 if key != "followups"
             }
         )
-        rows["followups"] = diagnosis.followups_due().count()
+        rows["followups"] = scoped_diagnostics(request.user, diagnosis.followups_due()).count()
+        # Lot 26D : demandes remontées aux principaux.
+        from apps.diagnostics.escalation import overdue
+
+        mine = scoped_diagnostics(request.user, Diagnostic.objects.all())
+        rows["escalated"] = overdue(mine).count()
         return Response(rows)
 
     @extend_schema(

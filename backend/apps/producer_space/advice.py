@@ -41,15 +41,18 @@ def wolof_enabled() -> bool:
 @dataclass
 class Advice:
     id: str
-    kind: str  # delay | step | weather | stage | production
+    kind: str  # delay | step | weather | stage | production | soil | agronomist
     priority: int
     parcel: dict
     cycle: str
     fr: str
     wo: str
+    # Lot 25E : message vocal enregistré par l'agronome (durée en secondes ; 0 si inconnue).
+    recorded: int | None = None
 
     def payload(self, lang: str) -> dict:
-        wo = lang == "wo" and wolof_enabled()
+        # Conseil de l'agronome (lot 25D) : texte libre en français, jamais présenté en wolof.
+        wo = lang == "wo" and wolof_enabled() and self.kind != "agronomist"
         return {
             "id": self.id,
             "kind": self.kind,
@@ -59,13 +62,17 @@ class Advice:
             "parcel": self.parcel,
             "cycle": self.cycle,
             "urgent": self.priority == 0,
+            "recorded": self.recorded is not None,
+            "audio_seconds": self.recorded or None,
         }
 
 
 def producer_cycles(producer):
     """Cycles prévus ou en cours du producteur : il en est l'exploitant (cycle de la
-    coopérative) ou ils sont dans son espace personnel."""
-    from apps.agriculture.models import CropCycle
+    coopérative) ou ils sont dans son espace personnel. Lot 20I : la campagne en cours
+    seulement ; les cycles d'une campagne seulement prévue (saison suivante) attendent
+    qu'elle soit ouverte."""
+    from apps.agriculture.models import CampaignStatus, CropCycle
 
     return (
         CropCycle.objects.filter(
@@ -73,6 +80,7 @@ def producer_cycles(producer):
             is_archived=False,
             status__in=["planned", "in_progress"],
         )
+        .exclude(campaign__status=CampaignStatus.PLANNED)
         .select_related(
             "parcel__commune",
             "campaign",
@@ -210,8 +218,114 @@ def build(producer, *, today=None) -> list[Advice]:
         estimate = yields.estimate(cycle, today=today, zone=zone)
         if estimate.expected_kg:
             add("production", "production", 4, "production", amount=_amount(estimate.expected_kg))
+    out.extend(_soil_advice(producer, today))
+    out.extend(_agronomist_advice(producer, today))
     out.sort(key=lambda a: a.priority)
     return out[:MAX_ITEMS]
+
+
+def _agronomist_advice(producer, today) -> list[Advice]:
+    """Lot 25D : conseils écrits par l'agronome référent de sa coopérative (en français : le
+    texte libre n'est pas traduit ; la voix le lit en français)."""
+    from apps.diagnostics.advice import for_producer
+
+    out = []
+    from apps.diagnostics.advice import voice_line
+
+    for advice, cycle in for_producer(producer, list(producer_cycles(producer)), today):
+        parcel = cycle.parcel
+        text = f"{advice.title}. {advice.text or voice_line(advice.audio_seconds)}"
+        out.append(
+            Advice(
+                id=f"agronomist:{advice.pk}",
+                kind="agronomist",
+                priority=1,
+                parcel={
+                    "id": str(parcel.pk),
+                    "agroid": parcel.agroid,
+                    "local_name": parcel.local_name,
+                },
+                cycle=str(cycle.pk),
+                fr=text,
+                wo=text,
+                recorded=(advice.audio_seconds or 0) if advice.audio_key else None,
+            )
+        )
+    return out
+
+
+def _when(days, due, today) -> tuple[str, str]:
+    """Moment d'une étape de préparation, en français (lu tel quel dans la phrase wolof)."""
+    if days is None:
+        return "après chaque correction", ""
+    if due:
+        from datetime import date
+
+        d = date.fromisoformat(due)
+        if d <= today:
+            return "dès maintenant", ""
+        return f"vers le {_date(d)}", ""
+    return ("au semis" if days == 0 else f"{days} jours avant le semis"), ""
+
+
+def _soil_advice(producer, today) -> list[Advice]:
+    """Bilan de sol de ses parcelles (lot 16b), seulement s'il a été validé ou corrigé par un
+    agronome et reste à jour : jamais un bilan non revu."""
+    from apps.parcels.selectors import personal_parcels
+    from apps.parcels.soil_assessment import assess
+
+    out: list[Advice] = []
+    for parcel in personal_parcels(producer).order_by("agroid"):
+        if not parcel.crop_intents.filter(status="planned").exists():
+            continue
+        result = assess(parcel)
+        review = result.get("review")
+        if result["status"] != "ok" or not review or not review["current"]:
+            continue
+        label = parcel.local_name or parcel.agroid
+        ref = {"id": str(parcel.pk), "agroid": parcel.agroid, "local_name": parcel.local_name}
+        pid = str(parcel.pk)
+
+        def add(key, priority, phrase, _ref=ref, _pid=pid, wo_values=None, **values):
+            out.append(
+                Advice(
+                    id=f"soil:{_pid}:{key}",
+                    kind="soil",
+                    priority=priority,
+                    parcel=_ref,
+                    cycle="",
+                    fr=say(phrase, "fr", **values),
+                    wo=say(phrase, "wo", **{**values, **(wo_values or {})}),
+                )
+            )
+
+        if review["note"]:
+            add("note", 1, "soil_note", parcel=label, note=review["note"][:300])
+        for c in result["crops"]:
+            code = c["crop"]["code"]
+            crop_fr = c["crop"]["name"].lower()
+            if c["suitability"] == "unsuitable":
+                add(f"{code}:unsuitable", 1, "soil_unsuitable", parcel=label, crop=crop_fr)
+                continue
+            steps = [s for s in c["preparation"] if s["code"] != "remeasure"][:2]
+            for s in steps:
+                when, _ = _when(s["days_before_sowing"], s["due_date"], today)
+                dose = s.get("dose")
+                dose_text = ""
+                if dose and dose["validated"]:
+                    amount = dose["for_parcel"] or dose["per_hectare"]
+                    dose_text = f" ({dose['product']}, {amount})"
+                add(
+                    f"{code}:{s['code']}",
+                    2,
+                    "soil_step",
+                    parcel=label,
+                    crop=crop_fr,
+                    title=s["title"].lower(),
+                    dose=dose_text,
+                    when=when,
+                )
+    return out
 
 
 def find(producer, advice_id: str) -> Advice | None:

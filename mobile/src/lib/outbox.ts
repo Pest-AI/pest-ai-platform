@@ -28,6 +28,10 @@ export type EntityType =
   | "soil_test"
   | "visit"
   | "attachment"
+  | "my_observation"
+  | "my_photo"
+  | "my_harvest"
+  | "my_step"
   | "cultivation_unit"
   | "crop_cycle"
   | "crop_operation"
@@ -36,7 +40,11 @@ export type EntityType =
   | "diagnostic_crop"
   | "itinerary_check"
   | "parcel_commune"
-  | "help_request";
+  | "parcel_crop_intent"
+  | "help_request"
+  | "producer_consent"
+  | "diagnostic_treated"
+  | "campaign_enrolment";
 
 export type OutboxStatus = "pending" | "applied" | "rejected" | "conflict";
 
@@ -148,6 +156,21 @@ async function write(who: string, ops: OutboxOp[]) {
   const cutoff = Date.now() - KEEP_APPLIED_DAYS * 86_400_000;
   const kept = ops.filter((o) => o.status !== "applied" || !o.sent_at || Date.parse(o.sent_at) > cutoff);
   await store.set(opsKey(who), JSON.stringify(kept));
+  notify();
+}
+
+/** Identifiant d'installation du compte en cours, s'il existe déjà (en-tête X-Device). */
+export async function currentDeviceId(): Promise<string | null> {
+  const who = await currentOwner();
+  if (!who) return null;
+  const raw = await store.get(deviceKey(who)).catch(() => null);
+  return raw ? (JSON.parse(raw) as DeviceState).installation_id : null;
+}
+
+/** Téléphone révoqué : toutes les saisies gardées sont effacées, quel que soit le compte. */
+export async function wipeOutbox(): Promise<void> {
+  await store.clear().catch(() => undefined);
+  owner = null;
   notify();
 }
 

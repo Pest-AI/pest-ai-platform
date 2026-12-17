@@ -1,3 +1,4 @@
+import { employerLabel } from "@/lib/employers";
 import { CircleCheck, CircleDashed, CirclePause, Route } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -12,9 +13,16 @@ import { formatPhone } from "@/lib/phone";
 import { formatDate } from "@/lib/spaces";
 import { cn } from "@/lib/utils";
 
-import { type AgentRow, ManageAgentDialog, NewAgentDialog, type OrganizationOption } from "./agent-dialogs";
+import {
+  type AgentRow,
+  ManageAgentDialog,
+  NewAgentDialog,
+  type OrganizationOption,
+} from "./agent-dialogs";
 
-export const metadata: Metadata = { title: "Agents terrain · Console d'administration" };
+export const metadata: Metadata = {
+  title: "Agents terrain · Console d'administration",
+};
 
 const STATUS = {
   active: { label: "Actif", tone: "success" },
@@ -23,11 +31,16 @@ const STATUS = {
   revoked: { label: "Retiré", tone: "neutral" },
 } as const;
 
-const GRID = "md:grid-cols-[minmax(0,1.4fr)_minmax(0,1.2fr)_170px_minmax(0,1fr)_100px_84px]";
+const GRID =
+  "md:grid-cols-[minmax(0,1.4fr)_minmax(0,1.2fr)_170px_minmax(0,1fr)_100px_84px]";
 const MAX_ORG_PAGES = 20;
 
 /** Agents terrain : recrutés, affectés et gérés par PEST AI uniquement (24/11/2026). */
-export default async function AdminAgentsPage({ searchParams }: { searchParams: Promise<{ organisation?: string }> }) {
+export default async function AdminAgentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ organisation?: string }>;
+}) {
   const filter = (await searchParams).organisation ?? "";
   const me = await getMe();
   if (!me) redirect("/connexion?erreur=session");
@@ -37,11 +50,20 @@ export default async function AdminAgentsPage({ searchParams }: { searchParams: 
   // Organisations ouvertes à l'affectation (actives ou en attente, non archivées).
   const organizations: OrganizationOption[] = [];
   for (let page = 1; page <= MAX_ORG_PAGES; page++) {
-    const { data } = await api.GET("/api/v1/platform/organizations/", { params: { query: { page } } });
+    const { data } = await api.GET("/api/v1/platform/organizations/", {
+      params: { query: { page } },
+    });
     if (!data) break;
     for (const o of data.results) {
-      if (!o.is_archived && o.status !== "closed" && o.organization_type !== "pest_ai") {
-        organizations.push({ id: o.id, name: o.short_name ? `${o.name} (${o.short_name})` : o.name });
+      if (
+        !o.is_archived &&
+        o.status !== "closed" &&
+        o.organization_type !== "pest_ai"
+      ) {
+        organizations.push({
+          id: o.id,
+          name: o.short_name ? `${o.name} (${o.short_name})` : o.name,
+        });
       }
     }
     if (!data.next) break;
@@ -58,8 +80,17 @@ export default async function AdminAgentsPage({ searchParams }: { searchParams: 
     <AppShell
       nav={ADMIN_NAV}
       activeHref="/admin/agents"
-      workspace={{ name: "Console d'administration", roleLabel: "Plateforme PEST AI", initials: "PA", dark: true }}
-      user={{ firstName: me.first_name, lastName: me.last_name, roleLabel: "Super-admin" }}
+      workspace={{
+        name: "Console d'administration",
+        roleLabel: "Plateforme PEST AI",
+        initials: "PA",
+        dark: true,
+      }}
+      user={{
+        firstName: me.first_name,
+        lastName: me.last_name,
+        roleLabel: "Super-admin",
+      }}
       breadcrumbs={["Console d'administration", "Agents terrain"]}
       spaceLabel="Console Admin"
       search={null}
@@ -73,12 +104,31 @@ export default async function AdminAgentsPage({ searchParams }: { searchParams: 
 
       <StatRow>
         <Stat label="Agents" icon={Route} value={String(data?.count ?? 0)} />
-        <Stat label="Actifs" icon={CircleCheck} valueTone="success" value={String(count("active"))} />
-        <Stat label="En attente d'activation" icon={CircleDashed} iconTone="gold" valueTone="warning" value={String(count("invited"))} />
-        <Stat label="Suspendus" icon={CirclePause} iconTone="night" value={String(count("suspended"))} />
+        <Stat
+          label="Actifs"
+          icon={CircleCheck}
+          valueTone="success"
+          value={String(count("active"))}
+        />
+        <Stat
+          label="En attente d'activation"
+          icon={CircleDashed}
+          iconTone="gold"
+          valueTone="warning"
+          value={String(count("invited"))}
+        />
+        <Stat
+          label="Suspendus"
+          icon={CirclePause}
+          iconTone="night"
+          value={String(count("suspended"))}
+        />
       </StatRow>
 
-      <form className="mt-5 flex flex-wrap items-end gap-2" action="/admin/agents">
+      <form
+        className="mt-5 flex flex-wrap items-end gap-2"
+        action="/admin/agents"
+      >
         <label className="space-y-1.5">
           <span className="block text-[13px] font-medium">Coopérative</span>
           <select
@@ -94,11 +144,17 @@ export default async function AdminAgentsPage({ searchParams }: { searchParams: 
             ))}
           </select>
         </label>
-        <button type="submit" className="h-10 rounded-lg border border-line bg-canvas px-4 text-[14px] font-semibold">
+        <button
+          type="submit"
+          className="h-10 rounded-lg border border-line bg-canvas px-4 text-[14px] font-semibold"
+        >
           Filtrer
         </button>
         {filter ? (
-          <Link href="/admin/agents" className="h-10 px-2 text-[14px] leading-10 text-muted underline">
+          <Link
+            href="/admin/agents"
+            className="h-10 px-2 text-[14px] leading-10 text-muted underline"
+          >
             Effacer
           </Link>
         ) : null}
@@ -107,16 +163,23 @@ export default async function AdminAgentsPage({ searchParams }: { searchParams: 
       <Card className="mt-4 overflow-hidden rounded-2xl">
         {agents.length === 0 ? (
           <div className="px-6 py-14 text-center">
-            <p className="font-display text-[16px] font-semibold">Aucun agent terrain</p>
+            <p className="font-display text-[16px] font-semibold">
+              Aucun agent terrain
+            </p>
             <p className="mt-1 text-[13px] text-muted">
-              {filter ? "Aucun agent affecté à cette coopérative." : "Créez un agent et affectez-le à une coopérative."}
+              {filter
+                ? "Aucun agent affecté à cette coopérative."
+                : "Créez un agent et affectez-le à une coopérative."}
             </p>
           </div>
         ) : (
           <>
             <div
               aria-hidden
-              className={cn("hidden gap-4 border-b border-line bg-surface px-5 py-3 text-[12px] font-semibold text-muted md:grid", GRID)}
+              className={cn(
+                "hidden gap-4 border-b border-line bg-surface px-5 py-3 text-[12px] font-semibold text-muted md:grid",
+                GRID,
+              )}
             >
               <span>Agent</span>
               <span>Coopérative</span>
@@ -127,15 +190,18 @@ export default async function AdminAgentsPage({ searchParams }: { searchParams: 
             </div>
             <ul aria-label="Agents terrain">
               {agents.map((a) => {
-                const status = STATUS[a.status as keyof typeof STATUS] ?? STATUS.invited;
+                const status =
+                  STATUS[a.status as keyof typeof STATUS] ?? STATUS.invited;
                 const row: AgentRow = {
                   id: a.id,
                   firstName: a.user.first_name,
                   lastName: a.user.last_name,
                   phone: a.user.phone_number,
                   status: a.status,
-                  organization: a.organization.short_name || a.organization.name,
+                  organization:
+                    a.organization.short_name || a.organization.name,
                   accountActivated: a.user.account_activated,
+                  employer: a.employer,
                 };
                 return (
                   <li
@@ -150,11 +216,20 @@ export default async function AdminAgentsPage({ searchParams }: { searchParams: 
                         {a.user.first_name} {a.user.last_name}
                       </span>
                       {!a.user.account_activated ? (
-                        <span className="block text-[12px] text-muted">Compte pas encore activé</span>
+                        <span className="block text-[12px] text-muted">
+                          Compte pas encore activé
+                        </span>
                       ) : null}
                     </span>
-                    <span className="col-start-1 truncate text-[14px] md:col-start-auto">{row.organization}</span>
-                    <span className="tabular col-start-1 font-mono text-[13px] md:col-start-auto">{formatPhone(a.user.phone_number)}</span>
+                    <span className="col-start-1 min-w-0 text-[14px] md:col-start-auto">
+                      <span className="block truncate">{row.organization}</span>
+                      <span className="block text-[12px] text-muted">
+                        Employeur : {employerLabel(a.employer)}
+                      </span>
+                    </span>
+                    <span className="tabular col-start-1 font-mono text-[13px] md:col-start-auto">
+                      {formatPhone(a.user.phone_number)}
+                    </span>
                     <span className="col-start-1 md:col-start-auto">
                       <StatusPill tone={status.tone}>{status.label}</StatusPill>
                     </span>

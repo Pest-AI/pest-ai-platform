@@ -15,10 +15,28 @@ const ROLE_TO_SPACE: Record<string, SpaceKey> = {
  */
 export const WEB_OS_ROLES = Object.keys(ROLE_TO_SPACE);
 export const TERRAIN_URL = "https://terrain.pestai.africa";
+export const TERRAIN_STAGING_URL = "https://terrain-staging.pestai.africa";
+
+/**
+ * Adresse de l'app terrain du même environnement que ce Web OS : un code d'activation créé sur
+ * le staging ne marche que sur l'app de staging (même base de données).
+ */
+export function terrainUrl(hostname?: string): string {
+  const host =
+    hostname ?? (typeof window !== "undefined" ? window.location.hostname : "");
+  if (host.startsWith("app-staging.")) return TERRAIN_STAGING_URL;
+  if (host === "localhost" || host === "127.0.0.1")
+    return "http://localhost:8081";
+  return TERRAIN_URL;
+}
 
 type MeLike = {
   is_platform_admin?: boolean;
-  memberships: { workspace: string; status: string; roles: readonly string[] }[];
+  memberships: {
+    workspace: string;
+    status: string;
+    roles: readonly string[];
+  }[];
 };
 
 export function hasWebAccess(roles: readonly string[]): boolean {
@@ -26,17 +44,30 @@ export function hasWebAccess(roles: readonly string[]): boolean {
 }
 
 /** Adhésions (actives ou invitations) qui ouvrent le Web OS. */
-export function webMemberships<M extends MeLike["memberships"][number]>(memberships: M[]): M[] {
-  return memberships.filter((m) => (m.status === "active" || m.status === "invited") && hasWebAccess(m.roles));
+export function webMemberships<M extends MeLike["memberships"][number]>(
+  memberships: M[],
+): M[] {
+  return memberships.filter(
+    (m) =>
+      (m.status === "active" || m.status === "invited") &&
+      hasWebAccess(m.roles),
+  );
 }
 
 export function canUseWebOS(me: MeLike): boolean {
-  return Boolean(me.is_platform_admin) || webMemberships(me.memberships).length > 0;
+  return (
+    Boolean(me.is_platform_admin) || webMemberships(me.memberships).length > 0
+  );
 }
 
 /** L'espace choisi est-il ouvert dans le Web OS pour cet utilisateur ? */
 export function isWebWorkspace(me: MeLike, workspace: string): boolean {
-  return me.memberships.some((m) => m.workspace === workspace && m.status === "active" && hasWebAccess(m.roles));
+  return me.memberships.some(
+    (m) =>
+      m.workspace === workspace &&
+      m.status === "active" &&
+      hasWebAccess(m.roles),
+  );
 }
 
 /** Espaces accessibles pour une liste de rôles d'organisation (sans doublon, ordre stable). */
@@ -82,7 +113,10 @@ export const ORGANIZATION_TYPE_LABELS: Record<string, string> = {
   pest_ai: "PEST AI",
 };
 
-export const ORGANIZATION_STATUS: Record<string, { label: string; tone: "success" | "warning" | "danger" | "neutral" }> = {
+export const ORGANIZATION_STATUS: Record<
+  string,
+  { label: string; tone: "success" | "warning" | "danger" | "neutral" }
+> = {
   active: { label: "Active", tone: "success" },
   pending: { label: "En attente", tone: "warning" },
   suspended: { label: "Suspendue", tone: "danger" },
@@ -91,7 +125,22 @@ export const ORGANIZATION_STATUS: Record<string, { label: string; tone: "success
 
 /** Initiales d'une organisation : « Coopérative agricole de Ross Béthio » → « RB ». */
 export function organizationInitials(name: string): string {
-  const stop = new Set(["de", "des", "du", "la", "le", "les", "et", "d", "l", "coopérative", "cooperative", "agricole", "union", "gie"]);
+  const stop = new Set([
+    "de",
+    "des",
+    "du",
+    "la",
+    "le",
+    "les",
+    "et",
+    "d",
+    "l",
+    "coopérative",
+    "cooperative",
+    "agricole",
+    "union",
+    "gie",
+  ]);
   const words = name
     .split(/[\s'’-]+/)
     .filter(Boolean)
@@ -113,7 +162,12 @@ export function formatDate(iso: string): string {
 }
 
 /** Nombre de dates (arrivées dans l'organisation) comprises dans les `days` derniers jours. */
-export function countSince(dates: (string | null | undefined)[], days: number, now: number = Date.now()): number {
+export function countSince(
+  dates: (string | null | undefined)[],
+  days: number,
+  now: number = Date.now(),
+): number {
   const from = now - days * 24 * 3600 * 1000;
-  return dates.filter((d) => d && Date.parse(d) >= from && Date.parse(d) <= now).length;
+  return dates.filter((d) => d && Date.parse(d) >= from && Date.parse(d) <= now)
+    .length;
 }

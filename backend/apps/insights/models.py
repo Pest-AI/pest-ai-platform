@@ -119,6 +119,7 @@ class ServiceFeature(models.TextChoices):
     HELP_SUMMARY = "help_summary", "Résumé des messages vocaux (Claude)"
     TTS = "tts", "Lecture vocale des conseils (ADIA TTS)"
     ASR = "asr", "Transcription des messages vocaux (ADIA ASR)"
+    SMS = "sms", "SMS aux producteurs (Orange)"
 
 
 class ServiceUsage(models.Model):

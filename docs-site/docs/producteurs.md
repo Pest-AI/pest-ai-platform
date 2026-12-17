@@ -52,6 +52,32 @@ Si le registre contient déjà le même téléphone, ou le même nom dans la mê
 - Personne différente : renvoyer la demande avec `"confirm_new": true`.
 - Un producteur **indépendant** ne peut pas être rattaché par une organisation seule : son accord sera nécessaire.
 
+## Doublons pendant la saisie (lot 19F)
+
+L'app terrain n'attend plus l'envoi pour signaler un doublon : pendant la saisie, elle appelle
+`GET /api/v1/producers/duplicates/` avec le téléphone complet (`phone`), ou le nom et la localité
+(`first_name`, `last_name`, `locality`). Mêmes règles et même minimisation que la réponse 409
+(prénom et initiale du nom hors de l'organisation, deux derniers chiffres du téléphone).
+Permission : `producers.create`. Sans réseau, le contrôle se fait à l'envoi (409, comme avant).
+
+## Accords du producteur (lot 19F)
+
+À l'enrôlement, l'agent recueille avec le producteur :
+
+| Accord | Champ | Règle |
+|---|---|---|
+| Utilisation des données par PEST AI | `data_use` | **Obligatoire** : sans lui, pas d'enrôlement |
+| Conseils et alertes par SMS | `sms` | Seulement avec un téléphone principal ; c'est aussi l'accord SMS du téléphone (SMS de bienvenue au premier accord) |
+| Partage avec sa coopérative et sa section | `coop_sharing` | Facultatif |
+| Accord à voix haute | `audio` | Facultatif : `{data (base64), mime, seconds}`, 3 Mo au plus ; utile quand le producteur ne lit pas le texte |
+
+- `POST /api/v1/producers/{id}/consents/` enregistre un recueil ; `GET` renvoie le plus récent
+  de l'organisation (204 s'il n'y en a pas) ; `GET …/consents/{id}/audio/` fait écouter l'accord vocal.
+- Un recueil n'est **jamais modifié ni supprimé** (blocage dans la base) : un changement d'avis
+  est un nouveau recueil, le plus récent fait foi.
+- Hors ligne, l'app envoie l'accord avec la file d'envoi (`producer_consent`), juste après le
+  producteur ; l'audio n'est pas gardé dans la trace de synchronisation.
+
 ## Autres routes
 
 | Route | Permission | Effet |
@@ -60,6 +86,8 @@ Si le registre contient déjà le même téléphone, ou le même nom dans la mê
 | `GET /api/v1/producers/{id}/` | `producers.view` | Fiche |
 | `PATCH /api/v1/producers/{id}/` | `producers.manage` | Fiche, téléphone principal, type de relation, n° d'adhérent |
 | `POST /api/v1/producers/{id}/detach/` | `producers.manage` | Clôt le rattachement (rien n'est supprimé) ; retire le rôle `producer` |
+| `GET /api/v1/producers/duplicates/` | `producers.create` | Doublons probables pendant la saisie |
+| `GET`, `POST /api/v1/producers/{id}/consents/` | `producers.create` | Accords du producteur (lot 19F) |
 | `GET /api/v1/workspace/` | — | Rôles et permissions du compte dans l'espace demandé |
 
 Le détail de chaque champ est dans la **Référence API** (menu du haut).

@@ -25,6 +25,9 @@ if _env_file.exists():
 PEST_AI_VERSION = "0.0.1"
 # Environnement affiché par /api/v1/health/ : local, staging, production.
 PEST_AI_ENVIRONMENT = env("PEST_AI_ENVIRONMENT", default="local")
+# Routes techniques (lot 13) : ouvertes partout sauf en production, sauf décision contraire.
+API_DOCS_ENABLED = env.bool("API_DOCS_ENABLED", default=PEST_AI_ENVIRONMENT != "production")
+DJANGO_ADMIN_ENABLED = env.bool("DJANGO_ADMIN_ENABLED", default=PEST_AI_ENVIRONMENT != "production")
 
 # ── Sécurité ──────────────────────────────────────────────
 SECRET_KEY = env("DJANGO_SECRET_KEY")
@@ -70,8 +73,11 @@ LOCAL_APPS = [
     "apps.insights",
     "apps.geo",
     "apps.weather",
+    "apps.messaging",
+    "apps.agenda",
     "apps.producer_space",
     "apps.itineraries",
+    "apps.contracts",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -81,6 +87,8 @@ MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
+    # Téléphone perdu ou volé : requêtes de l'appareil refusées (apps/sync/device_guard.py).
+    "apps.sync.device_guard.DeviceGuardMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
@@ -162,6 +170,7 @@ REST_FRAMEWORK = {
         "account_activation": env.str("THROTTLE_ACCOUNT_ACTIVATION", default="20/hour"),
         # Tentatives de connexion par numéro de téléphone (voir apps.accounts.throttling).
         "auth_login": env.str("THROTTLE_AUTH_LOGIN", default="10/min"),
+        "auth_pin": env.str("THROTTLE_AUTH_PIN", default="10/min"),
     },
 }
 
@@ -236,9 +245,17 @@ SPECTACULAR_SETTINGS = {
     "SCHEMA_PATH_PREFIX": r"/api/v1",
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
+        "WebSessionKindEnum": "apps.accounts.sessions.WEB_KINDS",
         "NotificationKindEnum": "apps.notifications.models.Kind",
+        "SoilReliabilityLevelEnum": "apps.parcels.soil_assessment.RELIABILITY_LEVELS",
+        "LevelEnum": "apps.diagnostics.models.AlertLevel",
+        "SoilReviewDecisionEnum": "apps.parcels.models.SoilReviewDecision",
+        "SoilAssessmentStatusEnum": "apps.parcels.soil_assessment.ASSESSMENT_STATUSES",
+        "SmsCancelReasonEnum": "apps.messaging.models.SmsCancelReason",
         "MembershipStatusEnum": "apps.organizations.models.MembershipStatus",
+        "EmployerEnum": "apps.organizations.models.Employer",
         "DiagnosticStatusEnum": "apps.diagnostics.models.DiagnosticStatus",
+        "KnowledgeKindEnum": "apps.diagnostics.models.KnowledgeKind",
         "AnalysisStatusEnum": "apps.diagnostics.models.AnalysisStatus",
         "DiagnosticDecisionEnum": "apps.diagnostics.models.ReviewDecision",
         "ResearchCaseStatusEnum": "apps.diagnostics.models.CaseStatus",
@@ -344,6 +361,19 @@ PRODUCER_DIAGNOSTICS_PER_MONTH = env.int("PRODUCER_DIAGNOSTICS_PER_MONTH", defau
 PRODUCER_VOICE_MODE = env("PRODUCER_VOICE_MODE", default="thread")
 # Notifications sur le téléphone (Web Push, lot 8) : clés VAPID générées une fois par
 # `manage.py generate_vapid_keys`, saisies dans Render. Sans clés : rien n'est envoyé.
+# SMS aux producteurs (lot 17) : API SMS d'Orange Sénégal. Clés saisies dans Render par le
+# fondateur ; sans clés, les SMS sont seulement enregistrés (« envoi non branché »).
+ORANGE_SMS_CLIENT_ID = env("ORANGE_SMS_CLIENT_ID", default="")
+ORANGE_SMS_CLIENT_SECRET = env("ORANGE_SMS_CLIENT_SECRET", default="")
+ORANGE_SMS_SENDER_NUMBER = env("ORANGE_SMS_SENDER_NUMBER", default="2210000")
+ORANGE_SMS_SENDER_NAME = env("ORANGE_SMS_SENDER_NAME", default="")
+SMS_MODE = env("SMS_MODE", default="thread")
+SMS_WEEKLY_LIMIT = env.int("SMS_WEEKLY_LIMIT", default=4)
+SMS_DAILY_LIMIT = env.int("SMS_DAILY_LIMIT", default=300)
+SMS_COST_FCFA = env.float("SMS_COST_FCFA", default=10)
+# Pas de SMS la nuit (heure de Dakar) : de SMS_QUIET_FROM h à SMS_QUIET_UNTIL h.
+SMS_QUIET_FROM = env.int("SMS_QUIET_FROM", default=21)
+SMS_QUIET_UNTIL = env.int("SMS_QUIET_UNTIL", default=6)
 VAPID_PUBLIC_KEY = env("VAPID_PUBLIC_KEY", default="")
 VAPID_PRIVATE_KEY = env("VAPID_PRIVATE_KEY", default="")
 VAPID_SUBJECT = env("VAPID_SUBJECT", default="mailto:contact@pestai.africa")
@@ -353,9 +383,21 @@ ALERT_HEAVY_RAIN_MM = env.int("ALERT_HEAVY_RAIN_MM", default=30)
 ALERT_HEAT_C = env.int("ALERT_HEAT_C", default=40)
 ALERT_DRY_DAYS = env.int("ALERT_DRY_DAYS", default=10)
 PRODUCER_WOLOF_DRAFTS = env.bool("PRODUCER_WOLOF_DRAFTS", default=DIAGNOSTIC_USE_DRAFT_KNOWLEDGE)
+# Lot 20G (décision du 09/12/2026) : le producteur passe par une coopérative et ne crée ni champ
+# ni cycle. True rouvre la gestion de son espace (producteur indépendant, phase 2 ou 3).
+PRODUCER_SELF_MANAGEMENT = env.bool("PRODUCER_SELF_MANAGEMENT", default=False)
+# Lot 21B (décision du 09/12/2026) : administrateur et gérant de coopérative en supervision
+# (consultation) ; PEST AI et ses agents enrôlent. False rend l'ancienne gestion par la
+# coopérative.
+COOP_SUPERVISION = env.bool("COOP_SUPERVISION", default=True)
+# Lot 21C : un service absent du contrat en cours est fermé (false : tout reste ouvert).
+CONTRACT_SERVICES_ENFORCED = env.bool("CONTRACT_SERVICES_ENFORCED", default=True)
+# Jours de grâce après la fin d'un contrat non renouvelé, avant la fermeture des services.
+CONTRACT_GRACE_DAYS = env.int("CONTRACT_GRACE_DAYS", default=30)
 # Seuil en trois niveaux (lot 2) : confiance à partir de laquelle des premiers conseils sans
 # produit sont montrés avant l'agronome, et seuil de la confiance moyenne.
-DIAGNOSTIC_HIGH_CONFIDENCE = env.float("DIAGNOSTIC_HIGH_CONFIDENCE", default=0.8)
+# Lot 19C : 75 % (consigne du fondateur, 08/12/2026 ; 0,8 avant). Réglable par variable.
+DIAGNOSTIC_HIGH_CONFIDENCE = env.float("DIAGNOSTIC_HIGH_CONFIDENCE", default=0.75)
 DIAGNOSTIC_MEDIUM_CONFIDENCE = env.float("DIAGNOSTIC_MEDIUM_CONFIDENCE", default=0.5)
 # Confiance minimale de l'IA dans la culture reconnue pour demander une confirmation.
 DIAGNOSTIC_CROP_CHECK_CONFIDENCE = env.float("DIAGNOSTIC_CROP_CHECK_CONFIDENCE", default=0.7)

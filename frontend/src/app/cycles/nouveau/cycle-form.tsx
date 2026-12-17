@@ -16,7 +16,7 @@ import { type FormState, createCycle } from "../../campagnes/actions";
 import { SELECT } from "../../campagnes/campaign-dialogs";
 
 type Crop = { code: string; name_fr: string; varieties: { id: string; name: string }[] };
-type Campaign = { id: string; name: string };
+type Campaign = { id: string; name: string; crops: string[] };
 type ParcelHit = { id: string; agroid: string | null; local_name: string };
 type ParcelInfo = ParcelHit & {
   area_m2: string | null;
@@ -117,7 +117,16 @@ export function CycleForm({
   const [parcel, setParcel] = useState<ParcelInfo | null>(initialParcel);
   const [crop, setCrop] = useState("");
   const [started, setStarted] = useState(false);
+  const [campaign, setCampaign] = useState(defaultCampaign);
   const varieties = crops.find((c) => c.code === crop)?.varieties ?? [];
+  // Lot 22 : seules les spéculations de la campagne choisie (toutes si elle n'en a pas).
+  const planned = campaigns.find((c) => c.id === campaign)?.crops ?? [];
+  const offered = planned.length ? crops.filter((c) => planned.includes(c.code)) : crops;
+  const chooseCampaign = (next: string) => {
+    setCampaign(next);
+    const allowed = campaigns.find((c) => c.id === next)?.crops ?? [];
+    if (crop && allowed.length && !allowed.includes(crop)) setCrop("");
+  };
 
   return (
     <form action={action} className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
@@ -149,7 +158,7 @@ export function CycleForm({
         <fieldset>
           <legend className="text-[13px] font-medium">Culture</legend>
           <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-5">
-            {crops.map((c) => (
+            {offered.map((c) => (
               <label
                 key={c.code}
                 className="flex h-11 cursor-pointer items-center justify-center rounded-lg border border-line text-[14px] font-medium hover:bg-surface has-[:checked]:border-brand-800 has-[:checked]:bg-brand-50 has-[:checked]:text-brand-800"
@@ -186,7 +195,7 @@ export function CycleForm({
 
         <div className="space-y-1.5">
           <Label htmlFor="campaign">Campagne</Label>
-          <select id="campaign" name="campaign" defaultValue={defaultCampaign} className={SELECT}>
+          <select id="campaign" name="campaign" value={campaign} onChange={(e) => chooseCampaign(e.target.value)} className={SELECT}>
             <option value="">Hors campagne</option>
             {campaigns.map((c) => (
               <option key={c.id} value={c.id}>

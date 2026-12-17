@@ -424,6 +424,13 @@ class Diagnostic(BaseModel, SpaceModel):
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
     followup_at = models.DateTimeField(null=True, blank=True)
+    # Lot 20C : le producteur dit « J'ai traité » (date du traitement, déclarée par lui).
+    treated_at = models.DateTimeField(
+        null=True, blank=True, help_text="Traitement fait, déclaré par le demandeur."
+    )
+    treated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     # Lot 2 : organe photographié, contrôle de la culture, seuil et premiers conseils.
     plant_part = models.CharField(
         max_length=8,
@@ -671,6 +678,9 @@ class AgronomistProfile(BaseModel):
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="agronomist_profile"
     )
     title = models.CharField(max_length=120, blank=True, default="", help_text="Fonction.")
+    # Lot 26A : l'agronome principal voit toutes les coopératives et tous les diagnostics ;
+    # les autres agronomes PEST AI, seulement ceux des coopératives dont ils sont référents.
+    is_principal = models.BooleanField(default=False)
     crops = models.ManyToManyField("agriculture.Crop", blank=True, related_name="+")
     zones = models.ManyToManyField(AgroZone, blank=True, related_name="+")
 
@@ -680,6 +690,16 @@ class AgronomistProfile(BaseModel):
 
     def __str__(self) -> str:
         return f"Agronome {self.user_id}"
+
+
+class LeadAgronomistQuerySet(models.QuerySet):
+    """Lot 26B : un agronome désigné doit accepter l'invitation avant de voir la coopérative."""
+
+    def accepted(self):
+        return self.filter(agronomist__isnull=False, accepted_at__isnull=False)
+
+    def pending(self):
+        return self.filter(agronomist__isnull=False, accepted_at__isnull=True)
 
 
 class LeadAgronomist(BaseModel):
@@ -709,6 +729,10 @@ class LeadAgronomist(BaseModel):
         related_name="+",
         help_text="Adhésion ouverte par cette affectation (révoquée quand elle prend fin).",
     )
+    # Lot 26B : invitation acceptée par l'agronome (vide : en attente de sa réponse).
+    accepted_at = models.DateTimeField(null=True, blank=True)
+
+    objects = LeadAgronomistQuerySet.as_manager()
 
     class Meta:
         db_table = "diagnostics_lead_agronomist"
@@ -842,3 +866,66 @@ class ZoneAlert(BaseModel):
 
     def __str__(self) -> str:
         return self.title
+
+
+class AgronomistAdvice(BaseModel):
+    """Lot 25D : conseil de l'agronome référent pour les producteurs d'une coopérative (une
+    culture, ou toutes), écrit, vocal (lot 25E) ou les deux. Envoyé dans leur app
+    (notification et « Conseils du jour »), visible jusqu'à `visible_until`. Jamais modifié
+    ni supprimé après l'envoi."""
+
+    organization = models.ForeignKey(
+        "organizations.Organization", on_delete=models.PROTECT, related_name="+"
+    )
+    crop = models.ForeignKey(
+        "agriculture.Crop",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+        help_text="Vide : tous les producteurs de la coopérative.",
+    )
+    title = models.CharField(max_length=80)
+    text = models.TextField(max_length=600, blank=True, default="")
+    # Lot 25E : message vocal de l'agronome (enregistré dans le Web OS), écouté dans l'app.
+    audio_key = models.CharField(max_length=255, blank=True, default="")
+    audio_mime = models.CharField(max_length=40, blank=True, default="")
+    audio_seconds = models.PositiveSmallIntegerField(null=True, blank=True)
+    visible_until = models.DateField()
+    recipients = models.PositiveIntegerField(default=0, help_text="Producteurs avec l'app.")
+
+    class Meta:
+        db_table = "diagnostics_agronomist_advice"
+        ordering = ["-created_at"]
+        verbose_name = "conseil de l'agronome"
+        verbose_name_plural = "conseils de l'agronome"
+        indexes = [models.Index(fields=["organization", "visible_until"], name="advice_org_until")]
+
+
+class KnowledgeKind(models.TextChoices):
+    """Lot 26C : fiches de la base à valider, réparties entre agronomes."""
+
+    ISSUE = "issue", "Fiche phytosanitaire"
+    CALENDAR = "calendar", "Calendrier cultural"
+    ITINERARY = "itinerary", "Itinéraire technique"
+    YIELD = "yield", "Rendement de référence"
+
+
+class KnowledgeAssignment(BaseModel):
+    """Lot 26C : un agronome principal donne une fiche précise à un agronome.
+
+    Sans cette ligne, une fiche revient aux agronomes qui suivent sa culture (profil), et aux
+    agronomes principaux si personne ne la suit."""
+
+    kind = models.CharField(max_length=16, choices=KnowledgeKind.choices)
+    object_id = models.UUIDField()
+    assignee = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        db_table = "diagnostics_knowledge_assignment"
+        verbose_name = "fiche attribuée"
+        constraints = [
+            models.UniqueConstraint(fields=["kind", "object_id"], name="one_assignee_per_fiche")
+        ]

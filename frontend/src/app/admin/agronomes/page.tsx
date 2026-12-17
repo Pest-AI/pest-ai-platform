@@ -1,3 +1,4 @@
+import { employerLabel } from "@/lib/employers";
 import { CircleCheck, CircleDashed, ShieldCheck, Wheat } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -252,6 +253,7 @@ export default async function AdminAgronomistsPage({
                   organization:
                     a.organization.short_name || a.organization.name,
                   accountActivated: a.user.account_activated,
+                  employer: a.employer,
                 };
                 const specialties = [
                   ...(profile?.crops ?? []).map((c) => cropName[c] ?? c),
@@ -285,7 +287,7 @@ export default async function AdminAgronomistsPage({
                       <span className="truncate">{row.organization}</span>
                       {pestAi ? (
                         <span className="shrink-0 rounded-md bg-deep px-2 py-0.5 text-[11.5px] font-bold text-gold">
-                          Valide
+                          {profile?.principal ? "Principal" : "Valide"}
                         </span>
                       ) : null}
                     </span>
@@ -293,6 +295,9 @@ export default async function AdminAgronomistsPage({
                       {specialties.length
                         ? specialties.join(" · ")
                         : "À renseigner"}
+                      <span className="mt-0.5 block text-[12px]">
+                        Employeur : {employerLabel(a.employer)}
+                      </span>
                       {pestAi && profile?.organizations?.length ? (
                         <span className="mt-0.5 block text-ink">
                           Référent :{" "}
@@ -314,6 +319,8 @@ export default async function AdminAgronomistsPage({
                           crops: profile?.crops ?? [],
                           zones: profile?.zones ?? [],
                           organizations: profile?.organizations ?? [],
+                          principal: profile?.principal ?? false,
+                          pending: profile?.pending_organizations ?? [],
                         }}
                         crops={cropChoices}
                         zones={zoneChoices}

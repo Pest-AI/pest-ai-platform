@@ -2,8 +2,12 @@
 
 Être référent donne l'accès agronome à l'espace de l'organisation (parcelles, producteurs,
 cycles, visites : rôle « agronome », en consultation) pour suivre son terrain. Cet accès est
-ouvert à l'affectation et refermé quand elle prend fin, sauf s'il existait déjà avant (adhésion
-donnée autrement : on n'y touche pas).
+refermé quand l'affectation prend fin, sauf s'il existait déjà avant (adhésion donnée autrement :
+on n'y touche pas).
+
+Lot 26B (15/12/2026) : la désignation est une **invitation**. L'agronome l'accepte (l'accès
+s'ouvre alors) ou la refuse (la coopérative redevient sans référent, les agronomes principaux
+sont prévenus). Un agronome qui se désigne lui-même n'a rien à accepter.
 """
 
 from django.db import transaction
@@ -76,7 +80,7 @@ def set_lead(organization: Organization, agronomist, by) -> LeadAgronomist | Non
     elif lead.agronomist_id == (agronomist.pk if agronomist else None):
         # Même référent : on s'assure seulement que son accès est ouvert (affectations faites
         # avant l'ouverture automatique de l'accès, ou accès refermé entre-temps).
-        if agronomist is not None:
+        if agronomist is not None and lead.accepted_at is not None:
             opened = _open_access(organization, agronomist, by)
             if opened is not None:
                 lead.granted_membership = opened
@@ -86,8 +90,78 @@ def set_lead(organization: Organization, agronomist, by) -> LeadAgronomist | Non
     else:
         _close_access(lead, by)
     lead.agronomist = agronomist
-    if agronomist is not None:
-        lead.granted_membership = _open_access(organization, agronomist, by)
+    lead.accepted_at = None
+    lead.granted_membership = None
     lead.updated_by = by
+    if agronomist is not None and agronomist.pk == getattr(by, "pk", None):
+        # Il se désigne lui-même : pas d'invitation à accepter.
+        lead.accepted_at = timezone.now()
+        lead.granted_membership = _open_access(organization, agronomist, by)
     lead.save()
+    if agronomist is not None and lead.accepted_at is None:
+        _invite_notice(lead, by)
     return lead
+
+
+def _name(user) -> str:
+    return f"{user.first_name} {user.last_name}".strip() or "Un agronome"
+
+
+def _invite_notice(lead, by) -> None:
+    from apps.notifications.models import Kind
+    from apps.notifications.services import notify
+
+    notify(
+        lead.agronomist,
+        kind=Kind.TEAM_INVITATION,
+        title=f"Invitation : rejoindre {lead.organization.name} comme agronome référent",
+        body=f"Envoyée par {_name(by)}. Acceptez ou refusez dans « À faire ».",
+        link="/agronome",
+        key=f"lead-invite-{lead.pk}-{lead.updated_at:%Y%m%d%H%M%S}",
+    )
+
+
+@transaction.atomic
+def accept(organization: Organization, agronomist) -> LeadAgronomist:
+    """L'agronome accepte de devenir référent : son accès à l'espace s'ouvre."""
+    lead = (
+        LeadAgronomist.objects.select_for_update()
+        .pending()
+        .filter(organization=organization, agronomist=agronomist)
+        .first()
+    )
+    if lead is None:
+        raise ValidationError({"detail": "Aucune invitation en attente pour cette coopérative."})
+    lead.accepted_at = timezone.now()
+    lead.granted_membership = _open_access(organization, agronomist, agronomist)
+    lead.updated_by = agronomist
+    lead.save(update_fields=["accepted_at", "granted_membership", "updated_by", "updated_at"])
+    return lead
+
+
+@transaction.atomic
+def decline(organization: Organization, agronomist) -> None:
+    """L'agronome refuse : la coopérative redevient sans référent ; les principaux le savent."""
+    from apps.diagnostics.diagnosis import principals
+    from apps.notifications.models import Kind
+    from apps.notifications.services import notify_many
+
+    lead = (
+        LeadAgronomist.objects.select_for_update()
+        .pending()
+        .filter(organization=organization, agronomist=agronomist)
+        .first()
+    )
+    if lead is None:
+        raise ValidationError({"detail": "Aucune invitation en attente pour cette coopérative."})
+    lead.agronomist = None
+    lead.updated_by = agronomist
+    lead.save(update_fields=["agronomist", "updated_by", "updated_at"])
+    notify_many(
+        [u for u in principals() if u.pk != agronomist.pk],
+        kind=Kind.TEAM_INVITATION,
+        title=f"{_name(agronomist)} a refusé de rejoindre {organization.name}",
+        body="La coopérative est sans référent : désignez-en un autre (Équipe).",
+        link="/agronome/equipe",
+        key=f"lead-declined-{lead.pk}-{timezone.now():%Y%m%d%H%M%S}",
+    )

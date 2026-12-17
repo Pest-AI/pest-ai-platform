@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * Choix de la campagne agricole, dans la barre du haut (maquette AI Studio).
+ * Choix de la campagne agricole, dans la barre latérale (lot 23 ; barre du haut avant).
  * Toutes les pages de l'espace s'y alignent ; « Toutes les campagnes » lève le filtre.
  */
-import { CalendarRange, Check, ChevronDown } from "lucide-react";
+import { CalendarRange, Check, ChevronsUpDown } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -64,17 +64,14 @@ export function CampaignSwitcher({ options, selected }: { options: Option[]; sel
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Campagne : ${selected?.name ?? "toutes les campagnes"}. Changer`}
-        className={cn(
-          "flex h-10 max-w-[230px] items-center gap-2 rounded-xl px-3 text-[13.5px] font-bold transition-colors",
-          selected ? "bg-deep text-white hover:bg-forest" : "bg-subtle text-ink hover:bg-[#e2ebe2]",
-        )}
+        className="flex min-h-11 w-full items-center gap-2.5 rounded-xl bg-brand-800 px-3 py-2 text-left text-[13px] font-semibold text-white transition-colors hover:bg-brand-700"
       >
-        <CalendarRange className={cn("size-4 shrink-0", selected ? "text-gold" : "text-forest")} aria-hidden />
-        <span className="truncate">{selected?.name ?? "Toutes les campagnes"}</span>
-        <ChevronDown className="size-4 shrink-0 opacity-70" aria-hidden />
+        <CalendarRange className="size-4 shrink-0 text-gold" aria-hidden />
+        <span className="line-clamp-2 min-w-0 flex-1 leading-[17px]">{selected?.name ?? "Toutes les campagnes"}</span>
+        <ChevronsUpDown className="size-4 shrink-0 text-brand-200" aria-hidden />
       </button>
       {open ? (
-        <div role="menu" className="absolute right-0 z-50 mt-2 w-72 overflow-hidden rounded-2xl bg-canvas py-1.5 shadow-pop">
+        <div role="menu" className="absolute inset-x-0 z-50 mt-2 overflow-hidden rounded-2xl bg-canvas py-1.5 text-ink shadow-pop">
           <p className="border-b border-line px-4 pt-1.5 pb-2.5 text-[12px] font-bold text-muted">Campagne agricole affichée</p>
           <div className="max-h-80 overflow-y-auto py-1">
             {options.map((c) => item(c.id, c.name, STATUS[c.status] ?? null, selected?.id === c.id))}

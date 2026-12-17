@@ -7,7 +7,7 @@ WGS 84. En entrée, `Polygon`, `MultiPolygon` ou `Feature` ; en sortie, toujours
 from decimal import Decimal
 
 from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import extend_schema_field
+from drf_spectacular.utils import extend_schema_field, inline_serializer
 from rest_framework import serializers
 
 from apps.files.serializers import AttachmentSerializer
@@ -30,9 +30,11 @@ from apps.parcels.models import (
     ParcelOwnership,
     ParcelSiteProfile,
     RentType,
+    SoilReviewDecision,
     SoilTest,
     TenureType,
 )
+from apps.parcels.soil_assessment import ASSESSMENT_STATUSES, RELIABILITY_LEVELS
 
 GEOJSON_HELP = (
     "Contour GeoJSON : Polygon, MultiPolygon ou Feature, coordonnées [longitude, latitude] "
@@ -671,6 +673,17 @@ class EnrolmentOwnershipSerializer(serializers.Serializer):
         return attrs
 
 
+class CropIntentWriteSerializer(serializers.Serializer):
+    crop = serializers.SlugField(help_text="Code de la culture (rice, onion…).")
+    season_type = serializers.ChoiceField(
+        choices=[("", "Pas encore choisie"), "rainy", "cold_dry", "hot_dry", "other"],
+        required=False,
+        allow_blank=True,
+        default="",
+    )
+    planned_sowing_date = serializers.DateField(required=False, allow_null=True)
+
+
 class ParcelCreateSerializer(GeometryInputMixin):
     local_name = serializers.CharField(max_length=150, required=False, allow_blank=True)
     geometry = serializers.JSONField(required=False, allow_null=True, help_text=GEOJSON_HELP)
@@ -711,6 +724,11 @@ class ParcelCreateSerializer(GeometryInputMixin):
         required=False,
         allow_null=True,
         help_text="Mesure du kit de sol faite à l'enrôlement (facultative).",
+    )
+    crop_intents = CropIntentWriteSerializer(
+        many=True,
+        required=False,
+        help_text="Cultures prévues sur la parcelle, plusieurs possibles (lot 16).",
     )
 
     def validate_position(self, value):
@@ -925,3 +943,161 @@ class ImportCommitSerializer(serializers.Serializer):
     include_flagged = serializers.BooleanField(
         default=False, help_text="Créer aussi les lignes signalées (à vérifier)."
     )
+
+
+# ── Cultures prévues et bilan de sol (lot 16) ─────────────────────────────
+
+
+class CropIntentsWriteSerializer(serializers.Serializer):
+    crops = CropIntentWriteSerializer(many=True, min_length=1, max_length=10)
+
+
+class CropIntentSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    crop = serializers.SerializerMethodField()
+    season_type = serializers.CharField()
+    season_label = serializers.SerializerMethodField()
+    planned_sowing_date = serializers.DateField(allow_null=True)
+    status = serializers.CharField()
+    created_at = serializers.DateTimeField()
+
+    @extend_schema_field(
+        inline_serializer(
+            "CropIntentCrop", {"code": serializers.CharField(), "name": serializers.CharField()}
+        )
+    )
+    def get_crop(self, intent):
+        return {"code": intent.crop.code, "name": intent.crop.name_fr}
+
+    @extend_schema_field(serializers.CharField())
+    def get_season_label(self, intent):
+        from apps.agriculture.models import SeasonType
+
+        return dict(SeasonType.choices).get(intent.season_type, "")
+
+
+class CropIntentWithdrawSerializer(serializers.Serializer):
+    intent = serializers.UUIDField()
+
+
+class SoilAssessmentParameterSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    label = serializers.CharField()
+    unit = serializers.CharField()
+    value = serializers.CharField()
+    state = serializers.ChoiceField(
+        choices=["ideal", "watch_low", "watch_high", "critical_low", "critical_high", "unknown"]
+    )
+    state_label = serializers.CharField()
+    ideal_min = serializers.CharField(allow_null=True)
+    ideal_max = serializers.CharField(allow_null=True)
+    alert_low = serializers.CharField(allow_null=True)
+    alert_high = serializers.CharField(allow_null=True)
+    threshold_validated = serializers.BooleanField()
+
+
+class SoilFindingSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    severity = serializers.ChoiceField(choices=["info", "warning", "critical"])
+    title = serializers.CharField()
+    explanation = serializers.CharField()
+
+
+class SoilDoseSerializer(serializers.Serializer):
+    product = serializers.CharField()
+    per_hectare = serializers.CharField()
+    for_parcel = serializers.CharField(
+        allow_null=True, help_text="Quantité pour la surface de la parcelle (vide sans surface)."
+    )
+    instructions = serializers.CharField()
+    source = serializers.CharField()
+    validated = serializers.BooleanField()
+
+
+class SoilPreparationStepSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    days_before_sowing = serializers.IntegerField(allow_null=True)
+    title = serializers.CharField()
+    detail = serializers.CharField()
+    due_date = serializers.DateField(allow_null=True)
+    dose = SoilDoseSerializer(allow_null=True)
+
+
+class SoilReviewStateSerializer(serializers.Serializer):
+    decision = serializers.ChoiceField(choices=SoilReviewDecision.choices)
+    decision_label = serializers.CharField()
+    note = serializers.CharField()
+    reviewed_by_name = serializers.CharField()
+    reviewed_at = serializers.DateTimeField()
+    current = serializers.BooleanField(
+        help_text="Faux si une mesure ou une culture prévue a changé depuis la revue."
+    )
+
+
+class SoilReviewWriteSerializer(serializers.Serializer):
+    decision = serializers.ChoiceField(choices=SoilReviewDecision.choices)
+    note = serializers.CharField(required=False, allow_blank=True, max_length=2000, default="")
+    basis = serializers.CharField(
+        max_length=500, help_text="`basis` du bilan affiché : refusé s'il a changé entre-temps."
+    )
+
+
+class SoilReliabilitySerializer(serializers.Serializer):
+    level = serializers.ChoiceField(choices=RELIABILITY_LEVELS)
+    label = serializers.CharField()
+    reasons = serializers.ListField(child=serializers.CharField())
+
+
+class SoilCropVerdictSerializer(serializers.Serializer):
+    intent_id = serializers.UUIDField()
+    crop = inline_serializer(
+        "SoilCropRef", {"code": serializers.CharField(), "name": serializers.CharField()}
+    )
+    season_type = serializers.CharField()
+    season_label = serializers.CharField()
+    planned_sowing_date = serializers.DateField(allow_null=True)
+    suitability = serializers.ChoiceField(
+        choices=["suitable", "conditional", "unsuitable", "unknown"]
+    )
+    suitability_label = serializers.CharField()
+    reasons = serializers.ListField(child=serializers.CharField())
+    preparation = SoilPreparationStepSerializer(many=True)
+
+
+class SoilAssessmentSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(
+        choices=ASSESSMENT_STATUSES,
+        help_text="`no_measure` : aucune mesure du sol sur la parcelle.",
+    )
+    zone = inline_serializer(
+        "SoilZoneRef",
+        {"code": serializers.CharField(), "name": serializers.CharField()},
+        allow_null=True,
+    )
+    sector = serializers.CharField()
+    area_ha = serializers.CharField(allow_null=True)
+    review = SoilReviewStateSerializer(allow_null=True)
+    basis = serializers.CharField()
+    measured_at = serializers.DateTimeField(allow_null=True)
+    points = serializers.IntegerField(help_text="Points mesurés dans la semaine du relevé.")
+    method = serializers.CharField()
+    device_model = serializers.CharField()
+    reliability = SoilReliabilitySerializer(allow_null=True)
+    parameters = SoilAssessmentParameterSerializer(many=True)
+    findings = SoilFindingSerializer(many=True)
+    preparation = SoilPreparationStepSerializer(many=True)
+    crops = SoilCropVerdictSerializer(many=True)
+    pending_validation = serializers.BooleanField(
+        help_text="Au moins un seuil utilisé n'est pas encore validé par l'agronome."
+    )
+    disclaimer = serializers.CharField()
+
+
+class CycleSoilPreparationSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=ASSESSMENT_STATUSES)
+    sown = serializers.BooleanField()
+    reliability = SoilReliabilitySerializer(allow_null=True)
+    review = SoilReviewStateSerializer(allow_null=True)
+    findings = SoilFindingSerializer(many=True)
+    crop = SoilCropVerdictSerializer()
+    pending_validation = serializers.BooleanField()

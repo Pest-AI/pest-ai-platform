@@ -43,6 +43,29 @@ export class SessionExpiredError extends Error {
   }
 }
 
+/** Téléphone déclaré perdu ou révoqué par PEST AI (lot 15) : données du compte effacées. */
+/** Lot 21C : l'app du producteur n'est pas dans le contrat de sa coopérative. */
+export class ServiceClosedError extends SessionExpiredError {
+  constructor(message: string) {
+    super();
+    this.message = message;
+    this.name = "ServiceClosedError";
+  }
+}
+
+export class DeviceRevokedError extends SessionExpiredError {
+  constructor(message?: string) {
+    super();
+    this.message =
+      message ||
+      "Ce téléphone a été déclaré perdu ou révoqué par PEST AI. Les données du compte gardées sur l'appareil ont été effacées. Contactez votre administrateur.";
+    this.name = "DeviceRevokedError";
+  }
+}
+
+const REVOKED_CODE = "device_revoked";
+const SERVICE_CLOSED_CODE = "producer_app_closed";
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -67,8 +90,8 @@ export type ApiClient = ReturnType<typeof createApiClient>;
 export type SessionMode = "native" | "cookie";
 
 const ROUTES = {
-  native: { login: "/api/v1/auth/token/", refresh: "/api/v1/auth/token/refresh/", logout: "/api/v1/auth/logout/" },
-  cookie: { login: "/api/v1/auth/web/token/", refresh: "/api/v1/auth/web/refresh/", logout: "/api/v1/auth/web/logout/" },
+  native: { login: "/api/v1/auth/token/", pin: "/api/v1/auth/pin/", refresh: "/api/v1/auth/token/refresh/", logout: "/api/v1/auth/logout/" },
+  cookie: { login: "/api/v1/auth/web/token/", pin: "/api/v1/auth/web/pin/", refresh: "/api/v1/auth/web/refresh/", logout: "/api/v1/auth/web/logout/" },
 } as const;
 
 export function createApiClient({
@@ -78,6 +101,9 @@ export function createApiClient({
   timeoutMs = 20_000,
   mode = "native",
   sessionKind = () => "device",
+  deviceId = async () => null,
+  onDeviceRevoked = async () => undefined,
+  onServiceClosed = async () => undefined,
 }: {
   baseUrl: string;
   store: KeyValueStore;
@@ -86,12 +112,21 @@ export function createApiClient({
   mode?: SessionMode;
   /** `device` si l'app est installée, sinon `browser` (lu à chaque connexion). */
   sessionKind?: () => "device" | "browser";
+  /** Identifiant d'installation joint à chaque requête (`X-Device`), pour bloquer un téléphone perdu. */
+  deviceId?: () => Promise<string | null>;
+  /** Appelé quand l'API signale l'appareil révoqué : effacer les données gardées. */
+  onDeviceRevoked?: () => Promise<void>;
+  /** Appelé quand l'app du producteur est fermée par le contrat (lot 21C), avec le message. */
+  onServiceClosed?: (message: string) => Promise<void>;
 }) {
   let refreshing: Promise<Refresh> | null = null;
+  let revokedMessage: string | null = null;
   const routes = ROUTES[mode];
   const cookie = mode === "cookie";
 
   async function send(path: string, init: RequestInit): Promise<Response> {
+    const id = await deviceId().catch(() => null);
+    if (id) init = { ...init, headers: { ...(init.headers as Record<string, string>), "X-Device": id } };
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
@@ -147,7 +182,12 @@ export function createApiClient({
         } catch {
           return "unavailable";
         }
-        if (response.status === 401 || response.status === 400) return "expired";
+        if (response.status === 401) {
+          const body = (await readJson(response.clone())) as { code?: string; detail?: string } | null;
+          if (body?.code === REVOKED_CODE) revokedMessage = body.detail ?? "";
+          return "expired";
+        }
+        if (response.status === 400) return "expired";
         if (!response.ok) return "unavailable";
         const tokens = (await readJson(response)) as { access?: string; refresh?: string } | null;
         if (!tokens?.access) return "unavailable";
@@ -165,6 +205,14 @@ export function createApiClient({
     await Promise.all([store.remove(KEYS.access), store.remove(KEYS.refresh), store.remove(KEYS.workspace)]);
   }
 
+  /** L'API a refusé ce téléphone : tout ce qu'il garde du compte est effacé. */
+  async function revoked(message: string | null): Promise<never> {
+    revokedMessage = null;
+    await clearSession();
+    await onDeviceRevoked().catch(() => undefined);
+    throw new DeviceRevokedError(message || undefined);
+  }
+
   async function request<T>(path: string, options: Options = {}, retried = false): Promise<T> {
     const { method = "GET", body, workspace, auth = true, query } = options;
     const headers: Record<string, string> = { Accept: options.as === "blob" ? "*/*" : "application/json" };
@@ -175,6 +223,7 @@ export function createApiClient({
       // Mode cookie, page rechargée : le jeton d'accès (en mémoire) est redemandé avec le cookie.
       if (!access && cookie && !retried) {
         const renewed = await refreshTokens();
+        if (revokedMessage !== null) return revoked(revokedMessage);
         if (renewed === "unavailable") throw new NetworkError(SERVER_WAKING);
         if (renewed === "ok") access = await store.get(KEYS.access);
       }
@@ -194,12 +243,26 @@ export function createApiClient({
       body: body === undefined ? undefined : JSON.stringify(body),
     });
 
+    if (response.status === 401) {
+      const body = (await readJson(response.clone())) as { code?: string; detail?: string } | null;
+      if (body?.code === REVOKED_CODE) return revoked(body.detail ?? null);
+    }
     if (response.status === 401 && auth) {
       const renewed = retried ? "expired" : await refreshTokens();
+      if (revokedMessage !== null) return revoked(revokedMessage);
       if (renewed === "ok") return request<T>(path, options, true);
       if (renewed === "unavailable") throw new NetworkError(SERVER_WAKING);
       await clearSession();
       throw new SessionExpiredError();
+    }
+    if (response.status === 403) {
+      const body = (await readJson(response.clone())) as { code?: string; detail?: string } | null;
+      if (body?.code === SERVICE_CLOSED_CODE) {
+        const message = body.detail ?? "L'app du producteur n'est pas incluse dans le contrat de votre coopérative.";
+        await clearSession();
+        await onServiceClosed(message).catch(() => undefined);
+        throw new ServiceClosedError(message);
+      }
     }
     // Fichier (photo, document) : contenu brut, lu avec les mêmes droits que les données.
     if (options.as === "blob") {
@@ -236,13 +299,43 @@ export function createApiClient({
       }
     },
 
+    /**
+     * Connexion par numéro et code PIN (lot 19G). Erreurs : 401 (message unique du serveur),
+     * 423 (code bloqué quelques minutes), 429 (trop d'essais pour ce numéro).
+     */
+    async loginWithPin(phoneNumber: string, pin: string) {
+      try {
+        const tokens = await request<{ access: string; refresh?: string }>(routes.pin, {
+          method: "POST",
+          auth: false,
+          body: { phone_number: phoneNumber, pin, session: sessionKind() },
+        });
+        await store.set(KEYS.access, tokens.access);
+        if (tokens.refresh && !cookie) await store.set(KEYS.refresh, tokens.refresh);
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 429) {
+          throw new ApiError(429, { detail: TOO_MANY_ATTEMPTS });
+        }
+        if (error instanceof ApiError && error.status === 400) {
+          throw new ApiError(401, { detail: "Numéro ou code PIN incorrect." });
+        }
+        throw error;
+      }
+    },
+
     /** Activation d'un compte invité : code transmis par l'organisation + mot de passe choisi. */
-    async activate(phoneNumber: string, code: string, newPassword: string) {
+    /** Activation : mot de passe, ou code PIN et langue (lot 20A). */
+    async activate(phoneNumber: string, code: string, secret: { password?: string; pin?: string; language?: string }) {
       try {
         await request<unknown>("/api/v1/auth/activate/", {
           method: "POST",
           auth: false,
-          body: { phone_number: phoneNumber, code: code.trim().toUpperCase(), new_password: newPassword },
+          body: {
+            phone_number: phoneNumber,
+            code: code.trim().toUpperCase(),
+            ...(secret.pin ? { new_pin: secret.pin } : { new_password: secret.password ?? "" }),
+            ...(secret.language ? { language: secret.language } : {}),
+          },
         });
       } catch (error) {
         if (error instanceof ApiError && error.status === 429) {

@@ -20,3 +20,10 @@ SILENCED_SYSTEM_CHECKS = ["gis.W001"]
 WEATHER_FETCH = False
 OPEN_METEO_API_KEY = ""
 ADIA_API_KEY = ""
+
+# Lot 17 : SMS envoyés dans la même requête, jamais à Orange.
+SMS_MODE = "inline"
+ORANGE_SMS_CLIENT_ID = ""
+ORANGE_SMS_CLIENT_SECRET = ""
+SMS_QUIET_FROM = 24  # jamais de nuit en test
+SMS_QUIET_UNTIL = 0

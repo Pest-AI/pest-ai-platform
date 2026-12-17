@@ -271,3 +271,23 @@ def test_reponse_culture_par_la_file_d_envoi(agent, parcel, tomato_issues, setti
     )
     assert pushed.json()["results"][0]["status"] == "applied", pushed.json()
     assert Diagnostic.objects.get(pk=diag_id).crop_check == "confirmed"
+
+
+def test_sol_de_la_parcelle_dans_le_contexte_ia(
+    agent, parcel, tomato_issues, settings, monkeypatch
+):
+    from apps.itineraries import soil_reference
+
+    settings.ITINERARY_USE_DRAFTS = True
+    soil_reference.load()
+    res = agent.post(
+        f"/api/v1/parcels/{parcel['id']}/soil-tests/",
+        {"values": {"ph": "8.8", "ec": "3000", "moisture": "50"}},
+        format="json",
+    )
+    assert res.status_code == 201, res.json()
+    seen = ai(monkeypatch, settings)
+    ask(agent, parcel)
+    text = base.providers.describe(seen["request"])
+    assert "Sol de la parcelle" in text and "pH 8.8" in text
+    assert "Sol sodique ou salé probable" in text

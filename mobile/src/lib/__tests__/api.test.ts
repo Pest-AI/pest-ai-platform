@@ -1,4 +1,4 @@
-import { ApiError, NetworkError, SessionExpiredError, TOO_MANY_ATTEMPTS, createApiClient } from "../api";
+import { ApiError, NetworkError, ServiceClosedError, SessionExpiredError, TOO_MANY_ATTEMPTS, createApiClient } from "../api";
 import { KEYS, type KeyValueStore } from "../storage";
 
 function memoryStore(initial: Record<string, string> = {}): KeyValueStore & { data: Record<string, string> } {
@@ -140,6 +140,33 @@ describe("client API mobile", () => {
     });
     await expect(api.request("/a/")).rejects.toEqual(expect.any(ApiError));
     await expect(api.request("/a/")).rejects.toThrow("Accès refusé.");
+  });
+
+  it("ferme la session quand l'app du producteur n'est pas dans le contrat (lot 21C)", async () => {
+    const store = memoryStore({ [KEYS.access]: "A1", [KEYS.refresh]: "R1" });
+    const notes: string[] = [];
+    const api = createApiClient({
+      baseUrl: "https://api.test",
+      store,
+      fetchImpl: async () => json(403, { detail: "App fermée.", code: "producer_app_closed" }),
+      onServiceClosed: async (m) => {
+        notes.push(m);
+      },
+    });
+    await expect(api.request("/api/v1/me/fields/", { workspace: "personal" })).rejects.toBeInstanceOf(ServiceClosedError);
+    expect(store.data[KEYS.access]).toBeUndefined();
+    expect(notes).toEqual(["App fermée."]);
+  });
+
+  it("un service fermé seul (voix, diagnostic) garde la session", async () => {
+    const store = memoryStore({ [KEYS.access]: "A1" });
+    const api = createApiClient({
+      baseUrl: "https://api.test",
+      store,
+      fetchImpl: async () => json(403, { detail: "Voix fermée.", code: "service_not_in_contract" }),
+    });
+    await expect(api.request("/a/")).rejects.toThrow("Voix fermée.");
+    expect(store.data[KEYS.access]).toBe("A1");
   });
 
   it("se déconnecte même hors ligne", async () => {

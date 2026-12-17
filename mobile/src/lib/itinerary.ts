@@ -20,6 +20,8 @@ export type LocalCheck = {
   step: string;
   status: "done" | "skipped" | "undone";
   done_on: string | null;
+  /** Observation laissée à la validation (lot 19C). */
+  note?: string;
   at: string;
 };
 
@@ -32,6 +34,8 @@ export type StepView = PackStep & {
   local: boolean;
   /** Fait d'après une date du cycle (semis, repiquage, récolte) : rien à annuler ici. */
   fromCycle: boolean;
+  /** Observation de l'agent à la validation, ou vide (lot 19C). */
+  note: string;
 };
 
 export type CycleView = {
@@ -116,9 +120,11 @@ export function cycleView(
     let doneOn = planned.done_on ?? null;
     let isLocal = false;
     let fromCycle = planned.from_cycle;
+    let note = planned.note ?? "";
     for (const l of mine.filter((m) => m.step === step.id)) {
       status = l.status === "undone" ? "" : l.status;
       doneOn = l.status === "done" ? l.done_on : null;
+      note = l.status === "undone" ? "" : (l.note ?? "");
       isLocal = true;
       fromCycle = false;
     }
@@ -138,6 +144,7 @@ export function cycleView(
       doneOn,
       local: isLocal,
       fromCycle,
+      note,
     });
   }
   const counts = empty();

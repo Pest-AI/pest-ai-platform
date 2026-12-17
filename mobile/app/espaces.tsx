@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { Redirect, useRouter } from "expo-router";
-import { ChevronRight, Globe2, LogOut, MailOpen, Sprout } from "lucide-react-native";
+import { ChevronRight, Globe2, KeyRound, LogOut, MailOpen, Sprout } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -86,6 +86,15 @@ export default function WorkspacesScreen() {
               PEST AI <T style={[styles.brandText, { color: colors.gold }]}>OS</T>
             </T>
           </View>
+          <Pressable
+            onPress={() => router.push({ pathname: "/code-pin", params: { from: "espaces" } })}
+            accessibilityRole="button"
+            accessibilityLabel={me?.has_pin ? "Changer mon code PIN" : "Choisir mon code PIN"}
+            hitSlop={8}
+            style={[styles.logout, { marginLeft: "auto", marginRight: 8 }]}
+          >
+            <KeyRound size={18} color="#fff" />
+          </Pressable>
           <Pressable
             onPress={() => confirmLogout(signOut)}
             accessibilityRole="button"

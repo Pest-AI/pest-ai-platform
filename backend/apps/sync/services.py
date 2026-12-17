@@ -43,7 +43,13 @@ MAX_OPERATIONS = 50
 # (type d'objet, opération) → (méthode, chemin de la vue en ligne). {param} : `params` de l'op.
 ROUTES = {
     ("producer", "create"): ("POST", "/api/v1/producers/"),
+    ("producer_consent", "create"): ("POST", "/api/v1/producers/{producer}/consents/"),
+    ("diagnostic_treated", "create"): ("POST", "/api/v1/diagnostics/{diagnostic}/treated/"),
     ("help_request", "create"): ("POST", "/api/v1/me/help/"),
+    ("my_observation", "create"): ("POST", "/api/v1/me/observations/"),
+    ("my_harvest", "create"): ("POST", "/api/v1/me/harvests/"),
+    ("my_step", "create"): ("POST", "/api/v1/me/steps/"),
+    ("my_photo", "create"): ("POST", "/api/v1/me/observations/{observation}/photos/"),
     ("parcel", "create"): ("POST", "/api/v1/parcels/"),
     ("parcel_site", "create"): ("POST", "/api/v1/parcels/{parcel}/site/"),
     ("cultivation_unit", "create"): ("POST", "/api/v1/parcels/{parcel}/units/"),
@@ -58,6 +64,9 @@ ROUTES = {
     ("diagnostic_crop", "create"): ("POST", "/api/v1/diagnostics/{diagnostic}/crop/"),
     ("itinerary_check", "create"): ("POST", "/api/v1/crop-cycles/{cycle}/itinerary/checks/"),
     ("parcel_commune", "create"): ("POST", "/api/v1/parcels/{parcel}/commune/"),
+    ("parcel_crop_intent", "create"): ("POST", "/api/v1/parcels/{parcel}/crop-intents/"),
+    # Lot 24J : ré-enrôlement saisi hors ligne par l'agent.
+    ("campaign_enrolment", "create"): ("POST", "/api/v1/campaigns/{campaign}/enrolment/decide/"),
 }
 # Objets dont la modification vérifie la version connue de l'appareil.
 VERSIONED = {
@@ -81,6 +90,11 @@ class Outcome:
 
 def _storable(payload: dict) -> dict:
     """Trace d'une opération sans le contenu des fichiers (déjà stocké à part, jamais en double)."""
+    audio = payload.get("audio")
+    if isinstance(audio, dict) and isinstance(audio.get("data"), str):
+        # Message ou accord vocal : l'audio est gardé dans le stockage des fichiers.
+        size = len(audio["data"]) * 3 // 4
+        payload = {**payload, "audio": {**audio, "data": f"<{size} octets, stockés à part>"}}
     if "content_base64" not in payload:
         return payload
     size = len(payload["content_base64"]) * 3 // 4
@@ -124,7 +138,7 @@ def _resolve_refs(value, user):
     return value
 
 
-def _call(user, workspace_header: str, method: str, path: str, body: dict | None):
+def call_view(user, workspace_header: str, method: str, path: str, body: dict | None):
     """Rejoue la saisie sur la vue en ligne, au nom de l'utilisateur authentifié."""
     factory = RequestFactory()
     if method == "GET":
@@ -169,7 +183,7 @@ def _version_check(op, user, workspace_header, entity_id):
         kind = ConflictType.CONCURRENT_UPDATE
     else:
         return None
-    _, snapshot = _call(user, workspace_header, "GET", path.format(entity=entity_id), None)
+    _, snapshot = call_view(user, workspace_header, "GET", path.format(entity=entity_id), None)
     return kind, row["row_version"], json.loads(json.dumps(snapshot or {}, default=str))
 
 
@@ -207,7 +221,7 @@ def apply_operation(op: dict, *, user, workspace_header: str) -> Outcome:
         )
 
     with transaction.atomic():
-        code, data = _call(user, workspace_header, method, path, payload)
+        code, data = call_view(user, workspace_header, method, path, payload)
         if code >= 400:
             transaction.set_rollback(True)
     data = json.loads(json.dumps(data, default=str)) if data is not None else None

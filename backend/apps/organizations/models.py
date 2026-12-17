@@ -91,6 +91,40 @@ class Organization(BaseModel, ArchivableModel):
         related_name="child_organizations",
         help_text="Ex. union de coopératives. Ne donne AUCUN droit d'accès implicite.",
     )
+    # Lot 24A : zone, communes et objectifs (assistant « Ouvrir une organisation », étapes 1 et 2).
+    # La zone agro-écologique choisit les campagnes de référence proposées.
+    agro_zone = models.ForeignKey(
+        "diagnostics.AgroZone",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="organizations",
+        help_text="Zone agro-écologique (Vallée du Fleuve, Niayes…).",
+    )
+    communes = models.ManyToManyField(
+        "geo.Commune",
+        blank=True,
+        related_name="organizations",
+        db_table="organizations_organization_communes",
+        help_text="Communes où l'organisation travaille.",
+    )
+    target_members = models.PositiveIntegerField(
+        null=True, blank=True, help_text="Objectif : nombre de producteurs membres suivis."
+    )
+    target_hectares = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text="Objectif : hectares suivis.",
+    )
+    target_crops = models.ManyToManyField(
+        "agriculture.Crop",
+        blank=True,
+        related_name="target_of_organizations",
+        db_table="organizations_organization_target_crops",
+        help_text="Objectif : spéculations visées.",
+    )
 
     class Meta:
         db_table = "organizations_organization"
@@ -121,6 +155,10 @@ class Organization(BaseModel, ArchivableModel):
             models.CheckConstraint(
                 condition=models.Q(member_number_prefix__regex=r"^[A-Z0-9]{0,12}$"),
                 name="org_member_prefix_format",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(target_hectares__isnull=True) | models.Q(target_hectares__gt=0),
+                name="org_target_hectares_positive",
             ),
         ]
         indexes = [
@@ -268,6 +306,13 @@ class MembershipQuerySet(models.QuerySet):
         return self.filter(status=OrganizationMembership.Status.ACTIVE)
 
 
+class Employer(models.TextChoices):
+    """Lot 21B : qui emploie l'agent ou l'agronome attribué à une coopérative."""
+
+    PEST_AI = "pest_ai", "PEST AI"
+    COOPERATIVE = "cooperative", "La coopérative"
+
+
 class OrganizationMembership(ImmutableFieldsMixin, BaseModel):
     """Appartenance d'un utilisateur à une organisation. Jamais supprimée : révoquée."""
 
@@ -287,6 +332,13 @@ class OrganizationMembership(ImmutableFieldsMixin, BaseModel):
     )
     joined_at = models.DateTimeField(null=True, blank=True)
     ended_at = models.DateTimeField(null=True, blank=True)
+    employer = models.CharField(
+        max_length=20,
+        choices=Employer.choices,
+        blank=True,
+        default="",
+        help_text="Agent ou agronome attribué : employé par PEST AI ou par la coopérative.",
+    )
 
     objects = MembershipQuerySet.as_manager()
 

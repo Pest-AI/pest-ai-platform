@@ -17,6 +17,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from apps.accounts.models import User
 from apps.accounts.validators import normalize_phone_number
@@ -27,11 +28,13 @@ from apps.organizations.models import MembershipRole, Organization, Organization
 from apps.organizations.serializers import (
     ActivationCodeSerializer,
     ArchiveSerializer,
+    EmployerSerializer,
     InvitationResultSerializer,
     InviteMemberSerializer,
     MembershipSerializer,
     OrganizationAdminSerializer,
     OrganizationSerializer,
+    PersonSerializer,
     PlatformAgentCreateSerializer,
     PlatformAgentResultSerializer,
     PlatformAgentSerializer,
@@ -314,10 +317,17 @@ class PlatformOrganizationViewSet(
 
         data = dict(serializer.validated_data)
         lead = data.pop("lead_agronomist", None)
+        # Lot 24A : relations multiples posées après la création.
+        communes = data.pop("communes", None)
+        target_crops = data.pop("target_crops", None)
         with transaction.atomic():
             serializer.instance = _run(
                 services.create_organization, created_by=self.request.user, **data
             )
+            if communes:
+                serializer.instance.communes.set(communes)
+            if target_crops:
+                serializer.instance.target_crops.set(target_crops)
             if lead is not None:
                 set_lead(serializer.instance, lead, self.request.user)
 
@@ -413,6 +423,7 @@ class PlatformAgentViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, views
         "reactivate": "platform.organizations.manage",
         "revoke": "platform.organizations.manage",
         "activation_code": "platform.organizations.manage",
+        "employer": "platform.organizations.manage",
     }
 
     def get_queryset(self):
@@ -459,6 +470,10 @@ class PlatformAgentViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, views
             invited_by=request.user,
             role_codes=[self.role_code],
         )
+        if data.get("employer"):
+            membership.employer = data["employer"]
+            membership.updated_by = request.user
+            membership.save(update_fields=["employer", "updated_by", "updated_at"])
         membership = self.get_queryset().get(pk=membership.pk)
         membership.activation_code = code
         return Response(
@@ -467,6 +482,21 @@ class PlatformAgentViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, views
 
     def _respond(self, membership):
         return Response(self.get_serializer(self.get_queryset().get(pk=membership.pk)).data)
+
+    @extend_schema(
+        summary="Employeur de l'agent ou de l'agronome (lot 21B)",
+        request=EmployerSerializer,
+        responses=PlatformAgentSerializer,
+    )
+    @action(detail=True, methods=["post"])
+    def employer(self, request, pk=None):
+        membership = self.get_object()
+        s = EmployerSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        membership.employer = s.validated_data["employer"]
+        membership.updated_by = request.user
+        membership.save(update_fields=["employer", "updated_by", "updated_at"])
+        return self._respond(membership)
 
     @action(detail=True, methods=["post"])
     def suspend(self, request, pk=None):
@@ -572,6 +602,10 @@ class PlatformAgronomistViewSet(PlatformAgentViewSet):
                 role_codes=[self.role_code],
             )
             User.objects.filter(pk=membership.user_id, email__isnull=True).update(email=email)
+            if data.get("employer"):
+                membership.employer = data["employer"]
+                membership.updated_by = request.user
+                membership.save(update_fields=["employer", "updated_by", "updated_at"])
         membership = self.get_queryset().get(pk=membership.pk)
         membership.activation_code = code
         return Response(
@@ -596,4 +630,29 @@ class MyOrganizationsView(generics.ListAPIView):
             )
             .distinct()
             .order_by("name")
+        )
+
+
+class PlatformPeopleView(APIView):
+    """Lot 24A : chercher une personne déjà inscrite (nom, téléphone, e-mail) pour l'affecter."""
+
+    permission_classes = [IsAuthenticated, PlatformPermission]
+    required_permissions = {"GET": "platform.organizations.view"}
+
+    @extend_schema(
+        tags=["platform"],
+        summary="Chercher une personne",
+        description="Au plus 20 personnes actives dont le nom, l'e-mail (sans tenir compte des "
+        "accents ni de la casse) ou le téléphone (4 chiffres au moins) correspond à `q` "
+        "(2 caractères au moins ; sinon liste vide), avec leurs affectations en cours.",
+        parameters=[
+            OpenApiParameter("q", str, required=True, description="Nom, téléphone ou e-mail.")
+        ],
+        responses=PersonSerializer(many=True),
+    )
+    def get(self, request):
+        from apps.organizations import people
+
+        return Response(
+            PersonSerializer(people.search(request.query_params.get("q", "")), many=True).data
         )

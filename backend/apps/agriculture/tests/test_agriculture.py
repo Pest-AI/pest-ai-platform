@@ -351,7 +351,8 @@ def test_matrice_dans_le_catalogue():
 # ── Espace personnel ─────────────────────────────────────────────────────
 
 
-def test_espace_personnel(independent, admin, parcel):
+def test_espace_personnel(independent, admin, parcel, settings):
+    settings.PRODUCER_SELF_MANAGEMENT = True  # producteur indépendant (phase 2)
     me = client_for(independent.user, "personal")
     mine = me.post(
         "/api/v1/parcels/",

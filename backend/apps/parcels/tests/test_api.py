@@ -301,7 +301,8 @@ def test_organisation_d_accompagnement_en_lecture(orgs, make_member, created):
     )
 
 
-def test_espace_personnel_declarer_et_gerer(independent, orgs, make_member, created):
+def test_espace_personnel_declarer_et_gerer(independent, orgs, make_member, created, settings):
+    settings.PRODUCER_SELF_MANAGEMENT = True  # producteur indépendant (phase 2)
     me = client_for(independent.user, "personal")
     res = me.post(
         URL, {"local_name": "Mon champ", "geometry": square(lon=LON + 0.05)}, format="json"
@@ -325,7 +326,8 @@ def test_espace_personnel_declarer_et_gerer(independent, orgs, make_member, crea
     )
 
 
-def test_demande_de_suivi_et_accord(independent, orgs, make_member):
+def test_demande_de_suivi_et_accord(independent, orgs, make_member, settings):
+    settings.PRODUCER_SELF_MANAGEMENT = True  # producteur indépendant (phase 2)
     me = client_for(independent.user, "personal")
     mine = me.post(URL, {"geometry": square(lon=LON + 0.05)}, format="json").json()
     coop = client_for(make_member(orgs[0], "organization_admin")[0], orgs[0])
@@ -346,7 +348,8 @@ def test_demande_de_suivi_et_accord(independent, orgs, make_member):
     )
 
 
-def test_refus_de_suivi(independent, orgs, make_member):
+def test_refus_de_suivi(independent, orgs, make_member, settings):
+    settings.PRODUCER_SELF_MANAGEMENT = True  # producteur indépendant (phase 2)
     me = client_for(independent.user, "personal")
     mine = me.post(URL, {"geometry": square(lon=LON + 0.05)}, format="json").json()
     coop = client_for(make_member(orgs[0], "organization_admin")[0], orgs[0])

@@ -1,4 +1,4 @@
-import { ArrowLeft, KeyRound } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -57,14 +57,8 @@ export default async function ItineraryPage({
       breadcrumbs={["Itinéraires techniques", it.name]}
       activeHref="/connaissances/itineraires"
     >
-      <Link
-        href="/connaissances/itineraires"
-        className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-brand-700 hover:underline"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        Itinéraires techniques
-      </Link>
       <PageHeader
+        back={{ href: "/connaissances/itineraires", label: "Itinéraires techniques" }}
         context={`${it.crop.name_fr} · ${it.zone?.name ?? "Toutes les zones"} · ${it.season_label}`}
         title={`${it.name} · v${it.version}`}
         description={it.summary || undefined}

@@ -48,6 +48,11 @@ class User(BaseModel, AbstractBaseUser, PermissionsMixin):
         help_text="Accès à la console d'administration Django (équipe technique PEST AI).",
     )
     date_joined = models.DateTimeField("inscrit le", default=timezone.now)
+    # Code PIN à 6 chiffres (lot 19G), haché comme un mot de passe ; jamais renvoyé par l'API.
+    pin_hash = models.CharField("code PIN (empreinte)", max_length=128, blank=True, default="")
+    pin_set_at = models.DateTimeField("code PIN choisi le", null=True, blank=True)
+    pin_failed_attempts = models.PositiveSmallIntegerField("essais de code PIN ratés", default=0)
+    pin_locked_until = models.DateTimeField("code PIN bloqué jusqu'au", null=True, blank=True)
 
     objects = UserManager()
 
@@ -94,6 +99,11 @@ class User(BaseModel, AbstractBaseUser, PermissionsMixin):
     @property
     def full_name(self) -> str:
         return f"{self.first_name} {self.last_name}".strip()
+
+    @property
+    def is_activated(self) -> bool:
+        """Compte activé : un mot de passe ou un code PIN est choisi (lot 20A)."""
+        return self.has_usable_password() or bool(self.pin_hash)
 
     def __str__(self) -> str:
         return f"{self.full_name} ({self.phone_number})"

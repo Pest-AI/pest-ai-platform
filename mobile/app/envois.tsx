@@ -161,8 +161,8 @@ export default function SendsScreen() {
                   <T style={{ color: colors.danger, fontWeight: "700" }}>{problemLabel(op)}</T>
                   {op.status === "conflict" ? (
                     <T style={{ color: colors.muted, lineHeight: 20 }}>
-                      Votre changement n&apos;a pas été appliqué pour ne pas écraser celui du bureau. Le conflit est
-                      enregistré sur le serveur, avec les deux versions, pour être tranché.
+                      Votre changement n&apos;a pas été appliqué pour ne pas écraser celui du bureau. Les deux versions
+                      sont gardées : le gérant de la coopérative choisit la bonne dans le Web OS (Conflits de saisie).
                     </T>
                   ) : op.error_code !== "duplicate_candidates" ? (
                     <T style={{ color: colors.muted, lineHeight: 20 }}>{problemDetail(op)}</T>

@@ -288,6 +288,10 @@ def test_suivi_paquet_terrain_et_synchronisation(agent, cycle, reviewer):
     assert pack["itineraries"][0]["steps"][2]["inputs"] == "Urée 100 kg/ha"
     c = pack["cycles"][0]
     assert c["itinerary"] == it["id"] and len(c["steps"]) == 5 and c["steps"][0]["status"] == ""
+    # Lot 20B : de quoi dessiner « Mes champs » et « Mes travaux » sans autre requête.
+    assert c["crop_code"] == "rice" and isinstance(c["stages"], list)
+    assert {"sowing", "sowing_estimated", "day", "harvest_from", "harvest_to", "season"} <= set(c)
+    assert all(st["kind"] for st in pack["itineraries"][0]["steps"])
 
     step = it["steps"][2]["id"]
     pushed = agent.post(
@@ -304,6 +308,7 @@ def test_suivi_paquet_terrain_et_synchronisation(agent, cycle, reviewer):
                         "step": step,
                         "status": "done",
                         "done_on": str(TODAY - timedelta(days=8)),
+                        "note": "Fait autrement : 2 sacs, sol humide",
                     },
                     "client_created_at": "2026-12-01T10:00:00Z",
                     "client_sequence": 1,
@@ -317,3 +322,6 @@ def test_suivi_paquet_terrain_et_synchronisation(agent, cycle, reviewer):
     assert check.source == "field" and check.done_on == TODAY - timedelta(days=8)
     pack = agent.get("/api/v1/itineraries/field-pack/").json()
     assert pack["cycles"][0]["steps"][2]["status"] == "done"
+    # Lot 19C : l'observation laissée à la validation revient dans le paquet.
+    assert pack["cycles"][0]["steps"][2]["note"] == "Fait autrement : 2 sacs, sol humide"
+    assert pack["cycles"][0]["steps"][0]["note"] == ""

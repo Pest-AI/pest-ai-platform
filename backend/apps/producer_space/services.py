@@ -18,6 +18,47 @@ def primary_phone(producer) -> str:
 
 
 @transaction.atomic
+def reset_access(producer, *, organizations, by) -> dict:
+    """Code PIN oublié (lot 20F) : l'agent (ou la console) réinitialise l'accès du producteur.
+
+    Son code PIN et son éventuel mot de passe sont effacés, ses sessions ouvertes sont fermées
+    (téléphone perdu ou prêté), puis un nouveau code d'activation lui est donné, une seule fois,
+    comme à l'ouverture du compte. Ses données (champs, demandes, récoltes) ne bougent pas.
+    Un compte d'équipe (agent, gérant…) ne passe pas par ici.
+    """
+    from apps.accounts import sessions
+    from apps.core.audit import PIN_CHANGE, security_event
+
+    user = producer.user
+    if user is None:
+        raise ValidationError("Ce producteur n'a pas encore de compte : ouvrez-le d'abord.")
+    if user.memberships.exists():
+        raise ValidationError(
+            "Ce numéro est aussi un compte d'équipe : son accès se gère dans l'équipe."
+        )
+    user.set_unusable_password()
+    user.pin_hash = ""
+    user.pin_set_at = None
+    user.pin_failed_attempts = 0
+    user.pin_locked_until = None
+    user.updated_by = by
+    user.save(
+        update_fields=[
+            "password",
+            "pin_hash",
+            "pin_set_at",
+            "pin_failed_attempts",
+            "pin_locked_until",
+            "updated_by",
+            "updated_at",
+        ]
+    )
+    closed = sessions.close_all(user)
+    security_event(PIN_CHANGE, user=user, change="reset_by_staff", sessions_closed=closed)
+    return open_account(producer, organizations=organizations, by=by)
+
+
+@transaction.atomic
 def notify_new_producer(producer, organization, *, by) -> None:
     """Prévient l'administration PEST AI qu'un producteur rejoint une organisation (lot 8)."""
     from apps.notifications.models import Kind
@@ -84,7 +125,7 @@ def open_account(producer, *, organizations, by) -> dict:
         producer.user = user
         producer.updated_by = by
         producer.save(update_fields=["user", "updated_by", "updated_at"])
-    if user.has_usable_password():
+    if user.is_activated:
         code, expires = None, None
     else:
         code, activation = issue_activation_code(user=user, issued_by=by)
@@ -231,7 +272,8 @@ def ask_help(
 
 
 @transaction.atomic
-def handle_help(req: HelpRequest, *, by, reply: str = "") -> HelpRequest:
+def handle_help(req: HelpRequest, *, by, reply: str = "", audio=None) -> HelpRequest:
+    """Demande traitée, avec une réponse écrite, vocale (lot 19D), les deux, ou aucune."""
     if req.status == HelpStatus.HANDLED:
         raise ValidationError("Demande déjà traitée.")
     req.status = HelpStatus.HANDLED
@@ -239,6 +281,18 @@ def handle_help(req: HelpRequest, *, by, reply: str = "") -> HelpRequest:
     req.handled_at = timezone.now()
     req.reply = (reply or "").strip()[:2000]
     req.updated_by = by
+    if audio:
+        from django.core.files.base import ContentFile
+        from django.core.files.storage import default_storage
+
+        from apps.producer_space.voice_help import MIME_EXT
+
+        content, mime, seconds = audio
+        req.reply_audio_key = default_storage.save(
+            f"help-reply-audio/{req.organization_id}/{req.pk}.{MIME_EXT[mime]}",
+            ContentFile(content),
+        )
+        req.reply_audio_mime, req.reply_audio_seconds = mime, seconds
     req.save()
     from apps.notifications.models import Kind
     from apps.notifications.services import notify
@@ -248,8 +302,22 @@ def handle_help(req: HelpRequest, *, by, reply: str = "") -> HelpRequest:
             req.producer.user,
             kind=Kind.HELP_REPLY,
             title=f"Réponse à votre demande : {req.get_topic_display().lower()}",
-            body=req.reply[:300],
+            body=req.reply[:300] or "Votre agent vous a laissé un message vocal.",
             link="/aide",
             key=f"help-reply:{req.pk}",
         )
+    if req.reply:
+        from apps.messaging import services as sms
+
+        if not sms.has_push(req.producer):
+            transaction.on_commit(
+                lambda: sms.safe(
+                    sms.phrase_alert,
+                    req.producer,
+                    key=f"help-reply:{req.pk}",
+                    phrase="help_reply",
+                    by=by,
+                    reply=req.reply,
+                )
+            )
     return req

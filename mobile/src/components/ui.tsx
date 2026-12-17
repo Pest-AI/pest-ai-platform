@@ -11,14 +11,29 @@ import {
   TextInput,
   type TextInputProps,
   type TextProps,
+  type TextStyle,
   View,
   type ViewProps,
 } from "react-native";
 
 import { colors, fonts, radius, shadow } from "@/theme";
 
+/** Pile de polices sur le web : Century Gothic si l'appareil l'a, sinon la police livrée. */
+const WEB_STACK = (family: string) => `"Century Gothic", ${family}, sans-serif`;
+
+/** Famille à utiliser pour un texte : le gras (600 et plus) passe par la famille grasse. */
+export function fontFor(weight?: TextStyle["fontWeight"], mono?: boolean): TextStyle {
+  if (mono) return { fontFamily: fonts.mono };
+  const bold = weight !== undefined && weight !== "normal" && (weight === "bold" || Number(weight) >= 600);
+  const family = bold ? fonts.bold : fonts.sans;
+  if (Platform.OS === "web") return { fontFamily: WEB_STACK(family), fontWeight: bold ? "700" : "400" };
+  // Mobile : la famille grasse porte déjà le gras ; pas de faux gras par-dessus.
+  return { fontFamily: family, fontWeight: "normal" };
+}
+
 export function T({ style, mono, ...props }: TextProps & { mono?: boolean }) {
-  return <Text {...props} style={[{ fontFamily: mono ? fonts.mono : fonts.sans, color: colors.ink }, style]} />;
+  const flat = StyleSheet.flatten(style) ?? {};
+  return <Text {...props} style={[{ color: colors.ink }, flat, fontFor(flat.fontWeight, mono)]} />;
 }
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
@@ -86,7 +101,7 @@ export function Input({
       <TextInput
         ref={ref}
         placeholderTextColor={colors.muted}
-        style={[styles.input, { fontFamily: fonts.sans }, style]}
+        style={[styles.input, fontFor(), style]}
         onFocus={(e) => {
           setFocused(true);
           onFocus?.(e);
@@ -156,8 +171,8 @@ export function initialsOf(first: string, last: string) {
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 52,
-    borderRadius: radius.md,
+    minHeight: 56,
+    borderRadius: radius.lg,
     borderWidth: 1,
     paddingHorizontal: 18,
     flexDirection: "row",
@@ -167,8 +182,8 @@ const styles = StyleSheet.create({
   },
   buttonLabel: { fontSize: 16, fontWeight: "700" },
   field: {
-    minHeight: 52,
-    borderRadius: radius.md,
+    minHeight: 56,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.lineStrong,
     backgroundColor: colors.canvas,
@@ -189,8 +204,6 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.canvas,
     borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
     padding: 16,
     ...shadow.card,
   },

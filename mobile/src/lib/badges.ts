@@ -10,7 +10,7 @@ export type ByKind = { unread: Record<string, number>; urgent: Record<string, nu
 
 /** Types de notification lus à l'ouverture de chaque écran. */
 export const SCREEN_KINDS: Record<string, string[]> = {
-  demandes: ["help_request"],
+  demandes: ["help_request", "declaration_new"],
   aide: ["help_reply"],
   diagnostics: ["diagnostic_answered"],
 };

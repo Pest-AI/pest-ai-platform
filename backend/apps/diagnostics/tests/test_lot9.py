@@ -138,3 +138,63 @@ def test_riz_de_reference_en_brouillon():
     cal = CropCalendar.objects.get(season_type="hot_dry", source=reference.SOURCE)
     assert (cal.sowing_start_month, cal.sowing_start_day) == (2, 15)
     assert (cal.harvest_min_days, cal.harvest_max_days) == (103, 107)
+
+
+def test_photo_de_la_plante_par_le_producteur(opened, farmer, agent, media, settings):
+    """Lot 20C : le producteur photographie une plante de son champ suivi par la coopérative,
+    puis demande le diagnostic avec son accord (observation et photo dans son espace)."""
+    import uuid as _uuid
+
+    from apps.agriculture.models import CropCycle
+    from apps.field_ops.models import Observation
+    from apps.parcels.models import Parcel
+
+    settings.PRODUCER_DIAGNOSTICS_PER_MONTH = 3
+    farmer.refresh_from_db()
+    mine = Parcel.objects.get(pk=opened["granted"][0]["id"])
+    res = agent.post(
+        "/api/v1/crop-cycles/",
+        {
+            "parcel": str(mine.pk),
+            "declared_crop": "rice",
+            "operator": str(farmer.pk),
+            "planned_sowing_date": str(ps.TODAY),
+            "status": "planned",
+        },
+        format="json",
+    )
+    assert res.status_code == 201, res.json()
+    CropCycle.objects.filter(pk=res.json()["id"]).update(
+        status="in_progress", sowing_date=ps.TODAY - timedelta(days=20)
+    )
+    me = personal(farmer.user)
+    obs_id = str(_uuid.uuid4())
+    body = {"id": obs_id, "parcel": str(mine.pk), "description": "Feuilles tachées"}
+    r = me.post("/api/v1/me/observations/", body, format="json")
+    assert r.status_code == 201, r.json()
+    assert r.json()["crop"] == "Riz"
+    # Renvoi par la file d'envoi : rien de plus.
+    assert me.post("/api/v1/me/observations/", body, format="json").status_code == 201
+    obs = Observation.objects.get(pk=obs_id)
+    assert obs.personal_producer == farmer and obs.organization is None
+    assert obs.crop_cycle is None and obs.crop.code == "rice" and obs.source == "producer"
+    # Champ inconnu ou sans culture : refus.
+    bad = {"parcel": str(_uuid.uuid4())}
+    assert me.post("/api/v1/me/observations/", bad, format="json").status_code == 400
+
+    photo = {"content_base64": base.visits.b64(base.JPEG)}
+    assert (
+        me.post(f"/api/v1/me/observations/{obs_id}/photos/", photo, format="json").status_code
+        == 201
+    )
+    # Accord obligatoire, puis la demande part.
+    asked = {"observation": obs_id, "plant_part": "leaf"}
+    assert me.post(D, asked, format="json").status_code == 400
+    r = me.post(D, {**asked, "consent": True}, format="json")
+    assert r.status_code == 201, r.json()
+    d = me.get(f"{D}{r.json()['id']}/").json()
+    assert d["parcel"]["id"] == str(mine.pk)
+    # Un autre producteur ne voit pas cette observation.
+    assert agent.post(
+        f"/api/v1/me/observations/{obs_id}/photos/", photo, format="json"
+    ).status_code in (400, 403, 404)

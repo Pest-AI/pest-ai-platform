@@ -102,6 +102,85 @@ class CampaignStatus(models.TextChoices):
     CLOSED = "closed", "Clôturée"
 
 
+class ReferenceStatus(models.TextChoices):
+    DRAFT = "draft", "Brouillon"
+    PUBLISHED = "published", "Publiée"
+    RETIRED = "retired", "Retirée"
+
+
+class ReferenceCampaign(BaseModel):
+    """Campagne de référence (lot 24E) : campagne type préparée par PEST AI pour une zone
+    agroécologique, une saison et une année, avec ses spéculations, ses itinéraires techniques
+    validés et son calendrier. Une organisation y est affectée : sa campagne en hérite.
+
+    Seules les campagnes publiées sont proposées aux organisations, et seulement si elles sont
+    « actuelles » : fin de campagne pas encore passée à la date du jour. Jamais supprimées."""
+
+    Status = ReferenceStatus
+
+    name = models.CharField(max_length=150)
+    zone = models.ForeignKey(
+        "diagnostics.AgroZone", on_delete=models.PROTECT, related_name="reference_campaigns"
+    )
+    season_type = models.CharField(max_length=32, choices=SeasonType.choices)
+    year = models.PositiveIntegerField()
+    crops = models.ManyToManyField(
+        "agriculture.Crop",
+        related_name="reference_campaigns",
+        db_table="agriculture_reference_campaign_crops",
+    )
+    itineraries = models.ManyToManyField(
+        "itineraries.TechnicalItinerary",
+        blank=True,
+        related_name="reference_campaigns",
+        db_table="agriculture_reference_campaign_itineraries",
+        help_text="Itinéraires techniques validés proposés pour cette campagne.",
+    )
+    start_date = models.DateField(help_text="Début de la campagne (ouverture, préparation).")
+    sowing_start = models.DateField(help_text="Début de la fenêtre de semis.")
+    sowing_end = models.DateField(help_text="Fin de la fenêtre de semis.")
+    end_date = models.DateField(help_text="Fin de la campagne (récoltes faites, bilan).")
+    notes = models.TextField(blank=True, default="")
+    status = models.CharField(
+        max_length=12, choices=ReferenceStatus.choices, default=ReferenceStatus.DRAFT
+    )
+    published_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "agriculture_reference_campaign"
+        ordering = ["-year", "start_date", "name"]
+        verbose_name = "campagne de référence"
+        verbose_name_plural = "campagnes de référence"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["zone", "season_type", "year", "name"], name="reference_campaign_unique"
+            ),
+            models.CheckConstraint(
+                condition=Q(season_type__in=SeasonType.values),
+                name="reference_campaign_season_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=ReferenceStatus.values),
+                name="reference_campaign_status_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(year__gte=2000, year__lte=2100), name="reference_campaign_year_range"
+            ),
+            models.CheckConstraint(
+                condition=Q(sowing_start__gte=models.F("start_date"))
+                & Q(sowing_end__gte=models.F("sowing_start"))
+                & Q(end_date__gte=models.F("sowing_end")),
+                name="reference_campaign_dates_order",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["zone", "status", "end_date"], name="reference_campaign_current"),
+        ]
+
+    def __str__(self) -> str:
+        return self.name
+
+
 class AgriculturalCampaign(BaseModel, ArchivableModel, SpaceModel):
     """Campagne agricole d'une organisation ou d'un producteur (période opérationnelle)."""
 
@@ -115,6 +194,31 @@ class AgriculturalCampaign(BaseModel, ArchivableModel, SpaceModel):
     end_date = models.DateField(null=True, blank=True)
     status = models.CharField(
         max_length=32, choices=CampaignStatus.choices, default=CampaignStatus.PLANNED
+    )
+    # Lot 22 : spéculations suivies pendant la campagne (vide : toutes les cultures).
+    crops = models.ManyToManyField(
+        "agriculture.Crop",
+        blank=True,
+        related_name="campaigns",
+        db_table="agriculture_campaign_crops",
+        help_text="Spéculations de la campagne. Vide : toutes les cultures.",
+    )
+    # Lot 24E : campagne de référence d'origine (la campagne en a hérité ses dates et cultures).
+    reference = models.ForeignKey(
+        ReferenceCampaign,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="campaigns",
+    )
+    # Lot 24H : contrat qui couvre la campagne (une offre couvre N campagnes). Vide : coopérative
+    # sans contrat (enregistrée avant les offres) ou campagne personnelle.
+    contract = models.ForeignKey(
+        "contracts.OrganizationContract",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="campaigns",
     )
 
     class Meta:
@@ -159,6 +263,79 @@ class AgriculturalCampaign(BaseModel, ArchivableModel, SpaceModel):
 
 
 # ── Cycles ───────────────────────────────────────────────────────────────
+
+
+class CampaignStageCode(models.TextChoices):
+    """Lot 24A : les 7 étapes du parcours d'une campagne (« Organisation de la plateforme »)."""
+
+    OPENING = "opening", "Ouverture"
+    PREPARATION = "preparation", "Préparation"
+    ENROLMENT = "enrolment", "Enrôlement"
+    SETUP = "setup", "Mise en place"
+    FOLLOW = "follow", "Suivi"
+    HARVEST = "harvest", "Récolte"
+    REPORT = "report", "Bilan"
+
+
+# Durées prévues par défaut (jours), validées le 14/12/2026. None : selon le calendrier de la
+# culture (fenêtre de semis, durée du cycle, fenêtre de récolte).
+STAGE_PLANNED_DAYS: dict[str, int | None] = {
+    CampaignStageCode.OPENING: 7,
+    CampaignStageCode.PREPARATION: 7,
+    CampaignStageCode.ENROLMENT: 21,
+    CampaignStageCode.SETUP: None,
+    CampaignStageCode.FOLLOW: None,
+    CampaignStageCode.HARVEST: None,
+    CampaignStageCode.REPORT: 14,
+}
+
+
+class CampaignStage(BaseModel):
+    """Journal daté d'une étape de campagne : entrée, fin, durée prévue, responsable."""
+
+    Code = CampaignStageCode
+
+    campaign = models.ForeignKey(
+        AgriculturalCampaign, on_delete=models.CASCADE, related_name="stages"
+    )
+    stage = models.CharField(max_length=16, choices=CampaignStageCode.choices)
+    started_on = models.DateField()
+    ended_on = models.DateField(null=True, blank=True)
+    planned_days = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="Durée prévue en jours ; vide : selon le calendrier."
+    )
+    responsible = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="campaign_stages",
+        help_text="Personne qui porte l'étape.",
+    )
+    note = models.CharField(max_length=300, blank=True, default="")
+
+    class Meta:
+        db_table = "agriculture_campaign_stage"
+        ordering = ["started_on", "created_at"]
+        verbose_name = "étape de campagne"
+        verbose_name_plural = "étapes de campagne"
+        constraints = [
+            models.UniqueConstraint(fields=["campaign", "stage"], name="campaign_stage_unique"),
+            models.CheckConstraint(
+                condition=Q(stage__in=CampaignStageCode.values), name="campaign_stage_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(ended_on__isnull=True) | Q(ended_on__gte=models.F("started_on")),
+                name="campaign_stage_dates_ordered",
+            ),
+            models.CheckConstraint(
+                condition=Q(planned_days__isnull=True) | Q(planned_days__gt=0),
+                name="campaign_stage_planned_positive",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.campaign} : {self.get_stage_display()}"
 
 
 class CropCycleStatus(models.TextChoices):
@@ -429,3 +606,44 @@ class HarvestRecord(BaseModel, ArchivableModel, SpaceModel, SyncModel):
         indexes = [
             models.Index(fields=["crop_cycle", "harvest_date"], name="harvest_cycle_date"),
         ]
+
+
+class EnrolmentDecision(models.TextChoices):
+    ENROLLED = "enrolled", "Enrôlé pour la campagne"
+    LEFT = "left", "Ne continue pas"
+
+
+class CampaignEnrolment(BaseModel):
+    """Lot 24J : ré-enrôlement. Pour chaque campagne d'une coopérative, l'agent confirme qui
+    participe (producteur de la campagne précédente qui continue, ou nouveau) et qui ne
+    continue pas. Parcelles et AgroID suivent le producteur, rien n'est ressaisi. Une décision
+    se change (nouvelle date, nouvel auteur) ; elle n'est jamais supprimée."""
+
+    Decision = EnrolmentDecision
+
+    campaign = models.ForeignKey(
+        AgriculturalCampaign, on_delete=models.PROTECT, related_name="enrolments"
+    )
+    producer = models.ForeignKey(
+        "actors.Producer", on_delete=models.PROTECT, related_name="campaign_enrolments"
+    )
+    status = models.CharField(max_length=12, choices=EnrolmentDecision.choices)
+    decided_on = models.DateField()
+    note = models.CharField(max_length=255, blank=True, default="")
+
+    class Meta:
+        db_table = "agriculture_campaign_enrolment"
+        verbose_name = "enrôlement à une campagne"
+        verbose_name_plural = "enrôlements aux campagnes"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["campaign", "producer"], name="campaign_enrolment_unique"
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=EnrolmentDecision.values),
+                name="campaign_enrolment_status_valid",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.producer} · {self.campaign}"

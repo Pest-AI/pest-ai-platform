@@ -23,6 +23,7 @@ const pack: Pack = {
           position: 1,
           title: "Préparation",
           instructions: "",
+          kind: "land_preparation",
           kind_label: "Préparation du sol",
           inputs: "",
           is_key: false,
@@ -33,6 +34,7 @@ const pack: Pack = {
           position: 2,
           title: "Urée",
           instructions: "",
+          kind: "fertilization",
           kind_label: "Fertilisation",
           inputs: "Urée 100 kg/ha",
           is_key: true,
@@ -43,6 +45,7 @@ const pack: Pack = {
           position: 3,
           title: "Désherbage",
           instructions: "",
+          kind: "weeding",
           kind_label: "Désherbage",
           inputs: "",
           is_key: false,
@@ -58,6 +61,15 @@ const pack: Pack = {
       unit: "",
       operator: "Awa Diallo",
       crop: "Riz",
+      crop_code: "rice",
+      season: "rainy",
+      sowing: null,
+      sowing_estimated: false,
+      day: null,
+      harvest_from: null,
+      harvest_to: null,
+      stages: [],
+      editable: true,
       status: "in_progress",
       itinerary: "it",
       commune: "Podor",
@@ -78,6 +90,7 @@ const pack: Pack = {
           status: "",
           done_on: null,
           from_cycle: false,
+          note: "",
         },
         {
           step: "s2",
@@ -86,6 +99,7 @@ const pack: Pack = {
           status: "",
           done_on: null,
           from_cycle: false,
+          note: "",
         },
         {
           step: "s3",
@@ -94,6 +108,7 @@ const pack: Pack = {
           status: "",
           done_on: null,
           from_cycle: false,
+          note: "",
         },
       ],
     },
@@ -144,6 +159,14 @@ describe("itinéraire sur le téléphone", () => {
       "2026-12-01",
     );
     expect(undone?.steps.find((s) => s.id === "s2")?.state).toBe("late");
+  });
+
+  it("garde l'observation laissée à la validation (lot 19C)", () => {
+    const local = [{ cycle: "c1", step: "s2", status: "done" as const, done_on: "2026-12-01", note: "Fait autrement : 2 sacs", at: "1" }];
+    const v = cycleView(pack, "c1", local, "2026-12-01");
+    expect(v?.steps.find((s) => s.id === "s2")?.note).toBe("Fait autrement : 2 sacs");
+    const undone = cycleView(pack, "c1", [...local, { ...local[0]!, status: "undone" as const, done_on: null, at: "2" }], "2026-12-01");
+    expect(undone?.steps.find((s) => s.id === "s2")?.note).toBe("");
   });
 
   it("met en avant les retards de semis ou de récolte", () => {

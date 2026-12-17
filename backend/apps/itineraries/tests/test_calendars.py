@@ -176,3 +176,12 @@ def test_stade_attendu_retards_et_notifications(agent, parcel, org, reviewer, ma
     assert follow["totals"]["delayed"] == 1
     pack = agent.get("/api/v1/itineraries/field-pack/").json()
     assert pack["cycles"][0]["delays"] == ["Récolte attendue depuis 20 jours"]
+    # Lot 20B : jour du cycle, stades et fenêtre de récolte pour « Mes champs ».
+    c = pack["cycles"][0]
+    assert c["day"] == 50 and c["sowing"] == str(TODAY - timedelta(days=50))
+    assert c["sowing_estimated"] is False and c["harvest_to"] == str(TODAY - timedelta(days=20))
+    assert [st["name"] for st in c["stages"]] == [
+        "Levée et tallage",
+        "Montaison",
+        "Épiaison et maturation",
+    ]

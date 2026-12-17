@@ -1,0 +1,70 @@
+---
+slug: /
+sidebar_position: 1
+title: Bienvenue
+sidebar_label: Bienvenue
+hide_title: true
+description: Guides et référence de l'API PEST AI OS, la plateforme d'intelligence agricole de PEST AI.
+---
+
+import { Bandeau, Cartes, Carte } from "@site/src/components/Accueil";
+
+<Bandeau />
+
+PEST AI OS est la plateforme d'intelligence agricole de **PEST AI** (Ecliptix SAS) pour les petits
+producteurs d'Afrique de l'Ouest : organisations et coopératives, producteurs, parcelles
+géolocalisées, observations terrain hors ligne, diagnostic assisté par IA avec validation
+agronomique.
+
+## Démarrer
+
+<Cartes>
+  <Carte to="/premiers-pas" titre="Premiers pas">
+    Lancer l'API sur votre machine et faire un premier appel.
+  </Carte>
+  <Carte to="/authentification" titre="Authentification">
+    Se connecter, renouveler la session, durée des sessions.
+  </Carte>
+  <Carte to="/espaces-de-travail" titre="Espaces de travail">
+    Agir dans la bonne organisation avec l'en-tête X-Workspace.
+  </Carte>
+  <Carte to="/roles-et-permissions" titre="Rôles et permissions">
+    Qui a le droit de faire quoi, et comment le vérifier.
+  </Carte>
+</Cartes>
+
+## Les données agricoles
+
+<Cartes>
+  <Carte to="/producteurs" titre="Producteurs">
+    Enregistrement, doublons, identifiant PEST AI.
+  </Carte>
+  <Carte to="/parcelles" titre="Parcelles">
+    AgroID, contours, imports, chevauchements.
+  </Carte>
+  <Carte to="/agriculture" titre="Campagnes et cycles">
+    Campagnes, cycles de culture, opérations, récoltes.
+  </Carte>
+  <Carte to="/diagnostics" titre="Diagnostics des cultures">
+    De la photo à la réponse de l'agronome.
+  </Carte>
+  <Carte to="/synchronisation" titre="Saisies hors ligne">
+    Envoyer les saisies du terrain au retour du réseau.
+  </Carte>
+  <Carte to="/conventions" titre="Conventions de l'API">
+    Formats, pagination, erreurs.
+  </Carte>
+</Cartes>
+
+## En résumé
+
+```text
+API (staging)      https://api-staging.pestai.africa/api/v1
+API (local)        http://127.0.0.1:8000/api/v1
+Authentification   Authorization: Bearer <jeton d'accès>      (POST /auth/token/)
+Espace de travail  X-Workspace: org:<uuid>                    (routes d'organisation)
+Format             JSON, dates ISO 8601 en UTC, identifiants UUID
+```
+
+La [référence API](pathname:///reference) est générée depuis le code du serveur : elle est
+toujours à jour. Ce qui a changé récemment : [journal des versions](journal-des-versions.md).

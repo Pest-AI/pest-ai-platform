@@ -1,28 +1,43 @@
+import * as Linking from "expo-linking";
 import { Redirect, useRouter } from "expo-router";
-import { ChevronRight, CloudOff, Fingerprint, ScanLine, List, LocateFixed, Map as MapIcon, RefreshCw, Search, X } from "lucide-react-native";
+import {
+  ChevronRight,
+  CloudOff,
+  Fingerprint,
+  Layers,
+  List,
+  LocateFixed,
+  Map as MapIcon,
+  Navigation,
+  RefreshCw,
+  ScanLine,
+  Search,
+  X,
+} from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { BandTitle, GreenBand, Pill, RoundButton } from "@/components/agent-ui";
+import { ParcelMap } from "@/components/parcel-map";
 import { ParcelShape } from "@/components/parcel-shape";
-import { ParcelSvgMap } from "@/components/parcel-svg-map";
-import { SpaceHeader } from "@/components/space-header";
-import { Alert, Button, Input, StatusPill, T } from "@/components/ui";
+import { Alert, Button, Input, T } from "@/components/ui";
 import { matchesParcel } from "@/lib/agroid";
 import { type MultiPolygon, distanceM, formatArea, formatDistance } from "@/lib/geo";
-import { TYPE_LABELS, roleLabel } from "@/lib/labels";
-import { useOnline } from "@/lib/network";
-import { PARCEL_STATUS_LABELS, STATUS_TONES } from "@/lib/parcel-labels";
-import { type CachedParcel, freshness } from "@/lib/parcel-cache";
-import { usePosition } from "@/lib/position";
 import { pageColumn, useLayout } from "@/lib/layout";
+import { type BaseLayer, MAP_FILTERS, type MapFilter, countByFilter, directionsUrl, filterParcels } from "@/lib/map";
+import { useOnline } from "@/lib/network";
+import { type CachedParcel, freshness } from "@/lib/parcel-cache";
+import { PARCEL_STATUS_LABELS, STATUS_COLORS, STATUS_TONES } from "@/lib/parcel-labels";
+import { usePosition } from "@/lib/position";
 import { useSession } from "@/lib/session";
 import { useSpaceData } from "@/lib/space-data";
-import { colors, radius } from "@/theme";
+import { colors, radius, shadow } from "@/theme";
 
 /**
- * Onglet Parcelles : les parcelles de l'espace, en liste ou sur la carte, consultables hors ligne.
- * Copie locale affichée d'abord, puis mise à jour si le réseau le permet.
+ * Carte des parcelles (lot 19B, maquette « Carte des parcelles ») : vraie carte (plan ou
+ * satellite) avec un repère par parcelle, filtres, recherche, « Ma position » et fiche en bas.
+ * La liste reste à un toucher. Copie locale affichée d'abord, hors ligne compris.
  */
 export default function ParcelsHome() {
   const { status, me, workspace } = useSession();
@@ -31,179 +46,208 @@ export default function ParcelsHome() {
   const online = useOnline();
   const { fix, error: positionError, locate } = usePosition();
   const [query, setQuery] = useState("");
-  const [view, setView] = useState<"liste" | "carte">("liste");
+  const [view, setView] = useState<"liste" | "carte">("carte");
+  const [filter, setFilter] = useState<MapFilter>("all");
+  const [base, setBase] = useState<BaseLayer>("plan");
   const [selected, setSelected] = useState<CachedParcel | null>(null);
   const { org, canView, snapshot, syncing, error, sync, now } = useSpaceData();
   const layout = useLayout();
-  // Tablette et ordinateur : liste et carte côte à côte.
   const split = layout.rail;
 
+  const all = snapshot?.parcels ?? [];
+  const counts = useMemo(() => countByFilter(all.filter((p) => matchesParcel(query, p))), [all, query]);
   const parcels = useMemo(() => {
-    const all = snapshot?.parcels ?? [];
-    const found = all.filter((p) => matchesParcel(query, p));
+    const found = filterParcels(all, filter).filter((p) => matchesParcel(query, p));
     if (!fix) return found;
     return [...found].sort(
       (a, b) =>
-        (a.centroid ? distanceM(fix.position, a.centroid) : Infinity) -
-        (b.centroid ? distanceM(fix.position, b.centroid) : Infinity),
+        (a.centroid ? distanceM(fix.position, a.centroid) : Infinity) - (b.centroid ? distanceM(fix.position, b.centroid) : Infinity),
     );
-  }, [snapshot, query, fix]);
+  }, [all, query, filter, fix]);
 
   if (status === "signedOut") return <Redirect href="/connexion" />;
   if (!workspace) return <Redirect href="/espaces" />;
 
   const membership = me?.memberships.find((m) => m.workspace === workspace);
-  const scopeName = org?.short_name || org?.name || membership?.organization_name || snapshot?.label || "…";
+  const scopeName = org?.short_name || org?.name || membership?.organization_name || snapshot?.label || "";
+  const hasParcels = Boolean(canView && snapshot && snapshot.parcels.length > 0);
+  const fitKey = `${filter}|${query}`;
+  const open = (p: CachedParcel) => router.push(`/parcelles/${p.id}`);
 
-  const mapPanel = (
-    <View style={{ gap: 10 }}>
-      <ParcelSvgMap
-        parcels={parcels}
-        selectedId={selected?.id}
-        onSelect={setSelected}
-        position={fix?.position ?? null}
-      />
-      {selected ? (
-        <ParcelRow parcel={selected} fix={fix?.position ?? null} onPress={() => router.push(`/parcelles/${selected.id}`)} />
-      ) : (
-        <T style={{ fontSize: 13, color: colors.muted, textAlign: "center" }}>
-          Touchez une parcelle pour voir son identité. Carte disponible hors ligne (sans fond satellite).
-        </T>
-      )}
+  const search = (
+    <Input
+      icon={<Search size={20} color={colors.muted} />}
+      placeholder="AgroID, parcelle ou exploitant"
+      value={query}
+      onChangeText={(t) => {
+        setQuery(t);
+        setSelected(null);
+      }}
+      accessibilityLabel="Rechercher une parcelle"
+      autoCapitalize="characters"
+      autoCorrect={false}
+      returnKeyType="search"
+      end={
+        query ? (
+          <Pressable onPress={() => setQuery("")} accessibilityLabel="Effacer" hitSlop={8} style={{ paddingHorizontal: 14 }}>
+            <X size={18} color={colors.muted} />
+          </Pressable>
+        ) : undefined
+      }
+    />
+  );
+
+  const chips = (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 16 }}>
+      {MAP_FILTERS.map((f) => {
+        const on = filter === f.key;
+        const dot = f.statuses ? STATUS_COLORS[f.statuses[0]] : null;
+        return (
+          <Pressable
+            key={f.key}
+            onPress={() => {
+              setFilter(f.key);
+              setSelected(null);
+            }}
+            accessibilityRole="button"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={`${f.label} : ${counts[f.key]}`}
+            style={[styles.chip, on && styles.chipOn]}
+          >
+            {dot ? <View style={[styles.chipDot, { backgroundColor: dot }]} /> : null}
+            <T style={{ fontSize: 14, fontWeight: "700", color: on ? "#fff" : colors.ink }}>{f.label}</T>
+            <T style={{ fontSize: 14, fontWeight: "700", color: on ? "rgba(255,255,255,0.7)" : colors.muted }}>{counts[f.key]}</T>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+
+  const freshLine = (
+    <View style={styles.fresh}>
+      {online ? <RefreshCw size={15} color={colors.muted} /> : <CloudOff size={15} color={colors.warning} />}
+      <T style={{ flex: 1, fontSize: 13, fontWeight: "700", color: online ? colors.muted : colors.warning }} numberOfLines={1}>
+        {snapshot
+          ? `${snapshot.parcels.length} parcelle${snapshot.parcels.length > 1 ? "s" : ""} · ${freshness(snapshot.synced_at, now)}${online ? "" : " · hors ligne"}`
+          : syncing
+            ? "Chargement des parcelles…"
+            : "Pas encore de parcelles sur ce téléphone"}
+      </T>
+      <Pressable onPress={() => void sync()} disabled={syncing || !online} accessibilityRole="button" accessibilityLabel="Mettre à jour" hitSlop={8}>
+        {syncing ? (
+          <ActivityIndicator size="small" color={colors.forest} />
+        ) : (
+          <T style={{ fontSize: 13, fontWeight: "700", color: online ? colors.forest : colors.lineStrong }}>Mettre à jour</T>
+        )}
+      </Pressable>
     </View>
   );
 
-  const header = (
-    <View>
-      <SpaceHeader
-        scopeName={scopeName}
-        title="Parcelles"
-        subtitle={
-          membership
-            ? `${org ? `${TYPE_LABELS[org.organization_type] ?? ""} · ` : ""}${roleLabel(membership.roles)}`
-            : "Données gardées sur ce téléphone"
-        }
-      />
-      <View style={[pageColumn, { paddingHorizontal: split ? 24 : 16, paddingTop: 16, gap: 12 }]}>
-        {/* Fraîcheur des données */}
-        <View style={styles.fresh}>
-          {online ? <RefreshCw size={15} color={colors.muted} /> : <CloudOff size={15} color={colors.warning} />}
-          <T style={{ flex: 1, fontSize: 13, color: online ? colors.muted : colors.warning }}>
-            {snapshot
-              ? `${snapshot.parcels.length} parcelle${snapshot.parcels.length > 1 ? "s" : ""} · mises à jour ${freshness(snapshot.synced_at, now)}`
-              : syncing
-                ? "Chargement des parcelles…"
-                : "Pas encore de parcelles sur ce téléphone"}
-          </T>
-          <Pressable
-            onPress={() => void sync()}
-            disabled={syncing || !online}
-            accessibilityRole="button"
-            accessibilityLabel="Mettre à jour"
-            hitSlop={8}
-          >
-            {syncing ? (
-              <ActivityIndicator size="small" color={colors.forest} />
-            ) : (
-              <T style={{ fontSize: 13, fontWeight: "700", color: online ? colors.forest : colors.lineStrong }}>Mettre à jour</T>
-            )}
-          </Pressable>
+  const alerts = (
+    <>
+      {error ? <Alert tone={snapshot ? "info" : "danger"}>{error}</Alert> : null}
+      {snapshot?.truncated ? <Alert tone="info">Seules 1 000 parcelles sont gardées hors ligne ; utilisez la recherche pour les autres.</Alert> : null}
+      {canView === false ? <Alert tone="info">Les parcelles ne sont pas accessibles avec votre rôle.</Alert> : null}
+      {positionError ? <Alert tone="info">{positionError}</Alert> : null}
+    </>
+  );
+
+  // ── Carte plein écran (téléphone) ──────────────────────────────────────────
+  if (view === "carte" && !split && hasParcels) {
+    return (
+      <View style={{ flex: 1, backgroundColor: "#E6EDD9" }}>
+        <ParcelMap
+          parcels={parcels}
+          selectedId={selected?.id}
+          onSelect={setSelected}
+          position={fix?.position ?? null}
+          accuracy={fix?.accuracy ?? null}
+          base={base}
+          fitKey={fitKey}
+        />
+        <View style={[styles.mapTop, { paddingTop: insets.top + 12 }]} pointerEvents="box-none">
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <View style={[{ flex: 1 }, styles.floating]}>{search}</View>
+            <FloatButton
+              Icon={Layers}
+              label={base === "plan" ? "Passer au satellite" : "Passer au plan"}
+              active={base === "satellite"}
+              onPress={() => setBase(base === "plan" ? "satellite" : "plan")}
+            />
+            <FloatButton Icon={List} label="Voir la liste" onPress={() => setView("liste")} />
+          </View>
+          <View style={{ marginTop: 10 }}>{chips}</View>
+          {error || positionError ? <View style={{ marginTop: 10, gap: 8 }}>{alerts}</View> : null}
         </View>
 
-        {error ? <Alert tone={snapshot ? "info" : "danger"}>{error}</Alert> : null}
-        {snapshot?.truncated ? (
-          <Alert tone="info">Seules 1 000 parcelles sont gardées hors ligne ; utilisez la recherche en ligne pour les autres.</Alert>
-        ) : null}
-        {canView === false ? <Alert tone="info">Les parcelles ne sont pas accessibles avec votre rôle.</Alert> : null}
+        <View style={styles.mapBottom} pointerEvents="box-none">
+          <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8, marginBottom: 10 }} pointerEvents="box-none">
+            <FloatButton Icon={ScanLine} label="Scanner un AgroID" onPress={() => router.push("/scanner")} />
+            <FloatButton Icon={LocateFixed} label="Ma position" onPress={locate} tint={fix ? colors.info : undefined} round />
+          </View>
+          {selected ? (
+            <ParcelCard parcel={selected} fix={fix?.position ?? null} onOpen={() => open(selected)} onClose={() => setSelected(null)} />
+          ) : (
+            <View style={styles.floating}>{freshLine}</View>
+          )}
+        </View>
+      </View>
+    );
+  }
 
-        {canView && snapshot && snapshot.parcels.length > 0 ? (
-          <>
-            <Input
-              icon={<Search size={18} color={colors.muted} />}
-              placeholder="AgroID, nom de parcelle ou exploitant"
-              value={query}
-              onChangeText={(t) => {
-                setQuery(t);
-                setSelected(null);
-              }}
-              accessibilityLabel="Rechercher une parcelle"
-              autoCapitalize="characters"
-              autoCorrect={false}
-              returnKeyType="search"
-              end={
-                query ? (
-                  <Pressable onPress={() => setQuery("")} accessibilityLabel="Effacer" hitSlop={8} style={{ paddingHorizontal: 12 }}>
-                    <X size={18} color={colors.muted} />
-                  </Pressable>
-                ) : undefined
-              }
-            />
-            <View style={{ flexDirection: "row", gap: 8 }}>
-              <Pressable onPress={() => router.push("/scanner")} accessibilityRole="button" accessibilityLabel="Scanner un AgroID" style={styles.locate}>
-                <ScanLine size={18} color={colors.forest} />
-              </Pressable>
-              {split ? null : (
-              <View style={styles.segment}>
-                  {(
-                    [
-                      ["liste", "Liste", List],
-                      ["carte", "Carte", MapIcon],
-                    ] as const
-                  ).map(([key, label, Icon]) => (
-                    <Pressable
-                      key={key}
-                      onPress={() => setView(key)}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: view === key }}
-                      style={[styles.segmentItem, view === key && styles.segmentActive]}
-                    >
-                      <Icon size={16} color={view === key ? colors.forest : colors.muted} />
-                      <T style={{ fontWeight: "700", color: view === key ? colors.forest : colors.muted }}>{label}</T>
-                    </Pressable>
-                  ))}
-                </View>
-              )}
-              <Pressable onPress={locate} accessibilityRole="button" accessibilityLabel="Ma position" style={styles.locate}>
-                <LocateFixed size={18} color={fix ? "#2F6FDB" : colors.forest} />
-              </Pressable>
-            </View>
-            {positionError ? <T style={{ fontSize: 12, color: colors.muted }}>{positionError}</T> : null}
-            {fix ? (
-              <T style={{ fontSize: 12, color: colors.muted }}>
-                Triées de la plus proche à la plus éloignée (précision {Math.round(fix.accuracy)} m).
-              </T>
-            ) : null}
-            {view === "carte" && !split ? mapPanel : null}
-          </>
+  // ── Liste (téléphone) ou liste et carte côte à côte (tablette) ─────────────
+  const header = (
+    <View>
+      <GreenBand bottom={44}>
+        <View style={[pageColumn, { width: "100%" }]}>
+          <BandTitle
+            title="Parcelles"
+            subtitle={scopeName || undefined}
+            right={
+              <View style={{ flexDirection: "row", gap: 8 }}>
+                <RoundButton Icon={ScanLine} label="Scanner un AgroID" onPress={() => router.push("/scanner")} />
+                <RoundButton Icon={LocateFixed} label="Trier par distance" onPress={locate} />
+                {!split && hasParcels ? <RoundButton Icon={MapIcon} label="Voir la carte" gold onPress={() => setView("carte")} /> : null}
+              </View>
+            }
+          />
+        </View>
+      </GreenBand>
+      <View style={[pageColumn, { paddingHorizontal: split ? 24 : 20, marginTop: -26, gap: 12 }]}>
+        {hasParcels ? <View style={styles.floating}>{search}</View> : null}
+        {hasParcels ? chips : null}
+        {freshLine}
+        {alerts}
+        {fix ? (
+          <T style={{ fontSize: 12, fontWeight: "700", color: colors.muted }}>
+            Triées de la plus proche à la plus éloignée (précision {Math.round(fix.accuracy)} m).
+          </T>
         ) : null}
       </View>
     </View>
   );
 
-  const listMode = (view === "liste" || split) && canView && snapshot && snapshot.parcels.length > 0;
-
   const list = (
     <FlatList
       style={{ flex: 1, backgroundColor: colors.surface }}
-      data={listMode ? parcels : []}
+      data={hasParcels ? parcels : []}
       keyExtractor={(p) => p.id}
       ListHeaderComponent={split ? undefined : header}
       ListHeaderComponentStyle={{ marginBottom: 12 }}
       contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
       refreshControl={<RefreshControl refreshing={syncing && Boolean(snapshot)} onRefresh={() => void sync()} tintColor={colors.forest} />}
-      ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
+      ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
       renderItem={({ item }) => (
-        <View style={{ marginHorizontal: split ? 0 : 16 }}>
-          <ParcelRow parcel={item} fix={fix?.position ?? null} onPress={() => router.push(`/parcelles/${item.id}`)} />
+        <View style={{ marginHorizontal: split ? 0 : 20 }}>
+          <ParcelRow parcel={item} fix={fix?.position ?? null} onPress={() => open(item)} />
         </View>
       )}
       ListEmptyComponent={
-        <>
-          {!canView || view === "carte" ? null : syncing && !snapshot ? (
+        !canView ? undefined : syncing && !snapshot ? (
           <ActivityIndicator color={colors.forest} style={{ marginTop: 24 }} />
         ) : snapshot && snapshot.parcels.length > 0 ? (
           <View style={styles.empty}>
-            <T style={{ fontSize: 16, fontWeight: "700" }}>Aucune parcelle pour « {query} »</T>
+            <T style={{ fontSize: 16, fontWeight: "700" }}>Aucune parcelle pour cette recherche</T>
             <T style={{ fontSize: 14, color: colors.muted, textAlign: "center", marginTop: 4 }}>
               Vérifiez l&apos;AgroID : O et 0, I et 1 sont acceptés indifféremment.
             </T>
@@ -213,16 +257,15 @@ export default function ParcelsHome() {
             <Fingerprint size={28} color={colors.forest} />
             <T style={{ fontSize: 16, fontWeight: "700", marginTop: 10 }}>Aucune parcelle pour le moment</T>
             <T style={{ fontSize: 14, color: colors.muted, textAlign: "center", marginTop: 4 }}>
-              Le relevé des contours depuis le téléphone arrive avec la collecte terrain.
+              Les parcelles enrôlées apparaissent ici et sur la carte.
             </T>
           </View>
         ) : !online ? (
-          <View style={{ marginHorizontal: 16, gap: 10 }}>
+          <View style={{ marginHorizontal: 20, gap: 10 }}>
             <Alert tone="info">Connectez-vous une première fois avec du réseau pour garder les parcelles sur ce téléphone.</Alert>
             <Button label="Réessayer" variant="secondary" onPress={() => void sync()} />
           </View>
-        ) : null}
-        </>
+        ) : undefined
       }
     />
   );
@@ -233,7 +276,114 @@ export default function ParcelsHome() {
       {header}
       <View style={[pageColumn, { flex: 1, flexDirection: "row", gap: 20, paddingHorizontal: 24, paddingTop: 16 }]}>
         <View style={{ width: layout.kind === "desktop" ? 460 : 380 }}>{list}</View>
-        <View style={{ flex: 1, paddingBottom: 24 }}>{canView && snapshot && snapshot.parcels.length > 0 ? mapPanel : null}</View>
+        <View style={{ flex: 1, paddingBottom: 24, gap: 10 }}>
+          {hasParcels ? (
+            <>
+              <View style={{ flex: 1, borderRadius: radius.xl, overflow: "hidden" }}>
+                <ParcelMap
+                  parcels={parcels}
+                  selectedId={selected?.id}
+                  onSelect={setSelected}
+                  position={fix?.position ?? null}
+                  accuracy={fix?.accuracy ?? null}
+                  base={base}
+                  fitKey={fitKey}
+                />
+                <View style={{ position: "absolute", top: 12, right: 12 }}>
+                  <FloatButton Icon={Layers} label={base === "plan" ? "Passer au satellite" : "Passer au plan"} active={base === "satellite"} onPress={() => setBase(base === "plan" ? "satellite" : "plan")} />
+                </View>
+              </View>
+              {selected ? <ParcelCard parcel={selected} fix={fix?.position ?? null} onOpen={() => open(selected)} onClose={() => setSelected(null)} /> : null}
+            </>
+          ) : null}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function FloatButton({
+  Icon,
+  label,
+  onPress,
+  active,
+  tint,
+  round,
+}: {
+  Icon: typeof Layers;
+  label: string;
+  onPress: () => void;
+  active?: boolean;
+  tint?: string;
+  round?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={active ? { selected: true } : undefined}
+      style={({ pressed }) => [styles.float, round && { borderRadius: 28 }, active && { backgroundColor: colors.forest }, pressed && { opacity: 0.85 }]}
+    >
+      <Icon size={24} color={active ? "#fff" : (tint ?? colors.forest)} strokeWidth={2} />
+    </Pressable>
+  );
+}
+
+/** Fiche en bas de la carte : la parcelle touchée, avec « Y aller » et « Ouvrir ». */
+function ParcelCard({
+  parcel: p,
+  fix,
+  onOpen,
+  onClose,
+}: {
+  parcel: CachedParcel;
+  fix: [number, number] | null;
+  onOpen: () => void;
+  onClose: () => void;
+}) {
+  const tone = STATUS_TONES[p.status] ?? "neutral";
+  return (
+    <View style={styles.card} accessibilityLiveRegion="polite">
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <ParcelShape geometry={(p.geometry as MultiPolygon | null) ?? null} size={52} radius={16} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <T style={{ fontSize: 18, fontWeight: "700" }} numberOfLines={1}>
+            {p.local_name || "Parcelle sans nom"}
+          </T>
+          <T style={{ fontSize: 14, fontWeight: "700", color: colors.muted }} numberOfLines={1}>
+            {p.operator_name || p.agroid || "AgroID en attente"}
+          </T>
+        </View>
+        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Fermer" hitSlop={10} style={styles.close}>
+          <X size={18} color={colors.muted} />
+        </Pressable>
+      </View>
+      <View style={styles.facts}>
+        <Pill label={PARCEL_STATUS_LABELS[p.status] ?? p.status} tone={tone === "neutral" ? "neutral" : tone} />
+        <T style={styles.fact}>{formatArea(p.area_m2)}</T>
+        {p.agroid ? (
+          <T mono style={[styles.fact, { fontWeight: "400" }]}>
+            {p.agroid}
+          </T>
+        ) : null}
+        {fix && p.centroid ? <T style={[styles.fact, { color: colors.info }]}>à {formatDistance(distanceM(fix, p.centroid))}</T> : null}
+      </View>
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        {p.centroid ? (
+          <Pressable
+            onPress={() => Linking.openURL(directionsUrl(p.centroid as [number, number]))}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.go, pressed && { opacity: 0.85 }]}
+          >
+            <Navigation size={20} color="#fff" />
+            <T style={{ color: "#fff", fontSize: 16, fontWeight: "700" }}>Y aller</T>
+          </Pressable>
+        ) : null}
+        <Pressable onPress={onOpen} accessibilityRole="button" style={({ pressed }) => [styles.openBtn, pressed && { opacity: 0.85 }]}>
+          <T style={{ color: colors.forest, fontSize: 16, fontWeight: "700" }}>Ouvrir</T>
+          <ChevronRight size={20} color={colors.forest} />
+        </Pressable>
       </View>
     </View>
   );
@@ -247,29 +397,18 @@ function ParcelRow({ parcel: p, fix, onPress }: { parcel: CachedParcel; fix: [nu
       accessibilityLabel={`${p.agroid ?? "Brouillon"} ${p.local_name}`}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.subtle }]}
     >
-      <ParcelShape geometry={(p.geometry as MultiPolygon | null) ?? null} size={64} radius={16} />
-      <View style={{ flex: 1, gap: 3 }}>
-        <T style={{ fontSize: 17, fontWeight: "700" }} numberOfLines={1}>
+      <ParcelShape geometry={(p.geometry as MultiPolygon | null) ?? null} size={60} radius={16} />
+      <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
+        <T style={{ fontSize: 16, fontWeight: "700" }} numberOfLines={1}>
           {p.local_name || "Parcelle sans nom"}
         </T>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <Fingerprint size={13} color={colors.gold} />
-          <T mono style={{ fontSize: 13, color: colors.muted }} numberOfLines={1}>
-            {p.agroid ?? "AgroID en attente"}
-          </T>
+        <T style={{ fontSize: 13, fontWeight: "700", color: colors.muted }} numberOfLines={1}>
+          {[p.operator_name, formatArea(p.area_m2)].filter(Boolean).join(" · ")}
+        </T>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 2 }}>
+          <Pill label={PARCEL_STATUS_LABELS[p.status] ?? p.status} tone={STATUS_TONES[p.status] ?? "neutral"} />
+          {fix && p.centroid ? <T style={{ fontSize: 13, fontWeight: "700", color: colors.info }}>à {formatDistance(distanceM(fix, p.centroid))}</T> : null}
         </View>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 3 }}>
-          <StatusPill tone={STATUS_TONES[p.status] ?? "neutral"} label={PARCEL_STATUS_LABELS[p.status] ?? p.status} />
-          <T style={{ fontSize: 14, fontWeight: "700" }}>{formatArea(p.area_m2)}</T>
-          {fix && p.centroid ? (
-            <T style={{ fontSize: 13, color: "#2F6FDB" }}>à {formatDistance(distanceM(fix, p.centroid))}</T>
-          ) : null}
-        </View>
-        {p.operator_name ? (
-          <T style={{ fontSize: 13, color: colors.muted }} numberOfLines={1}>
-            {p.operator_name}
-          </T>
-        ) : null}
       </View>
       <ChevronRight size={18} color={colors.muted} />
     </Pressable>
@@ -277,57 +416,73 @@ function ParcelRow({ parcel: p, fix, onPress }: { parcel: CachedParcel; fix: [nu
 }
 
 const styles = StyleSheet.create({
-  h1: { fontSize: 28, fontWeight: "700", marginTop: 2 },
+  mapTop: { position: "absolute", top: 0, left: 0, right: 0, paddingHorizontal: 16 },
+  mapBottom: { position: "absolute", left: 12, right: 12, bottom: 26 },
+  floating: { borderRadius: radius.lg, shadowColor: colors.night, shadowOpacity: 0.14, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
+  float: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    backgroundColor: colors.canvas,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: colors.night,
+    shadowOpacity: 0.16,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
+  },
+  chip: {
+    height: 40,
+    paddingHorizontal: 14,
+    borderRadius: 20,
+    backgroundColor: colors.canvas,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    ...shadow.card,
+  },
+  chipOn: { backgroundColor: colors.night },
+  chipDot: { width: 10, height: 10, borderRadius: 5 },
   fresh: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     backgroundColor: colors.canvas,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.line,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    borderRadius: radius.lg,
+    paddingHorizontal: 14,
+    height: 48,
   },
-  segment: { flex: 1, flexDirection: "row", backgroundColor: colors.subtle, borderRadius: 12, padding: 4 },
-  segmentItem: { flex: 1, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", paddingVertical: 8, borderRadius: 9 },
-  segmentActive: { backgroundColor: colors.canvas },
-  locate: {
-    width: 46,
-    borderRadius: 12,
+  card: {
     backgroundColor: colors.canvas,
-    borderWidth: 1,
-    borderColor: colors.line,
-    alignItems: "center",
-    justifyContent: "center",
+    borderRadius: radius.xl,
+    padding: 16,
+    gap: 12,
+    shadowColor: colors.night,
+    shadowOpacity: 0.16,
+    shadowRadius: 22,
+    shadowOffset: { width: 0, height: -2 },
+    elevation: 8,
   },
+  close: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.subtle, alignItems: "center", justifyContent: "center" },
+  facts: { flexDirection: "row", alignItems: "center", gap: 12, flexWrap: "wrap" },
+  fact: { fontSize: 14, fontWeight: "700" },
+  go: { flex: 1, height: 52, borderRadius: radius.lg, backgroundColor: colors.forest, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  openBtn: { flex: 1, height: 52, borderRadius: radius.lg, backgroundColor: colors.brand50, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     backgroundColor: colors.canvas,
     borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
     padding: 12,
-  },
-  agroid: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: colors.night,
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    ...shadow.card,
   },
   empty: {
-    marginHorizontal: 16,
+    marginHorizontal: 20,
     alignItems: "center",
     backgroundColor: colors.canvas,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderRadius: radius.xl,
     paddingVertical: 32,
     paddingHorizontal: 20,
   },

@@ -1,6 +1,8 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
+from apps.diagnostics.advice import AdviceAudienceView, AdviceAudioView, AdviceListView
+from apps.diagnostics.agronomist_map import AgronomistMapSummaryView, AgronomistMapView
 from apps.diagnostics.agronomists import (
     AgronomistProfileDetailView,
     AgronomistProfileListView,
@@ -9,9 +11,18 @@ from apps.diagnostics.agronomists import (
 )
 from apps.diagnostics.diagnosis_api import DiagnosticViewSet, ReviewQueueViewSet
 from apps.diagnostics.field_guide import FieldGuideView
+from apps.diagnostics.knowledge_queue import KnowledgeAssignView, KnowledgeQueueView
+from apps.diagnostics.my_cooperatives import MyCooperativesView
 from apps.diagnostics.products_api import ProductViewSet
 from apps.diagnostics.research_api import ResearchCaseViewSet, ResearchDossierViewSet
 from apps.diagnostics.surveillance import HotspotsView, ReportView, ZoneAlertViewSet
+from apps.diagnostics.team import (
+    DesignateView,
+    InvitationAnswerView,
+    MyInvitationsView,
+    TeamView,
+)
+from apps.diagnostics.todo import AgronomistTodoView
 from apps.diagnostics.views import (
     CropListView,
     ImportInitialView,
@@ -52,6 +63,50 @@ urlpatterns = [
     path("agronomist/me/", MyAgronomistProfileView.as_view(), name="agronomist-me"),
     path("agronomist/summary/", AgronomistSummaryView.as_view(), name="agronomist-summary"),
     path("agronomist/hotspots/", HotspotsView.as_view(), name="agronomist-hotspots"),
+    # Lot 25A : cartes « Mes coopératives » de l'agronome référent.
+    path(
+        "agronomist/organizations/",
+        MyCooperativesView.as_view(),
+        name="agronomist-organizations",
+    ),
+    # Lot 25B : « À faire » de l'agronome, rangé par urgence.
+    path("agronomist/todo/", AgronomistTodoView.as_view(), name="agronomist-todo"),
+    # Lot 25C : carte de l'agronome (parcelles de ses coopératives, surveillance).
+    path("agronomist/map/", AgronomistMapSummaryView.as_view(), name="agronomist-map"),
+    path(
+        "agronomist/parcels/map/",
+        AgronomistMapView.as_view(),
+        name="agronomist-parcels-map",
+    ),
+    # Lot 26B : invitations à rejoindre une coopérative, page Équipe des principaux.
+    path("agronomist/invitations/", MyInvitationsView.as_view(), name="agronomist-invitations"),
+    path(
+        "agronomist/invitations/<uuid:organization_id>/accept/",
+        InvitationAnswerView.as_view(answer="accept"),
+        name="agronomist-invitation-accept",
+    ),
+    path(
+        "agronomist/invitations/<uuid:organization_id>/decline/",
+        InvitationAnswerView.as_view(answer="decline"),
+        name="agronomist-invitation-decline",
+    ),
+    path("agronomist/team/", TeamView.as_view(), name="agronomist-team"),
+    path("agronomist/team/designate/", DesignateView.as_view(), name="agronomist-designate"),
+    # Lot 26C : répartition de la base (fiches à valider, et par qui).
+    path("agronomist/knowledge/queue/", KnowledgeQueueView.as_view(), name="knowledge-queue"),
+    path("agronomist/knowledge/assign/", KnowledgeAssignView.as_view(), name="knowledge-assign"),
+    # Lot 25D : conseils de l'agronome aux producteurs de ses coopératives.
+    path("agronomist/advice/", AdviceListView.as_view(), name="agronomist-advice"),
+    path(
+        "agronomist/advice/audience/",
+        AdviceAudienceView.as_view(),
+        name="agronomist-advice-audience",
+    ),
+    path(
+        "agronomist/advice/<uuid:pk>/audio/",
+        AdviceAudioView.as_view(),
+        name="agronomist-advice-audio",
+    ),
     path("research/report/", ReportView.as_view(), name="research-report"),
     path("knowledge/zones/", ZoneListView.as_view(), name="knowledge-zones"),
     path("knowledge/crops/", CropListView.as_view(), name="knowledge-crops"),

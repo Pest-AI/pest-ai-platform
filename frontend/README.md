@@ -1,5 +1,7 @@
 # PEST AI OS — Web OS (frontend)
 
+**Nouveau sur le projet ?** Lis d'abord le [guide du développeur Web OS](../docs/06-developer-guide/developpeur-web-os.md).
+
 Application web de PEST AI OS : un seul site, un espace par rôle.
 
 | Espace | Rôles |
@@ -9,20 +11,20 @@ Application web de PEST AI OS : un seul site, un espace par rôle.
 | Espace Agronome | `agronomist` |
 | Espace ONG | `program_manager` |
 
-**Technologies :** Next.js 16 (App Router), TypeScript, Tailwind CSS 4 (thème du [Design System PEST AI OS](../docs/07-design/README.md)), polices Montserrat / Inter / IBM Plex Mono auto-hébergées (`@fontsource`), composants de type shadcn/ui, client API typé généré depuis OpenAPI (`openapi-typescript` + `openapi-fetch`). Hébergement : Vercel ([ADR-0004](../docs/01-architecture/adr/0004-frontend-nextjs.md)).
+**Technologies :** Next.js 16 (App Router), TypeScript, Tailwind CSS 4 (thème du [Design System PEST AI OS](../docs/07-design/README.md)), polices Urbanist et JetBrains Mono auto-hébergées (`@fontsource`), composants de type shadcn/ui, client API typé généré depuis OpenAPI (`openapi-typescript` + `openapi-fetch`). Hébergement : Vercel ([ADR-0004](../docs/01-architecture/adr/0004-frontend-nextjs.md)).
 
 ## Démarrer
 
 ```bash
 cd frontend
-cp .env.example .env.local     # API_BASE_URL=http://127.0.0.1:8000
+cp .env.example .env.local     # API_BASE_URL=https://api-staging.pestai.africa
 pnpm install
 pnpm dev                       # http://localhost:3000
 ```
 
-L'API locale doit tourner (`make serveur` depuis la racine). Depuis la racine : `make web`.
+Le Web OS local parle à l'API de staging. Pour travailler avec une API locale : `make serveur` depuis la racine, et `API_BASE_URL=http://127.0.0.1:8000`.
 
-## Parcours actuel (J7)
+## Premier parcours (J7, historique)
 
 1. `/connexion` : numéro de téléphone (indicatif +221 ajouté automatiquement à un numéro sénégalais) + mot de passe.
 2. `/espaces` : choix de l'organisation (adhésions actives de `/api/v1/me/`) ; carte « Console d'administration » si `is_platform_admin`.

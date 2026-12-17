@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { Redirect, useRouter } from "expo-router";
-import { ChevronRight, Eye, EyeOff, Lock, Mail } from "lucide-react-native";
-import { useRef, useState } from "react";
+import { ChevronRight, Eye, EyeOff, KeyRound, Lock, Mail, PencilLine } from "lucide-react-native";
+import { useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -14,16 +14,20 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PhoneInput } from "@/components/phone-input";
+import { PinDots, PinKeypad } from "@/components/pin-pad";
 import { Alert, Button, Input, type InputRef, T } from "@/components/ui";
-import { ApiError, NetworkError } from "@/lib/api";
-import { DEFAULT_COUNTRY, toInternationalPhone } from "@/lib/phone";
+import { ApiError, DeviceRevokedError, NetworkError } from "@/lib/api";
+import { takeRevocationNotice } from "@/lib/device-revocation";
+import { takeServiceClosedNotice } from "@/lib/service-closed";
+import { DEFAULT_COUNTRY, splitPhone, toInternationalPhone } from "@/lib/phone";
+import { type KnownAccount, hasPasswordForPin, initials, keepPasswordForPin, lastAccount, maskPhone, takePasswordForPin } from "@/lib/pin";
 import { useSession } from "@/lib/session";
 import { formColumn } from "@/lib/layout";
 import { colors, radius } from "@/theme";
 
 /** Connexion : photo de terrain en haut, logo PEST AI, formulaire sur une feuille blanche. */
 export default function LoginScreen() {
-  const { status, signIn } = useSession();
+  const { status, signIn, signInWithPin, me } = useSession();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const router = useRouter();
@@ -34,8 +38,149 @@ export default function LoginScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const passwordRef = useRef<InputRef>(null);
+  // Lot 19G : code PIN par défaut ; mot de passe pour le premier code ou en cas d'oubli.
+  const [mode, setMode] = useState<"pin" | "password">("pin");
+  const [known, setKnown] = useState<KnownAccount | null>(null);
+  const [pinPhone, setPinPhone] = useState<string | null>(null);
+  const [forgot, setForgot] = useState(false);
+  const [pin, setPin] = useState("");
 
-  if (status === "signedIn") return <Redirect href="/" />;
+  useEffect(() => {
+    void lastAccount().then((a) => {
+      if (!a) return;
+      setKnown(a);
+      const { country: c, national } = splitPhone(a.phone);
+      setCountry(c.iso);
+      setPhone(national);
+      if (a.hasPin) setPinPhone(a.phone);
+      else setMode("password");
+    });
+  }, []);
+
+  // Téléphone bloqué par PEST AI (lot 15) : on l'explique une fois, données déjà effacées.
+  useEffect(() => {
+    void takeRevocationNotice().then((revoked) => {
+      if (revoked) setError(new DeviceRevokedError().message);
+    });
+    // Lot 21C : app du producteur absente du contrat de sa coopérative.
+    void takeServiceClosedNotice().then((message) => {
+      if (message) setError(message);
+    });
+  }, []);
+
+  if (status === "signedIn") {
+    // Connecté par mot de passe sans code PIN : on propose de le choisir tout de suite.
+    if (me && !me.has_pin && hasPasswordForPin()) return <Redirect href="/code-pin" />;
+    return <Redirect href="/" />;
+  }
+
+  async function submitPin(code: string) {
+    if (!pinPhone) return;
+    setError(null);
+    setBusy(true);
+    try {
+      await signInWithPin(pinPhone, code);
+    } catch (e) {
+      setPin("");
+      if (e instanceof NetworkError) setError("Pas de connexion au serveur. Vérifiez votre réseau et réessayez.");
+      else if (e instanceof ApiError || e instanceof DeviceRevokedError) setError(e.message);
+      else setError("Une erreur est survenue. Réessayez.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (pinPhone) {
+    const same = known && known.phone === pinPhone;
+    return (
+      <View style={[styles.pinScreen, { paddingTop: insets.top + 36, paddingBottom: insets.bottom + 24 }]}>
+        <View style={[formColumn, { flex: 1, width: "100%", alignItems: "center", gap: 10 }]}>
+          <View style={styles.avatar}>
+            <T style={{ fontSize: 30, fontWeight: "700", color: colors.night }}>{same ? initials(known.first, known.last) : "?"}</T>
+          </View>
+          {same ? <T style={{ color: "#fff", fontSize: 24, fontWeight: "700", marginTop: 6 }}>{`${known.first} ${known.last}`.trim()}</T> : null}
+          <Pressable
+            onPress={() => {
+              setPinPhone(null);
+              setForgot(false);
+              setPin("");
+              setError(null);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Changer de numéro"
+            style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+          >
+            <T style={{ color: colors.onForestMuted, fontSize: 15, fontWeight: "700" }}>{maskPhone(pinPhone)}</T>
+            <PencilLine size={15} color={colors.onForestMuted} strokeWidth={2.2} />
+          </Pressable>
+          <T style={{ color: "#fff", fontSize: 17, fontWeight: "700", marginTop: 18 }} accessibilityRole="header">
+            Mon code PIN
+          </T>
+          <View style={{ marginTop: 8 }}>
+            <PinDots value={pin} error={Boolean(error)} dark />
+          </View>
+          <T style={{ minHeight: 40, color: "#FFB4A9", fontSize: 14, fontWeight: "700", textAlign: "center" }} accessibilityLiveRegion="assertive">
+            {error ?? ""}
+          </T>
+          <View style={{ flex: 1 }} />
+          <PinKeypad
+            value={pin}
+            onChange={(v) => {
+              setPin(v);
+              if (error) setError(null);
+            }}
+            onComplete={(v) => void submitPin(v)}
+            disabled={busy}
+            dark
+          />
+          {forgot ? (
+            // Lot 20F : le producteur n'a pas de mot de passe ; son agent réinitialise son accès.
+            <View style={styles.forgot} accessibilityLiveRegion="polite">
+              <T style={{ color: "#fff", fontSize: 16, fontWeight: "700" }}>Code oublié ?</T>
+              <T style={{ color: colors.onForestMuted, fontSize: 14, lineHeight: 20 }}>
+                Appelez votre agent : il réinitialise votre accès et vous donne un nouveau code d&apos;activation. Vos champs et vos messages sont gardés.
+              </T>
+              <Pressable
+                onPress={() => router.push(pinPhone ? `/activer?tel=${encodeURIComponent(pinPhone)}` : "/activer")}
+                accessibilityRole="button"
+                style={styles.forgotBtn}
+              >
+                <T style={{ color: colors.night, fontSize: 16, fontWeight: "700" }}>J&apos;ai un nouveau code</T>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  setForgot(false);
+                  setMode("password");
+                  setPinPhone(null);
+                  setPin("");
+                  setError(null);
+                }}
+                accessibilityRole="button"
+                style={{ padding: 8, alignSelf: "center" }}
+              >
+                <T style={{ color: colors.onForestMuted, fontSize: 14, fontWeight: "700" }}>Membre d&apos;équipe : se connecter avec le mot de passe</T>
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable onPress={() => setForgot(true)} accessibilityRole="button" style={{ padding: 14, marginTop: 6 }}>
+              <T style={{ color: colors.onForestMuted, fontSize: 15, fontWeight: "700" }}>Code oublié ?</T>
+            </Pressable>
+          )}
+        </View>
+      </View>
+    );
+  }
+
+  function continueWithPin() {
+    setError(null);
+    const e164 = toInternationalPhone(phone, country);
+    if (!e164) {
+      setError("Renseignez votre numéro.");
+      return;
+    }
+    setPin("");
+    setPinPhone(e164);
+  }
 
   async function submit() {
     setError(null);
@@ -46,10 +191,12 @@ export default function LoginScreen() {
     }
     setBusy(true);
     try {
+      keepPasswordForPin(password);
       await signIn(e164, password);
     } catch (e) {
+      takePasswordForPin(); // connexion ratée : le mot de passe ne reste pas en mémoire
       if (e instanceof NetworkError) setError("Pas de connexion au serveur. Vérifiez votre réseau et réessayez.");
-      else if (e instanceof ApiError) setError(e.message);
+      else if (e instanceof ApiError || e instanceof DeviceRevokedError) setError(e.message);
       else setError("Une erreur est survenue. Réessayez.");
     } finally {
       setBusy(false);
@@ -92,14 +239,46 @@ export default function LoginScreen() {
             </View>
           ) : null}
 
-          <View style={{ gap: 12, marginTop: 22 }}>
+          <View style={styles.modes} accessibilityRole="radiogroup" accessibilityLabel="Façon de se connecter">
+            {(
+              [
+                ["pin", "Code PIN", KeyRound],
+                ["password", "Mot de passe", Lock],
+              ] as const
+            ).map(([value, label, Icon]) => (
+              <Pressable
+                key={value}
+                onPress={() => {
+                  setMode(value);
+                  setError(null);
+                }}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: mode === value }}
+                style={[styles.mode, mode === value && styles.modeOn]}
+              >
+                <Icon size={17} color={mode === value ? "#fff" : colors.muted} strokeWidth={2.2} />
+                <T style={{ fontSize: 15, fontWeight: "700", color: mode === value ? "#fff" : colors.muted }}>{label}</T>
+              </Pressable>
+            ))}
+          </View>
+
+          <View style={{ gap: 12, marginTop: 16 }}>
             <PhoneInput
               country={country}
               onCountryChange={setCountry}
               value={phone}
               onChangeText={setPhone}
-              onSubmitEditing={() => passwordRef.current?.focus()}
+              onSubmitEditing={() => (mode === "pin" ? continueWithPin() : passwordRef.current?.focus())}
             />
+            {mode === "pin" ? (
+              <>
+                <Button label="Continuer" onPress={continueWithPin} style={{ marginTop: 6 }} />
+                <T style={{ color: colors.muted, fontSize: 13, textAlign: "center", lineHeight: 18 }}>
+                  Pas encore de code ? Connectez-vous une fois avec votre mot de passe pour le choisir.
+                </T>
+              </>
+            ) : (
+              <>
             <Input
               ref={passwordRef}
               accessibilityLabel="Mot de passe"
@@ -130,6 +309,8 @@ export default function LoginScreen() {
               onPress={submit}
               style={{ marginTop: 6 }}
             />
+              </>
+            )}
           </View>
 
           <View style={styles.divider}>
@@ -159,7 +340,23 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
+  forgot: { alignSelf: "stretch", gap: 10, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.08)", padding: 16, marginTop: 8 },
+  forgotBtn: { height: 52, borderRadius: 18, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
   heroShade: { backgroundColor: "rgba(10,38,22,0.25)" },
+  pinScreen: { flex: 1, backgroundColor: colors.forest, paddingHorizontal: 20, alignItems: "center" },
+  avatar: {
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    backgroundColor: colors.gold,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 6,
+    borderColor: "rgba(232,170,23,0.25)",
+  },
+  modes: { flexDirection: "row", gap: 4, padding: 4, borderRadius: 999, backgroundColor: colors.subtle, marginTop: 22 },
+  mode: { flex: 1, height: 44, borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
+  modeOn: { backgroundColor: colors.forest },
   logoChip: {
     position: "absolute",
     left: 20,

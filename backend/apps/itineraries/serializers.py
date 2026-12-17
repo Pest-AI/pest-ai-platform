@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from drf_spectacular.utils import extend_schema_field
+from drf_spectacular.utils import extend_schema_field, inline_serializer
 from rest_framework import serializers
 
 from apps.agriculture.models import Crop, SeasonType
@@ -159,6 +159,16 @@ class ItineraryOptionsSerializer(serializers.Serializer):
     anchors = ChoiceSerializer(many=True)
     sectors = ChoiceSerializer(many=True)
     water_regimes = ChoiceSerializer(many=True)
+    soil_input_steps = ChoiceSerializer(many=True)
+    soil_parameters = inline_serializer(
+        "SoilParameterChoice",
+        {
+            "code": serializers.CharField(),
+            "label": serializers.CharField(),
+            "unit": serializers.CharField(),
+        },
+        many=True,
+    )
     can_manage = serializers.BooleanField()
 
 
@@ -293,6 +303,7 @@ class PackStepSerializer(serializers.Serializer):
     position = serializers.IntegerField()
     title = serializers.CharField()
     instructions = serializers.CharField()
+    kind = serializers.CharField(help_text="Lot 20B : type d'étape (irrigation, weeding…).")
     kind_label = serializers.CharField()
     inputs = serializers.CharField()
     is_key = serializers.BooleanField()
@@ -314,6 +325,16 @@ class PackCycleStepSerializer(serializers.Serializer):
     status = serializers.CharField(allow_blank=True)
     done_on = serializers.DateField(allow_null=True)
     from_cycle = serializers.BooleanField(help_text="Fait d'après la date du cycle (semis…).")
+    note = serializers.CharField(
+        allow_blank=True, help_text="Observation laissée à la validation de l'étape (lot 19C)."
+    )
+    declared = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        help_text="Lot 20E, app producteur : « pending » (déclarée, à confirmer par l'agent) ou "
+        "« rejected » (refusée, voir `declared_note`).",
+    )
+    declared_note = serializers.CharField(required=False, allow_blank=True)
 
 
 class PackYieldSerializer(serializers.Serializer):
@@ -322,6 +343,12 @@ class PackYieldSerializer(serializers.Serializer):
     high_kg = serializers.IntegerField(allow_null=True)
     expected_kg = serializers.IntegerField(allow_null=True)
     harvested_kg = serializers.IntegerField()
+
+
+class PackStageSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    start_day = serializers.IntegerField()
+    end_day = serializers.IntegerField()
 
 
 class PackCycleSerializer(serializers.Serializer):
@@ -337,6 +364,22 @@ class PackCycleSerializer(serializers.Serializer):
     stage = serializers.CharField()
     delays = serializers.ListField(child=serializers.CharField())
     harvest = PackYieldSerializer()
+    crop_code = serializers.CharField(help_text="Lot 20B : code de la culture (rice, onion…).")
+    season = serializers.CharField(allow_blank=True, help_text="rainy, cold_dry, hot_dry.")
+    sowing = serializers.DateField(
+        allow_null=True, help_text="Semis (fait, sinon prévu : `sowing_estimated`)."
+    )
+    sowing_estimated = serializers.BooleanField()
+    day = serializers.IntegerField(
+        allow_null=True, help_text="Jours depuis le semis (négatif : avant le semis)."
+    )
+    harvest_from = serializers.DateField(allow_null=True)
+    harvest_to = serializers.DateField(allow_null=True)
+    stages = PackStageSerializer(many=True, help_text="Stades du calendrier cultural.")
+    editable = serializers.BooleanField(
+        help_text="Étapes à cocher depuis cet espace. « Mes champs » : faux pour les cycles "
+        "suivis par une coopérative (l'agent les valide)."
+    )
 
 
 class FieldPackSerializer(serializers.Serializer):

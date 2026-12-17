@@ -1,0 +1,71 @@
+/**
+ * Lot 20H : météo de l'accueil producteur là où se trouve le téléphone.
+ * La position est arrondie à 0,1° (environ 11 km) avant de quitter le téléphone : c'est la
+ * maille de la météo, rien de plus précis n'est envoyé. L'accord du navigateur est demandé
+ * une seule fois ; refusée ou indisponible, la météo reste celle du lieu de ses cultures.
+ */
+import { Platform } from "react-native";
+
+import { NetworkError, type ApiClient } from "./api";
+import { localStore } from "./local-db";
+import { cachedGet, type Cached } from "./offline-cache";
+import type { components } from "./schema";
+
+export type MyWeather = components["schemas"]["MyWeather"];
+type Cell = { lat: number; lon: number };
+
+const STORE = localStore("pestai-terrain");
+const LAST = "weather:cell";
+const ASKED = "weather:asked";
+
+const tenth = (v: number) => Math.round(v * 10) / 10;
+
+async function lastCell(): Promise<Cell | null> {
+  const raw = await STORE.get(LAST).catch(() => null);
+  return raw ? (JSON.parse(raw) as Cell) : null;
+}
+
+function locate(): Promise<Cell | null> {
+  return new Promise((resolve) => {
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve({ lat: tenth(p.coords.latitude), lon: tenth(p.coords.longitude) }),
+      () => resolve(null),
+      // Précision basse suffit (maille de 11 km) : plus rapide, moins de batterie.
+      { enableHighAccuracy: false, timeout: 8_000, maximumAge: 30 * 60_000 },
+    );
+  });
+}
+
+/** Maille du téléphone : position du moment si permise, sinon la dernière connue. */
+export async function deviceCell(): Promise<Cell | null> {
+  const supported = Platform.OS === "web" && typeof navigator !== "undefined" && "geolocation" in navigator;
+  if (!supported) return lastCell();
+  let state: string = "prompt";
+  try {
+    state = (await navigator.permissions?.query({ name: "geolocation" as PermissionName }))?.state ?? "prompt";
+  } catch {
+    state = "prompt";
+  }
+  if (state === "denied") return null;
+  if (state === "prompt") {
+    if (await STORE.get(ASKED).catch(() => null)) return lastCell();
+    await STORE.set(ASKED, "1").catch(() => undefined);
+  }
+  const cell = await locate();
+  if (!cell) return lastCell();
+  await STORE.set(LAST, JSON.stringify(cell)).catch(() => undefined);
+  return cell;
+}
+
+/** Météo du producteur, à sa position si elle est connue (copie gardée pour le hors ligne). */
+export async function myWeather(api: ApiClient, workspace: string): Promise<Cached<MyWeather>> {
+  const cell = await deviceCell();
+  if (cell) {
+    try {
+      return await cachedGet<MyWeather>(api, "/api/v1/me/weather/", { workspace, query: cell });
+    } catch (e) {
+      if (!(e instanceof NetworkError)) throw e;
+    }
+  }
+  return cachedGet<MyWeather>(api, "/api/v1/me/weather/", { workspace });
+}

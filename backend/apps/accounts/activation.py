@@ -15,6 +15,7 @@ Sécurité :
 import secrets
 from datetime import timedelta
 
+from django.contrib.auth.hashers import make_password
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -22,7 +23,7 @@ from django.db.models import F
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
 
-from apps.accounts.models import AccountActivation, User
+from apps.accounts.models import AccountActivation, Language, User
 from apps.accounts.validators import normalize_phone_number
 from apps.core.audit import ACCOUNT_ACTIVATION, security_event
 
@@ -51,9 +52,10 @@ def format_code(code: str) -> str:
 @transaction.atomic
 def issue_activation_code(*, user: User, issued_by) -> tuple[str, AccountActivation]:
     """Émet un nouveau code (annule les précédents). Renvoie le code en clair, une seule fois."""
-    if user.has_usable_password():
+    if user.is_activated:
         raise ValidationError(
-            "Ce compte est déjà activé : la personne se connecte avec son mot de passe."
+            "Ce compte est déjà activé : la personne se connecte avec son code PIN "
+            "ou son mot de passe."
         )
     now = timezone.now()
     AccountActivation.objects.filter(
@@ -71,8 +73,16 @@ def issue_activation_code(*, user: User, issued_by) -> tuple[str, AccountActivat
     return format_code(code), activation
 
 
-def activate_account(*, phone_number: str, code: str, new_password: str) -> User:
-    """Vérifie le code et fixe le mot de passe choisi. Lève ValidationError (message générique).
+def activate_account(
+    *,
+    phone_number: str,
+    code: str,
+    new_password: str = "",
+    new_pin: str = "",
+    language: str = "",
+) -> User:
+    """Vérifie le code et fixe le mot de passe ou le code PIN choisi (lot 20A : le producteur
+    choisit directement son code PIN). Lève ValidationError (message générique).
 
     Pas de transaction englobante : un essai erroné doit rester compté même si une
     exception est levée ensuite.
@@ -107,7 +117,12 @@ def activate_account(*, phone_number: str, code: str, new_password: str) -> User
         )
         raise ValidationError(GENERIC_ERROR)
 
-    validate_password(new_password, user=user)
+    from apps.accounts import pin as pins
+
+    if new_pin:
+        new_pin = pins.validate_pin(new_pin)
+    else:
+        validate_password(new_password, user=user)
     with transaction.atomic():
         # Usage unique garanti même en cas de double envoi simultané.
         consumed = AccountActivation.objects.filter(pk=activation.pk, used_at__isnull=True).update(
@@ -115,8 +130,30 @@ def activate_account(*, phone_number: str, code: str, new_password: str) -> User
         )
         if not consumed:
             raise ValidationError(GENERIC_ERROR)
-        user.set_password(new_password)
+        fields = ["updated_by", "updated_at"]
+        if new_pin:
+            user.pin_hash = make_password(new_pin)
+            user.pin_set_at = timezone.now()
+            fields += ["pin_hash", "pin_set_at"]
+        else:
+            user.set_password(new_password)
+            fields.append("password")
+        if language in Language.values:
+            user.preferred_language = language
+            fields.append("preferred_language")
         user.updated_by = user
-        user.save(update_fields=["password", "updated_by", "updated_at"])
-    security_event(ACCOUNT_ACTIVATION, user=user, change="activated")
+        user.save(update_fields=fields)
+        if language in Language.values:
+            _sync_producer_language(user, language)
+    method = "pin" if new_pin else "password"
+    security_event(ACCOUNT_ACTIVATION, user=user, change="activated", method=method)
     return user
+
+
+def _sync_producer_language(user: User, language: str) -> None:
+    """La langue choisie à l'activation devient aussi celle de sa fiche producteur."""
+    from apps.actors.models import Producer
+
+    Producer.objects.filter(user=user).exclude(preferred_language=language).update(
+        preferred_language=language, updated_at=timezone.now()
+    )

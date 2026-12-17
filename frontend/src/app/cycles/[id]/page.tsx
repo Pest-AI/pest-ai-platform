@@ -1,5 +1,5 @@
 import { PLANTING_METHODS, SEED_SOURCES } from "@/lib/agriculture";
-import { ArrowLeft, CalendarRange, KeyRound, Route, Scale, Sprout, TriangleAlert, Wheat } from "lucide-react";
+import { CalendarRange, KeyRound, Route, Scale, Sprout, TriangleAlert, Wheat } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -32,6 +32,8 @@ import {
   CycleStatusActions,
   EditDatesButton,
 } from "./cycle-dialogs";
+import { CycleSoilCard } from "@/components/cycle-soil-card";
+
 import { CheckStepButton, ChooseItinerary, UndoStepButton } from "./itinerary-card";
 
 export const metadata: Metadata = { title: "Cycle de culture" };
@@ -56,12 +58,13 @@ export default async function CyclePage({
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const justCreated = (await searchParams).nouveau === "1";
   const ctx = await loadOrgContext();
-  const [cycleResult, cropsResult, planResult, calendarResult, yieldResult] = await Promise.all([
+  const [cycleResult, cropsResult, planResult, calendarResult, yieldResult, soilResult] = await Promise.all([
     ctx.api.GET("/api/v1/crop-cycles/{id}/", { params: { header: ctx.header, path: { id } } }),
     ctx.api.GET("/api/v1/crops/"),
     ctx.api.GET("/api/v1/crop-cycles/{id}/itinerary/", { params: { header: ctx.header, path: { id } } }),
     ctx.api.GET("/api/v1/crop-cycles/{id}/calendar/", { params: { header: ctx.header, path: { id } } }),
     ctx.api.GET("/api/v1/crop-cycles/{id}/yield/", { params: { header: ctx.header, path: { id } } }),
+    ctx.api.GET("/api/v1/crop-cycles/{id}/soil-preparation/", { params: { header: ctx.header, path: { id } } }),
   ]);
   const c = cycleResult.data;
   if (!c) notFound();
@@ -82,19 +85,8 @@ export default async function CyclePage({
       user={ctx.shell.user}
       breadcrumbs={[ctx.shell.workspace.name, "Campagnes", "Cycle"]}
     >
-      <Link
-        href={c.campaign ? `/campagnes/${c.campaign.id}` : "/cycles"}
-        className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-brand-700 hover:underline"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        {c.campaign ? c.campaign.name : "Cycles de culture"}
-      </Link>
-      {justCreated ? (
-        <Alert tone="info" className="mt-3">
-          Cycle enregistré. Ajoutez les opérations au fil de la saison, puis les récoltes.
-        </Alert>
-      ) : null}
       <PageHeader
+        back={{ href: c.campaign ? `/campagnes/${c.campaign.id}` : "/cycles", label: c.campaign ? c.campaign.name : "Cycles de culture" }}
         context={c.campaign ? "Cycle de culture" : "Cycle de culture · hors campagne"}
         title={`${c.crop.name_fr}${c.variety ? ` · ${c.variety.name}` : ""}`}
         description={`${c.parcel.local_name || "Parcelle sans nom"}${c.cultivation_unit ? ` · unité ${c.cultivation_unit.code}` : ""}`}
@@ -106,6 +98,11 @@ export default async function CyclePage({
           </div>
         }
       />
+      {justCreated ? (
+        <Alert tone="info" className="mt-3">
+          Cycle enregistré. Ajoutez les opérations au fil de la saison, puis les récoltes.
+        </Alert>
+      ) : null}
 
       {c.overlaps.length > 0 ? (
         <Alert tone="warning" className="mt-4">
@@ -186,6 +183,7 @@ export default async function CyclePage({
         </Card>
 
         <div className="space-y-5">
+          {soilResult.data ? <CycleSoilCard data={soilResult.data} parcelId={c.parcel.id} /> : null}
           {calendarResult.data ? <CalendarSection crop={c.crop.name_fr} data={calendarResult.data} /> : null}
           {yieldResult.data ? <YieldSection crop={c.crop.name_fr} data={yieldResult.data} /> : null}
           {planResult.data ? (

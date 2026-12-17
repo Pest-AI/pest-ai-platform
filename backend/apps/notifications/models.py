@@ -27,6 +27,11 @@ class Kind(models.TextChoices):
     WEATHER_ALERT = "weather_alert", "Alerte météo"
     CROP_ALERT = "crop_alert", "Alerte sur une culture"
     WEEKLY_SUMMARY = "weekly_summary", "Résumé de la semaine"
+    AGENDA_REMINDER = "agenda_reminder", "Rappel de l'agenda"
+    DECLARATION_NEW = "declaration_new", "Déclaration d'un producteur à confirmer"
+    DECLARATION_DONE = "declaration_done", "Déclaration confirmée ou refusée"
+    ADVICE = "advice", "Conseil de l'agronome"
+    TEAM_INVITATION = "team_invitation", "Équipe agronomique : invitation ou réponse"
 
 
 class Notification(BaseModel):

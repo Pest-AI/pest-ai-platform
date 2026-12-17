@@ -8,6 +8,7 @@ from rest_framework import serializers
 from apps.agriculture.models import (
     AgriculturalCampaign,
     AgriculturalOperation,
+    CampaignStageCode,
     CampaignStatus,
     Crop,
     CropCycle,
@@ -62,8 +63,51 @@ class CropRefSerializer(serializers.Serializer):
 # ── Campagnes ────────────────────────────────────────────────────────────
 
 
+class CampaignItinerarySerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    version = serializers.IntegerField()
+
+
+class SpeculationSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    name = serializers.CharField()
+    itineraries = CampaignItinerarySerializer(
+        many=True, help_text="Itinéraires validés pour cette culture et cette saison."
+    )
+
+
 class CampaignSerializer(serializers.ModelSerializer):
     cycle_count = serializers.IntegerField(read_only=True, default=0)
+    crops = serializers.SlugRelatedField(
+        many=True,
+        read_only=True,
+        slug_field="code",
+        help_text="Lot 22 : spéculations (codes). Vide : toutes les cultures.",
+    )
+    speculations = serializers.SerializerMethodField()
+
+    @extend_schema_field(SpeculationSerializer(many=True))
+    def get_speculations(self, obj):
+        from apps.itineraries.models import ItineraryStatus, TechnicalItinerary
+
+        crops = list(obj.crops.all())
+        if not crops:
+            return []
+        found = TechnicalItinerary.objects.filter(
+            crop__in=crops,
+            status=ItineraryStatus.VALIDATED,
+            season_type__in=["", obj.season_type],
+        ).order_by("name", "-version")
+        by_crop: dict = {}
+        for it in found:
+            by_crop.setdefault(it.crop_id, []).append(
+                {"id": it.pk, "name": it.name, "version": it.version}
+            )
+        return [
+            {"code": c.code, "name": c.name_fr, "itineraries": by_crop.get(c.pk, [])}
+            for c in sorted(crops, key=lambda c: c.name_fr)
+        ]
 
     class Meta:
         model = AgriculturalCampaign
@@ -75,6 +119,8 @@ class CampaignSerializer(serializers.ModelSerializer):
             "start_date",
             "end_date",
             "status",
+            "crops",
+            "speculations",
             "cycle_count",
             "is_archived",
             "created_at",
@@ -84,12 +130,22 @@ class CampaignSerializer(serializers.ModelSerializer):
 
 
 class CampaignWriteSerializer(serializers.Serializer):
-    name = serializers.CharField(max_length=150)
+    name = serializers.CharField(
+        max_length=150,
+        required=False,
+        allow_blank=True,
+        help_text="Lot 22 : vide, nom automatique « Saison année » (ex. Hivernage 2027).",
+    )
     season_type = serializers.ChoiceField(choices=SeasonType.choices)
     year = serializers.IntegerField(min_value=2000, max_value=2100)
     start_date = serializers.DateField()
     end_date = serializers.DateField(required=False, allow_null=True)
     status = serializers.ChoiceField(choices=CampaignStatus.choices, required=False)
+    crops = serializers.ListField(
+        child=serializers.CharField(max_length=32),
+        required=False,
+        help_text="Spéculations (codes de culture). Vide : toutes les cultures.",
+    )
 
 
 class CampaignUpdateSerializer(CampaignWriteSerializer):
@@ -97,6 +153,47 @@ class CampaignUpdateSerializer(CampaignWriteSerializer):
     season_type = serializers.ChoiceField(choices=SeasonType.choices, required=False)
     year = serializers.IntegerField(min_value=2000, max_value=2100, required=False)
     start_date = serializers.DateField(required=False)
+
+
+class StageResponsibleSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+
+
+class CampaignStageSerializer(serializers.Serializer):
+    """Lot 24A : une étape du parcours, avec le temps passé et le retard calculés."""
+
+    stage = serializers.ChoiceField(choices=CampaignStageCode.choices)
+    label = serializers.CharField()
+    state = serializers.ChoiceField(
+        choices=[("done", "Terminée"), ("current", "En cours"), ("todo", "À venir")]
+    )
+    started_on = serializers.DateField(allow_null=True)
+    ended_on = serializers.DateField(allow_null=True)
+    planned_days = serializers.IntegerField(
+        allow_null=True, help_text="Durée prévue ; null : selon le calendrier de la culture."
+    )
+    elapsed_days = serializers.IntegerField(
+        allow_null=True, help_text="Jours passés (jour d'entrée compris) ; null : pas commencée."
+    )
+    overdue_days = serializers.IntegerField(help_text="Jours au-delà de la durée prévue.")
+    responsible = StageResponsibleSerializer(allow_null=True)
+    note = serializers.CharField()
+
+
+class CampaignStageStartSerializer(serializers.Serializer):
+    stage = serializers.ChoiceField(choices=CampaignStageCode.choices)
+    started_on = serializers.DateField(required=False, help_text="Par défaut : aujourd'hui.")
+    planned_days = serializers.IntegerField(
+        required=False, min_value=1, max_value=366, help_text="Par défaut : durée de référence."
+    )
+    responsible = serializers.UUIDField(required=False, allow_null=True)
+    note = serializers.CharField(required=False, allow_blank=True, max_length=300, default="")
+
+
+class CampaignStageEndSerializer(serializers.Serializer):
+    stage = serializers.ChoiceField(choices=CampaignStageCode.choices)
+    ended_on = serializers.DateField(required=False, help_text="Par défaut : aujourd'hui.")
 
 
 class AgricultureArchiveSerializer(serializers.Serializer):
@@ -384,3 +481,72 @@ class HarvestCreateSerializer(serializers.Serializer):
     )
     measurement_method = serializers.ChoiceField(choices=MeasurementMethod.choices)
     notes = serializers.CharField(required=False, allow_blank=True)
+
+
+class _StageDateSerializer(serializers.Serializer):
+    stage = serializers.ChoiceField(choices=CampaignStageCode.choices)
+    started_on = serializers.DateField()
+
+
+class CampaignStageDatesSerializer(serializers.Serializer):
+    """Lot 24I : nouvelles dates d'entrée des étapes déjà commencées."""
+
+    dates = _StageDateSerializer(many=True, allow_empty=False)
+
+    def validate_dates(self, value):
+        codes = [item["stage"] for item in value]
+        if len(codes) != len(set(codes)):
+            raise serializers.ValidationError("Une étape apparaît deux fois.")
+        return value
+
+
+# ── Lot 24J : ré-enrôlement ──────────────────────────────────────────────────
+
+
+class _RosterProducerSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    first_name = serializers.CharField()
+    last_name = serializers.CharField()
+    producer_code = serializers.CharField(allow_null=True)
+    locality = serializers.CharField()
+    section = serializers.CharField()
+
+
+class _RosterRowSerializer(serializers.Serializer):
+    producer = _RosterProducerSerializer()
+    previous = serializers.BooleanField(help_text="Participait à la campagne précédente.")
+    parcels = serializers.IntegerField(help_text="Parcelles qu'il exploite (AgroID).")
+    status = serializers.ChoiceField(choices=["enrolled", "left", "pending"])
+    decided_on = serializers.DateField(allow_null=True)
+
+
+class _RosterCountsSerializer(serializers.Serializer):
+    previous = serializers.IntegerField(help_text="Participants de la campagne précédente.")
+    returning = serializers.IntegerField(help_text="Ré-enrôlés (déjà là la campagne d'avant).")
+    new = serializers.IntegerField(help_text="Nouveaux enrôlés.")
+    left = serializers.IntegerField(help_text="Ne continuent pas.")
+    pending = serializers.IntegerField(help_text="À confirmer.")
+
+
+class _RosterCampaignSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+
+
+class CampaignRosterSerializer(serializers.Serializer):
+    previous_campaign = _RosterCampaignSerializer(allow_null=True)
+    counts = _RosterCountsSerializer()
+    producers = _RosterRowSerializer(many=True)
+
+
+class EnrolmentDecisionSerializer(serializers.Serializer):
+    producer = serializers.UUIDField()
+    status = serializers.ChoiceField(choices=["enrolled", "left"])
+    note = serializers.CharField(max_length=255, required=False, allow_blank=True)
+
+
+class EnrolmentDecisionResultSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    producer = serializers.UUIDField(source="producer_id")
+    status = serializers.CharField()
+    decided_on = serializers.DateField()

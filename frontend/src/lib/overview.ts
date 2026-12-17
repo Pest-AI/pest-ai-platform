@@ -65,3 +65,29 @@ export function bucketLabel(start: string, bucket: "week" | "month"): string {
       : { month: "short", year: "numeric", timeZone: "UTC" },
   ).format(date);
 }
+
+/**
+ * Avancement vers un objectif fixé à l'ouverture (lot 24D) : « objectif 150 : 30 % ».
+ * null sans objectif. Le pourcentage est arrondi et peut dépasser 100.
+ */
+export function progressToward(
+  actual: number,
+  target: number | null | undefined,
+  unit = "",
+): string | null {
+  if (!target || target <= 0) return null;
+  const pct = Math.round((actual / target) * 100);
+  const goal = target.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+  return `objectif ${goal}${unit ? ` ${unit}` : ""} : ${pct} %`;
+}
+
+/** Paramètres d'URL des filtres, pour passer de la vue d'ensemble à la carte (et retour). */
+export function filtersQuery(f: OverviewFilters): string {
+  const q = new URLSearchParams();
+  if (f.organization_type) q.set("type", f.organization_type);
+  if (f.organization) q.set("org", f.organization);
+  if (f.zone) q.set("zone", f.zone);
+  if (f.crop) q.set("culture", f.crop);
+  const s = q.toString();
+  return s ? `?${s}` : "";
+}

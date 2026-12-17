@@ -4,6 +4,108 @@
  */
 
 export interface paths {
+    "/api/v1/agenda/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mon agenda
+         * @description Entrées de l'agent entre `from` et `to` (inclus ; par défaut aujourd'hui et les 7 jours suivants), annulées comprises.
+         */
+        get: operations["agenda_list"];
+        put?: never;
+        /** Planifier */
+        post: operations["agenda_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agenda/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Déplacer, terminer ou annuler
+         * @description `status` : `done` (fait) ou `cancelled` (annulé). Rien n'est supprimé.
+         */
+        patch: operations["agenda_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/agronomist/advice/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mes conseils envoyés
+         * @description Les 50 derniers conseils écrits pour les producteurs de ses coopératives.
+         */
+        get: operations["agronomist_advice_list"];
+        put?: never;
+        /**
+         * Envoyer un conseil aux producteurs
+         * @description Un conseil pour les producteurs d'une de ses coopératives (une culture ou toutes) : notification dans leur app et en tête de leurs conseils pendant 14 jours. Les producteurs sans compte ne le reçoivent pas.
+         */
+        post: operations["agronomist_advice_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomist/advice/{id}/audio/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Réécouter mon conseil vocal
+         * @description L'agronome réécoute un message vocal qu'il a envoyé.
+         */
+        get: operations["agronomist_advice_audio_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomist/advice/audience/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Qui recevra le conseil */
+        get: operations["agronomist_advice_audience_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agronomist/hotspots/": {
         parameters: {
             query?: never;
@@ -25,6 +127,117 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agronomist/invitations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mes invitations à rejoindre une coopérative */
+        get: operations["agronomist_invitations_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomist/invitations/{organization_id}/accept/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Répondre à une invitation (accepter ou refuser)
+         * @description Accepter ou refuser l'invitation d'une coopérative.
+         */
+        post: operations["agronomist_invitations_accept_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomist/invitations/{organization_id}/decline/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Répondre à une invitation (accepter ou refuser)
+         * @description Accepter ou refuser l'invitation d'une coopérative.
+         */
+        post: operations["agronomist_invitations_decline_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomist/knowledge/assign/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Réattribuer une fiche (agronome principal) */
+        post: operations["agronomist_knowledge_assign_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomist/knowledge/queue/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fiches de la base à valider, et par qui */
+        get: operations["agronomist_knowledge_queue_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomist/map/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Synthèse de la carte de l'agronome
+         * @description Emprise, cultures en place et coopératives de la carte de l'agronome.
+         */
+        get: operations["agronomist_map_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agronomist/me/": {
         parameters: {
             query?: never;
@@ -34,6 +247,46 @@ export interface paths {
         };
         /** Mon profil d'agronome */
         get: operations["agronomist_me_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomist/organizations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mes coopératives (agronome référent)
+         * @description Une carte par organisation suivie : campagne en cours et étape, enrôlement face aux objectifs, diagnostics en attente, cycles en retard, demandes d'aide ouvertes. Celles où l'agronome doit agir viennent d'abord.
+         */
+        get: operations["agronomist_organizations_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomist/parcels/map/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Carte de l'agronome (GeoJSON)
+         * @description Parcelles des coopératives dont il est le référent, dans l'emprise `bbox` (obligatoire, au plus 1000). Propriétés de la carte du réseau, plus l'alerte de surveillance (diagnostic en attente) et le diagnostic à traiter.
+         */
+        get: operations["agronomist_parcels_map_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -62,6 +315,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agronomist/team/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Équipe agronomique (agronomes principaux) */
+        get: operations["agronomist_team_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomist/team/designate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Désigner l'agronome référent d'une coopérative (invitation)
+         * @description Réservé aux agronomes principaux. L'agronome reçoit une invitation à accepter ; l'ancien référent perd l'accès. Se désigner soi-même ne demande pas d'acceptation.
+         */
+        post: operations["agronomist_team_designate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomist/todo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * À faire de l'agronome
+         * @description Une liste unique, rangée en trois niveaux : urgent, cette semaine, quand vous pouvez. Les lignes d'une coopérative s'ouvrent dans son espace.
+         */
+        get: operations["agronomist_todo_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/activate/": {
         parameters: {
             query?: never;
@@ -73,7 +383,7 @@ export interface paths {
         put?: never;
         /**
          * Activer mon compte
-         * @description Numéro de téléphone (ou e-mail pour un agronome), code d'activation reçu et mot de passe choisi. Le code est valable 7 jours, à usage unique, annulé après 5 essais erronés.
+         * @description Numéro de téléphone (ou e-mail pour un agronome), code d'activation reçu et mot de passe choisi, ou code PIN à 6 chiffres (`new_pin`, lot 20A : le producteur n'a pas besoin de mot de passe). `language` facultatif. Le code est valable 7 jours, à usage unique, annulé après 5 essais erronés.
          */
         post: operations["auth_activate_create"];
         delete?: never;
@@ -96,6 +406,26 @@ export interface paths {
          * @description Ferme la session du jeton `refresh` fourni (définitif).
          */
         post: operations["auth_logout_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/pin/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Se connecter avec son code PIN
+         * @description Lot 19G. Numéro et code PIN à 6 chiffres ; renvoie les mêmes jetons que la connexion par mot de passe. 5 essais ratés : code bloqué 15 minutes ; 10 : code désactivé (reconnexion par mot de passe).
+         */
+        post: operations["auth_pin_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -156,6 +486,26 @@ export interface paths {
          * @description POST /api/v1/auth/web/logout/ : révoque le jeton du cookie et efface le cookie.
          */
         post: operations["auth_web_logout_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/web/pin/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Se connecter avec son code PIN (app terrain, navigateur)
+         * @description Comme `POST /api/v1/auth/pin/`, mais le jeton de renouvellement est posé dans un cookie httpOnly et seul `access` est renvoyé. Réservé aux origines autorisées.
+         */
+        post: operations["auth_web_pin_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -270,6 +620,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/{id}/enrolment/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ré-enrôlement : producteurs à confirmer
+         * @description Lot 24J. Producteurs rattachés à la coopérative, ceux de la campagne précédente en tête, avec leur décision (enrolled, left, pending) et les comptes : ré-enrôlés, nouveaux, ne continuent pas, à confirmer.
+         */
+        get: operations["campaigns_enrolment_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{id}/enrolment/decide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ré-enrôlement : enrôler un producteur ou noter qu'il ne continue pas
+         * @description Lot 24J. Décision modifiable ; rejouée telle quelle depuis l'app terrain hors ligne (file d'envoi).
+         */
+        post: operations["campaigns_enrolment_decide_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/{id}/report/": {
         parameters: {
             query?: never;
@@ -282,6 +672,126 @@ export interface paths {
          * @description Périmètre, itinéraires (à temps, en retard), calendrier, terrain, santé des cultures, production attendue et réelle, points d'attention. Calculé à la demande depuis les données saisies.
          */
         get: operations["campaigns_report_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{id}/stages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Parcours de la campagne
+         * @description Les 7 étapes dans l'ordre (ouverture, préparation, enrôlement, mise en place, suivi, récolte, bilan) : état, dates, durée prévue, jours passés, retard, responsable.
+         */
+        get: operations["campaigns_stages_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{id}/stages/dates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Corriger les dates des étapes passées
+         * @description Lot 24I. Dates d'entrée des étapes déjà commencées (campagne en route avant la frise) : dans l'ordre des étapes, jamais dans le futur ; chaque étape se termine à l'entrée dans la suivante.
+         */
+        post: operations["campaigns_stages_dates_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{id}/stages/end/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Terminer une étape
+         * @description Choisit le jeu de permissions selon l'espace et fournit le contexte vérifié.
+         */
+        post: operations["campaigns_stages_end_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{id}/stages/start/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Entrer dans une étape
+         * @description Termine l'étape précédente encore ouverte à la même date. Responsable : membre actif de l'organisation ou de PEST AI. Refusé si une étape suivante a commencé, si la date est dans le futur ou si la campagne est clôturée.
+         */
+        post: operations["campaigns_stages_start_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/from-reference/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Créer la campagne d'après une campagne type
+         * @description Lot 24H. Saison, année, dates et spéculations héritées de la campagne type (publiée, actuelle, de la zone de la coopérative). Refusé si la coopérative est sous contrat et qu'aucun contrat ne couvre la campagne (« Contrat à renouveler »).
+         */
+        post: operations["campaigns_from_reference_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/options/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Campagnes proposées à la coopérative
+         * @description Lot 24H. Pour la zone de la coopérative et l'année choisie (par défaut l'année en cours) : campagnes types publiées et actuelles de PEST AI, puis campagnes possibles selon le calendrier cultural (dates calculées, état à la date du jour). Contrat : celui qui couvrirait une campagne commençant à la date indiquée.
+         */
+        get: operations["campaigns_options_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -520,6 +1030,26 @@ export interface paths {
          * @description GET : liste. POST : enregistrer une opération (préparation du sol, semis, irrigation, fertilisation, traitement…), réalisée ou prévue. POST exige `crop_cycles.manage`.
          */
         post: operations["crop_cycles_operations_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crop-cycles/{id}/soil-preparation/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Préparation du sol avant semis du cycle
+         * @description Bilan de sol de la parcelle pour la culture du cycle (lot 16b) : aptitude et préparation datée depuis le semis (fait ou prévu), avec les doses validées. `sown` : le semis est déjà fait, la préparation est passée.
+         */
+        get: operations["crop_cycles_soil_preparation_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -797,6 +1327,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/diagnostics/{id}/treated/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * J'ai traité
+         * @description Lot 20C. Le demandeur (le producteur) déclare avoir appliqué le traitement de l'agronome, après une réponse validée. Passe aussi par la file d'envoi (`diagnostic_treated`), donc fonctionne sans réseau.
+         */
+        post: operations["diagnostics_treated_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/field-guide/": {
         parameters: {
             query?: never;
@@ -909,6 +1459,23 @@ export interface paths {
          * @description Réponse facultative, lue par le producteur dans son app.
          */
         post: operations["help_requests_handle_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/help-requests/{id}/reply-audio/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Écouter la réponse vocale de l'agent (lot 19D) */
+        get: operations["help_requests_reply_audio_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1576,6 +2143,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/knowledge/soil-input-doses/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Doses d'amendement et de fumure de fond */
+        get: operations["knowledge_soil_input_doses_list"];
+        put?: never;
+        /** Nouvelle dose (brouillon) */
+        post: operations["knowledge_soil_input_doses_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/soil-input-doses/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Une dose */
+        get: operations["knowledge_soil_input_doses_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier une dose
+         * @description Toute modification repasse la dose en brouillon, à revalider.
+         */
+        patch: operations["knowledge_soil_input_doses_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/knowledge/soil-input-doses/{id}/decide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Valider ou retirer une dose */
+        post: operations["knowledge_soil_input_doses_decide_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/soil-thresholds/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Seuils de sol */
+        get: operations["knowledge_soil_thresholds_list"];
+        put?: never;
+        /** Nouveau seuil de sol (brouillon) */
+        post: operations["knowledge_soil_thresholds_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/soil-thresholds/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Seuil de sol */
+        get: operations["knowledge_soil_thresholds_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier un seuil de sol
+         * @description Toute modification repasse le seuil en brouillon, à revalider.
+         */
+        patch: operations["knowledge_soil_thresholds_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/knowledge/soil-thresholds/{id}/decide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Valider ou retirer un seuil de sol */
+        post: operations["knowledge_soil_thresholds_decide_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/knowledge/summary/": {
         parameters: {
             query?: never;
@@ -1753,7 +2432,7 @@ export interface paths {
         put?: never;
         /**
          * Écouter un conseil
-         * @description Audio WAV du conseil (synthèse ADIA, voix wolof ; le français est lu aussi). Gardé après la première lecture : jamais refacturé. 503 si la voix n'est pas activée ou ne répond pas, 429 au-delà de la limite du jour.
+         * @description Audio WAV du conseil (synthèse ADIA, voix wolof ; le français est lu aussi). Gardé après la première lecture : jamais refacturé. 503 si la voix n'est pas activée ou ne répond pas, 429 au-delà de la limite du jour. Lot 25E : un conseil `recorded` renvoie le message vocal de l'agronome (audio/webm, ogg ou mp4).
          */
         post: operations["me_advice_audio_create"];
         delete?: never;
@@ -1802,6 +2481,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/fields/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mes champs et mes travaux
+         * @description Lot 20B. Même contenu que le paquet hors ligne des itinéraires, pour tous les cycles prévus ou en cours du producteur : ceux de son espace personnel et ceux que ses coopératives suivent (`editable` faux : l'agent valide ces étapes).
+         */
+        get: operations["me_fields_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/harvests/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mes récoltes
+         * @description Lot 20E. Récoltes enregistrées de ses cycles (son espace et ses coopératives) et récoltes déclarées encore à confirmer ou refusées par l'agent.
+         */
+        get: operations["me_harvests_list"];
+        put?: never;
+        /**
+         * J'ai récolté
+         * @description Lot 20E. Champ de son espace : récolte enregistrée tout de suite (`recorded`). Champ suivi par une coopérative : déclarée, à confirmer par l'agent (`pending`). Aussi par la file d'envoi (`my_harvest`) ; un renvoi avec le même `id` ne crée rien de plus.
+         */
+        post: operations["me_harvests_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/help/": {
         parameters: {
             query?: never;
@@ -1823,6 +2546,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/help/{id}/audio/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Réécouter mon message vocal (lot 20D) */
+        get: operations["me_help_audio_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/help/{id}/reply-audio/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Écouter la réponse vocale de mon agent (lot 19D) */
+        get: operations["me_help_reply_audio_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/memberships/{membership_id}/accept/": {
         parameters: {
             query?: never;
@@ -1837,6 +2594,46 @@ export interface paths {
          * @description POST /api/v1/me/memberships/<id>/accept/ : l'invité accepte son invitation.
          */
         post: operations["me_memberships_accept_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/observations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Photographier une plante malade
+         * @description Lot 20C. Observation du producteur sur un champ où il a une culture en cours (son espace ou une coopérative), avant ses photos et sa demande de diagnostic. Un renvoi avec le même `id` ne crée rien de plus.
+         */
+        post: operations["me_observations_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/observations/{id}/photos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ajouter une photo à mon observation
+         * @description Lot 20C. Photo de la plante (JPEG, PNG ou WebP, 4 Mo au plus), rangée dans l'espace personnel du producteur.
+         */
+        post: operations["me_observations_photos_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1923,6 +2720,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/pin/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choisir ou changer mon code PIN
+         * @description Lot 19G. Demande le mot de passe (`current_password`) ou le code actuel (`current_pin`). Codes trop simples refusés (000000, 123456, 121212…). Un code actuel faux compte comme un essai raté.
+         */
+        post: operations["me_pin_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/producer/": {
         parameters: {
             query?: never;
@@ -1947,6 +2764,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/steps/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * C'est fait (étape de mes travaux)
+         * @description Lot 20E. Champ de son espace : étape cochée tout de suite. Champ suivi par une coopérative : déclarée, à confirmer par l'agent. File d'envoi : `my_step`.
+         */
+        post: operations["me_steps_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/weather/": {
         parameters: {
             query?: never;
@@ -1956,7 +2793,7 @@ export interface paths {
         };
         /**
          * Météo du moment et alertes
-         * @description Pour chaque lieu de ses cultures en cours (maille de 0,1°) : température du moment (Open-Meteo, toutes les 15 minutes au plus), journée annoncée, alertes météo et cultures du jour.
+         * @description Pour chaque lieu de ses cultures en cours (maille de 0,1°) : température du moment (Open-Meteo, toutes les 15 minutes au plus), journée annoncée, alertes météo et cultures du jour. Lot 20H : avec `lat` et `lon` (position du téléphone, arrondie à 0,1° par l'app), ce lieu vient en premier (`here`). La position n'est pas enregistrée : seule la maille de 0,1° sert à la météo.
          */
         get: operations["me_weather_retrieve"];
         put?: never;
@@ -2344,6 +3181,46 @@ export interface paths {
         patch: operations["organization_partial_update"];
         trace?: never;
     };
+    "/api/v1/organization/contract/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Notre contrat PEST AI
+         * @description Offre, dates, limites, services ouverts, utilisation et alertes de la coopérative (sans le prix ni le document).
+         */
+        get: operations["organization_contract_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/oversight/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * À surveiller (gérant de coopérative)
+         * @description Lot 21B. Ce qui attend une action des agents ou des agronomes : demandes d'aide sans réponse, déclarations à confirmer, diagnostics en attente.
+         */
+        get: operations["organization_oversight_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/": {
         parameters: {
             query?: never;
@@ -2551,6 +3428,50 @@ export interface paths {
          * @description Choisie par l'agent ou dans le Web OS parmi les communes du référentiel (`/communes/`) ; `null` pour l'effacer. Donne la zone agro-écologique et le secteur utilisés par les calendriers, les itinéraires et les diagnostics. Passe aussi par la synchronisation (`parcel_commune`).
          */
         post: operations["parcels_commune_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parcels/{id}/crop-intents/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cultures prévues sur la parcelle
+         * @description Intentions de culture (plusieurs possibles), déclarées à l'enrôlement ou plus tard. Le cycle de culture, créé ensuite, précise l'unité cultivée.
+         */
+        get: operations["parcels_crop_intents_list"];
+        put?: never;
+        /**
+         * Ajouter des cultures prévues
+         * @description Une culture déjà prévue pour la même saison est mise à jour (date de semis), jamais dupliquée. Hors ligne : type de saisie `parcel_crop_intent`.
+         */
+        post: operations["parcels_crop_intents_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parcels/{id}/crop-intents/withdraw/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retirer une culture prévue
+         * @description La culture n'est plus prévue ; elle reste dans l'historique.
+         */
+        post: operations["parcels_crop_intents_withdraw_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2772,6 +3693,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parcels/{id}/soil-assessment/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bilan de sol avant semis
+         * @description Calculé à la demande à partir des dernières mesures du sol (moyenne des points de la semaine), des seuils de l'équipe agronomique PEST AI (culture, zone, secteur), du profil de site et des cultures prévues : état de chaque mesure, fiabilité, constats croisés (sel, engrais, pH, eau), aptitude pour chaque culture prévue et préparation avant semis datée. Règles lisibles ; jamais de dose chiffrée ni de produit phytosanitaire.
+         */
+        get: operations["parcels_soil_assessment_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parcels/{id}/soil-assessment/review/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Valider ou corriger le bilan de sol (agronome)
+         * @description Enregistre la revue de l'agronome sur le bilan affiché (`basis`) : `validated`, ou `corrected` avec une consigne obligatoire, lue par l'agent et le producteur. Les revues s'ajoutent (historique). Une nouvelle mesure ou un changement de cultures prévues rend la revue dépassée. 409 si le bilan a changé depuis son affichage.
+         */
+        post: operations["parcels_soil_assessment_review_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/parcels/{id}/soil-tests/": {
         parameters: {
             query?: never;
@@ -2977,6 +3938,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/agents/{id}/employer/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Employeur de l'agent ou de l'agronome (lot 21B)
+         * @description Agents terrain, gérés uniquement par PEST AI (décision du 24/11/2026).
+         */
+        post: operations["platform_agents_employer_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/agents/{id}/reactivate/": {
         parameters: {
             query?: never;
@@ -3117,6 +4098,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/agronomists/{id}/employer/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Employeur de l'agent ou de l'agronome (lot 21B)
+         * @description Agronomes créés et affectés depuis la console PEST AI (décision du 01/12/2026).
+         *     Ils se connectent au Web OS avec l'e-mail saisi ici (ou leur numéro).
+         */
+        post: operations["platform_agronomists_employer_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/agronomists/{id}/reactivate/": {
         parameters: {
             query?: never;
@@ -3222,6 +4224,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/calendar-campaigns/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Campagnes possibles selon le calendrier cultural
+         * @description Pour la zone et l'année (des semis) : dates calculées depuis les calendriers culturaux validés, état à la date du jour (ouverte, en retard, trop tard…), itinéraires validés de la spéculation, campagne type déjà préparée. Rien sans calendrier validé.
+         */
+        get: operations["platform_calendar_campaigns_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/contracts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Toutes les coopératives et leur contrat
+         * @description Une ligne par organisation : contrat en cours (ou à venir), utilisation, alertes (fin proche, limite dépassée, sans contrat).
+         */
+        get: operations["platform_contracts_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/contracts/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier un contrat */
+        patch: operations["platform_contracts_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/platform/contracts/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Annuler un contrat */
+        post: operations["platform_contracts_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier un contrat */
+        patch: operations["platform_contracts_cancel_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/platform/contracts/{id}/document/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** PDF du contrat signé */
+        get: operations["platform_contracts_document_retrieve"];
+        put?: never;
+        /** Joindre le PDF signé */
+        post: operations["platform_contracts_document_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier un contrat */
+        patch: operations["platform_contracts_document_partial_update"];
+        trace?: never;
+    };
     "/api/v1/platform/costs/": {
         parameters: {
             query?: never;
@@ -3236,6 +4332,86 @@ export interface paths {
         get: operations["platform_costs_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/devices/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Appareils de terrain
+         * @description Téléphones et navigateurs qui ont envoyé des saisies. Filtres : `status` (active, lost, revoked), `platform`, `q` (nom ou téléphone du propriétaire).
+         */
+        get: operations["platform_devices_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/devices/{id}/close-sessions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fermer toutes les sessions du propriétaire
+         * @description Déconnecte la personne de tous ses appareils (Web OS et app). Remplace l'action de l'ancienne console Django, fermée en production.
+         */
+        post: operations["platform_devices_close_sessions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/devices/{id}/reactivate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Réactiver un appareil
+         * @description L'appareil retrouvé peut de nouveau se connecter et envoyer ses saisies.
+         */
+        post: operations["platform_devices_reactivate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/devices/{id}/revoke/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Déclarer un appareil perdu ou le retirer
+         * @description L'appareil ne peut plus rien envoyer ni recevoir : à sa prochaine connexion, l'app efface les données du compte gardées sur le téléphone, y compris les saisies pas encore envoyées. `close_sessions` ferme aussi toutes les sessions de la personne (elle se reconnecte sur son nouvel appareil).
+         */
+        post: operations["platform_devices_revoke_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3278,6 +4454,65 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/offers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Catalogue des offres */
+        get: operations["platform_offers_list"];
+        put?: never;
+        /** Créer une offre */
+        post: operations["platform_offers_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/offers/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier une offre
+         * @description Ne change pas les contrats déjà signés (ils gardent leurs conditions).
+         */
+        patch: operations["platform_offers_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/platform/offers/{id}/retire/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retirer une offre */
+        post: operations["platform_offers_retire_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier une offre
+         * @description Ne change pas les contrats déjà signés (ils gardent leurs conditions).
+         */
+        patch: operations["platform_offers_retire_partial_update"];
         trace?: never;
     };
     "/api/v1/platform/organizations/": {
@@ -3370,6 +4605,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/organizations/{id}/campaigns/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Campagnes d'une organisation
+         * @description Campagnes d'une organisation, vues de la console ; création d'après une référence.
+         */
+        get: operations["platform_organizations_campaigns_list"];
+        put?: never;
+        /**
+         * Créer la campagne d'une organisation d'après une campagne de référence
+         * @description Saison, année, dates et spéculations héritées de la référence (publiée, pas terminée, de la zone de l'organisation). Nom : celui de la référence par défaut.
+         */
+        post: operations["platform_organizations_campaigns_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/organizations/{id}/contracts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contrats d'une organisation */
+        get: operations["platform_organizations_contracts_list"];
+        put?: never;
+        /**
+         * Signer un contrat
+         * @description Limites et services recopiés de l'offre ; ceux envoyés les remplacent pour cette coopérative.
+         */
+        post: operations["platform_organizations_contracts_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/overview/": {
         parameters: {
             query?: never;
@@ -3382,6 +4662,66 @@ export interface paths {
          * @description Chiffres agrégés du réseau. Sans filtre : toutes les organisations (hors PEST AI et organisations archivées). Aucune donnée nominative.
          */
         get: operations["platform_overview_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/parcels/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fiche AgroID d'une parcelle du réseau
+         * @description AgroID, statut, surface, commune, contour courant, organisations qui la suivent et cycles de culture. Aucune donnée nominative (pas de nom d'exploitant).
+         */
+        get: operations["platform_parcels_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/parcels/map/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Carte du réseau (GeoJSON)
+         * @description Contours courants des parcelles suivies par le réseau dans l'emprise `bbox` (obligatoire). Au plus 1000 parcelles : si `truncated` vaut true, zoomez. Filtres de la vue d'ensemble. Propriétés : AgroID, nom local, statut, surface, organisation, culture en place. Aucune donnée nominative.
+         */
+        get: operations["platform_parcels_map_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/people/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chercher une personne
+         * @description Au plus 20 personnes actives dont le nom, l'e-mail (sans tenir compte des accents ni de la casse) ou le téléphone (4 chiffres au moins) correspond à `q` (2 caractères au moins ; sinon liste vide), avec leurs affectations en cours.
+         */
+        get: operations["platform_people_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3424,6 +4764,233 @@ export interface paths {
          * @description Comme pour une coopérative ; les parcelles qu'il exploite et que suivent ses organisations lui sont ouvertes en consultation. Réservé au Super Admin.
          */
         post: operations["platform_producers_account_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/producers/{id}/account/reset/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Réinitialiser l'accès d'un producteur (console)
+         * @description Lot 20F. Comme pour une coopérative. Réservé au Super Admin.
+         */
+        post: operations["platform_producers_account_reset_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/reference-campaigns/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Campagnes de référence
+         * @description Filtres : `zone` (code), `year`, `crop` (code), `status`, `current=true` (pas encore terminées à la date du jour). Sans filtre de statut : toutes.
+         */
+        get: operations["platform_reference_campaigns_list"];
+        put?: never;
+        /** Préparer une campagne de référence */
+        post: operations["platform_reference_campaigns_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/reference-campaigns/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Campagne de référence */
+        get: operations["platform_reference_campaigns_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier un brouillon */
+        patch: operations["platform_reference_campaigns_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/platform/reference-campaigns/{id}/publish/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publier */
+        post: operations["platform_reference_campaigns_publish_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/reference-campaigns/{id}/retire/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retirer */
+        post: operations["platform_reference_campaigns_retire_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/renewals/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Contrats à renouveler
+         * @description Lot 24H. Pour chaque campagne type publiée et encore ouverte à l'enrôlement, les coopératives sous contrat de la zone sans campagne d'après elle et sans contrat qui la couvrirait (fin du contrat avant la campagne, ou campagnes toutes utilisées).
+         */
+        get: operations["platform_renewals_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/services/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Services possibles */
+        get: operations["platform_services_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/sms/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * SMS de la plateforme
+         * @description Tous les SMS envoyés aux producteurs, toutes organisations.
+         */
+        get: operations["platform_sms_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/sms/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** SMS du mois et solde Orange */
+        get: operations["platform_sms_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/priorities/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Priorités du jour
+         * @description Visites à faire, classées par gravité (critique, élevé, moyen) : diagnostics en attente, demandes d'aide, étapes en retard, contours à vérifier.
+         */
+        get: operations["priorities_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/producer-declarations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Déclarations des producteurs
+         * @description Lot 20E. Récoltes et étapes déclarées par les producteurs sur les cycles suivis, à confirmer ou refuser.
+         */
+        get: operations["producer_declarations_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/producer-declarations/{id}/decide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmer ou refuser une déclaration
+         * @description Confirmer enregistre la récolte (quantité corrigée possible) ou coche l'étape dans l'espace de la coopérative. Refuser demande une raison, lue par le producteur.
+         */
+        post: operations["producer_declarations_decide_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3498,6 +5065,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/producers/{id}/account/reset/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Réinitialiser l'accès du producteur (code oublié)
+         * @description Lot 20F. Efface son code PIN, ferme ses sessions et renvoie un nouveau code d'activation, une seule fois. Ses données ne bougent pas. Agent terrain compris.
+         */
+        post: operations["producers_account_reset_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/producers/{id}/consents/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Accords du producteur
+         * @description Lot 19F. GET : derniers accords recueillis par l'organisation (204 s'il n'y en a pas). POST : nouveau recueil (usage des données obligatoire, SMS, partage avec la coopérative, accord vocal facultatif). Jamais modifié : un changement d'avis est un nouveau recueil. Permission : `producers.create`.
+         */
+        get: operations["producers_consents_retrieve"];
+        put?: never;
+        /**
+         * Accords du producteur
+         * @description Lot 19F. GET : derniers accords recueillis par l'organisation (204 s'il n'y en a pas). POST : nouveau recueil (usage des données obligatoire, SMS, partage avec la coopérative, accord vocal facultatif). Jamais modifié : un changement d'avis est un nouveau recueil. Permission : `producers.create`.
+         */
+        post: operations["producers_consents_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/producers/{id}/consents/{consent_id}/audio/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Écouter l'accord vocal
+         * @description Lot 19F. Permission : `producers.view`.
+         */
+        get: operations["producers_consents_audio_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/producers/{id}/detach/": {
         parameters: {
             query?: never;
@@ -3518,6 +5149,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/producers/{id}/sms-consent/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accord pour les SMS
+         * @description Le producteur accepte (ou refuse) de recevoir des SMS de conseils et d'alertes sur son téléphone principal (lot 17). Au premier accord, un SMS de bienvenue part avec son code producteur. Réservé aux numéros du Sénégal (+221).
+         */
+        post: operations["producers_sms_consent_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/producers/attach/": {
         parameters: {
             query?: never;
@@ -3532,6 +5183,26 @@ export interface paths {
          * @description Rattache à l'organisation un producteur déjà enregistré (doublon signalé). Impossible pour un producteur inscrit lui-même : son accord sera nécessaire. Permission : `producers.create`.
          */
         post: operations["producers_attach_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/producers/duplicates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Doublons probables, pendant la saisie
+         * @description Lot 19F : l'app vérifie pendant la saisie (téléphone, ou nom et localité) si le producteur existe déjà, avant l'envoi. Mêmes règles et même minimisation que la réponse 409 de l'enregistrement. Permission : `producers.create`.
+         */
+        get: operations["producers_duplicates_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3737,6 +5408,137 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sms/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * SMS des producteurs
+         * @description SMS envoyés à vos producteurs (bienvenue, alertes, conseil de la semaine), du plus récent. Les SMS ne sont jamais supprimés.
+         */
+        get: operations["sms_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sms/{id}/retry/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Renvoyer un SMS en échec */
+        post: operations["sms_retry_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sms/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * SMS du mois
+         * @description Nombre de SMS du mois par état, coût, producteurs qui acceptent les SMS.
+         */
+        get: operations["sms_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/conflicts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Conflits de saisie de l'organisation
+         * @description `status` : `open` (par défaut) ou `resolved` ; `all` pour tout voir.
+         */
+        get: operations["sync_conflicts_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/conflicts/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un conflit : les deux versions */
+        get: operations["sync_conflicts_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/conflicts/{id}/resolve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trancher un conflit
+         * @description `keep_server` : la version du bureau reste, la saisie terrain est écartée (gardée dans l'historique). `apply_client` : la saisie terrain est rejouée par la vue en ligne, au nom de la personne qui tranche (mêmes droits et contrôles) ; refusé si la fiche a encore changé depuis le conflit (409 : relire la fiche).
+         */
+        post: operations["sync_conflicts_resolve_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/conflicts/counts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compteurs : conflits ouverts, saisies refusées */
+        get: operations["sync_conflicts_counts_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push/": {
         parameters: {
             query?: never;
@@ -3751,6 +5553,26 @@ export interface paths {
          * @description Lot de 50 opérations au plus, dans l'ordre de l'appareil. Chaque opération est rejouée par la vue de saisie en ligne (mêmes droits, mêmes contrôles) dans son propre point de sauvegarde. Idempotent : une opération déjà reçue renvoie `duplicate` et son résultat d'origine. Une valeur « @op:<uuid> » désigne l'objet créé par une opération précédente. Une modification sur une version dépassée devient un conflit (rien n'est écrasé). `pending` : à renvoyer après l'opération dont elle dépend.
          */
         post: operations["sync_push_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/rejected/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Saisies refusées (30 derniers jours)
+         * @description Saisies envoyées depuis le terrain et refusées par le serveur, avec la raison, pour aider l'agent à corriger. 100 au plus, les plus récentes d'abord.
+         */
+        get: operations["sync_rejected_list"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3891,6 +5713,12 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AICandidate: {
+            /** @description Nom du problème (français). */
+            name: string;
+            /** @description Confiance de l'IA, en pourcentage (0 à 100). */
+            confidence: number;
+        };
         AIModelPrice: {
             /** Format: uuid */
             readonly id: string;
@@ -3919,13 +5747,34 @@ export interface components {
             /** @description Source du tarif. */
             note?: string;
         };
+        /** @description Lot 19C : ce que l'IA a vu, pour l'écran de l'agent (jamais de produit). */
+        AISummary: {
+            /** @description high, medium, low ou vide (pas encore analysé). */
+            tier: string;
+            /** @description Confiance de la première piste, en %. */
+            confidence: number | null;
+            /** @description Seuil de confiance haute (réglage DIAGNOSTIC_HIGH_CONFIDENCE), en %. */
+            threshold: number;
+            /** @description Deux premières pistes au plus. */
+            candidates: components["schemas"]["AICandidate"][];
+        };
         /** @description Activation d'un compte créé par invitation : numéro, ou e-mail pour un agronome. */
         AccountActivationRequest: {
             phone_number?: string;
             /** Format: email */
             email?: string;
             code: string;
-            new_password: string;
+            new_password?: string;
+            /** @description Lot 20A : code PIN à 6 chiffres, à la place du mot de passe. */
+            new_pin?: string;
+            /**
+             * @description Langue choisie à la première connexion (aussi sur sa fiche producteur).
+             *
+             *     * `fr` - Français
+             *     * `wo` - Wolof
+             *     * `ff` - Pulaar
+             */
+            language?: components["schemas"]["PreferredLanguageEnum"];
         };
         /**
          * @description * `create` - create
@@ -3938,9 +5787,27 @@ export interface components {
             /** Format: date-time */
             readonly expires_at: string;
         };
+        Advice: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            organization: string;
+            organization_name: string;
+            crop?: string | null;
+            crop_name?: string | null;
+            title: string;
+            text: string;
+            recipients: number;
+            readonly has_audio: boolean;
+            audio_seconds: number | null;
+            /** Format: date */
+            visible_until: string;
+            /** Format: date-time */
+            created_at: string;
+        };
         AdviceItem: {
             id: string;
-            /** @description delay, step, weather, stage, production */
+            /** @description delay, step, weather, stage, production, agronomist */
             kind: string;
             title: string;
             text: string;
@@ -3949,6 +5816,9 @@ export interface components {
             /** Format: uuid */
             cycle: string;
             urgent: boolean;
+            /** @description Lot 25E : message vocal de l'agronome, lu tel quel (sans synthèse). */
+            recorded: boolean;
+            audio_seconds: number | null;
         };
         AdviceList: {
             /** Format: date-time */
@@ -3963,6 +5833,73 @@ export interface components {
             id: string;
             agroid: string;
             local_name: string;
+        };
+        AdviceWriteRequest: {
+            /** Format: uuid */
+            organization: string;
+            /** @description Code ; vide : toutes. */
+            crop?: string;
+            title: string;
+            text?: string;
+            /** @description Lot 25E : message vocal, {"data": base64, "mime": "audio/webm", "seconds": 40} ; 120 s au plus. */
+            audio?: unknown;
+        };
+        AgendaItem: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            kind_label: string;
+            /** @description Titre affiché (calculé si vide). */
+            title: string;
+            parcel: components["schemas"]["AgendaParcel"] | null;
+            /** @description {id, name, phone} */
+            producer: {
+                [key: string]: unknown;
+            } | null;
+            /** Format: date-time */
+            starts_at: string;
+            duration_minutes: number;
+            remind_before_minutes: number | null;
+            status: string;
+            note: string;
+            /** Format: date-time */
+            reminded_at: string | null;
+        };
+        AgendaParcel: {
+            /** Format: uuid */
+            id: string;
+            agroid: string | null;
+            local_name: string;
+        };
+        /**
+         * @description * `done` - done
+         *     * `cancelled` - cancelled
+         * @enum {string}
+         */
+        AgendaUpdateStatusEnum: "done" | "cancelled";
+        /**
+         * @description * `visit` - Visite
+         *     * `soil` - Mesure du sol
+         *     * `trace` - Tracer une parcelle
+         *     * `meeting` - Réunion
+         *     * `training` - Formation
+         *     * `other` - Autre
+         * @enum {string}
+         */
+        AgendaWriteKindEnum: "visit" | "soil" | "trace" | "meeting" | "training" | "other";
+        AgendaWriteRequest: {
+            /** @default visit */
+            kind: components["schemas"]["AgendaWriteKindEnum"];
+            title?: string;
+            /** Format: uuid */
+            parcel?: string | null;
+            /** Format: uuid */
+            producer?: string | null;
+            /** Format: date-time */
+            starts_at: string;
+            duration_minutes?: number;
+            remind_before_minutes?: number | null;
+            note?: string;
         };
         AgentOrganization: {
             /** Format: uuid */
@@ -3982,22 +5919,79 @@ export interface components {
             name: string;
             description?: string;
         };
+        AgronomistMap: {
+            type: string;
+            truncated: boolean;
+            features: components["schemas"]["_AgronomistFeature"][];
+        };
+        AgronomistMapSummary: {
+            parcels: number;
+            /** Format: double */
+            area_m2: number;
+            /** @description Parcelles avec un diagnostic en attente. */
+            alerts: number;
+            bbox: number[] | null;
+            organizations: components["schemas"]["_MapOption"][];
+            /** @description Cultures en place, la plus présente d'abord. */
+            crops: components["schemas"]["_MapOption"][];
+        };
         AgronomistProfile: {
             /** Format: uuid */
             readonly user: string;
             title?: string;
+            /** @description Lot 26A : agronome principal (toutes les coopératives et tous les diagnostics) ; sinon, seulement les coopératives dont il est référent. */
+            principal?: boolean;
             crops?: string[];
             zones?: string[];
             /** @description Organisations dont il est l'agronome référent (agronome PEST AI seulement). */
             organizations?: string[];
+            /** @description Lot 26B : parmi elles, celles dont il n'a pas encore accepté l'invitation. */
+            readonly pending_organizations: string[];
         };
         AgronomistProfileRequest: {
             title?: string;
+            /** @description Lot 26A : agronome principal (toutes les coopératives et tous les diagnostics) ; sinon, seulement les coopératives dont il est référent. */
+            principal?: boolean;
             crops?: string[];
             zones?: string[];
             /** @description Organisations dont il est l'agronome référent (agronome PEST AI seulement). */
             organizations?: string[];
         };
+        AgronomistProperties: {
+            /** Format: uuid */
+            id: string;
+            agroid: string;
+            local_name: string;
+            status: string;
+            area_m2: string;
+            validation_status: string;
+            /** Format: uuid */
+            organization_id: string | null;
+            /** @description Sigle ou nom de l'organisation. */
+            organization: string;
+            /** @description Code de la culture en place, ou vide. */
+            crop: string;
+            crop_name: string;
+            /** @description Lot 26E : exploitant principal en cours, ou vide. */
+            producer: string;
+            /** Format: uuid */
+            producer_id: string | null;
+            alert: components["schemas"]["AgronomistPropertiesAlertEnum"] | components["schemas"]["BlankEnum"];
+            alert_label: string;
+            alert_detail: string;
+            /**
+             * Format: uuid
+             * @description Diagnostic à traiter.
+             */
+            diagnostic: string | null;
+        };
+        /**
+         * @description * `` -
+         *     * `waiting` - waiting
+         *     * `high` - high
+         * @enum {string}
+         */
+        AgronomistPropertiesAlertEnum: "waiting" | "high";
         AgronomistSummary: {
             to_review_mine: number;
             to_review_unassigned: number;
@@ -4026,7 +6020,7 @@ export interface components {
              * @description Identifiant de connexion, format international E.164 (+221…).
              */
             readonly phone_number: string;
-            /** @description Faux tant que la personne invitée n'a pas choisi son mot de passe. */
+            /** @description Faux tant que la personne invitée n'a choisi ni mot de passe ni code PIN. */
             readonly account_activated: boolean;
             /**
              * E-mail
@@ -4042,13 +6036,6 @@ export interface components {
          * @enum {string}
          */
         AiTierEnum: "high" | "medium" | "low";
-        /**
-         * @description * `none` - none
-         *     * `warning` - warning
-         *     * `exceeded` - exceeded
-         * @enum {string}
-         */
-        AlertEnum: "none" | "warning" | "exceeded";
         AlertItem: {
             /** @description alert_heavy_rain, alert_heat, alert_dry */
             kind: string;
@@ -4099,6 +6086,16 @@ export interface components {
          * @enum {string}
          */
         ArrangementTypeEnum: "owner_operated" | "rental" | "sharecropping" | "loan" | "other" | "unknown";
+        AssignRequest: {
+            kind: components["schemas"]["KnowledgeKindEnum"];
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Vide : revenir à la répartition par culture.
+             */
+            agronomist: string | null;
+        };
         Assignment: {
             /** Format: uuid */
             readonly id: string;
@@ -4178,10 +6175,25 @@ export interface components {
              */
             consent: boolean;
         };
+        Audience: {
+            /** @description Producteurs visés. */
+            producers: number;
+            /** @description Ceux qui le recevront (compte ouvert). */
+            with_app: number;
+        };
         AudioRequestRequest: {
             id: string;
             lang?: string;
         };
+        /**
+         * @description * `month` - Par mois
+         *     * `year` - Par an
+         *     * `campaign` - Par campagne
+         *     * `once` - Une fois
+         *     * `free` - Gratuit
+         * @enum {string}
+         */
+        BillingPeriodEnum: "month" | "year" | "campaign" | "once" | "free";
         /** @enum {unknown} */
         BlankEnum: "";
         /**
@@ -4233,6 +6245,39 @@ export interface components {
         CalendarDecisionRequest: {
             decision: components["schemas"]["CalendarDecisionDecisionEnum"];
         };
+        CalendarProposal: {
+            /**
+             * Format: uuid
+             * @description Calendrier cultural d'origine.
+             */
+            calendar: string;
+            crop: components["schemas"]["_ProposalCrop"];
+            season_type: string;
+            season_label: string;
+            year: number;
+            /** @description Nom proposé pour la campagne type. */
+            name: string;
+            /**
+             * Format: date
+             * @description Semis − 35 jours (ouverture, préparation, enrôlement).
+             */
+            start_date: string;
+            /** Format: date */
+            sowing_start: string;
+            /** Format: date */
+            sowing_end: string;
+            /** Format: date */
+            harvest_end: string;
+            /**
+             * Format: date
+             * @description Récolte au plus tard + 14 jours de bilan.
+             */
+            end_date: string;
+            window: components["schemas"]["Window"];
+            itineraries: components["schemas"]["_ProposalItinerary"][];
+            reference: components["schemas"]["_ProposalReference"] | null;
+            source: string;
+        };
         CalendarStage: {
             name: string;
             start_day: number;
@@ -4271,6 +6316,9 @@ export interface components {
             /** Format: date */
             readonly end_date: string | null;
             readonly status: components["schemas"]["CampaignStatusEnum"];
+            /** @description Lot 22 : spéculations (codes). Vide : toutes les cultures. */
+            readonly crops: string[];
+            readonly speculations: components["schemas"]["Speculation"][];
             /** @default 0 */
             readonly cycle_count: number;
             readonly is_archived: boolean;
@@ -4278,6 +6326,20 @@ export interface components {
             readonly created_at: string;
             /** Format: date-time */
             readonly updated_at: string;
+        };
+        CampaignItinerary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            version: number;
+        };
+        CampaignOptions: {
+            zone: components["schemas"]["_ZoneRef"] | null;
+            year: number;
+            /** @description Vrai si la coopérative a des contrats : chaque campagne doit être couverte. */
+            under_contract: boolean;
+            references: components["schemas"]["_ReferenceOption"][];
+            calendar: components["schemas"]["CalendarProposal"][];
         };
         CampaignRef: {
             /** Format: uuid */
@@ -4297,6 +6359,62 @@ export interface components {
             health: components["schemas"]["ReportHealth"];
             attention: string[];
         };
+        CampaignRoster: {
+            previous_campaign: components["schemas"]["_RosterCampaign"] | null;
+            counts: components["schemas"]["_RosterCounts"];
+            producers: components["schemas"]["_RosterRow"][];
+        };
+        /** @description Lot 24A : une étape du parcours, avec le temps passé et le retard calculés. */
+        CampaignStage: {
+            stage: components["schemas"]["StageEnum"];
+            label: string;
+            state: components["schemas"]["CampaignStageStateEnum"];
+            /** Format: date */
+            started_on: string | null;
+            /** Format: date */
+            ended_on: string | null;
+            /** @description Durée prévue ; null : selon le calendrier de la culture. */
+            planned_days: number | null;
+            /** @description Jours passés (jour d'entrée compris) ; null : pas commencée. */
+            elapsed_days: number | null;
+            /** @description Jours au-delà de la durée prévue. */
+            overdue_days: number;
+            responsible: components["schemas"]["StageResponsible"] | null;
+            note: string;
+        };
+        /** @description Lot 24I : nouvelles dates d'entrée des étapes déjà commencées. */
+        CampaignStageDatesRequest: {
+            dates: components["schemas"]["_StageDateRequest"][];
+        };
+        CampaignStageEndRequest: {
+            stage: components["schemas"]["StageEnum"];
+            /**
+             * Format: date
+             * @description Par défaut : aujourd'hui.
+             */
+            ended_on?: string;
+        };
+        CampaignStageStartRequest: {
+            stage: components["schemas"]["StageEnum"];
+            /**
+             * Format: date
+             * @description Par défaut : aujourd'hui.
+             */
+            started_on?: string;
+            /** @description Par défaut : durée de référence. */
+            planned_days?: number;
+            /** Format: uuid */
+            responsible?: string | null;
+            /** @default  */
+            note: string;
+        };
+        /**
+         * @description * `done` - Terminée
+         *     * `current` - En cours
+         *     * `todo` - À venir
+         * @enum {string}
+         */
+        CampaignStageStateEnum: "done" | "current" | "todo";
         /**
          * @description * `planned` - Prévue
          *     * `active` - En cours
@@ -4305,7 +6423,8 @@ export interface components {
          */
         CampaignStatusEnum: "planned" | "active" | "closed";
         CampaignWriteRequest: {
-            name: string;
+            /** @description Lot 22 : vide, nom automatique « Saison année » (ex. Hivernage 2027). */
+            name?: string;
             season_type: components["schemas"]["SeasonTypeEnum"];
             year: number;
             /** Format: date */
@@ -4313,6 +6432,11 @@ export interface components {
             /** Format: date */
             end_date?: string | null;
             status?: components["schemas"]["CampaignStatusEnum"];
+            /** @description Spéculations (codes de culture). Vide : toutes les cultures. */
+            crops?: string[];
+        };
+        CancelRequest: {
+            reason: string;
         };
         Candidate: {
             code: string;
@@ -4434,6 +6558,9 @@ export interface components {
             /** Format: uuid */
             itinerary: string;
         };
+        CloseSessionsResult: {
+            sessions_closed: number;
+        };
         CodeName: {
             code: string;
             name: string;
@@ -4462,6 +6589,67 @@ export interface components {
             /** @description rice, onion, tomato, maize, chili… */
             crop: string;
         };
+        ConflictChange: {
+            field: string;
+            label: string;
+            server: unknown;
+            client: unknown;
+            differs: boolean;
+        };
+        ConflictCounts: {
+            open_conflicts: number;
+            rejected_last_30_days: number;
+        };
+        /**
+         * @description * `keep_server` - Garder la version du bureau
+         *     * `apply_client` - Appliquer la saisie terrain
+         * @enum {string}
+         */
+        ConflictResolveDecisionEnum: "keep_server" | "apply_client";
+        ConflictResolveRequest: {
+            decision: components["schemas"]["ConflictResolveDecisionEnum"];
+            note?: string;
+        };
+        /**
+         * @description * `concurrent_update` - Modifié entre-temps sur le serveur
+         *     * `archived_on_server` - Archivé sur le serveur
+         *     * `permission_revoked` - Droit retiré
+         *     * `validation_failed` - Contrôle non passé
+         *     * `locked_record` - Fiche verrouillée
+         * @enum {string}
+         */
+        ConflictTypeEnum: "concurrent_update" | "archived_on_server" | "permission_revoked" | "validation_failed" | "locked_record";
+        Consent: {
+            /** Format: uuid */
+            id: string;
+            data_use: boolean;
+            sms: boolean;
+            coop_sharing: boolean;
+            has_audio: boolean;
+            audio_seconds: number | null;
+            /** Format: date-time */
+            recorded_at: string;
+            recorded_by_name: string;
+        };
+        ConsentAudioRequest: {
+            /** @description Audio en base64 (3 Mo au plus). */
+            data: string;
+            /** @description audio/webm, audio/ogg, audio/mp4… */
+            mime: string;
+            seconds?: number | null;
+        };
+        ConsentWriteRequest: {
+            /** @description Usage des données par PEST AI (obligatoire). */
+            data_use: boolean;
+            /** @default false */
+            sms: boolean;
+            /** @default false */
+            coop_sharing: boolean;
+            /** @description Accord dit à voix haute par le producteur. */
+            audio?: components["schemas"]["ConsentAudioRequest"] | null;
+            /** Format: date-time */
+            recorded_at?: string | null;
+        };
         ContactAgent: {
             name: string;
             phone: string;
@@ -4480,6 +6668,73 @@ export interface components {
          * @enum {string}
          */
         ContactTypeEnum: "phone" | "whatsapp" | "email" | "relay_person";
+        Contract: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            organization: string;
+            readonly organization_name: string;
+            /** Format: uuid */
+            offer: string;
+            readonly offer_name: string;
+            /** @description upcoming, active, expiring (fin dans 30 jours), ended, cancelled */
+            readonly status: string;
+            /** Format: date */
+            start_date: string;
+            /**
+             * Format: date
+             * @description Vide : sans date de fin.
+             */
+            end_date?: string | null;
+            /** Format: date */
+            signed_on?: string | null;
+            /** @description Nom et fonction du signataire. */
+            signatory?: string;
+            notes?: string;
+            /** @description Durée prévue en saisons (vide : sans durée fixe). */
+            duration_seasons?: number | null;
+            /** @description Lot 24H : campagnes de la coopérative couvertes par ce contrat. */
+            readonly campaigns_used: number;
+            max_producers?: number | null;
+            max_agents?: number | null;
+            /** Format: decimal */
+            max_hectares?: string | null;
+            /** @description La coopérative peut enregistrer elle-même ses producteurs. */
+            coop_can_add_producers?: boolean;
+            readonly services: string[];
+            readonly services_detail: components["schemas"]["Service"][];
+            /** Format: int64 */
+            price_fcfa?: number | null;
+            billing_period?: components["schemas"]["BillingPeriodEnum"] | components["schemas"]["BlankEnum"];
+            readonly has_document: boolean;
+            document_name?: string;
+            /** Format: date-time */
+            cancelled_at?: string | null;
+            cancel_reason?: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        ContractWriteRequest: {
+            duration_seasons?: number | null;
+            max_producers?: number | null;
+            max_agents?: number | null;
+            /** Format: decimal */
+            max_hectares?: string | null;
+            coop_can_add_producers?: boolean;
+            services?: components["schemas"]["ServicesEnum"][];
+            price_fcfa?: number | null;
+            billing_period?: components["schemas"]["BillingPeriodEnum"] | components["schemas"]["BlankEnum"];
+            /** Format: uuid */
+            offer?: string;
+            /** Format: date */
+            start_date?: string;
+            /** Format: date */
+            end_date?: string | null;
+            /** Format: date */
+            signed_on?: string | null;
+            signatory?: string;
+            notes?: string;
+        };
         CostAI: {
             analyses: number;
             succeeded: number;
@@ -4509,8 +6764,15 @@ export interface components {
             used_percent: number | null;
             /** Format: double */
             projected_percent: number | null;
-            alert: components["schemas"]["AlertEnum"];
+            alert: components["schemas"]["CostBudgetAlertEnum"];
         };
+        /**
+         * @description * `none` - none
+         *     * `warning` - warning
+         *     * `exceeded` - exceeded
+         * @enum {string}
+         */
+        CostBudgetAlertEnum: "none" | "warning" | "exceeded";
         CostDay: {
             /** Format: date */
             date: string;
@@ -4787,6 +7049,46 @@ export interface components {
          * @enum {string}
          */
         CropCycleStatusEnum: "planned" | "in_progress" | "harvested" | "abandoned";
+        CropIntent: {
+            /** Format: uuid */
+            id: string;
+            readonly crop: components["schemas"]["CropIntentCrop"];
+            season_type: string;
+            readonly season_label: string;
+            /** Format: date */
+            planned_sowing_date: string | null;
+            status: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        CropIntentCrop: {
+            code: string;
+            name: string;
+        };
+        CropIntentWithdrawRequest: {
+            /** Format: uuid */
+            intent: string;
+        };
+        CropIntentWriteRequest: {
+            /** @description Code de la culture (rice, onion…). */
+            crop: string;
+            /** @default  */
+            season_type: components["schemas"]["CropIntentWriteSeasonTypeEnum"] | components["schemas"]["BlankEnum"];
+            /** Format: date */
+            planned_sowing_date?: string | null;
+        };
+        /**
+         * @description * `` - Pas encore choisie
+         *     * `rainy` - rainy
+         *     * `cold_dry` - cold_dry
+         *     * `hot_dry` - hot_dry
+         *     * `other` - other
+         * @enum {string}
+         */
+        CropIntentWriteSeasonTypeEnum: "rainy" | "cold_dry" | "hot_dry" | "other";
+        CropIntentsWriteRequest: {
+            crops: components["schemas"]["CropIntentWriteRequest"][];
+        };
         CropRef: {
             /** Format: uuid */
             id: string;
@@ -4892,6 +7194,15 @@ export interface components {
             alternatives: components["schemas"]["PlanItinerary"][];
             can_check: boolean;
         };
+        CycleSoilPreparation: {
+            status: components["schemas"]["SoilAssessmentStatusEnum"];
+            sown: boolean;
+            reliability: components["schemas"]["SoilReliability"] | null;
+            review: components["schemas"]["SoilReviewState"] | null;
+            findings: components["schemas"]["SoilFinding"][];
+            crop: components["schemas"]["SoilCropVerdict"];
+            pending_validation: boolean;
+        };
         CycleYield: {
             /** @description no_reference, no_area, estimated, harvesting, final, abandoned. */
             state: string;
@@ -4912,9 +7223,63 @@ export interface components {
             /** Format: double */
             actual_t_ha: number | null;
         };
+        /**
+         * @description * `confirm` - confirm
+         *     * `reject` - reject
+         * @enum {string}
+         */
+        DecideDecisionEnum: "confirm" | "reject";
+        DecideRequest: {
+            decision: components["schemas"]["DecideDecisionEnum"];
+            note?: string;
+            /**
+             * Format: decimal
+             * @description Récolte : quantité corrigée (pesée) à la confirmation.
+             */
+            quantity_kg?: string | null;
+        };
         DecisionRequest: {
             /** @default  */
             comment: string;
+        };
+        Declaration: {
+            /** Format: uuid */
+            id: string;
+            /** @description harvest, step */
+            kind: string;
+            /** @description pending, confirmed, rejected */
+            status: string;
+            producer: components["schemas"]["DeclarationProducer"];
+            /** Format: uuid */
+            cycle: string;
+            crop: string;
+            field: string;
+            agroid: string;
+            /** Format: date */
+            harvest_date: string | null;
+            /** Format: decimal */
+            quantity_kg: string | null;
+            /** Format: decimal */
+            original_quantity: string | null;
+            original_unit: string;
+            step_title: string;
+            /** Format: date */
+            done_on: string | null;
+            note: string;
+            decision_note: string;
+            decided_by: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        DeclarationProducer: {
+            id: string;
+            name: string;
+            phone: string;
+        };
+        Declared: {
+            /** @description recorded (enregistrée), pending (à confirmer) */
+            status: string;
+            id: string | null;
         };
         Delay: {
             code: components["schemas"]["DelayCodeEnum"];
@@ -4937,12 +7302,22 @@ export interface components {
          * @enum {string}
          */
         DelaySeverityEnum: "info" | "warning" | "danger";
+        DesignateRequest: {
+            /** Format: uuid */
+            organization: string;
+            /** Format: uuid */
+            agronomist: string;
+        };
         DetachProducerRequest: {
             /**
              * Format: date
              * @description Fin du rattachement (défaut : aujourd'hui).
              */
             end_date?: string;
+        };
+        DeviceActionResult: {
+            device: components["schemas"]["PlatformDevice"];
+            sessions_closed: number;
         };
         DeviceInfoRequest: {
             /**
@@ -4954,6 +7329,26 @@ export interface components {
             app_version?: string;
             os_version?: string;
             model?: string;
+        };
+        DeviceOwner: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            phone_number: string;
+        };
+        DeviceRevokeRequest: {
+            /**
+             * @description `lost` : perdu ou volé ; `revoked` : retiré (départ, remplacement).
+             *
+             *     * `lost` - lost
+             *     * `revoked` - revoked
+             */
+            reason: components["schemas"]["ReasonEnum"];
+            /**
+             * @description Fermer aussi toutes les sessions de la personne, sur tous ses appareils.
+             * @default true
+             */
+            close_sessions: boolean;
         };
         /**
          * @description Vue du demandeur : statut, premiers conseils sans produit en confiance haute (marqués
@@ -5000,6 +7395,17 @@ export interface components {
             readonly products: components["schemas"]["ProductBrief"][];
             /** @description Où en est la demande, en une phrase pour le demandeur. */
             readonly waiting_label: string;
+            readonly ai: components["schemas"]["AISummary"];
+            /**
+             * Format: date-time
+             * @description « J'ai traité » : déclaré par le demandeur (lot 20C).
+             */
+            readonly treated_at: string;
+            /**
+             * Format: decimal
+             * @description Surface de la parcelle en hectares (dose pour tout le champ).
+             */
+            readonly parcel_area_ha: string | null;
         };
         /**
          * @description * `validated` - Validé
@@ -5036,6 +7442,10 @@ export interface components {
          * @enum {string}
          */
         DiagnosticStatusEnum: "queued" | "analysing" | "to_review" | "validated" | "rejected";
+        DocumentRequest: {
+            content_base64: string;
+            name?: string;
+        };
         Dossier: {
             /** Format: uuid */
             readonly id: string;
@@ -5107,6 +7517,9 @@ export interface components {
             /** @description Peut être rattaché par votre organisation. */
             can_attach: boolean;
         };
+        DuplicateCheck: {
+            candidates: components["schemas"]["DuplicateCandidate"][];
+        };
         DuplicateResponse: {
             detail: string;
             candidates: components["schemas"]["DuplicateCandidate"][];
@@ -5125,6 +7538,15 @@ export interface components {
             remaining: number;
             crop: string;
         };
+        /**
+         * @description * `pest_ai` - PEST AI
+         *     * `cooperative` - La coopérative
+         * @enum {string}
+         */
+        EmployerEnum: "pest_ai" | "cooperative";
+        EmployerRequest: {
+            employer: components["schemas"]["EmployerEnum"];
+        };
         EndFixedCostRequest: {
             /** @description Dernier mois compté (AAAA-MM). */
             end_month: string;
@@ -5133,6 +7555,27 @@ export interface components {
             /** Format: date */
             end_date: string;
         };
+        EnrolmentDecisionRequest: {
+            /** Format: uuid */
+            producer: string;
+            status: components["schemas"]["EnrolmentDecisionStatusEnum"];
+            note?: string;
+        };
+        EnrolmentDecisionResult: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            producer: string;
+            status: string;
+            /** Format: date */
+            decided_on: string;
+        };
+        /**
+         * @description * `enrolled` - enrolled
+         *     * `left` - left
+         * @enum {string}
+         */
+        EnrolmentDecisionStatusEnum: "enrolled" | "left";
         /** @description Foncier déclaré à l'enrôlement (J18b) : l'exploitant est-il le propriétaire ? */
         EnrolmentOwnershipRequest: {
             /**
@@ -5147,23 +7590,35 @@ export interface components {
         };
         /**
          * @description * `attachment` - attachment
+         *     * `campaign_enrolment` - campaign_enrolment
          *     * `crop_cycle` - crop_cycle
          *     * `crop_operation` - crop_operation
          *     * `cultivation_unit` - cultivation_unit
          *     * `diagnostic` - diagnostic
          *     * `diagnostic_crop` - diagnostic_crop
+         *     * `diagnostic_treated` - diagnostic_treated
          *     * `harvest` - harvest
          *     * `help_request` - help_request
          *     * `itinerary_check` - itinerary_check
+         *     * `my_harvest` - my_harvest
+         *     * `my_observation` - my_observation
+         *     * `my_photo` - my_photo
+         *     * `my_step` - my_step
          *     * `parcel` - parcel
          *     * `parcel_commune` - parcel_commune
+         *     * `parcel_crop_intent` - parcel_crop_intent
          *     * `parcel_site` - parcel_site
          *     * `producer` - producer
+         *     * `producer_consent` - producer_consent
          *     * `soil_test` - soil_test
          *     * `visit` - visit
          * @enum {string}
          */
-        EntityTypeEnum: "attachment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "diagnostic_crop" | "harvest" | "help_request" | "itinerary_check" | "parcel" | "parcel_commune" | "parcel_site" | "producer" | "soil_test" | "visit";
+        EntityTypeEnum: "attachment" | "campaign_enrolment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "diagnostic_crop" | "diagnostic_treated" | "harvest" | "help_request" | "itinerary_check" | "my_harvest" | "my_observation" | "my_photo" | "my_step" | "parcel" | "parcel_commune" | "parcel_crop_intent" | "parcel_site" | "producer" | "producer_consent" | "soil_test" | "visit";
+        Escalation: {
+            escalated: boolean;
+            hours: number;
+        };
         Evidence: {
             /** Format: uuid */
             readonly id: string;
@@ -5179,6 +7634,32 @@ export interface components {
          * @enum {string}
          */
         EvidenceEnum: "declared" | "observed" | "measured";
+        Fiche: {
+            kind: components["schemas"]["KnowledgeKindEnum"];
+            readonly kind_label: string;
+            /** Format: uuid */
+            id: string;
+            title: string;
+            detail: string;
+            readonly crops: string[];
+            assignees: components["schemas"]["_Person"][];
+            /**
+             * @description manual : réattribuée ; crop : par culture ; none : aux principaux.
+             *
+             *     * `manual` - manual
+             *     * `crop` - crop
+             *     * `none` - none
+             */
+            source: components["schemas"]["FicheSourceEnum"];
+            href: string;
+        };
+        /**
+         * @description * `manual` - manual
+         *     * `crop` - crop
+         *     * `none` - none
+         * @enum {string}
+         */
+        FicheSourceEnum: "manual" | "crop" | "none";
         FieldGuide: {
             /** @description Change quand une fiche change. */
             version: string;
@@ -5321,6 +7802,16 @@ export interface components {
             outcome: components["schemas"]["OutcomeEnum"];
             note?: string;
         };
+        FromReferenceRequest: {
+            /** Format: uuid */
+            reference: string;
+            name?: string;
+        };
+        FromReferenceRequestRequest: {
+            /** Format: uuid */
+            reference: string;
+            name?: string;
+        };
         /**
          * @description * `good` - Bon
          *     * `average` - Moyen
@@ -5405,6 +7896,9 @@ export interface components {
             /** @description Résumé en français du message vocal (Claude). */
             summary: string;
             voice_error: string;
+            /** @description Réponse vocale de l'agent (lot 19D). */
+            has_reply_audio: boolean;
+            reply_audio_seconds: number | null;
             handled_by: string;
             /** Format: date-time */
             handled_at: string | null;
@@ -5413,6 +7907,8 @@ export interface components {
         };
         HelpHandleRequest: {
             reply?: string;
+            /** @description Lot 19D : réponse vocale de l'agent. */
+            audio?: components["schemas"]["VoiceInputRequest"] | null;
         };
         HelpProducer: {
             /** Format: uuid */
@@ -5571,6 +8067,19 @@ export interface components {
          * @enum {string}
          */
         ImportanceEnum: "major" | "moderate" | "minor" | "unknown";
+        Invitation: {
+            /** Format: uuid */
+            organization: string;
+            name: string;
+            zone: string | null;
+            place: string | null;
+            producers: number;
+            /** @description Campagne en cours et étape. */
+            campaign: string | null;
+            invited_by: string;
+            /** Format: date-time */
+            invited_at: string;
+        };
         /** @description Adhésion créée, avec le code d'activation à transmettre (affiché une seule fois). */
         InvitationResult: {
             /** Format: uuid */
@@ -5838,6 +8347,8 @@ export interface components {
             anchors: components["schemas"]["Choice"][];
             sectors: components["schemas"]["Choice"][];
             water_regimes: components["schemas"]["Choice"][];
+            soil_input_steps: components["schemas"]["Choice"][];
+            soil_parameters: components["schemas"]["SoilParameterChoice"][];
             can_manage: boolean;
         };
         /**
@@ -5891,6 +8402,14 @@ export interface components {
             is_ai_supported?: boolean;
             is_active?: boolean;
         };
+        /**
+         * @description * `issue` - Fiche phytosanitaire
+         *     * `calendar` - Calendrier cultural
+         *     * `itinerary` - Itinéraire technique
+         *     * `yield` - Rendement de référence
+         * @enum {string}
+         */
+        KnowledgeKindEnum: "issue" | "calendar" | "itinerary" | "yield";
         KnowledgeRef: {
             /** Format: uuid */
             id: string;
@@ -5980,6 +8499,8 @@ export interface components {
             readonly memberships: components["schemas"]["MyMembership"][];
             /** @description Vrai si l'utilisateur a un rôle super_admin actif (accès à la Console Admin). */
             readonly is_platform_admin: boolean;
+            /** @description Lot 19G : un code PIN est choisi. */
+            readonly has_pin: boolean;
         };
         /**
          * @description * `declared` - Déclarée
@@ -6000,7 +8521,7 @@ export interface components {
              * @description Identifiant de connexion, format international E.164 (+221…).
              */
             readonly phone_number: string;
-            /** @description Faux tant que la personne invitée n'a pas choisi son mot de passe. */
+            /** @description Faux tant que la personne invitée n'a choisi ni mot de passe ni code PIN. */
             readonly account_activated: boolean;
         };
         Membership: {
@@ -6068,11 +8589,104 @@ export interface components {
             /** Format: uuid */
             readonly user: string;
             title?: string;
+            /** @description Lot 26A : agronome principal (toutes les coopératives et tous les diagnostics) ; sinon, seulement les coopératives dont il est référent. */
+            principal?: boolean;
             crops?: string[];
             zones?: string[];
             /** @description Organisations dont il est l'agronome référent (agronome PEST AI seulement). */
             organizations?: string[];
+            /** @description Lot 26B : parmi elles, celles dont il n'a pas encore accepté l'invitation. */
+            readonly pending_organizations: string[];
             readonly is_reviewer: boolean;
+            /** @description Lot 26A : voit toutes les coopératives. */
+            readonly is_principal: boolean;
+        };
+        /** @description Ce que voit la coopérative : son contrat, son utilisation, les alertes. */
+        MyContract: {
+            contract: components["schemas"]["OrgContract"] | null;
+            usage: components["schemas"]["Usage"];
+            warnings: string[];
+        };
+        MyCooperative: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            zone: string | null;
+            /** @description Département de la 1re commune. */
+            place: string | null;
+            /**
+             * @description yours : étape Préparation, à l'agronome d'agir.
+             *
+             *     * `yours` - yours
+             *     * `late` - late
+             *     * `on_time` - on_time
+             *     * `not_started` - not_started
+             *     * `no_campaign` - no_campaign
+             */
+            state: components["schemas"]["MyCooperativeStateEnum"];
+            campaign: components["schemas"]["_Campaign"] | null;
+            producers: number;
+            target_members: number | null;
+            /** Format: double */
+            area_m2: number;
+            /** Format: double */
+            target_hectares: number | null;
+            returning: components["schemas"]["_Returning"] | null;
+            diagnostics_waiting: number;
+            diagnostics_urgent: number;
+            late_cycles: number;
+            help_open: number;
+            /** @description Lot 26A : nom de l'agronome référent (null : aucun). */
+            lead: string | null;
+            /** @description Lot 26A : l'agronome connecté en est le référent. */
+            mine: boolean;
+        };
+        /**
+         * @description * `yours` - yours
+         *     * `late` - late
+         *     * `on_time` - on_time
+         *     * `not_started` - not_started
+         *     * `no_campaign` - no_campaign
+         * @enum {string}
+         */
+        MyCooperativeStateEnum: "yours" | "late" | "on_time" | "not_started" | "no_campaign";
+        MyHarvest: {
+            id: string;
+            /** Format: uuid */
+            cycle: string;
+            crop: string;
+            crop_code: string;
+            /** @description Nom du champ (casier, nom local ou AgroID). */
+            field: string;
+            /** Format: date */
+            harvest_date: string;
+            /** Format: decimal */
+            quantity_kg: string;
+            /** Format: decimal */
+            original_quantity: string | null;
+            original_unit: string;
+            /** @description recorded, pending, rejected */
+            status: string;
+            decision_note: string;
+        };
+        MyHarvestWriteRequest: {
+            /**
+             * Format: uuid
+             * @description Tiré sur l'appareil (file d'envoi).
+             */
+            id?: string;
+            /** Format: uuid */
+            cycle: string;
+            /** Format: date */
+            harvest_date: string;
+            /** Format: decimal */
+            quantity_kg: string;
+            /** Format: decimal */
+            original_quantity?: string | null;
+            original_unit?: string;
+            note?: string;
+            /** Format: date-time */
+            client_created_at?: string | null;
         };
         /** @description Une adhésion de l'utilisateur connecté, avec la valeur X-Workspace à utiliser. */
         MyMembership: {
@@ -6089,11 +8703,75 @@ export interface components {
             readonly workspace: string;
             readonly roles: string[];
         };
+        MyObservationOut: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            parcel: string;
+            crop: string;
+        };
+        MyObservationRequest: {
+            /**
+             * Format: uuid
+             * @description Tiré sur l'appareil (file d'envoi).
+             */
+            id?: string;
+            /** Format: uuid */
+            parcel: string;
+            symptoms?: string[];
+            description?: string;
+        };
+        MyPhotoRequest: {
+            content_base64: string;
+            original_filename?: string;
+            /** Format: date-time */
+            captured_at?: string | null;
+            width_px?: number | null;
+            height_px?: number | null;
+        };
+        MyStepWriteRequest: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            cycle: string;
+            /** Format: uuid */
+            step: string;
+            /** Format: date */
+            done_on?: string | null;
+            /** Format: date-time */
+            client_created_at?: string | null;
+        };
         MyWeather: {
             places: components["schemas"]["WeatherPlace"][];
             alerts: components["schemas"]["AlertItem"][];
             realtime_enabled: boolean;
             sources: string[];
+        };
+        NetworkMap: {
+            type: string;
+            truncated: boolean;
+            features: components["schemas"]["_Feature"][];
+        };
+        NetworkParcel: {
+            /** Format: uuid */
+            id: string;
+            agroid: string | null;
+            /** Format: date-time */
+            agroid_assigned_at: string | null;
+            local_name: string;
+            status: string;
+            status_label: string;
+            area_m2: string | null;
+            validation_status: string | null;
+            capture_method: string | null;
+            commune: string | null;
+            department: string | null;
+            centroid: number[] | null;
+            geometry: unknown;
+            organizations: components["schemas"]["_SheetOrg"][];
+            cycles: components["schemas"]["_SheetCycle"][];
+            /** Format: date-time */
+            created_at: string;
         };
         NewGeometryRequest: {
             /** @description Contour GeoJSON : Polygon, MultiPolygon ou Feature, coordonnées [longitude, latitude] en WGS 84, anneau fermé (le dernier point répète le premier). */
@@ -6157,9 +8835,14 @@ export interface components {
          *     * `weather_alert` - Alerte météo
          *     * `crop_alert` - Alerte sur une culture
          *     * `weekly_summary` - Résumé de la semaine
+         *     * `agenda_reminder` - Rappel de l'agenda
+         *     * `declaration_new` - Déclaration d'un producteur à confirmer
+         *     * `declaration_done` - Déclaration confirmée ou refusée
+         *     * `advice` - Conseil de l'agronome
+         *     * `team_invitation` - Équipe agronomique : invitation ou réponse
          * @enum {string}
          */
-        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert" | "budget" | "cycle_delay" | "help_request" | "help_reply" | "producer_new" | "weather_alert" | "crop_alert" | "weekly_summary";
+        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert" | "budget" | "cycle_delay" | "help_request" | "help_reply" | "producer_new" | "weather_alert" | "crop_alert" | "weekly_summary" | "agenda_reminder" | "declaration_new" | "declaration_done" | "advice" | "team_invitation";
         /** @enum {unknown} */
         NullEnum: null;
         Observation: {
@@ -6260,6 +8943,49 @@ export interface components {
          * @enum {string}
          */
         ObservationTypeEnum: "plant_health" | "crop_status" | "weather_damage" | "general";
+        Offer: {
+            /** Format: uuid */
+            readonly id: string;
+            /** @description Par exemple : pilote. */
+            code: string;
+            name: string;
+            description?: string;
+            status?: components["schemas"]["OfferStatusEnum"];
+            /** @description Durée prévue en saisons (vide : sans durée fixe). */
+            duration_seasons?: number | null;
+            max_producers?: number | null;
+            max_agents?: number | null;
+            /** Format: decimal */
+            max_hectares?: string | null;
+            /** @description La coopérative peut enregistrer elle-même ses producteurs. */
+            coop_can_add_producers?: boolean;
+            readonly services: string[];
+            /** Format: int64 */
+            price_fcfa?: number | null;
+            billing_period?: components["schemas"]["BillingPeriodEnum"] | components["schemas"]["BlankEnum"];
+            /** @description Contrats non annulés. */
+            readonly contracts: number;
+        };
+        /**
+         * @description * `active` - Proposée
+         *     * `retired` - Retirée
+         * @enum {string}
+         */
+        OfferStatusEnum: "active" | "retired";
+        OfferWriteRequest: {
+            duration_seasons?: number | null;
+            max_producers?: number | null;
+            max_agents?: number | null;
+            /** Format: decimal */
+            max_hectares?: string | null;
+            coop_can_add_producers?: boolean;
+            services?: components["schemas"]["ServicesEnum"][];
+            price_fcfa?: number | null;
+            billing_period?: components["schemas"]["BillingPeriodEnum"] | components["schemas"]["BlankEnum"];
+            code?: string;
+            name?: string;
+            description?: string;
+        };
         OpenAccount: {
             phone: string;
             activation_code: string | null;
@@ -6312,7 +9038,7 @@ export interface components {
          *     * `update` - update
          * @enum {string}
          */
-        OperationEnum: "create" | "update";
+        OperationInputOperationEnum: "create" | "update";
         OperationInputRequest: {
             /**
              * Format: uuid
@@ -6320,7 +9046,7 @@ export interface components {
              */
             id: string;
             entity_type: components["schemas"]["EntityTypeEnum"];
-            operation: components["schemas"]["OperationEnum"];
+            operation: components["schemas"]["OperationInputOperationEnum"];
             /** @description Objet modifié : UUID ou « @op:<uuid> ». */
             entity_id?: string | null;
             /** @description Paramètres de chemin (parcel, cycle) : UUID ou « @op:<uuid> ». */
@@ -6469,6 +9195,47 @@ export interface components {
             treatment_duration?: string;
             zone_name: string | null;
         };
+        /** @description Le contrat vu par la coopérative : sans prix, notes ni document. */
+        OrgContract: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            organization: string;
+            readonly organization_name: string;
+            /** Format: uuid */
+            offer: string;
+            readonly offer_name: string;
+            /** @description upcoming, active, expiring (fin dans 30 jours), ended, cancelled */
+            readonly status: string;
+            /** Format: date */
+            start_date: string;
+            /**
+             * Format: date
+             * @description Vide : sans date de fin.
+             */
+            end_date?: string | null;
+            /** Format: date */
+            signed_on?: string | null;
+            /** @description Nom et fonction du signataire. */
+            signatory?: string;
+            /** @description Durée prévue en saisons (vide : sans durée fixe). */
+            duration_seasons?: number | null;
+            /** @description Lot 24H : campagnes de la coopérative couvertes par ce contrat. */
+            readonly campaigns_used: number;
+            max_producers?: number | null;
+            max_agents?: number | null;
+            /** Format: decimal */
+            max_hectares?: string | null;
+            /** @description La coopérative peut enregistrer elle-même ses producteurs. */
+            coop_can_add_producers?: boolean;
+            readonly services: string[];
+            readonly services_detail: components["schemas"]["Service"][];
+            /** Format: date-time */
+            cancelled_at?: string | null;
+            cancel_reason?: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
         Organization: {
             /** Format: uuid */
             readonly id: string;
@@ -6496,6 +9263,16 @@ export interface components {
             readonly is_archived: boolean;
             /** Format: date-time */
             readonly created_at: string;
+            /** @description vfs, niayes… */
+            readonly agro_zone: string;
+            /** @description Objectif : nombre de producteurs membres suivis. */
+            readonly target_members: number | null;
+            /**
+             * Format: decimal
+             * @description Objectif : hectares suivis.
+             */
+            readonly target_hectares: string | null;
+            readonly target_crops: string[];
         };
         /**
          * @description Désignation d'un administrateur d'organisation par le Super Admin.
@@ -6509,6 +9286,34 @@ export interface components {
             first_name: string;
             /** @default  */
             last_name: string;
+        };
+        OrganizationCampaign: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            readonly season_type: components["schemas"]["SeasonTypeEnum"];
+            readonly season_label: string;
+            readonly year: number;
+            /** Format: date */
+            readonly start_date: string;
+            /** Format: date */
+            readonly end_date: string | null;
+            readonly status: components["schemas"]["CampaignStatusEnum"];
+            /** Format: uuid */
+            readonly reference: string | null;
+        };
+        OrganizationManager: {
+            /** Format: uuid */
+            id: string;
+            first_name: string;
+            last_name: string;
+            phone_number: string;
+            /** @description invited ou active */
+            status: string;
+        };
+        OrganizationRef: {
+            id: string;
+            name: string;
         };
         /**
          * @description * `pending` - En attente
@@ -6537,6 +9342,18 @@ export interface components {
          * @enum {string}
          */
         OutcomeEnum: "improving" | "no_news" | "not_resolved" | "resolved";
+        Oversight: {
+            /** @description Demandes d'aide en attente. */
+            help_open: number;
+            /** @description En attente depuis plus de 48 h. */
+            help_late: number;
+            /** @description Récoltes et travaux à confirmer. */
+            declarations_pending: number;
+            /** @description À confirmer depuis plus de 3 jours. */
+            declarations_late: number;
+            /** @description Diagnostics en attente d'agronome. */
+            diagnostics_waiting: number;
+        };
         Overview: {
             /** @description Vrai si au moins un filtre est appliqué. */
             filtered: boolean;
@@ -6612,6 +9429,26 @@ export interface components {
             stage: string;
             delays: string[];
             harvest: components["schemas"]["PackYield"];
+            /** @description Lot 20B : code de la culture (rice, onion…). */
+            crop_code: string;
+            /** @description rainy, cold_dry, hot_dry. */
+            season: string;
+            /**
+             * Format: date
+             * @description Semis (fait, sinon prévu : `sowing_estimated`).
+             */
+            sowing: string | null;
+            sowing_estimated: boolean;
+            /** @description Jours depuis le semis (négatif : avant le semis). */
+            day: number | null;
+            /** Format: date */
+            harvest_from: string | null;
+            /** Format: date */
+            harvest_to: string | null;
+            /** @description Stades du calendrier cultural. */
+            stages: components["schemas"]["PackStage"][];
+            /** @description Étapes à cocher depuis cet espace. « Mes champs » : faux pour les cycles suivis par une coopérative (l'agent les valide). */
+            editable: boolean;
         };
         PackCycleStep: {
             /** Format: uuid */
@@ -6624,6 +9461,11 @@ export interface components {
             done_on: string | null;
             /** @description Fait d'après la date du cycle (semis…). */
             from_cycle: boolean;
+            /** @description Observation laissée à la validation de l'étape (lot 19C). */
+            note: string;
+            /** @description Lot 20E, app producteur : « pending » (déclarée, à confirmer par l'agent) ou « rejected » (refusée, voir `declared_note`). */
+            declared?: string;
+            declared_note?: string;
         };
         PackItinerary: {
             /** Format: uuid */
@@ -6633,12 +9475,19 @@ export interface components {
             validated: boolean;
             steps: components["schemas"]["PackStep"][];
         };
+        PackStage: {
+            name: string;
+            start_day: number;
+            end_day: number;
+        };
         PackStep: {
             /** Format: uuid */
             id: string;
             position: number;
             title: string;
             instructions: string;
+            /** @description Lot 20B : type d'étape (irrigation, weeding…). */
+            kind: string;
             kind_label: string;
             inputs: string;
             is_key: boolean;
@@ -6665,6 +9514,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Campaign"][];
+        };
+        PaginatedCampaignStageList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["CampaignStage"][];
         };
         PaginatedCaseList: {
             /** @example 123 */
@@ -6695,6 +9559,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["CropCycle"][];
+        };
+        PaginatedCropIntentList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["CropIntent"][];
         };
         PaginatedDiagnosticList: {
             /** @example 123 */
@@ -6906,6 +9785,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["PlatformAgronomist"][];
         };
+        PaginatedPlatformDeviceList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["PlatformDevice"][];
+        };
         PaginatedPlatformOrganizationList: {
             /** @example 123 */
             count: number;
@@ -6951,6 +9845,36 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["QueueItem"][];
         };
+        PaginatedSmsMessageList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["SmsMessage"][];
+        };
+        PaginatedSyncConflictList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["SyncConflict"][];
+        };
         PaginatedZoneAlertList: {
             /** @example 123 */
             count: number;
@@ -6966,6 +9890,19 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["ZoneAlert"][];
         };
+        /**
+         * @description * `ph` - ph
+         *     * `ec` - ec
+         *     * `nitrogen` - nitrogen
+         *     * `phosphorus` - phosphorus
+         *     * `potassium` - potassium
+         *     * `moisture` - moisture
+         *     * `temperature` - temperature
+         *     * `fertility` - fertility
+         *     * `organic_matter` - organic_matter
+         * @enum {string}
+         */
+        ParameterEnum: "ph" | "ec" | "nitrogen" | "phosphorus" | "potassium" | "moisture" | "temperature" | "fertility" | "organic_matter";
         ParcelBrief: {
             /** Format: uuid */
             id: string;
@@ -7017,6 +9954,8 @@ export interface components {
             site?: components["schemas"]["SiteProfileWriteRequest"] | null;
             /** @description Mesure du kit de sol faite à l'enrôlement (facultative). */
             soil_test?: components["schemas"]["SoilTestWriteRequest"] | null;
+            /** @description Cultures prévues sur la parcelle, plusieurs possibles (lot 16). */
+            crop_intents?: components["schemas"]["CropIntentWriteRequest"][];
         };
         /** @description Fiche parcelle dans l'espace actif. */
         ParcelDetail: {
@@ -7178,6 +10117,14 @@ export interface components {
             current_password: string;
             new_password: string;
         };
+        PatchedAgendaUpdateRequest: {
+            /** Format: date-time */
+            starts_at?: string;
+            duration_minutes?: number;
+            remind_before_minutes?: number | null;
+            note?: string;
+            status?: components["schemas"]["AgendaUpdateStatusEnum"];
+        };
         PatchedCalendarWriteRequest: {
             /** @description rice, onion, tomato, maize, chili… */
             crop?: string;
@@ -7204,6 +10151,29 @@ export interface components {
             /** Format: date */
             end_date?: string | null;
             status?: components["schemas"]["CampaignStatusEnum"];
+            /** @description Spéculations (codes de culture). Vide : toutes les cultures. */
+            crops?: string[];
+        };
+        PatchedContractWriteRequest: {
+            duration_seasons?: number | null;
+            max_producers?: number | null;
+            max_agents?: number | null;
+            /** Format: decimal */
+            max_hectares?: string | null;
+            coop_can_add_producers?: boolean;
+            services?: components["schemas"]["ServicesEnum"][];
+            price_fcfa?: number | null;
+            billing_period?: components["schemas"]["BillingPeriodEnum"] | components["schemas"]["BlankEnum"];
+            /** Format: uuid */
+            offer?: string;
+            /** Format: date */
+            start_date?: string;
+            /** Format: date */
+            end_date?: string | null;
+            /** Format: date */
+            signed_on?: string | null;
+            signatory?: string;
+            notes?: string;
         };
         /** @description Semence, implantation et précédent cultural (J18d, addendum v2.3). */
         PatchedCropCycleUpdateRequest: {
@@ -7301,6 +10271,20 @@ export interface components {
             /** Langue préférée */
             preferred_language?: components["schemas"]["PreferredLanguageEnum"];
         };
+        PatchedOfferWriteRequest: {
+            duration_seasons?: number | null;
+            max_producers?: number | null;
+            max_agents?: number | null;
+            /** Format: decimal */
+            max_hectares?: string | null;
+            coop_can_add_producers?: boolean;
+            services?: components["schemas"]["ServicesEnum"][];
+            price_fcfa?: number | null;
+            billing_period?: components["schemas"]["BillingPeriodEnum"] | components["schemas"]["BlankEnum"];
+            code?: string;
+            name?: string;
+            description?: string;
+        };
         PatchedOrganizationRequest: {
             name?: string;
             short_name?: string;
@@ -7336,6 +10320,19 @@ export interface components {
              * @description Ex. union de coopératives. Ne donne AUCUN droit d'accès implicite.
              */
             parent_organization?: string | null;
+            /** @description Code de la zone agro-écologique (vfs, niayes…) ; null pour la retirer. */
+            agro_zone?: string | null;
+            /** @description Codes des communes où l'organisation travaille. */
+            communes?: string[];
+            /** @description Objectif : nombre de producteurs membres suivis. */
+            target_members?: number | null;
+            /**
+             * Format: decimal
+             * @description Objectif : hectares suivis.
+             */
+            target_hectares?: string | null;
+            /** @description Codes des spéculations visées. */
+            target_crops?: string[];
             /**
              * Format: uuid
              * @description Agronome PEST AI référent (facultatif) ; null pour le retirer.
@@ -7353,6 +10350,8 @@ export interface components {
             household_size?: number | null;
             /** @description Membres du ménage qui travaillent aux champs. */
             household_farm_workers?: number | null;
+            /** @description Le producteur accepte de recevoir des SMS (conseils, alertes) sur son téléphone principal. */
+            sms_consent?: boolean;
             phone_number?: string;
             relationship_type?: components["schemas"]["RelationshipTypeEnum"];
             membership_number?: string;
@@ -7417,6 +10416,36 @@ export interface components {
             treatment_duration?: string;
             availability_note?: string;
         };
+        PatchedReferenceCampaignRequest: {
+            name?: string;
+            /** @description vfs, niayes… */
+            zone?: string;
+            season_type?: components["schemas"]["SeasonTypeEnum"];
+            year?: number;
+            crops?: string[];
+            itineraries?: string[];
+            /**
+             * Format: date
+             * @description Début de la campagne (ouverture, préparation).
+             */
+            start_date?: string;
+            /**
+             * Format: date
+             * @description Début de la fenêtre de semis.
+             */
+            sowing_start?: string;
+            /**
+             * Format: date
+             * @description Fin de la fenêtre de semis.
+             */
+            sowing_end?: string;
+            /**
+             * Format: date
+             * @description Fin de la campagne (récoltes faites, bilan).
+             */
+            end_date?: string;
+            notes?: string;
+        };
         PatchedReferenceYieldWriteRequest: {
             /** @description rice, onion, tomato, maize, chili… */
             crop?: string;
@@ -7435,6 +10464,41 @@ export interface components {
             high_t_ha?: string;
             late_sowing_loss_pct?: number | null;
             severe_problem_loss_pct?: number | null;
+            source?: string;
+            notes?: string;
+        };
+        PatchedSoilInputDoseWriteRequest: {
+            step_code?: components["schemas"]["StepCodeEnum"];
+            /** @description rice, onion, tomato, maize, chili… */
+            crop?: string | null;
+            /** @description vfs, niayes… */
+            zone?: string | null;
+            sector?: string;
+            product?: string;
+            /** Format: decimal */
+            dose_min?: string;
+            /** Format: decimal */
+            dose_max?: string;
+            unit?: components["schemas"]["UnitEnum"];
+            days_before_sowing?: number | null;
+            instructions?: string;
+            source?: string;
+        };
+        PatchedSoilThresholdWriteRequest: {
+            parameter?: components["schemas"]["ParameterEnum"];
+            /** @description rice, onion, tomato, maize, chili… */
+            crop?: string | null;
+            /** @description vfs, niayes… */
+            zone?: string | null;
+            sector?: string;
+            /** Format: decimal */
+            alert_low?: string | null;
+            /** Format: decimal */
+            ideal_min?: string | null;
+            /** Format: decimal */
+            ideal_max?: string | null;
+            /** Format: decimal */
+            alert_high?: string | null;
             source?: string;
             notes?: string;
         };
@@ -7477,6 +10541,34 @@ export interface components {
          * @enum {string}
          */
         PerceivedFertilityEnum: "good" | "medium" | "poor" | "unknown";
+        Person: {
+            /** Format: uuid */
+            id: string;
+            first_name: string;
+            last_name: string;
+            phone_number: string;
+            email: string;
+            account_activated: boolean;
+            /** @description A un rôle de plateforme PEST AI. */
+            platform_admin: boolean;
+            assignments: components["schemas"]["PersonAssignment"][];
+        };
+        PersonAssignment: {
+            organization: components["schemas"]["PersonOrganization"];
+            /** @description invited, active, suspended */
+            status: string;
+            /** @description pest_ai, cooperative ou vide */
+            employer: string;
+            /** @description Codes des rôles. */
+            roles: string[];
+        };
+        PersonOrganization: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            short_name: string;
+            organization_type: string;
+        };
         PersonalAccessRequest: {
             /** Format: uuid */
             producer: string;
@@ -7511,6 +10603,30 @@ export interface components {
             household_size?: number | null;
             household_farm_workers?: number | null;
         };
+        PinLoginRequest: {
+            /** @description Numéro E.164, par exemple +221771234567. */
+            phone_number: string;
+            /** @description Code PIN à 6 chiffres. */
+            pin: string;
+            /**
+             * @description `device` : app installée (90 jours) ; sinon `browser` (3 jours).
+             *
+             *     * `browser` - browser
+             *     * `device` - device
+             */
+            session?: components["schemas"]["WebSessionKindEnum"];
+        };
+        PinSessionTokens: {
+            access: string;
+            refresh: string;
+            session_seconds: number;
+        };
+        PinSetRequest: {
+            /** @description Nouveau code : 6 chiffres. */
+            pin: string;
+            current_password?: string;
+            current_pin?: string;
+        };
         PlanItinerary: {
             /** Format: uuid */
             id: string;
@@ -7535,10 +10651,20 @@ export interface components {
             /** Format: date */
             due: string | null;
             estimated: boolean;
-            state: components["schemas"]["StateEnum"];
+            state: components["schemas"]["PlanStepStateEnum"];
             gap_days: number | null;
             check: components["schemas"]["CheckRef"] | null;
         };
+        /**
+         * @description * `done` - done
+         *     * `skipped` - skipped
+         *     * `late` - late
+         *     * `now` - now
+         *     * `upcoming` - upcoming
+         *     * `undated` - undated
+         * @enum {string}
+         */
+        PlanStepStateEnum: "done" | "skipped" | "late" | "now" | "upcoming" | "undated";
         /**
          * @description * `leaf` - Feuille
          *     * `stem` - Tige, collet
@@ -7574,6 +10700,13 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
             readonly organization: components["schemas"]["AgentOrganization"];
+            /**
+             * @description Agent ou agronome attribué : employé par PEST AI ou par la coopérative.
+             *
+             *     * `pest_ai` - PEST AI
+             *     * `cooperative` - La coopérative
+             */
+            readonly employer: components["schemas"]["EmployerEnum"];
         };
         /** @description Création d'un agent terrain par PEST AI et affectation à une organisation. */
         PlatformAgentCreateRequest: {
@@ -7584,6 +10717,13 @@ export interface components {
             last_name: string;
             /** Format: uuid */
             organization: string;
+            /**
+             * @description Lot 21B : employé par PEST AI ou par la coopérative.
+             *
+             *     * `pest_ai` - PEST AI
+             *     * `cooperative` - La coopérative
+             */
+            employer?: components["schemas"]["EmployerEnum"] | components["schemas"]["BlankEnum"];
         };
         /** @description Adhésion d'un agent terrain, avec son organisation d'affectation. */
         PlatformAgentResult: {
@@ -7602,6 +10742,13 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
             readonly organization: components["schemas"]["AgentOrganization"];
+            /**
+             * @description Agent ou agronome attribué : employé par PEST AI ou par la coopérative.
+             *
+             *     * `pest_ai` - PEST AI
+             *     * `cooperative` - La coopérative
+             */
+            readonly employer: components["schemas"]["EmployerEnum"];
             readonly activation_code: string | null;
         };
         /** @description Adhésion d'un agronome : l'e-mail sert à sa connexion au Web OS. */
@@ -7621,6 +10768,13 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
             readonly organization: components["schemas"]["AgentOrganization"];
+            /**
+             * @description Agent ou agronome attribué : employé par PEST AI ou par la coopérative.
+             *
+             *     * `pest_ai` - PEST AI
+             *     * `cooperative` - La coopérative
+             */
+            readonly employer: components["schemas"]["EmployerEnum"];
         };
         /** @description Agronome : e-mail obligatoire (connexion au Web OS), en plus du téléphone. */
         PlatformAgronomistCreateRequest: {
@@ -7631,6 +10785,13 @@ export interface components {
             last_name: string;
             /** Format: uuid */
             organization: string;
+            /**
+             * @description Lot 21B : employé par PEST AI ou par la coopérative.
+             *
+             *     * `pest_ai` - PEST AI
+             *     * `cooperative` - La coopérative
+             */
+            employer?: components["schemas"]["EmployerEnum"] | components["schemas"]["BlankEnum"];
             /** Format: email */
             email: string;
         };
@@ -7651,8 +10812,48 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
             readonly organization: components["schemas"]["AgentOrganization"];
+            /**
+             * @description Agent ou agronome attribué : employé par PEST AI ou par la coopérative.
+             *
+             *     * `pest_ai` - PEST AI
+             *     * `cooperative` - La coopérative
+             */
+            readonly employer: components["schemas"]["EmployerEnum"];
             readonly activation_code: string | null;
         };
+        PlatformContractRow: {
+            organization: components["schemas"]["OrganizationRef"];
+            contract: components["schemas"]["Contract"] | null;
+            usage: components["schemas"]["Usage"];
+            warnings: string[];
+        };
+        PlatformDevice: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly owner: components["schemas"]["DeviceOwner"];
+            readonly organizations: string[];
+            readonly platform: components["schemas"]["PlatformEnum"];
+            platform_label: string;
+            readonly model: string;
+            readonly os_version: string;
+            readonly app_version: string;
+            readonly status: components["schemas"]["PlatformDeviceStatusEnum"];
+            status_label: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly last_seen_at: string | null;
+            /** Format: date-time */
+            readonly revoked_at: string | null;
+            readonly revoked_by_name: string;
+        };
+        /**
+         * @description * `active` - Actif
+         *     * `revoked` - Révoqué
+         *     * `lost` - Perdu
+         * @enum {string}
+         */
+        PlatformDeviceStatusEnum: "active" | "revoked" | "lost";
         /**
          * @description * `android` - Android
          *     * `ios` - iOS
@@ -7690,6 +10891,19 @@ export interface components {
              * @description Ex. union de coopératives. Ne donne AUCUN droit d'accès implicite.
              */
             parent_organization?: string | null;
+            /** @description Code de la zone agro-écologique (vfs, niayes…) ; null pour la retirer. */
+            agro_zone?: string | null;
+            /** @description Codes des communes où l'organisation travaille. */
+            communes?: string[];
+            /** @description Objectif : nombre de producteurs membres suivis. */
+            target_members?: number | null;
+            /**
+             * Format: decimal
+             * @description Objectif : hectares suivis.
+             */
+            target_hectares?: string | null;
+            /** @description Codes des spéculations visées. */
+            target_crops?: string[];
             readonly is_archived: boolean;
             /** Format: date-time */
             readonly archived_at: string | null;
@@ -7698,6 +10912,8 @@ export interface components {
             readonly created_at: string;
             /** @description Agronome référent actuel. */
             readonly lead: components["schemas"]["Lead"] | null;
+            /** @description Lot 24B : administrateurs et gérants (invités ou actifs) de l'organisation. */
+            readonly managers: components["schemas"]["OrganizationManager"][];
         };
         /** @description Création et gestion par le Super Admin (portée plateforme). */
         PlatformOrganizationRequest: {
@@ -7722,6 +10938,19 @@ export interface components {
              * @description Ex. union de coopératives. Ne donne AUCUN droit d'accès implicite.
              */
             parent_organization?: string | null;
+            /** @description Code de la zone agro-écologique (vfs, niayes…) ; null pour la retirer. */
+            agro_zone?: string | null;
+            /** @description Codes des communes où l'organisation travaille. */
+            communes?: string[];
+            /** @description Objectif : nombre de producteurs membres suivis. */
+            target_members?: number | null;
+            /**
+             * Format: decimal
+             * @description Objectif : hectares suivis.
+             */
+            target_hectares?: string | null;
+            /** @description Codes des spéculations visées. */
+            target_crops?: string[];
             /**
              * Format: uuid
              * @description Agronome PEST AI référent (facultatif) ; null pour le retirer.
@@ -7762,6 +10991,35 @@ export interface components {
          * @enum {string}
          */
         PresenceEnum: "confirmed" | "likely" | "doubtful" | "absent" | "unknown";
+        Priority: {
+            id: string;
+            /** @description diagnostic, help, itinerary, parcel */
+            kind: string;
+            /** @description critical, high, medium */
+            level: string;
+            level_label: string;
+            reason: string;
+            /** Format: date-time */
+            since: string | null;
+            producer_name: string;
+            parcel: components["schemas"]["PriorityParcel"] | null;
+            target: components["schemas"]["PriorityTarget"];
+            /** @description Déjà dans l'agenda de l'agent aujourd'hui. */
+            planned: boolean;
+        };
+        PriorityParcel: {
+            /** Format: uuid */
+            id: string;
+            agroid: string | null;
+            local_name: string;
+            /** @description [longitude, latitude] */
+            centroid: number[] | null;
+        };
+        PriorityTarget: {
+            /** @description diagnostic, conversation, itinerary, parcel */
+            screen: string;
+            id: string;
+        };
         /** @description Fiche producteur vue par l'organisation du contexte. */
         Producer: {
             /** Format: uuid */
@@ -7780,6 +11038,8 @@ export interface components {
             readonly status: components["schemas"]["ProducerStatusEnum"];
             /** @description Téléphone principal (E.164) ou vide. */
             readonly phone_number: string;
+            /** @description Accepte les SMS sur son téléphone principal (lot 17). */
+            readonly sms_consent: boolean;
             /** @description Le producteur a un compte PEST AI. */
             readonly has_account: boolean;
             readonly contacts: components["schemas"]["ProducerContact"][];
@@ -7815,6 +11075,8 @@ export interface components {
             household_size?: number | null;
             /** @description Membres du ménage qui travaillent aux champs. */
             household_farm_workers?: number | null;
+            /** @description Le producteur accepte de recevoir des SMS (conseils, alertes) sur son téléphone principal. */
+            sms_consent?: boolean;
             /** @description Téléphone principal, format E.164 (+221…). */
             phone_number?: string;
             relationship_type?: components["schemas"]["RelationshipTypeEnum"];
@@ -8109,12 +11371,20 @@ export interface components {
             /** Format: uri */
             endpoint: string;
         };
+        Queue: {
+            items: components["schemas"]["Fiche"][];
+            counts: {
+                [key: string]: number;
+            };
+        };
         QueueCounts: {
             followups: number;
             to_review: number;
             in_progress: number;
             validated: number;
             rejected: number;
+            /** @description Lot 26D : remontées aux principaux. */
+            escalated: number;
         };
         QueueDetail: {
             /** Format: uuid */
@@ -8135,6 +11405,8 @@ export interface components {
             readonly severity: string;
             readonly assigned_to_name: string | null;
             readonly assigned_to_me: boolean;
+            /** @description Lot 26D : remontée aux principaux (24 h si gravité forte, 72 h sinon). `hours` : heures restantes avant la remontée, ou écoulées depuis. Vide si la demande n'attend pas de réponse. */
+            readonly escalation: components["schemas"]["Escalation"] | null;
             /**
              * @description Partie de la plante photographiée, selon le demandeur.
              *
@@ -8200,10 +11472,18 @@ export interface components {
             readonly severity: string;
             readonly assigned_to_name: string | null;
             readonly assigned_to_me: boolean;
+            /** @description Lot 26D : remontée aux principaux (24 h si gravité forte, 72 h sinon). `hours` : heures restantes avant la remontée, ou écoulées depuis. Vide si la demande n'attend pas de réponse. */
+            readonly escalation: components["schemas"]["Escalation"] | null;
         };
         ReadKindsRequest: {
             kinds: components["schemas"]["NotificationKindEnum"][];
         };
+        /**
+         * @description * `lost` - lost
+         *     * `revoked` - revoked
+         * @enum {string}
+         */
+        ReasonEnum: "lost" | "revoked";
         ReasonRequest: {
             reason: string;
         };
@@ -8231,6 +11511,90 @@ export interface components {
             id: string;
             label: string;
         };
+        ReferenceCampaign: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            /** @description vfs, niayes… */
+            zone: string;
+            readonly zone_name: string;
+            season_type: components["schemas"]["SeasonTypeEnum"];
+            readonly season_label: string;
+            year: number;
+            crops: string[];
+            readonly crop_details: components["schemas"]["_ReferenceCrop"][];
+            itineraries?: string[];
+            readonly itinerary_details: components["schemas"]["_ReferenceItinerary"][];
+            /**
+             * Format: date
+             * @description Début de la campagne (ouverture, préparation).
+             */
+            start_date: string;
+            /**
+             * Format: date
+             * @description Début de la fenêtre de semis.
+             */
+            sowing_start: string;
+            /**
+             * Format: date
+             * @description Fin de la fenêtre de semis.
+             */
+            sowing_end: string;
+            /**
+             * Format: date
+             * @description Fin de la campagne (récoltes faites, bilan).
+             */
+            end_date: string;
+            notes?: string;
+            readonly status: components["schemas"]["ReferenceCampaignStatusEnum"];
+            /** Format: date-time */
+            readonly published_at: string | null;
+            /** @description Vrai si la campagne n'est pas terminée à la date du jour. */
+            readonly is_current: boolean;
+            /** @description Où en est la campagne à la date du jour. */
+            readonly window: components["schemas"]["Window"];
+            /** @description Campagnes d'organisations créées d'après elle. */
+            readonly campaigns_count: number;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        ReferenceCampaignRequest: {
+            name: string;
+            /** @description vfs, niayes… */
+            zone: string;
+            season_type: components["schemas"]["SeasonTypeEnum"];
+            year: number;
+            crops: string[];
+            itineraries?: string[];
+            /**
+             * Format: date
+             * @description Début de la campagne (ouverture, préparation).
+             */
+            start_date: string;
+            /**
+             * Format: date
+             * @description Début de la fenêtre de semis.
+             */
+            sowing_start: string;
+            /**
+             * Format: date
+             * @description Fin de la fenêtre de semis.
+             */
+            sowing_end: string;
+            /**
+             * Format: date
+             * @description Fin de la campagne (récoltes faites, bilan).
+             */
+            end_date: string;
+            notes?: string;
+        };
+        /**
+         * @description * `draft` - Brouillon
+         *     * `published` - Publiée
+         *     * `retired` - Retirée
+         * @enum {string}
+         */
+        ReferenceCampaignStatusEnum: "draft" | "published" | "retired";
         ReferenceYield: {
             /** Format: uuid */
             id: string;
@@ -8293,6 +11657,30 @@ export interface components {
         RefreshRequestRequest: {
             refresh: string;
         };
+        RejectedOperation: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly entity_type: string;
+            readonly entity_label: string;
+            readonly operation: components["schemas"]["RejectedOperationOperationEnum"];
+            readonly error_code: string;
+            readonly error_label: string;
+            readonly summary: string;
+            readonly details: string[];
+            readonly author_name: string;
+            readonly device_label: string;
+            /** Format: date-time */
+            readonly client_created_at: string;
+            /** Format: date-time */
+            readonly received_at: string;
+        };
+        /**
+         * @description * `create` - Création
+         *     * `update` - Modification
+         *     * `archive` - Archivage
+         * @enum {string}
+         */
+        RejectedOperationOperationEnum: "create" | "update" | "archive";
         /**
          * @description * `member` - Membre
          *     * `beneficiary` - Bénéficiaire
@@ -8300,6 +11688,12 @@ export interface components {
          * @enum {string}
          */
         RelationshipTypeEnum: "member" | "beneficiary" | "client";
+        Renewal: {
+            organization: components["schemas"]["_RenewalOrg"];
+            reference: components["schemas"]["_RenewalRef"];
+            last_contract: components["schemas"]["_RenewalContract"] | null;
+            reason: string;
+        };
         /**
          * @description * `cash` - En argent
          *     * `harvest_share` - Part de la récolte
@@ -8421,6 +11815,15 @@ export interface components {
          * @enum {string}
          */
         ResearchCaseStatusEnum: "proposed" | "accepted" | "rejected";
+        /**
+         * @description * `open` - À trancher
+         *     * `kept_server` - Version du serveur gardée
+         *     * `applied_client` - Saisie terrain appliquée
+         *     * `merged` - Fusionnée
+         *     * `discarded` - Écartée
+         * @enum {string}
+         */
+        ResolutionStatusEnum: "open" | "kept_server" | "applied_client" | "merged" | "discarded";
         Review: {
             /** Format: uuid */
             readonly id: string;
@@ -8532,6 +11935,21 @@ export interface components {
          * @enum {string}
          */
         SeedSourceEnum: "certified_purchased" | "farm_saved" | "program" | "local_market" | "other" | "unknown";
+        Service: {
+            code: string;
+            label: string;
+        };
+        /**
+         * @description * `diagnostic_ai` - Diagnostic des plantes par IA, validé par l'agronome
+         *     * `sms` - SMS aux producteurs
+         *     * `voice` - Voix en wolof (lecture des conseils)
+         *     * `weather` - Météo et alertes
+         *     * `producer_app` - App du producteur
+         *     * `itineraries` - Itinéraires techniques et suivi des étapes
+         *     * `soil` - Mesure et bilan du sol
+         * @enum {string}
+         */
+        ServicesEnum: "diagnostic_ai" | "sms" | "voice" | "weather" | "producer_app" | "itineraries" | "soil";
         SessionLoginRequest: {
             /**
              * @description Type de session : `device` (app installée, 90 jours), `browser` (app terrain dans un navigateur, 3 jours), `remember` (Web OS, « Rester connecté », 30 jours), `standard` (Web OS, 12 heures). Durées sans utilisation ; chaque usage les prolonge.
@@ -8656,6 +12074,226 @@ export interface components {
          * @enum {string}
          */
         SlopeEnum: "flat" | "gentle" | "steep" | "unknown";
+        SmsBalance: {
+            country: string;
+            service: string;
+            available: number | null;
+            expires: string;
+        };
+        /**
+         * @description * `` - —
+         *     * `week_limit` - Plafond de SMS de la semaine atteint
+         *     * `day_limit` - Plafond de SMS du jour atteint
+         *     * `expired` - Trop ancien pour être encore utile
+         *     * `no_consent` - Le producteur ne veut plus de SMS
+         *     * `contract` - SMS non inclus dans le contrat de la coopérative
+         * @enum {string}
+         */
+        SmsCancelReasonEnum: "week_limit" | "day_limit" | "expired" | "no_consent" | "contract";
+        SmsConsentRequest: {
+            sms_consent: boolean;
+        };
+        SmsMessage: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly producer: components["schemas"]["SmsProducer"];
+            readonly organization_name: string;
+            readonly phone: string;
+            readonly kind: components["schemas"]["SmsMessageKindEnum"];
+            readonly kind_label: string;
+            readonly language: string;
+            readonly text: string;
+            readonly characters: number;
+            readonly status: components["schemas"]["SmsMessageStatusEnum"];
+            readonly status_label: string;
+            readonly cancel_reason: components["schemas"]["SmsCancelReasonEnum"] | components["schemas"]["BlankEnum"];
+            readonly cancel_reason_label: string;
+            readonly error: string;
+            readonly attempts: number;
+            /** Format: date-time */
+            readonly sent_at: string | null;
+        };
+        /**
+         * @description * `welcome` - Bienvenue
+         *     * `alert` - Alerte
+         *     * `weekly` - Conseil de la semaine
+         *     * `test` - Essai
+         * @enum {string}
+         */
+        SmsMessageKindEnum: "welcome" | "alert" | "weekly" | "test";
+        /**
+         * @description * `queued` - En attente d'envoi
+         *     * `sent` - Envoyé
+         *     * `recorded` - Enregistré (envoi non branché)
+         *     * `failed` - Échec
+         *     * `cancelled` - Annulé
+         * @enum {string}
+         */
+        SmsMessageStatusEnum: "queued" | "sent" | "recorded" | "failed" | "cancelled";
+        SmsProducer: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            producer_code: string;
+        };
+        SmsSummary: {
+            /** @description Clés Orange saisies : les SMS partent vraiment. Sinon ils sont enregistrés. */
+            configured: boolean;
+            /**
+             * Format: date
+             * @description Premier jour du mois compté.
+             */
+            month: string;
+            sent: number;
+            recorded: number;
+            queued: number;
+            failed: number;
+            cancelled: number;
+            /** Format: decimal */
+            cost_fcfa: string;
+            producers_with_consent: number;
+            weekly_limit: number;
+            daily_limit: number;
+            balance: components["schemas"]["SmsBalance"][] | null;
+        };
+        SoilAssessment: {
+            /**
+             * @description `no_measure` : aucune mesure du sol sur la parcelle.
+             *
+             *     * `ok` - ok
+             *     * `no_measure` - no_measure
+             */
+            status: components["schemas"]["SoilAssessmentStatusEnum"];
+            zone: components["schemas"]["SoilZoneRef"] | null;
+            sector: string;
+            area_ha: string | null;
+            review: components["schemas"]["SoilReviewState"] | null;
+            basis: string;
+            /** Format: date-time */
+            measured_at: string | null;
+            /** @description Points mesurés dans la semaine du relevé. */
+            points: number;
+            method: string;
+            device_model: string;
+            reliability: components["schemas"]["SoilReliability"] | null;
+            parameters: components["schemas"]["SoilAssessmentParameter"][];
+            findings: components["schemas"]["SoilFinding"][];
+            preparation: components["schemas"]["SoilPreparationStep"][];
+            crops: components["schemas"]["SoilCropVerdict"][];
+            /** @description Au moins un seuil utilisé n'est pas encore validé par l'agronome. */
+            pending_validation: boolean;
+            disclaimer: string;
+        };
+        SoilAssessmentParameter: {
+            code: string;
+            label: string;
+            unit: string;
+            value: string;
+            state: components["schemas"]["SoilAssessmentParameterStateEnum"];
+            state_label: string;
+            ideal_min: string | null;
+            ideal_max: string | null;
+            alert_low: string | null;
+            alert_high: string | null;
+            threshold_validated: boolean;
+        };
+        /**
+         * @description * `ideal` - ideal
+         *     * `watch_low` - watch_low
+         *     * `watch_high` - watch_high
+         *     * `critical_low` - critical_low
+         *     * `critical_high` - critical_high
+         *     * `unknown` - unknown
+         * @enum {string}
+         */
+        SoilAssessmentParameterStateEnum: "ideal" | "watch_low" | "watch_high" | "critical_low" | "critical_high" | "unknown";
+        /**
+         * @description * `ok` - ok
+         *     * `no_measure` - no_measure
+         * @enum {string}
+         */
+        SoilAssessmentStatusEnum: "ok" | "no_measure";
+        SoilCropRef: {
+            code: string;
+            name: string;
+        };
+        SoilCropVerdict: {
+            /** Format: uuid */
+            intent_id: string;
+            crop: components["schemas"]["SoilCropRef"];
+            season_type: string;
+            season_label: string;
+            /** Format: date */
+            planned_sowing_date: string | null;
+            suitability: components["schemas"]["SuitabilityEnum"];
+            suitability_label: string;
+            reasons: string[];
+            preparation: components["schemas"]["SoilPreparationStep"][];
+        };
+        SoilDose: {
+            product: string;
+            per_hectare: string;
+            /** @description Quantité pour la surface de la parcelle (vide sans surface). */
+            for_parcel: string | null;
+            instructions: string;
+            source: string;
+            validated: boolean;
+        };
+        SoilFinding: {
+            code: string;
+            severity: components["schemas"]["SoilFindingSeverityEnum"];
+            title: string;
+            explanation: string;
+        };
+        /**
+         * @description * `info` - info
+         *     * `warning` - warning
+         *     * `critical` - critical
+         * @enum {string}
+         */
+        SoilFindingSeverityEnum: "info" | "warning" | "critical";
+        SoilInputDose: {
+            /** Format: uuid */
+            id: string;
+            step_code: string;
+            step_label: string;
+            crop: components["schemas"]["ItinCropRef"] | null;
+            zone: components["schemas"]["ItinZoneRef"] | null;
+            sector: string;
+            scope_label: string;
+            product: string;
+            dose_min: string;
+            dose_max: string;
+            unit: string;
+            days_before_sowing: number | null;
+            instructions: string;
+            source: string;
+            status: string;
+            /** Format: date-time */
+            validated_at: string | null;
+            validated_by_name: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        SoilInputDoseWriteRequest: {
+            step_code: components["schemas"]["StepCodeEnum"];
+            /** @description rice, onion, tomato, maize, chili… */
+            crop?: string | null;
+            /** @description vfs, niayes… */
+            zone?: string | null;
+            sector?: string;
+            product: string;
+            /** Format: decimal */
+            dose_min: string;
+            /** Format: decimal */
+            dose_max: string;
+            unit: components["schemas"]["UnitEnum"];
+            days_before_sowing?: number | null;
+            instructions?: string;
+            source: string;
+        };
         /**
          * @description * `hollalde` - Hollaldé (argileux de cuvette)
          *     * `fonde` - Fondé (levée limoneuse)
@@ -8680,6 +12318,55 @@ export interface components {
             decimals: number;
             /** @description Mesuré par le kit de terrain. */
             kit: boolean;
+        };
+        SoilParameterChoice: {
+            code: string;
+            label: string;
+            unit: string;
+        };
+        SoilPreparationStep: {
+            code: string;
+            days_before_sowing: number | null;
+            title: string;
+            detail: string;
+            /** Format: date */
+            due_date: string | null;
+            dose: components["schemas"]["SoilDose"] | null;
+        };
+        SoilReliability: {
+            level: components["schemas"]["SoilReliabilityLevelEnum"];
+            label: string;
+            reasons: string[];
+        };
+        /**
+         * @description * `good` - good
+         *     * `medium` - medium
+         *     * `low` - low
+         * @enum {string}
+         */
+        SoilReliabilityLevelEnum: "good" | "medium" | "low";
+        /**
+         * @description * `validated` - Validé par l'agronome
+         *     * `corrected` - Corrigé par l'agronome
+         * @enum {string}
+         */
+        SoilReviewDecisionEnum: "validated" | "corrected";
+        SoilReviewState: {
+            decision: components["schemas"]["SoilReviewDecisionEnum"];
+            decision_label: string;
+            note: string;
+            reviewed_by_name: string;
+            /** Format: date-time */
+            reviewed_at: string;
+            /** @description Faux si une mesure ou une culture prévue a changé depuis la revue. */
+            current: boolean;
+        };
+        SoilReviewWriteRequest: {
+            decision: components["schemas"]["SoilReviewDecisionEnum"];
+            /** @default  */
+            note: string;
+            /** @description `basis` du bilan affiché : refusé s'il a changé entre-temps. */
+            basis: string;
         };
         /** @description Mesure du sol (J20c) avec ses valeurs, dans l'ordre du référentiel. */
         SoilTest: {
@@ -8728,6 +12415,47 @@ export interface components {
          * @enum {string}
          */
         SoilTextureEnum: "sandy" | "sandy_loam" | "loam" | "clay_loam" | "clay" | "unknown";
+        SoilThreshold: {
+            /** Format: uuid */
+            id: string;
+            parameter: string;
+            parameter_label: string;
+            unit: string;
+            crop: components["schemas"]["ItinCropRef"] | null;
+            zone: components["schemas"]["ItinZoneRef"] | null;
+            sector: string;
+            scope_label: string;
+            alert_low: string | null;
+            ideal_min: string | null;
+            ideal_max: string | null;
+            alert_high: string | null;
+            source: string;
+            notes: string;
+            status: string;
+            /** Format: date-time */
+            validated_at: string | null;
+            validated_by_name: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        SoilThresholdWriteRequest: {
+            parameter: components["schemas"]["ParameterEnum"];
+            /** @description rice, onion, tomato, maize, chili… */
+            crop?: string | null;
+            /** @description vfs, niayes… */
+            zone?: string | null;
+            sector?: string;
+            /** Format: decimal */
+            alert_low?: string | null;
+            /** Format: decimal */
+            ideal_min?: string | null;
+            /** Format: decimal */
+            ideal_max?: string | null;
+            /** Format: decimal */
+            alert_high?: string | null;
+            source: string;
+            notes?: string;
+        };
         SoilUnitRef: {
             /** Format: uuid */
             id: string;
@@ -8742,16 +12470,32 @@ export interface components {
             /** @description Hors de la plage habituelle (à vérifier). */
             unusual: boolean;
         };
+        SoilZoneRef: {
+            code: string;
+            name: string;
+        };
+        Speculation: {
+            code: string;
+            name: string;
+            /** @description Itinéraires validés pour cette culture et cette saison. */
+            itineraries: components["schemas"]["CampaignItinerary"][];
+        };
         /**
-         * @description * `done` - done
-         *     * `skipped` - skipped
-         *     * `late` - late
-         *     * `now` - now
-         *     * `upcoming` - upcoming
-         *     * `undated` - undated
+         * @description * `opening` - Ouverture
+         *     * `preparation` - Préparation
+         *     * `enrolment` - Enrôlement
+         *     * `setup` - Mise en place
+         *     * `follow` - Suivi
+         *     * `harvest` - Récolte
+         *     * `report` - Bilan
          * @enum {string}
          */
-        StateEnum: "done" | "skipped" | "late" | "now" | "upcoming" | "undated";
+        StageEnum: "opening" | "preparation" | "enrolment" | "setup" | "follow" | "harvest" | "report";
+        StageResponsible: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         /**
          * @description * `sowing` - Semis
          *     * `transplanting` - Repiquage
@@ -8765,6 +12509,15 @@ export interface components {
          * @enum {string}
          */
         StepCheckStatusEnum: "done" | "skipped" | "undone";
+        /**
+         * @description * `lime` - Chaulage
+         *     * `gypsum` - Gypse
+         *     * `organic_alkaline` - Matière organique (sol alcalin)
+         *     * `compost` - Compost ou fumier
+         *     * `base_fertilizer` - Fumure de fond
+         * @enum {string}
+         */
+        StepCodeEnum: "lime" | "gypsum" | "organic_alkaline" | "compost" | "base_fertilizer";
         /**
          * @description * `land_preparation` - Préparation du sol
          *     * `nursery` - Pépinière
@@ -8794,6 +12547,59 @@ export interface components {
             inputs: string;
         };
         /**
+         * @description * `suitable` - suitable
+         *     * `conditional` - conditional
+         *     * `unsuitable` - unsuitable
+         *     * `unknown` - unknown
+         * @enum {string}
+         */
+        SuitabilityEnum: "suitable" | "conditional" | "unsuitable" | "unknown";
+        SyncConflict: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly entity_type: string;
+            readonly entity_label: string;
+            /** Format: uuid */
+            readonly entity_id: string;
+            readonly summary: string;
+            readonly conflict_type: components["schemas"]["ConflictTypeEnum"];
+            conflict_type_label: string;
+            readonly author_name: string;
+            readonly device_label: string;
+            /** Format: date-time */
+            entered_at: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly server_row_version: number;
+            readonly client_base_row_version: number | null;
+            readonly changes: components["schemas"]["ConflictChange"][];
+            readonly resolution_status: components["schemas"]["ResolutionStatusEnum"];
+            resolution_status_label: string;
+            readonly resolved_by_name: string;
+            /** Format: date-time */
+            readonly resolved_at: string | null;
+            readonly resolution_notes: string;
+            readonly can_apply_client: boolean;
+        };
+        Team: {
+            members: components["schemas"]["TeamMember"][];
+            /** @description Coopératives ouvertes sans référent. */
+            without_lead: components["schemas"]["_OrgRef"][];
+        };
+        TeamMember: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            title: string;
+            principal: boolean;
+            /** @description Coopératives rejointes (référent). */
+            organizations: components["schemas"]["_OrgRef"][];
+            /** @description Invitations en attente de sa réponse. */
+            invitations: components["schemas"]["_OrgRef"][];
+            /** @description Cultures suivies. */
+            crops: string[];
+        };
+        /**
          * @description * `titled_property` - Titre foncier
          *     * `communal_allocation` - Affectation communale (domaine national)
          *     * `customary_right` - Droit coutumier
@@ -8805,6 +12611,51 @@ export interface components {
          * @enum {string}
          */
         TenureTypeEnum: "titled_property" | "communal_allocation" | "customary_right" | "family_land" | "lease" | "communal" | "other" | "unknown";
+        Todo: {
+            items: components["schemas"]["TodoItem"][];
+            /** @description Par niveau. */
+            counts: {
+                [key: string]: number;
+            };
+        };
+        TodoItem: {
+            /** @description Identifiant stable de la ligne. */
+            key: string;
+            level: components["schemas"]["TodoItemLevelEnum"];
+            kind: components["schemas"]["TodoItemKindEnum"];
+            title: string;
+            detail: string;
+            count: number;
+            /** @description Libellé du bouton. */
+            action: string;
+            /** @description Page à ouvrir (dans l'espace de la coopérative si `organization` est donné). */
+            href: string;
+            /** Format: uuid */
+            organization: string | null;
+        };
+        /**
+         * @description * `escalated` - escalated
+         *     * `urgent_diagnostics` - urgent_diagnostics
+         *     * `prepare_campaign` - prepare_campaign
+         *     * `my_requests` - my_requests
+         *     * `followups` - followups
+         *     * `late_cycles` - late_cycles
+         *     * `missing_calendar` - missing_calendar
+         *     * `help_requests` - help_requests
+         *     * `shared_queue` - shared_queue
+         *     * `knowledge` - knowledge
+         *     * `calendars_to_validate` - calendars_to_validate
+         *     * `itineraries_to_validate` - itineraries_to_validate
+         * @enum {string}
+         */
+        TodoItemKindEnum: "escalated" | "urgent_diagnostics" | "prepare_campaign" | "my_requests" | "followups" | "late_cycles" | "missing_calendar" | "help_requests" | "shared_queue" | "knowledge" | "calendars_to_validate" | "itineraries_to_validate";
+        /**
+         * @description * `urgent` - urgent
+         *     * `week` - week
+         *     * `later` - later
+         * @enum {string}
+         */
+        TodoItemLevelEnum: "urgent" | "week" | "later";
         TopCandidate: {
             code: string;
             name_fr: string;
@@ -8820,6 +12671,13 @@ export interface components {
          * @enum {string}
          */
         TopicEnum: "plant" | "water" | "inputs" | "harvest" | "other";
+        TreatedRequest: {
+            /**
+             * Format: date
+             * @description Jour du traitement (aujourd'hui par défaut).
+             */
+            treated_on?: string | null;
+        };
         UnitCheck: {
             status: components["schemas"]["UnitCheckStatusEnum"];
             flags: string[];
@@ -8857,6 +12715,12 @@ export interface components {
             /** Format: decimal */
             area_m2?: string | null;
         };
+        /**
+         * @description * `t/ha` - tonnes par hectare
+         *     * `kg/ha` - kilos par hectare
+         * @enum {string}
+         */
+        UnitEnum: "t/ha" | "kg/ha";
         UnitRef: {
             /** Format: uuid */
             id: string;
@@ -8874,6 +12738,12 @@ export interface components {
          * @enum {string}
          */
         UrgencyEnum: "watch" | "soon" | "urgent" | "immediate";
+        Usage: {
+            producers: number;
+            agents: number;
+            /** Format: decimal */
+            hectares: string;
+        };
         /**
          * @description * `draft` - À valider
          *     * `validated` - Validé
@@ -8956,6 +12826,11 @@ export interface components {
             parcels: components["schemas"]["AdviceParcel"][];
             current: components["schemas"]["CurrentWeather"] | null;
             today: components["schemas"]["WeatherDay"] | null;
+            /**
+             * @description Lot 20H : lieu où se trouve le téléphone (lat, lon envoyés).
+             * @default false
+             */
+            here: boolean;
         };
         WeatherSummary: {
             days: number;
@@ -8991,14 +12866,8 @@ export interface components {
              *     * `browser` - browser
              *     * `device` - device
              */
-            session?: components["schemas"]["WebLoginRequestSessionEnum"];
+            session?: components["schemas"]["WebSessionKindEnum"];
         };
-        /**
-         * @description * `browser` - browser
-         *     * `device` - device
-         * @enum {string}
-         */
-        WebLoginRequestSessionEnum: "browser" | "device";
         WebRefreshRequestRequest: {
             /**
              * @description `device` : app installée, la session passe à 90 jours.
@@ -9012,6 +12881,31 @@ export interface components {
          * @enum {string}
          */
         WebRefreshRequestSessionEnum: "device";
+        /**
+         * @description * `browser` - browser
+         *     * `device` - device
+         * @enum {string}
+         */
+        WebSessionKindEnum: "browser" | "device";
+        Window: {
+            state: components["schemas"]["WindowStateEnum"];
+            /** @description « Enrôlement ouvert », « En retard de 12 jours »… */
+            label: string;
+            /** @description Vaut-il encore la peine d'enrôler ? */
+            advice: string;
+            /** @description Jours après la date d'ouverture idéale. */
+            late_days: number;
+            days_to_sowing_end: number;
+        };
+        /**
+         * @description * `upcoming` - upcoming
+         *     * `open` - open
+         *     * `late` - late
+         *     * `too_late` - too_late
+         *     * `past` - past
+         * @enum {string}
+         */
+        WindowStateEnum: "upcoming" | "open" | "late" | "too_late" | "past";
         WorkspaceContext: {
             kind: components["schemas"]["WorkspaceContextKindEnum"];
             /** Format: uuid */
@@ -9172,6 +13066,24 @@ export interface components {
             /** Format: double */
             median_response_hours: number | null;
         };
+        _AgronomistFeature: {
+            type: string;
+            /** Format: uuid */
+            id: string;
+            geometry: unknown;
+            properties: components["schemas"]["AgronomistProperties"];
+        };
+        _Campaign: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            status: string;
+            /** Format: date */
+            start_date: string;
+            /** @description Étape en cours, sinon null. */
+            stage: components["schemas"]["_Stage"] | null;
+            stage_count: number;
+        };
         _Crop: {
             code: string;
             name: string;
@@ -9182,6 +13094,13 @@ export interface components {
             name: string;
             cycles: number;
             parcels: number;
+        };
+        _Feature: {
+            type: string;
+            /** Format: uuid */
+            id: string;
+            geometry: unknown;
+            properties: components["schemas"]["_Properties"];
         };
         _Issue: {
             code: string;
@@ -9205,6 +13124,11 @@ export interface components {
             code: string;
             label: string;
         };
+        _MapOption: {
+            value: string;
+            label: string;
+            parcels: number;
+        };
         _Option: {
             value: string;
             label: string;
@@ -9215,6 +13139,11 @@ export interface components {
             organizations: components["schemas"]["_Option"][];
             zones: components["schemas"]["_Option"][];
             crops: components["schemas"]["_Option"][];
+        };
+        _OrgRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         _OrgRow: {
             /** Format: uuid */
@@ -9236,6 +13165,9 @@ export interface components {
             last_activity: string | null;
             /** @description Agronome référent. */
             lead_agronomist: string | null;
+            target_members: number | null;
+            /** Format: double */
+            target_hectares: number | null;
         };
         _Period: {
             days: number;
@@ -9245,12 +13177,183 @@ export interface components {
             until: string;
             bucket: components["schemas"]["BucketEnum"];
         };
+        _Person: {
+            /** Format: uuid */
+            id: string;
+            readonly name: string;
+        };
         _Point: {
             /** Format: date */
             start: string;
             visits: number;
             observations: number;
             diagnostics: number;
+        };
+        _Properties: {
+            /** Format: uuid */
+            id: string;
+            agroid: string;
+            local_name: string;
+            status: string;
+            area_m2: string;
+            validation_status: string;
+            /** Format: uuid */
+            organization_id: string | null;
+            /** @description Sigle ou nom de l'organisation. */
+            organization: string;
+            /** @description Code de la culture en place, ou vide. */
+            crop: string;
+            crop_name: string;
+        };
+        _ProposalCrop: {
+            code: string;
+            name: string;
+        };
+        _ProposalItinerary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            version: number;
+        };
+        _ProposalReference: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            status: string;
+        };
+        _ReferenceCrop: {
+            code: string;
+            name: string;
+        };
+        _ReferenceCropRequest: {
+            code: string;
+            name: string;
+        };
+        _ReferenceItinerary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            crop: string;
+            version: number;
+        };
+        _ReferenceItineraryRequest: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            crop: string;
+            version: number;
+        };
+        _ReferenceOption: {
+            reference: components["schemas"]["ReferenceCampaign"];
+            /** @description La coopérative a déjà une campagne d'après elle. */
+            taken: boolean;
+        };
+        _RenewalContract: {
+            /** Format: uuid */
+            id: string;
+            offer_name: string;
+            /** Format: date */
+            end_date: string | null;
+            status: string;
+            seasons: number | null;
+            seasons_used: number;
+        };
+        _RenewalOrg: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        _RenewalRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: date */
+            start_date: string;
+            window: components["schemas"]["Window"];
+        };
+        _Returning: {
+            previous_campaign: string;
+            /** @description Producteurs de la campagne précédente. */
+            previous: number;
+            /** @description Ré-enrôlés pour celle-ci. */
+            returning: number;
+        };
+        _RosterCampaign: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        _RosterCounts: {
+            /** @description Participants de la campagne précédente. */
+            previous: number;
+            /** @description Ré-enrôlés (déjà là la campagne d'avant). */
+            returning: number;
+            /** @description Nouveaux enrôlés. */
+            new: number;
+            /** @description Ne continuent pas. */
+            left: number;
+            /** @description À confirmer. */
+            pending: number;
+        };
+        _RosterProducer: {
+            /** Format: uuid */
+            id: string;
+            first_name: string;
+            last_name: string;
+            producer_code: string | null;
+            locality: string;
+            section: string;
+        };
+        _RosterRow: {
+            producer: components["schemas"]["_RosterProducer"];
+            /** @description Participait à la campagne précédente. */
+            previous: boolean;
+            /** @description Parcelles qu'il exploite (AgroID). */
+            parcels: number;
+            status: components["schemas"]["_RosterRowStatusEnum"];
+            /** Format: date */
+            decided_on: string | null;
+        };
+        /**
+         * @description * `enrolled` - enrolled
+         *     * `left` - left
+         *     * `pending` - pending
+         * @enum {string}
+         */
+        _RosterRowStatusEnum: "enrolled" | "left" | "pending";
+        _SheetCycle: {
+            /** Format: uuid */
+            id: string;
+            crop: string;
+            status: string;
+            status_label: string;
+            campaign: string | null;
+            /** Format: date */
+            sowing_date: string | null;
+            /** Format: date */
+            expected_harvest_date: string | null;
+        };
+        _SheetOrg: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            short_name: string;
+            /** Format: date */
+            since: string | null;
+        };
+        _Stage: {
+            code: string;
+            label: string;
+            /** @description Rang de l'étape, de 1 à 7. */
+            position: number;
+            elapsed_days: number | null;
+            planned_days: number | null;
+            overdue_days: number;
+        };
+        _StageDateRequest: {
+            stage: components["schemas"]["StageEnum"];
+            /** Format: date */
+            started_on: string;
         };
         _Symptom: {
             code: string;
@@ -9266,6 +13369,15 @@ export interface components {
             /** Format: double */
             area_m2: number;
             agents: number;
+            /** @description Somme des objectifs de producteurs (lot 24D). */
+            target_members: number | null;
+            /**
+             * Format: double
+             * @description Somme des objectifs de surface, en hectares.
+             */
+            target_hectares: number | null;
+            /** @description Emprise des parcelles retenues (minLon, minLat, maxLon, maxLat), pour la carte. */
+            bbox: number[] | null;
         };
         _Zone: {
             code: string;
@@ -9277,6 +13389,10 @@ export interface components {
             presence: string;
             importance: string;
             risk_months: number[];
+        };
+        _ZoneRef: {
+            code: string;
+            name: string;
         };
         _ZoneRow: {
             /** @description null : hors des zones suivies. */
@@ -9295,6 +13411,178 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    agenda_list: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgendaItem"][];
+                };
+            };
+        };
+    };
+    agenda_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgendaWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AgendaWriteRequest"];
+                "multipart/form-data": components["schemas"]["AgendaWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgendaItem"];
+                };
+            };
+        };
+    };
+    agenda_partial_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedAgendaUpdateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedAgendaUpdateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedAgendaUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgendaItem"];
+                };
+            };
+        };
+    };
+    agronomist_advice_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Advice"][];
+                };
+            };
+        };
+    };
+    agronomist_advice_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdviceWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AdviceWriteRequest"];
+                "multipart/form-data": components["schemas"]["AdviceWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Advice"];
+                };
+            };
+        };
+    };
+    agronomist_advice_audio_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/*": string;
+                };
+            };
+        };
+    };
+    agronomist_advice_audience_retrieve: {
+        parameters: {
+            query: {
+                /** @description Code de culture. */
+                crop?: string;
+                /** @description Coopérative. */
+                organization: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Audience"];
+                };
+            };
+        };
+    };
     agronomist_hotspots_list: {
         parameters: {
             query?: {
@@ -9313,6 +13601,134 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Hotspot"][];
+                };
+            };
+        };
+    };
+    agronomist_invitations_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invitation"][];
+                };
+            };
+        };
+    };
+    agronomist_invitations_accept_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    agronomist_invitations_decline_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    agronomist_knowledge_assign_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AssignRequest"];
+                "multipart/form-data": components["schemas"]["AssignRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    agronomist_knowledge_queue_retrieve: {
+        parameters: {
+            query?: {
+                scope?: "all" | "mine" | "unassigned";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Queue"];
+                };
+            };
+        };
+    };
+    agronomist_map_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Code de culture. */
+                crop?: string;
+                /** @description Coopérative. */
+                organization?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgronomistMapSummary"];
                 };
             };
         };
@@ -9336,6 +13752,54 @@ export interface operations {
             };
         };
     };
+    agronomist_organizations_list: {
+        parameters: {
+            query?: {
+                /** @description Lot 26A : toutes les coopératives (agronome principal seulement). */
+                all?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyCooperative"][];
+                };
+            };
+        };
+    };
+    agronomist_parcels_map_retrieve: {
+        parameters: {
+            query: {
+                /** @description minLon,minLat,maxLon,maxLat */
+                bbox: string;
+                /** @description Code de culture. */
+                crop?: string;
+                /** @description Coopérative. */
+                organization?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgronomistMap"];
+                };
+            };
+        };
+    };
     agronomist_summary_retrieve: {
         parameters: {
             query?: never;
@@ -9351,6 +13815,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgronomistSummary"];
+                };
+            };
+        };
+    };
+    agronomist_team_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Team"];
+                };
+            };
+        };
+    };
+    agronomist_team_designate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DesignateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DesignateRequest"];
+                "multipart/form-data": components["schemas"]["DesignateRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    agronomist_todo_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Todo"];
                 };
             };
         };
@@ -9410,6 +13936,52 @@ export interface operations {
         responses: {
             /** @description Session fermée. */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    auth_pin_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PinLoginRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PinLoginRequest"];
+                "multipart/form-data": components["schemas"]["PinLoginRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PinSessionTokens"];
+                };
+            };
+            /** @description Numéro ou code incorrect (message identique dans tous les cas). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Code bloqué après 5 essais : `retry_after_minutes`. */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Trop de tentatives pour ce numéro. */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9499,6 +14071,59 @@ export interface operations {
             };
             /** @description Origine non autorisée. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    auth_web_pin_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PinLoginRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PinLoginRequest"];
+                "multipart/form-data": components["schemas"]["PinLoginRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebAccessToken"];
+                };
+            };
+            /** @description Numéro ou code incorrect (message identique dans tous les cas). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Origine non autorisée. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Code bloqué après 5 essais : `retry_after_minutes`. */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Trop de tentatives pour ce numéro. */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9738,6 +14363,62 @@ export interface operations {
             };
         };
     };
+    campaigns_enrolment_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) campagne agricole. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignRoster"];
+                };
+            };
+        };
+    };
+    campaigns_enrolment_decide_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) campagne agricole. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnrolmentDecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EnrolmentDecisionRequest"];
+                "multipart/form-data": components["schemas"]["EnrolmentDecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrolmentDecisionResult"];
+                };
+            };
+        };
+    };
     campaigns_report_retrieve: {
         parameters: {
             query?: never;
@@ -9758,6 +14439,188 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CampaignReport"];
+                };
+            };
+        };
+    };
+    campaigns_stages_list: {
+        parameters: {
+            query?: {
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) campagne agricole. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCampaignStageList"];
+                };
+            };
+        };
+    };
+    campaigns_stages_dates_create: {
+        parameters: {
+            query?: {
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) campagne agricole. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignStageDatesRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CampaignStageDatesRequest"];
+                "multipart/form-data": components["schemas"]["CampaignStageDatesRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCampaignStageList"];
+                };
+            };
+        };
+    };
+    campaigns_stages_end_create: {
+        parameters: {
+            query?: {
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) campagne agricole. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignStageEndRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CampaignStageEndRequest"];
+                "multipart/form-data": components["schemas"]["CampaignStageEndRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCampaignStageList"];
+                };
+            };
+        };
+    };
+    campaigns_stages_start_create: {
+        parameters: {
+            query?: {
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) campagne agricole. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignStageStartRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CampaignStageStartRequest"];
+                "multipart/form-data": components["schemas"]["CampaignStageStartRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCampaignStageList"];
+                };
+            };
+        };
+    };
+    campaigns_from_reference_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FromReferenceRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["FromReferenceRequestRequest"];
+                "multipart/form-data": components["schemas"]["FromReferenceRequestRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Campaign"];
+                };
+            };
+        };
+    };
+    campaigns_options_retrieve: {
+        parameters: {
+            query?: {
+                year?: number;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignOptions"];
                 };
             };
         };
@@ -10231,6 +15094,31 @@ export interface operations {
             };
         };
     };
+    crop_cycles_soil_preparation_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) cycle de culture. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CycleSoilPreparation"];
+                };
+            };
+        };
+    };
     crop_cycles_yield_retrieve: {
         parameters: {
             query?: never;
@@ -10301,6 +15189,8 @@ export interface operations {
             query?: {
                 assignee?: "me" | "none";
                 crop?: string;
+                /** @description Lot 26D : seulement les demandes remontées aux principaux. */
+                escalated?: "1";
                 /** @description Un numéro de page de l'ensemble des résultats. */
                 page?: number;
                 status?: "followups" | "in_progress" | "rejected" | "to_review" | "validated";
@@ -10617,6 +15507,37 @@ export interface operations {
             };
         };
     };
+    diagnostics_treated_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) diagnostic. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TreatedRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TreatedRequest"];
+                "multipart/form-data": components["schemas"]["TreatedRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Diagnostic"];
+                };
+            };
+        };
+    };
     field_guide_retrieve: {
         parameters: {
             query?: never;
@@ -10797,6 +15718,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Help"];
+                };
+            };
+        };
+    };
+    help_requests_reply_audio_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/*": string;
                 };
             };
         };
@@ -11971,6 +16916,255 @@ export interface operations {
             };
         };
     };
+    knowledge_soil_input_doses_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoilInputDose"][];
+                };
+            };
+        };
+    };
+    knowledge_soil_input_doses_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SoilInputDoseWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SoilInputDoseWriteRequest"];
+                "multipart/form-data": components["schemas"]["SoilInputDoseWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoilInputDose"];
+                };
+            };
+        };
+    };
+    knowledge_soil_input_doses_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) dose d'apport au sol. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoilInputDose"];
+                };
+            };
+        };
+    };
+    knowledge_soil_input_doses_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) dose d'apport au sol. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSoilInputDoseWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedSoilInputDoseWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedSoilInputDoseWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoilInputDose"];
+                };
+            };
+        };
+    };
+    knowledge_soil_input_doses_decide_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) dose d'apport au sol. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarDecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CalendarDecisionRequest"];
+                "multipart/form-data": components["schemas"]["CalendarDecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoilInputDose"];
+                };
+            };
+        };
+    };
+    knowledge_soil_thresholds_list: {
+        parameters: {
+            query?: {
+                /** @description Code de la culture. */
+                crop?: string;
+                /** @description Code du paramètre (ph, ec…). */
+                parameter?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoilThreshold"][];
+                };
+            };
+        };
+    };
+    knowledge_soil_thresholds_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SoilThresholdWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SoilThresholdWriteRequest"];
+                "multipart/form-data": components["schemas"]["SoilThresholdWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoilThreshold"];
+                };
+            };
+        };
+    };
+    knowledge_soil_thresholds_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) seuil de sol. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoilThreshold"];
+                };
+            };
+        };
+    };
+    knowledge_soil_thresholds_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) seuil de sol. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSoilThresholdWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedSoilThresholdWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedSoilThresholdWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoilThreshold"];
+                };
+            };
+        };
+    };
+    knowledge_soil_thresholds_decide_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) seuil de sol. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarDecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CalendarDecisionRequest"];
+                "multipart/form-data": components["schemas"]["CalendarDecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoilThreshold"];
+                };
+            };
+        };
+    };
     knowledge_summary_retrieve: {
         parameters: {
             query?: never;
@@ -12308,6 +17502,78 @@ export interface operations {
             };
         };
     };
+    me_fields_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldPack"];
+                };
+            };
+        };
+    };
+    me_harvests_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyHarvest"][];
+                };
+            };
+        };
+    };
+    me_harvests_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MyHarvestWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["MyHarvestWriteRequest"];
+                "multipart/form-data": components["schemas"]["MyHarvestWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Declared"];
+                };
+            };
+        };
+    };
     me_help_list: {
         parameters: {
             query?: never;
@@ -12358,6 +17624,54 @@ export interface operations {
             };
         };
     };
+    me_help_audio_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/*": string;
+                };
+            };
+        };
+    };
+    me_help_reply_audio_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/*": string;
+                };
+            };
+        };
+    };
     me_memberships_accept_create: {
         parameters: {
             query?: never;
@@ -12376,6 +17690,63 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MyMembership"];
                 };
+            };
+        };
+    };
+    me_observations_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MyObservationRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["MyObservationRequest"];
+                "multipart/form-data": components["schemas"]["MyObservationRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyObservationOut"];
+                };
+            };
+        };
+    };
+    me_observations_photos_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MyPhotoRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["MyPhotoRequest"];
+                "multipart/form-data": components["schemas"]["MyPhotoRequest"];
+            };
+        };
+        responses: {
+            /** @description Photo enregistrée. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -12473,6 +17844,37 @@ export interface operations {
             };
         };
     };
+    me_pin_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PinSetRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PinSetRequest"];
+                "multipart/form-data": components["schemas"]["PinSetRequest"];
+            };
+        };
+        responses: {
+            /** @description Code enregistré. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Code actuel bloqué après trop d'essais. */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     me_producer_retrieve: {
         parameters: {
             query?: never;
@@ -12517,9 +17919,40 @@ export interface operations {
             };
         };
     };
-    me_weather_retrieve: {
+    me_steps_create: {
         parameters: {
             query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MyStepWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["MyStepWriteRequest"];
+                "multipart/form-data": components["schemas"]["MyStepWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Declared"];
+                };
+            };
+        };
+    };
+    me_weather_retrieve: {
+        parameters: {
+            query?: {
+                lat?: number;
+                lon?: number;
+            };
             header: {
                 /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
                 "X-Workspace": string;
@@ -13064,6 +18497,50 @@ export interface operations {
             };
         };
     };
+    organization_contract_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyContract"];
+                };
+            };
+        };
+    };
+    organization_oversight_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Oversight"];
+                };
+            };
+        };
+    };
     organizations_list: {
         parameters: {
             query?: {
@@ -13432,6 +18909,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ParcelDetail"];
+                };
+            };
+        };
+    };
+    parcels_crop_intents_list: {
+        parameters: {
+            query?: {
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) parcelle. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCropIntentList"];
+                };
+            };
+        };
+    };
+    parcels_crop_intents_create: {
+        parameters: {
+            query?: {
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) parcelle. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CropIntentsWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CropIntentsWriteRequest"];
+                "multipart/form-data": components["schemas"]["CropIntentsWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCropIntentList"];
+                };
+            };
+        };
+    };
+    parcels_crop_intents_withdraw_create: {
+        parameters: {
+            query?: {
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) parcelle. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CropIntentWithdrawRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CropIntentWithdrawRequest"];
+                "multipart/form-data": components["schemas"]["CropIntentWithdrawRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCropIntentList"];
                 };
             };
         };
@@ -13808,6 +19381,62 @@ export interface operations {
             };
         };
     };
+    parcels_soil_assessment_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) parcelle. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoilAssessment"];
+                };
+            };
+        };
+    };
+    parcels_soil_assessment_review_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) parcelle. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SoilReviewWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SoilReviewWriteRequest"];
+                "multipart/form-data": components["schemas"]["SoilReviewWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoilAssessment"];
+                };
+            };
+        };
+    };
     parcels_soil_tests_list: {
         parameters: {
             query?: never;
@@ -14128,6 +19757,34 @@ export interface operations {
             };
         };
     };
+    platform_agents_employer_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) adhésion. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployerRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EmployerRequest"];
+                "multipart/form-data": components["schemas"]["EmployerRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformAgent"];
+                };
+            };
+        };
+    };
     platform_agents_reactivate_create: {
         parameters: {
             query?: never;
@@ -14333,6 +19990,34 @@ export interface operations {
             };
         };
     };
+    platform_agronomists_employer_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) adhésion. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployerRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EmployerRequest"];
+                "multipart/form-data": components["schemas"]["EmployerRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformAgent"];
+                };
+            };
+        };
+    };
     platform_agronomists_reactivate_create: {
         parameters: {
             query?: never;
@@ -14487,6 +20172,206 @@ export interface operations {
             };
         };
     };
+    platform_calendar_campaigns_list: {
+        parameters: {
+            query: {
+                year: number;
+                zone: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarProposal"][];
+                };
+            };
+        };
+    };
+    platform_contracts_list: {
+        parameters: {
+            query?: {
+                /** @description Seulement avec une alerte. */
+                alerts?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformContractRow"][];
+                };
+            };
+        };
+    };
+    platform_contracts_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedContractWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedContractWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedContractWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contract"];
+                };
+            };
+        };
+    };
+    platform_contracts_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CancelRequest"];
+                "multipart/form-data": components["schemas"]["CancelRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contract"];
+                };
+            };
+        };
+    };
+    platform_contracts_cancel_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedContractWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedContractWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedContractWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contract"];
+                };
+            };
+        };
+    };
+    platform_contracts_document_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
+    platform_contracts_document_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DocumentRequest"];
+                "multipart/form-data": components["schemas"]["DocumentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contract"];
+                };
+            };
+        };
+    };
+    platform_contracts_document_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedContractWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedContractWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedContractWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contract"];
+                };
+            };
+        };
+    };
     platform_costs_retrieve: {
         parameters: {
             query?: {
@@ -14505,6 +20390,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CostReport"];
+                };
+            };
+        };
+    };
+    platform_devices_list: {
+        parameters: {
+            query?: {
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                platform?: string;
+                q?: string;
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedPlatformDeviceList"];
+                };
+            };
+        };
+    };
+    platform_devices_close_sessions_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) appareil. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloseSessionsResult"];
+                };
+            };
+        };
+    };
+    platform_devices_reactivate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) appareil. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceActionResult"];
+                };
+            };
+        };
+    };
+    platform_devices_revoke_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) appareil. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceRevokeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DeviceRevokeRequest"];
+                "multipart/form-data": components["schemas"]["DeviceRevokeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceActionResult"];
                 };
             };
         };
@@ -14577,6 +20559,125 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FixedCost"];
+                };
+            };
+        };
+    };
+    platform_offers_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Offer"][];
+                };
+            };
+        };
+    };
+    platform_offers_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OfferWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["OfferWriteRequest"];
+                "multipart/form-data": components["schemas"]["OfferWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Offer"];
+                };
+            };
+        };
+    };
+    platform_offers_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedOfferWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedOfferWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedOfferWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Offer"];
+                };
+            };
+        };
+    };
+    platform_offers_retire_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Offer"];
+                };
+            };
+        };
+    };
+    platform_offers_retire_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedOfferWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedOfferWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedOfferWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Offer"];
                 };
             };
         };
@@ -14734,6 +20835,102 @@ export interface operations {
             };
         };
     };
+    platform_organizations_campaigns_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationCampaign"][];
+                };
+            };
+        };
+    };
+    platform_organizations_campaigns_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FromReferenceRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["FromReferenceRequest"];
+                "multipart/form-data": components["schemas"]["FromReferenceRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationCampaign"];
+                };
+            };
+        };
+    };
+    platform_organizations_contracts_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contract"][];
+                };
+            };
+        };
+    };
+    platform_organizations_contracts_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ContractWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ContractWriteRequest"];
+                "multipart/form-data": components["schemas"]["ContractWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contract"];
+                };
+            };
+        };
+    };
     platform_overview_retrieve: {
         parameters: {
             query?: {
@@ -14760,6 +20957,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Overview"];
+                };
+            };
+        };
+    };
+    platform_parcels_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkParcel"];
+                };
+            };
+        };
+    };
+    platform_parcels_map_retrieve: {
+        parameters: {
+            query: {
+                /** @description minLon,minLat,maxLon,maxLat */
+                bbox: string;
+                /** @description Code de culture. */
+                crop?: string;
+                /** @description Identifiant. */
+                organization?: string;
+                organization_type?: "company" | "cooperative" | "institution" | "ngo" | "public_agency" | "union";
+                zone?: "niayes" | "vfs";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkMap"];
+                };
+            };
+        };
+    };
+    platform_people_list: {
+        parameters: {
+            query: {
+                /** @description Nom, téléphone ou e-mail. */
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"][];
                 };
             };
         };
@@ -14809,9 +21077,335 @@ export interface operations {
             };
         };
     };
+    platform_producers_account_reset_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenAccount"];
+                };
+            };
+        };
+    };
+    platform_reference_campaigns_list: {
+        parameters: {
+            query?: {
+                crop?: string;
+                current?: boolean;
+                status?: "draft" | "published" | "retired";
+                year?: number;
+                zone?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceCampaign"][];
+                };
+            };
+        };
+    };
+    platform_reference_campaigns_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferenceCampaignRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReferenceCampaignRequest"];
+                "multipart/form-data": components["schemas"]["ReferenceCampaignRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceCampaign"];
+                };
+            };
+        };
+    };
+    platform_reference_campaigns_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) campagne de référence. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceCampaign"];
+                };
+            };
+        };
+    };
+    platform_reference_campaigns_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) campagne de référence. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedReferenceCampaignRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedReferenceCampaignRequest"];
+                "multipart/form-data": components["schemas"]["PatchedReferenceCampaignRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceCampaign"];
+                };
+            };
+        };
+    };
+    platform_reference_campaigns_publish_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) campagne de référence. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceCampaign"];
+                };
+            };
+        };
+    };
+    platform_reference_campaigns_retire_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) campagne de référence. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceCampaign"];
+                };
+            };
+        };
+    };
+    platform_renewals_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Renewal"][];
+                };
+            };
+        };
+    };
+    platform_services_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Service"][];
+                };
+            };
+        };
+    };
+    platform_sms_list: {
+        parameters: {
+            query?: {
+                kind?: "alert" | "test" | "weekly" | "welcome";
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                /** @description Identifiant du producteur. */
+                producer?: string;
+                status?: "cancelled" | "failed" | "queued" | "recorded" | "sent";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedSmsMessageList"];
+                };
+            };
+        };
+    };
+    platform_sms_summary_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsSummary"];
+                };
+            };
+        };
+    };
+    priorities_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Priority"][];
+                };
+            };
+        };
+    };
+    producer_declarations_list: {
+        parameters: {
+            query?: {
+                status?: "confirmed" | "pending" | "rejected";
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Declaration"][];
+                };
+            };
+        };
+    };
+    producer_declarations_decide_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DecideRequest"];
+                "multipart/form-data": components["schemas"]["DecideRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Declaration"];
+                };
+            };
+        };
+    };
     producers_list: {
         parameters: {
             query?: {
+                /** @description true : seulement les producteurs qui ont un compte. */
+                account?: boolean;
                 /** @description Un numéro de page de l'ensemble des résultats. */
                 page?: number;
                 /** @description Texte recherché. */
@@ -14959,6 +21553,142 @@ export interface operations {
             };
         };
     };
+    producers_account_reset_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenAccount"];
+                };
+            };
+        };
+    };
+    producers_consents_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) producteur. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Consent"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Consent"];
+                };
+            };
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    producers_consents_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) producteur. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ConsentWriteRequest"];
+                "multipart/form-data": components["schemas"]["ConsentWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Consent"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Consent"];
+                };
+            };
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    producers_consents_audio_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                consent_id: string;
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) producteur. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/*": string;
+                };
+            };
+        };
+    };
     producers_detach_create: {
         parameters: {
             query?: never;
@@ -14989,6 +21719,37 @@ export interface operations {
             };
         };
     };
+    producers_sms_consent_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) producteur. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SmsConsentRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SmsConsentRequest"];
+                "multipart/form-data": components["schemas"]["SmsConsentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Producer"];
+                };
+            };
+        };
+    };
     producers_attach_create: {
         parameters: {
             query?: never;
@@ -15013,6 +21774,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Producer"];
+                };
+            };
+        };
+    };
+    producers_duplicates_retrieve: {
+        parameters: {
+            query?: {
+                first_name?: string;
+                last_name?: string;
+                locality?: string;
+                /** @description Téléphone (format libre). */
+                phone?: string;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuplicateCheck"];
                 };
             };
         };
@@ -15350,6 +22139,186 @@ export interface operations {
             };
         };
     };
+    sms_list: {
+        parameters: {
+            query?: {
+                kind?: "alert" | "test" | "weekly" | "welcome";
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                /** @description Identifiant du producteur. */
+                producer?: string;
+                status?: "cancelled" | "failed" | "queued" | "recorded" | "sent";
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedSmsMessageList"];
+                };
+            };
+        };
+    };
+    sms_retry_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) SMS. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsMessage"];
+                };
+            };
+        };
+    };
+    sms_summary_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsSummary"];
+                };
+            };
+        };
+    };
+    sync_conflicts_list: {
+        parameters: {
+            query?: {
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                status?: string;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedSyncConflictList"];
+                };
+            };
+        };
+    };
+    sync_conflicts_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) conflit de synchronisation. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncConflict"];
+                };
+            };
+        };
+    };
+    sync_conflicts_resolve_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) conflit de synchronisation. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConflictResolveRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ConflictResolveRequest"];
+                "multipart/form-data": components["schemas"]["ConflictResolveRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncConflict"];
+                };
+            };
+        };
+    };
+    sync_conflicts_counts_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConflictCounts"];
+                };
+            };
+        };
+    };
     sync_push_create: {
         parameters: {
             query?: never;
@@ -15371,6 +22340,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PushResponse"];
+                };
+            };
+        };
+    };
+    sync_rejected_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RejectedOperation"][];
                 };
             };
         };
