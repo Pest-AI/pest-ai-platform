@@ -1,13 +1,9 @@
 import {
   ArrowRight,
   BellRing,
-  CalendarRange,
   Check,
   Clock3,
-  Map as MapIcon,
-  Radio,
   UserPlus,
-  UsersRound,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -42,121 +38,9 @@ import {
 import { CooperativeSummaryCard } from "@/components/cooperative-summary-card";
 import { OnboardingDiagram, type OnboardingStep } from "@/components/onboarding-diagram";
 
-import { cn } from "@/lib/utils";
-
 export const metadata: Metadata = { title: "Accueil" };
 
 type Step = { label: string; done: boolean; href?: string };
-
-/** Mise en route : bandeau compact, affiché tant que toutes les étapes ne sont pas faites. */
-function Onboarding({ steps }: { steps: Step[] }) {
-  const done = steps.filter((s) => s.done).length;
-  if (done === steps.length) return null;
-  return (
-    <section
-      aria-label="Mise en route"
-      className="mt-4 flex flex-col gap-3 rounded-2xl bg-canvas p-3.5 shadow-card lg:flex-row lg:items-center"
-    >
-      <div className="flex shrink-0 items-center gap-3 lg:w-48">
-        <span className="relative grid size-10 place-items-center">
-          <svg
-            viewBox="0 0 36 36"
-            className="absolute inset-0 -rotate-90"
-            aria-hidden
-          >
-            <circle
-              cx="18"
-              cy="18"
-              r="15"
-              fill="none"
-              stroke="var(--color-subtle)"
-              strokeWidth="4"
-            />
-            <circle
-              cx="18"
-              cy="18"
-              r="15"
-              fill="none"
-              stroke="var(--color-leaf)"
-              strokeWidth="4"
-              strokeLinecap="round"
-              strokeDasharray={`${(done / steps.length) * 94.2} 94.2`}
-            />
-          </svg>
-          <span className="tabular font-mono text-[11px] font-semibold">
-            {done}/{steps.length}
-          </span>
-        </span>
-        <span>
-          <span className="block text-[14px] font-semibold">Mise en route</span>
-          <span className="block text-[12px] text-muted">
-            Vos prochaines étapes
-          </span>
-        </span>
-      </div>
-      <ol className="grid flex-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
-        {steps.map((step, i) => {
-          const body = (
-            <>
-              <span
-                className={cn(
-                  "grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-bold",
-                  step.done ? "bg-leaf text-white" : "bg-subtle text-muted",
-                )}
-              >
-                {step.done ? (
-                  <Check className="size-3.5" aria-label="Fait" />
-                ) : (
-                  i + 1
-                )}
-              </span>
-              <span
-                className={cn(
-                  "min-w-0 flex-1 truncate text-[13px]",
-                  step.done ? "text-muted line-through" : "font-semibold",
-                )}
-              >
-                {step.label}
-              </span>
-              {!step.done ? (
-                step.href ? (
-                  <ArrowRight
-                    className="size-4 shrink-0 text-leaf"
-                    aria-hidden
-                  />
-                ) : (
-                  <span className="shrink-0 text-[11px] text-muted">
-                    Bientôt
-                  </span>
-                )
-              ) : null}
-            </>
-          );
-          const cls = cn(
-            "flex h-11 items-center gap-2.5 rounded-xl border px-3",
-            step.done
-              ? "border-transparent bg-surface"
-              : "border-line bg-canvas",
-          );
-          return (
-            <li key={step.label}>
-              {step.href && !step.done ? (
-                <Link
-                  href={step.href}
-                  className={cn(cls, "transition-colors hover:border-leaf/40")}
-                >
-                  {body}
-                </Link>
-              ) : (
-                <span className={cls}>{body}</span>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-    </section>
-  );
-}
 
 export default async function DashboardPage() {
   const workspace = await currentWorkspace();
@@ -559,48 +443,6 @@ type Tile = {
   hint: string;
   warn?: boolean;
 };
-
-/** Grande tuile d'accès (comme l'accueil de l'app) : icône, chiffre clé, une ligne d'état. */
-function TileLink({ tile }: { tile: Tile }) {
-  const Icon = tile.icon;
-  return (
-    <Link
-      href={tile.href}
-      className="group flex flex-col gap-3 rounded-[26px] bg-canvas p-4 shadow-card transition-shadow hover:shadow-pop sm:p-5"
-    >
-      <span className="flex items-center justify-between gap-2">
-        <span className="grid size-11 place-items-center rounded-full bg-forest text-gold">
-          <Icon className="size-5" aria-hidden />
-        </span>
-        <ArrowRight
-          className="size-4 text-muted transition-transform group-hover:translate-x-0.5"
-          aria-hidden
-        />
-      </span>
-      <span>
-        <span className="block font-display text-[17px] font-bold">
-          {tile.label}
-        </span>
-        <span className="mt-1 block">
-          <span className="tabular font-mono text-[24px] leading-none font-semibold">
-            {tile.value}
-          </span>
-          {tile.unit ? (
-            <span className="ml-1.5 text-[13px] text-muted">{tile.unit}</span>
-          ) : null}
-        </span>
-        <span
-          className={cn(
-            "mt-1.5 line-clamp-2 block text-[12.5px] leading-4",
-            tile.warn ? "font-medium text-warning" : "text-muted",
-          )}
-        >
-          {tile.hint}
-        </span>
-      </span>
-    </Link>
-  );
-}
 
 /** Contrat PEST AI de la coopérative (lot 21A) : ce qu'il lui ouvre et où elle en est. */
 /** Lot 21B : ce qui attend une action de l'équipe ; les retards sont mis en avant. */
