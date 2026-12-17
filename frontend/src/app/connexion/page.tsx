@@ -24,6 +24,8 @@ const ERRORS: Record<string, string> = {
 };
 
 const LABEL = "leading-[24px] font-medium text-ink text-[16px] sm:text-[18px] sm:leading-[24px]";
+// const FIELD = "h-[52px] rounded-2xl border border-line-strong text-[16px] sm:text-[18px] " +
+//   "focus:border-brand-300 focus:ring-4 focus:ring-brand-50 focus:outline-none";
 
 export default async function LoginPage({
   searchParams,
@@ -32,14 +34,14 @@ export default async function LoginPage({
 }) {
   const { erreur, deconnecte, active, mode, email} = await searchParams;
   const byEmail = mode === "email" || erreur === "identifiants-email";
-  const error = erreur
+  const error = erreur 
     ? erreur === "champs" && byEmail
     ? "Renseignez votre adresse e-mail et votre mot de passe."
     : (ERRORS[erreur] ?? ERRORS.serveur) : null;
 
   return (
     <AuthLayout>
-      <p className="text-[13px] leading-5 font-bold tracking-[0.14em] text-brand-700 uppercase">Connexion</p>
+      <p className="text-[13px] leading-5 font-bold tracking-[0.14em] text-brand-700 uppercase">Espace coopérative</p>
       <h1 className="mt-2 text-[28px] leading-8 sm:text-[36px] sm:leading-10 font-bold tracking-tight">Heureux de vous revoir</h1>
       <p className="mt-3 max-w-[330px] text-[15px] leading-[22px] sm:leading-[25px] text-muted">Accédez à votre espace PEST AI OS</p>
 
@@ -85,11 +87,11 @@ export default async function LoginPage({
                   E-mail
               </Label>
               <div className="mt-2.5">
-                <Input variant="auth" id="email" name="email" type="email" defaultValue={email} autoComplete="username" placeholder="example@email.com" required />
+                <Input id="email" name="email" type="email" defaultValue={email} autoComplete="username" placeholder="example@email.com" required />
               </div>
             </>
           ): (
-            <>
+            <>            
               <Label htmlFor="phone_number" className={LABEL}>
                 Numéro de téléphone
               </Label>
@@ -105,7 +107,6 @@ export default async function LoginPage({
           </Label>
           <div className="mt-2.5">
             <PasswordInput
-              variant="auth"
               id="password"
               name="password"
               autoComplete="current-password"
@@ -142,7 +143,7 @@ export default async function LoginPage({
         <Mail className="mt-0.5 size-6 shrink-0 text-brand-700" aria-hidden />
         <span>
           <span className="block text-[15px] leading-5 sm:text-[16px] font-semibold text-ink">
-            {byEmail ? "Première connexion avec un code provisoire ?" : "Avez-vous reçu un code d'invitation ?"}
+            {byEmail ? "Premiere connexion avec un code provisoire ?" : "Avez-vous reçu un code d'invitation ?"}
           </span>
           <span className="mt-0.5 block mt-1 text-[13px] leading-[18px] sm:text-[14px] sm:leading-5 text-muted">
             {byEmail
