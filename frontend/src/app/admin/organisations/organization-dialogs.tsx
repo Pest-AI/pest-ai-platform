@@ -74,6 +74,20 @@ function AdminFields({ values }: { values?: Record<string, string> }) {
         Prénom et nom sont nécessaires si la personne n&apos;a pas encore de
         compte. Votre propre numéro fonctionne aussi.
       </p>
+      <div className="space-y-1.5">
+        <Label htmlFor="admin_email">E-mail</Label>
+        <Input
+          id="admin_email"
+          name="admin_email"
+          type="email"
+          autoComplete="off"
+          defaultValue={values?.admin_email}
+        />
+        <p className="text-[12px] text-muted">
+          Obligatoire pour une ONG : l&apos;invitation part par e-mail et la
+          personne se connecte avec cette adresse.
+        </p>
+      </div>
     </>
   );
 }
@@ -100,6 +114,7 @@ function AdminOutcome({
           firstName={admin.name.split(" ")[0] ?? ""}
           phone={admin.phone}
           organization={organization}
+          emailedTo={admin.emailedTo}
         />
       ) : null}
     </div>
@@ -347,6 +362,22 @@ function DesignateForm({
               name="admin_last_name"
               value={chosen.last_name}
             />
+            {chosen.email ? (
+              <input type="hidden" name="admin_email" value={chosen.email} />
+            ) : (
+              <div className="space-y-1.5">
+                <Label htmlFor="chosen_admin_email">E-mail</Label>
+                <Input
+                  id="chosen_admin_email"
+                  name="admin_email"
+                  type="email"
+                  autoComplete="off"
+                />
+                <p className="text-[12px] text-muted">
+                  Obligatoire pour une ONG : l&apos;invitation part par e-mail.
+                </p>
+              </div>
+            )}
           </>
         ) : creating || v ? (
           <>

@@ -73,7 +73,7 @@ export default async function LoginPage({
               : "text-muted hover:text-ink"
           }`}
         >
-          E-mail (agronomes)
+          E-mail (agronomes, ONG)
         </Link>
       </nav>
 

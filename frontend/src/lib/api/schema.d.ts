@@ -5902,6 +5902,14 @@ export interface components {
             readonly activation_code: string;
             /** Format: date-time */
             readonly expires_at: string;
+            /**
+             * @description Lot 28B : sent (invitation envoyée par e-mail), failed (envoi échoué : transmettre le code), off (envoi non configuré), null (pas d'e-mail à envoyer).
+             *
+             *     * `sent` - sent
+             *     * `failed` - failed
+             *     * `off` - off
+             */
+            readonly invitation_email: (components["schemas"]["InvitationEmailEnum"] | components["schemas"]["NullEnum"]) | null;
         };
         Advice: {
             /** Format: uuid */
@@ -8202,6 +8210,13 @@ export interface components {
             /** Format: date-time */
             invited_at: string;
         };
+        /**
+         * @description * `sent` - sent
+         *     * `failed` - failed
+         *     * `off` - off
+         * @enum {string}
+         */
+        InvitationEmailEnum: "sent" | "failed" | "off";
         /** @description Adhésion créée, avec le code d'activation à transmettre (affiché une seule fois). */
         InvitationResult: {
             /** Format: uuid */
@@ -8219,6 +8234,14 @@ export interface components {
             readonly created_at: string;
             /** @description Code à remettre à la personne si son compte n'est pas encore activé, sinon null. Affiché une seule fois. */
             readonly activation_code: string | null;
+            /**
+             * @description Lot 28B : sent (invitation envoyée par e-mail), failed (envoi échoué : transmettre le code), off (envoi non configuré), null (pas d'e-mail à envoyer).
+             *
+             *     * `sent` - sent
+             *     * `failed` - failed
+             *     * `off` - off
+             */
+            readonly invitation_email: (components["schemas"]["InvitationEmailEnum"] | components["schemas"]["NullEnum"]) | null;
         };
         /** @description Invitation par numéro. Prénom et nom sont requis si aucun compte n'existe encore. */
         InviteMemberRequest: {
@@ -8228,6 +8251,8 @@ export interface components {
             /** @default  */
             last_name: string;
             roles?: components["schemas"]["RolesEnum"][];
+            /** @description Lot 28B : obligatoire pour les ONG et autres porteuses de programmes ; l'invitation part par e-mail et la personne se connecte avec cette adresse. */
+            email?: string;
         };
         /**
          * @description * `gravity` - Gravitaire
@@ -9408,6 +9433,8 @@ export interface components {
             first_name: string;
             /** @default  */
             last_name: string;
+            /** @description Lot 28B : obligatoire pour les ONG et autres porteuses de programmes ; l'invitation part par e-mail et la personne se connecte avec cette adresse. */
+            email?: string;
         };
         OrganizationCampaign: {
             /** Format: uuid */
@@ -10874,6 +10901,8 @@ export interface components {
             first_name: string;
             /** @default  */
             last_name: string;
+            /** @description Lot 28B : obligatoire pour les ONG et autres porteuses de programmes ; l'invitation part par e-mail et la personne se connecte avec cette adresse. */
+            email?: string;
             /** Format: uuid */
             organization: string;
             /**
@@ -10935,13 +10964,15 @@ export interface components {
              */
             readonly employer: components["schemas"]["EmployerEnum"];
         };
-        /** @description Agronome : e-mail obligatoire (connexion au Web OS), en plus du téléphone. */
+        /** @description Agronome : e-mail obligatoire (invitation et connexion au Web OS), en plus du téléphone. */
         PlatformAgronomistCreateRequest: {
             phone_number: string;
             /** @default  */
             first_name: string;
             /** @default  */
             last_name: string;
+            /** Format: email */
+            email: string;
             /** Format: uuid */
             organization: string;
             /**
@@ -10951,8 +10982,6 @@ export interface components {
              *     * `cooperative` - La coopérative
              */
             employer?: components["schemas"]["EmployerEnum"] | components["schemas"]["BlankEnum"];
-            /** Format: email */
-            email: string;
         };
         /** @description Adhésion d'un agronome : l'e-mail sert à sa connexion au Web OS. */
         PlatformAgronomistResult: {
@@ -10979,6 +11008,14 @@ export interface components {
              */
             readonly employer: components["schemas"]["EmployerEnum"];
             readonly activation_code: string | null;
+            /**
+             * @description Lot 28B : sent (invitation envoyée par e-mail), failed (envoi échoué : transmettre le code), off (envoi non configuré), null (pas d'e-mail à envoyer).
+             *
+             *     * `sent` - sent
+             *     * `failed` - failed
+             *     * `off` - off
+             */
+            readonly invitation_email: (components["schemas"]["InvitationEmailEnum"] | components["schemas"]["NullEnum"]) | null;
         };
         PlatformContractRow: {
             organization: components["schemas"]["OrganizationRef"];

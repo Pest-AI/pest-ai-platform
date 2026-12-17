@@ -11,12 +11,19 @@ import type { components } from "@/lib/api/schema";
 import { apiErrorMessage } from "@/lib/api/errors";
 import { toInternationalPhone } from "@/lib/phone";
 
-export type InviteValues = { phone: string; firstName: string; lastName: string; roles: string[] };
+export type InviteValues = { phone: string; firstName: string; lastName: string; email?: string; roles: string[] };
 
 export type InviteState =
   | { status: "idle" }
   | { status: "error"; message: string; values?: InviteValues }
-  | { status: "done"; name: string; phone: string; code: string | null };
+  | {
+      status: "done";
+      name: string;
+      phone: string;
+      code: string | null;
+      /** Lot 28B : adresse à laquelle l'invitation est partie par e-mail. */
+      emailedTo?: string | null;
+    };
 
 type InviteRole = components["schemas"]["RolesEnum"];
 type AnyRole = components["schemas"]["RoleEnum"];
@@ -37,6 +44,7 @@ export async function inviteMember(_prev: InviteState, form: FormData): Promise<
     phone,
     firstName: String(form.get("first_name") ?? ""),
     lastName: String(form.get("last_name") ?? ""),
+    email: String(form.get("email") ?? "").trim(),
     roles,
   };
   if (!phone) return { status: "error", message: "Indiquez le numéro de téléphone.", values };
@@ -49,6 +57,7 @@ export async function inviteMember(_prev: InviteState, form: FormData): Promise<
       phone_number: phone,
       first_name: String(form.get("first_name") ?? "").trim(),
       last_name: String(form.get("last_name") ?? "").trim(),
+      email: values.email ?? "",
       roles: roles as InviteRole[],
     },
   });
@@ -59,6 +68,7 @@ export async function inviteMember(_prev: InviteState, form: FormData): Promise<
     name: `${data.user.first_name} ${data.user.last_name}`,
     phone: data.user.phone_number,
     code: data.activation_code ?? null,
+    emailedTo: data.invitation_email === "sent" ? values.email || null : null,
   };
 }
 

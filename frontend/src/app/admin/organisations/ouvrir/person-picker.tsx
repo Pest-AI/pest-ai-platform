@@ -13,15 +13,18 @@ import { cn } from "@/lib/utils";
 type Role = { key: string; label: string; hint: string };
 
 /**
- * Rôle, personne et employeur d'une affectation. L'e-mail n'est demandé que pour l'agronome
- * (il s'en sert pour se connecter) ; l'employeur ne concerne que l'agent et l'agronome.
+ * Rôle, personne et employeur d'une affectation. L'e-mail est demandé pour l'agronome et,
+ * dans une ONG, pour le gérant (lot 28B : invitation et connexion par e-mail) ; l'employeur
+ * ne concerne que l'agent et l'agronome.
  */
 export function AssignFields({
   roles,
   initialRole,
+  managerByEmail = false,
 }: {
   roles: readonly Role[];
   initialRole: string;
+  managerByEmail?: boolean;
 }) {
   const [role, setRole] = useState(initialRole);
   return (
@@ -53,7 +56,11 @@ export function AssignFields({
           ))}
         </div>
       </fieldset>
-      <PersonPicker withEmail={role === "agronomist"} />
+      <PersonPicker
+        withEmail={
+          role === "agronomist" || (role === "manager" && managerByEmail)
+        }
+      />
       {role !== "manager" ? (
         <label className="block max-w-xs">
           <span className="text-[13px] font-semibold">Employeur</span>
@@ -103,7 +110,7 @@ export function PersonPicker({ withEmail }: { withEmail: boolean }) {
         />
         {withEmail ? (
           <Field
-            label="E-mail (connexion de l’agronome)"
+            label="E-mail (invitation et connexion)"
             name="email"
             type="email"
             required

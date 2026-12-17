@@ -11981,9 +11981,22 @@ components:
           type: string
           format: date-time
           readOnly: true
+        invitation_email:
+          readOnly: true
+          nullable: true
+          description: |-
+            Lot 28B : sent (invitation envoyée par e-mail), failed (envoi échoué : transmettre le code), off (envoi non configuré), null (pas d'e-mail à envoyer).
+
+            * `sent` - sent
+            * `failed` - failed
+            * `off` - off
+          oneOf:
+          - $ref: '#/components/schemas/InvitationEmailEnum'
+          - $ref: '#/components/schemas/NullEnum'
       required:
       - activation_code
       - expires_at
+      - invitation_email
     Advice:
       type: object
       properties:
@@ -17606,6 +17619,16 @@ components:
       - place
       - producers
       - zone
+    InvitationEmailEnum:
+      enum:
+      - sent
+      - failed
+      - 'off'
+      type: string
+      description: |-
+        * `sent` - sent
+        * `failed` - failed
+        * `off` - off
     InvitationResult:
       type: object
       description: Adhésion créée, avec le code d'activation à transmettre (affiché
@@ -17653,11 +17676,24 @@ components:
           nullable: true
           description: Code à remettre à la personne si son compte n'est pas encore
             activé, sinon null. Affiché une seule fois.
+        invitation_email:
+          readOnly: true
+          nullable: true
+          description: |-
+            Lot 28B : sent (invitation envoyée par e-mail), failed (envoi échoué : transmettre le code), off (envoi non configuré), null (pas d'e-mail à envoyer).
+
+            * `sent` - sent
+            * `failed` - failed
+            * `off` - off
+          oneOf:
+          - $ref: '#/components/schemas/InvitationEmailEnum'
+          - $ref: '#/components/schemas/NullEnum'
       required:
       - activation_code
       - created_at
       - ended_at
       - id
+      - invitation_email
       - invited_by
       - joined_at
       - roles
@@ -17684,6 +17720,17 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RolesEnum'
+        email:
+          description: 'Lot 28B : obligatoire pour les ONG et autres porteuses de
+            programmes ; l''invitation part par e-mail et la personne se connecte
+            avec cette adresse.'
+          oneOf:
+          - type: string
+            format: email
+            default: ''
+            maxLength: 254
+          - type: string
+            maxLength: 0
       required:
       - phone_number
     IrrigationMethodEnum:
@@ -20579,6 +20626,17 @@ components:
           type: string
           default: ''
           maxLength: 100
+        email:
+          description: 'Lot 28B : obligatoire pour les ONG et autres porteuses de
+            programmes ; l''invitation part par e-mail et la personne se connecte
+            avec cette adresse.'
+          oneOf:
+          - type: string
+            format: email
+            default: ''
+            maxLength: 254
+          - type: string
+            maxLength: 0
       required:
       - phone_number
     OrganizationCampaign:
@@ -23767,6 +23825,17 @@ components:
           type: string
           default: ''
           maxLength: 100
+        email:
+          description: 'Lot 28B : obligatoire pour les ONG et autres porteuses de
+            programmes ; l''invitation part par e-mail et la personne se connecte
+            avec cette adresse.'
+          oneOf:
+          - type: string
+            format: email
+            default: ''
+            maxLength: 254
+          - type: string
+            maxLength: 0
         organization:
           type: string
           format: uuid
@@ -23920,8 +23989,8 @@ components:
       - user
     PlatformAgronomistCreateRequest:
       type: object
-      description: 'Agronome : e-mail obligatoire (connexion au Web OS), en plus du
-        téléphone.'
+      description: 'Agronome : e-mail obligatoire (invitation et connexion au Web
+        OS), en plus du téléphone.'
       properties:
         phone_number:
           type: string
@@ -23935,6 +24004,11 @@ components:
           type: string
           default: ''
           maxLength: 100
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
         organization:
           type: string
           format: uuid
@@ -23947,11 +24021,6 @@ components:
           oneOf:
           - $ref: '#/components/schemas/EmployerEnum'
           - $ref: '#/components/schemas/BlankEnum'
-        email:
-          type: string
-          format: email
-          minLength: 1
-          maxLength: 254
       required:
       - email
       - organization
@@ -24015,12 +24084,25 @@ components:
           type: string
           readOnly: true
           nullable: true
+        invitation_email:
+          readOnly: true
+          nullable: true
+          description: |-
+            Lot 28B : sent (invitation envoyée par e-mail), failed (envoi échoué : transmettre le code), off (envoi non configuré), null (pas d'e-mail à envoyer).
+
+            * `sent` - sent
+            * `failed` - failed
+            * `off` - off
+          oneOf:
+          - $ref: '#/components/schemas/InvitationEmailEnum'
+          - $ref: '#/components/schemas/NullEnum'
       required:
       - activation_code
       - created_at
       - employer
       - ended_at
       - id
+      - invitation_email
       - invited_by
       - joined_at
       - organization

@@ -48,6 +48,8 @@ export const metadata: Metadata = {
 };
 
 const UUID = /^[0-9a-f-]{36}$/;
+/** Lot 28B : organisations dont les membres sont invités par e-mail (ONG, bailleurs…). */
+const EMAIL_TYPES = ["ngo", "institution", "public_agency", "company"];
 const BASE = "/admin/organisations/ouvrir";
 
 const ROLES = [
@@ -86,6 +88,7 @@ export default async function OpenOrganizationPage({
     role?: string;
     code?: string;
     personne?: string;
+    courriel?: string;
     annee?: string;
     campagne?: string;
   }>;
@@ -481,11 +484,21 @@ export default async function OpenOrganizationPage({
                     className="mt-0.5 size-4 shrink-0 text-forest"
                     aria-hidden
                   />
-                  <span>
-                    Invitation envoyée à {sp.personne ?? "la personne"}. Code
-                    d’activation à lui transmettre :{" "}
-                    <strong className="tracking-wider">{sp.code}</strong>
-                  </span>
+                  {sp.courriel ? (
+                    <span>
+                      Invitation envoyée par e-mail à{" "}
+                      {sp.personne ?? "la personne"} ({sp.courriel}), avec le
+                      lien d’activation. Code de secours si l’e-mail n’arrive
+                      pas :{" "}
+                      <strong className="tracking-wider">{sp.code}</strong>
+                    </span>
+                  ) : (
+                    <span>
+                      Invitation envoyée à {sp.personne ?? "la personne"}. Code
+                      d’activation à lui transmettre :{" "}
+                      <strong className="tracking-wider">{sp.code}</strong>
+                    </span>
+                  )}
                 </p>
               ) : null}
               <TeamSummary
@@ -509,6 +522,7 @@ export default async function OpenOrganizationPage({
                 <AssignFields
                   roles={ROLES}
                   initialRole={sp.role ?? firstMissingRole(checks)}
+                  managerByEmail={EMAIL_TYPES.includes(org.organization_type)}
                 />
                 <p className="text-[12.5px] text-muted">
                   Un numéro déjà inscrit reprend le compte existant.
