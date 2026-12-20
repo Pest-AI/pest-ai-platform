@@ -734,7 +734,7 @@ export function Stat({
           <p
             className={cn(
               // CORRIGER : taille responsive pour `hint`
-              "mt-2 text-[13px] leading-4 sm:truncate sm:text-[15px]",
+              "mt-2 text-[12.5px] leading-4 sm:truncate sm:text-[15px]",
               hintTone === "success" && "font-medium text-leaf",
               hintTone === "warning" && "font-semibold text-[#9a6b00]", // CORRIGER : contraste renforcé
               hintTone === "muted" && "text-muted",
