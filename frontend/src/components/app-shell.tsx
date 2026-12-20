@@ -704,22 +704,22 @@ export function Stat({
 }) {
   const cls = cn(
     // CORRIGER : espacements responsives + retour tactile + style mis en avant si `highlighted` est vrai
-    "flex items-start justify-between gap-2.5 rounded-2xl bg-canvas p-3.5 shadow-card transition-all sm:gap-3 sm:p-5",
+    "flex h-full min-w-0 items-start justify-between gap-2 rounded-2xl bg-canvas p-3.5 shadow-card transition-all sm:gap-3 sm:p-5",
     highlighted && "bg-warning-bg/25 ring-2 ring-gold/80", // AJOUTER
     href && "hover:shadow-pop active:scale-[0.99]", // CORRIGER
   );
   const content = (
     <>
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1 flex-col">
         {/* CORRIGER : taille de libellé responsive */}
-        <p className="text-[12px] leading-4 font-bold text-muted sm:truncate sm:text-[13.5px]">
+        <p className="line-champ-2 min-h-[2rem] text-[13px] leading-4 font-bold text-muted sm:truncate sm:line-clamp-1 sm:text-[15px]">
           {label}
         </p>
         <p
           className={cn(
             // CORRIGER : chiffre responsive + mise en valeur visuelle quand `highlighted` est actif
             "tabular mt-2 font-mono text-[22px] leading-none font-semibold sm:text-[28px]",
-            highlighted && "rounded-lg bg-gold/25 px-2 py-1 font-bold text-deep", // AJOUTER
+            highlighted && "inline-block w-fit rounded-lg bg-gold/25 px-2 py-1 font-bold text-deep", // AJOUTER
             STAT_VALUE_TONES[valueTone],
           )}
         >
@@ -734,7 +734,7 @@ export function Stat({
           <p
             className={cn(
               // CORRIGER : taille responsive pour `hint`
-              "mt-2 text-[11.5px] leading-4 sm:truncate sm:text-[12px]",
+              "mt-2 text-[13px] leading-4 sm:truncate sm:text-[15px]",
               hintTone === "success" && "font-medium text-leaf",
               hintTone === "warning" && "font-semibold text-[#9a6b00]", // CORRIGER : contraste renforcé
               hintTone === "muted" && "text-muted",
@@ -747,7 +747,7 @@ export function Stat({
       {Icon ? (
         <span
           className={cn(
-            "grid size-10 shrink-0 place-items-center rounded-2xl max-sm:hidden sm:size-11", // CORRIGER : sm:size-11
+            "grid size-10 shrink-0 place-items-center rounded-2xl sm:size-11", // CORRIGER : sm:size-11
             STAT_ICON_TONES[iconTone],
           )}
         >
