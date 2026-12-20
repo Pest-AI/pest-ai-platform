@@ -37,6 +37,8 @@ const FILTERS = {
   ],
 } as const;
 
+const PAGE_SIZE = 50;
+
 export type ProducerListItem = {
   id: string;
   first_name: string;
@@ -73,8 +75,29 @@ export function ProducersClient({
   const [relationship, setRelationship] = useState("");
   const [sex, setSex] = useState("");
   const [view, setView] = useState<"tableau" | "cartes">("tableau");
-
+  const [page, setPage] = useState(1)
   const filtered = Boolean(q.trim() || status || relationship || sex);
+
+  // Définir les handlers ici (accès direct aux setters de state)
+  const handleQueryChange = (value: string) => {
+    setQ(value);
+    setPage(1);
+  };
+
+  const handleStatusChange = (value: string) => {
+    setStatus(value);
+    setPage(1);
+  };
+
+  const handleRelationshipChange = (value: string) => {
+    setRelationship(value);
+    setPage(1);
+  };
+
+  const handleSexChange = (value: string) => {
+    setSex(value);
+    setPage(1);
+  };
 
   // Filtre la liste en mémoire à chaque changement de critère ou de recherche
   const visibleProducers = useMemo(() => {
@@ -98,6 +121,14 @@ export function ProducersClient({
     });
   }, [producers, q, status, relationship, sex]);
 
+  //Decoupae en memoire (zéro requete HTTP)
+  const totalPages = Math.max(1, Math.ceil(visibleProducers.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedProducers = useMemo(() => {
+    const start = (safePage -1) * PAGE_SIZE;
+    return visibleProducers.slice(start, start + PAGE_SIZE);
+  }, [visibleProducers, safePage])
+
   // Synchronise le lien d'export avec les filtres actifs
   const exportHref = useMemo(() => {
     const search = new URLSearchParams();
@@ -114,6 +145,7 @@ export function ProducersClient({
     setStatus("");
     setRelationship("");
     setSex("");
+    setPage(1);
   };
 
   const total = producers.length;
@@ -128,14 +160,14 @@ export function ProducersClient({
             <input
               type="search"
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(e) => handleQueryChange(e.target.value)}
               placeholder="Nom, village, téléphone, n° d'adhérent ou identifiant PRD…"
               className="h-10 min-w-[220px] flex-1 rounded-xl border border-line bg-surface px-3.5 text-[14px] outline-none transition-colors focus:border-forest/50"
             />
             <select
               aria-label="Statut"
               value={status}
-              onChange={(e) => setStatus(e.target.value)}
+              onChange={(e) => handleStatusChange(e.target.value)}
               className="h-10 rounded-xl border border-line bg-surface px-3 text-[13px] font-medium outline-none focus:border-forest/50"
             >
               {FILTERS.statut.map(([val, label]) => (
@@ -147,7 +179,7 @@ export function ProducersClient({
             <select
               aria-label="Relation"
               value={relationship}
-              onChange={(e) => setRelationship(e.target.value)}
+              onChange={(e) => handleRelationshipChange(e.target.value)}
               className="h-10 rounded-xl border border-line bg-surface px-3 text-[13px] font-medium outline-none focus:border-forest/50"
             >
               {FILTERS.relation.map(([val, label]) => (
@@ -159,7 +191,7 @@ export function ProducersClient({
             <select
               aria-label="Sexe"
               value={sex}
-              onChange={(e) => setSex(e.target.value)}
+              onChange={(e) => handleSexChange(e.target.value)}
               className="h-10 rounded-xl border border-line bg-surface px-3 text-[13px] font-medium outline-none focus:border-forest/50"
             >
               {FILTERS.sexe.map(([val, label]) => (
@@ -237,7 +269,7 @@ export function ProducersClient({
       ) : view === "cartes" ? (
         /* Vue en cartes */
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {visibleProducers.map((p) => (
+          {paginatedProducers.map((p) => (
             <li key={p.id}>
               <Link
                 href={`/producteurs/${p.id}`}
@@ -298,7 +330,7 @@ export function ProducersClient({
             <span className="text-right">Actions</span>
           </div>
           <ul aria-label="Producteurs">
-            {visibleProducers.map((p) => (
+            {paginatedProducers.map((p) => (
               <li
                 key={p.id}
                 className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-line px-4 py-3.5 last:border-0 sm:px-5 ${GRID} lg:gap-4`}

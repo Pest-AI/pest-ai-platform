@@ -1,19 +1,14 @@
-import {Eye, MapPin, Phone, Sprout, UsersRound, Venus } from "lucide-react";
+import {Phone, Sprout, UsersRound, Venus } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AppShell, PageHeader, Stat, StatRow } from "@/components/app-shell";
-import { StatusPill } from "@/components/list-toolbar";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { currentWorkspace, getApi } from "@/lib/api/client";
 import { COOPERATIVE_NAV } from "@/lib/navigation";
-import { producerInitials } from "@/lib/producers";
-import { ORGANIZATION_TYPE_LABELS, formatDate, organizationInitials, primaryRoleLabel } from "@/lib/spaces";
+import { ORGANIZATION_TYPE_LABELS, organizationInitials, primaryRoleLabel } from "@/lib/spaces";
 
-import { CreateProducerDialog, EmptyRegistry } from "./producer-dialogs";
+import { CreateProducerDialog } from "./producer-dialogs";
 import { ProducersClient } from "./producers-client";
 
 export const metadata: Metadata = { title: "Producteurs" };
@@ -24,13 +19,27 @@ export const metadata: Metadata = { title: "Producteurs" };
  * and delegates interactive filtering/viewing to <ProducersClient />.
  */
 
-function pick<T extends string>(value: string | undefined, allowed: readonly T[]): T | undefined {
-  return allowed.includes(value as T) ? (value as T) : undefined;
-}
 
-function pageNumber(value: string | undefined) {
-  const n = Number(value);
-  return Number.isInteger(n) && n > 0 ? n : 1;
+// Récupère toutes les pages de producteurs côté serveur (50 par page)
+async function fetchAllProducers(api: Awaited<ReturnType<typeof getApi>>, header: { "X-Workspace": string }) {
+  const all = [];
+  let page = 1;
+  let total = 0;
+  let hasMore = true;
+
+  while (hasMore && page <= 20) { // garde-fou : max 1 000 producteurs
+    const res = await api.GET("/api/v1/producers/", {
+      params: { header, query: { page } },
+    });
+    if (!res.data) break;
+
+    all.push(...res.data.results);
+    total = res.data.count ?? all.length;
+    hasMore = Boolean(res.data.next);
+    page += 1;
+  }
+
+  return { producers: all, total, complete: !hasMore };
 }
 
 export default async function ProducersPage({
@@ -38,15 +47,8 @@ export default async function ProducersPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  const params = await searchParams;
-  const q = (params.q ?? "").trim();
-  const page = pageNumber(params.page);
-  const view = params.vue === "cartes" ? "cartes" : "tableau";
-  const status = pick(params.statut, ["active", "inactive"] as const);
-  const relationship = pick(params.relation, ["member", "beneficiary", "client"] as const);
-  const sex = pick(params.sexe, ["female", "male"] as const);
-  const filtered = Boolean(q || status || relationship || sex);
 
+  const params = await searchParams;
   const workspace = await currentWorkspace();
   if (!workspace) redirect("/espaces");
   const api = await getApi();
@@ -71,12 +73,11 @@ export default async function ProducersPage({
   const proposedNumber = canCreate
     ? (await api.GET("/api/v1/producers/membership-number/", { params: { header } })).data?.proposed
     : undefined;
-  const producers = listResult?.data?.results ?? [];
-  const total = listResult?.data?.count ?? producers.length;
-  const count = listResult?.data?.count ?? 0;
+    
+  const { producers, total, complete } = canView
+  ? await fetchAllProducers(api, header)
+  : { producers: [], total: 0, complete: false };
 
-  // Les statistiques détaillées ne sont exactes que si toute la liste tient sur une page
-  const complete = Boolean(listResult?.data) && !listResult?.data?.next;
   const reachable = producers.filter((p) => p.phone_number).length;
   const women = producers.filter((p) => p.sex === "female").length;
   const monthAgo = new Date();
