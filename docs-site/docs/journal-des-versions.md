@@ -8,6 +8,19 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 28E — décembre 2026
+
+**Nouveau design des e-mails** (invitation, accès réinitialisé, mot de passe oublié).
+
+- En-tête avec le logo, photo de terrain, bouton vert foncé pleine largeur, étapes numérotées
+  en or et encadré du code de secours. Sur téléphone, les informations passent l'une sous
+  l'autre.
+- Pied vert foncé : slogan « Africa Feeds the World. We Protect What Feeds Africa. »,
+  téléphone, adresse (Cité Vauvert, Sor, Saint-Louis), site www.pestai.africa et adresse d'aide.
+  La version texte de l'e-mail reprend ces coordonnées.
+- Les coordonnées sont réunies dans `apps.accounts.emails.BRAND`. La photo est servie par le
+  Web OS : `/brand/email-hero.jpg`.
+
 ## Lot 28C — décembre 2026
 
 **Mot de passe oublié, réinitialisation de l'accès, e-mails aux couleurs de PEST AI.**

@@ -1,4 +1,4 @@
-"""E-mails de PEST AI OS (lots 28B et 28C) : un gabarit commun, un envoi qui ne plante jamais.
+"""E-mails de PEST AI OS (lots 28B, 28C et 28E) : un gabarit commun, un envoi qui ne plante jamais.
 
 Chaque e-mail a une version texte (lue par les messageries simples) et une version mise en
 forme (`templates/accounts/email_base.html`). Un échec d'envoi est renvoyé à l'appelant
@@ -20,6 +20,33 @@ SENT = "sent"
 FAILED = "failed"
 OFF = "off"  # envoi non configuré : la console affiche le code à transmettre
 
+# Coordonnées affichées au pied de chaque e-mail (version mise en forme et version texte).
+BRAND = {
+    "slogan_1": "Africa Feeds the World.",
+    "slogan_2": "We Protect What Feeds Africa.",
+    "phone": "+221 70 666 94 38",
+    "phone_link": "+221706669438",
+    "address_1": "Cité Vauvert, Sor",
+    "address_2": "Saint-Louis, Sénégal",
+    "website": "www.pestai.africa",
+    "website_url": "https://www.pestai.africa",
+}
+
+
+def text_signature() -> str:
+    """Pied de la version texte : slogan et coordonnées."""
+    return "\n".join(
+        [
+            "",
+            "--",
+            "PEST AI",
+            f"{BRAND['slogan_1']} {BRAND['slogan_2']}",
+            f"Tél. {BRAND['phone']}",
+            f"{BRAND['address_1']}, {BRAND['address_2']}",
+            BRAND["website"],
+        ]
+    )
+
 
 def send(*, to: str, subject: str, text: str, context: dict, log_ref) -> str:
     """Envoie un e-mail du gabarit commun. Renvoie "sent", "failed" ou "off"."""
@@ -30,11 +57,13 @@ def send(*, to: str, subject: str, text: str, context: dict, log_ref) -> str:
         {
             "subject": subject,
             "logo_url": f"{settings.WEB_APP_URL}/brand/pest-ai-mark.png",
+            "hero_url": f"{settings.WEB_APP_URL}/brand/email-hero.jpg",
             "support_email": settings.SUPPORT_EMAIL,
+            "brand": BRAND,
             **context,
         },
     )
-    message = EmailMultiAlternatives(subject, text, to=[to])
+    message = EmailMultiAlternatives(subject, text + "\n" + text_signature(), to=[to])
     message.attach_alternative(html, "text/html")
     try:
         message.send()

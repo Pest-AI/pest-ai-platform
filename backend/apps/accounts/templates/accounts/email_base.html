@@ -1,96 +1,159 @@
 {% comment %}
-Gabarit commun des e-mails PEST AI OS (lot 28C). Mise en page en tableaux et styles en ligne :
-c'est ce que lisent Gmail, Outlook et les applications mobiles. Police : Century Gothic quand
-l'appareil l'a (Windows, Mac, Office), sinon une police proche, sinon Arial.
+Gabarit commun des e-mails PEST AI OS (lots 28C et 28E). Mise en page en tableaux et styles en
+ligne : c'est ce que lisent Gmail, Outlook et les applications mobiles. Aucun texte posé sur une
+image (Outlook ne sait pas les superposer). Police : Century Gothic quand l'appareil l'a
+(Windows, Mac, Office), sinon une police proche, sinon Arial. Les coordonnées de l'entreprise
+viennent de `apps.accounts.emails.BRAND`.
 {% endcomment %}<!doctype html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
 <title>{{ subject }}</title>
+<style>
+  @media (max-width: 620px) {
+    .px { padding-left: 22px !important; padding-right: 22px !important; }
+    .h1 { font-size: 25px !important; line-height: 31px !important; }
+    .slogan { font-size: 19px !important; line-height: 26px !important; }
+    .cta a { display: block !important; text-align: center !important; }
+    .stack { display: block !important; width: 100% !important; }
+    .stack-next { padding-top: 0 !important; }
+    .fact-label { display: block !important; width: auto !important; padding-bottom: 0 !important; }
+    .fact-value { display: block !important; padding-left: 20px !important; padding-top: 2px !important; }
+  }
+</style>
 </head>
-<body style="margin:0;padding:0;background:#f1f5f0;-webkit-text-size-adjust:100%">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f1f5f0">{{ preheader }}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f0">
-<tr><td align="center" style="padding:32px 12px">
+<body style="margin:0;padding:0;background:#eef3ee;-webkit-text-size-adjust:100%">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#eef3ee">{{ preheader }}&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef3ee">
+<tr><td align="center" style="padding:28px 10px 36px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
        style="max-width:600px;font-family:'Century Gothic',CenturyGothic,'URW Gothic','TeX Gyre Adventor',AppleGothic,Arial,sans-serif;color:#10231a">
 
-<tr><td style="background:#184429;border-radius:24px 24px 0 0;padding:28px 36px">
+{# En-tête : logo et nature du message #}
+<tr><td class="px" style="padding:0 8px 18px">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
     <td valign="middle">
+      <a href="{{ brand.website_url }}" style="text-decoration:none">
       <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-        <td style="background:#ffffff;border-radius:14px;padding:8px 10px">
-          <img src="{{ logo_url }}" width="40" height="44" alt="PEST AI" style="display:block;border:0;width:40px;height:auto">
-        </td>
-        <td style="padding-left:14px;font-size:20px;font-weight:bold;color:#ffffff;white-space:nowrap">PEST AI <span style="color:#e8aa17">OS</span></td>
+        <td valign="middle"><img src="{{ logo_url }}" width="34" height="38" alt="PEST AI" style="display:block;border:0;width:34px;height:auto"></td>
+        <td valign="middle" style="padding-left:10px;font-size:19px;font-weight:bold;letter-spacing:0.5px;color:#184429;white-space:nowrap">PEST AI <span style="color:#e8aa17">OS</span></td>
       </tr></table>
+      </a>
     </td>
-    <td valign="middle" align="right" style="font-size:13px;color:#b0dbb4">{{ eyebrow }}</td>
+    <td valign="middle" align="right">
+      <span style="display:inline-block;background:#dcefdf;color:#184429;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:bold;white-space:nowrap">{{ eyebrow }}</span>
+    </td>
   </tr></table>
 </td></tr>
 
-<tr><td style="background:#ffffff;border-radius:0 0 24px 24px;padding:36px 36px 32px">
-  <h1 style="margin:0;font-size:26px;line-height:32px;font-weight:bold;color:#10231a">{{ title }}</h1>
-  <div style="width:56px;height:4px;border-radius:4px;background:#e8aa17;margin:14px 0 22px;font-size:0;line-height:0">&nbsp;</div>
-  {% for p in intro %}<p style="margin:0 0 14px;font-size:15px;line-height:24px">{{ p }}</p>{% endfor %}
+{# Carte principale #}
+<tr><td style="background:#ffffff;border-radius:28px;overflow:hidden;box-shadow:0 10px 30px rgba(24,68,41,0.08)">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+  <tr><td style="padding:10px 10px 0">
+    <img src="{{ hero_url }}" width="580" alt="Un producteur consulte ses parcelles sur une tablette, au milieu d'un champ de maïs."
+         style="display:block;border:0;width:100%;max-width:580px;height:auto;border-radius:20px">
+  </td></tr>
+
+  <tr><td class="px" style="padding:30px 40px 8px">
+    <h1 class="h1" style="margin:0 0 16px;font-size:29px;line-height:36px;font-weight:bold;color:#10231a">{{ title }}</h1>
+    {% for p in intro %}<p style="margin:0 0 12px;font-size:15px;line-height:24px;color:#2c3d33">{{ p }}</p>{% endfor %}
+  </td></tr>
 
   {% if facts %}
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f0;border-radius:16px;margin:8px 0 24px">
-    <tr><td style="padding:8px 0">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+  <tr><td class="px" style="padding:10px 40px 6px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f8f3;border:1px solid #e1ebe2;border-radius:18px">
     {% for label, value in facts %}
     <tr>
-      <td style="padding:8px 20px;font-size:13px;color:#5b6b62;width:42%">{{ label }}</td>
-      <td style="padding:8px 20px 8px 0;font-size:14px;font-weight:bold;color:#10231a">{{ value }}</td>
+      <td class="fact-label" style="padding:{% if forloop.first %}16px{% else %}7px{% endif %} 20px {% if forloop.last %}16px{% else %}7px{% endif %};font-size:12px;line-height:18px;color:#5b6b62;width:40%">{{ label }}</td>
+      <td class="fact-value" style="padding:{% if forloop.first %}16px{% else %}7px{% endif %} 20px {% if forloop.last %}16px{% else %}7px{% endif %} 0;font-size:14px;line-height:20px;font-weight:bold;color:#10231a;word-break:break-word">{{ value }}</td>
     </tr>
     {% endfor %}
     </table>
-    </td></tr>
-  </table>
+  </td></tr>
   {% endif %}
 
-  <table role="presentation" cellpadding="0" cellspacing="0" style="margin:4px 0 12px"><tr>
-    <td style="background:#e8aa17;border-radius:14px">
-      <a href="{{ cta_url }}" style="display:inline-block;padding:15px 28px;font-size:16px;font-weight:bold;color:#0d2a1b;text-decoration:none;font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif">{{ cta_label }}</a>
-    </td>
-  </tr></table>
-  <p style="margin:0 0 24px;font-size:12px;line-height:18px;color:#5b6b62">{{ validity }}</p>
+  <tr><td class="px" style="padding:22px 40px 0">
+    <table role="presentation" cellpadding="0" cellspacing="0" class="cta" width="100%"><tr>
+      <td style="background:#184429;border-radius:16px">
+        <a href="{{ cta_url }}" style="display:block;padding:17px 24px;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;text-align:center;font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif">{{ cta_label }}&nbsp;&nbsp;<span style="color:#e8aa17">&rarr;</span></a>
+      </td>
+    </tr></table>
+    <p style="margin:12px 0 0;font-size:12px;line-height:18px;color:#5b6b62;text-align:center">{{ validity }}</p>
+  </td></tr>
 
   {% if steps %}
-  <p style="margin:0 0 10px;font-size:14px;font-weight:bold">{{ steps_title }}</p>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px">
-    {% for step in steps %}
-    <tr>
-      <td valign="top" style="width:36px;padding:0 0 10px">
-        <div style="width:26px;height:26px;border-radius:13px;background:#eef7ef;color:#184429;font-size:13px;font-weight:bold;line-height:26px;text-align:center">{{ forloop.counter }}</div>
-      </td>
-      <td valign="top" style="padding:3px 0 10px;font-size:14px;line-height:21px">{{ step }}</td>
-    </tr>
-    {% endfor %}
-  </table>
+  <tr><td class="px" style="padding:28px 40px 0">
+    <p style="margin:0 0 14px;font-size:14px;font-weight:bold;color:#10231a">{{ steps_title }}</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      {% for step in steps %}
+      <tr>
+        <td valign="top" style="width:40px;padding:0 0 12px">
+          <div style="width:28px;height:28px;border-radius:14px;background:#e8aa17;color:#10231a;font-size:13px;font-weight:bold;line-height:28px;text-align:center">{{ forloop.counter }}</div>
+        </td>
+        <td valign="top" style="padding:4px 0 12px;font-size:14px;line-height:21px;color:#2c3d33">{{ step }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </td></tr>
   {% endif %}
 
   {% if code %}
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px dashed #c5d2c6;border-radius:16px;margin:0 0 20px">
-    <tr><td style="padding:16px 20px">
-      <p style="margin:0 0 4px;font-size:12px;color:#5b6b62">{{ code_label }}</p>
-      <p style="margin:0;font-size:24px;letter-spacing:4px;font-weight:bold;color:#184429;font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif">{{ code }}</p>
-    </td></tr>
-  </table>
+  <tr><td class="px" style="padding:12px 40px 0">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1.5px dashed #c5d6c7;border-radius:18px">
+      <tr><td style="padding:16px 20px" align="center">
+        <p style="margin:0 0 6px;font-size:12px;color:#5b6b62">{{ code_label }}</p>
+        <p style="margin:0;font-size:26px;letter-spacing:6px;font-weight:bold;color:#184429;font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif">{{ code }}</p>
+      </td></tr>
+    </table>
+  </td></tr>
   {% endif %}
 
-  <p style="margin:0;font-size:12px;line-height:18px;color:#5b6b62">Le bouton ne marche pas ? Copiez ce lien dans votre navigateur :<br>
-    <a href="{{ cta_url }}" style="color:#2b7334;word-break:break-all">{{ cta_url }}</a></p>
+  <tr><td class="px" style="padding:24px 40px 32px">
+    <p style="margin:0;padding-top:18px;border-top:1px solid #e6ede6;font-size:12px;line-height:18px;color:#5b6b62">Le bouton ne marche pas ? Copiez ce lien dans votre navigateur :<br>
+      <a href="{{ cta_url }}" style="color:#2b7334;word-break:break-all">{{ cta_url }}</a></p>
+  </td></tr>
+  </table>
 </td></tr>
 
-<tr><td style="padding:24px 36px 8px;font-size:12px;line-height:19px;color:#5b6b62;text-align:center">
-  {{ footer_reason }}<br>
-  Besoin d'aide ? Écrivez à <a href="mailto:{{ support_email }}" style="color:#2b7334">{{ support_email }}</a>
+{# Pied : slogan et coordonnées #}
+<tr><td style="padding-top:16px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#184429;border-radius:28px">
+  <tr><td class="px" style="padding:32px 40px 8px">
+    <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+      <td style="background:#ffffff;border-radius:14px;padding:7px 8px"><img src="{{ logo_url }}" width="26" height="29" alt="" style="display:block;border:0;width:26px;height:auto"></td>
+      <td style="padding-left:12px;font-size:15px;font-weight:bold;color:#ffffff;letter-spacing:0.5px">PEST AI</td>
+    </tr></table>
+    <p class="slogan" style="margin:20px 0 0;font-size:22px;line-height:29px;font-weight:bold;color:#ffffff">{{ brand.slogan_1 }}<br><span style="color:#e8aa17">{{ brand.slogan_2 }}</span></p>
+  </td></tr>
+  <tr><td class="px" style="padding:22px 40px 6px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #2f5d40">
+      <tr>
+        <td class="stack" valign="top" width="50%" style="padding:18px 12px 0 0">
+          <p style="margin:0 0 3px;font-size:11px;color:#9fc7a6">Téléphone</p>
+          <p style="margin:0 0 14px;font-size:14px;font-weight:bold"><a href="tel:{{ brand.phone_link }}" style="color:#ffffff;text-decoration:none">{{ brand.phone }}</a></p>
+          <p style="margin:0 0 3px;font-size:11px;color:#9fc7a6">Site web</p>
+          <p style="margin:0 0 14px;font-size:14px;font-weight:bold"><a href="{{ brand.website_url }}" style="color:#ffffff;text-decoration:none">{{ brand.website }}</a></p>
+        </td>
+        <td class="stack stack-next" valign="top" width="50%" style="padding:18px 0 0">
+          <p style="margin:0 0 3px;font-size:11px;color:#9fc7a6">Adresse</p>
+          <p style="margin:0 0 14px;font-size:14px;line-height:20px;font-weight:bold;color:#ffffff">{{ brand.address_1 }}<br>{{ brand.address_2 }}</p>
+          <p style="margin:0 0 3px;font-size:11px;color:#9fc7a6">Aide</p>
+          <p style="margin:0 0 14px;font-size:14px;font-weight:bold"><a href="mailto:{{ support_email }}" style="color:#ffffff;text-decoration:none">{{ support_email }}</a></p>
+        </td>
+      </tr>
+    </table>
+  </td></tr>
+  <tr><td class="px" style="padding:4px 40px 30px">
+    <p style="margin:0;font-size:12px;line-height:18px;color:#b7d4bb">{{ footer_reason }}</p>
+  </td></tr>
+  </table>
 </td></tr>
-<tr><td style="padding:4px 36px 0;font-size:11px;line-height:17px;color:#8a978f;text-align:center">
-  PEST AI · plateforme agricole d'Ecliptix SAS
+
+<tr><td style="padding:18px 8px 0;font-size:11px;line-height:17px;color:#8a978f;text-align:center">
+  © {% now "Y" %} PEST AI, plateforme agricole d'Ecliptix SAS
 </td></tr>
 
 </table>

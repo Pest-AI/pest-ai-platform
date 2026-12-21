@@ -64,6 +64,11 @@ def test_ong_invitation_par_e_mail_puis_activation_et_connexion(super_admin, mak
     url, query = link_in(message)
     assert url.netloc == "app-staging.pestai.africa" and url.path == "/activer"
     assert query["mode"] == ["email"] and query["email"] == ["Aminata.Sow@jappale.org"]
+    # Pied de l'e-mail : slogan et coordonnées, dans les deux versions.
+    html = message.alternatives[0][0]
+    for part in ("We Protect What Feeds Africa.", "+221 70 666 94 38", "www.pestai.africa"):
+        assert part in message.body and part in html
+    assert "/brand/email-hero.jpg" in html and "Saint-Louis, Sénégal" in html
     # Le lien porte le code : l'ouvrir et choisir son mot de passe active le compte.
     anon = APIClient()
     activated = anon.post(
