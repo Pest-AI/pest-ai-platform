@@ -320,10 +320,13 @@ export function StepsEditor({
   id,
   initial,
   options,
+  canValidate = false,
 }: {
   id: string;
   initial: EditableStep[];
   options: Options;
+  /** Lot 30B : seul un agronome principal (ou la console) valide. */
+  canValidate?: boolean;
 }) {
   const [steps, setSteps] = useState<EditableStep[]>(initial);
   const [saved, setSaved] = useState(JSON.stringify(initial));
@@ -637,14 +640,20 @@ export function StepsEditor({
           )}
           Enregistrer les étapes
         </Button>
-        <DecisionButton
-          id={id}
-          decision="validate"
-          label="Valider l'itinéraire"
-          variant="secondary"
-          disabled={dirty || steps.length === 0 || errors.length > 0}
-          confirm="Valider cet itinéraire ? Il sera proposé aux cycles de cette culture et ne pourra plus être modifié (une nouvelle version restera possible)."
-        />
+        {canValidate ? (
+          <DecisionButton
+            id={id}
+            decision="validate"
+            label="Valider l'itinéraire"
+            variant="secondary"
+            disabled={dirty || steps.length === 0 || errors.length > 0}
+            confirm="Valider cet itinéraire ? Il sera proposé aux cycles de cette culture et ne pourra plus être modifié (une nouvelle version restera possible)."
+          />
+        ) : (
+          <span className="text-[13px] text-muted">
+            Un agronome principal validera cet itinéraire.
+          </span>
+        )}
       </div>
     </section>
   );

@@ -150,7 +150,7 @@ export default async function SoilDosesPage() {
                                     source: r.source,
                                   }}
                                 />
-                                {r.status === "draft" ? (
+                                {access.can_validate && r.status === "draft" ? (
                                   <DoseDecision
                                     id={r.id}
                                     decision="validate"
@@ -158,12 +158,14 @@ export default async function SoilDosesPage() {
                                     confirm="Valider cette dose ? Elle sera montrée dans le bilan de sol des parcelles."
                                   />
                                 ) : null}
-                                <DoseDecision
-                                  id={r.id}
-                                  decision="retire"
-                                  label="Retirer"
-                                  confirm="Retirer cette dose ? Elle ne sera plus proposée."
-                                />
+                                {access.can_validate ? (
+                                  <DoseDecision
+                                    id={r.id}
+                                    decision="retire"
+                                    label="Retirer"
+                                    confirm="Retirer cette dose ? Elle ne sera plus proposée."
+                                  />
+                                ) : null}
                               </div>
                             ) : null}
                           </td>

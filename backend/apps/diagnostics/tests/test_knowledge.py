@@ -5,7 +5,12 @@ from django.db import IntegrityError, transaction
 from rest_framework.test import APIClient
 
 from apps.agriculture.models import Crop
-from apps.diagnostics.models import IssueCrop, KnowledgeRevision, PlantHealthIssue
+from apps.diagnostics.models import (
+    AgronomistProfile,
+    IssueCrop,
+    KnowledgeRevision,
+    PlantHealthIssue,
+)
 from apps.diagnostics.seed import load_seed
 from apps.organizations import services as org_services
 from apps.organizations.models import Organization
@@ -24,6 +29,13 @@ def client(user):
 def pest_ai_agronomist(make_org, make_member):
     org = make_org("PEST AI", organization_type=Organization.OrganizationType.PEST_AI)
     return make_member(org, "agronomist")[0]
+
+
+@pytest.fixture
+def principal(pest_ai_agronomist):
+    """Lot 30B : seul un agronome principal (ou la console) valide et retire."""
+    AgronomistProfile.objects.create(user=pest_ai_agronomist, is_principal=True)
+    return pest_ai_agronomist
 
 
 @pytest.fixture
@@ -58,7 +70,8 @@ def test_acces_selon_le_role(
         agent: (False, False),
     }
     for user, (view, manage) in expected.items():
-        assert client(user).get(f"{K}access/").json() == {"can_view": view, "can_manage": manage}
+        got = client(user).get(f"{K}access/").json()
+        assert (got["can_view"], got["can_manage"]) == (view, manage)
     assert client(agent).get(f"{K}issues/").status_code == 403
     assert client(coop_agronomist).get(f"{K}issues/").status_code == 200
     res = client(coop_agronomist).post(
@@ -67,8 +80,8 @@ def test_acces_selon_le_role(
     assert res.status_code == 403
 
 
-def test_creation_validation_et_modification(pest_ai_agronomist):
-    c = client(pest_ai_agronomist)
+def test_creation_validation_et_modification(principal):
+    c = client(principal)
     issue = new_issue(c)
     assert issue["validation_status"] == "draft"
     rice = Crop.objects.get(code="rice")
@@ -107,8 +120,8 @@ def test_creation_validation_et_modification(pest_ai_agronomist):
     assert renamed["changes"]["name_fr"] == ["Rouille test", "Rouille du riz"]
 
 
-def test_zones_conduites_retrait_et_filtres(pest_ai_agronomist):
-    c = client(pest_ai_agronomist)
+def test_zones_conduites_retrait_et_filtres(principal):
+    c = client(principal)
     issue = new_issue(c)
     rice = Crop.objects.get(code="rice")
     ic = c.post(

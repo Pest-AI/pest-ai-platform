@@ -99,6 +99,8 @@ export default async function KnowledgeIssuePage({
   const crops = issue.crops;
   const current: IssueCrop | undefined = crops.find((c) => c.crop.code === sp.culture) ?? crops[0];
   const manage = access.can_manage;
+  // Lot 30B : un agronome simple propose ; valider ou retirer est réservé aux principaux.
+  const validator = Boolean(access.can_validate);
   const page = issue.id;
   const missingCrops = allCrops.filter((c) => !crops.some((ic) => ic.crop.id === c.id));
   const missingZones = current ? zones.filter((z) => !current.zones.some((zc) => zc.zone.id === z.id)) : [];
@@ -130,14 +132,14 @@ export default async function KnowledgeIssuePage({
           </div>
           {manage ? (
             <div className="flex flex-wrap items-center gap-2">
-              <Decisions kind="issue" id={issue.id} status={issue.validation_status} issuePage={page} />
+              {validator ? <Decisions kind="issue" id={issue.id} status={issue.validation_status} issuePage={page} /> : null}
               <EntryDialog
                 kind="issue"
                 title="Modifier le problème"
                 trigger="Modifier"
                 values={issue as unknown as Record<string, unknown>}
                 hidden={{ id: issue.id, issue_page: page }}
-                canValidate={manage}
+                canValidate={validator}
               />
             </div>
           ) : null}
@@ -184,7 +186,7 @@ export default async function KnowledgeIssuePage({
               triggerVariant="ghost"
               hidden={{ issue: issue.id, issue_page: page }}
               pickers={[{ name: "crop", label: "Culture", options: missingCrops.map((c) => ({ value: c.id, label: c.name_fr })), required: true }]}
-              canValidate={manage}
+              canValidate={validator}
             />
           </span>
         ) : null}
@@ -192,7 +194,7 @@ export default async function KnowledgeIssuePage({
 
       {current ? (
         <div className="mt-5 space-y-6">
-          <Recognition ic={current} manage={manage} page={page} others={others} />
+          <Recognition ic={current} manage={manage} validator={validator} page={page} others={others} />
 
           <section aria-labelledby="zones">
             <div className="flex items-center justify-between gap-3">
@@ -206,13 +208,13 @@ export default async function KnowledgeIssuePage({
                   trigger="Zone"
                   hidden={{ issue_crop: current.id, issue_page: page }}
                   pickers={[{ name: "zone", label: "Zone", options: missingZones.map((z) => ({ value: z.id, label: z.name })), required: true }]}
-                  canValidate={manage}
+                  canValidate={validator}
                 />
               ) : null}
             </div>
             <div className="mt-3 grid gap-3 lg:grid-cols-2">
               {current.zones.length ? (
-                current.zones.map((z) => <ZoneCard key={z.id} z={z} manage={manage} page={page} />)
+                current.zones.map((z) => <ZoneCard key={z.id} z={z} manage={manage} validator={validator} page={page} />)
               ) : (
                 <p className="text-[14px] text-muted">Aucune zone renseignée pour cette culture.</p>
               )}
@@ -232,13 +234,13 @@ export default async function KnowledgeIssuePage({
                   trigger="Conduite à tenir"
                   hidden={{ issue_crop: current.id, issue_page: page }}
                   pickers={[{ name: "zone", label: "Zone", options: zones.map((z) => ({ value: z.id, label: z.name })) }]}
-                  canValidate={manage}
+                  canValidate={validator}
                 />
               ) : null}
             </div>
             <div className="mt-3 space-y-3">
               {current.protocols.length ? (
-                current.protocols.map((p) => <ProtocolCard key={p.id} p={p} manage={manage} page={page} zones={zones} />)
+                current.protocols.map((p) => <ProtocolCard key={p.id} p={p} manage={manage} validator={validator} page={page} zones={zones} />)
               ) : (
                 <Card className="px-5 py-6 text-[14px] text-muted">
                   Aucune conduite à tenir documentée pour cette culture. À compléter par l&apos;agronome.
@@ -276,7 +278,7 @@ export default async function KnowledgeIssuePage({
   );
 }
 
-function Recognition({ ic, manage, page, others }: { ic: IssueCrop; manage: boolean; page: string; others: Option[] }) {
+function Recognition({ ic, manage, validator, page, others }: { ic: IssueCrop; manage: boolean; validator: boolean; page: string; others: Option[] }) {
   const organs: [string, string | undefined][] = [
     ["Feuilles", ic.symptoms_leaves],
     ["Tiges, collet, gaines", ic.symptoms_stems],
@@ -300,7 +302,7 @@ function Recognition({ ic, manage, page, others }: { ic: IssueCrop; manage: bool
         </div>
         {manage ? (
           <div className="flex flex-wrap items-center gap-2">
-            <Decisions kind="crop" id={ic.id} status={ic.validation_status} issuePage={page} />
+            {validator ? <Decisions kind="crop" id={ic.id} status={ic.validation_status} issuePage={page} /> : null}
             <EntryDialog
               kind="crop"
               title={`Reconnaître sur ${ic.crop.name_fr.toLowerCase()}`}
@@ -316,7 +318,7 @@ function Recognition({ ic, manage, page, others }: { ic: IssueCrop; manage: bool
                   value: ic.look_alikes.map((l) => l.id),
                 },
               ]}
-              canValidate={manage}
+              canValidate={validator}
             />
           </div>
         ) : null}
@@ -353,7 +355,7 @@ function Recognition({ ic, manage, page, others }: { ic: IssueCrop; manage: bool
   );
 }
 
-function ZoneCard({ z, manage, page }: { z: ZoneContext; manage: boolean; page: string }) {
+function ZoneCard({ z, manage, validator, page }: { z: ZoneContext; manage: boolean; validator: boolean; page: string }) {
   const months = new Set((z.risk_months ?? []) as number[]);
   const seasons = (z.risk_seasons ?? []) as string[];
   const doubtful = z.presence === "doubtful" || z.presence === "absent";
@@ -372,14 +374,14 @@ function ZoneCard({ z, manage, page }: { z: ZoneContext; manage: boolean; page: 
         </div>
         {manage ? (
           <div className="flex flex-wrap items-center gap-1.5">
-            <Decisions kind="zone" id={z.id} status={z.validation_status} issuePage={page} />
+            {validator ? <Decisions kind="zone" id={z.id} status={z.validation_status} issuePage={page} /> : null}
             <EntryDialog
               kind="zone"
               title={`Contexte · ${z.zone.name}`}
               trigger="Modifier"
               values={z as unknown as Record<string, unknown>}
               hidden={{ id: z.id, issue_page: page }}
-              canValidate={manage}
+              canValidate={validator}
             />
           </div>
         ) : null}
@@ -408,7 +410,7 @@ function ZoneCard({ z, manage, page }: { z: ZoneContext; manage: boolean; page: 
   );
 }
 
-function ProtocolCard({ p, manage, page, zones }: { p: Protocol; manage: boolean; page: string; zones: { id: string; name: string }[] }) {
+function ProtocolCard({ p, manage, validator, page, zones }: { p: Protocol; manage: boolean; validator: boolean; page: string; zones: { id: string; name: string }[] }) {
   const blocks: [string, string | undefined][] = [
     ["Signes à ce niveau", p.severity_signs],
     ["Stades", p.stages],
@@ -437,7 +439,7 @@ function ProtocolCard({ p, manage, page, zones }: { p: Protocol; manage: boolean
         </div>
         {manage ? (
           <div className="flex flex-wrap items-center gap-1.5">
-            <Decisions kind="protocol" id={p.id} status={p.validation_status} issuePage={page} />
+            {validator ? <Decisions kind="protocol" id={p.id} status={p.validation_status} issuePage={page} /> : null}
             <EntryDialog
               kind="protocol"
               title="Modifier la conduite à tenir"
@@ -445,7 +447,7 @@ function ProtocolCard({ p, manage, page, zones }: { p: Protocol; manage: boolean
               values={p as unknown as Record<string, unknown>}
               hidden={{ id: p.id, issue_page: page }}
               pickers={[{ name: "zone", label: "Zone", options: zones.map((z) => ({ value: z.id, label: z.name })), value: p.zone?.id ?? "" }]}
-              canValidate={manage}
+              canValidate={validator}
             />
           </div>
         ) : null}

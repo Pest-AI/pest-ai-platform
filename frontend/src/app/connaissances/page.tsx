@@ -80,10 +80,10 @@ export default async function KnowledgePage({ searchParams }: { searchParams: Pr
             <EntryDialog
               kind="issue"
               title="Nouveau problème"
-              description="Il sera « à valider » tant qu'un agronome ne l'a pas validé."
+              description="Il sera « à valider » tant qu'un agronome principal ne l'a pas validé."
               trigger="Nouveau problème"
               triggerVariant="primary"
-              canValidate={access.can_manage}
+              canValidate={Boolean(access.can_validate)}
             />
           ) : null
         }

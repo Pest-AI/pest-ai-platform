@@ -170,6 +170,7 @@ class ItineraryOptionsSerializer(serializers.Serializer):
         many=True,
     )
     can_manage = serializers.BooleanField()
+    can_validate = serializers.BooleanField(help_text="Agronome principal ou console.")
 
 
 # ── Suivi d'un cycle ─────────────────────────────────────────────────────

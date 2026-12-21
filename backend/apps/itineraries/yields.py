@@ -320,6 +320,9 @@ def save_reference(ref: ReferenceYield | None, *, by, **data) -> ReferenceYield:
 
 @transaction.atomic
 def decide_reference(ref: ReferenceYield, *, decision: str, by) -> ReferenceYield:
+    from apps.diagnostics.access import require_validator
+
+    require_validator(by)  # lot 30B : réservé aux agronomes principaux et à la console
     if decision == "validate":
         if ref.status != ItineraryStatus.DRAFT:
             raise ValidationError("Seul un brouillon se valide.")

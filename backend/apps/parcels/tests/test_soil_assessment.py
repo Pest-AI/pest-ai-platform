@@ -39,9 +39,13 @@ def agent(org, make_member):
 
 @pytest.fixture
 def reviewer(make_org, make_member):
+    from apps.diagnostics.models import AgronomistProfile
+
     pest_ai = make_org("PEST AI", organization_type=Organization.OrganizationType.PEST_AI)
+    user = make_member(pest_ai, "agronomist")[0]
+    AgronomistProfile.objects.create(user=user, is_principal=True)  # lot 30B : il valide
     c = APIClient()
-    c.force_authenticate(user=make_member(pest_ai, "agronomist")[0])
+    c.force_authenticate(user=user)
     return c
 
 

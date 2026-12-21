@@ -163,7 +163,7 @@ export default async function SoilThresholdsPage() {
                                     notes: r.notes,
                                   }}
                                 />
-                                {r.status === "draft" ? (
+                                {access.can_validate && r.status === "draft" ? (
                                   <ThresholdDecision
                                     id={r.id}
                                     decision="validate"
@@ -171,12 +171,14 @@ export default async function SoilThresholdsPage() {
                                     confirm="Valider ce seuil ? Il servira au bilan de sol des parcelles."
                                   />
                                 ) : null}
-                                <ThresholdDecision
-                                  id={r.id}
-                                  decision="retire"
-                                  label="Retirer"
-                                  confirm="Retirer ce seuil ? Il ne servira plus au bilan de sol."
-                                />
+                                {access.can_validate ? (
+                                  <ThresholdDecision
+                                    id={r.id}
+                                    decision="retire"
+                                    label="Retirer"
+                                    confirm="Retirer ce seuil ? Il ne servira plus au bilan de sol."
+                                  />
+                                ) : null}
                               </div>
                             ) : null}
                           </td>

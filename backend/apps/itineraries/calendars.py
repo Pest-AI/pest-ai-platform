@@ -306,6 +306,9 @@ def save_calendar(cal: CropCalendar | None, *, by, stages: list[dict] | None = N
 
 @transaction.atomic
 def decide_calendar(cal: CropCalendar, *, decision: str, by) -> CropCalendar:
+    from apps.diagnostics.access import require_validator
+
+    require_validator(by)  # lot 30B : réservé aux agronomes principaux et à la console
     if decision == "validate":
         if cal.status != ItineraryStatus.DRAFT:
             raise ValidationError("Seul un brouillon se valide.")
