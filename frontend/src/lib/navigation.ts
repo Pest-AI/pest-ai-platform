@@ -50,7 +50,7 @@ export const KNOWLEDGE_ITEM: NavItem = {
   match: ["/connaissances"],
 };
 
-const KNOWLEDGE_TABS: NavTab[] = [
+export const KNOWLEDGE_TABS: NavTab[] = [
   { label: "Base de connaissances", href: "/connaissances" },
   // Lot 26C : fiches à valider, réparties entre agronomes.
   { label: "À valider", href: "/connaissances/a-valider" },
@@ -316,4 +316,15 @@ export function activeTab(tabs: NavTab[], path: string): NavTab | null {
       best = tab;
   }
   return best;
+}
+
+/**
+ * Lot 33 : onglets affichés sous la barre du haut. Dans la console, les pages des référentiels
+ * (« /connaissances/… ») montrent les onglets des référentiels (Variétés, Itinéraires,
+ * Calendriers…) au lieu de ceux de la rubrique Agronomie, sinon ces pages restent introuvables.
+ */
+export function sectionTabs(item: NavItem | null | undefined, activeHref: string, console: boolean): NavTab[] | null {
+  if (console && (activeHref === "/connaissances" || activeHref.startsWith("/connaissances/")))
+    return KNOWLEDGE_TABS;
+  return item?.tabs && item.tabs.length > 1 ? item.tabs : null;
 }

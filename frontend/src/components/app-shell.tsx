@@ -46,6 +46,7 @@ import {
   KNOWLEDGE_ITEM,
   activeItem,
   activeTab,
+  sectionTabs,
   type NavIcon,
   type NavItem,
   type NavSection,
@@ -421,7 +422,7 @@ export async function AppShell({
     ? { "/agronome": await getUrgentTodoCount() }
     : {};
   const current = activeItem(nav, activeHref, console ? [ADMIN_SETTINGS] : []);
-  const tabs = current?.tabs && current.tabs.length > 1 ? current.tabs : null;
+  const tabs = sectionTabs(current, activeHref, console);
   const tab = tabs ? activeTab(tabs, activeHref) : null;
   // Lot 26F : barre réduite aux icônes si l'utilisateur l'a choisi (cookie lu ici : pas de saut).
   const collapsed = isCollapsed((await cookies()).get(SIDEBAR_COOKIE)?.value);
