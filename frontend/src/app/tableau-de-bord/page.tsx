@@ -381,22 +381,33 @@ export default async function DashboardPage() {
       {pending ? (
         <Link
           href="/suivi"
-          className="flex items-center gap-4 rounded-[26px] bg-gold px-5 py-4 text-deep shadow-pop transition-transform hover:-translate-y-0.5 sm:px-6"
+          className="group flex items-center gap-3 rounded-[20px] bg-gold px-4 py-3.5 text-deep shadow-pop transition-all hover:-translate-y-0.5 active:scale-[0.99] sm:gap-4 sm:rounded-[26px] sm:px-6 sm:py-4"
         >
-          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-deep text-gold">
-            <BellRing className="size-5" aria-hidden />
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-deep text-gold sm:size-12">
+            <BellRing className="size-4.5 sm:size-5" aria-hidden />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block font-display text-[19px] leading-6 font-bold">
-              {pending} chose{pending > 1 ? "s" : ""} demande
+            <span className="block font-display text-[16px] leading-snug font-bold sm:text-[19px] sm:leading-6">
+              <span className="tabular rounded-md bg-white/60 px-1.5 py-0.5 font-mono text-[14.5px] font-extrabold text-deep/90 sm:px-2 sm:text-[17px]">
+                {pending}
+              </span>{" "}
+              chose{pending > 1 ? "s" : ""} demande
               {pending > 1 ? "nt" : ""} votre attention
             </span>
-            <span className="block text-[13.5px]">
-              {late ? `Dont ${late} en retard. ` : ""}Demandes d&apos;aide,
-              récoltes à confirmer et diagnostics.
+
+            <span className="mt-1 block text-[15px] leading-snug text-deep/90 sm:text-[18px]">
+              {late ? (
+                <span className="mr-1 inline-flex items-center rounded-md bg-white/60 px-2.5 py-0.5 font-mono font-extrabold text-deep">
+                  Dont {late} en retard
+                </span>
+              ) : null}
+              <span>Demandes d&apos;aide, récoltes à confirmer et diagnostics.</span>
             </span>
           </span>
-          <ArrowRight className="size-5 shrink-0" aria-hidden />
+          <ArrowRight
+            className="size-4.5 shrink-0 transition-transform group-hover:translate-x-0.5 sm:size-5"
+            aria-hidden
+          />
         </Link>
       ) : null}
 
@@ -426,7 +437,7 @@ export default async function DashboardPage() {
 
       <nav
         aria-label="Accès rapides"
-        className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4"
+        className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
       >
         {tiles.map((t) => (
           <TileLink key={t.label} tile={t} />
@@ -598,37 +609,42 @@ function TileLink({ tile }: { tile: Tile }) {
   return (
     <Link
       href={tile.href}
-      className="group flex flex-col gap-3 rounded-[26px] bg-canvas p-4 shadow-card transition-shadow hover:shadow-pop sm:p-5"
+      className="group flex h-full rounded-xl flex-col gap-2 bg-canvas px-3.5 py-3 transition-all hover:border-forest/40 hover:shadow-md hover:shadow-forest/15 sm:gap-2.5 sm:px-5 sm:py-4"
     >
       <span className="flex items-center justify-between gap-2">
-        <span className="grid size-11 place-items-center rounded-full bg-forest text-gold">
-          <Icon className="size-5" aria-hidden />
+        <span className="flex min-w-0 items-center gap-2.5">
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-forest text-gold sm:size-9">
+            <Icon className="size-4 sm:size-4.5" aria-hidden />
+          </span>
+          <span className="tabular truncate font-display text-[20px] leading-none font-bold text-ink sm:text-[24px]">
+            {tile.value}
+            {tile.unit ? (
+              <span className="ml-1 text-[13px] font-medium text-muted sm:ml-1.5 sm:text-[14px]">
+                {tile.unit}
+              </span>
+            ) : null}
+          </span>
         </span>
         <ArrowRight
-          className="size-4 text-muted transition-transform group-hover:translate-x-0.5"
+          className="size-3.5 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-forest sm:size-4"
           aria-hidden
         />
       </span>
-      <span>
-        <span className="block font-display text-[17px] font-bold">
+
+      <span className="flex flex-1 flex-col">
+        <span className="block truncate text-[12.5px] font-bold text-ink sm:text-[13.5px]">
           {tile.label}
         </span>
-        <span className="mt-1 block">
-          <span className="tabular font-mono text-[24px] leading-none font-semibold">
-            {tile.value}
+        {tile.hint ? (
+          <span
+            className={cn(
+              "mt-0.5 line-clamp-1 block text-[11.5px] leading-4 sm:text-[12px]",
+              tile.warn ? "font-medium text-warning" : "text-muted/80",
+            )}
+          >
+            {tile.hint}
           </span>
-          {tile.unit ? (
-            <span className="ml-1.5 text-[13px] text-muted">{tile.unit}</span>
-          ) : null}
-        </span>
-        <span
-          className={cn(
-            "mt-1.5 line-clamp-2 block text-[12.5px] leading-4",
-            tile.warn ? "font-medium text-warning" : "text-muted",
-          )}
-        >
-          {tile.hint}
-        </span>
+        ) : null}
       </span>
     </Link>
   );
