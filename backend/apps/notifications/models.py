@@ -32,6 +32,7 @@ class Kind(models.TextChoices):
     DECLARATION_DONE = "declaration_done", "Déclaration confirmée ou refusée"
     ADVICE = "advice", "Conseil de l'agronome"
     TEAM_INVITATION = "team_invitation", "Équipe agronomique : invitation ou réponse"
+    TASK = "task", "Tâche de l'équipe agronomique"
 
 
 class Notification(BaseModel):

@@ -527,6 +527,242 @@ paths:
               schema:
                 $ref: '#/components/schemas/Todo'
           description: ''
+  /api/v1/agronomy/tasks/:
+    get:
+      operationId: agronomy_tasks_list
+      description: 'Les tâches de l''utilisateur. Un agronome principal peut demander
+        celles d''une personne (`assignee`) ou de toute l''équipe (`assignee=all`).
+        Filtre de période (`from`, `to`) : tâches qui chevauchent la période. Les
+        tâches annulées n''apparaissent jamais.'
+      summary: Tâches
+      parameters:
+      - in: query
+        name: assignee
+        schema:
+          type: string
+        description: '`me` (défaut), `all` ou un identifiant.'
+      - in: query
+        name: from
+        schema:
+          type: string
+        description: AAAA-MM-JJ
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: '`open`, `done` ou une étape.'
+      - in: query
+        name: to
+        schema:
+          type: string
+        description: AAAA-MM-JJ
+      tags:
+      - Programme de l'équipe agronomique
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+          description: ''
+    post:
+      operationId: agronomy_tasks_create
+      summary: Confier une tâche
+      tags:
+      - Programme de l'équipe agronomique
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TaskWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TaskWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          description: ''
+  /api/v1/agronomy/tasks/{id}/:
+    get:
+      operationId: agronomy_tasks_retrieve
+      summary: Une tâche
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Programme de l'équipe agronomique
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          description: ''
+    patch:
+      operationId: agronomy_tasks_partial_update
+      description: 'Agronome principal ou console : titre, dates, charge, personne…'
+      summary: Modifier une tâche
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Programme de l'équipe agronomique
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTaskWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedTaskWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedTaskWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          description: ''
+  /api/v1/agronomy/tasks/{id}/cancel/:
+    post:
+      operationId: agronomy_tasks_cancel_create
+      description: La tâche disparaît des écrans ; elle reste dans l'historique.
+      summary: Annuler une tâche
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Programme de l'équipe agronomique
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/agronomy/tasks/{id}/status/:
+    post:
+      operationId: agronomy_tasks_status_create
+      description: À faire, en cours, terminée (avec un compte rendu facultatif).
+      summary: Avancer une tâche
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Programme de l'équipe agronomique
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskStatusWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TaskStatusWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TaskStatusWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          description: ''
+  /api/v1/agronomy/tasks/context/:
+    get:
+      operationId: agronomy_tasks_context_retrieve
+      summary: Droits et charge de l'équipe
+      tags:
+      - Programme de l'équipe agronomique
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkplanContext'
+          description: ''
+  /api/v1/agronomy/tasks/plan/:
+    get:
+      operationId: agronomy_tasks_plan_retrieve
+      description: Les lignes du plan (culture × travail), leurs dates, leur charge,
+        la répartition par défaut (a/b) et la personne qui a déjà reçu la ligne.
+      summary: Plan de démarrage 2027
+      tags:
+      - Programme de l'équipe agronomique
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+          description: ''
+    post:
+      operationId: agronomy_tasks_plan_create
+      description: 'Une personne par ligne. Les lignes déjà attribuées sont ignorées.
+        `dry_run` : calcule la charge de chacun sans rien créer.'
+      summary: Attribuer le plan de démarrage
+      tags:
+      - Programme de l'équipe agronomique
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanApplyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PlanApplyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PlanApplyRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanResult'
+          description: ''
   /api/v1/auth/activate/:
     post:
       operationId: auth_activate_create
@@ -19945,6 +20181,7 @@ components:
       - declaration_done
       - advice
       - team_invitation
+      - task
       type: string
       description: |-
         * `diagnostic_new` - Nouvelle demande de diagnostic
@@ -19967,6 +20204,7 @@ components:
         * `declaration_done` - Déclaration confirmée ou refusée
         * `advice` - Conseil de l'agronome
         * `team_invitation` - Équipe agronomique : invitation ou réponse
+        * `task` - Tâche de l'équipe agronomique
     NullEnum:
       enum:
       - null
@@ -23804,6 +24042,38 @@ components:
           maxLength: 255
         notes:
           type: string
+    PatchedTaskWriteRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+        assignee:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/TaskKindEnum'
+        crop:
+          type: string
+          description: Code de la culture.
+        start_on:
+          type: string
+          format: date
+        due_on:
+          type: string
+          format: date
+        effort_days:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,1})?$
+        priority:
+          $ref: '#/components/schemas/TaskPriorityEnum'
+        link:
+          type: string
+          maxLength: 300
     PatchedZoneContextWriteRequest:
       type: object
       properties:
@@ -24110,6 +24380,49 @@ components:
           maxLength: 12
       required:
       - pin
+    Plan:
+      type: object
+      properties:
+        code:
+          type: string
+        start_on:
+          type: string
+          format: date
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanLine'
+      required:
+      - code
+      - lines
+      - start_on
+    PlanApplyRequest:
+      type: object
+      properties:
+        assignments:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanAssignmentRequest'
+        dry_run:
+          type: boolean
+          default: false
+      required:
+      - assignments
+    PlanAssignmentRequest:
+      type: object
+      properties:
+        crop:
+          type: string
+          minLength: 1
+        kind:
+          $ref: '#/components/schemas/TaskKindEnum'
+        assignee:
+          type: string
+          format: uuid
+      required:
+      - assignee
+      - crop
+      - kind
     PlanItinerary:
       type: object
       properties:
@@ -24138,6 +24451,80 @@ components:
       - status
       - version
       - zone
+    PlanLine:
+      type: object
+      properties:
+        crop:
+          type: string
+        crop_name:
+          type: string
+        kind:
+          $ref: '#/components/schemas/TaskKindEnum'
+        start_on:
+          type: string
+          format: date
+        due_on:
+          type: string
+          format: date
+        effort_days:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,1})?$
+        side:
+          allOf:
+          - $ref: '#/components/schemas/SideEnum'
+          description: |-
+            Répartition par défaut.
+
+            * `a` - a
+            * `b` - b
+        assigned_to:
+          allOf:
+          - $ref: '#/components/schemas/TaskPerson'
+          nullable: true
+          description: Déjà attribuée par ce plan.
+      required:
+      - assigned_to
+      - crop
+      - crop_name
+      - due_on
+      - effort_days
+      - kind
+      - side
+      - start_on
+    PlanLoad:
+      type: object
+      properties:
+        person:
+          $ref: '#/components/schemas/TaskPerson'
+        effort_days:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,1})?$
+        tasks:
+          type: integer
+      required:
+      - effort_days
+      - person
+      - tasks
+    PlanResult:
+      type: object
+      properties:
+        created:
+          type: integer
+        skipped:
+          type: integer
+        dry_run:
+          type: boolean
+        load:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanLoad'
+      required:
+      - created
+      - dry_run
+      - load
+      - skipped
     PlanStep:
       type: object
       properties:
@@ -28085,6 +28472,14 @@ components:
         * `female` - Femme
         * `male` - Homme
         * `unspecified` - Non précisé
+    SideEnum:
+      enum:
+      - a
+      - b
+      type: string
+      description: |-
+        * `a` - a
+        * `b` - b
     SiteHistory:
       type: object
       properties:
@@ -29582,6 +29977,233 @@ components:
       - resolved_by_name
       - server_row_version
       - summary
+    Task:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        assignee:
+          allOf:
+          - $ref: '#/components/schemas/TaskPerson'
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/TaskKindEnum'
+          readOnly: true
+          default: other
+        crop:
+          allOf:
+          - $ref: '#/components/schemas/TaskCrop'
+          readOnly: true
+          nullable: true
+        start_on:
+          type: string
+          format: date
+          readOnly: true
+        due_on:
+          type: string
+          format: date
+          readOnly: true
+        effort_days:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,1})?$
+          readOnly: true
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/TaskPriorityEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/TaskStatusEnum'
+          readOnly: true
+          default: todo
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        done_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        outcome:
+          type: string
+          readOnly: true
+          description: Compte rendu à la fin.
+        link:
+          type: string
+          readOnly: true
+          description: Page du Web OS où faire le travail.
+        plan_code:
+          type: string
+          readOnly: true
+          default: ''
+          description: Plan qui a créé la tâche.
+        created_by:
+          allOf:
+          - $ref: '#/components/schemas/TaskPerson'
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - assignee
+      - created_at
+      - created_by
+      - crop
+      - description
+      - done_at
+      - due_on
+      - effort_days
+      - id
+      - kind
+      - link
+      - outcome
+      - plan_code
+      - priority
+      - start_on
+      - started_at
+      - status
+      - title
+      - updated_at
+    TaskCrop:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name_fr:
+          type: string
+      required:
+      - code
+      - id
+      - name_fr
+    TaskKindEnum:
+      enum:
+      - varieties
+      - knowledge
+      - itinerary
+      - calendar
+      - yield
+      - reference_campaign
+      - review
+      - diagnostics
+      - other
+      type: string
+      description: |-
+        * `varieties` - Variétés
+        * `knowledge` - Fiches maladies et ravageurs
+        * `itinerary` - Itinéraire technique
+        * `calendar` - Calendrier cultural
+        * `yield` - Rendement de référence
+        * `reference_campaign` - Campagne type
+        * `review` - Relecture
+        * `diagnostics` - Diagnostics
+        * `other` - Autre
+    TaskPerson:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+      required:
+      - first_name
+      - id
+      - last_name
+    TaskPriorityEnum:
+      enum:
+      - normal
+      - high
+      type: string
+      description: |-
+        * `normal` - Normale
+        * `high` - Haute
+    TaskStatusEnum:
+      enum:
+      - todo
+      - in_progress
+      - done
+      - cancelled
+      type: string
+      description: |-
+        * `todo` - À faire
+        * `in_progress` - En cours
+        * `done` - Terminée
+        * `cancelled` - Annulée
+    TaskStatusWriteRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/TaskStatusWriteStatusEnum'
+        outcome:
+          type: string
+          default: ''
+      required:
+      - status
+    TaskStatusWriteStatusEnum:
+      enum:
+      - todo
+      - in_progress
+      - done
+      type: string
+      description: |-
+        * `todo` - À faire
+        * `in_progress` - En cours
+        * `done` - Terminée
+    TaskWriteRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+        assignee:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/TaskKindEnum'
+        crop:
+          type: string
+          description: Code de la culture.
+        start_on:
+          type: string
+          format: date
+        due_on:
+          type: string
+          format: date
+        effort_days:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,1})?$
+        priority:
+          $ref: '#/components/schemas/TaskPriorityEnum'
+        link:
+          type: string
+          maxLength: 300
     Team:
       type: object
       properties:
@@ -29597,6 +30219,32 @@ components:
       required:
       - members
       - without_lead
+    TeamLoad:
+      type: object
+      properties:
+        person:
+          $ref: '#/components/schemas/TaskPerson'
+        planned_days:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,1})?$
+        done_days:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,1})?$
+        open:
+          type: integer
+        late:
+          type: integer
+        due_this_week:
+          type: integer
+      required:
+      - done_days
+      - due_this_week
+      - late
+      - open
+      - person
+      - planned_days
     TeamMember:
       type: object
       properties:
@@ -30238,6 +30886,20 @@ components:
         * `late` - late
         * `too_late` - too_late
         * `past` - past
+    WorkplanContext:
+      type: object
+      properties:
+        can_manage:
+          type: boolean
+          description: Agronome principal ou console.
+        team:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamLoad'
+          description: Vide si l'utilisateur ne gère pas.
+      required:
+      - can_manage
+      - team
     WorkspaceContext:
       type: object
       properties:

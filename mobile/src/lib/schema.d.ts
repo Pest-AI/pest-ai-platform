@@ -372,6 +372,129 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agronomy/tasks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tâches
+         * @description Les tâches de l'utilisateur. Un agronome principal peut demander celles d'une personne (`assignee`) ou de toute l'équipe (`assignee=all`). Filtre de période (`from`, `to`) : tâches qui chevauchent la période. Les tâches annulées n'apparaissent jamais.
+         */
+        get: operations["agronomy_tasks_list"];
+        put?: never;
+        /** Confier une tâche */
+        post: operations["agronomy_tasks_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomy/tasks/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Une tâche */
+        get: operations["agronomy_tasks_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier une tâche
+         * @description Agronome principal ou console : titre, dates, charge, personne…
+         */
+        patch: operations["agronomy_tasks_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/agronomy/tasks/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Annuler une tâche
+         * @description La tâche disparaît des écrans ; elle reste dans l'historique.
+         */
+        post: operations["agronomy_tasks_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomy/tasks/{id}/status/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Avancer une tâche
+         * @description À faire, en cours, terminée (avec un compte rendu facultatif).
+         */
+        post: operations["agronomy_tasks_status_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomy/tasks/context/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Droits et charge de l'équipe */
+        get: operations["agronomy_tasks_context_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomy/tasks/plan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plan de démarrage 2027
+         * @description Les lignes du plan (culture × travail), leurs dates, leur charge, la répartition par défaut (a/b) et la personne qui a déjà reçu la ligne.
+         */
+        get: operations["agronomy_tasks_plan_retrieve"];
+        put?: never;
+        /**
+         * Attribuer le plan de démarrage
+         * @description Une personne par ligne. Les lignes déjà attribuées sont ignorées. `dry_run` : calcule la charge de chacun sans rien créer.
+         */
+        post: operations["agronomy_tasks_plan_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/activate/": {
         parameters: {
             query?: never;
@@ -9225,9 +9348,10 @@ export interface components {
          *     * `declaration_done` - Déclaration confirmée ou refusée
          *     * `advice` - Conseil de l'agronome
          *     * `team_invitation` - Équipe agronomique : invitation ou réponse
+         *     * `task` - Tâche de l'équipe agronomique
          * @enum {string}
          */
-        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert" | "budget" | "cycle_delay" | "help_request" | "help_reply" | "producer_new" | "weather_alert" | "crop_alert" | "weekly_summary" | "agenda_reminder" | "declaration_new" | "declaration_done" | "advice" | "team_invitation";
+        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert" | "budget" | "cycle_delay" | "help_request" | "help_reply" | "producer_new" | "weather_alert" | "crop_alert" | "weekly_summary" | "agenda_reminder" | "declaration_new" | "declaration_done" | "advice" | "team_invitation" | "task";
         /** @enum {unknown} */
         NullEnum: null;
         Observation: {
@@ -10957,6 +11081,23 @@ export interface components {
             source?: string;
             notes?: string;
         };
+        PatchedTaskWriteRequest: {
+            title?: string;
+            description?: string;
+            /** Format: uuid */
+            assignee?: string;
+            kind?: components["schemas"]["TaskKindEnum"];
+            /** @description Code de la culture. */
+            crop?: string;
+            /** Format: date */
+            start_on?: string;
+            /** Format: date */
+            due_on?: string;
+            /** Format: decimal */
+            effort_days?: string;
+            priority?: components["schemas"]["TaskPriorityEnum"];
+            link?: string;
+        };
         PatchedZoneContextWriteRequest: {
             /**
              * @description Valider en même temps.
@@ -11082,6 +11223,23 @@ export interface components {
             current_password?: string;
             current_pin?: string;
         };
+        Plan: {
+            code: string;
+            /** Format: date */
+            start_on: string;
+            lines: components["schemas"]["PlanLine"][];
+        };
+        PlanApplyRequest: {
+            assignments: components["schemas"]["PlanAssignmentRequest"][];
+            /** @default false */
+            dry_run: boolean;
+        };
+        PlanAssignmentRequest: {
+            crop: string;
+            kind: components["schemas"]["TaskKindEnum"];
+            /** Format: uuid */
+            assignee: string;
+        };
         PlanItinerary: {
             /** Format: uuid */
             id: string;
@@ -11091,6 +11249,38 @@ export interface components {
             zone: components["schemas"]["ItinZoneRef"] | null;
             season_label: string;
             source: string;
+        };
+        PlanLine: {
+            crop: string;
+            crop_name: string;
+            kind: components["schemas"]["TaskKindEnum"];
+            /** Format: date */
+            start_on: string;
+            /** Format: date */
+            due_on: string;
+            /** Format: decimal */
+            effort_days: string;
+            /**
+             * @description Répartition par défaut.
+             *
+             *     * `a` - a
+             *     * `b` - b
+             */
+            side: components["schemas"]["SideEnum"];
+            /** @description Déjà attribuée par ce plan. */
+            assigned_to: components["schemas"]["TaskPerson"] | null;
+        };
+        PlanLoad: {
+            person: components["schemas"]["TaskPerson"];
+            /** Format: decimal */
+            effort_days: string;
+            tasks: number;
+        };
+        PlanResult: {
+            created: number;
+            skipped: number;
+            dry_run: boolean;
+            load: components["schemas"]["PlanLoad"][];
         };
         PlanStep: {
             /** Format: uuid */
@@ -12756,6 +12946,12 @@ export interface components {
          * @enum {string}
          */
         SexEnum: "female" | "male" | "unspecified";
+        /**
+         * @description * `a` - a
+         *     * `b` - b
+         * @enum {string}
+         */
+        SideEnum: "a" | "b";
         SiteHistory: {
             current: components["schemas"]["SiteProfile"] | null;
             history: components["schemas"]["SiteProfile"][];
@@ -13341,10 +13537,125 @@ export interface components {
             readonly resolution_notes: string;
             readonly can_apply_client: boolean;
         };
+        Task: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly title: string;
+            readonly description: string;
+            readonly assignee: components["schemas"]["TaskPerson"];
+            /** @default other */
+            readonly kind: components["schemas"]["TaskKindEnum"];
+            readonly crop: components["schemas"]["TaskCrop"] | null;
+            /** Format: date */
+            readonly start_on: string;
+            /** Format: date */
+            readonly due_on: string;
+            /** Format: decimal */
+            readonly effort_days: string;
+            readonly priority: components["schemas"]["TaskPriorityEnum"];
+            /** @default todo */
+            readonly status: components["schemas"]["TaskStatusEnum"];
+            /** Format: date-time */
+            readonly started_at: string | null;
+            /** Format: date-time */
+            readonly done_at: string | null;
+            /** @description Compte rendu à la fin. */
+            readonly outcome: string;
+            /** @description Page du Web OS où faire le travail. */
+            readonly link: string;
+            /**
+             * @description Plan qui a créé la tâche.
+             * @default
+             */
+            readonly plan_code: string;
+            readonly created_by: components["schemas"]["TaskPerson"] | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        TaskCrop: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name_fr: string;
+        };
+        /**
+         * @description * `varieties` - Variétés
+         *     * `knowledge` - Fiches maladies et ravageurs
+         *     * `itinerary` - Itinéraire technique
+         *     * `calendar` - Calendrier cultural
+         *     * `yield` - Rendement de référence
+         *     * `reference_campaign` - Campagne type
+         *     * `review` - Relecture
+         *     * `diagnostics` - Diagnostics
+         *     * `other` - Autre
+         * @enum {string}
+         */
+        TaskKindEnum: "varieties" | "knowledge" | "itinerary" | "calendar" | "yield" | "reference_campaign" | "review" | "diagnostics" | "other";
+        TaskPerson: {
+            /** Format: uuid */
+            id: string;
+            first_name: string;
+            last_name: string;
+        };
+        /**
+         * @description * `normal` - Normale
+         *     * `high` - Haute
+         * @enum {string}
+         */
+        TaskPriorityEnum: "normal" | "high";
+        /**
+         * @description * `todo` - À faire
+         *     * `in_progress` - En cours
+         *     * `done` - Terminée
+         *     * `cancelled` - Annulée
+         * @enum {string}
+         */
+        TaskStatusEnum: "todo" | "in_progress" | "done" | "cancelled";
+        TaskStatusWriteRequest: {
+            status: components["schemas"]["TaskStatusWriteStatusEnum"];
+            /** @default  */
+            outcome: string;
+        };
+        /**
+         * @description * `todo` - À faire
+         *     * `in_progress` - En cours
+         *     * `done` - Terminée
+         * @enum {string}
+         */
+        TaskStatusWriteStatusEnum: "todo" | "in_progress" | "done";
+        TaskWriteRequest: {
+            title?: string;
+            description?: string;
+            /** Format: uuid */
+            assignee?: string;
+            kind?: components["schemas"]["TaskKindEnum"];
+            /** @description Code de la culture. */
+            crop?: string;
+            /** Format: date */
+            start_on?: string;
+            /** Format: date */
+            due_on?: string;
+            /** Format: decimal */
+            effort_days?: string;
+            priority?: components["schemas"]["TaskPriorityEnum"];
+            link?: string;
+        };
         Team: {
             members: components["schemas"]["TeamMember"][];
             /** @description Coopératives ouvertes sans référent. */
             without_lead: components["schemas"]["_OrgRef"][];
+        };
+        TeamLoad: {
+            person: components["schemas"]["TaskPerson"];
+            /** Format: decimal */
+            planned_days: string;
+            /** Format: decimal */
+            done_days: string;
+            open: number;
+            late: number;
+            due_this_week: number;
         };
         TeamMember: {
             /** Format: uuid */
@@ -13666,6 +13977,12 @@ export interface components {
          * @enum {string}
          */
         WindowStateEnum: "upcoming" | "open" | "late" | "too_late" | "past";
+        WorkplanContext: {
+            /** @description Agronome principal ou console. */
+            can_manage: boolean;
+            /** @description Vide si l'utilisateur ne gère pas. */
+            team: components["schemas"]["TeamLoad"][];
+        };
         WorkspaceContext: {
             kind: components["schemas"]["WorkspaceContextKindEnum"];
             /** Format: uuid */
@@ -14637,6 +14954,217 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Todo"];
+                };
+            };
+        };
+    };
+    agronomy_tasks_list: {
+        parameters: {
+            query?: {
+                /** @description `me` (défaut), `all` ou un identifiant. */
+                assignee?: string;
+                /** @description AAAA-MM-JJ */
+                from?: string;
+                /** @description `open`, `done` ou une étape. */
+                status?: string;
+                /** @description AAAA-MM-JJ */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"][];
+                };
+            };
+        };
+    };
+    agronomy_tasks_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TaskWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TaskWriteRequest"];
+                "multipart/form-data": components["schemas"]["TaskWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+        };
+    };
+    agronomy_tasks_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+        };
+    };
+    agronomy_tasks_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedTaskWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedTaskWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedTaskWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+        };
+    };
+    agronomy_tasks_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    agronomy_tasks_status_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskStatusWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TaskStatusWriteRequest"];
+                "multipart/form-data": components["schemas"]["TaskStatusWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+        };
+    };
+    agronomy_tasks_context_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkplanContext"];
+                };
+            };
+        };
+    };
+    agronomy_tasks_plan_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"];
+                };
+            };
+        };
+    };
+    agronomy_tasks_plan_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanApplyRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PlanApplyRequest"];
+                "multipart/form-data": components["schemas"]["PlanApplyRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanResult"];
                 };
             };
         };

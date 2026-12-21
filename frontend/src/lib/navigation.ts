@@ -133,7 +133,17 @@ export const COOPERATIVE_NAV: NavSection[] = [
 export const AGRONOMY_NAV: NavSection[] = [
   {
     items: [
-      { label: "À faire", icon: "check", href: "/agronome" },
+      // Lot 30 : « Mon programme », calendrier des tâches confiées par les principaux.
+      {
+        label: "À faire",
+        icon: "check",
+        href: "/agronome",
+        match: ["/agronome/programme"],
+        tabs: [
+          { label: "À faire", href: "/agronome" },
+          { label: "Mon programme", href: "/agronome/programme" },
+        ],
+      },
       // Lot 25C : carte de ses coopératives ; les foyers et alertes de zone restent dessous.
       {
         label: "Carte",
