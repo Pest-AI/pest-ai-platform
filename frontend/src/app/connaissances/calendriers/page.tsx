@@ -151,7 +151,7 @@ export default async function CalendarsPage() {
                                     stages: c.stages,
                                   }}
                                 />
-                                {c.status === "draft" ? (
+                                {access.can_validate && c.status === "draft" ? (
                                   <CalendarDecision
                                     id={c.id}
                                     decision="validate"
@@ -159,12 +159,14 @@ export default async function CalendarsPage() {
                                     confirm="Valider ce calendrier ? Il servira au stade attendu et aux retards des cycles."
                                   />
                                 ) : null}
-                                <CalendarDecision
-                                  id={c.id}
-                                  decision="retire"
-                                  label="Retirer"
-                                  confirm="Retirer ce calendrier ? Il ne servira plus aux cycles."
-                                />
+                                {access.can_validate ? (
+                                  <CalendarDecision
+                                    id={c.id}
+                                    decision="retire"
+                                    label="Retirer"
+                                    confirm="Retirer ce calendrier ? Il ne servira plus aux cycles."
+                                  />
+                                ) : null}
                               </div>
                             ) : null}
                           </td>

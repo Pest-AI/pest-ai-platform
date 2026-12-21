@@ -11,7 +11,7 @@ import { getApi, getMe } from "@/lib/api/client";
 export const getKnowledgeAccess = cache(async () => {
   const api = await getApi();
   const { data } = await api.GET("/api/v1/knowledge/access/");
-  return data ?? { can_view: false, can_manage: false };
+  return data ?? { can_view: false, can_manage: false, can_validate: false };
 });
 
 /** L'administration PEST AI consulte la base depuis la console ; les agronomes depuis leur espace. */

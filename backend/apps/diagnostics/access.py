@@ -82,6 +82,20 @@ def is_principal(user) -> bool:
     )
 
 
+def require_validator(user) -> None:
+    """Lot 30B (décision du 21/12/2026) : valider, retirer ou remettre à valider un élément du
+    référentiel (base de connaissances, itinéraires, calendriers, rendements, seuils et doses de
+    sol) est réservé aux agronomes principaux et à la console. Un agronome simple propose
+    (brouillons, modifications) ; un principal décide."""
+    from django.core.exceptions import PermissionDenied
+
+    if not is_principal(user):
+        raise PermissionDenied(
+            "La validation est réservée aux agronomes principaux. "
+            "Votre proposition reste à valider."
+        )
+
+
 def diagnostic_scope(user):
     """Filtre Q des diagnostics qu'un agronome peut voir et trancher, ou None (tous).
 

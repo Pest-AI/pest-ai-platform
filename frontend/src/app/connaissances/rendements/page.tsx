@@ -144,7 +144,7 @@ export default async function ReferenceYieldsPage() {
                                     notes: r.notes,
                                   }}
                                 />
-                                {r.status === "draft" ? (
+                                {access.can_validate && r.status === "draft" ? (
                                   <YieldDecision
                                     id={r.id}
                                     decision="validate"
@@ -152,12 +152,14 @@ export default async function ReferenceYieldsPage() {
                                     confirm="Valider ce rendement ? Il servira à la production attendue des cycles."
                                   />
                                 ) : null}
-                                <YieldDecision
-                                  id={r.id}
-                                  decision="retire"
-                                  label="Retirer"
-                                  confirm="Retirer ce rendement ? Il ne servira plus aux cycles."
-                                />
+                                {access.can_validate ? (
+                                  <YieldDecision
+                                    id={r.id}
+                                    decision="retire"
+                                    label="Retirer"
+                                    confirm="Retirer ce rendement ? Il ne servira plus aux cycles."
+                                  />
+                                ) : null}
                               </div>
                             ) : null}
                           </td>

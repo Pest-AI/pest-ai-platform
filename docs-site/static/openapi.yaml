@@ -19028,9 +19028,13 @@ components:
             $ref: '#/components/schemas/SoilParameterChoice'
         can_manage:
           type: boolean
+        can_validate:
+          type: boolean
+          description: Agronome principal ou console.
       required:
       - anchors
       - can_manage
+      - can_validate
       - crops
       - kinds
       - seasons
@@ -19147,8 +19151,13 @@ components:
           type: boolean
         can_manage:
           type: boolean
+        can_validate:
+          type: boolean
+          description: 'Valider, retirer, remettre à valider : agronome principal
+            ou console.'
       required:
       - can_manage
+      - can_validate
       - can_view
     KnowledgeCrop:
       type: object

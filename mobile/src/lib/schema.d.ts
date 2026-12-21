@@ -8858,6 +8858,8 @@ export interface components {
             soil_input_steps: components["schemas"]["Choice"][];
             soil_parameters: components["schemas"]["SoilParameterChoice"][];
             can_manage: boolean;
+            /** @description Agronome principal ou console. */
+            can_validate: boolean;
         };
         /**
          * @description * `draft` - Brouillon
@@ -8899,6 +8901,8 @@ export interface components {
         KnowledgeAccess: {
             can_view: boolean;
             can_manage: boolean;
+            /** @description Valider, retirer, remettre à valider : agronome principal ou console. */
+            can_validate: boolean;
         };
         KnowledgeCrop: {
             /** Format: uuid */

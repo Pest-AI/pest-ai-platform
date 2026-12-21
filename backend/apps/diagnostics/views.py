@@ -15,7 +15,7 @@ from rest_framework.views import APIView
 
 from apps.agriculture.models import Crop
 from apps.diagnostics import services
-from apps.diagnostics.access import KnowledgePermission, knowledge_access
+from apps.diagnostics.access import KnowledgePermission, is_principal, knowledge_access
 from apps.diagnostics.models import (
     AgroZone,
     ControlProtocol,
@@ -55,7 +55,13 @@ class KnowledgeAccessView(APIView):
     @extend_schema(tags=[TAG], responses=KnowledgeAccessSerializer, summary="Mes droits")
     def get(self, request):
         access = knowledge_access(request.user)
-        return Response({"can_view": access.view, "can_manage": access.manage})
+        return Response(
+            {
+                "can_view": access.view,
+                "can_manage": access.manage,
+                "can_validate": is_principal(request.user),
+            }
+        )
 
 
 class ZoneListView(APIView):
