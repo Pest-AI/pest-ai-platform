@@ -40,6 +40,8 @@ import { DetailsDialog } from "./details-dialog";
 import { FollowUpForm } from "./follow-up-form";
 import { StageStepper } from "./stage-stepper";
 
+type Opened = { context: string; title: string; description?: string; node: React.ReactNode };
+
 export const metadata: Metadata = {
   title: "Fiche coopérative · Répertoire · Console d'administration",
 };
@@ -57,7 +59,15 @@ function dateTime(iso: string) {
   }).format(new Date(iso));
 }
 
-export default async function ProspectPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ProspectPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ formulaire?: string }>;
+}) {
+  // Lot 35 : un formulaire de la console s'ouvre en page entière (?formulaire=…).
+  const formulaire = (await searchParams).formulaire ?? "";
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const api = await getApi();
@@ -77,6 +87,17 @@ export default async function ProspectPage({ params }: { params: Promise<{ id: s
   const contacts = p.activities.filter((a) => ["call", "visit", "meeting"].includes(a.kind)).length;
   const canCall = Boolean(p.phone) && !p.do_not_contact;
 
+  const opened: Opened | null =
+    formulaire === "fiche"
+      ? {
+          context: p.name,
+          title: "Modifier la fiche",
+          description:
+            "Corrigez ce que l'équipe a appris sur le terrain. Chaque modification est notée au journal.",
+          node: <DetailsDialog prospect={p} page={{ back: `/admin/repertoire/${p.id}` }} />,
+        }
+      : null;
+
   return (
     <AppShell
       nav={ADMIN_NAV}
@@ -87,6 +108,13 @@ export default async function ProspectPage({ params }: { params: Promise<{ id: s
       spaceLabel="Console Admin"
       search={null}
     >
+      {opened ? (
+        <>
+          <PageHeader context={opened.context} title={opened.title} description={opened.description} />
+          {opened.node}
+        </>
+      ) : (
+      <>
       <PageHeader
         back={{ href: "/admin/repertoire", label: "Répertoire des coopératives" }}
         overline={sectorLabel(p.sector)}
@@ -224,7 +252,7 @@ export default async function ProspectPage({ params }: { params: Promise<{ id: s
           <Card className="rounded-2xl p-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-[15px] font-bold">Président·e</h2>
-              <DetailsDialog prospect={p} />
+              <DetailsDialog prospect={p} href={`/admin/repertoire/${p.id}?formulaire=fiche`} />
             </div>
             <dl className="mt-3 space-y-3 text-[14px]">
               <Row icon={UserRound} label="Nom">
@@ -290,6 +318,8 @@ export default async function ProspectPage({ params }: { params: Promise<{ id: s
           </Card>
         </aside>
       </div>
+      </>
+      )}
     </AppShell>
   );
 }

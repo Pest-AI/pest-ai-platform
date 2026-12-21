@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CircleCheck, Plus } from "lucide-react";
 import { useActionState, useState } from "react";
 
@@ -11,6 +13,7 @@ import {
 } from "@/components/person-search";
 import { PhoneField } from "@/components/phone-field";
 import { Alert } from "@/components/ui/alert";
+import { FormSurface } from "@/components/form-surface";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -313,27 +316,49 @@ function CreateForm({
 export function NewAgentDialog({
   organizations,
   kind = "agent",
+  page,
+  href,
 }: {
   organizations: OrganizationOption[];
   kind?: PlatformKind;
+  /** Lot 35 : formulaire en page entière ; retour à `back` après enregistrement ou Annuler. */
+  page?: { back: string };
+  /** Lot 35 : le bouton mène à la page du formulaire au lieu d'ouvrir une fenêtre. */
+  href?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
   const [round, setRound] = useState(0);
   const close = () => {
+    if (page) {
+      router.push(page.back);
+      router.refresh();
+      return;
+    }
     setOpen(false);
     setRound((r) => r + 1);
   };
   return (
     <>
-      <Button
-        onClick={() => setOpen(true)}
-        disabled={organizations.length === 0}
-      >
-        <Plus aria-hidden />
-        {WORDING[kind].button}
-      </Button>
-      <Modal
-        open={open}
+      {page ? null : href ? (
+        <Button asChild>
+          <Link href={href}>
+            <Plus aria-hidden />
+            {WORDING[kind].button}
+          </Link>
+        </Button>
+      ) : (
+        <Button
+          onClick={() => setOpen(true)}
+          disabled={organizations.length === 0}
+        >
+          <Plus aria-hidden />
+          {WORDING[kind].button}
+        </Button>
+      )}
+      <FormSurface
+        page={Boolean(page)}
+        open={open || Boolean(page)}
         onClose={close}
         title={WORDING[kind].title}
         description={WORDING[kind].description}
@@ -344,7 +369,7 @@ export function NewAgentDialog({
           onDone={close}
           kind={kind}
         />
-      </Modal>
+      </FormSurface>
     </>
   );
 }

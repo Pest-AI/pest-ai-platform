@@ -1,5 +1,6 @@
 import { Search } from "lucide-react";
 import type { Metadata } from "next";
+import type * as React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -15,6 +16,8 @@ import { formatDate } from "@/lib/spaces";
 import { cn } from "@/lib/utils";
 
 import { type AgentRow, ManageAgentDialog, NewAgentDialog, type OrganizationOption } from "../agents/agent-dialogs";
+
+type Opened = { context: string; title: string; description?: string; node: React.ReactNode };
 
 export const metadata: Metadata = { title: "Utilisateurs et accès · Console d'administration" };
 
@@ -51,6 +54,8 @@ export default async function UsersPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
+  // Lot 35 : un formulaire de la console s'ouvre en page entière (?formulaire=…).
+  const formulaire = (await searchParams).formulaire ?? "";
   const params = await searchParams;
   const profile = PROFILES.some(([v]) => v === params.profil) ? (params.profil ?? "") : "";
   const status = STATUSES.some(([v]) => v === params.acces) ? (params.acces ?? "") : "";
@@ -96,6 +101,25 @@ export default async function UsersPage({
     return `/admin/utilisateurs${search.size ? `?${search}` : ""}`;
   };
 
+  const back = { back: "/admin/utilisateurs" };
+  const opened: Opened | null =
+    formulaire === "agent"
+      ? {
+          context: "Utilisateurs et accès",
+          title: "Nouvel agent terrain",
+          description: "Créé par PEST AI et affecté à une coopérative.",
+          node: <NewAgentDialog organizations={organizations.filter((o) => !o.pestAi)} page={back} />,
+        }
+      : formulaire === "agronome"
+        ? {
+            context: "Utilisateurs et accès",
+            title: "Nouvel agronome",
+            description:
+              "Affecté à PEST AI pour valider les diagnostics, ou à une coopérative pour en suivre le terrain.",
+            node: <NewAgentDialog organizations={organizations} kind="agronomist" page={back} />,
+          }
+        : null;
+
   return (
     <AppShell
       nav={ADMIN_NAV}
@@ -106,13 +130,20 @@ export default async function UsersPage({
       spaceLabel="Console Admin"
       search={null}
     >
+      {opened ? (
+        <>
+          <PageHeader context={opened.context} title={opened.title} description={opened.description} />
+          {opened.node}
+        </>
+      ) : (
+      <>
       <PageHeader
         title="Utilisateurs et accès"
         description="Les personnes que PEST AI affecte aux coopératives et aux ONG : leur profil, leur affectation, leur employeur et leur accès."
         actions={
           <>
-            <NewAgentDialog organizations={organizations.filter((o) => !o.pestAi)} />
-            <NewAgentDialog organizations={organizations} kind="agronomist" />
+            <NewAgentDialog organizations={organizations.filter((o) => !o.pestAi)} href="/admin/utilisateurs?formulaire=agent" />
+            <NewAgentDialog organizations={organizations} kind="agronomist" href="/admin/utilisateurs?formulaire=agronome" />
           </>
         }
       />
@@ -263,6 +294,8 @@ export default async function UsersPage({
         Les gérants et administrateurs de chaque coopérative sont invités depuis sa fiche Organisation ; les comptes
         producteurs se gèrent depuis la fiche du producteur.
       </p>
+      </>
+      )}
     </AppShell>
   );
 }

@@ -1,5 +1,6 @@
 import { FileText, Mail, MapPin, Phone, UserRound } from "lucide-react";
 import type { Metadata } from "next";
+import type * as React from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
@@ -23,7 +24,15 @@ import {
   NewAgentDialog,
 } from "../../agents/agent-dialogs";
 import { DesignateAdminDialog } from "../organization-dialogs";
+import { EnrolDialog, NewProgramDialog } from "../program-dialogs";
 import { CARRIER_TYPES, ProgramsTab } from "../programs-tab";
+
+type Opened = {
+  context: string;
+  title: string;
+  description?: string;
+  node: React.ReactNode;
+};
 
 export const metadata: Metadata = {
   title: "Organisation · Console d'administration",
@@ -68,8 +77,10 @@ export default async function OrganizationPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ onglet?: string }>;
+  searchParams: Promise<{ onglet?: string; formulaire?: string }>;
 }) {
+  // Lot 35 : un formulaire de la console s'ouvre en page entière (?formulaire=…).
+  const formulaire = (await searchParams).formulaire ?? "";
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const onglet = (await searchParams).onglet ?? "";
@@ -167,6 +178,84 @@ export default async function OrganizationPage({
     }
   }
 
+  const back = {
+    back: `/admin/organisations/${org.id}${tab ? `?onglet=${tab}` : ""}`,
+  };
+  const here = `/admin/organisations/${org.id}?${tab ? `onglet=${tab}&` : ""}`;
+  const enrolling = programs.find((p) => `inscrire-${p.id}` === formulaire);
+  const opened: Opened | null = !open
+    ? null
+    : formulaire === "administrateur"
+      ? {
+          context: org.name,
+          title: "Ajouter un administrateur",
+          description:
+            "Cherchez d'abord une personne déjà inscrite ; sinon, créez son compte.",
+          node: (
+            <DesignateAdminDialog
+              organizationId={org.id}
+              organization={org.name}
+              page={back}
+            />
+          ),
+        }
+      : formulaire === "agent" && !pestAi
+        ? {
+            context: org.name,
+            title: "Nouvel agent terrain",
+            description: "Créé par PEST AI et affecté à une coopérative.",
+            node: <NewAgentDialog organizations={option} page={back} />,
+          }
+        : formulaire === "agronome"
+          ? {
+              context: org.name,
+              title: "Nouvel agronome",
+              description:
+                "Affecté à PEST AI pour valider les diagnostics, ou à une coopérative pour en suivre le terrain.",
+              node: (
+                <NewAgentDialog
+                  organizations={option}
+                  kind="agronomist"
+                  page={back}
+                />
+              ),
+            }
+          : formulaire === "programme" && carrier
+            ? {
+                context: org.name,
+                title: "Nouveau programme",
+                description:
+                  "Programme porté par cette organisation ; les coopératives s'y inscrivent ensuite.",
+                node: (
+                  <NewProgramDialog
+                    organizationId={org.id}
+                    organization={org.name}
+                    page={back}
+                  />
+                ),
+              }
+            : enrolling && carrier
+              ? {
+                  context: enrolling.name,
+                  title: "Inscrire une coopérative",
+                  description: `Programme ${enrolling.name}`,
+                  node: (
+                    <EnrolDialog
+                      organizationId={org.id}
+                      programId={enrolling.id}
+                      program={enrolling.name}
+                      cooperatives={cooperatives.filter(
+                        (c) =>
+                          !enrolling.participants.some(
+                            (x) => x.organization === c.id,
+                          ),
+                      )}
+                      page={back}
+                    />
+                  ),
+                }
+              : null;
+
   return (
     <AppShell
       nav={ADMIN_NAV}
@@ -186,169 +275,201 @@ export default async function OrganizationPage({
       spaceLabel="Console Admin"
       search={null}
     >
-      <PageHeader
-        back={{ href: "/admin/organisations", label: "Organisations" }}
-        context={`${typeLabel}, ${status.label.toLowerCase()}`}
-        title={org.name}
-        description={
-          current
-            ? `Contrat ${current.offer_name} ${CONTRACT_STATUS[current.status]?.label.toLowerCase() ?? ""}${current.end_date ? ` jusqu'au ${formatDate(current.end_date)}` : ""}.`
-            : pestAi
-              ? "Organisation PEST AI : revue des diagnostics."
-              : "Pas de contrat en cours."
-        }
-        actions={
-          open ? (
-            <>
-              <DesignateAdminDialog
-                organizationId={org.id}
-                organization={org.name}
-              />
-              {!pestAi ? <NewAgentDialog organizations={option} /> : null}
-              <NewAgentDialog organizations={option} kind="agronomist" />
-            </>
-          ) : null
-        }
-      />
+      {opened ? (
+        <>
+          <PageHeader
+            context={opened.context}
+            title={opened.title}
+            description={opened.description}
+          />
+          {opened.node}
+        </>
+      ) : (
+        <>
+          <PageHeader
+            back={{ href: "/admin/organisations", label: "Organisations" }}
+            context={`${typeLabel}, ${status.label.toLowerCase()}`}
+            title={org.name}
+            description={
+              current
+                ? `Contrat ${current.offer_name} ${CONTRACT_STATUS[current.status]?.label.toLowerCase() ?? ""}${current.end_date ? ` jusqu'au ${formatDate(current.end_date)}` : ""}.`
+                : pestAi
+                  ? "Organisation PEST AI : revue des diagnostics."
+                  : "Pas de contrat en cours."
+            }
+            actions={
+              open ? (
+                <>
+                  <DesignateAdminDialog
+                    organizationId={org.id}
+                    organization={org.name}
+                    href={`${here}formulaire=administrateur`}
+                  />
+                  {!pestAi ? (
+                    <NewAgentDialog
+                      organizations={option}
+                      href={`${here}formulaire=agent`}
+                    />
+                  ) : null}
+                  <NewAgentDialog
+                    organizations={option}
+                    kind="agronomist"
+                    href={`${here}formulaire=agronome`}
+                  />
+                </>
+              ) : null
+            }
+          />
 
-      <nav
-        aria-label="Onglets de l'organisation"
-        className="flex w-fit max-w-full flex-wrap gap-1 rounded-full bg-canvas p-1 shadow-card"
-      >
-        {TABS.filter(([value]) => value !== "programmes" || !pestAi).map(
-          ([value, label]) => (
-            <Link
-              key={label}
-              href={`/admin/organisations/${org.id}${value ? `?onglet=${value}` : ""}`}
-              aria-current={tab === value ? "page" : undefined}
-              className={cn(
-                "inline-flex h-9 items-center rounded-full px-4 text-[13.5px] transition-colors",
-                tab === value
-                  ? "bg-forest font-bold text-white"
-                  : "font-medium hover:bg-surface",
-              )}
-            >
-              {label}
-              {value === "equipe" ? (
-                <span className="tabular ml-2 font-mono text-[12px] opacity-70">
-                  {team.length}
-                </span>
-              ) : null}
-              {value === "programmes" && programs.length ? (
-                <span className="tabular ml-2 font-mono text-[12px] opacity-70">
-                  {programs.length}
-                </span>
-              ) : null}
-            </Link>
-          ),
-        )}
-      </nav>
-
-      {tab === "" ? (
-        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              {[
-                ["Contrat", current ? current.offer_name : "Aucun"],
-                ["Agents terrain", String(agents)],
-                [
-                  "Agronomes",
-                  String(team.filter((p) => p.kind === "agronomist").length),
-                ],
-                [
-                  "Référent",
-                  org.lead
-                    ? `${org.lead.first_name} ${org.lead.last_name}`
-                    : "À désigner",
-                ],
-              ].map(([label, value]) => (
-                <div
-                  key={label}
-                  className="rounded-[20px] bg-canvas p-4 shadow-card"
-                >
-                  <p className="text-[12.5px] text-muted">{label}</p>
-                  <p className="mt-0.5 truncate text-[16px] font-semibold">
-                    {value}
-                  </p>
-                </div>
-              ))}
-            </div>
-            <TeamGrid team={team} preview />
-          </div>
-          <div className="space-y-4">
-            {current ? <ContractCard contract={current} /> : null}
-            <Card className="p-5">
-              <h2 className="text-[17px]">Coordonnées</h2>
-              <ul className="mt-3 space-y-2.5 text-[14px]">
-                {[
-                  [MapPin, org.address || "Adresse non renseignée"],
-                  [
-                    Phone,
-                    org.phone_number
-                      ? formatPhone(org.phone_number)
-                      : "Téléphone non renseigné",
-                  ],
-                  [Mail, org.email || "E-mail non renseigné"],
-                  [
-                    UserRound,
-                    org.short_name
-                      ? `Nom court : ${org.short_name}`
-                      : "Pas de nom court",
-                  ],
-                ].map(([Icon, text]) => {
-                  const I = Icon as React.ComponentType<{ className?: string }>;
-                  return (
-                    <li
-                      key={text as string}
-                      className="flex items-center gap-2.5"
-                    >
-                      <I className="size-4 shrink-0 text-muted" />
-                      <span className="min-w-0 truncate">{text as string}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-              <p className="mt-3 text-[12.5px] text-muted">
-                Créée le {formatDate(org.created_at)}
-              </p>
-            </Card>
-          </div>
-        </div>
-      ) : null}
-
-      {tab === "equipe" ? (
-        <div className="mt-4">
-          <TeamGrid team={team} />
-        </div>
-      ) : null}
-
-      {tab === "contrat" ? (
-        <div className="mt-4 space-y-3">
-          {contracts.length === 0 ? (
-            <Card className="px-6 py-12 text-center text-[14px] text-muted">
-              Aucun contrat pour cette organisation.
-            </Card>
-          ) : (
-            contracts.map((c) => <ContractCard key={c.id} contract={c} wide />)
-          )}
-          <Link
-            href="/admin/contrats"
-            className="inline-flex text-[13.5px] font-semibold text-brand-700 hover:underline"
+          <nav
+            aria-label="Onglets de l'organisation"
+            className="flex w-fit max-w-full flex-wrap gap-1 rounded-full bg-canvas p-1 shadow-card"
           >
-            Créer ou modifier un contrat dans Offres et contrats
-          </Link>
-        </div>
-      ) : null}
-      {tab === "programmes" && !pestAi ? (
-        <ProgramsTab
-          organizationId={org.id}
-          organization={org.name}
-          carrier={carrier}
-          open={open}
-          programs={programs}
-          cooperatives={cooperatives}
-        />
-      ) : null}
+            {TABS.filter(([value]) => value !== "programmes" || !pestAi).map(
+              ([value, label]) => (
+                <Link
+                  key={label}
+                  href={`/admin/organisations/${org.id}${value ? `?onglet=${value}` : ""}`}
+                  aria-current={tab === value ? "page" : undefined}
+                  className={cn(
+                    "inline-flex h-9 items-center rounded-full px-4 text-[13.5px] transition-colors",
+                    tab === value
+                      ? "bg-forest font-bold text-white"
+                      : "font-medium hover:bg-surface",
+                  )}
+                >
+                  {label}
+                  {value === "equipe" ? (
+                    <span className="tabular ml-2 font-mono text-[12px] opacity-70">
+                      {team.length}
+                    </span>
+                  ) : null}
+                  {value === "programmes" && programs.length ? (
+                    <span className="tabular ml-2 font-mono text-[12px] opacity-70">
+                      {programs.length}
+                    </span>
+                  ) : null}
+                </Link>
+              ),
+            )}
+          </nav>
+
+          {tab === "" ? (
+            <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                  {[
+                    ["Contrat", current ? current.offer_name : "Aucun"],
+                    ["Agents terrain", String(agents)],
+                    [
+                      "Agronomes",
+                      String(
+                        team.filter((p) => p.kind === "agronomist").length,
+                      ),
+                    ],
+                    [
+                      "Référent",
+                      org.lead
+                        ? `${org.lead.first_name} ${org.lead.last_name}`
+                        : "À désigner",
+                    ],
+                  ].map(([label, value]) => (
+                    <div
+                      key={label}
+                      className="rounded-[20px] bg-canvas p-4 shadow-card"
+                    >
+                      <p className="text-[12.5px] text-muted">{label}</p>
+                      <p className="mt-0.5 truncate text-[16px] font-semibold">
+                        {value}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+                <TeamGrid team={team} preview />
+              </div>
+              <div className="space-y-4">
+                {current ? <ContractCard contract={current} /> : null}
+                <Card className="p-5">
+                  <h2 className="text-[17px]">Coordonnées</h2>
+                  <ul className="mt-3 space-y-2.5 text-[14px]">
+                    {[
+                      [MapPin, org.address || "Adresse non renseignée"],
+                      [
+                        Phone,
+                        org.phone_number
+                          ? formatPhone(org.phone_number)
+                          : "Téléphone non renseigné",
+                      ],
+                      [Mail, org.email || "E-mail non renseigné"],
+                      [
+                        UserRound,
+                        org.short_name
+                          ? `Nom court : ${org.short_name}`
+                          : "Pas de nom court",
+                      ],
+                    ].map(([Icon, text]) => {
+                      const I = Icon as React.ComponentType<{
+                        className?: string;
+                      }>;
+                      return (
+                        <li
+                          key={text as string}
+                          className="flex items-center gap-2.5"
+                        >
+                          <I className="size-4 shrink-0 text-muted" />
+                          <span className="min-w-0 truncate">
+                            {text as string}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <p className="mt-3 text-[12.5px] text-muted">
+                    Créée le {formatDate(org.created_at)}
+                  </p>
+                </Card>
+              </div>
+            </div>
+          ) : null}
+
+          {tab === "equipe" ? (
+            <div className="mt-4">
+              <TeamGrid team={team} />
+            </div>
+          ) : null}
+
+          {tab === "contrat" ? (
+            <div className="mt-4 space-y-3">
+              {contracts.length === 0 ? (
+                <Card className="px-6 py-12 text-center text-[14px] text-muted">
+                  Aucun contrat pour cette organisation.
+                </Card>
+              ) : (
+                contracts.map((c) => (
+                  <ContractCard key={c.id} contract={c} wide />
+                ))
+              )}
+              <Link
+                href="/admin/contrats"
+                className="inline-flex text-[13.5px] font-semibold text-brand-700 hover:underline"
+              >
+                Créer ou modifier un contrat dans Offres et contrats
+              </Link>
+            </div>
+          ) : null}
+          {tab === "programmes" && !pestAi ? (
+            <ProgramsTab
+              organizationId={org.id}
+              organization={org.name}
+              carrier={carrier}
+              open={open}
+              programs={programs}
+              cooperatives={cooperatives}
+              base={`/admin/organisations/${org.id}?onglet=programmes&`}
+            />
+          ) : null}
+        </>
+      )}
     </AppShell>
   );
 }
