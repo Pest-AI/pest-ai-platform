@@ -59,32 +59,43 @@ export function UserMenu({
       {open ? (
         <div
           role="menu"
-          className="absolute top-[calc(100%+8px)] right-0 z-40 w-64 overflow-hidden rounded-2xl border border-line bg-canvas shadow-pop"
+          className="absolute top-[calc(100%+8px)] right-0 z-40 w-[calc(100vw-2rem)] max-w-64 overflow-hidden rounded-2xl bg-canvas text-ink shadow-pop sm:w-64"
         >
+          {/* Qui est connecté et dans quel espace : le nom est caché dans le bouton sur mobile. */}
           <div className="border-b border-line px-4 py-3">
             <p className="truncate text-[14px] font-semibold">{name}</p>
             <p className="truncate text-[12px] text-muted">
               {roleLabel} · {workspaceName}
             </p>
           </div>
-          <div className="p-1.5">
+          <div className="p-2 sm:p-2.5">
             {links.map((l) => (
               <Link
                 key={l.href}
                 href={l.href}
                 role="menuitem"
-                className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[14px] hover:bg-surface"
+                onClick={() => setOpen(false)}
+                className="group flex min-h-10 items-center gap-2.5 rounded-xl px-3 py-2 text-[13.5px] font-medium text-ink transition-colors hover:bg-brand-100 focus-visible:bg-brand-100 active:bg-brand-100 focus-visible:outline-none active:scale-[0.99] sm:text-[14px]"
               >
-                <UsersRound className="size-4 text-muted" aria-hidden />
+                <UsersRound
+                  strokeWidth={2.5}
+                  className="size-4 shrink-0 text-forest transition-transform group-hover:scale-110 group-hover:text-deep"
+                  aria-hidden
+                />
                 {l.label}
               </Link>
             ))}
             <Link
               href="/espaces"
               role="menuitem"
-              className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[14px] hover:bg-surface"
+              onClick={() => setOpen(false)}
+              className="group flex min-h-10 items-center gap-2.5 rounded-xl px-3 py-2 text-[13.5px] font-medium text-ink transition-colors hover:bg-brand-100 focus-visible:bg-brand-100 active:bg-brand-100 focus-visible:outline-none active:scale-[0.99] sm:text-[14px]"
             >
-              <ArrowLeftRight className="size-4 text-muted" aria-hidden />
+              <ArrowLeftRight
+                strokeWidth={2.5}
+                className="size-4 shrink-0 text-forest transition-transform group-hover:scale-110 group-hover:text-deep"
+                aria-hidden
+              />
               Changer d&apos;espace
             </Link>
             <LogoutButton variant="menu" />
