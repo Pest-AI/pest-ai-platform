@@ -91,10 +91,15 @@ class TeamLoadSerializer(serializers.Serializer):
     open = serializers.IntegerField()
     late = serializers.IntegerField()
     due_this_week = serializers.IntegerField()
+    is_principal = serializers.BooleanField()
+    assignable = serializers.BooleanField(help_text="L'utilisateur peut lui confier une tâche.")
 
 
 class WorkplanContextSerializer(serializers.Serializer):
     can_manage = serializers.BooleanField(help_text="Agronome principal ou console.")
+    is_console = serializers.BooleanField(
+        help_text="Console PEST AI : confie à tous, tient le plan."
+    )
     team = TeamLoadSerializer(many=True, help_text="Vide si l'utilisateur ne gère pas.")
 
 

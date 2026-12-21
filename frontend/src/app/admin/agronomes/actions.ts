@@ -2,6 +2,7 @@
 
 /** Cultures et zones suivies par un agronome (console PEST AI). L'API revérifie les droits. */
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 
 import { getApi } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/errors";
@@ -40,5 +41,8 @@ export async function saveSpecialties(
   );
   if (!response.ok) return { status: "error", message: apiErrorMessage(error) };
   revalidatePath("/admin/agronomes");
+  // Lot 31 : un agronome qui devient principal reçoit son travail depuis la console.
+  if (form.get("principal") === "on" && form.get("was_principal") !== "1")
+    redirect(`/admin/agronomes?principal=${userId}`);
   return { status: "done" };
 }

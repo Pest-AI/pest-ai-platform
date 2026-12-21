@@ -8,6 +8,25 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 31 — décembre 2026
+
+**Programme de l'équipe dans la console, Mon profil, Aide et support, éléments retirés.**
+
+- **Qui confie les tâches** (décision du 21/12/2026) : la console confie à toute l'équipe
+  agronomique et tient seule le plan de démarrage ; un agronome principal ne confie, ne
+  modifie et n'annule que les tâches des agronomes simples, jamais celles d'un autre principal.
+- **Console › Utilisateurs et accès › Programme de l'équipe** : charge de chacun, calendrier de
+  l'équipe, « Confier une tâche », plan de démarrage. Quand un agronome devient principal
+  (Agronomes et spécialités), la console propose de lui attribuer des tâches du plan.
+- **Mon profil** (menu en haut à droite) : informations, accès, langue des messages, changement
+  du mot de passe. Le téléphone et l'e-mail de connexion se changent en écrivant à PEST AI.
+- **Aide et support** : page du Web OS (premiers pas selon le profil, questions fréquentes,
+  téléphone, WhatsApp, e-mail, adresse), au lieu du lien vers la documentation.
+- **Retiré = disparaît** : campagnes types, itinéraires, calendriers, rendements, seuils et
+  doses de sol, offres et problèmes de la base de connaissances retirés ne s'affichent plus dans
+  les listes (ils restent en base pour l'historique ; le filtre « Retiré » de la base de
+  connaissances les montre).
+
 ## Lot 30 — décembre 2026
 
 **Programme de l'équipe agronomique : tâches, calendrier, plan de démarrage 2027.**

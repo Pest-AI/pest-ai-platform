@@ -29,7 +29,8 @@ export default async function SoilThresholdsPage() {
     api.GET("/api/v1/knowledge/soil-thresholds/"),
     api.GET("/api/v1/knowledge/itinerary-options/"),
   ]);
-  const rows = list.data ?? [];
+  // Lot 31 : un élément retiré disparaît des listes (il reste en base pour l'historique).
+  const rows = (list.data ?? []).filter((r) => r.status !== "retired");
   const o = opts.data;
   const options: ThresholdOptions = {
     parameters: (o?.soil_parameters ?? []).map((p) => ({

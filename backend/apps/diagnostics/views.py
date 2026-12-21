@@ -283,7 +283,8 @@ ISSUE_FILTERS = [
         str,
         enum=[*ValidationStatus.values, "to_review"],
         description=(
-            "Statut du problème ; `to_review` : fiche dont au moins un élément est à valider."
+            "Statut du problème ; `to_review` : fiche dont au moins un élément est à valider. "
+            "Sans statut : tous sauf les retirés."
         ),
     ),
     OpenApiParameter(
@@ -342,7 +343,10 @@ class IssueViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, EntityViewS
         if (kind := p.get("type")) in IssueType.values:
             qs = qs.filter(issue_type=kind)
         st = p.get("status")
-        if st in ValidationStatus.values:
+        if not st:
+            # Lot 31 : un problème retiré disparaît de la liste ; `status=retired` le montre.
+            qs = qs.exclude(validation_status=ValidationStatus.RETIRED)
+        elif st in ValidationStatus.values:
             qs = qs.filter(validation_status=st)
         elif st == "to_review":
             draft = ValidationStatus.DRAFT

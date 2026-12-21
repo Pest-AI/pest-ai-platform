@@ -28,10 +28,12 @@ export default async function OffersPage() {
   const { data: me } = await api.GET("/api/v1/me/");
   if (!me) redirect("/connexion?erreur=session");
   if (!me.is_platform_admin) redirect("/espaces?erreur=acces");
-  const [{ data: offers }, { data: services }] = await Promise.all([
+  const [{ data: allOffers }, { data: services }] = await Promise.all([
     api.GET("/api/v1/platform/offers/"),
     api.GET("/api/v1/platform/services/"),
   ]);
+  // Lot 31 : un élément retiré disparaît des listes (il reste en base pour l'historique).
+  const offers = (allOffers ?? []).filter((o) => o.status !== "retired");
   const catalog = services ?? [];
   const label = Object.fromEntries(catalog.map((s) => [s.code, s.label]));
   const billing = Object.fromEntries(BILLING) as Record<string, string>;
@@ -61,7 +63,7 @@ export default async function OffersPage() {
         description="Ce que chaque offre ouvre à une coopérative : durée, limites, services. Un contrat recopie l'offre à sa signature."
         actions={<OfferDialog services={catalog} />}
       />
-      {!offers?.length ? (
+      {!offers.length ? (
         <Card className="mt-5 px-6 py-14 text-center">
           <Layers className="mx-auto size-8 text-muted" aria-hidden />
           <p className="mt-3 font-display text-[16px] font-semibold">

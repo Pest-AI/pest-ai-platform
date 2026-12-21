@@ -6,6 +6,9 @@ PEST AI, avec date de début, échéance, charge estimée et rappels. Décisions
 créer ni les réattribuer ; le travail de démarrage commence le **2 janvier 2027** ; Déthié et
 Ibrahima se partagent le référentiel des 5 cultures **à parts égales** (36 jours chacun).
 
+Lot 31 : la **console** confie à toute l'équipe et tient seule le plan de démarrage ; un
+**agronome principal** ne confie, ne modifie et n'annule que les tâches des agronomes simples.
+
 ## Modèle
 
 `AgronomyTask` : titre, consignes, personne, type de travail (variétés, fiches, itinéraire,
@@ -35,11 +38,12 @@ est en retard ; une fois chacun. Envoyés par la tâche planifiée de l'agenda
 | GET / PATCH | `/api/v1/agronomy/tasks/<id>/` | la personne ou un principal / principal |
 | POST | `.../<id>/status/` · `.../<id>/cancel/` | la personne ou un principal / principal |
 | GET | `/api/v1/agronomy/tasks/context/` | droits et charge de l'équipe |
-| GET / POST | `/api/v1/agronomy/tasks/plan/` | principal (aperçu avec `dry_run`) |
+| GET / POST | `/api/v1/agronomy/tasks/plan/` | console (aperçu avec `dry_run`) |
 
 ## Web OS
 
 Espace agronome › À faire › **Mon programme** : aujourd'hui (en retard, à rendre, en cours,
 bientôt), calendrier mois ou semaine (une couleur par culture), charge de l'équipe pour les
 principaux. Pages entières « Confier une tâche », « Modifier », fiche de tâche (commencer,
-terminer avec compte rendu, rouvrir) et « Plan de démarrage ».
+terminer avec compte rendu, rouvrir). Console › Utilisateurs et accès › Programme de l'équipe :
+la même vue pour toute l'équipe, et le « Plan de démarrage ».

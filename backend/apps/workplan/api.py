@@ -7,7 +7,9 @@
 - `agronomy/tasks/context/` : droits de l'utilisateur et charge de l'équipe ;
 - `agronomy/tasks/plan/` : plan de démarrage 2027 (lecture, puis attribution).
 
-Accès : équipe agronomique PEST AI et console. Gérer : agronome principal ou console.
+Accès : équipe agronomique PEST AI et console. Lot 31 (décision du 21/12/2026) : la console
+confie à tout le monde et tient le plan de démarrage ; un agronome principal ne confie, ne
+modifie et n'annule que les tâches des agronomes simples (jamais celles d'un principal).
 """
 
 from __future__ import annotations
@@ -25,6 +27,7 @@ from rest_framework.views import APIView
 
 from apps.agriculture.models import Crop
 from apps.diagnostics.access import is_principal, knowledge_access
+from apps.organizations.selectors import has_active_platform_role
 from apps.workplan import plan as P
 from apps.workplan import serializers as S
 from apps.workplan import services
@@ -75,6 +78,18 @@ def _tasks():
     )
 
 
+def _is_console(user) -> bool:
+    return has_active_platform_role(user)
+
+
+def _principal_ids():
+    from apps.diagnostics.models import AgronomistProfile
+
+    return set(
+        AgronomistProfile.objects.filter(is_principal=True).values_list("user_id", flat=True)
+    )
+
+
 class Mixin:
     permission_classes = [IsAuthenticated, TeamPermission]
 
@@ -84,6 +99,21 @@ class Mixin:
     def require_manager(self, request):
         if not self.manager(request):
             raise PermissionDenied("Réservé aux agronomes principaux et à la console.")
+
+    def require_console(self, request):
+        if not _is_console(request.user):
+            raise PermissionDenied("Le plan de démarrage est attribué depuis la console.")
+
+    def require_can_assign(self, request, person):
+        """Un principal ne confie qu'aux agronomes simples ; la console, à tous."""
+        self.require_manager(request)
+        if not _is_console(request.user) and person.pk in _principal_ids():
+            raise PermissionDenied(
+                "Les tâches d'un agronome principal sont confiées par la console."
+            )
+
+    def require_can_change(self, request, task):
+        self.require_can_assign(request, task.assignee)
 
     def task(self, request, pk) -> AgronomyTask:
         task = _tasks().filter(pk=pk).first()
@@ -149,6 +179,7 @@ class TasksView(Mixin, APIView):
         if missing:
             raise ValidationError({k: "Obligatoire." for k in missing})
         data["assignee"] = _person(data["assignee"])
+        self.require_can_assign(request, data["assignee"])
         data["crop"] = _crop(data.get("crop"))
         task = _run(services.create_task, by=request.user, **data)
         return Response(S.TaskSerializer(self.task(request, task.pk)).data, status=201)
@@ -171,11 +202,14 @@ class TaskView(Mixin, APIView):
         s = S.TaskWriteSerializer(data=request.data, partial=True)
         s.is_valid(raise_exception=True)
         data = dict(s.validated_data)
+        task = self.task(request, pk)
+        self.require_can_change(request, task)
         if "assignee" in data:
             data["assignee"] = _person(data["assignee"])
+            self.require_can_assign(request, data["assignee"])
         if "crop" in data:
             data["crop"] = _crop(data["crop"])
-        _run(services.update_task, self.task(request, pk), by=request.user, **data)
+        _run(services.update_task, task, by=request.user, **data)
         return Response(S.TaskSerializer(self.task(request, pk)).data)
 
 
@@ -190,7 +224,10 @@ class TaskStatusView(Mixin, APIView):
     def post(self, request, pk):
         s = S.TaskStatusWriteSerializer(data=request.data)
         s.is_valid(raise_exception=True)
-        _run(services.set_status, self.task(request, pk), by=request.user, **s.validated_data)
+        task = self.task(request, pk)
+        if task.assignee_id != request.user.pk:
+            self.require_can_change(request, task)
+        _run(services.set_status, task, by=request.user, **s.validated_data)
         return Response(S.TaskSerializer(self.task(request, pk)).data)
 
 
@@ -203,8 +240,9 @@ class TaskCancelView(Mixin, APIView):
         responses={204: None},
     )
     def post(self, request, pk):
-        self.require_manager(request)
-        _run(services.cancel_task, self.task(request, pk), by=request.user)
+        task = self.task(request, pk)
+        self.require_can_change(request, task)
+        _run(services.cancel_task, task, by=request.user)
         return Response(status=204)
 
 
@@ -216,9 +254,15 @@ class ContextView(Mixin, APIView):
     )
     def get(self, request):
         manage = self.manager(request)
+        console = _is_console(request.user)
+        principals = _principal_ids()
+        team = services.team_load() if manage else []
+        for row in team:
+            row["is_principal"] = row["person"].pk in principals
+            row["assignable"] = console or not row["is_principal"]
         return Response(
             S.WorkplanContextSerializer(
-                {"can_manage": manage, "team": services.team_load() if manage else []}
+                {"can_manage": manage, "is_console": console, "team": team}
             ).data
         )
 
@@ -231,12 +275,12 @@ class PlanView(Mixin, APIView):
     @extend_schema(
         tags=TAG,
         summary="Plan de démarrage 2027",
-        description="Les lignes du plan (culture × travail), leurs dates, leur charge, la "
-        "répartition par défaut (a/b) et la personne qui a déjà reçu la ligne.",
+        description="Console seulement. Les lignes du plan (culture × travail), leurs dates, "
+        "leur charge, la répartition par défaut (a/b) et la personne qui a déjà reçu la ligne.",
         responses=S.PlanSerializer,
     )
     def get(self, request):
-        self.require_manager(request)
+        self.require_console(request)
         crops = {c.code: c for c in Crop.objects.filter(code__in=P.CROPS)}
         taken = {
             (t.crop.code, t.kind): t.assignee
@@ -276,7 +320,7 @@ class PlanView(Mixin, APIView):
         responses=S.PlanResultSerializer,
     )
     def post(self, request):
-        self.require_manager(request)
+        self.require_console(request)
         s = S.PlanApplySerializer(data=request.data)
         s.is_valid(raise_exception=True)
         people = {}

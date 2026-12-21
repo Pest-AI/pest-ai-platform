@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { KIND_LABELS, type Task, addDays, cropColor, diffDays } from "@/lib/workplan";
 import { cn } from "@/lib/utils";
 
-import { type FormState, createTask, updateTask } from "./actions";
+import { type FormState, createTask, updateTask } from "@/lib/workplan-actions";
 
 const field =
   "mt-1.5 h-11 w-full rounded-xl border border-line-strong bg-canvas px-3 text-[14px] focus:border-brand-600 focus:outline-none";
@@ -25,10 +25,13 @@ export function TaskForm({
   task,
   team,
   defaultStart,
+  base,
 }: {
   task?: Task;
+  /** Agronomes à qui l'utilisateur peut confier une tâche (règle du lot 31). */
   team: { id: string; first_name: string; last_name: string }[];
   defaultStart: string;
+  base: string;
 }) {
   const [state, action, pending] = useActionState<FormState, FormData>(task ? updateTask : createTask, {
     status: "idle",
@@ -41,6 +44,7 @@ export function TaskForm({
   return (
     <form action={action} className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
       {task ? <input type="hidden" name="id" value={task.id} /> : null}
+      <input type="hidden" name="base" value={base} />
       <div className="space-y-5">
         <Card className="rounded-2xl p-5 sm:p-6">
           <Step n={1} title="Le travail" text="Ce qu'il faut faire, en une phrase claire." />

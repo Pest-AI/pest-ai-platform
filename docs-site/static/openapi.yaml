@@ -721,8 +721,9 @@ paths:
   /api/v1/agronomy/tasks/plan/:
     get:
       operationId: agronomy_tasks_plan_retrieve
-      description: Les lignes du plan (culture × travail), leurs dates, leur charge,
-        la répartition par défaut (a/b) et la personne qui a déjà reçu la ligne.
+      description: Console seulement. Les lignes du plan (culture × travail), leurs
+        dates, leur charge, la répartition par défaut (a/b) et la personne qui a déjà
+        reçu la ligne.
       summary: Plan de démarrage 2027
       tags:
       - Programme de l'équipe agronomique
@@ -3661,7 +3662,7 @@ paths:
           - to_review
           - validated
         description: 'Statut du problème ; `to_review` : fiche dont au moins un élément
-          est à valider.'
+          est à valider. Sans statut : tous sauf les retirés.'
       - in: query
         name: type
         schema:
@@ -30238,9 +30239,16 @@ components:
           type: integer
         due_this_week:
           type: integer
+        is_principal:
+          type: boolean
+        assignable:
+          type: boolean
+          description: L'utilisateur peut lui confier une tâche.
       required:
+      - assignable
       - done_days
       - due_this_week
+      - is_principal
       - late
       - open
       - person
@@ -30892,6 +30900,9 @@ components:
         can_manage:
           type: boolean
           description: Agronome principal ou console.
+        is_console:
+          type: boolean
+          description: 'Console PEST AI : confie à tous, tient le plan.'
         team:
           type: array
           items:
@@ -30899,6 +30910,7 @@ components:
           description: Vide si l'utilisateur ne gère pas.
       required:
       - can_manage
+      - is_console
       - team
     WorkspaceContext:
       type: object
