@@ -1,8 +1,10 @@
-import { Gauge } from "lucide-react";
+import { Gauge, Pencil, Plus } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { PageHeader } from "@/components/app-shell";
 import { StatusPill } from "@/components/list-toolbar";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
 import { ITINERARY_STATUS } from "@/lib/itineraries";
@@ -10,11 +12,7 @@ import { getKnowledgeAccess } from "@/lib/knowledge";
 import { span } from "@/lib/soil-thresholds";
 
 import { KnowledgeShell } from "../shell";
-import {
-  ThresholdButton,
-  ThresholdDecision,
-  type ThresholdOptions,
-} from "./threshold-dialog";
+import { ThresholdDecision } from "./threshold-dialog";
 
 export const metadata: Metadata = { title: "Seuils de sol" };
 
@@ -25,23 +23,9 @@ export const metadata: Metadata = { title: "Seuils de sol" };
 export default async function SoilThresholdsPage() {
   const access = await getKnowledgeAccess();
   const api = await getApi();
-  const [list, opts] = await Promise.all([
-    api.GET("/api/v1/knowledge/soil-thresholds/"),
-    api.GET("/api/v1/knowledge/itinerary-options/"),
-  ]);
+  const list = await api.GET("/api/v1/knowledge/soil-thresholds/");
   // Lot 31 : un élément retiré disparaît des listes (il reste en base pour l'historique).
   const rows = (list.data ?? []).filter((r) => r.status !== "retired");
-  const o = opts.data;
-  const options: ThresholdOptions = {
-    parameters: (o?.soil_parameters ?? []).map((p) => ({
-      code: p.code,
-      label: p.label,
-      unit: p.unit,
-    })),
-    crops: o?.crops ?? [],
-    zones: o?.zones ?? [],
-    sectors: o?.sectors ?? [],
-  };
   const byParam = new Map<string, typeof rows>();
   for (const r of rows)
     byParam.set(r.parameter, [...(byParam.get(r.parameter) ?? []), r]);
@@ -57,7 +41,14 @@ export default async function SoilThresholdsPage() {
         title="Seuils de sol"
         description="Zone idéale et alertes de chaque mesure du sol, pour toutes les cultures ou une culture précise. Le bilan de sol avant semis compare les mesures des agents à ces seuils : le plus précis l'emporte (culture, zone, secteur). En production, seuls les seuils validés servent."
         actions={
-          access.can_manage ? <ThresholdButton options={options} /> : null
+          access.can_manage ? (
+            <Button asChild>
+              <Link href="/connaissances/seuils-sol/nouveau">
+                <Plus aria-hidden />
+                Nouveau seuil
+              </Link>
+            </Button>
+          ) : null
         }
       />
       {drafts ? (
@@ -147,22 +138,13 @@ export default async function SoilThresholdsPage() {
                           <td className="px-5 py-3">
                             {access.can_manage && r.status !== "retired" ? (
                               <div className="flex flex-wrap justify-end gap-2">
-                                <ThresholdButton
-                                  options={options}
-                                  value={{
-                                    id: r.id,
-                                    parameter: r.parameter,
-                                    crop: r.crop?.code ?? "",
-                                    zone: r.zone?.code ?? "",
-                                    sector: r.sector,
-                                    alert_low: r.alert_low ?? "",
-                                    ideal_min: r.ideal_min ?? "",
-                                    ideal_max: r.ideal_max ?? "",
-                                    alert_high: r.alert_high ?? "",
-                                    source: r.source,
-                                    notes: r.notes,
-                                  }}
-                                />
+                                <Link
+                                  href={`/connaissances/seuils-sol/${r.id}`}
+                                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-canvas px-3 text-[13px] font-bold hover:bg-surface"
+                                >
+                                  <Pencil className="size-4" aria-hidden />
+                                  Modifier
+                                </Link>
                                 {access.can_validate && r.status === "draft" ? (
                                   <ThresholdDecision
                                     id={r.id}

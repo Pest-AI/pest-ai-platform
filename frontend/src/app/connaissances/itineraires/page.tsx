@@ -1,16 +1,16 @@
-import { Route } from "lucide-react";
+import { Plus, Route } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PageHeader } from "@/components/app-shell";
 import { StatusPill } from "@/components/list-toolbar";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
 import { ITINERARY_STATUS } from "@/lib/itineraries";
 import { getKnowledgeAccess } from "@/lib/knowledge";
 
 import { KnowledgeShell } from "../shell";
-import { NewItineraryButton, type Options } from "./itinerary-editor";
 
 export const metadata: Metadata = { title: "Itinéraires techniques" };
 
@@ -21,19 +21,9 @@ export const metadata: Metadata = { title: "Itinéraires techniques" };
 export default async function ItinerariesPage() {
   const access = await getKnowledgeAccess();
   const api = await getApi();
-  const [list, opts] = await Promise.all([
-    api.GET("/api/v1/knowledge/itineraries/"),
-    api.GET("/api/v1/knowledge/itinerary-options/"),
-  ]);
+  const list = await api.GET("/api/v1/knowledge/itineraries/");
   // Lot 31 : un élément retiré disparaît des listes (il reste en base pour l'historique).
   const rows = (list.data ?? []).filter((r) => r.status !== "retired");
-  const options: Options = opts.data ?? {
-    crops: [],
-    zones: [],
-    seasons: [],
-    kinds: [],
-    anchors: [],
-  };
   const byCrop = new Map<string, typeof rows>();
   for (const r of rows)
     byCrop.set(r.crop.name_fr, [...(byCrop.get(r.crop.name_fr) ?? []), r]);
@@ -48,7 +38,14 @@ export default async function ItinerariesPage() {
         title="Itinéraires techniques"
         description="Les étapes d'une culture, datées depuis le semis ou le repiquage. Chaque cycle suit l'itinéraire validé de sa culture, de sa zone et de sa saison ; l'agent coche les étapes sur le terrain."
         actions={
-          access.can_manage ? <NewItineraryButton options={options} /> : null
+          access.can_manage ? (
+            <Button asChild>
+              <Link href="/connaissances/itineraires/nouveau">
+                <Plus aria-hidden />
+                Nouvel itinéraire
+              </Link>
+            </Button>
+          ) : null
         }
       />
       {rows.length === 0 ? (

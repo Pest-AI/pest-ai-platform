@@ -1,13 +1,15 @@
 "use client";
 
 import { Check, LoaderCircle, Pencil, Plus, RotateCcw, Undo2 } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useActionState, useState } from "react";
 
+import { FormSurface } from "@/components/form-surface";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Modal } from "@/components/ui/modal";
 import { FIELDS, type FieldSpec, type Kind, MONTHS } from "@/lib/knowledge-labels";
 import { cn } from "@/lib/utils";
 
@@ -86,6 +88,8 @@ export function EntryDialog({
   hidden = {},
   pickers = [],
   canValidate,
+  href,
+  page,
 }: {
   kind: Kind;
   title: string;
@@ -97,24 +101,54 @@ export function EntryDialog({
   /** Choix supplémentaires (culture, zone, sosies) avant les champs. */
   pickers?: { name: string; label: string; options: Option[]; multiple?: boolean; value?: string | string[]; required?: boolean }[];
   canValidate: boolean;
+  /** Lot 34 : le bouton mène à la page du formulaire au lieu d'ouvrir une fenêtre. */
+  href?: string;
+  /** Lot 34 : formulaire en page entière ; retour à `back` après enregistrement. */
+  page?: { back: string };
 }) {
   const [open, setOpen] = useState(false);
-  // La fenêtre se ferme quand l'enregistrement a réussi.
+  const router = useRouter();
+  const close = () => (page ? router.push(page.back) : setOpen(false));
+  // La fenêtre se ferme (ou la page revient à la fiche) quand l'enregistrement a réussi.
   const [state, action, pending] = useActionState<FormState, FormData>(async (prev, form) => {
     const result = await saveEntry(prev, form);
-    if (result.status === "done") setOpen(false);
+    if (result.status === "done") {
+      if (page) {
+        router.push(page.back);
+        router.refresh();
+      } else setOpen(false);
+    }
     return result;
   }, { status: "idle" });
   const editing = Boolean(hidden.id);
   const fields = FIELDS[kind].filter((f) => !(editing && f.createOnly));
   return (
     <>
-      <Button variant={triggerVariant} className="h-9 rounded-lg px-3 text-[13.5px]" onClick={() => setOpen(true)}>
-        {editing ? <Pencil aria-hidden /> : <Plus aria-hidden />}
-        {trigger}
-      </Button>
-      <Modal open={open} onClose={() => setOpen(false)} title={title} description={description} className="max-w-2xl">
-        <form action={action} className="max-h-[70dvh] space-y-4 overflow-y-auto px-6 py-5">
+      {page ? null : href ? (
+        <Button asChild variant={triggerVariant} className="h-9 rounded-lg px-3 text-[13.5px]">
+          <Link href={href}>
+            {editing ? <Pencil aria-hidden /> : <Plus aria-hidden />}
+            {trigger}
+          </Link>
+        </Button>
+      ) : (
+        <Button variant={triggerVariant} className="h-9 rounded-lg px-3 text-[13.5px]" onClick={() => setOpen(true)}>
+          {editing ? <Pencil aria-hidden /> : <Plus aria-hidden />}
+          {trigger}
+        </Button>
+      )}
+      <FormSurface
+        page={Boolean(page)}
+        open={open || Boolean(page)}
+        onClose={close}
+        title={title}
+        description={description}
+        className="max-w-2xl"
+      >
+        <form
+          action={action}
+          className={page ? "space-y-5 px-6 py-6 sm:px-8" : "max-h-[70dvh] space-y-4 overflow-y-auto px-6 py-5"}
+        >
           {state.status === "error" ? <Alert tone="danger">{state.message}</Alert> : null}
           <input type="hidden" name="kind" value={kind} />
           {Object.entries(hidden).map(([k, v]) => (
@@ -178,7 +212,7 @@ export function EntryDialog({
             </label>
           ) : null}
           <div className="sticky bottom-0 flex justify-end gap-2 bg-canvas pt-2">
-            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+            <Button type="button" variant="ghost" onClick={close}>
               Annuler
             </Button>
             <Button type="submit" disabled={pending}>
@@ -187,7 +221,7 @@ export function EntryDialog({
             </Button>
           </div>
         </form>
-      </Modal>
+      </FormSurface>
     </>
   );
 }

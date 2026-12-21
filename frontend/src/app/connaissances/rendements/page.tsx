@@ -1,15 +1,17 @@
-import { Scale } from "lucide-react";
+import { Scale, Pencil, Plus } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { PageHeader } from "@/components/app-shell";
 import { StatusPill } from "@/components/list-toolbar";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
 import { ITINERARY_STATUS } from "@/lib/itineraries";
 import { getKnowledgeAccess } from "@/lib/knowledge";
 
 import { KnowledgeShell } from "../shell";
-import { YieldButton, YieldDecision, type YieldOptions } from "./yield-dialog";
+import { YieldDecision } from "./yield-dialog";
 
 export const metadata: Metadata = { title: "Rendements de référence" };
 
@@ -23,20 +25,9 @@ const fr = (n: number) =>
 export default async function ReferenceYieldsPage() {
   const access = await getKnowledgeAccess();
   const api = await getApi();
-  const [list, opts] = await Promise.all([
-    api.GET("/api/v1/knowledge/reference-yields/"),
-    api.GET("/api/v1/knowledge/itinerary-options/"),
-  ]);
+  const list = await api.GET("/api/v1/knowledge/reference-yields/");
   // Lot 31 : un élément retiré disparaît des listes (il reste en base pour l'historique).
   const rows = (list.data ?? []).filter((r) => r.status !== "retired");
-  const o = opts.data;
-  const options: YieldOptions = {
-    crops: o?.crops ?? [],
-    zones: o?.zones ?? [],
-    seasons: o?.seasons ?? [],
-    sectors: o?.sectors ?? [],
-    water_regimes: o?.water_regimes ?? [],
-  };
   const byCrop = new Map<string, typeof rows>();
   for (const r of rows)
     byCrop.set(r.crop.name_fr, [...(byCrop.get(r.crop.name_fr) ?? []), r]);
@@ -50,7 +41,16 @@ export default async function ReferenceYieldsPage() {
         context="Référentiels"
         title="Rendements de référence"
         description="Ce qu'une culture donne d'habitude, en tonnes par hectare, par saison, secteur et régime d'eau. Multiplié par la surface de chaque cycle, il donne la production attendue ; les récoltes saisies la corrigent ensuite."
-        actions={access.can_manage ? <YieldButton options={options} /> : null}
+        actions={
+          access.can_manage ? (
+            <Button asChild>
+              <Link href="/connaissances/rendements/nouveau">
+                <Plus aria-hidden />
+                Nouveau rendement
+              </Link>
+            </Button>
+          ) : null
+        }
       />
       {rows.length === 0 ? (
         <Card className="mt-6 flex flex-col items-center px-6 py-14 text-center">
@@ -124,26 +124,13 @@ export default async function ReferenceYieldsPage() {
                           <td className="px-5 py-3">
                             {access.can_manage && r.status !== "retired" ? (
                               <div className="flex flex-wrap justify-end gap-2">
-                                <YieldButton
-                                  options={options}
-                                  value={{
-                                    id: r.id,
-                                    crop: r.crop.code,
-                                    zone: r.zone?.code ?? "",
-                                    sector: r.sector,
-                                    season_type: r.season_type,
-                                    water_regime: r.water_regime,
-                                    low_t_ha: r.low_t_ha,
-                                    typical_t_ha: r.typical_t_ha,
-                                    high_t_ha: r.high_t_ha,
-                                    late_sowing_loss_pct:
-                                      r.late_sowing_loss_pct,
-                                    severe_problem_loss_pct:
-                                      r.severe_problem_loss_pct,
-                                    source: r.source,
-                                    notes: r.notes,
-                                  }}
-                                />
+                                <Link
+                                  href={`/connaissances/rendements/${r.id}`}
+                                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-canvas px-3 text-[13px] font-bold hover:bg-surface"
+                                >
+                                  <Pencil className="size-4" aria-hidden />
+                                  Modifier
+                                </Link>
                                 {access.can_validate && r.status === "draft" ? (
                                   <YieldDecision
                                     id={r.id}
