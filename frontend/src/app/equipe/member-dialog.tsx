@@ -10,7 +10,7 @@ import { formatPhone } from "@/lib/phone";
 import { ASSIGNABLE_ROLES } from "@/lib/roles";
 
 import { ActivationCodePanel } from "./activation-code";
-import { type ActionState, memberStatus, newActivationCode, toggleRole } from "./actions";
+import { type ActionState, memberStatus, newActivationCode, resetMemberAccess, toggleRole } from "./actions";
 
 export type TeamMember = {
   id: string;
@@ -132,6 +132,45 @@ function CodeSection({ member, organization }: { member: TeamMember; organizatio
   );
 }
 
+/** Rôles gérés par PEST AI : leur accès se réinitialise depuis la console. */
+const PLATFORM_ROLES = ["field_agent", "agronomist"];
+
+function ResetSection({ member, organization }: { member: TeamMember; organization: string }) {
+  const [state, action, pending] = useActionState(resetMemberAccess, IDLE);
+  const [confirm, setConfirm] = useState(false);
+  return (
+    <section>
+      <h3 className="text-[13px] font-medium">Mot de passe ou code oublié</h3>
+      <p className="mt-1 text-[13px] text-muted">
+        Réinitialisez son accès : son mot de passe et son code PIN sont effacés et ses sessions fermées. Vous obtenez un nouveau code
+        d&apos;activation à lui transmettre. Ses données ne bougent pas.
+      </p>
+      {state.status === "error" ? <Alert className="mt-2">{state.message}</Alert> : null}
+      {state.status === "ok" && state.code ? (
+        <div className="mt-3">
+          <ActivationCodePanel code={state.code} firstName={member.firstName} phone={member.phone} organization={organization} />
+        </div>
+      ) : confirm ? (
+        <form action={action} className="mt-2 flex flex-wrap gap-2">
+          <input type="hidden" name="membership_id" value={member.id} />
+          <Button type="submit" variant="secondary" size="sm" disabled={pending}>
+            <KeyRound aria-hidden />
+            Confirmer la réinitialisation
+          </Button>
+          <Button type="button" variant="ghost" size="sm" onClick={() => setConfirm(false)}>
+            Annuler
+          </Button>
+        </form>
+      ) : (
+        <Button type="button" variant="secondary" size="sm" className="mt-2" onClick={() => setConfirm(true)}>
+          <KeyRound aria-hidden />
+          Réinitialiser l&apos;accès
+        </Button>
+      )}
+    </section>
+  );
+}
+
 export function MemberDialog({
   member,
   isAdmin,
@@ -170,6 +209,9 @@ export function MemberDialog({
           {isSelf ? <Alert tone="info">C&apos;est votre propre accès : vous ne pouvez pas modifier vos propres rôles ni votre accès.</Alert> : null}
           <RolesSection member={member} isAdmin={isAdmin} readOnly={readOnly || isSelf} />
           {!member.accountActivated && !readOnly ? <CodeSection member={member} organization={organization} /> : null}
+          {member.accountActivated && !readOnly && !isSelf && !member.roles.some((r) => PLATFORM_ROLES.includes(r)) ? (
+            <ResetSection member={member} organization={organization} />
+          ) : null}
           {!readOnly && !isSelf ? <StatusSection member={member} /> : null}
         </div>
         <div className="flex justify-end border-t border-line bg-surface px-6 py-4">

@@ -109,6 +109,18 @@ export async function toggleRole(_prev: ActionState, form: FormData): Promise<Ac
   return { status: "ok" };
 }
 
+/** Lot 28C : mot de passe ou code oublié. Efface le mot de passe et le code PIN, ferme les
+ * sessions et renvoie un nouveau code d'activation. */
+export async function resetMemberAccess(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const id = String(form.get("membership_id"));
+  const { api, header } = await context();
+  const { data, error } = await api.POST("/api/v1/memberships/{id}/reset-access/", {
+    params: { header, path: { id } },
+  });
+  if (!data) return { status: "error", message: apiErrorMessage(error) };
+  return { status: "ok", code: data.activation_code };
+}
+
 export async function newActivationCode(_prev: ActionState, form: FormData): Promise<ActionState> {
   const id = String(form.get("membership_id"));
   const { api, header } = await context();

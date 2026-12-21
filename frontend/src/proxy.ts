@@ -24,7 +24,7 @@ import {
 
 const PUBLIC_PATHS = ["/connexion"];
 /** Pages publiques accessibles même connecté (activation d'un compte invité). */
-const OPEN_PATHS = ["/activer"];
+const OPEN_PATHS = ["/activer", "/mot-de-passe-oublie", "/reinitialiser"];
 
 function toLogin(request: NextRequest, reason?: string) {
   const url = new URL("/connexion", requestOrigin(request));

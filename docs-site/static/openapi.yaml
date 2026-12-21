@@ -582,6 +582,61 @@ paths:
       responses:
         '200':
           description: Session fermée.
+  /api/v1/auth/password-reset/:
+    post:
+      operationId: auth_password_reset_create
+      description: 'Envoie un lien pour choisir un nouveau mot de passe (valable 1
+        heure, une seule fois). Compte invité mais pas encore activé : renvoie l''invitation
+        avec un nouveau code. Réponse identique que l''adresse ait un compte ou non.'
+      summary: Mot de passe oublié
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '204':
+          description: Demande prise en compte.
+        '429':
+          description: 'Trop de demandes : réessayez plus tard.'
+  /api/v1/auth/password-reset/confirm/:
+    post:
+      operationId: auth_password_reset_confirm_create
+      description: Lien reçu par e-mail (`uid`, `token`) et nouveau mot de passe.
+        Toutes les sessions ouvertes sont fermées.
+      summary: Choisir un nouveau mot de passe
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirmRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirmRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirmRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '204':
+          description: 'Mot de passe changé : la personne se reconnecte.'
+        '400':
+          description: Lien expiré ou déjà utilisé, ou mot de passe trop faible.
   /api/v1/auth/pin/:
     post:
       operationId: auth_pin_create
@@ -5704,6 +5759,41 @@ paths:
               schema:
                 $ref: '#/components/schemas/Membership'
           description: ''
+  /api/v1/memberships/{id}/reset-access/:
+    post:
+      operationId: memberships_reset_access_create
+      description: 'Lot 28C : mot de passe ou code oublié. Le mot de passe et le code
+        PIN du compte sont effacés, ses sessions ouvertes fermées, et un nouveau code
+        d''activation est renvoyé une seule fois (envoyé aussi par e-mail aux agronomes
+        et aux membres d''ONG). Ses données ne bougent pas.'
+      summary: Réinitialiser l'accès
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) adhésion.
+        required: true
+      tags:
+      - memberships
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivationCode'
+          description: ''
   /api/v1/memberships/{id}/revoke/:
     post:
       operationId: memberships_revoke_create
@@ -8147,6 +8237,33 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlatformAgent'
           description: ''
+  /api/v1/platform/agents/{id}/reset-access/:
+    post:
+      operationId: platform_agents_reset_access_create
+      description: 'Lot 28C : mot de passe ou code oublié. Le mot de passe et le code
+        PIN du compte sont effacés, ses sessions ouvertes fermées, et un nouveau code
+        d''activation est renvoyé une seule fois (envoyé aussi par e-mail aux agronomes
+        et aux membres d''ONG). Ses données ne bougent pas.'
+      summary: Réinitialiser l'accès
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) adhésion.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivationCode'
+          description: ''
   /api/v1/platform/agents/{id}/revoke/:
     post:
       operationId: platform_agents_revoke_create
@@ -8420,6 +8537,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlatformAgronomist'
+          description: ''
+  /api/v1/platform/agronomists/{id}/reset-access/:
+    post:
+      operationId: platform_agronomists_reset_access_create
+      description: 'Lot 28C : mot de passe ou code oublié. Le mot de passe et le code
+        PIN du compte sont effacés, ses sessions ouvertes fermées, et un nouveau code
+        d''activation est renvoyé une seule fois (envoyé aussi par e-mail aux agronomes
+        et aux membres d''ONG). Ses données ne bougent pas.'
+      summary: Réinitialiser l'accès
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) adhésion.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivationCode'
           description: ''
   /api/v1/platform/agronomists/{id}/revoke/:
     post:
@@ -22399,6 +22543,40 @@ components:
       required:
       - current_password
       - new_password
+    PasswordResetConfirmRequest:
+      type: object
+      description: 'Lot 28C : lien reçu par e-mail (uid et jeton) et nouveau mot de
+        passe.'
+      properties:
+        uid:
+          type: string
+          minLength: 1
+          maxLength: 64
+        token:
+          type: string
+          minLength: 1
+          maxLength: 128
+        new_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+      required:
+      - new_password
+      - token
+      - uid
+    PasswordResetRequestRequest:
+      type: object
+      description: 'Lot 28C : « Mot de passe oublié » (agronomes, ONG : connexion
+        par e-mail).'
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+      required:
+      - email
     PatchedAgendaUpdateRequest:
       type: object
       properties:

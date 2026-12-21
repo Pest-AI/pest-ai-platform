@@ -1,27 +1,20 @@
-"""E-mail d'invitation (lot 28B) : ONG et agronomes reçoivent leur invitation par e-mail.
+"""E-mail d'invitation (lot 28B, mise en forme au lot 28C) : ONG et agronomes reçoivent leur
+invitation par e-mail.
 
 L'e-mail porte un lien vers « Activer mon compte » avec l'adresse et le code d'activation
 déjà remplis. Ouvrir le lien et choisir son mot de passe prouve que l'adresse est la bonne.
 Le code reste valable 7 jours, à usage unique (apps/accounts/activation.py).
-
-Un échec d'envoi n'annule pas l'invitation : la console affiche alors le code, à transmettre
-autrement. Le code n'est jamais écrit dans les journaux.
 """
 
 from __future__ import annotations
 
-import logging
 from urllib.parse import urlencode
 
 from django.conf import settings
-from django.core.mail import EmailMultiAlternatives
-from django.template.loader import render_to_string
 
-logger = logging.getLogger("pestai.email")
+from apps.accounts.emails import FAILED, OFF, SENT, send
 
-SENT = "sent"
-FAILED = "failed"
-OFF = "off"  # envoi non configuré : la console affiche le code à transmettre
+__all__ = ["FAILED", "OFF", "SENT", "activation_link", "send_invitation"]
 
 
 def activation_link(email: str, code: str) -> str:
@@ -29,62 +22,75 @@ def activation_link(email: str, code: str) -> str:
     return f"{settings.WEB_APP_URL}/activer?{query}"
 
 
-def _texts(*, first_name: str, organization: str, role: str, invited_by: str, link: str, code: str):
-    subject = f"Votre invitation à PEST AI OS — {organization}"
-    hello = f"Bonjour {first_name}," if first_name else "Bonjour,"
-    lines = [
-        hello,
-        "",
-        f"{invited_by} vous invite à rejoindre {organization} sur PEST AI OS, en tant que {role}.",
-        "",
-        "Pour activer votre compte, ouvrez ce lien et choisissez votre mot de passe :",
-        link,
-        "",
-        f"Le lien est valable 7 jours. Si besoin, votre code d'activation est : {code}",
-        "",
-        "Ensuite, vous vous connecterez avec cette adresse e-mail et votre mot de passe.",
-        "",
-        "Vous n'attendiez pas cette invitation ? Ignorez simplement cet e-mail.",
-        "",
-        "L'équipe PEST AI",
-    ]
-    text = "\n".join(lines)
-    html = render_to_string(
-        "accounts/invitation_email.html",
-        {
-            "hello": hello,
-            "invited_by": invited_by,
-            "organization": organization,
-            "role": role,
-            "link": link,
-            "code": code,
-        },
-    )
-    return subject, text, html
-
-
-def send_invitation(*, user, code: str, organization, role: str, invited_by) -> str | None:
-    """Envoie l'invitation à l'adresse du compte. Renvoie "sent", "failed", "off" (envoi non
-    configuré), ou None sans adresse ou sans code (compte déjà activé)."""
+def send_invitation(
+    *, user, code: str, organization, role: str, invited_by, reset: bool = False
+) -> str | None:
+    """Envoie l'invitation (ou, avec `reset`, le nouvel accès après une réinitialisation).
+    Renvoie "sent", "failed", "off", ou None sans adresse ou sans code."""
     if not code or not user.email:
         return None
-    if settings.EMAIL_DELIVERY == "off":
-        return OFF
     link = activation_link(user.email, code)
-    subject, text, html = _texts(
-        first_name=user.first_name,
-        organization=organization.name,
-        role=role,
-        invited_by=getattr(invited_by, "full_name", "") or "PEST AI",
-        link=link,
-        code=code,
+    who = getattr(invited_by, "full_name", "") or "PEST AI"
+    hello = f"Bonjour {user.first_name}," if user.first_name else "Bonjour,"
+    if reset:
+        subject = f"Votre accès à PEST AI OS a été réinitialisé — {organization.name}"
+        title = "Choisissez un nouveau mot de passe"
+        intro = [
+            hello,
+            f"{who} a réinitialisé votre accès à PEST AI OS. Votre ancien mot de passe ne "
+            "fonctionne plus et vos sessions ouvertes ont été fermées.",
+        ]
+        eyebrow, cta = "Accès réinitialisé", "Choisir mon mot de passe"
+    else:
+        subject = f"Votre invitation à PEST AI OS — {organization.name}"
+        title = f"Bienvenue dans {organization.name}"
+        intro = [hello, f"{who} vous invite à rejoindre {organization.name} sur PEST AI OS."]
+        eyebrow, cta = "Invitation", "Activer mon compte"
+    text = "\n".join(
+        [
+            *intro,
+            "",
+            f"Organisation : {organization.name}",
+            f"Rôle : {role}",
+            f"Adresse de connexion : {user.email}",
+            "",
+            f"{cta} : {link}",
+            "",
+            f"Le lien est valable 7 jours. Code d'activation de secours : {code}",
+            "",
+            "Vous n'attendiez pas cet e-mail ? Ignorez-le simplement.",
+            f"Besoin d'aide ? {settings.SUPPORT_EMAIL}",
+            "",
+            "L'équipe PEST AI",
+        ]
     )
-    message = EmailMultiAlternatives(subject, text, to=[user.email])
-    message.attach_alternative(html, "text/html")
-    try:
-        message.send()
-    except Exception:  # SMTP indisponible, identifiants refusés… : l'invitation reste valable.
-        logger.exception("invitation e-mail non envoyée (compte %s)", user.pk)
-        return FAILED
-    logger.info("invitation e-mail envoyée (compte %s)", user.pk)
-    return SENT
+    return send(
+        to=user.email,
+        subject=subject,
+        text=text,
+        log_ref=f"{'réinitialisation' if reset else 'invitation'}, compte {user.pk}",
+        context={
+            "preheader": f"{title} : votre lien est valable 7 jours.",
+            "eyebrow": eyebrow,
+            "title": title,
+            "intro": intro,
+            "facts": [
+                ("Organisation", organization.name),
+                ("Rôle", role),
+                ("Adresse de connexion", user.email),
+            ],
+            "cta_label": cta,
+            "cta_url": link,
+            "validity": "Lien personnel, valable 7 jours, utilisable une seule fois.",
+            "steps_title": "Comment faire",
+            "steps": [
+                "Ouvrez le lien : votre adresse et votre code sont déjà remplis.",
+                "Choisissez votre mot de passe.",
+                "Connectez-vous ensuite avec cette adresse e-mail et votre mot de passe.",
+            ],
+            "code_label": "Code d'activation, si on vous le demande",
+            "code": code,
+            "footer_reason": "Vous recevez cet e-mail parce qu'une organisation vous a invité "
+            "sur PEST AI OS. Vous n'attendiez pas cette invitation ? Ignorez-le simplement.",
+        },
+    )

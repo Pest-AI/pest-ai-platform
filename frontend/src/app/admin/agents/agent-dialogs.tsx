@@ -375,6 +375,7 @@ function Manage({
     { status: "idle" },
   );
   const [confirmRevoke, setConfirmRevoke] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   const op = (
     name: string,
     label: string,
@@ -422,9 +423,43 @@ function Manage({
           {!agent.accountActivated && state.status !== "code"
             ? op("code", "Nouveau code d'activation")
             : null}
+          {agent.accountActivated &&
+          state.status !== "code" &&
+          !confirmReset ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setConfirmReset(true)}
+            >
+              Réinitialiser l&apos;accès
+            </Button>
+          ) : null}
           {agent.status === "active" ? op("suspend", "Suspendre") : null}
           {agent.status === "suspended" ? op("reactivate", "Réactiver") : null}
         </div>
+        {confirmReset && state.status !== "code" ? (
+          <div className="space-y-2 rounded-lg border border-line p-4">
+            <p className="text-[13px] text-muted">
+              Mot de passe ou code oublié : son mot de passe et son code PIN
+              sont effacés et ses sessions ouvertes fermées. Vous obtenez un
+              nouveau code d&apos;activation
+              {kind === "agronomist" ? ", envoyé aussi par e-mail" : ""}. Ses
+              données ne bougent pas.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {op("reset", "Confirmer la réinitialisation")}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setConfirmReset(false)}
+              >
+                Annuler
+              </Button>
+            </div>
+          </div>
+        ) : null}
       </div>
       <form action={action} className="space-y-2">
         <input type="hidden" name="membership_id" value={agent.id} />

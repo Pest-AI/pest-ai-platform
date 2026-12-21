@@ -8,6 +8,32 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 28C — décembre 2026
+
+**Mot de passe oublié, réinitialisation de l'accès, e-mails aux couleurs de PEST AI.**
+
+- **Mot de passe oublié** (connexion par e-mail : agronomes, ONG). Lien « Mot de passe oublié ? »
+  sur la page de connexion, page `/mot-de-passe-oublie`, puis `/reinitialiser` depuis l'e-mail.
+  Le lien est valable 1 heure et une seule fois ; le nouveau mot de passe ferme toutes les
+  sessions ouvertes. La réponse ne dit jamais si l'adresse a un compte. Un compte invité mais
+  pas encore activé reçoit de nouveau son invitation, avec un nouveau code. API :
+  `auth/password-reset/` (5 demandes par adresse et par heure) et
+  `auth/password-reset/confirm/`.
+- **Connexion par téléphone** (gérants, agents, membres de coopérative) : la page explique
+  qu'il faut demander à l'administrateur de l'organisation ; les producteurs, à leur agent ou à
+  leur coopérative. Adresse d'aide : `contact@pestai.africa` (`SUPPORT_EMAIL`).
+- **Réinitialiser l'accès** : bouton dans la fiche d'un membre (page Équipe, pour
+  l'administrateur) et dans la console (agents, agronomes). Le mot de passe et le code PIN sont
+  effacés, les sessions fermées, un nouveau code d'activation est émis (envoyé aussi par e-mail
+  aux agronomes et aux membres d'ONG). Les données ne bougent pas. Une personne membre de
+  plusieurs organisations, ou un compte de la console, passe par PEST AI. API :
+  `memberships/{id}/reset-access/`, `platform/agents/{id}/reset-access/`,
+  `platform/agronomists/{id}/reset-access/`.
+- **E-mails** : un gabarit commun (en-tête vert, logo, police Century Gothic quand l'appareil
+  l'a, bouton or, encadré des informations, étapes, code de secours, adresse d'aide), pour
+  l'invitation, l'accès réinitialisé et le mot de passe oublié.
+- Aucune migration.
+
 ## Lot 28B — décembre 2026
 
 **Invitations par e-mail pour les ONG et les agronomes.**

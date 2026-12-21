@@ -412,6 +412,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/password-reset/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mot de passe oublié
+         * @description Envoie un lien pour choisir un nouveau mot de passe (valable 1 heure, une seule fois). Compte invité mais pas encore activé : renvoie l'invitation avec un nouveau code. Réponse identique que l'adresse ait un compte ou non.
+         */
+        post: operations["auth_password_reset_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password-reset/confirm/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choisir un nouveau mot de passe
+         * @description Lien reçu par e-mail (`uid`, `token`) et nouveau mot de passe. Toutes les sessions ouvertes sont fermées.
+         */
+        post: operations["auth_password_reset_confirm_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/pin/": {
         parameters: {
             query?: never;
@@ -2897,6 +2937,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/memberships/{id}/reset-access/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Réinitialiser l'accès
+         * @description Lot 28C : mot de passe ou code oublié. Le mot de passe et le code PIN du compte sont effacés, ses sessions ouvertes fermées, et un nouveau code d'activation est renvoyé une seule fois (envoyé aussi par e-mail aux agronomes et aux membres d'ONG). Ses données ne bougent pas.
+         */
+        post: operations["memberships_reset_access_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/memberships/{id}/revoke/": {
         parameters: {
             query?: never;
@@ -3978,6 +4038,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/agents/{id}/reset-access/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Réinitialiser l'accès
+         * @description Lot 28C : mot de passe ou code oublié. Le mot de passe et le code PIN du compte sont effacés, ses sessions ouvertes fermées, et un nouveau code d'activation est renvoyé une seule fois (envoyé aussi par e-mail aux agronomes et aux membres d'ONG). Ses données ne bougent pas.
+         */
+        post: operations["platform_agents_reset_access_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/agents/{id}/revoke/": {
         parameters: {
             query?: never;
@@ -4134,6 +4214,26 @@ export interface paths {
          *     Ils se connectent au Web OS avec l'e-mail saisi ici (ou leur numéro).
          */
         post: operations["platform_agronomists_reactivate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/agronomists/{id}/reset-access/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Réinitialiser l'accès
+         * @description Lot 28C : mot de passe ou code oublié. Le mot de passe et le code PIN du compte sont effacés, ses sessions ouvertes fermées, et un nouveau code d'activation est renvoyé une seule fois (envoyé aussi par e-mail aux agronomes et aux membres d'ONG). Ses données ne bougent pas.
+         */
+        post: operations["platform_agronomists_reset_access_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10289,6 +10389,17 @@ export interface components {
             current_password: string;
             new_password: string;
         };
+        /** @description Lot 28C : lien reçu par e-mail (uid et jeton) et nouveau mot de passe. */
+        PasswordResetConfirmRequest: {
+            uid: string;
+            token: string;
+            new_password: string;
+        };
+        /** @description Lot 28C : « Mot de passe oublié » (agronomes, ONG : connexion par e-mail). */
+        PasswordResetRequestRequest: {
+            /** Format: email */
+            email: string;
+        };
         PatchedAgendaUpdateRequest: {
             /** Format: date-time */
             starts_at?: string;
@@ -14179,6 +14290,68 @@ export interface operations {
         responses: {
             /** @description Session fermée. */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    auth_password_reset_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PasswordResetRequestRequest"];
+                "multipart/form-data": components["schemas"]["PasswordResetRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description Demande prise en compte. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Trop de demandes : réessayez plus tard. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    auth_password_reset_confirm_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetConfirmRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PasswordResetConfirmRequest"];
+                "multipart/form-data": components["schemas"]["PasswordResetConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description Mot de passe changé : la personne se reconnecte. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Lien expiré ou déjà utilisé, ou mot de passe trop faible. */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18343,6 +18516,31 @@ export interface operations {
             };
         };
     };
+    memberships_reset_access_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) adhésion. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivationCode"];
+                };
+            };
+        };
+    };
     memberships_revoke_create: {
         parameters: {
             query?: never;
@@ -20050,6 +20248,28 @@ export interface operations {
             };
         };
     };
+    platform_agents_reset_access_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) adhésion. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivationCode"];
+                };
+            };
+        };
+    };
     platform_agents_revoke_create: {
         parameters: {
             query?: never;
@@ -20279,6 +20499,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlatformAgronomist"];
+                };
+            };
+        };
+    };
+    platform_agronomists_reset_access_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) adhésion. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivationCode"];
                 };
             };
         };
