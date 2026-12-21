@@ -2435,6 +2435,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/knowledge/varieties/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Variétés
+         * @description Variétés des cultures : proposées par PEST AI ou un agronome, validées par un principal.
+         */
+        get: operations["knowledge_varieties_list"];
+        put?: never;
+        /**
+         * Proposer une variété
+         * @description Variétés des cultures : proposées par PEST AI ou un agronome, validées par un principal.
+         */
+        post: operations["knowledge_varieties_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/varieties/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Variété
+         * @description Variétés des cultures : proposées par PEST AI ou un agronome, validées par un principal.
+         */
+        get: operations["knowledge_varieties_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier une variété
+         * @description Une variété validée qu'on modifie repasse « à confirmer ».
+         */
+        patch: operations["knowledge_varieties_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/knowledge/varieties/{id}/decide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Valider, retirer ou remettre à confirmer
+         * @description Réservé aux agronomes principaux et à la console (lot 30B).
+         */
+        post: operations["knowledge_varieties_decide_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/varieties/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Variétés par culture
+         * @description Variétés des cultures : proposées par PEST AI ou un agronome, validées par un principal.
+         */
+        get: operations["knowledge_varieties_summary_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/knowledge/zone-contexts/": {
         parameters: {
             query?: never;
@@ -11102,6 +11190,17 @@ export interface components {
             priority?: components["schemas"]["TaskPriorityEnum"];
             link?: string;
         };
+        PatchedVarietyWriteRequest: {
+            /** @description rice, onion, tomato, maize, chili… */
+            crop?: string;
+            name?: string;
+            code?: string;
+            cycle_days_min?: number | null;
+            cycle_days_max?: number | null;
+            traits?: string;
+            source?: string;
+            source_url?: string;
+        };
         PatchedZoneContextWriteRequest: {
             /**
              * @description Valider en même temps.
@@ -13842,6 +13941,62 @@ export interface components {
             review: {
                 [key: string]: unknown;
             } | null;
+        };
+        Variety: {
+            /** Format: uuid */
+            id: string;
+            crop: components["schemas"]["VarietyCrop"];
+            name: string;
+            code: string;
+            cycle_days_min: number | null;
+            cycle_days_max: number | null;
+            traits: string;
+            source: string;
+            source_url: string;
+            status: components["schemas"]["VarietyStatusEnum"];
+            proposed_by_pest_ai: boolean;
+            validated_by_name: string;
+            /** Format: date-time */
+            validated_at: string | null;
+            cycles_count: number;
+        };
+        VarietyCrop: {
+            code: string;
+            name_fr: string;
+        };
+        /**
+         * @description * `validate` - validate
+         *     * `retire` - retire
+         *     * `restore` - restore
+         * @enum {string}
+         */
+        VarietyDecisionDecisionEnum: "validate" | "retire" | "restore";
+        VarietyDecisionRequest: {
+            decision: components["schemas"]["VarietyDecisionDecisionEnum"];
+        };
+        /**
+         * @description * `proposed` - Proposée, à confirmer
+         *     * `validated` - Validée
+         *     * `retired` - Retirée
+         * @enum {string}
+         */
+        VarietyStatusEnum: "proposed" | "validated" | "retired";
+        VarietySummary: {
+            crop: components["schemas"]["VarietyCrop"];
+            proposed: number;
+            validated: number;
+            retired: number;
+        };
+        VarietyWriteRequest: {
+            /** @description rice, onion, tomato, maize, chili… */
+            crop?: string;
+            name: string;
+            code?: string;
+            cycle_days_min?: number | null;
+            cycle_days_max?: number | null;
+            traits?: string;
+            source?: string;
+            source_url?: string;
         };
         VisitReferentials: {
             observation_types: components["schemas"]["Item"][];
@@ -18539,6 +18694,152 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KnowledgeSummary"];
+                };
+            };
+        };
+    };
+    knowledge_varieties_list: {
+        parameters: {
+            query?: {
+                /** @description Code de la culture. */
+                crop?: string;
+                /** @description proposed, validated, retired ; par défaut toutes sauf retirées. */
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Variety"][];
+                };
+            };
+        };
+    };
+    knowledge_varieties_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VarietyWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["VarietyWriteRequest"];
+                "multipart/form-data": components["schemas"]["VarietyWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Variety"];
+                };
+            };
+        };
+    };
+    knowledge_varieties_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) variété. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Variety"];
+                };
+            };
+        };
+    };
+    knowledge_varieties_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) variété. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedVarietyWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedVarietyWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedVarietyWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Variety"];
+                };
+            };
+        };
+    };
+    knowledge_varieties_decide_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) variété. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VarietyDecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["VarietyDecisionRequest"];
+                "multipart/form-data": components["schemas"]["VarietyDecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Variety"];
+                };
+            };
+        };
+    };
+    knowledge_varieties_summary_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VarietySummary"][];
                 };
             };
         };

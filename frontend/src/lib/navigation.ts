@@ -54,6 +54,8 @@ const KNOWLEDGE_TABS: NavTab[] = [
   { label: "Base de connaissances", href: "/connaissances" },
   // Lot 26C : fiches à valider, réparties entre agronomes.
   { label: "À valider", href: "/connaissances/a-valider" },
+  // Lot 32 : variétés proposées par PEST AI, confirmées par les agronomes principaux.
+  { label: "Variétés", href: "/connaissances/varietes" },
   { label: "Itinéraires", href: "/connaissances/itineraires" },
   { label: "Calendriers", href: "/connaissances/calendriers" },
   { label: "Rendements", href: "/connaissances/rendements" },

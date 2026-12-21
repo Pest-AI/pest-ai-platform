@@ -4852,6 +4852,178 @@ paths:
               schema:
                 $ref: '#/components/schemas/KnowledgeSummary'
           description: ''
+  /api/v1/knowledge/varieties/:
+    get:
+      operationId: knowledge_varieties_list
+      description: 'Variétés des cultures : proposées par PEST AI ou un agronome,
+        validées par un principal.'
+      summary: Variétés
+      parameters:
+      - in: query
+        name: crop
+        schema:
+          type: string
+        description: Code de la culture.
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: proposed, validated, retired ; par défaut toutes sauf retirées.
+      tags:
+      - variétés
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Variety'
+          description: ''
+    post:
+      operationId: knowledge_varieties_create
+      description: 'Variétés des cultures : proposées par PEST AI ou un agronome,
+        validées par un principal.'
+      summary: Proposer une variété
+      tags:
+      - variétés
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VarietyWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VarietyWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VarietyWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Variety'
+          description: ''
+  /api/v1/knowledge/varieties/{id}/:
+    get:
+      operationId: knowledge_varieties_retrieve
+      description: 'Variétés des cultures : proposées par PEST AI ou un agronome,
+        validées par un principal.'
+      summary: Variété
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) variété.
+        required: true
+      tags:
+      - variétés
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Variety'
+          description: ''
+    patch:
+      operationId: knowledge_varieties_partial_update
+      description: Une variété validée qu'on modifie repasse « à confirmer ».
+      summary: Modifier une variété
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) variété.
+        required: true
+      tags:
+      - variétés
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedVarietyWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedVarietyWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedVarietyWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Variety'
+          description: ''
+  /api/v1/knowledge/varieties/{id}/decide/:
+    post:
+      operationId: knowledge_varieties_decide_create
+      description: Réservé aux agronomes principaux et à la console (lot 30B).
+      summary: Valider, retirer ou remettre à confirmer
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) variété.
+        required: true
+      tags:
+      - variétés
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VarietyDecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VarietyDecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VarietyDecisionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Variety'
+          description: ''
+  /api/v1/knowledge/varieties/summary/:
+    get:
+      operationId: knowledge_varieties_summary_list
+      description: 'Variétés des cultures : proposées par PEST AI ou un agronome,
+        validées par un principal.'
+      summary: Variétés par culture
+      tags:
+      - variétés
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VarietySummary'
+          description: ''
   /api/v1/knowledge/zone-contexts/:
     post:
       operationId: knowledge_zone_contexts_create
@@ -24084,6 +24256,43 @@ components:
         link:
           type: string
           maxLength: 300
+    PatchedVarietyWriteRequest:
+      type: object
+      properties:
+        crop:
+          type: string
+          minLength: 1
+          description: rice, onion, tomato, maize, chili…
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        code:
+          type: string
+          maxLength: 32
+        cycle_days_min:
+          type: integer
+          maximum: 400
+          minimum: 20
+          nullable: true
+        cycle_days_max:
+          type: integer
+          maximum: 400
+          minimum: 20
+          nullable: true
+        traits:
+          type: string
+          maxLength: 2000
+        source:
+          type: string
+          maxLength: 255
+        source_url:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 500
+          - type: string
+            maxLength: 0
     PatchedZoneContextWriteRequest:
       type: object
       properties:
@@ -30606,6 +30815,149 @@ components:
       - overlaps
       - review
       - status
+    Variety:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        crop:
+          $ref: '#/components/schemas/VarietyCrop'
+        name:
+          type: string
+        code:
+          type: string
+        cycle_days_min:
+          type: integer
+          nullable: true
+        cycle_days_max:
+          type: integer
+          nullable: true
+        traits:
+          type: string
+        source:
+          type: string
+        source_url:
+          type: string
+        status:
+          $ref: '#/components/schemas/VarietyStatusEnum'
+        proposed_by_pest_ai:
+          type: boolean
+        validated_by_name:
+          type: string
+        validated_at:
+          type: string
+          format: date-time
+          nullable: true
+        cycles_count:
+          type: integer
+      required:
+      - code
+      - crop
+      - cycle_days_max
+      - cycle_days_min
+      - cycles_count
+      - id
+      - name
+      - proposed_by_pest_ai
+      - source
+      - source_url
+      - status
+      - traits
+      - validated_at
+      - validated_by_name
+    VarietyCrop:
+      type: object
+      properties:
+        code:
+          type: string
+        name_fr:
+          type: string
+      required:
+      - code
+      - name_fr
+    VarietyDecisionDecisionEnum:
+      enum:
+      - validate
+      - retire
+      - restore
+      type: string
+      description: |-
+        * `validate` - validate
+        * `retire` - retire
+        * `restore` - restore
+    VarietyDecisionRequest:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/VarietyDecisionDecisionEnum'
+      required:
+      - decision
+    VarietyStatusEnum:
+      enum:
+      - proposed
+      - validated
+      - retired
+      type: string
+      description: |-
+        * `proposed` - Proposée, à confirmer
+        * `validated` - Validée
+        * `retired` - Retirée
+    VarietySummary:
+      type: object
+      properties:
+        crop:
+          $ref: '#/components/schemas/VarietyCrop'
+        proposed:
+          type: integer
+        validated:
+          type: integer
+        retired:
+          type: integer
+      required:
+      - crop
+      - proposed
+      - retired
+      - validated
+    VarietyWriteRequest:
+      type: object
+      properties:
+        crop:
+          type: string
+          minLength: 1
+          description: rice, onion, tomato, maize, chili…
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        code:
+          type: string
+          maxLength: 32
+        cycle_days_min:
+          type: integer
+          maximum: 400
+          minimum: 20
+          nullable: true
+        cycle_days_max:
+          type: integer
+          maximum: 400
+          minimum: 20
+          nullable: true
+        traits:
+          type: string
+          maxLength: 2000
+        source:
+          type: string
+          maxLength: 255
+        source_url:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 500
+          - type: string
+            maxLength: 0
+      required:
+      - name
     VisitReferentials:
       type: object
       properties:

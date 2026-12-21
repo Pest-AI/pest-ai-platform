@@ -175,7 +175,11 @@ def apply_plan(*, by, assignments: dict[tuple[str, str], object], start: dt.date
                 start_on=line.start_on,
                 due_on=line.due_on,
                 effort_days=line.effort_days,
-                link=P.LINKS.get(line.kind, ""),
+                link=(
+                    f"{P.LINKS[line.kind]}?culture={crop.code}"
+                    if line.kind == TaskKind.VARIETIES
+                    else P.LINKS.get(line.kind, "")
+                ),
                 plan_code=P.CODE,
                 created_by=by,
                 updated_by=by,
