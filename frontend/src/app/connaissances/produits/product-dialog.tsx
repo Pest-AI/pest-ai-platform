@@ -1,13 +1,14 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useActionState, useMemo, useState } from "react";
 import type * as React from "react";
 
+import { FormSurface } from "@/components/form-surface";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Modal } from "@/components/ui/modal";
 
 import { type ProductState, saveProduct } from "./actions";
 
@@ -75,19 +76,29 @@ export function ProductDialog({
   crops,
   issues,
   trigger,
+  page,
 }: {
   value: ProductValue;
   crops: Choice[];
   issues: Choice[];
   trigger: string;
+  /** Lot 34 : formulaire en page entière ; retour à `back` après enregistrement. */
+  page?: { back: string };
 }) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
+  const close = () => (page ? router.push(page.back) : setOpen(false));
   const [chosenCrops, setChosenCrops] = useState<string[]>(value.crops);
   const [filter, setFilter] = useState("");
   const [state, action, pending] = useActionState<ProductState, FormData>(
     async (prev, form) => {
       const next = await saveProduct(prev, form);
-      if (next.status === "done") setOpen(false);
+      if (next.status === "done") {
+        if (page) {
+          router.push(page.back);
+          router.refresh();
+        } else setOpen(false);
+      }
       return next;
     },
     { status: "idle" },
@@ -106,16 +117,19 @@ export function ProductDialog({
 
   return (
     <>
-      <Button
-        variant={value.id ? "ghost" : "primary"}
-        size="sm"
-        onClick={() => setOpen(true)}
-      >
-        {trigger}
-      </Button>
-      <Modal
-        open={open}
-        onClose={() => setOpen(false)}
+      {page ? null : (
+        <Button
+          variant={value.id ? "ghost" : "primary"}
+          size="sm"
+          onClick={() => setOpen(true)}
+        >
+          {trigger}
+        </Button>
+      )}
+      <FormSurface
+        page={Boolean(page)}
+        open={open || Boolean(page)}
+        onClose={close}
         title={value.id ? value.name : "Nouveau produit homologué"}
         description="Tel qu'il figure sur la liste officielle d'homologation. Seuls les produits homologués pour la culture et le problème peuvent être recommandés."
       >
@@ -309,11 +323,7 @@ export function ProductDialog({
             </div>
           </div>
           <div className="flex justify-end gap-2 border-t border-line bg-surface px-6 py-4">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setOpen(false)}
-            >
+            <Button type="button" variant="secondary" onClick={close}>
               Annuler
             </Button>
             <Button type="submit" disabled={pending}>
@@ -321,7 +331,7 @@ export function ProductDialog({
             </Button>
           </div>
         </form>
-      </Modal>
+      </FormSurface>
     </>
   );
 }

@@ -1,19 +1,17 @@
-import { CalendarRange } from "lucide-react";
+import { CalendarRange, Pencil, Plus } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { PageHeader } from "@/components/app-shell";
 import { StatusPill } from "@/components/list-toolbar";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
 import { ITINERARY_STATUS } from "@/lib/itineraries";
 import { getKnowledgeAccess } from "@/lib/knowledge";
 
 import { KnowledgeShell } from "../shell";
-import {
-  CalendarButton,
-  CalendarDecision,
-  type CalendarOptions,
-} from "./calendar-dialog";
+import { CalendarDecision } from "./calendar-dialog";
 
 export const metadata: Metadata = { title: "Calendriers culturaux" };
 
@@ -24,19 +22,9 @@ export const metadata: Metadata = { title: "Calendriers culturaux" };
 export default async function CalendarsPage() {
   const access = await getKnowledgeAccess();
   const api = await getApi();
-  const [list, opts] = await Promise.all([
-    api.GET("/api/v1/knowledge/calendars/"),
-    api.GET("/api/v1/knowledge/itinerary-options/"),
-  ]);
+  const list = await api.GET("/api/v1/knowledge/calendars/");
   // Lot 31 : un élément retiré disparaît des listes (il reste en base pour l'historique).
   const rows = (list.data ?? []).filter((r) => r.status !== "retired");
-  const o = opts.data;
-  const options: CalendarOptions = {
-    crops: o?.crops ?? [],
-    zones: o?.zones ?? [],
-    seasons: o?.seasons ?? [],
-    sectors: o?.sectors ?? [],
-  };
   const byCrop = new Map<string, typeof rows>();
   for (const r of rows)
     byCrop.set(r.crop.name_fr, [...(byCrop.get(r.crop.name_fr) ?? []), r]);
@@ -51,7 +39,14 @@ export default async function CalendarsPage() {
         title="Calendriers culturaux"
         description="Quand semer et quand récolter, par culture, saison et secteur. Chaque cycle y trouve son stade attendu ; les semis et récoltes en retard sont signalés à la coopérative et à son agronome."
         actions={
-          access.can_manage ? <CalendarButton options={options} /> : null
+          access.can_manage ? (
+            <Button asChild>
+              <Link href="/connaissances/calendriers/nouveau">
+                <Plus aria-hidden />
+                Nouveau calendrier
+              </Link>
+            </Button>
+          ) : null
         }
       />
       {rows.length === 0 ? (
@@ -132,25 +127,13 @@ export default async function CalendarsPage() {
                           <td className="px-5 py-3">
                             {access.can_manage && c.status !== "retired" ? (
                               <div className="flex flex-wrap justify-end gap-2">
-                                <CalendarButton
-                                  options={options}
-                                  value={{
-                                    id: c.id,
-                                    crop: c.crop.code,
-                                    zone: c.zone?.code ?? "",
-                                    sector: c.sector,
-                                    season_type: c.season_type,
-                                    sowing_start_month: c.sowing_start_month,
-                                    sowing_start_day: c.sowing_start_day,
-                                    sowing_end_month: c.sowing_end_month,
-                                    sowing_end_day: c.sowing_end_day,
-                                    harvest_min_days: c.harvest_min_days,
-                                    harvest_max_days: c.harvest_max_days,
-                                    source: c.source,
-                                    notes: c.notes,
-                                    stages: c.stages,
-                                  }}
-                                />
+                                <Link
+                                  href={`/connaissances/calendriers/${c.id}`}
+                                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-canvas px-3 text-[13px] font-bold hover:bg-surface"
+                                >
+                                  <Pencil className="size-4" aria-hidden />
+                                  Modifier
+                                </Link>
                                 {access.can_validate && c.status === "draft" ? (
                                   <CalendarDecision
                                     id={c.id}
