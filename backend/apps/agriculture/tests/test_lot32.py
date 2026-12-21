@@ -5,6 +5,7 @@ from rest_framework.test import APIClient
 
 from apps.agriculture.models import CropVariety, VarietyStatus
 from apps.agriculture.proposed_varieties import PROPOSED
+from apps.agriculture.technisem_varieties import NEW as TECHNISEM
 from apps.diagnostics.models import AgronomistProfile
 from apps.organizations.models import Organization
 
@@ -42,7 +43,7 @@ def crop_varieties(c, code):
 
 def test_variétés_proposées_chargées_avec_leur_source(simple):
     proposed = CropVariety.objects.filter(proposed_by_pest_ai=True)
-    assert proposed.count() == len(PROPOSED)
+    assert proposed.count() == len(PROPOSED) + len(TECHNISEM)
     assert not proposed.exclude(status=VarietyStatus.PROPOSED).exists()
     assert not proposed.filter(source_url="").exists()
     assert set(proposed.values_list("crop__code", flat=True)) == {
