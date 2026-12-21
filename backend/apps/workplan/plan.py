@@ -63,6 +63,7 @@ DESCRIPTIONS = {
     "variétés, fiches, itinéraire, calendrier, rendement, campagne type. Notez les remarques.",
 }
 LINKS = {
+    TaskKind.VARIETIES: "/connaissances/varietes",  # lot 32
     TaskKind.KNOWLEDGE: "/connaissances/a-valider",
     TaskKind.ITINERARY: "/connaissances/itineraires",
     TaskKind.CALENDAR: "/connaissances/calendriers",

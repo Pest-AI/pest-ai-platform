@@ -175,6 +175,10 @@ def test_attribuer_le_plan_de_demarrage(team, console):
     assert AgronomyTask.objects.count() == 0
     r = boss.post(f"{URL}plan/", {"assignments": assignments}, format="json")
     assert r.status_code == 201 and r.json()["created"] == 35
+    # Lot 32 : la tâche « Variétés » ouvre la page des variétés de sa culture.
+    assert AgronomyTask.objects.get(kind="varieties", crop__code="onion").link == (
+        "/connaissances/varietes?culture=onion"
+    )
     # Une seconde fois : rien de nouveau.
     again = boss.post(f"{URL}plan/", {"assignments": assignments}, format="json").json()
     assert (again["created"], again["skipped"]) == (0, 35)

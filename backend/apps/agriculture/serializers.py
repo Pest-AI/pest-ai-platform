@@ -50,7 +50,8 @@ class CropSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(CropVarietySerializer(many=True))
     def get_varieties(self, crop):
-        active = [v for v in crop.varieties.all() if v.is_active]
+        # Lot 32 : seules les variétés validées par un agronome principal servent aux cycles.
+        active = [v for v in crop.varieties.all() if v.is_active and v.status == "validated"]
         return CropVarietySerializer(active, many=True).data
 
 
@@ -412,7 +413,9 @@ class CropCycleCreateSerializer(_CycleContextFields):
         slug_field="code", queryset=Crop.objects.all(), help_text="Code de la culture (rice…)."
     )
     variety = serializers.PrimaryKeyRelatedField(
-        queryset=CropVariety.objects.filter(is_active=True), required=False, allow_null=True
+        queryset=CropVariety.objects.filter(is_active=True, status="validated"),
+        required=False,
+        allow_null=True,
     )
     operator = serializers.UUIDField(
         required=False,
@@ -435,7 +438,9 @@ class CropCycleCreateSerializer(_CycleContextFields):
 class CropCycleUpdateSerializer(_CycleContextFields):
     campaign = serializers.UUIDField(required=False, allow_null=True)
     variety = serializers.PrimaryKeyRelatedField(
-        queryset=CropVariety.objects.filter(is_active=True), required=False, allow_null=True
+        queryset=CropVariety.objects.filter(is_active=True, status="validated"),
+        required=False,
+        allow_null=True,
     )
     planned_sowing_date = serializers.DateField(required=False, allow_null=True)
     sowing_date = serializers.DateField(required=False, allow_null=True)

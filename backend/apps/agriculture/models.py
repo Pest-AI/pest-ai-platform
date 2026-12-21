@@ -55,8 +55,17 @@ class Crop(BaseModel):
         return self.name_fr
 
 
+class VarietyStatus(models.TextChoices):
+    """Lot 32 : une variété proposée (par PEST AI, d'après une source publique, ou par un
+    agronome) ne sert aux cycles qu'une fois validée par un agronome principal."""
+
+    PROPOSED = "proposed", "Proposée, à confirmer"
+    VALIDATED = "validated", "Validée"
+    RETIRED = "retired", "Retirée"
+
+
 class CropVariety(BaseModel):
-    """Variété d'une culture (référentiel, saisi par l'équipe agronomique)."""
+    """Variété d'une culture (référentiel tenu par l'équipe agronomique PEST AI)."""
 
     crop = models.ForeignKey(Crop, on_delete=models.PROTECT, related_name="varieties")
     name = models.CharField(max_length=100)
@@ -64,6 +73,22 @@ class CropVariety(BaseModel):
     cycle_days_min = models.PositiveIntegerField(null=True, blank=True)
     cycle_days_max = models.PositiveIntegerField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
+    # Les variétés saisies avant le lot 32 restent utilisables : elles sont « validées ».
+    status = models.CharField(
+        max_length=12, choices=VarietyStatus.choices, default=VarietyStatus.VALIDATED
+    )
+    traits = models.TextField(
+        blank=True, default="", help_text="Caractéristiques : tolérances, rendement, usage."
+    )
+    source = models.CharField(max_length=255, blank=True, default="")
+    source_url = models.URLField(max_length=500, blank=True, default="")
+    proposed_by_pest_ai = models.BooleanField(
+        default=False, help_text="Proposée par PEST AI d'après une source publique."
+    )
+    validated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    validated_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "agriculture_crop_variety"

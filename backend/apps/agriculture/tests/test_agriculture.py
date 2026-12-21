@@ -251,8 +251,16 @@ def test_chevauchement_signale_jamais_bloque(admin, parcel):
 
 def test_variete_et_unite_controlees(admin, parcel, admin_user):
     rice = Crop.objects.get(code="rice")
-    variety = rice.varieties.create(name="Sahel 108")
-    onion_variety = Crop.objects.get(code="onion").varieties.create(name="Violet de Galmi")
+    # Lot 32 : les variétés proposées par PEST AI ne servent qu'une fois validées.
+    variety = rice.varieties.get(name="Sahel 108")
+    refused = admin.post(
+        CYCLES,
+        {"parcel": str(parcel.pk), "declared_crop": "rice", "variety": str(variety.pk)},
+        format="json",
+    )
+    assert refused.status_code == 400 and "variety" in refused.json()
+    rice.varieties.filter(pk=variety.pk).update(status="validated")
+    onion_variety = Crop.objects.get(code="onion").varieties.create(name="Oignon test")
     ok = new_cycle(admin, parcel, variety=str(variety.pk))
     assert ok["variety"]["name"] == "Sahel 108"
     res = admin.post(
