@@ -169,6 +169,7 @@ REST_FRAMEWORK = {
     # Limitation de fréquence des routes publiques sensibles (par numéro de téléphone).
     "DEFAULT_THROTTLE_RATES": {
         "account_activation": env.str("THROTTLE_ACCOUNT_ACTIVATION", default="20/hour"),
+        "password_reset": env.str("THROTTLE_PASSWORD_RESET", default="5/hour"),
         # Tentatives de connexion par numéro de téléphone (voir apps.accounts.throttling).
         "auth_login": env.str("THROTTLE_AUTH_LOGIN", default="10/min"),
         "auth_pin": env.str("THROTTLE_AUTH_PIN", default="10/min"),
@@ -404,6 +405,10 @@ EMAIL_BACKEND = (
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="PEST AI <no-reply@pestai.africa>")
 # Adresse du Web OS, pour les liens des e-mails (page « Activer mon compte »).
 WEB_APP_URL = env("WEB_APP_URL", default="http://localhost:3000").rstrip("/")
+# Lot 28C : adresse d'aide affichée dans les e-mails et sur « Mot de passe oublié ».
+SUPPORT_EMAIL = env("SUPPORT_EMAIL", default="contact@pestai.africa")
+# Lot 28C : un lien « mot de passe oublié » est valable 1 heure (et une seule fois).
+PASSWORD_RESET_TIMEOUT = env.int("PASSWORD_RESET_TIMEOUT", default=3600)
 PUSH_MODE = env("PUSH_MODE", default="thread")
 # Alertes du producteur (lot 8) : seuils.
 ALERT_HEAVY_RAIN_MM = env.int("ALERT_HEAVY_RAIN_MM", default=30)

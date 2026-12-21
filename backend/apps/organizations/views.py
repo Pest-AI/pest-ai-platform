@@ -23,7 +23,12 @@ from apps.accounts.validators import normalize_phone_number
 from apps.core.permissions import PlatformPermission, WorkspacePermission
 from apps.organizations import constants as C
 from apps.organizations import services
-from apps.organizations.models import MembershipRole, Organization, OrganizationMembership
+from apps.organizations.models import (
+    MembershipRole,
+    Organization,
+    OrganizationMembership,
+    PlatformRoleAssignment,
+)
 from apps.organizations.serializers import (
     ActivationCodeSerializer,
     ArchiveSerializer,
@@ -121,21 +126,51 @@ def _invite(*, organization, data, invited_by, role_codes, email_required=False)
     return membership, code, sent
 
 
-def _new_code(membership, code, activation, invited_by) -> dict:
+def _new_code(membership, code, activation, invited_by, *, reset: bool = False) -> dict:
     """Nouveau code d'activation ; envoyé aussi par e-mail aux personnes qui se connectent
-    par e-mail (ONG, agronomes)."""
+    par e-mail (ONG, agronomes). `reset` : après une réinitialisation de l'accès (lot 28C)."""
     from apps.accounts.email_login import uses_email
 
     sent = None
     if membership.user.email and uses_email(membership.user):
         sent = services.send_invitation_email(
-            membership=membership, code=code, invited_by=invited_by
+            membership=membership, code=code, invited_by=invited_by, reset=reset
         )
     return {
         "activation_code": code,
         "expires_at": activation.expires_at,
         "invitation_email": sent,
     }
+
+
+def reset_schema(tag: str):
+    return extend_schema(
+        tags=[tag],
+        summary="Réinitialiser l'accès",
+        description="Lot 28C : mot de passe ou code oublié. Le mot de passe et le code PIN du "
+        "compte sont effacés, ses sessions ouvertes fermées, et un nouveau code d'activation "
+        "est renvoyé une seule fois (envoyé aussi par e-mail aux agronomes et aux membres "
+        "d'ONG). Ses données ne bougent pas.",
+        request=None,
+        responses=ActivationCodeSerializer,
+    )
+
+
+def _reset_access(*, membership, by) -> dict:
+    """Lot 28C : réinitialise l'accès d'un compte d'équipe activé."""
+    from apps.accounts.password_reset import reset_access
+
+    user = membership.user
+    if membership.status == OrganizationMembership.Status.REVOKED:
+        raise DjangoValidationError("Cette adhésion est révoquée.")
+    if not user.is_activated:
+        raise DjangoValidationError(
+            "Ce compte n'est pas encore activé : générez plutôt un nouveau code d'activation."
+        )
+    if PlatformRoleAssignment.objects.active().filter(user=user).exists():
+        raise PermissionDenied("Un compte de la console PEST AI ne se réinitialise pas ici.")
+    code, activation = reset_access(user, by=by)
+    return _new_code(membership, code, activation, by, reset=True)
 
 
 @extend_schema_view(
@@ -195,6 +230,7 @@ class MembershipViewSet(
         "assign_role": "roles.assign",
         "revoke_role": "roles.assign",
         "activation_code": "memberships.manage",
+        "reset_access": "memberships.manage",
     }
 
     def get_queryset(self):
@@ -270,6 +306,23 @@ class MembershipViewSet(
             raise ValidationError("Cette adhésion est révoquée.")
         code, activation = _run(issue_activation_code, user=membership.user, issued_by=request.user)
         return Response(_new_code(membership, code, activation, request.user))
+
+    @reset_schema("memberships")
+    @action(detail=True, methods=["post"], url_path="reset-access")
+    def reset_access(self, request, pk=None):
+        membership = self.get_object()
+        self._guard_target(membership)
+        others = (
+            OrganizationMembership.objects.filter(user=membership.user)
+            .exclude(pk=membership.pk)
+            .exclude(status=OrganizationMembership.Status.REVOKED)
+        )
+        if others.exists():
+            raise ValidationError(
+                "Cette personne a aussi accès à une autre organisation : demandez à PEST AI de "
+                "réinitialiser son accès."
+            )
+        return Response(_run(_reset_access, membership=membership, by=request.user))
 
     @action(detail=True, methods=["post"])
     def suspend(self, request, pk=None):
@@ -471,6 +524,7 @@ class PlatformAgentViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, views
         "reactivate": "platform.organizations.manage",
         "revoke": "platform.organizations.manage",
         "activation_code": "platform.organizations.manage",
+        "reset_access": "platform.organizations.manage",
         "employer": "platform.organizations.manage",
     }
 
@@ -574,6 +628,11 @@ class PlatformAgentViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, views
         membership = self.get_object()
         code, activation = _run(issue_activation_code, user=membership.user, issued_by=request.user)
         return Response(_new_code(membership, code, activation, request.user))
+
+    @reset_schema("platform")
+    @action(detail=True, methods=["post"], url_path="reset-access")
+    def reset_access(self, request, pk=None):
+        return Response(_run(_reset_access, membership=self.get_object(), by=request.user))
 
 
 @extend_schema_view(

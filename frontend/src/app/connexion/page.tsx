@@ -28,9 +28,9 @@ const LABEL = "leading-[24px] font-medium text-ink text-[16px] sm:text-[18px] sm
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ erreur?: string; deconnecte?: string; active?: string; mode?: string; email?: string}>;
+  searchParams: Promise<{ erreur?: string; deconnecte?: string; active?: string; reinitialise?: string; mode?: string; email?: string}>;
 }) {
-  const { erreur, deconnecte, active, mode, email} = await searchParams;
+  const { erreur, deconnecte, active, reinitialise, mode, email} = await searchParams;
   const byEmail = mode === "email" || erreur === "identifiants-email";
   const error = erreur
     ? erreur === "champs" && byEmail
@@ -47,6 +47,7 @@ export default async function LoginPage({
         {error ? <Alert>{error}</Alert> : null}
         {deconnecte ? <Alert tone="info">Vous êtes déconnecté.</Alert> : null}
         {active ? <Alert tone="info">Compte activé. Connectez-vous avec votre nouveau mot de passe.</Alert> : null}
+        {reinitialise ? <Alert tone="info">Mot de passe changé. Connectez-vous avec le nouveau.</Alert> : null}
       </div>
 
       <nav
@@ -100,9 +101,17 @@ export default async function LoginPage({
           )}
         </div>
         <div>
-          <Label htmlFor="password" className={LABEL} >
-            Mot de passe
-          </Label>
+          <div className="flex items-baseline justify-between gap-3">
+            <Label htmlFor="password" className={LABEL} >
+              Mot de passe
+            </Label>
+            <Link
+              href={byEmail ? `/mot-de-passe-oublie?mode=email${email ? `&email=${encodeURIComponent(email)}` : ""}` : "/mot-de-passe-oublie"}
+              className="text-[14px] font-semibold text-brand-700 hover:underline sm:text-[15px]"
+            >
+              Mot de passe oublié ?
+            </Link>
+          </div>
           <div className="mt-2.5">
             <PasswordInput
               variant="auth"

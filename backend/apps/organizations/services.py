@@ -223,7 +223,9 @@ def attach_email(*, membership: OrganizationMembership, email: str) -> None:
     get_user_model().objects.filter(pk=membership.user_id, email__isnull=True).update(email=email)
 
 
-def send_invitation_email(*, membership: OrganizationMembership, code, invited_by):
+def send_invitation_email(
+    *, membership: OrganizationMembership, code, invited_by, reset: bool = False
+):
     """Envoie l'invitation par e-mail quand un code vient d'être émis et que le compte a une
     adresse. Renvoie "sent", "failed", "off" ou None (rien à envoyer)."""
     from apps.accounts.invitation_email import send_invitation
@@ -243,6 +245,7 @@ def send_invitation_email(*, membership: OrganizationMembership, code, invited_b
         organization=membership.organization,
         role=role,
         invited_by=invited_by,
+        reset=reset,
     )
 
 

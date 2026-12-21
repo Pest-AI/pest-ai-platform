@@ -43,3 +43,9 @@ class PinAttemptThrottle(PhoneNumberRateThrottle):
     """Tentatives de connexion par code PIN (taux `auth_pin`), comptées à part du mot de passe."""
 
     scope = "auth_pin"
+
+
+class PasswordResetThrottle(PhoneNumberRateThrottle):
+    """« Mot de passe oublié » (lot 28C) : quelques demandes par adresse et par heure."""
+
+    scope = "password_reset"

@@ -1,0 +1,100 @@
+{% comment %}
+Gabarit commun des e-mails PEST AI OS (lot 28C). Mise en page en tableaux et styles en ligne :
+c'est ce que lisent Gmail, Outlook et les applications mobiles. Police : Century Gothic quand
+l'appareil l'a (Windows, Mac, Office), sinon une police proche, sinon Arial.
+{% endcomment %}<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{{ subject }}</title>
+</head>
+<body style="margin:0;padding:0;background:#f1f5f0;-webkit-text-size-adjust:100%">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f1f5f0">{{ preheader }}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f0">
+<tr><td align="center" style="padding:32px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+       style="max-width:600px;font-family:'Century Gothic',CenturyGothic,'URW Gothic','TeX Gyre Adventor',AppleGothic,Arial,sans-serif;color:#10231a">
+
+<tr><td style="background:#184429;border-radius:24px 24px 0 0;padding:28px 36px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+    <td valign="middle">
+      <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+        <td style="background:#ffffff;border-radius:14px;padding:8px 10px">
+          <img src="{{ logo_url }}" width="40" height="44" alt="PEST AI" style="display:block;border:0;width:40px;height:auto">
+        </td>
+        <td style="padding-left:14px;font-size:20px;font-weight:bold;color:#ffffff;white-space:nowrap">PEST AI <span style="color:#e8aa17">OS</span></td>
+      </tr></table>
+    </td>
+    <td valign="middle" align="right" style="font-size:13px;color:#b0dbb4">{{ eyebrow }}</td>
+  </tr></table>
+</td></tr>
+
+<tr><td style="background:#ffffff;border-radius:0 0 24px 24px;padding:36px 36px 32px">
+  <h1 style="margin:0;font-size:26px;line-height:32px;font-weight:bold;color:#10231a">{{ title }}</h1>
+  <div style="width:56px;height:4px;border-radius:4px;background:#e8aa17;margin:14px 0 22px;font-size:0;line-height:0">&nbsp;</div>
+  {% for p in intro %}<p style="margin:0 0 14px;font-size:15px;line-height:24px">{{ p }}</p>{% endfor %}
+
+  {% if facts %}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f0;border-radius:16px;margin:8px 0 24px">
+    <tr><td style="padding:8px 0">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+    {% for label, value in facts %}
+    <tr>
+      <td style="padding:8px 20px;font-size:13px;color:#5b6b62;width:42%">{{ label }}</td>
+      <td style="padding:8px 20px 8px 0;font-size:14px;font-weight:bold;color:#10231a">{{ value }}</td>
+    </tr>
+    {% endfor %}
+    </table>
+    </td></tr>
+  </table>
+  {% endif %}
+
+  <table role="presentation" cellpadding="0" cellspacing="0" style="margin:4px 0 12px"><tr>
+    <td style="background:#e8aa17;border-radius:14px">
+      <a href="{{ cta_url }}" style="display:inline-block;padding:15px 28px;font-size:16px;font-weight:bold;color:#0d2a1b;text-decoration:none;font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif">{{ cta_label }}</a>
+    </td>
+  </tr></table>
+  <p style="margin:0 0 24px;font-size:12px;line-height:18px;color:#5b6b62">{{ validity }}</p>
+
+  {% if steps %}
+  <p style="margin:0 0 10px;font-size:14px;font-weight:bold">{{ steps_title }}</p>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px">
+    {% for step in steps %}
+    <tr>
+      <td valign="top" style="width:36px;padding:0 0 10px">
+        <div style="width:26px;height:26px;border-radius:13px;background:#eef7ef;color:#184429;font-size:13px;font-weight:bold;line-height:26px;text-align:center">{{ forloop.counter }}</div>
+      </td>
+      <td valign="top" style="padding:3px 0 10px;font-size:14px;line-height:21px">{{ step }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+
+  {% if code %}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px dashed #c5d2c6;border-radius:16px;margin:0 0 20px">
+    <tr><td style="padding:16px 20px">
+      <p style="margin:0 0 4px;font-size:12px;color:#5b6b62">{{ code_label }}</p>
+      <p style="margin:0;font-size:24px;letter-spacing:4px;font-weight:bold;color:#184429;font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif">{{ code }}</p>
+    </td></tr>
+  </table>
+  {% endif %}
+
+  <p style="margin:0;font-size:12px;line-height:18px;color:#5b6b62">Le bouton ne marche pas ? Copiez ce lien dans votre navigateur :<br>
+    <a href="{{ cta_url }}" style="color:#2b7334;word-break:break-all">{{ cta_url }}</a></p>
+</td></tr>
+
+<tr><td style="padding:24px 36px 8px;font-size:12px;line-height:19px;color:#5b6b62;text-align:center">
+  {{ footer_reason }}<br>
+  Besoin d'aide ? Écrivez à <a href="mailto:{{ support_email }}" style="color:#2b7334">{{ support_email }}</a>
+</td></tr>
+<tr><td style="padding:4px 36px 0;font-size:11px;line-height:17px;color:#8a978f;text-align:center">
+  PEST AI · plateforme agricole d'Ecliptix SAS
+</td></tr>
+
+</table>
+</td></tr>
+</table>
+</body>
+</html>

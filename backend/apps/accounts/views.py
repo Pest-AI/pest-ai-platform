@@ -18,8 +18,10 @@ from apps.accounts.serializers import (
     MeSerializer,
     MyMembershipSerializer,
     PasswordChangeSerializer,
+    PasswordResetConfirmSerializer,
+    PasswordResetRequestSerializer,
 )
-from apps.accounts.throttling import ActivationAttemptThrottle
+from apps.accounts.throttling import ActivationAttemptThrottle, PasswordResetThrottle
 
 
 class MeView(APIView):
@@ -136,4 +138,69 @@ class AccountActivationView(APIView):
             )
         except DjangoValidationError as exc:
             raise ValidationError({"detail": exc.messages}) from exc
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PasswordResetRequestView(APIView):
+    """POST /api/v1/auth/password-reset/ : « Mot de passe oublié » (lot 28C).
+
+    Pour les personnes qui se connectent par e-mail (agronomes, ONG). La réponse est toujours
+    la même : elle ne dit pas si l'adresse a un compte.
+    """
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [PasswordResetThrottle]
+
+    @extend_schema(
+        tags=["auth"],
+        summary="Mot de passe oublié",
+        description="Envoie un lien pour choisir un nouveau mot de passe (valable 1 heure, une "
+        "seule fois). Compte invité mais pas encore activé : renvoie l'invitation avec un "
+        "nouveau code. Réponse identique que l'adresse ait un compte ou non.",
+        request=PasswordResetRequestSerializer,
+        responses={
+            204: OpenApiResponse(description="Demande prise en compte."),
+            429: OpenApiResponse(description="Trop de demandes : réessayez plus tard."),
+        },
+    )
+    def post(self, request):
+        from apps.accounts.password_reset import request_reset
+
+        serializer = PasswordResetRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        request_reset(serializer.validated_data["email"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PasswordResetConfirmView(APIView):
+    """POST /api/v1/auth/password-reset/confirm/ : nouveau mot de passe (lot 28C)."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(
+        tags=["auth"],
+        summary="Choisir un nouveau mot de passe",
+        description="Lien reçu par e-mail (`uid`, `token`) et nouveau mot de passe. Toutes les "
+        "sessions ouvertes sont fermées.",
+        request=PasswordResetConfirmSerializer,
+        responses={
+            204: OpenApiResponse(description="Mot de passe changé : la personne se reconnecte."),
+            400: OpenApiResponse(
+                description="Lien expiré ou déjà utilisé, ou mot de passe trop faible."
+            ),
+        },
+    )
+    def post(self, request):
+        from apps.accounts.password_reset import confirm_reset
+
+        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            confirm_reset(uid=data["uid"], token=data["token"], new_password=data["new_password"])
+        except DjangoValidationError as exc:
+            field = "token" if getattr(exc, "code", None) == "invalid_link" else "new_password"
+            raise ValidationError({field: exc.messages}) from exc
         return Response(status=status.HTTP_204_NO_CONTENT)

@@ -123,3 +123,17 @@ class AccountActivationSerializer(serializers.Serializer):
                 {"new_pin": "Choisissez un code PIN (ou un mot de passe)."}
             )
         return attrs
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    """Lot 28C : « Mot de passe oublié » (agronomes, ONG : connexion par e-mail)."""
+
+    email = serializers.EmailField(max_length=254)
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    """Lot 28C : lien reçu par e-mail (uid et jeton) et nouveau mot de passe."""
+
+    uid = serializers.CharField(max_length=64)
+    token = serializers.CharField(max_length=128)
+    new_password = serializers.CharField(max_length=128, write_only=True, trim_whitespace=False)

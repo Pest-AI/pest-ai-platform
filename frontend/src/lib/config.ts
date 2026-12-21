@@ -24,3 +24,6 @@ export function apiBaseUrl(env: Record<string, string | undefined>): string {
 export const API_BASE_URL = apiBaseUrl(process.env);
 
 export const IS_PRODUCTION = process.env.NODE_ENV === "production";
+
+/** Lot 28C : adresse d'aide affichée sur « Mot de passe oublié » (même valeur que l'API). */
+export const SUPPORT_EMAIL = "contact@pestai.africa";
