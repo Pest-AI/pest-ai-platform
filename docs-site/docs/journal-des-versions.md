@@ -8,6 +8,23 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 29 — décembre 2026
+
+**Répertoire des coopératives** (console d'administration, équipe PEST AI seulement).
+
+- Import du registre des coopératives immatriculées (DRDR de Saint-Louis) depuis un classeur
+  Excel, avec aperçu avant création : nouvelles fiches, déjà connues, doublons, remarques par
+  ligne (téléphone manquant, localité hors liste des communes…). Aucune fiche existante n'est
+  modifiée par un import.
+- Console › Organisations › Répertoire : chiffres (coopératives agricoles, présidentes, avec
+  téléphone, à relancer), entonnoir par étape, filtres, vue liste et vue Kanban (glisser une carte
+  change son étape).
+- Fiche complète : parcours en 5 étapes, échanges notés (appel, visite, réunion, note), journal,
+  suivi (responsable, prochaine action, ne plus appeler), coordonnées modifiables.
+- « Ouvrir sur PEST AI » pré-remplit l'assistant d'ouverture ; l'organisation créée est reliée
+  à la fiche, qui passe à « Ouverte sur PEST AI ».
+- API : `platform/prospects/…` (voir la référence). Migration : `prospects.0001`.
+
 ## Lot 28E — décembre 2026
 
 **Nouveau design des e-mails** (invitation, accès réinitialisé, mot de passe oublié).

@@ -87,6 +87,15 @@ export async function saveIdentity(form: FormData) {
     body: { ...body, status: "pending", country_code: "SN" },
   });
   if (!data) to(null, "identite", { erreur: apiErrorMessage(error) });
+  // Lot 29 : ouverte depuis le répertoire, la fiche est reliée et passe à « Ouverte ».
+  const prospect = text(form, "prospect");
+  if (UUID.test(prospect)) {
+    await api.POST("/api/v1/platform/prospects/{id}/organization/", {
+      params: { path: { id: prospect } },
+      body: { organization: data.id },
+    });
+    revalidatePath("/admin/repertoire");
+  }
   revalidatePath("/admin/organisations");
   to(data.id, nextStep("identite"));
 }
