@@ -4986,6 +4986,144 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/prospects/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Coopératives du répertoire
+         * @description Toutes les fiches qui correspondent aux filtres (2 000 au plus), sans pagination : la console les affiche en liste et en tableau Kanban.
+         */
+        get: operations["platform_prospects_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/prospects/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fiche d'une coopérative */
+        get: operations["platform_prospects_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier une fiche */
+        patch: operations["platform_prospects_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/platform/prospects/{id}/activities/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Noter un échange
+         * @description Appel, visite, réunion ou note. Un échange fait passer une fiche « À contacter » à « Contactée ».
+         */
+        post: operations["platform_prospects_activities_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/prospects/{id}/organization/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Relier l'organisation ouverte
+         * @description Fait passer la fiche à « Ouverte sur PEST AI ».
+         */
+        post: operations["platform_prospects_organization_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/prospects/{id}/stage/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Changer d'étape
+         * @description « Ouverte sur PEST AI » demande une organisation reliée.
+         */
+        post: operations["platform_prospects_stage_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/prospects/import/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Importer un registre de coopératives
+         * @description Classeur Excel avec ou sans ligne de titres (le registre de la DRDR de Saint-Louis est reconnu tel quel). Sans `confirm` : **aperçu**, rien n'est créé. Avec `confirm` : seules les coopératives absentes du répertoire (même nom, même commune) sont créées, à l'étape « À contacter » ; aucune fiche existante n'est modifiée.
+         */
+        post: operations["platform_prospects_import_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/prospects/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chiffres du répertoire
+         * @description Sur tout le répertoire (filières agricoles pour les étapes), et l'équipe PEST AI qui peut suivre une coopérative.
+         */
+        get: operations["platform_prospects_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/reference-campaigns/": {
         parameters: {
             query?: never;
@@ -10685,6 +10823,26 @@ export interface components {
             /** Format: date */
             end_date?: string | null;
         };
+        PatchedProspectWriteRequest: {
+            name?: string;
+            sector?: components["schemas"]["ProspectSectorEnum"];
+            purpose?: string;
+            address?: string;
+            department_name?: string;
+            commune_name?: string;
+            president_name?: string;
+            president_sex?: components["schemas"]["PresidentSexEnum"] | components["schemas"]["BlankEnum"];
+            /** @description Format E.164 (+221…). */
+            phone?: string;
+            capital_fcfa?: number | null;
+            members_count?: number | null;
+            /** Format: uuid */
+            owner?: string | null;
+            next_action?: string;
+            /** Format: date */
+            next_action_on?: string | null;
+            do_not_contact?: boolean;
+        };
         PatchedProtocolWriteRequest: {
             /**
              * @description Valider en même temps.
@@ -11298,6 +11456,13 @@ export interface components {
          * @enum {string}
          */
         PresenceEnum: "confirmed" | "likely" | "doubtful" | "absent" | "unknown";
+        /**
+         * @description * `` - Non indiqué
+         *     * `F` - Femme
+         *     * `M` - Homme
+         * @enum {string}
+         */
+        PresidentSexEnum: "F" | "M";
         Priority: {
             id: string;
             /** @description diagnostic, help, itinerary, parcel */
@@ -11579,6 +11744,247 @@ export interface components {
             start_date?: string;
             /** Format: date */
             end_date?: string | null;
+        };
+        ProspectActivity: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: components["schemas"]["ProspectActivityKindEnum"];
+            readonly body: string;
+            readonly from_stage: string;
+            readonly to_stage: string;
+            /** Format: date-time */
+            readonly occurred_at: string;
+            readonly author: components["schemas"]["ProspectPerson"] | null;
+        };
+        /**
+         * @description * `call` - Appel
+         *     * `visit` - Visite
+         *     * `meeting` - Réunion ou démonstration
+         *     * `note` - Note
+         *     * `stage` - Changement d'étape
+         *     * `import` - Import
+         *     * `update` - Fiche modifiée
+         * @enum {string}
+         */
+        ProspectActivityKindEnum: "call" | "visit" | "meeting" | "note" | "stage" | "import" | "update";
+        /**
+         * @description * `call` - Appel
+         *     * `visit` - Visite
+         *     * `meeting` - Réunion ou démonstration
+         *     * `note` - Note
+         * @enum {string}
+         */
+        ProspectActivityWriteKindEnum: "call" | "visit" | "meeting" | "note";
+        ProspectActivityWriteRequest: {
+            kind: components["schemas"]["ProspectActivityWriteKindEnum"];
+            body: string;
+            /** Format: date-time */
+            occurred_at?: string | null;
+        };
+        ProspectCommune: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            /** @description Code de la zone agro-écologique. */
+            readonly agro_zone: string | null;
+        };
+        ProspectCount: {
+            key: string;
+            count: number;
+        };
+        ProspectDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            readonly sector: components["schemas"]["ProspectSectorEnum"];
+            readonly department_name: string;
+            /** @description Commune telle qu'écrite dans la source. */
+            readonly commune_name: string;
+            readonly commune: components["schemas"]["ProspectCommune"] | null;
+            readonly president_name: string;
+            readonly president_sex: components["schemas"]["PresidentSexEnum"];
+            /** @description Format E.164. */
+            readonly phone: string;
+            /** @description Valeur de la source qui n'est pas un numéro (« décédé »…). */
+            readonly phone_note: string;
+            readonly capital_fcfa: number | null;
+            /**
+             * Format: date
+             * @description Date d'immatriculation.
+             */
+            readonly registered_on: string | null;
+            readonly stage: components["schemas"]["ProspectStageEnum"];
+            /** Format: date-time */
+            readonly stage_changed_at: string | null;
+            readonly owner: components["schemas"]["ProspectPerson"] | null;
+            readonly next_action: string;
+            /** Format: date */
+            readonly next_action_on: string | null;
+            /** Format: date-time */
+            readonly last_contact_at: string | null;
+            /** @description Ne plus appeler (refus, contact à mettre à jour…). */
+            readonly do_not_contact: boolean;
+            /**
+             * Format: uuid
+             * @description Organisation ouverte sur PEST AI pour cette coopérative.
+             */
+            readonly organization_id: string | null;
+            /** Format: date-time */
+            readonly updated_at: string;
+            /** @description Filière telle qu'écrite dans la source. */
+            readonly sector_label: string;
+            /** @description Objet social. */
+            readonly purpose: string;
+            /** @description Siège. */
+            readonly address: string;
+            readonly registry_ref: string;
+            readonly members_count: number | null;
+            /** @description Origine de la fiche (DRDR Saint-Louis…). */
+            readonly source: string;
+            readonly organization: components["schemas"]["ProspectOrganizationRef"] | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly activities: components["schemas"]["ProspectActivity"][];
+        };
+        ProspectImportLine: {
+            line: number;
+            name: string;
+            sector: string;
+            department_name: string;
+            commune_name: string;
+            commune_recognized: boolean;
+            has_phone: boolean;
+            status: components["schemas"]["ProspectImportLineStatusEnum"];
+            remarks: string[];
+        };
+        /**
+         * @description * `new` - new
+         *     * `known` - known
+         *     * `duplicate` - duplicate
+         *     * `ignored` - ignored
+         * @enum {string}
+         */
+        ProspectImportLineStatusEnum: "new" | "known" | "duplicate" | "ignored";
+        ProspectImportReport: {
+            confirmed: boolean;
+            total: number;
+            new: number;
+            known: number;
+            duplicates: number;
+            ignored: number;
+            created: number;
+            by_sector: components["schemas"]["ProspectCount"][];
+            lines: components["schemas"]["ProspectImportLine"][];
+        };
+        ProspectImportUploadRequest: {
+            /**
+             * Format: binary
+             * @description Classeur Excel (.xlsx), 5 Mo et 2 000 lignes au plus.
+             */
+            file: string;
+            /** @description Origine du fichier, notée sur chaque fiche (DRDR Saint-Louis…). */
+            source: string;
+            /**
+             * @description Faux : aperçu, rien n'est créé. Vrai : création des fiches.
+             * @default false
+             */
+            confirm: boolean;
+        };
+        ProspectLinkWriteRequest: {
+            /** Format: uuid */
+            organization: string;
+        };
+        ProspectList: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            readonly sector: components["schemas"]["ProspectSectorEnum"];
+            readonly department_name: string;
+            /** @description Commune telle qu'écrite dans la source. */
+            readonly commune_name: string;
+            readonly commune: components["schemas"]["ProspectCommune"] | null;
+            readonly president_name: string;
+            readonly president_sex: components["schemas"]["PresidentSexEnum"];
+            /** @description Format E.164. */
+            readonly phone: string;
+            /** @description Valeur de la source qui n'est pas un numéro (« décédé »…). */
+            readonly phone_note: string;
+            readonly capital_fcfa: number | null;
+            /**
+             * Format: date
+             * @description Date d'immatriculation.
+             */
+            readonly registered_on: string | null;
+            readonly stage: components["schemas"]["ProspectStageEnum"];
+            /** Format: date-time */
+            readonly stage_changed_at: string | null;
+            readonly owner: components["schemas"]["ProspectPerson"] | null;
+            readonly next_action: string;
+            /** Format: date */
+            readonly next_action_on: string | null;
+            /** Format: date-time */
+            readonly last_contact_at: string | null;
+            /** @description Ne plus appeler (refus, contact à mettre à jour…). */
+            readonly do_not_contact: boolean;
+            /**
+             * Format: uuid
+             * @description Organisation ouverte sur PEST AI pour cette coopérative.
+             */
+            readonly organization_id: string | null;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        ProspectOrganizationRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            status: string;
+        };
+        ProspectPerson: {
+            /** Format: uuid */
+            id: string;
+            first_name: string;
+            last_name: string;
+        };
+        /**
+         * @description * `agriculture` - Agriculture
+         *     * `agro_pastoral` - Agriculture et élevage
+         *     * `livestock` - Élevage
+         *     * `processing` - Transformation
+         *     * `housing` - Habitat
+         *     * `other` - Autre
+         * @enum {string}
+         */
+        ProspectSectorEnum: "agriculture" | "agro_pastoral" | "livestock" | "processing" | "housing" | "other";
+        /**
+         * @description * `to_contact` - À contacter
+         *     * `contacted` - Contactée
+         *     * `demo` - Démonstration prévue
+         *     * `interested` - Intéressée
+         *     * `opened` - Ouverte sur PEST AI
+         *     * `declined` - Pas intéressée
+         * @enum {string}
+         */
+        ProspectStageEnum: "to_contact" | "contacted" | "demo" | "interested" | "opened" | "declined";
+        ProspectStageWriteRequest: {
+            stage: components["schemas"]["ProspectStageEnum"];
+            /** @default  */
+            note: string;
+        };
+        ProspectSummary: {
+            total: number;
+            /** @description Filières agricoles (hors habitat et autres). */
+            farming: number;
+            women_led: number;
+            with_phone: number;
+            /** @description Prochaine action aujourd'hui ou en retard. */
+            due: number;
+            by_stage: components["schemas"]["ProspectCount"][];
+            by_sector: components["schemas"]["ProspectCount"][];
+            by_department: components["schemas"]["ProspectCount"][];
+            /** @description Équipe PEST AI : « suivi par » possibles. */
+            team: components["schemas"]["ProspectPerson"][];
         };
         /** @description Statut de validation (D-24) et qui a validé. */
         Protocol: {
@@ -21743,6 +22149,210 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Program"];
+                };
+            };
+        };
+    };
+    platform_prospects_list: {
+        parameters: {
+            query?: {
+                department?: string;
+                /** @description Prochaine action due. */
+                due?: boolean;
+                has_phone?: boolean;
+                /** @description `me`, `none` ou l'identifiant d'une personne. */
+                owner?: string;
+                /** @description Nom, président·e, commune ou téléphone. */
+                q?: string;
+                /** @description Filière, ou `farming` (filières agricoles, par défaut) ou `all`. */
+                sector?: string;
+                /** @description Étape (plusieurs : séparées par des virgules). */
+                stage?: string;
+                women_led?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProspectList"][];
+                };
+            };
+        };
+    };
+    platform_prospects_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProspectDetail"];
+                };
+            };
+        };
+    };
+    platform_prospects_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedProspectWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedProspectWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedProspectWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProspectDetail"];
+                };
+            };
+        };
+    };
+    platform_prospects_activities_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProspectActivityWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ProspectActivityWriteRequest"];
+                "multipart/form-data": components["schemas"]["ProspectActivityWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProspectDetail"];
+                };
+            };
+        };
+    };
+    platform_prospects_organization_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProspectLinkWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ProspectLinkWriteRequest"];
+                "multipart/form-data": components["schemas"]["ProspectLinkWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProspectDetail"];
+                };
+            };
+        };
+    };
+    platform_prospects_stage_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProspectStageWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ProspectStageWriteRequest"];
+                "multipart/form-data": components["schemas"]["ProspectStageWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProspectDetail"];
+                };
+            };
+        };
+    };
+    platform_prospects_import_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ProspectImportUploadRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProspectImportReport"];
+                };
+            };
+        };
+    };
+    platform_prospects_summary_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProspectSummary"];
                 };
             };
         };

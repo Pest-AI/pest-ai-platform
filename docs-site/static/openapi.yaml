@@ -10058,6 +10058,266 @@ paths:
               schema:
                 $ref: '#/components/schemas/Program'
           description: ''
+  /api/v1/platform/prospects/:
+    get:
+      operationId: platform_prospects_list
+      description: 'Toutes les fiches qui correspondent aux filtres (2 000 au plus),
+        sans pagination : la console les affiche en liste et en tableau Kanban.'
+      summary: Coopératives du répertoire
+      parameters:
+      - in: query
+        name: department
+        schema:
+          type: string
+      - in: query
+        name: due
+        schema:
+          type: boolean
+        description: Prochaine action due.
+      - in: query
+        name: has_phone
+        schema:
+          type: boolean
+      - in: query
+        name: owner
+        schema:
+          type: string
+        description: '`me`, `none` ou l''identifiant d''une personne.'
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Nom, président·e, commune ou téléphone.
+      - in: query
+        name: sector
+        schema:
+          type: string
+        description: Filière, ou `farming` (filières agricoles, par défaut) ou `all`.
+      - in: query
+        name: stage
+        schema:
+          type: string
+        description: 'Étape (plusieurs : séparées par des virgules).'
+      - in: query
+        name: women_led
+        schema:
+          type: boolean
+      tags:
+      - Répertoire des coopératives
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProspectList'
+          description: ''
+  /api/v1/platform/prospects/{id}/:
+    get:
+      operationId: platform_prospects_retrieve
+      summary: Fiche d'une coopérative
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Répertoire des coopératives
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProspectDetail'
+          description: ''
+    patch:
+      operationId: platform_prospects_partial_update
+      summary: Modifier une fiche
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Répertoire des coopératives
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProspectWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedProspectWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedProspectWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProspectDetail'
+          description: ''
+  /api/v1/platform/prospects/{id}/activities/:
+    post:
+      operationId: platform_prospects_activities_create
+      description: Appel, visite, réunion ou note. Un échange fait passer une fiche
+        « À contacter » à « Contactée ».
+      summary: Noter un échange
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Répertoire des coopératives
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProspectActivityWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProspectActivityWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProspectActivityWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProspectDetail'
+          description: ''
+  /api/v1/platform/prospects/{id}/organization/:
+    post:
+      operationId: platform_prospects_organization_create
+      description: Fait passer la fiche à « Ouverte sur PEST AI ».
+      summary: Relier l'organisation ouverte
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Répertoire des coopératives
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProspectLinkWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProspectLinkWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProspectLinkWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProspectDetail'
+          description: ''
+  /api/v1/platform/prospects/{id}/stage/:
+    post:
+      operationId: platform_prospects_stage_create
+      description: « Ouverte sur PEST AI » demande une organisation reliée.
+      summary: Changer d'étape
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Répertoire des coopératives
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProspectStageWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProspectStageWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProspectStageWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProspectDetail'
+          description: ''
+  /api/v1/platform/prospects/import/:
+    post:
+      operationId: platform_prospects_import_create
+      description: 'Classeur Excel avec ou sans ligne de titres (le registre de la
+        DRDR de Saint-Louis est reconnu tel quel). Sans `confirm` : **aperçu**, rien
+        n''est créé. Avec `confirm` : seules les coopératives absentes du répertoire
+        (même nom, même commune) sont créées, à l''étape « À contacter » ; aucune
+        fiche existante n''est modifiée.'
+      summary: Importer un registre de coopératives
+      tags:
+      - Répertoire des coopératives
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProspectImportUploadRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProspectImportReport'
+          description: ''
+  /api/v1/platform/prospects/summary/:
+    get:
+      operationId: platform_prospects_summary_retrieve
+      description: Sur tout le répertoire (filières agricoles pour les étapes), et
+        l'équipe PEST AI qui peut suivre une coopérative.
+      summary: Chiffres du répertoire
+      tags:
+      - Répertoire des coopératives
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProspectSummary'
+          description: ''
   /api/v1/platform/reference-campaigns/:
     get:
       operationId: platform_reference_campaigns_list
@@ -23255,6 +23515,58 @@ components:
           type: string
           format: date
           nullable: true
+    PatchedProspectWriteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        sector:
+          $ref: '#/components/schemas/ProspectSectorEnum'
+        purpose:
+          type: string
+        address:
+          type: string
+          maxLength: 255
+        department_name:
+          type: string
+          maxLength: 80
+        commune_name:
+          type: string
+          maxLength: 120
+        president_name:
+          type: string
+          maxLength: 150
+        president_sex:
+          oneOf:
+          - $ref: '#/components/schemas/PresidentSexEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        phone:
+          type: string
+          description: Format E.164 (+221…).
+          maxLength: 20
+        capital_fcfa:
+          type: integer
+          minimum: 0
+          nullable: true
+        members_count:
+          type: integer
+          minimum: 0
+          nullable: true
+        owner:
+          type: string
+          format: uuid
+          nullable: true
+        next_action:
+          type: string
+          maxLength: 200
+        next_action_on:
+          type: string
+          format: date
+          nullable: true
+        do_not_contact:
+          type: boolean
     PatchedProtocolWriteRequest:
       type: object
       properties:
@@ -24683,6 +24995,15 @@ components:
         * `doubtful` - Douteux, à vérifier
         * `absent` - Absent de la zone
         * `unknown` - Inconnu
+    PresidentSexEnum:
+      enum:
+      - F
+      - M
+      type: string
+      description: |-
+        * `` - Non indiqué
+        * `F` - Femme
+        * `M` - Homme
     Priority:
       type: object
       properties:
@@ -25360,6 +25681,611 @@ components:
           type: string
           format: date
           nullable: true
+    ProspectActivity:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ProspectActivityKindEnum'
+          readOnly: true
+        body:
+          type: string
+          readOnly: true
+        from_stage:
+          type: string
+          readOnly: true
+        to_stage:
+          type: string
+          readOnly: true
+        occurred_at:
+          type: string
+          format: date-time
+          readOnly: true
+        author:
+          allOf:
+          - $ref: '#/components/schemas/ProspectPerson'
+          readOnly: true
+          nullable: true
+      required:
+      - author
+      - body
+      - from_stage
+      - id
+      - kind
+      - occurred_at
+      - to_stage
+    ProspectActivityKindEnum:
+      enum:
+      - call
+      - visit
+      - meeting
+      - note
+      - stage
+      - import
+      - update
+      type: string
+      description: |-
+        * `call` - Appel
+        * `visit` - Visite
+        * `meeting` - Réunion ou démonstration
+        * `note` - Note
+        * `stage` - Changement d'étape
+        * `import` - Import
+        * `update` - Fiche modifiée
+    ProspectActivityWriteKindEnum:
+      enum:
+      - call
+      - visit
+      - meeting
+      - note
+      type: string
+      description: |-
+        * `call` - Appel
+        * `visit` - Visite
+        * `meeting` - Réunion ou démonstration
+        * `note` - Note
+    ProspectActivityWriteRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/ProspectActivityWriteKindEnum'
+        body:
+          type: string
+          minLength: 1
+        occurred_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - body
+      - kind
+    ProspectCommune:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        agro_zone:
+          type: string
+          readOnly: true
+          nullable: true
+          description: Code de la zone agro-écologique.
+      required:
+      - agro_zone
+      - code
+      - id
+      - name
+    ProspectCount:
+      type: object
+      properties:
+        key:
+          type: string
+        count:
+          type: integer
+      required:
+      - count
+      - key
+    ProspectDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        sector:
+          allOf:
+          - $ref: '#/components/schemas/ProspectSectorEnum'
+          readOnly: true
+        department_name:
+          type: string
+          readOnly: true
+        commune_name:
+          type: string
+          readOnly: true
+          description: Commune telle qu'écrite dans la source.
+        commune:
+          allOf:
+          - $ref: '#/components/schemas/ProspectCommune'
+          readOnly: true
+          nullable: true
+        president_name:
+          type: string
+          readOnly: true
+        president_sex:
+          allOf:
+          - $ref: '#/components/schemas/PresidentSexEnum'
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+          description: Format E.164.
+        phone_note:
+          type: string
+          readOnly: true
+          description: Valeur de la source qui n'est pas un numéro (« décédé »…).
+        capital_fcfa:
+          type: integer
+          readOnly: true
+          nullable: true
+        registered_on:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: Date d'immatriculation.
+        stage:
+          allOf:
+          - $ref: '#/components/schemas/ProspectStageEnum'
+          readOnly: true
+        stage_changed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        owner:
+          allOf:
+          - $ref: '#/components/schemas/ProspectPerson'
+          readOnly: true
+          nullable: true
+        next_action:
+          type: string
+          readOnly: true
+        next_action_on:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        last_contact_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        do_not_contact:
+          type: boolean
+          readOnly: true
+          description: Ne plus appeler (refus, contact à mettre à jour…).
+        organization_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Organisation ouverte sur PEST AI pour cette coopérative.
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        sector_label:
+          type: string
+          readOnly: true
+          description: Filière telle qu'écrite dans la source.
+        purpose:
+          type: string
+          readOnly: true
+          description: Objet social.
+        address:
+          type: string
+          readOnly: true
+          description: Siège.
+        registry_ref:
+          type: string
+          readOnly: true
+        members_count:
+          type: integer
+          readOnly: true
+          nullable: true
+        source:
+          type: string
+          readOnly: true
+          description: Origine de la fiche (DRDR Saint-Louis…).
+        organization:
+          allOf:
+          - $ref: '#/components/schemas/ProspectOrganizationRef'
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        activities:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProspectActivity'
+          readOnly: true
+      required:
+      - activities
+      - address
+      - capital_fcfa
+      - commune
+      - commune_name
+      - created_at
+      - department_name
+      - do_not_contact
+      - id
+      - last_contact_at
+      - members_count
+      - name
+      - next_action
+      - next_action_on
+      - organization
+      - organization_id
+      - owner
+      - phone
+      - phone_note
+      - president_name
+      - president_sex
+      - purpose
+      - registered_on
+      - registry_ref
+      - sector
+      - sector_label
+      - source
+      - stage
+      - stage_changed_at
+      - updated_at
+    ProspectImportLine:
+      type: object
+      properties:
+        line:
+          type: integer
+        name:
+          type: string
+        sector:
+          type: string
+        department_name:
+          type: string
+        commune_name:
+          type: string
+        commune_recognized:
+          type: boolean
+        has_phone:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/ProspectImportLineStatusEnum'
+        remarks:
+          type: array
+          items:
+            type: string
+      required:
+      - commune_name
+      - commune_recognized
+      - department_name
+      - has_phone
+      - line
+      - name
+      - remarks
+      - sector
+      - status
+    ProspectImportLineStatusEnum:
+      enum:
+      - new
+      - known
+      - duplicate
+      - ignored
+      type: string
+      description: |-
+        * `new` - new
+        * `known` - known
+        * `duplicate` - duplicate
+        * `ignored` - ignored
+    ProspectImportReport:
+      type: object
+      properties:
+        confirmed:
+          type: boolean
+        total:
+          type: integer
+        new:
+          type: integer
+        known:
+          type: integer
+        duplicates:
+          type: integer
+        ignored:
+          type: integer
+        created:
+          type: integer
+        by_sector:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProspectCount'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProspectImportLine'
+      required:
+      - by_sector
+      - confirmed
+      - created
+      - duplicates
+      - ignored
+      - known
+      - lines
+      - new
+      - total
+    ProspectImportUploadRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+          description: Classeur Excel (.xlsx), 5 Mo et 2 000 lignes au plus.
+        source:
+          type: string
+          minLength: 1
+          description: Origine du fichier, notée sur chaque fiche (DRDR Saint-Louis…).
+          maxLength: 100
+        confirm:
+          type: boolean
+          default: false
+          description: 'Faux : aperçu, rien n''est créé. Vrai : création des fiches.'
+      required:
+      - file
+      - source
+    ProspectLinkWriteRequest:
+      type: object
+      properties:
+        organization:
+          type: string
+          format: uuid
+      required:
+      - organization
+    ProspectList:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        sector:
+          allOf:
+          - $ref: '#/components/schemas/ProspectSectorEnum'
+          readOnly: true
+        department_name:
+          type: string
+          readOnly: true
+        commune_name:
+          type: string
+          readOnly: true
+          description: Commune telle qu'écrite dans la source.
+        commune:
+          allOf:
+          - $ref: '#/components/schemas/ProspectCommune'
+          readOnly: true
+          nullable: true
+        president_name:
+          type: string
+          readOnly: true
+        president_sex:
+          allOf:
+          - $ref: '#/components/schemas/PresidentSexEnum'
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+          description: Format E.164.
+        phone_note:
+          type: string
+          readOnly: true
+          description: Valeur de la source qui n'est pas un numéro (« décédé »…).
+        capital_fcfa:
+          type: integer
+          readOnly: true
+          nullable: true
+        registered_on:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: Date d'immatriculation.
+        stage:
+          allOf:
+          - $ref: '#/components/schemas/ProspectStageEnum'
+          readOnly: true
+        stage_changed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        owner:
+          allOf:
+          - $ref: '#/components/schemas/ProspectPerson'
+          readOnly: true
+          nullable: true
+        next_action:
+          type: string
+          readOnly: true
+        next_action_on:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        last_contact_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        do_not_contact:
+          type: boolean
+          readOnly: true
+          description: Ne plus appeler (refus, contact à mettre à jour…).
+        organization_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Organisation ouverte sur PEST AI pour cette coopérative.
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - capital_fcfa
+      - commune
+      - commune_name
+      - department_name
+      - do_not_contact
+      - id
+      - last_contact_at
+      - name
+      - next_action
+      - next_action_on
+      - organization_id
+      - owner
+      - phone
+      - phone_note
+      - president_name
+      - president_sex
+      - registered_on
+      - sector
+      - stage
+      - stage_changed_at
+      - updated_at
+    ProspectOrganizationRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        status:
+          type: string
+      required:
+      - id
+      - name
+      - status
+    ProspectPerson:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+      required:
+      - first_name
+      - id
+      - last_name
+    ProspectSectorEnum:
+      enum:
+      - agriculture
+      - agro_pastoral
+      - livestock
+      - processing
+      - housing
+      - other
+      type: string
+      description: |-
+        * `agriculture` - Agriculture
+        * `agro_pastoral` - Agriculture et élevage
+        * `livestock` - Élevage
+        * `processing` - Transformation
+        * `housing` - Habitat
+        * `other` - Autre
+    ProspectStageEnum:
+      enum:
+      - to_contact
+      - contacted
+      - demo
+      - interested
+      - opened
+      - declined
+      type: string
+      description: |-
+        * `to_contact` - À contacter
+        * `contacted` - Contactée
+        * `demo` - Démonstration prévue
+        * `interested` - Intéressée
+        * `opened` - Ouverte sur PEST AI
+        * `declined` - Pas intéressée
+    ProspectStageWriteRequest:
+      type: object
+      properties:
+        stage:
+          $ref: '#/components/schemas/ProspectStageEnum'
+        note:
+          type: string
+          default: ''
+      required:
+      - stage
+    ProspectSummary:
+      type: object
+      properties:
+        total:
+          type: integer
+        farming:
+          type: integer
+          description: Filières agricoles (hors habitat et autres).
+        women_led:
+          type: integer
+        with_phone:
+          type: integer
+        due:
+          type: integer
+          description: Prochaine action aujourd'hui ou en retard.
+        by_stage:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProspectCount'
+        by_sector:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProspectCount'
+        by_department:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProspectCount'
+        team:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProspectPerson'
+          description: 'Équipe PEST AI : « suivi par » possibles.'
+      required:
+      - by_department
+      - by_sector
+      - by_stage
+      - due
+      - farming
+      - team
+      - total
+      - with_phone
+      - women_led
     Protocol:
       type: object
       description: Statut de validation (D-24) et qui a validé.

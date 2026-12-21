@@ -79,6 +79,7 @@ LOCAL_APPS = [
     "apps.itineraries",
     "apps.contracts",
     "apps.programs",
+    "apps.prospects",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -247,6 +248,9 @@ SPECTACULAR_SETTINGS = {
     "SCHEMA_PATH_PREFIX": r"/api/v1",
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
+        "ProspectStageEnum": "apps.prospects.models.Stage",
+        "ProspectSectorEnum": "apps.prospects.models.Sector",
+        "StageEnum": "apps.agriculture.models.CampaignStageCode",
         "WebSessionKindEnum": "apps.accounts.sessions.WEB_KINDS",
         "NotificationKindEnum": "apps.notifications.models.Kind",
         "SoilReliabilityLevelEnum": "apps.parcels.soil_assessment.RELIABILITY_LEVELS",

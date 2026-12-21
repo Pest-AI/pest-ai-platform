@@ -91,6 +91,7 @@ export default async function OpenOrganizationPage({
     courriel?: string;
     annee?: string;
     campagne?: string;
+    prospect?: string;
   }>;
 }) {
   const sp = await searchParams;
@@ -144,6 +145,15 @@ export default async function OpenOrganizationPage({
   ]);
   const org = orgResult?.data ?? null;
   if (id && !org) redirect("/admin/organisations");
+  // Lot 29 : ouverture depuis une fiche du répertoire, identité pré-remplie.
+  const prospectId = !id && sp.prospect && UUID.test(sp.prospect) ? sp.prospect : null;
+  const prospect = prospectId
+    ? ((
+        await api.GET("/api/v1/platform/prospects/{id}/", {
+          params: { path: { id: prospectId } },
+        })
+      ).data ?? null)
+    : null;
   if (org && org.status !== "pending")
     redirect(`/admin/organisations/${org.id}`);
 
@@ -313,6 +323,15 @@ export default async function OpenOrganizationPage({
                 text="Qui est l'organisation et où elle travaille. La zone décide des campagnes de référence proposées."
               />
               <input type="hidden" name="id" value={id ?? ""} />
+              {prospect ? (
+                <>
+                  <input type="hidden" name="prospect" value={prospect.id} />
+                  <p className="rounded-xl bg-brand-50 px-4 py-3 text-[13px] text-forest sm:col-span-2">
+                    Pré-rempli depuis le répertoire : <strong>{prospect.name}</strong>. Vérifiez la
+                    zone et les communes ; la fiche passera à « Ouverte sur PEST AI ».
+                  </p>
+                </>
+              ) : null}
               <label className="block sm:col-span-2">
                 <span className="text-[13px] font-semibold">
                   Nom de l’organisation
@@ -320,7 +339,7 @@ export default async function OpenOrganizationPage({
                 <input
                   name="name"
                   required
-                  defaultValue={org?.name ?? ""}
+                  defaultValue={org?.name ?? prospect?.name ?? ""}
                   placeholder="GIE des producteurs de Mboro"
                   className={field}
                 />
@@ -353,8 +372,11 @@ export default async function OpenOrganizationPage({
               </label>
               <ZoneCommunesLoader
                 zones={zones}
-                zone={org?.agro_zone ?? ""}
-                selected={org?.communes ?? []}
+                zone={org?.agro_zone ?? prospect?.commune?.agro_zone ?? ""}
+                selected={
+                  org?.communes ??
+                  (prospect?.commune ? [prospect.commune.code] : [])
+                }
               />
               <label className="block">
                 <span className="text-[13px] font-semibold">
@@ -364,7 +386,11 @@ export default async function OpenOrganizationPage({
                   name="phone_number"
                   type="tel"
                   defaultValue={
-                    org?.phone_number ? formatPhone(org.phone_number) : ""
+                    org?.phone_number
+                      ? formatPhone(org.phone_number)
+                      : prospect?.phone
+                        ? formatPhone(prospect.phone)
+                        : ""
                   }
                   className={field}
                 />
@@ -386,7 +412,7 @@ export default async function OpenOrganizationPage({
                 </span>
                 <input
                   name="address"
-                  defaultValue={org?.address ?? ""}
+                  defaultValue={org?.address ?? prospect?.address ?? ""}
                   className={field}
                 />
               </label>
