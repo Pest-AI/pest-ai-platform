@@ -80,6 +80,7 @@ LOCAL_APPS = [
     "apps.contracts",
     "apps.programs",
     "apps.prospects",
+    "apps.workplan",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -250,6 +251,9 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "ProspectStageEnum": "apps.prospects.models.Stage",
         "ProspectSectorEnum": "apps.prospects.models.Sector",
+        "TaskKindEnum": "apps.workplan.models.TaskKind",
+        "TaskStatusEnum": "apps.workplan.models.TaskStatus",
+        "TaskPriorityEnum": "apps.workplan.models.Priority",
         "StageEnum": "apps.agriculture.models.CampaignStageCode",
         "WebSessionKindEnum": "apps.accounts.sessions.WEB_KINDS",
         "NotificationKindEnum": "apps.notifications.models.Kind",

@@ -8,6 +8,25 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 30 — décembre 2026
+
+**Programme de l'équipe agronomique : tâches, calendrier, plan de démarrage 2027.**
+
+- **Tâches** : un agronome principal (ou la console) confie une tâche à un agronome de l'équipe
+  PEST AI : consignes, culture, type de travail, début, échéance, charge estimée en jours,
+  priorité. L'agronome la commence, la termine avec un compte rendu ou la rouvre ; il ne la
+  modifie pas. Une tâche annulée disparaît des écrans.
+- **Mon programme** (Espace agronome › À faire) : en retard, à rendre aujourd'hui, en cours,
+  bientôt ; calendrier mois ou semaine, une couleur par culture ; charge de l'équipe pour les
+  principaux.
+- **Plan de démarrage 2027** : le référentiel des 5 cultures de la Vallée (variétés, fiches
+  maladies et ravageurs, itinéraire, calendrier, rendement, campagne type, relecture croisée),
+  du 2 janvier au 19 février 2027, réparti à parts égales (36 jours chacun) ; chaque case se
+  déplace d'une personne à l'autre avant d'attribuer.
+- **Rappels** : au début, 2 jours avant l'échéance et en cas de retard (notification et push).
+- API : `agronomy/tasks/…`. Migrations : `workplan.0001`, `notifications.0012` (nouveau type de
+  notification « tâche »).
+
 ## Lot 29 — décembre 2026
 
 **Répertoire des coopératives** (console d'administration, équipe PEST AI seulement).
