@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 
 import { AppShell, PageHeader, Stat, StatRow } from "@/components/app-shell";
 import { StatusPill } from "@/components/list-toolbar";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getApi, getMe } from "@/lib/api/client";
 import { ADMIN_NAV } from "@/lib/navigation";
@@ -46,9 +47,11 @@ const MAX_ORG_PAGES = 20;
 export default async function AdminAgronomistsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ organisation?: string }>;
+  searchParams: Promise<{ organisation?: string; principal?: string }>;
 }) {
-  const filter = (await searchParams).organisation ?? "";
+  const sp = await searchParams;
+  const filter = sp.organisation ?? "";
+  const newPrincipal = /^[0-9a-f-]{36}$/.test(sp.principal ?? "") ? (sp.principal as string) : null;
   const me = await getMe();
   if (!me) redirect("/connexion?erreur=session");
   if (!me.is_platform_admin) redirect("/espaces?erreur=acces");
@@ -153,6 +156,23 @@ export default async function AdminAgronomistsPage({
           <NewAgentDialog organizations={organizations} kind="agronomist" />
         }
       />
+
+      {newPrincipal ? (
+        <div className="mb-5 flex flex-col gap-3 rounded-2xl bg-forest px-5 py-4 text-white sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-[14px]">
+            <strong>{personName.get(newPrincipal) ?? "Cet agronome"}</strong> est maintenant agronome principal.
+            Lui attribuer des tâches du plan de démarrage 2027 ?
+          </p>
+          <span className="flex shrink-0 gap-2">
+            <Button asChild variant="gold">
+              <Link href={`/admin/programme/plan?a=${newPrincipal}`}>Ouvrir le plan de démarrage</Link>
+            </Button>
+            <Button asChild variant="ghost" className="text-white hover:bg-white/10">
+              <Link href="/admin/agronomes">Plus tard</Link>
+            </Button>
+          </span>
+        </div>
+      ) : null}
 
       <StatRow>
         <Stat label="Agronomes" icon={Wheat} value={String(people.size)} />

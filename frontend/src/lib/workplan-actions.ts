@@ -13,7 +13,17 @@ import { apiErrorMessage } from "@/lib/api/errors";
 import type { components } from "@/lib/api/schema";
 
 const UUID = /^[0-9a-f-]{36}$/;
-const BASE = "/agronome/programme";
+/** Les deux entrées du programme : espace agronome et console (lot 31). */
+const BASES = ["/agronome/programme", "/admin/programme"] as const;
+
+function baseOf(form: FormData): string {
+  const base = String(form.get("base") ?? "");
+  return (BASES as readonly string[]).includes(base) ? base : BASES[0];
+}
+
+function refreshAll() {
+  for (const base of BASES) revalidatePath(base);
+}
 
 export type FormState = { status: "idle" | "error" | "done"; message?: string };
 type Kind = components["schemas"]["TaskKindEnum"];
@@ -47,8 +57,8 @@ export async function createTask(_prev: FormState, form: FormData): Promise<Form
   const api = await getApi();
   const { data: task, error } = await api.POST("/api/v1/agronomy/tasks/", { body: data });
   if (!task) return { status: "error", message: apiErrorMessage(error) };
-  revalidatePath(BASE);
-  redirect(`${BASE}/${task.id}?cree=1`);
+  refreshAll();
+  redirect(`${baseOf(form)}/${task.id}?cree=1`);
 }
 
 /** Modifier une tâche (agronome principal). */
@@ -63,8 +73,8 @@ export async function updateTask(_prev: FormState, form: FormData): Promise<Form
     body: data,
   });
   if (!response.ok) return { status: "error", message: apiErrorMessage(error) };
-  revalidatePath(BASE);
-  redirect(`${BASE}/${id}`);
+  refreshAll();
+  redirect(`${baseOf(form)}/${id}`);
 }
 
 /** Commencer, terminer (avec compte rendu) ou rouvrir. */
@@ -78,8 +88,8 @@ export async function setTaskStatus(_prev: FormState, form: FormData): Promise<F
     body: { status, outcome: text(form, "outcome") },
   });
   if (!response.ok) return { status: "error", message: apiErrorMessage(error) };
-  revalidatePath(BASE);
-  revalidatePath(`${BASE}/${id}`);
+  refreshAll();
+  revalidatePath(`${baseOf(form)}/${id}`);
   return { status: "done" };
 }
 
@@ -88,8 +98,8 @@ export async function cancelTask(form: FormData) {
   if (!UUID.test(id)) return;
   const api = await getApi();
   await api.POST("/api/v1/agronomy/tasks/{id}/cancel/", { params: { path: { id } } });
-  revalidatePath(BASE);
-  redirect(`${BASE}?annulee=1`);
+  refreshAll();
+  redirect(`${baseOf(form)}?annulee=1`);
 }
 
 export type PlanState = {
@@ -111,6 +121,6 @@ export async function applyPlan(
     body: { assignments, dry_run: dryRun },
   });
   if (!data) return { status: "error", message: apiErrorMessage(error) };
-  if (!dryRun) revalidatePath(BASE);
+  if (!dryRun) refreshAll();
   return { status: dryRun ? "preview" : "done", result: data };
 }

@@ -10,7 +10,7 @@ import type { components } from "@/lib/api/schema";
 import { cn } from "@/lib/utils";
 import { KIND_LABELS, cropColor, dayLabel, formatDays } from "@/lib/workplan";
 
-import { applyPlan } from "../actions";
+import { applyPlan } from "@/lib/workplan-actions";
 
 type Plan = components["schemas"]["Plan"];
 type Person = { id: string; first_name: string; last_name: string };
@@ -21,10 +21,13 @@ function initials(p?: Person) {
 }
 
 /** Grille cultures × travaux : chaque case revient à A ou à B ; la charge est recalculée. */
-export function PlanBoard({ plan, team }: { plan: Plan; team: Person[] }) {
+export function PlanBoard({ plan, team, preferA }: { plan: Plan; team: Person[]; preferA?: string }) {
   const guess = (name: string) => team.find((p) => p.first_name.toLowerCase().startsWith(name))?.id;
-  const [a, setA] = useState(guess("d") ?? team[0]?.id ?? "");
-  const [b, setB] = useState(guess("i") ?? team.find((p) => p.id !== (guess("d") ?? team[0]?.id))?.id ?? "");
+  const firstA =
+    (preferA && team.some((p) => p.id === preferA) ? preferA : undefined) ?? guess("d") ?? team[0]?.id ?? "";
+  const firstB = [guess("i"), ...team.map((p) => p.id)].find((id) => id && id !== firstA) ?? "";
+  const [a, setA] = useState(firstA);
+  const [b, setB] = useState(firstB);
   const [sides, setSides] = useState<Record<string, Side>>(() =>
     Object.fromEntries(plan.lines.map((l) => [`${l.crop}:${l.kind}`, l.side as Side])),
   );
@@ -69,8 +72,8 @@ export function PlanBoard({ plan, team }: { plan: Plan; team: Person[] }) {
   if (team.length < 2)
     return (
       <Card className="rounded-2xl p-6 text-[14px] text-muted">
-        Il faut au moins deux agronomes dans l&apos;équipe PEST AI. Créez d&apos;abord leurs comptes dans la console
-        (Utilisateurs et accès › Agronomes), puis revenez ici.
+        Il faut au moins deux agronomes dans l&apos;équipe PEST AI. Créez d&apos;abord leurs comptes
+        (Utilisateurs et accès › Agronomes et spécialités), puis revenez ici.
       </Card>
     );
 

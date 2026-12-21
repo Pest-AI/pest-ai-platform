@@ -228,12 +228,15 @@ export const ADMIN_NAV: NavSection[] = [
           "/admin/utilisateurs",
           "/admin/agents",
           "/admin/agronomes",
+          "/admin/programme",
           "/admin/appareils",
         ],
         tabs: [
           { label: "Toutes les personnes", href: "/admin/utilisateurs" },
           { label: "Agents terrain", href: "/admin/agents" },
           { label: "Agronomes et spécialités", href: "/admin/agronomes" },
+          // Lot 31 : la console confie les tâches et tient le plan de démarrage.
+          { label: "Programme de l'équipe", href: "/admin/programme" },
           { label: "Appareils", href: "/admin/appareils" },
         ],
       },

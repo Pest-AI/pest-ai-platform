@@ -1,13 +1,16 @@
 """Lot 30 : tâches de l'équipe agronomique, plan de démarrage 2027 à parts égales, rappels."""
 
 import datetime as dt
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.diagnostics.models import AgronomistProfile
 from apps.notifications.models import Notification
+from apps.organizations import services as org_services
 from apps.organizations.models import Organization
 from apps.workplan import plan as P
 from apps.workplan.models import AgronomyTask, TaskStatus
@@ -33,6 +36,18 @@ def team(make_org, make_member):
     junior = make_member(pest_ai, "agronomist")[0]
     AgronomistProfile.objects.create(user=junior)
     return dethie, ibrahima, junior
+
+
+@pytest.fixture
+def console(roles, make_user):
+    user = make_user()
+    org_services.grant_platform_role(
+        user=user,
+        granted_by=make_user(),
+        justification="Exploitation plateforme",
+        valid_until=timezone.now() + timedelta(days=30),
+    )
+    return client_for(user)
 
 
 def new_task(client, assignee, **extra):
@@ -82,20 +97,18 @@ def test_un_principal_confie_une_tache(team):
     ).exists()
 
 
-def test_l_agronome_simple_ne_confie_ni_ne_modifie(team):
+def test_l_agronome_simple_ne_confie_ni_ne_modifie(team, console):
     dethie, ibrahima, junior = team
     junior_client = client_for(junior)
     assert new_task(junior_client, junior).status_code == 403
-    task = new_task(client_for(dethie), ibrahima).json()
+    task = new_task(console, ibrahima).json()
     # Il ne voit pas les tâches des autres.
     assert junior_client.get(f"{URL}{task['id']}/").status_code == 404
     assert junior_client.get(URL, {"assignee": "all"}).json() == []
-    assert (
-        client_for(ibrahima)
-        .patch(f"{URL}{task['id']}/", {"due_on": "2027-02-01"}, format="json")
-        .status_code
-        == 200
-    )
+    # Ses propres dates ne se changent pas : la console les fixe.
+    late = {"due_on": "2027-02-01"}
+    assert client_for(ibrahima).patch(f"{URL}{task['id']}/", late, format="json").status_code == 403
+    assert console.patch(f"{URL}{task['id']}/", late, format="json").status_code == 200
 
 
 def test_dates_et_personne_verifiees(team, make_user):
@@ -117,9 +130,38 @@ def test_annuler_fait_disparaitre(team):
     assert AgronomyTask.objects.get(pk=task["id"]).status == TaskStatus.CANCELLED
 
 
-def test_attribuer_le_plan_de_demarrage(team):
-    dethie, ibrahima, _ = team
+def test_un_principal_ne_confie_qu_aux_agronomes_simples(team, console):
+    dethie, ibrahima, junior = team
     boss = client_for(dethie)
+    # Entre principaux : non. Les tâches d'un principal viennent de la console.
+    assert new_task(boss, ibrahima).status_code == 403
+    assert new_task(boss, dethie).status_code == 403
+    from_console = new_task(console, ibrahima).json()
+    assert (
+        boss.patch(f"{URL}{from_console['id']}/", {"title": "x"}, format="json").status_code == 403
+    )
+    assert boss.post(f"{URL}{from_console['id']}/cancel/").status_code == 403
+    # Ibrahima avance lui-même sa tâche.
+    r = client_for(ibrahima).post(
+        f"{URL}{from_console['id']}/status/", {"status": "in_progress"}, format="json"
+    )
+    assert r.status_code == 200
+    # Un principal ne réattribue pas une tâche d'agronome simple à un principal.
+    mine = new_task(boss, junior).json()
+    r = boss.patch(f"{URL}{mine['id']}/", {"assignee": str(ibrahima.pk)}, format="json")
+    assert r.status_code == 403
+    ctx = boss.get(f"{URL}context/").json()
+    assert ctx["is_console"] is False
+    assignable = {x["person"]["id"]: x["assignable"] for x in ctx["team"]}
+    assert assignable == {str(dethie.pk): False, str(ibrahima.pk): False, str(junior.pk): True}
+    assert console.get(f"{URL}context/").json()["is_console"] is True
+    # Le plan de démarrage reste à la console.
+    assert boss.get(f"{URL}plan/").status_code == 403
+
+
+def test_attribuer_le_plan_de_demarrage(team, console):
+    dethie, ibrahima, _ = team
+    boss = console
     plan = boss.get(f"{URL}plan/").json()
     assert len(plan["lines"]) == 35 and plan["start_on"] == "2027-01-02"
     by_side = {"a": dethie, "b": ibrahima}

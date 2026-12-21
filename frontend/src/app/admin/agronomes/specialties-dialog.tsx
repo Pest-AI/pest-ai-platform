@@ -89,6 +89,7 @@ export function SpecialtiesDialog({
             {leadChoices ? (
               <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line px-4 py-3 has-[:checked]:border-gold has-[:checked]:bg-warning-bg">
                 <input type="hidden" name="principal_field" value="1" />
+                <input type="hidden" name="was_principal" value={value.principal ? "1" : "0"} />
                 <input
                   type="checkbox"
                   name="principal"

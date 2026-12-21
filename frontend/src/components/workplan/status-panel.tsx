@@ -7,10 +7,10 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import type { Task } from "@/lib/workplan";
 
-import { type FormState, setTaskStatus } from "../actions";
+import { type FormState, setTaskStatus } from "@/lib/workplan-actions";
 
 /** Faire avancer la tâche : commencer, terminer avec un compte rendu, rouvrir. */
-export function StatusPanel({ task, mine }: { task: Task; mine: boolean }) {
+export function StatusPanel({ task, mine, base }: { task: Task; mine: boolean; base: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(setTaskStatus, { status: "idle" });
   const [finishing, setFinishing] = useState(false);
 
@@ -18,6 +18,7 @@ export function StatusPanel({ task, mine }: { task: Task; mine: boolean }) {
     return (
       <form action={action} className="space-y-3">
         <input type="hidden" name="id" value={task.id} />
+          <input type="hidden" name="base" value={base} />
         <input type="hidden" name="status" value="in_progress" />
         <p className="flex items-center gap-2 text-[14px] font-semibold text-success">
           <CircleCheck className="size-5" aria-hidden />
@@ -37,6 +38,7 @@ export function StatusPanel({ task, mine }: { task: Task; mine: boolean }) {
       {task.status === "todo" ? (
         <form action={action}>
           <input type="hidden" name="id" value={task.id} />
+          <input type="hidden" name="base" value={base} />
           <input type="hidden" name="status" value="in_progress" />
           <Button type="submit" className="w-full" disabled={pending}>
             <Play aria-hidden />
@@ -47,6 +49,7 @@ export function StatusPanel({ task, mine }: { task: Task; mine: boolean }) {
       {finishing ? (
         <form action={action} className="space-y-3">
           <input type="hidden" name="id" value={task.id} />
+          <input type="hidden" name="base" value={base} />
           <input type="hidden" name="status" value="done" />
           <label className="block">
             <span className="text-[13px] font-semibold">Compte rendu</span>

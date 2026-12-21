@@ -28,7 +28,8 @@ export default async function SoilDosesPage() {
     api.GET("/api/v1/knowledge/soil-input-doses/"),
     api.GET("/api/v1/knowledge/itinerary-options/"),
   ]);
-  const rows = list.data ?? [];
+  // Lot 31 : un élément retiré disparaît des listes (il reste en base pour l'historique).
+  const rows = (list.data ?? []).filter((r) => r.status !== "retired");
   const o = opts.data;
   const options: DoseOptions = {
     steps: o?.soil_input_steps ?? [],

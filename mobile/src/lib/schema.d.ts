@@ -480,7 +480,7 @@ export interface paths {
         };
         /**
          * Plan de démarrage 2027
-         * @description Les lignes du plan (culture × travail), leurs dates, leur charge, la répartition par défaut (a/b) et la personne qui a déjà reçu la ligne.
+         * @description Console seulement. Les lignes du plan (culture × travail), leurs dates, leur charge, la répartition par défaut (a/b) et la personne qui a déjà reçu la ligne.
          */
         get: operations["agronomy_tasks_plan_retrieve"];
         put?: never;
@@ -13656,6 +13656,9 @@ export interface components {
             open: number;
             late: number;
             due_this_week: number;
+            is_principal: boolean;
+            /** @description L'utilisateur peut lui confier une tâche. */
+            assignable: boolean;
         };
         TeamMember: {
             /** Format: uuid */
@@ -13980,6 +13983,8 @@ export interface components {
         WorkplanContext: {
             /** @description Agronome principal ou console. */
             can_manage: boolean;
+            /** @description Console PEST AI : confie à tous, tient le plan. */
+            is_console: boolean;
             /** @description Vide si l'utilisateur ne gère pas. */
             team: components["schemas"]["TeamLoad"][];
         };
@@ -17497,7 +17502,7 @@ export interface operations {
                 page?: number;
                 /** @description Nom, nom scientifique, nom local ou code. */
                 q?: string;
-                /** @description Statut du problème ; `to_review` : fiche dont au moins un élément est à valider. */
+                /** @description Statut du problème ; `to_review` : fiche dont au moins un élément est à valider. Sans statut : tous sauf les retirés. */
                 status?: "draft" | "retired" | "to_review" | "validated";
                 type?: "abiotic" | "bacterium" | "bird" | "deficiency" | "fungus" | "insect" | "mite" | "nematode" | "other" | "parasitic_plant" | "rodent" | "virus" | "weed";
                 /** @description Code de zone (vfs, niayes) : problèmes renseignés pour la zone. */

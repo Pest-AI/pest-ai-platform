@@ -352,9 +352,7 @@ function SidebarContent({
           />
         ) : null}
         <a
-          href="https://docs.pestai.africa"
-          target="_blank"
-          rel="noreferrer"
+          href="/aide"
           title={rail ? "Aide et support" : undefined}
           className={cn(
             "flex h-11 items-center gap-3 rounded-xl px-3 text-[14px] transition-colors hover:text-white",
@@ -510,11 +508,12 @@ export async function AppShell({
             name={`${user.firstName} ${user.lastName}`}
             roleLabel={user.roleLabel}
             workspaceName={workspace.name}
-            links={
-              coopTeam
-                ? [{ label: "Équipe de la coopérative", href: "/equipe" }]
-                : []
-            }
+            links={[
+              // Lot 31 : profil (informations, mot de passe) et aide, depuis tous les espaces.
+              { label: "Mon profil", href: "/profil" },
+              ...(coopTeam ? [{ label: "Équipe de la coopérative", href: "/equipe" }] : []),
+              { label: "Aide et support", href: "/aide" },
+            ]}
           />
         </header>
 

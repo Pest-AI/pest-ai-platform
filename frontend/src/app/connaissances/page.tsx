@@ -18,7 +18,7 @@ import { KnowledgeShell } from "./shell";
 export const metadata: Metadata = { title: "Base de connaissances" };
 
 const STATUS_FILTERS: [string, string][] = [
-  ["", "Statut : tous"],
+  ["", "Statut : tous sauf retirés"],
   ["to_review", "Avec des éléments à valider"],
   ["validated", "Problème validé"],
   ["draft", "Problème à valider"],

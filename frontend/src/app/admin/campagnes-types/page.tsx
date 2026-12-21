@@ -98,7 +98,8 @@ export default async function ReferenceCampaignsPage({
       },
     },
   );
-  const rows = refs ?? [];
+  // Lot 31 : un élément retiré disparaît des listes (il reste en base pour l'historique).
+  const rows = (refs ?? []).filter((r) => r.status !== "retired");
   const crops = cropsResult.data ?? [];
   const itineraries = (itinerariesResult.data ?? []).filter(
     (i) => !i.zone || i.zone.code === zone,

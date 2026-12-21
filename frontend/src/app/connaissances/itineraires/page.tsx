@@ -25,7 +25,8 @@ export default async function ItinerariesPage() {
     api.GET("/api/v1/knowledge/itineraries/"),
     api.GET("/api/v1/knowledge/itinerary-options/"),
   ]);
-  const rows = list.data ?? [];
+  // Lot 31 : un élément retiré disparaît des listes (il reste en base pour l'historique).
+  const rows = (list.data ?? []).filter((r) => r.status !== "retired");
   const options: Options = opts.data ?? {
     crops: [],
     zones: [],

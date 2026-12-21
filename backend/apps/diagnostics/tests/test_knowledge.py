@@ -160,6 +160,9 @@ def test_zones_conduites_retrait_et_filtres(pest_ai_agronomist):
     # Retirer, puis remettre à valider ; rien ne se supprime.
     retired = c.post(f"{K}issues/{issue['id']}/retire/", {}, format="json").json()
     assert retired["validation_status"] == "retired"
+    # Lot 31 : un problème retiré disparaît de la liste ; le filtre « retiré » le montre.
+    assert c.get(f"{K}issues/").json()["count"] == 0
+    assert c.get(f"{K}issues/", {"status": "retired"}).json()["count"] == 1
     restored = c.post(f"{K}issues/{issue['id']}/restore/", {}, format="json").json()
     assert restored["validation_status"] == "draft"
     with pytest.raises(IntegrityError), transaction.atomic():
