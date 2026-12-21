@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Pencil } from "lucide-react";
 import { useActionState, useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
+import { FormSurface } from "@/components/form-surface";
 import { Button } from "@/components/ui/button";
-import { Modal } from "@/components/ui/modal";
 import { formatPhone } from "@/lib/phone";
 import { type ProspectDetail, SECTORS } from "@/lib/prospects";
 
@@ -15,23 +17,48 @@ const field =
   "mt-1 h-10 w-full rounded-xl border border-line-strong bg-canvas px-3 text-[14px] focus:border-brand-600 focus:outline-none";
 
 /** Corriger la fiche : nom, président·e, téléphone, localité, membres, capital. */
-export function DetailsDialog({ prospect: p }: { prospect: ProspectDetail }) {
+export function DetailsDialog({
+  prospect: p,
+  page,
+  href,
+}: {
+  prospect: ProspectDetail;
+  /** Lot 35 : formulaire en page entière ; retour à `back` après enregistrement ou Annuler. */
+  page?: { back: string };
+  /** Lot 35 : le bouton mène à la page du formulaire au lieu d'ouvrir une fenêtre. */
+  href?: string;
+}) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
+  const close = () => {
+    if (page) {
+      router.push(page.back);
+      router.refresh();
+    } else setOpen(false);
+  };
   const [state, action, pending] = useActionState<ActionState, FormData>(async (prev, form) => {
     const result = await saveDetails(prev, form);
-    if (result.status === "done") setOpen(false);
+    if (result.status === "done") close();
     return result;
   }, { status: "idle" });
 
   return (
     <>
-      <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)}>
+      {page ? null : href ? (
+        <Button asChild variant="ghost" size="sm">
+          <Link href={href}><Pencil aria-hidden />
+        Modifier</Link>
+        </Button>
+      ) : (
+        <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)}>
         <Pencil aria-hidden />
         Modifier
       </Button>
-      <Modal
-        open={open}
-        onClose={() => setOpen(false)}
+      )}
+      <FormSurface
+        page={Boolean(page)}
+        open={open || Boolean(page)}
+        onClose={close}
         title="Modifier la fiche"
         description="Corrigez ce que l'équipe a appris sur le terrain. Chaque modification est notée au journal."
         className="max-w-2xl"
@@ -94,7 +121,7 @@ export function DetailsDialog({ prospect: p }: { prospect: ProspectDetail }) {
             </Alert>
           ) : null}
           <div className="flex justify-end gap-2 sm:col-span-2">
-            <Button type="button" variant="secondary" onClick={() => setOpen(false)}>
+            <Button type="button" variant="secondary" onClick={close}>
               Annuler
             </Button>
             <Button type="submit" disabled={pending}>
@@ -102,7 +129,7 @@ export function DetailsDialog({ prospect: p }: { prospect: ProspectDetail }) {
             </Button>
           </div>
         </form>
-      </Modal>
+      </FormSurface>
     </>
   );
 }

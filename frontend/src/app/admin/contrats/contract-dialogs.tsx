@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FileUp, FileText, Plus, XCircle } from "lucide-react";
 import { useActionState, useRef, useState, useTransition } from "react";
 
@@ -9,6 +11,7 @@ import {
 } from "@/app/admin/offres/offer-dialog";
 import { SELECT } from "@/lib/offers";
 import { Alert } from "@/components/ui/alert";
+import { FormSurface } from "@/components/form-surface";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -40,18 +43,31 @@ export function SignContractDialog({
   organizationName,
   offers,
   services,
+  page,
+  href,
 }: {
   organization: string;
   organizationName: string;
   offers: OfferOption[];
   services: ServiceOption[];
+  /** Lot 35 : formulaire en page entière ; retour à `back` après enregistrement ou Annuler. */
+  page?: { back: string };
+  /** Lot 35 : le bouton mène à la page du formulaire au lieu d'ouvrir une fenêtre. */
+  href?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
+  const close = () => {
+    if (page) {
+      router.push(page.back);
+      router.refresh();
+    } else setOpen(false);
+  };
   const [offerId, setOfferId] = useState(offers[0]?.id ?? "");
   const [state, action, pending] = useActionState<FormState, FormData>(
     async (prev: FormState, form: FormData) => {
       const result = await signContract(prev, form);
-      if (result.status === "done") setOpen(false);
+      if (result.status === "done") close();
       return result;
     },
     { status: "idle" },
@@ -60,13 +76,27 @@ export function SignContractDialog({
   const today = new Date().toISOString().slice(0, 10);
   return (
     <>
-      <Button size="sm" onClick={() => setOpen(true)} disabled={!offers.length}>
-        <Plus aria-hidden />
-        Signer un contrat
-      </Button>
-      <Modal
-        open={open}
-        onClose={() => setOpen(false)}
+      {page ? null : href ? (
+        <Button asChild size="sm">
+          <Link href={href}>
+            <Plus aria-hidden />
+            Signer un contrat
+          </Link>
+        </Button>
+      ) : (
+        <Button
+          size="sm"
+          onClick={() => setOpen(true)}
+          disabled={!offers.length}
+        >
+          <Plus aria-hidden />
+          Signer un contrat
+        </Button>
+      )}
+      <FormSurface
+        page={Boolean(page)}
+        open={open || Boolean(page)}
+        onClose={close}
         title={`Contrat avec ${organizationName}`}
         description="Les conditions de l'offre sont recopiées dans le contrat ; vous pouvez les ajuster pour cette coopérative."
       >
@@ -130,11 +160,7 @@ export function SignContractDialog({
             <Alert tone="danger">{state.message}</Alert>
           ) : null}
           <div className="flex justify-end gap-2 border-t border-line pt-4">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setOpen(false)}
-            >
+            <Button type="button" variant="ghost" onClick={close}>
               Annuler
             </Button>
             <Button type="submit" disabled={pending}>
@@ -142,7 +168,7 @@ export function SignContractDialog({
             </Button>
           </div>
         </form>
-      </Modal>
+      </FormSurface>
     </>
   );
 }

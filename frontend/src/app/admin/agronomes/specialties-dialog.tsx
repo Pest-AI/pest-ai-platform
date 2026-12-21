@@ -1,12 +1,14 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useActionState, useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
+import { FormSurface } from "@/components/form-surface";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Modal } from "@/components/ui/modal";
 
 import { type SpecialtyState, saveSpecialties } from "./actions";
 
@@ -32,6 +34,8 @@ export function SpecialtiesDialog({
   crops,
   zones,
   leadChoices,
+  page,
+  href,
 }: {
   userId: string;
   name: string;
@@ -40,24 +44,42 @@ export function SpecialtiesDialog({
   zones: Choice[];
   /** Seulement pour un agronome de l'équipe PEST AI : coopératives dont il est référent. */
   leadChoices?: LeadChoice[];
+  /** Lot 35 : formulaire en page entière ; retour à `back` après enregistrement ou Annuler. */
+  page?: { back: string };
+  /** Lot 35 : le bouton mène à la page du formulaire au lieu d'ouvrir une fenêtre. */
+  href?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
+  const close = () => {
+    if (page) {
+      router.push(page.back);
+      router.refresh();
+    } else setOpen(false);
+  };
   const [state, action, pending] = useActionState<SpecialtyState, FormData>(
     async (prev, form) => {
       const next = await saveSpecialties(prev, form);
-      if (next.status === "done") setOpen(false);
+      if (next.status === "done") close();
       return next;
     },
     { status: "idle" },
   );
   return (
     <>
-      <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
+      {page ? null : href ? (
+        <Button asChild variant="ghost" size="sm">
+          <Link href={href}>Spécialités</Link>
+        </Button>
+      ) : (
+        <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
         Spécialités
       </Button>
-      <Modal
-        open={open}
-        onClose={() => setOpen(false)}
+      )}
+      <FormSurface
+        page={Boolean(page)}
+        open={open || Boolean(page)}
+        onClose={close}
         title={name}
         description="Cultures, zones et coopératives suivies : elles orientent sa file de diagnostics et ses alertes."
       >
@@ -163,7 +185,7 @@ export function SpecialtiesDialog({
             <Button
               type="button"
               variant="secondary"
-              onClick={() => setOpen(false)}
+              onClick={close}
             >
               Annuler
             </Button>
@@ -172,7 +194,7 @@ export function SpecialtiesDialog({
             </Button>
           </div>
         </form>
-      </Modal>
+      </FormSurface>
     </>
   );
 }

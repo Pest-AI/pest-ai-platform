@@ -1,13 +1,15 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Pencil, Plus } from "lucide-react";
 import { useActionState, useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
+import { FormSurface } from "@/components/form-surface";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Modal } from "@/components/ui/modal";
 
 import { BILLING, SELECT } from "@/lib/offers";
 
@@ -126,32 +128,59 @@ export function LimitFields({
 export function OfferDialog({
   offer,
   services,
+  page,
+  href,
 }: {
   offer?: OfferValues;
   services: ServiceOption[];
+  /** Lot 35 : formulaire en page entière ; retour à `back` après enregistrement ou Annuler. */
+  page?: { back: string };
+  /** Lot 35 : le bouton mène à la page du formulaire au lieu d'ouvrir une fenêtre. */
+  href?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
+  const close = () => {
+    if (page) {
+      router.push(page.back);
+      router.refresh();
+    } else setOpen(false);
+  };
   const [state, action, pending] = useActionState<FormState, FormData>(
     async (prev: FormState, form: FormData) => {
       const result = await saveOffer(prev, form);
-      if (result.status === "done") setOpen(false);
+      if (result.status === "done") close();
       return result;
     },
     { status: "idle" },
   );
   return (
     <>
-      <Button
-        variant={offer ? "secondary" : "primary"}
-        size={offer ? "sm" : undefined}
-        onClick={() => setOpen(true)}
-      >
-        {offer ? <Pencil aria-hidden /> : <Plus aria-hidden />}
-        {offer ? "Modifier" : "Nouvelle offre"}
-      </Button>
-      <Modal
-        open={open}
-        onClose={() => setOpen(false)}
+      {page ? null : href ? (
+        <Button
+          asChild
+          variant={offer ? "secondary" : "primary"}
+          size={offer ? "sm" : undefined}
+        >
+          <Link href={href}>
+            {offer ? <Pencil aria-hidden /> : <Plus aria-hidden />}
+            {offer ? "Modifier" : "Nouvelle offre"}
+          </Link>
+        </Button>
+      ) : (
+        <Button
+          variant={offer ? "secondary" : "primary"}
+          size={offer ? "sm" : undefined}
+          onClick={() => setOpen(true)}
+        >
+          {offer ? <Pencil aria-hidden /> : <Plus aria-hidden />}
+          {offer ? "Modifier" : "Nouvelle offre"}
+        </Button>
+      )}
+      <FormSurface
+        page={Boolean(page)}
+        open={open || Boolean(page)}
+        onClose={close}
         title={offer ? `Offre « ${offer.name} »` : "Nouvelle offre"}
         description="Une offre modifiée ne change pas les contrats déjà signés : ils gardent leurs conditions."
       >
@@ -194,11 +223,7 @@ export function OfferDialog({
             <Alert tone="danger">{state.message}</Alert>
           ) : null}
           <div className="flex justify-end gap-2 border-t border-line pt-4">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setOpen(false)}
-            >
+            <Button type="button" variant="ghost" onClick={close}>
               Annuler
             </Button>
             <Button type="submit" disabled={pending}>
@@ -206,7 +231,7 @@ export function OfferDialog({
             </Button>
           </div>
         </form>
-      </Modal>
+      </FormSurface>
     </>
   );
 }

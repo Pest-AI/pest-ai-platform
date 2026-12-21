@@ -1,9 +1,12 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CircleCheck, Plus, UserCog } from "lucide-react";
 import { useActionState, useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
+import { FormSurface } from "@/components/form-surface";
 import { Button } from "@/components/ui/button";
 import {
   ChosenPerson,
@@ -14,7 +17,6 @@ import { PhoneField } from "@/components/phone-field";
 import { toInternationalPhone } from "@/lib/phone";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Modal } from "@/components/ui/modal";
 import { ORGANIZATION_TYPE_LABELS } from "@/lib/spaces";
 
 import { ActivationCodePanel } from "@/app/equipe/activation-code";
@@ -280,29 +282,51 @@ function CreateForm({
 
 export function CreateOrganizationDialog({
   agronomists,
+  page,
+  href,
 }: {
   agronomists: AgronomistOption[];
+  /** Lot 35 : formulaire en page entière ; retour à `back` après enregistrement ou Annuler. */
+  page?: { back: string };
+  /** Lot 35 : le bouton mène à la page du formulaire au lieu d'ouvrir une fenêtre. */
+  href?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
   const [round, setRound] = useState(0);
   const close = () => {
+    if (page) {
+      router.push(page.back);
+      router.refresh();
+      return;
+    }
     setOpen(false);
     setRound((r) => r + 1);
   };
   return (
     <>
-      <Button onClick={() => setOpen(true)}>
-        <Plus aria-hidden />
-        Nouvelle organisation
-      </Button>
-      <Modal
-        open={open}
+      {page ? null : href ? (
+        <Button asChild>
+          <Link href={href}>
+            <Plus aria-hidden />
+            Nouvelle organisation
+          </Link>
+        </Button>
+      ) : (
+        <Button onClick={() => setOpen(true)}>
+          <Plus aria-hidden />
+          Nouvelle organisation
+        </Button>
+      )}
+      <FormSurface
+        page={Boolean(page)}
+        open={open || Boolean(page)}
         onClose={close}
         title="Nouvelle organisation"
         description="Coopérative, ONG ou programme inscrit sur PEST AI OS."
       >
         <CreateForm key={round} onDone={close} agronomists={agronomists} />
-      </Modal>
+      </FormSurface>
     </>
   );
 }
@@ -412,29 +436,56 @@ function DesignateForm({
 export function DesignateAdminDialog({
   organizationId,
   organization,
+  page,
+  href,
 }: {
   organizationId: string;
   organization: string;
+  /** Lot 35 : formulaire en page entière ; retour à `back` après enregistrement ou Annuler. */
+  page?: { back: string };
+  /** Lot 35 : le bouton mène à la page du formulaire au lieu d'ouvrir une fenêtre. */
+  href?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
   const [round, setRound] = useState(0);
   const close = () => {
+    if (page) {
+      router.push(page.back);
+      router.refresh();
+      return;
+    }
     setOpen(false);
     setRound((r) => r + 1);
   };
   return (
     <>
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={() => setOpen(true)}
-        title="Ajouter un administrateur"
-      >
-        <UserCog aria-hidden />
-        Administrateur
-      </Button>
-      <Modal
-        open={open}
+      {page ? null : href ? (
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          title="Ajouter un administrateur"
+        >
+          <Link href={href}>
+            <UserCog aria-hidden />
+            Administrateur
+          </Link>
+        </Button>
+      ) : (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setOpen(true)}
+          title="Ajouter un administrateur"
+        >
+          <UserCog aria-hidden />
+          Administrateur
+        </Button>
+      )}
+      <FormSurface
+        page={Boolean(page)}
+        open={open || Boolean(page)}
         onClose={close}
         title="Ajouter un administrateur"
         description={organization}
@@ -445,7 +496,7 @@ export function DesignateAdminDialog({
           organization={organization}
           onDone={close}
         />
-      </Modal>
+      </FormSurface>
     </>
   );
 }

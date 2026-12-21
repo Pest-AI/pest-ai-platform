@@ -37,6 +37,7 @@ export function ProgramsTab({
   open,
   programs,
   cooperatives,
+  base,
 }: {
   organizationId: string;
   organization: string;
@@ -44,6 +45,8 @@ export function ProgramsTab({
   open: boolean;
   programs: Program[];
   cooperatives: { id: string; name: string }[];
+  /** Lot 35 : adresse de l'onglet, terminée par « & », pour ouvrir les formulaires en page. */
+  base: string;
 }) {
   const own = carrier
     ? programs.filter((p) => p.organization === organizationId)
@@ -60,6 +63,7 @@ export function ProgramsTab({
             <NewProgramDialog
               organizationId={organizationId}
               organization={organization}
+              href={`${base}formulaire=programme`}
             />
           ) : null}
         </div>
@@ -168,6 +172,7 @@ export function ProgramsTab({
                     programId={p.id}
                     program={p.name}
                     cooperatives={choices}
+                    href={`${base}formulaire=inscrire-${p.id}`}
                   />
                   <form action={closeProgram}>
                     <input

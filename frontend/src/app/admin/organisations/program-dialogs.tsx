@@ -1,13 +1,15 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CircleCheck, Plus, UserPlus } from "lucide-react";
 import { useActionState, useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
+import { FormSurface } from "@/components/form-surface";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Modal } from "@/components/ui/modal";
 
 import {
   type ProgramFormState,
@@ -125,24 +127,46 @@ function ProgramForm({
 export function NewProgramDialog({
   organizationId,
   organization,
+  page,
+  href,
 }: {
   organizationId: string;
   organization: string;
+  /** Lot 35 : formulaire en page entière ; retour à `back` après enregistrement ou Annuler. */
+  page?: { back: string };
+  /** Lot 35 : le bouton mène à la page du formulaire au lieu d'ouvrir une fenêtre. */
+  href?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
   const [round, setRound] = useState(0);
   const close = () => {
+    if (page) {
+      router.push(page.back);
+      router.refresh();
+      return;
+    }
     setOpen(false);
     setRound((r) => r + 1);
   };
   return (
     <>
-      <Button onClick={() => setOpen(true)}>
-        <Plus aria-hidden />
-        Nouveau programme
-      </Button>
-      <Modal
-        open={open}
+      {page ? null : href ? (
+        <Button asChild>
+          <Link href={href}>
+            <Plus aria-hidden />
+            Nouveau programme
+          </Link>
+        </Button>
+      ) : (
+        <Button onClick={() => setOpen(true)}>
+          <Plus aria-hidden />
+          Nouveau programme
+        </Button>
+      )}
+      <FormSurface
+        page={Boolean(page)}
+        open={open || Boolean(page)}
         onClose={close}
         title="Nouveau programme"
         description={organization}
@@ -152,7 +176,7 @@ export function NewProgramDialog({
           organizationId={organizationId}
           onDone={close}
         />
-      </Modal>
+      </FormSurface>
     </>
   );
 }
@@ -241,26 +265,48 @@ export function EnrolDialog({
   programId,
   program,
   cooperatives,
+  page,
+  href,
 }: {
   organizationId: string;
   programId: string;
   program: string;
   cooperatives: { id: string; name: string }[];
+  /** Lot 35 : formulaire en page entière ; retour à `back` après enregistrement ou Annuler. */
+  page?: { back: string };
+  /** Lot 35 : le bouton mène à la page du formulaire au lieu d'ouvrir une fenêtre. */
+  href?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
   const [round, setRound] = useState(0);
   const close = () => {
+    if (page) {
+      router.push(page.back);
+      router.refresh();
+      return;
+    }
     setOpen(false);
     setRound((r) => r + 1);
   };
   return (
     <>
-      <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
-        <UserPlus aria-hidden />
-        Inscrire une coopérative
-      </Button>
-      <Modal
-        open={open}
+      {page ? null : href ? (
+        <Button asChild variant="secondary" size="sm">
+          <Link href={href}>
+            <UserPlus aria-hidden />
+            Inscrire une coopérative
+          </Link>
+        </Button>
+      ) : (
+        <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
+          <UserPlus aria-hidden />
+          Inscrire une coopérative
+        </Button>
+      )}
+      <FormSurface
+        page={Boolean(page)}
+        open={open || Boolean(page)}
         onClose={close}
         title="Inscrire une coopérative"
         description={program}
@@ -272,7 +318,7 @@ export function EnrolDialog({
           cooperatives={cooperatives}
           onDone={close}
         />
-      </Modal>
+      </FormSurface>
     </>
   );
 }
