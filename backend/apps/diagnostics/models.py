@@ -616,6 +616,71 @@ class DiagnosticReview(BaseModel):
         return f"{self.get_decision_display()} · {self.diagnostic_id}"
 
 
+class DiagnosticConsultation(BaseModel):
+    """Lot 38 : avis demandé à un collègue de l'équipe PEST AI sur un diagnostic.
+
+    Le collègue voit le diagnostic et sa discussion tant qu'il y a été invité ; sa réponse
+    (un message dans la discussion) marque l'avis comme donné. Discussion interne : jamais
+    montrée à la coopérative ni au producteur."""
+
+    diagnostic = models.ForeignKey(
+        Diagnostic, on_delete=models.PROTECT, related_name="consultations"
+    )
+    consultant = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    question = models.TextField(blank=True, default="")
+    answered_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "diagnostics_consultation"
+        verbose_name = "avis demandé"
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["diagnostic", "consultant"],
+                condition=Q(answered_at__isnull=True),
+                name="diagnostic_one_open_consultation",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Avis · {self.diagnostic_id}"
+
+
+class DiagnosticMessage(BaseModel):
+    """Lot 38 : message de la discussion interne d'un diagnostic (texte ou note vocale) ;
+    l'API n'offre ni modification ni suppression. Réservé à l'équipe agronomique PEST AI."""
+
+    diagnostic = models.ForeignKey(Diagnostic, on_delete=models.PROTECT, related_name="messages")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    body = models.TextField(blank=True, default="")
+    audio_key = models.CharField(max_length=255, blank=True, default="")
+    audio_mime = models.CharField(max_length=40, blank=True, default="")
+    audio_seconds = models.PositiveIntegerField(null=True, blank=True)
+    consultation = models.ForeignKey(
+        DiagnosticConsultation,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="messages",
+        help_text="Message qui ouvre une demande d'avis.",
+    )
+
+    class Meta:
+        db_table = "diagnostics_message"
+        verbose_name = "message de discussion"
+        ordering = ["created_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=~Q(body="") | ~Q(audio_key=""), name="diagnostic_message_not_empty"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Message · {self.diagnostic_id}"
+
+
 class ProductStatus(models.TextChoices):
     ACTIVE = "active", "Homologué"
     WITHDRAWN = "withdrawn", "Retiré"

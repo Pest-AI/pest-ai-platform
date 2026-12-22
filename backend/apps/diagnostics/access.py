@@ -114,7 +114,11 @@ def diagnostic_scope(user):
         .filter(agronomist=user, organization__is_archived=False)
         .values("organization")
     )
-    return Q(organization__in=mine) | Q(assigned_to=user)
+    # Lot 38 : un collègue invité à donner son avis voit aussi ce diagnostic.
+    from apps.diagnostics.models import DiagnosticConsultation
+
+    consulted = DiagnosticConsultation.objects.filter(consultant=user).values("diagnostic")
+    return Q(organization__in=mine) | Q(assigned_to=user) | Q(pk__in=consulted)
 
 
 def scoped_diagnostics(user, queryset):

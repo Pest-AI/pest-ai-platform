@@ -1276,6 +1276,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/diagnostic-discussion/colleagues/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Collègues de l'équipe PEST AI à qui demander un avis */
+        get: operations["diagnostic_discussion_colleagues_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/diagnostic-reviews/": {
         parameters: {
             query?: never;
@@ -1341,6 +1358,58 @@ export interface paths {
          * @description Valider : un problème validé de la base, et si possible une conduite à tenir validée. « Corrigé » est retenu automatiquement si le problème n'est pas la première proposition de l'IA. Rejeter : message au demandeur obligatoire.
          */
         post: operations["diagnostic_reviews_decision_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostic-reviews/{id}/discussion/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Discussion interne d'un diagnostic */
+        get: operations["diagnostic_reviews_discussion_retrieve"];
+        put?: never;
+        /** Écrire dans la discussion (texte ou note vocale) */
+        post: operations["diagnostic_reviews_discussion_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostic-reviews/{id}/discussion/{message_id}/audio/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Écouter une note vocale de la discussion */
+        get: operations["diagnostic_reviews_discussion_audio_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostic-reviews/{id}/discussion/consult/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Demander l'avis d'un collègue de l'équipe PEST AI */
+        post: operations["diagnostic_reviews_discussion_consult_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7138,6 +7207,11 @@ export interface components {
             code: string;
             name: string;
         };
+        Colleague: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         Commune: {
             code: string;
             name: string;
@@ -7222,6 +7296,13 @@ export interface components {
             audio?: components["schemas"]["ConsentAudioRequest"] | null;
             /** Format: date-time */
             recorded_at?: string | null;
+        };
+        ConsultRequest: {
+            body?: string;
+            /** @description Note vocale : {"data": base64, "mime": "audio/webm", "seconds": 40} ; 2 minutes au plus. */
+            audio?: unknown;
+            /** Format: uuid */
+            consultant: string;
         };
         ContactAgent: {
             name: string;
@@ -9441,9 +9522,10 @@ export interface components {
          *     * `advice` - Conseil de l'agronome
          *     * `team_invitation` - Équipe agronomique : invitation ou réponse
          *     * `task` - Tâche de l'équipe agronomique
+         *     * `diagnostic_discussion` - Discussion sur un diagnostic
          * @enum {string}
          */
-        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert" | "budget" | "cycle_delay" | "help_request" | "help_reply" | "producer_new" | "weather_alert" | "crop_alert" | "weekly_summary" | "agenda_reminder" | "declaration_new" | "declaration_done" | "advice" | "team_invitation" | "task";
+        NotificationKindEnum: "diagnostic_new" | "diagnostic_urgent" | "diagnostic_waiting" | "diagnostic_answered" | "followup_due" | "research_case" | "zone_alert" | "budget" | "cycle_delay" | "help_request" | "help_reply" | "producer_new" | "weather_alert" | "crop_alert" | "weekly_summary" | "agenda_reminder" | "declaration_new" | "declaration_done" | "advice" | "team_invitation" | "task" | "diagnostic_discussion";
         /** @enum {unknown} */
         NullEnum: null;
         Observation: {
@@ -11733,6 +11815,11 @@ export interface components {
             pages: number;
             results: components["schemas"]["PlatformProducer"][];
         };
+        PostMessageRequest: {
+            body?: string;
+            /** @description Note vocale : {"data": base64, "mime": "audio/webm", "seconds": 40} ; 2 minutes au plus. */
+            audio?: unknown;
+        };
         /**
          * @description * `fr` - Français
          *     * `wo` - Wolof
@@ -13788,6 +13875,34 @@ export interface components {
          * @enum {string}
          */
         TenureTypeEnum: "titled_property" | "communal_allocation" | "customary_right" | "family_land" | "lease" | "communal" | "other" | "unknown";
+        Thread: {
+            messages: components["schemas"]["ThreadMessage"][];
+            consultations: components["schemas"]["ThreadConsultation"][];
+        };
+        ThreadConsultation: {
+            /** Format: uuid */
+            id: string;
+            consultant_name: string;
+            requested_by_name: string;
+            answered: boolean;
+            /** @description Avis attendu de l'utilisateur. */
+            for_me: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ThreadMessage: {
+            /** Format: uuid */
+            id: string;
+            author_name: string;
+            mine: boolean;
+            body: string;
+            has_audio: boolean;
+            audio_seconds: number | null;
+            /** @description Collègue sollicité par ce message. */
+            asks: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
         Todo: {
             items: components["schemas"]["TodoItem"][];
             /** @description Par niveau. */
@@ -16698,6 +16813,25 @@ export interface operations {
             };
         };
     };
+    diagnostic_discussion_colleagues_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Colleague"][];
+                };
+            };
+        };
+    };
     diagnostic_reviews_list: {
         parameters: {
             query?: {
@@ -16794,6 +16928,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QueueDetail"];
+                };
+            };
+        };
+    };
+    diagnostic_reviews_discussion_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Thread"];
+                };
+            };
+        };
+    };
+    diagnostic_reviews_discussion_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PostMessageRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PostMessageRequest"];
+                "multipart/form-data": components["schemas"]["PostMessageRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Thread"];
+                };
+            };
+        };
+    };
+    diagnostic_reviews_discussion_audio_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Audio. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    diagnostic_reviews_discussion_consult_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsultRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ConsultRequest"];
+                "multipart/form-data": components["schemas"]["ConsultRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Thread"];
                 };
             };
         };

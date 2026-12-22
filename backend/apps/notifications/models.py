@@ -33,6 +33,7 @@ class Kind(models.TextChoices):
     ADVICE = "advice", "Conseil de l'agronome"
     TEAM_INVITATION = "team_invitation", "Équipe agronomique : invitation ou réponse"
     TASK = "task", "Tâche de l'équipe agronomique"
+    DIAGNOSTIC_DISCUSSION = "diagnostic_discussion", "Discussion sur un diagnostic"
 
 
 class Notification(BaseModel):
