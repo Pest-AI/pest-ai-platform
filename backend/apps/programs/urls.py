@@ -4,6 +4,12 @@ from apps.programs import api
 
 urlpatterns = [
     path("platform/programs/", api.PlatformProgramsView.as_view(), name="platform-programs"),
+    # Lot 40 : assistant « Ouvrir un programme ».
+    path(
+        "platform/programs/open/",
+        api.PlatformOpenProgramView.as_view(),
+        name="platform-program-open",
+    ),
     path(
         "platform/programs/<uuid:pk>/", api.PlatformProgramView.as_view(), name="platform-program"
     ),

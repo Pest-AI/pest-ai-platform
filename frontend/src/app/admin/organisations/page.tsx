@@ -152,6 +152,12 @@ export default async function AdminOrganizationsPage({
                     Ouvrir une organisation
                   </Link>
                 </Button>
+                {/* Lot 28D : programme d'une ONG ou d'un bailleur, en cinq étapes. */}
+                <Button asChild variant="secondary">
+                  <Link href="/admin/organisations/ouvrir-programme">
+                    Ouvrir un programme
+                  </Link>
+                </Button>
                 <CreateOrganizationDialog
                   agronomists={agronomists}
                   href="/admin/organisations?formulaire=nouvelle"
