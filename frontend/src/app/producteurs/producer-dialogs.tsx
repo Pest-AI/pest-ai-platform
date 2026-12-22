@@ -1,10 +1,12 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { Link2, Pencil, Sprout, UserMinus, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
+import { FormSurface } from "@/components/form-surface";
 import { Button } from "@/components/ui/button";
 import { PhoneField } from "@/components/phone-field";
 import { Input } from "@/components/ui/input";
@@ -98,17 +100,36 @@ function ProducerFields({
         <Label htmlFor={id("section")}>
           Section ou groupement <span className="font-normal text-muted">(facultatif)</span>
         </Label>
-        <Input id={id("section")} name="section" placeholder="ex. Section de Guédé-Chantier" defaultValue={values?.section} />
+        <Input
+          id={id("section")}
+          name="section"
+          placeholder="ex. Section de Guédé-Chantier"
+          defaultValue={values?.section}
+        />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor={id("hh")}>Personnes dans le ménage</Label>
-          <Input id={id("hh")} name="household_size" inputMode="numeric" maxLength={3} placeholder="Facultatif" defaultValue={values?.householdSize} />
+          <Input
+            id={id("hh")}
+            name="household_size"
+            inputMode="numeric"
+            maxLength={3}
+            placeholder="Facultatif"
+            defaultValue={values?.householdSize}
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={id("hw")}>Dont actifs aux champs</Label>
-          <Input id={id("hw")} name="household_farm_workers" inputMode="numeric" maxLength={3} placeholder="Facultatif" defaultValue={values?.householdWorkers} />
+          <Input
+            id={id("hw")}
+            name="household_farm_workers"
+            inputMode="numeric"
+            maxLength={3}
+            placeholder="Facultatif"
+            defaultValue={values?.householdWorkers}
+          />
         </div>
       </div>
 
@@ -126,7 +147,8 @@ function ProducerFields({
           <span>
             <span className="font-semibold">Accepte les SMS</span>
             <span className="block text-[12.5px] text-muted">
-              Code producteur, alertes et conseil de la semaine par SMS, dans sa langue. Gratuit pour le producteur, qui peut arrêter à tout moment.
+              Code producteur, alertes et conseil de la semaine par SMS, dans sa langue. Gratuit pour le producteur, qui
+              peut arrêter à tout moment.
             </span>
           </span>
         </label>
@@ -135,7 +157,12 @@ function ProducerFields({
       <div className="grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor={id("rel")}>Relation avec l&apos;organisation</Label>
-          <select id={id("rel")} name="relationship_type" defaultValue={values?.relationship ?? "member"} className={SELECT}>
+          <select
+            id={id("rel")}
+            name="relationship_type"
+            defaultValue={values?.relationship ?? "member"}
+            className={SELECT}
+          >
             {Object.entries(RELATIONSHIP_LABELS).map(([code, label]) => (
               <option key={code} value={code}>
                 {label}
@@ -189,13 +216,7 @@ function HiddenValues({ values }: { values: ProducerValues }) {
 }
 
 /** Doublons probables (D-28) : rattacher la fiche existante ou créer quand même. */
-function Duplicates({
-  state,
-  onBack,
-}: {
-  state: Extract<CreateState, { status: "duplicates" }>;
-  onBack: () => void;
-}) {
+function Duplicates({ state, onBack }: { state: Extract<CreateState, { status: "duplicates" }>; onBack: () => void }) {
   const [attachState, attach, attaching] = useActionState<SimpleState, FormData>(attachProducer, { status: "idle" });
   const [, create, creating] = useActionState<CreateState, FormData>(createProducer, { status: "idle" });
   return (
@@ -232,7 +253,9 @@ function Duplicates({
                   </Button>
                 </form>
               ) : (
-                <span className="max-w-[180px] text-[12px] text-muted">Inscrit lui-même : son accord sera nécessaire.</span>
+                <span className="max-w-[180px] text-[12px] text-muted">
+                  Inscrit lui-même : son accord sera nécessaire.
+                </span>
               )}
             </li>
           ))}
@@ -282,51 +305,106 @@ function CreateForm({ onDone, proposedNumber }: { onDone: () => void; proposedNu
 export function CreateProducerDialog({
   label = "Enregistrer un producteur",
   proposedNumber,
+  page,
+  href,
 }: {
   label?: string;
   proposedNumber?: string;
+  /** Lot 35-39 : formulaire en page entière ; retour à `back` après enregistrement ou Annuler. */
+  page?: { back: string };
+  /** Lot 35-39 : le bouton mène à la page du formulaire au lieu d'ouvrir une fenêtre. */
+  href?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
   const [round, setRound] = useState(0);
   const close = () => {
+    if (page) {
+      router.push(page.back);
+      router.refresh();
+      return;
+    }
     setOpen(false);
     setRound((r) => r + 1);
   };
   return (
     <>
-      <Button onClick={() => setOpen(true)}>
-        <UserPlus aria-hidden />
-        {label}
-      </Button>
-      <Modal
-        open={open}
+      {page ? null : href ? (
+        <Button asChild>
+          <Link href={href}>
+            <UserPlus aria-hidden />
+            {label}
+          </Link>
+        </Button>
+      ) : (
+        <Button onClick={() => setOpen(true)}>
+          <UserPlus aria-hidden />
+          {label}
+        </Button>
+      )}
+      <FormSurface
+        page={Boolean(page)}
+        open={open || Boolean(page)}
         onClose={close}
         title="Nouveau producteur"
         description="Sa fiche est rattachée à votre organisation."
         className="max-w-xl"
       >
         <CreateForm key={round} onDone={close} proposedNumber={proposedNumber} />
-      </Modal>
+      </FormSurface>
     </>
   );
 }
 
-export function EditProducerDialog({ producerId, values }: { producerId: string; values: ProducerValues }) {
+export function EditProducerDialog({
+  producerId,
+  values,
+  page,
+  href,
+}: {
+  producerId: string;
+  values: ProducerValues;
+  /** Lot 35-39 : formulaire en page entière ; retour à `back` après enregistrement ou Annuler. */
+  page?: { back: string };
+  /** Lot 35-39 : le bouton mène à la page du formulaire au lieu d'ouvrir une fenêtre. */
+  href?: string;
+}) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
   const [round, setRound] = useState(0);
   const close = () => {
+    if (page) {
+      router.push(page.back);
+      router.refresh();
+      return;
+    }
     setOpen(false);
     setRound((r) => r + 1);
   };
   return (
     <>
-      <Button variant="secondary" onClick={() => setOpen(true)}>
-        <Pencil aria-hidden />
-        Modifier
-      </Button>
-      <Modal open={open} onClose={close} title="Modifier la fiche" className="max-w-xl">
+      {page ? null : href ? (
+        <Button asChild variant="secondary">
+          <Link href={href}>
+            <Pencil aria-hidden />
+            Modifier
+          </Link>
+        </Button>
+      ) : (
+        <Button variant="secondary" onClick={() => setOpen(true)}>
+          <Pencil aria-hidden />
+          Modifier
+        </Button>
+      )}
+      <FormSurface
+        page={Boolean(page)}
+        open={open || Boolean(page)}
+        onClose={close}
+        title="Modifier la fiche"
+        className="max-w-xl"
+      >
         <EditForm key={round} producerId={producerId} values={values} onDone={close} />
-      </Modal>
+      </FormSurface>
     </>
   );
 }
@@ -360,7 +438,15 @@ function EditForm({ producerId, values, onDone }: { producerId: string; values: 
   );
 }
 
-export function DetachProducerDialog({ producerId, name, organization }: { producerId: string; name: string; organization: string }) {
+export function DetachProducerDialog({
+  producerId,
+  name,
+  organization,
+}: {
+  producerId: string;
+  name: string;
+  organization: string;
+}) {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState<SimpleState, FormData>(detachProducer, { status: "idle" });
   return (
@@ -375,8 +461,8 @@ export function DetachProducerDialog({ producerId, name, organization }: { produ
           <div className="space-y-3 px-6 py-5 text-[14px]">
             {state.status === "error" ? <Alert>{state.message}</Alert> : null}
             <p>
-              {name} ne sera plus suivi par {organization}. Sa fiche et l&apos;historique du rattachement sont conservés ;
-              vous pourrez le rattacher de nouveau plus tard.
+              {name} ne sera plus suivi par {organization}. Sa fiche et l&apos;historique du rattachement sont conservés
+              ; vous pourrez le rattacher de nouveau plus tard.
             </p>
           </div>
           <div className="flex justify-end gap-2 border-t border-line bg-surface px-6 py-4">
@@ -406,7 +492,11 @@ export function EmptyRegistry({ canCreate, proposedNumber }: { canCreate: boolea
       </p>
       {canCreate ? (
         <div className="mt-5">
-          <CreateProducerDialog label="Enregistrer le premier producteur" proposedNumber={proposedNumber} />
+          <CreateProducerDialog
+            label="Enregistrer le premier producteur"
+            proposedNumber={proposedNumber}
+            href="/producteurs?formulaire=nouveau"
+          />
         </div>
       ) : null}
     </div>

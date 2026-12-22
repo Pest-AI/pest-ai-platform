@@ -1,13 +1,15 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CalendarPlus, LoaderCircle } from "lucide-react";
 import { useActionState, useEffect, useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
+import { FormSurface } from "@/components/form-surface";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Modal } from "@/components/ui/modal";
 import {
   CAMPAIGN_NEXT,
   SEASONS,
@@ -101,8 +103,25 @@ const day = (iso: string) => DAY.format(new Date(`${iso}T00:00:00Z`));
  * sinon une campagne libre, dont le calendrier cultural de la zone remplit les dates. L'état du
  * jour (« En retard de 12 jours, encore possible… ») aide à décider s'il vaut la peine d'enrôler.
  */
-export function NewCampaignButton({ crops }: { crops: CropOption[] }) {
+export function NewCampaignButton({
+  crops,
+  page,
+  href,
+}: {
+  crops: CropOption[];
+  /** Lot 35-39 : formulaire en page entière ; retour à `back` après enregistrement ou Annuler. */
+  page?: { back: string };
+  /** Lot 35-39 : le bouton mène à la page du formulaire au lieu d'ouvrir une fenêtre. */
+  href?: string;
+}) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
+  const close = () => {
+    if (page) {
+      router.push(page.back);
+      router.refresh();
+    } else setOpen(false);
+  };
   const [state, action, pending] = useActionState<FormState, FormData>(
     createCampaign,
     { status: "idle" },
@@ -160,13 +179,23 @@ export function NewCampaignButton({ crops }: { crops: CropOption[] }) {
 
   return (
     <>
-      <Button className="h-10 rounded-xl" onClick={() => setOpen(true)}>
-        <CalendarPlus aria-hidden />
-        Nouvelle campagne
-      </Button>
-      <Modal
-        open={open}
-        onClose={() => setOpen(false)}
+      {page ? null : href ? (
+        <Button asChild className="h-10 rounded-xl">
+          <Link href={href}>
+            <CalendarPlus aria-hidden />
+            Nouvelle campagne
+          </Link>
+        </Button>
+      ) : (
+        <Button className="h-10 rounded-xl" onClick={() => setOpen(true)}>
+          <CalendarPlus aria-hidden />
+          Nouvelle campagne
+        </Button>
+      )}
+      <FormSurface
+        page={Boolean(page)}
+        open={open || Boolean(page)}
+        onClose={close}
         title="Nouvelle campagne"
         description="Une campagne regroupe les cycles de culture d'une saison."
       >
@@ -340,11 +369,7 @@ export function NewCampaignButton({ crops }: { crops: CropOption[] }) {
               </div>
             </div>
             <div className="flex justify-end gap-2 border-t border-line pt-4">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => setOpen(false)}
-              >
+              <Button type="button" variant="ghost" onClick={close}>
                 Annuler
               </Button>
               <Button type="submit" disabled={pending}>
@@ -356,7 +381,7 @@ export function NewCampaignButton({ crops }: { crops: CropOption[] }) {
             </div>
           </form>
         </div>
-      </Modal>
+      </FormSurface>
     </>
   );
 }
@@ -366,32 +391,52 @@ export function SpeculationsButton({
   campaignId,
   crops,
   selected,
+  page,
+  href,
 }: {
   campaignId: string;
   crops: CropOption[];
   selected: string[];
+  /** Lot 35-39 : formulaire en page entière ; retour à `back` après enregistrement ou Annuler. */
+  page?: { back: string };
+  /** Lot 35-39 : le bouton mène à la page du formulaire au lieu d'ouvrir une fenêtre. */
+  href?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
+  const close = () => {
+    if (page) {
+      router.push(page.back);
+      router.refresh();
+    } else setOpen(false);
+  };
   const [state, action, pending] = useActionState<FormState, FormData>(
     async (prev: FormState, form: FormData) => {
       const result = await updateSpeculations(prev, form);
-      if (result.status === "done") setOpen(false);
+      if (result.status === "done") close();
       return result;
     },
     { status: "idle" },
   );
   return (
     <>
-      <Button
-        variant="secondary"
-        className="h-10 rounded-xl"
-        onClick={() => setOpen(true)}
-      >
-        Spéculations
-      </Button>
-      <Modal
-        open={open}
-        onClose={() => setOpen(false)}
+      {page ? null : href ? (
+        <Button asChild variant="secondary" className="h-10 rounded-xl">
+          <Link href={href}>Spéculations</Link>
+        </Button>
+      ) : (
+        <Button
+          variant="secondary"
+          className="h-10 rounded-xl"
+          onClick={() => setOpen(true)}
+        >
+          Spéculations
+        </Button>
+      )}
+      <FormSurface
+        page={Boolean(page)}
+        open={open || Boolean(page)}
+        onClose={close}
         title="Spéculations de la campagne"
         description="Les cultures suivies pendant cette campagne."
       >
@@ -402,11 +447,7 @@ export function SpeculationsButton({
           <input type="hidden" name="campaign_id" value={campaignId} />
           <CropChecks crops={crops} selected={selected} />
           <div className="flex justify-end gap-2 border-t border-line pt-4">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setOpen(false)}
-            >
+            <Button type="button" variant="ghost" onClick={close}>
               Annuler
             </Button>
             <Button type="submit" disabled={pending}>
@@ -414,7 +455,7 @@ export function SpeculationsButton({
             </Button>
           </div>
         </form>
-      </Modal>
+      </FormSurface>
     </>
   );
 }
