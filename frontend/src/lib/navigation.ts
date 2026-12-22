@@ -140,10 +140,12 @@ export const AGRONOMY_NAV: NavSection[] = [
         label: "À faire",
         icon: "check",
         href: "/agronome",
-        match: ["/agronome/programme"],
+        match: ["/agronome/programme", "/agronome/cultures"],
         tabs: [
           { label: "À faire", href: "/agronome" },
-          { label: "Mon programme", href: "/agronome/programme" },
+          // Lot 41 : l'agenda des tâches, et les cultures confiées (tout leur référentiel).
+          { label: "Mon agenda", href: "/agronome/programme" },
+          { label: "Mes cultures", href: "/agronome/cultures" },
         ],
       },
       // Lot 25C : carte de ses coopératives ; les foyers et alertes de zone restent dessous.
@@ -239,6 +241,7 @@ export const ADMIN_NAV: NavSection[] = [
           { label: "Agronomes et spécialités", href: "/admin/agronomes" },
           // Lot 31 : la console confie les tâches et tient le plan de démarrage.
           { label: "Programme de l'équipe", href: "/admin/programme" },
+          { label: "Cultures confiées", href: "/admin/programme/cultures" },
           { label: "Appareils", href: "/admin/appareils" },
         ],
       },

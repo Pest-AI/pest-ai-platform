@@ -11,6 +11,7 @@ import { ITINERARY_STATUS } from "@/lib/itineraries";
 import { getKnowledgeAccess } from "@/lib/knowledge";
 import { span } from "@/lib/soil-thresholds";
 
+import { CultureFilter, cultureParam } from "../culture-filter";
 import { KnowledgeShell } from "../shell";
 import { ThresholdDecision } from "./threshold-dialog";
 
@@ -20,12 +21,20 @@ export const metadata: Metadata = { title: "Seuils de sol" };
  * Seuils de sol (lot 16) : zone idéale et alertes de chaque mesure du sol, pour toutes les
  * cultures ou une culture, une zone, un secteur. Servent au bilan de sol avant semis.
  */
-export default async function SoilThresholdsPage() {
+export default async function SoilThresholdsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ culture?: string }>;
+}) {
+  // Lot 41 : « ?culture= » depuis une culture confiée.
+  const culture = cultureParam((await searchParams).culture);
   const access = await getKnowledgeAccess();
   const api = await getApi();
   const list = await api.GET("/api/v1/knowledge/soil-thresholds/");
   // Lot 31 : un élément retiré disparaît des listes (il reste en base pour l'historique).
-  const rows = (list.data ?? []).filter((r) => r.status !== "retired");
+  const rows = (list.data ?? [])
+    .filter((r) => r.status !== "retired")
+    .filter((r) => !culture || !r.crop || r.crop.code === culture);
   const byParam = new Map<string, typeof rows>();
   for (const r of rows)
     byParam.set(r.parameter, [...(byParam.get(r.parameter) ?? []), r]);
@@ -50,6 +59,11 @@ export default async function SoilThresholdsPage() {
             </Button>
           ) : null
         }
+      />
+      <CultureFilter
+        culture={culture}
+        name={rows.find((r) => r.crop?.code === culture)?.crop?.name_fr}
+        href="/connaissances/seuils-sol"
       />
       {drafts ? (
         <p className="mt-4 rounded-xl bg-warning-bg px-4 py-3 text-[13.5px] text-[#8a5a00]">

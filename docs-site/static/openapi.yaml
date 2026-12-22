@@ -527,6 +527,95 @@ paths:
               schema:
                 $ref: '#/components/schemas/Todo'
           description: ''
+  /api/v1/agronomy/crops/:
+    get:
+      operationId: agronomy_crops_list
+      description: 'Une ligne par culture : responsable, relecteur, volets et avancement.
+        Un agronome qui ne confie pas ne voit que les cultures dont il est responsable
+        ou relecteur ; `mine=1` donne la même vue à tout le monde.'
+      summary: Cultures confiées
+      parameters:
+      - in: query
+        name: mine
+        schema:
+          type: boolean
+      tags:
+      - Programme de l'équipe agronomique
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CropsContext'
+          description: ''
+  /api/v1/agronomy/crops/{code}/:
+    get:
+      operationId: agronomy_crop_retrieve
+      description: Volets, tâches et ce que contient déjà le référentiel de la culture.
+      summary: Une culture confiée
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      tags:
+      - Programme de l'équipe agronomique
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CropBoard'
+          description: ''
+  /api/v1/agronomy/crops/{code}/assign/:
+    post:
+      operationId: agronomy_crops_assign_create
+      description: 'Responsable (tout le référentiel de la culture) et relecteur facultatif.
+        Crée une tâche datée par volet ; les tâches encore ouvertes de la culture
+        passent aux nouvelles personnes, un volet terminé n''est pas recréé. `dry_run`
+        : dates seulement. La console confie à tout le monde ; un agronome principal,
+        aux agronomes simples.'
+      summary: Confier une culture
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      tags:
+      - Programme de l'équipe agronomique
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CropAssignWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CropAssignWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CropAssignWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CropAssignResult'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CropAssignResult'
+          description: ''
   /api/v1/agronomy/tasks/:
     get:
       operationId: agronomy_tasks_list
@@ -13711,6 +13800,16 @@ components:
       - agronomist
       - id
       - kind
+    AssignedCropRef:
+      type: object
+      properties:
+        code:
+          type: string
+        name_fr:
+          type: string
+      required:
+      - code
+      - name_fr
     Assignment:
       type: object
       properties:
@@ -15699,6 +15798,99 @@ components:
       - id
       - name_fr
       - varieties
+    CropAssignResult:
+      type: object
+      properties:
+        dry_run:
+          type: boolean
+        schedule:
+          type: array
+          items:
+            $ref: '#/components/schemas/SchedulePreview'
+        created:
+          type: integer
+        moved:
+          type: integer
+        crop:
+          allOf:
+          - $ref: '#/components/schemas/CropBoard'
+          nullable: true
+      required:
+      - created
+      - crop
+      - dry_run
+      - moved
+      - schedule
+    CropAssignWriteRequest:
+      type: object
+      properties:
+        owner:
+          type: string
+          format: uuid
+        reviewer:
+          type: string
+          format: uuid
+          nullable: true
+        start_on:
+          type: string
+          format: date
+        dry_run:
+          type: boolean
+          default: false
+      required:
+      - owner
+      - start_on
+    CropAssignmentInfo:
+      type: object
+      properties:
+        owner:
+          $ref: '#/components/schemas/TaskPerson'
+        reviewer:
+          allOf:
+          - $ref: '#/components/schemas/TaskPerson'
+          nullable: true
+        start_on:
+          type: string
+          format: date
+        since:
+          type: string
+          format: date-time
+      required:
+      - owner
+      - reviewer
+      - since
+      - start_on
+    CropBoard:
+      type: object
+      properties:
+        crop:
+          $ref: '#/components/schemas/AssignedCropRef'
+        assignment:
+          allOf:
+          - $ref: '#/components/schemas/CropAssignmentInfo'
+          nullable: true
+        volets:
+          type: array
+          items:
+            $ref: '#/components/schemas/Volet'
+        done:
+          type: integer
+        total:
+          type: integer
+        late:
+          type: integer
+        next_due:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - assignment
+      - crop
+      - done
+      - late
+      - next_due
+      - total
+      - volets
     CropCheck:
       type: object
       properties:
@@ -16268,6 +16460,21 @@ components:
       required:
       - id
       - name
+    CropsContext:
+      type: object
+      properties:
+        can_assign:
+          type: boolean
+        is_console:
+          type: boolean
+        crops:
+          type: array
+          items:
+            $ref: '#/components/schemas/CropBoard'
+      required:
+      - can_assign
+      - crops
+      - is_console
     CultivationUnit:
       type: object
       properties:
@@ -28836,6 +29043,32 @@ components:
         * `slight` - Légère
         * `strong` - Forte (taches blanches, croûtes)
         * `unknown` - Ne sait pas
+    SchedulePreview:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/TaskKindEnum'
+        label:
+          type: string
+        start_on:
+          type: string
+          format: date
+        due_on:
+          type: string
+          format: date
+        effort_days:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,1})?$
+        to:
+          $ref: '#/components/schemas/ToEnum'
+      required:
+      - due_on
+      - effort_days
+      - kind
+      - label
+      - start_on
+      - to
     SchemeTypeEnum:
       enum:
       - saed_large
@@ -30608,6 +30841,8 @@ components:
       enum:
       - varieties
       - knowledge
+      - products
+      - soil
       - itinerary
       - calendar
       - yield
@@ -30619,6 +30854,8 @@ components:
       description: |-
         * `varieties` - Variétés
         * `knowledge` - Fiches maladies et ravageurs
+        * `products` - Produits homologués
+        * `soil` - Sol : seuils et doses
         * `itinerary` - Itinéraire technique
         * `calendar` - Calendrier cultural
         * `yield` - Rendement de référence
@@ -30887,6 +31124,14 @@ components:
       - has_audio
       - id
       - mine
+    ToEnum:
+      enum:
+      - owner
+      - reviewer
+      type: string
+      description: |-
+        * `owner` - owner
+        * `reviewer` - reviewer
     Todo:
       type: object
       properties:
@@ -30953,6 +31198,8 @@ components:
       - knowledge
       - calendars_to_validate
       - itineraries_to_validate
+      - late_tasks
+      - tasks
       type: string
       description: |-
         * `escalated` - escalated
@@ -30967,6 +31214,8 @@ components:
         * `knowledge` - knowledge
         * `calendars_to_validate` - calendars_to_validate
         * `itineraries_to_validate` - itineraries_to_validate
+        * `late_tasks` - late_tasks
+        * `tasks` - tasks
     TodoItemLevelEnum:
       enum:
       - urgent
@@ -31374,6 +31623,66 @@ components:
       required:
       - data
       - mime
+    Volet:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/TaskKindEnum'
+        label:
+          type: string
+        link:
+          type: string
+          description: Page du référentiel, filtrée.
+        task:
+          allOf:
+          - $ref: '#/components/schemas/VoletTask'
+          nullable: true
+        content:
+          allOf:
+          - $ref: '#/components/schemas/VoletContent'
+          nullable: true
+          description: Ce que contient déjà le référentiel (fiche d'une culture).
+      required:
+      - content
+      - kind
+      - label
+      - link
+      - task
+    VoletContent:
+      type: object
+      properties:
+        validated:
+          type: integer
+        to_validate:
+          type: integer
+      required:
+      - to_validate
+      - validated
+    VoletTask:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/TaskStatusEnum'
+        start_on:
+          type: string
+          format: date
+        due_on:
+          type: string
+          format: date
+        late:
+          type: boolean
+        assignee:
+          $ref: '#/components/schemas/TaskPerson'
+      required:
+      - assignee
+      - due_on
+      - id
+      - late
+      - start_on
+      - status
     WaterAvailabilityEnum:
       enum:
       - year_round

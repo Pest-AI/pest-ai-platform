@@ -39,7 +39,7 @@ const GUIDES: Record<Profile, { label: string; guides: Guide[] }> = {
         icon: CalendarDays,
         title: "Suivre mon programme",
         steps: [
-          "Ouvrez À faire › Mon programme : vos tâches du jour, de la semaine et du mois.",
+          "Ouvrez À faire › Mon agenda : vos tâches du jour, de la semaine et du mois. Mes cultures : les cultures qui vous sont confiées, volet par volet.",
           "Ouvrez une tâche pour lire les consignes, puis « Je commence ».",
           "À la fin, « Terminer » et écrivez un court compte rendu : la personne qui vous l'a confiée est prévenue.",
         ],

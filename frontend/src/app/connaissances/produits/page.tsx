@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
 import { getKnowledgeAccess } from "@/lib/knowledge";
 
+import { CultureFilter, cultureParam } from "../culture-filter";
 import { KnowledgeShell } from "../shell";
 import { loadProductChoices } from "./choices";
 
@@ -18,14 +19,22 @@ export const metadata: Metadata = { title: "Produits homologués" };
  * Catalogue des produits phytosanitaires homologués. Un agronome ne recommande qu'un produit
  * d'ici, autorisé pour la culture et le problème ; l'IA n'en recommande jamais.
  */
-export default async function ProductsPage() {
+export default async function ProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ culture?: string }>;
+}) {
+  // Lot 41 : « ?culture= » depuis une culture confiée.
+  const culture = cultureParam((await searchParams).culture);
   const access = await getKnowledgeAccess();
   const api = await getApi();
   const [products, { cropName, issueName }] = await Promise.all([
     api.GET("/api/v1/knowledge/products/"),
     loadProductChoices(api),
   ]);
-  const rows = products.data ?? [];
+  const rows = (products.data ?? []).filter(
+    (r) => !culture || (r.crops ?? []).includes(culture),
+  );
 
   return (
     <KnowledgeShell
@@ -45,6 +54,11 @@ export default async function ProductsPage() {
             </Button>
           ) : null
         }
+      />
+      <CultureFilter
+        culture={culture}
+        name={cropName[culture]}
+        href="/connaissances/produits"
       />
       {rows.length === 0 ? (
         <Card className="mt-6 flex flex-col items-center px-6 py-14 text-center">

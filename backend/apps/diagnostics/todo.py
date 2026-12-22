@@ -1,6 +1,6 @@
 """Lot 25B : « À faire » de l'agronome, une seule liste rangée par urgence.
 
-Trois niveaux (maquette validée le 15/12/2026) :
+Trois niveaux (maquette validée le 15/12/2026 ; lot 41 : ses tâches du programme en tête) :
 - urgent : (principaux) demandes remontées faute de réponse à temps (lot 26D) ; diagnostics de
   gravité forte, campagnes à l'étape Préparation de ses coopératives,
   demandes de diagnostic qui lui sont attribuées ;
@@ -50,6 +50,8 @@ class TodoItemSerializer(serializers.Serializer):
             "knowledge",
             "calendars_to_validate",
             "itineraries_to_validate",
+            "late_tasks",
+            "tasks",
         ]
     )
     title = serializers.CharField()
@@ -347,6 +349,54 @@ def _references(user, profile, leads) -> list[dict]:
     return items
 
 
+def _tasks(user) -> list[dict]:
+    """Lot 41 : ses tâches du programme (cultures confiées et autres) : en retard en urgent ;
+    en cours, à commencer ou à rendre cette semaine ensuite."""
+    import datetime as dt
+
+    from apps.workplan.models import OPEN_STATUSES, AgronomyTask, TaskStatus
+
+    today = timezone.localdate()
+    week_end = today + dt.timedelta(days=6 - today.weekday())
+    mine = AgronomyTask.objects.filter(assignee=user, status__in=OPEN_STATUSES).order_by("due_on")
+    items = []
+    late = [t for t in mine if t.due_on < today]
+    if late:
+        n = len(late)
+        items.append(
+            _item(
+                "urgent",
+                "late_tasks",
+                f"{n} {_plural(n, 'tâche en retard', 'tâches en retard')}",
+                " · ".join(t.title.split(" : ")[0] for t in late[:3]) + (" …" if n > 3 else ""),
+                count=n,
+                action="Voir",
+                href=f"/agronome/programme/{late[0].pk}" if n == 1 else "/agronome/programme",
+            )
+        )
+    now = [
+        t
+        for t in mine
+        if t.due_on >= today and (t.status == TaskStatus.IN_PROGRESS or t.start_on <= week_end)
+    ]
+    if now:
+        n = len(now)
+        first = now[0]
+        items.append(
+            _item(
+                "week",
+                "tasks",
+                f"{n} {_plural(n, 'tâche', 'tâches')} de votre programme cette semaine",
+                f"{first.title.split(' : ')[0]} · à rendre le {first.due_on:%d/%m}"
+                + (f" · et {n - 1} autre{'s' if n > 2 else ''}" if n > 1 else ""),
+                count=n,
+                action="Ouvrir",
+                href=f"/agronome/programme/{first.pk}" if n == 1 else "/agronome/programme",
+            )
+        )
+    return items
+
+
 def todo(user) -> dict:
     profile = AgronomistProfile.objects.filter(user=user).prefetch_related("crops", "zones").first()
     leads = list(
@@ -356,7 +406,12 @@ def todo(user) -> dict:
         .order_by("organization__name")
     )
     lead_orgs = {lead.organization_id for lead in leads}
-    items = _diagnostics(user, lead_orgs) + _cooperatives(leads) + _references(user, profile, leads)
+    items = (
+        _tasks(user)
+        + _diagnostics(user, lead_orgs)
+        + _cooperatives(leads)
+        + _references(user, profile, leads)
+    )
     rank = {level: i for i, level in enumerate(LEVELS)}
     # Tri stable : niveau d'abord, l'ordre d'ajout ensuite (le plus pressé en premier).
     items.sort(key=lambda i: rank[i["level"]])

@@ -7,7 +7,7 @@ import { getKnowledgeAccess } from "@/lib/knowledge";
 import { COOPERATIVE_NAV } from "@/lib/navigation";
 import { loadOrgContext } from "@/lib/org-context";
 
-export const metadata: Metadata = { title: "Mon programme · Agronome" };
+export const metadata: Metadata = { title: "Mon agenda · Agronome" };
 
 /** Lot 30 : programme de l'agronome (espace agronome). La console a la même vue (lot 31). */
 export default async function ProgrammePage({
@@ -24,7 +24,7 @@ export default async function ProgrammePage({
       activeHref="/agronome/programme"
       workspace={ctx.shell.workspace}
       user={ctx.shell.user}
-      breadcrumbs={[ctx.shell.workspace.name, "Mon programme"]}
+      breadcrumbs={[ctx.shell.workspace.name, "Mon agenda"]}
       search={null}
     >
       <ProgrammeContent base="/agronome/programme" sp={await searchParams} noAccess="/agronome" />
