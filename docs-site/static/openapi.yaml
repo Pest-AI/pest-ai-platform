@@ -576,10 +576,11 @@ paths:
     post:
       operationId: agronomy_crops_assign_create
       description: 'Responsable (tout le référentiel de la culture) et relecteur facultatif.
-        Crée une tâche datée par volet ; les tâches encore ouvertes de la culture
-        passent aux nouvelles personnes, un volet terminé n''est pas recréé. `dry_run`
-        : dates seulement. La console confie à tout le monde ; un agronome principal,
-        aux agronomes simples.'
+        Sans `start_on`, le travail commence dès que le responsable est libre. Crée
+        une tâche datée par volet ; les tâches encore ouvertes de la culture passent
+        aux nouvelles personnes, un volet terminé n''est pas recréé. `dry_run` : dates
+        seulement. La console confie à tout le monde ; un agronome principal, aux
+        agronomes simples.'
       summary: Confier une culture
       parameters:
       - in: path
@@ -615,6 +616,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CropAssignResult'
+          description: ''
+  /api/v1/agronomy/crops/{code}/availability/:
+    get:
+      operationId: agronomy_crops_availability_list
+      description: 'Pour chaque agronome à qui l''utilisateur peut confier la culture
+        : premier jour libre (lendemain de sa dernière échéance, hors relectures et
+        hors cette culture).'
+      summary: Disponibilité de l'équipe pour une culture
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      tags:
+      - Programme de l'équipe agronomique
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Availability'
           description: ''
   /api/v1/agronomy/tasks/:
     get:
@@ -14037,6 +14064,32 @@ components:
           maxLength: 2
       required:
       - id
+    Availability:
+      type: object
+      properties:
+        person:
+          $ref: '#/components/schemas/TaskPerson'
+        is_principal:
+          type: boolean
+        free_from:
+          type: string
+          format: date
+          description: Premier jour libre.
+        busy_until:
+          type: string
+          format: date
+          nullable: true
+        busy_with:
+          type: array
+          items:
+            type: string
+          description: Cultures.
+      required:
+      - busy_until
+      - busy_with
+      - free_from
+      - is_principal
+      - person
     BillingPeriodEnum:
       enum:
       - month
@@ -15803,6 +15856,10 @@ components:
       properties:
         dry_run:
           type: boolean
+        start_on:
+          type: string
+          format: date
+          description: Début retenu (choisi ou automatique).
         schedule:
           type: array
           items:
@@ -15821,6 +15878,7 @@ components:
       - dry_run
       - moved
       - schedule
+      - start_on
     CropAssignWriteRequest:
       type: object
       properties:
@@ -15834,12 +15892,14 @@ components:
         start_on:
           type: string
           format: date
+          nullable: true
+          description: 'Vide : dès que le responsable est libre (fin de son travail
+            en cours).'
         dry_run:
           type: boolean
           default: false
       required:
       - owner
-      - start_on
     CropAssignmentInfo:
       type: object
       properties:

@@ -323,19 +323,25 @@ export async function AssignCropContent({
   noAccess: string;
 }) {
   const api = await getApi();
-  const [{ data: row, response }, { data: context }] = await Promise.all([
-    api.GET("/api/v1/agronomy/crops/{code}/", { params: { path: { code } } }),
-    api.GET("/api/v1/agronomy/tasks/context/"),
-  ]);
+  const [{ data: row, response }, { data: context }, { data: free }] =
+    await Promise.all([
+      api.GET("/api/v1/agronomy/crops/{code}/", { params: { path: { code } } }),
+      api.GET("/api/v1/agronomy/tasks/context/"),
+      api.GET("/api/v1/agronomy/crops/{code}/availability/", {
+        params: { path: { code } },
+      }),
+    ]);
   if (response.status === 403 || !context?.can_manage) redirect(noAccess);
   if (response.status === 404 || !row) notFound();
-  const people = context.team
-    .filter((t) => t.assignable)
-    .map((t) => ({
-      id: t.person.id,
-      name: name(t.person),
-      principal: t.is_principal,
-    }));
+  // Lot 41 : chacun avec son premier jour libre (début automatique de la culture).
+  const people = (free ?? []).map((t) => ({
+    id: t.person.id,
+    name: name(t.person),
+    principal: t.is_principal,
+    freeFrom: t.free_from,
+    busyUntil: t.busy_until,
+    busyWith: t.busy_with,
+  }));
   // Échéances relatives : un aperçu calculé par l'API pour une date de référence.
   const reference = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Africa/Dakar",

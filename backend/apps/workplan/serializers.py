@@ -202,7 +202,11 @@ class CropsContextSerializer(serializers.Serializer):
 class CropAssignWriteSerializer(serializers.Serializer):
     owner = serializers.UUIDField()
     reviewer = serializers.UUIDField(required=False, allow_null=True)
-    start_on = serializers.DateField()
+    start_on = serializers.DateField(
+        required=False,
+        allow_null=True,
+        help_text="Vide : dès que le responsable est libre (fin de son travail en cours).",
+    )
     dry_run = serializers.BooleanField(default=False)
 
 
@@ -217,7 +221,16 @@ class SchedulePreviewSerializer(serializers.Serializer):
 
 class CropAssignResultSerializer(serializers.Serializer):
     dry_run = serializers.BooleanField()
+    start_on = serializers.DateField(help_text="Début retenu (choisi ou automatique).")
     schedule = SchedulePreviewSerializer(many=True)
     created = serializers.IntegerField()
     moved = serializers.IntegerField()
     crop = CropBoardSerializer(allow_null=True)
+
+
+class AvailabilitySerializer(serializers.Serializer):
+    person = TaskPersonSerializer()
+    is_principal = serializers.BooleanField()
+    free_from = serializers.DateField(help_text="Premier jour libre.")
+    busy_until = serializers.DateField(allow_null=True)
+    busy_with = serializers.ListField(child=serializers.CharField(), help_text="Cultures.")

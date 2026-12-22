@@ -7,7 +7,14 @@ import { Card } from "@/components/ui/card";
 import { type FormState, assignCrop } from "@/lib/workplan-actions";
 import { addDays, dayLabel, diffDays, formatDays } from "@/lib/workplan";
 
-type Person = { id: string; name: string; principal: boolean };
+type Person = {
+  id: string;
+  name: string;
+  principal: boolean;
+  freeFrom: string;
+  busyUntil?: string | null;
+  busyWith: string[];
+};
 type Line = {
   kind: string;
   label: string;
@@ -47,7 +54,11 @@ export function AssignCropForm({
   );
   const [owner, setOwner] = useState(current?.owner ?? "");
   const [reviewer, setReviewer] = useState(current?.reviewer ?? "");
-  const [start, setStart] = useState(reference);
+  // Par défaut, le planning part du premier jour libre du responsable.
+  const [auto, setAuto] = useState(true);
+  const [chosen, setChosen] = useState(reference);
+  const person = people.find((p) => p.id === owner);
+  const start = auto ? (person?.freeFrom ?? reference) : chosen;
   const shift = /^\d{4}-\d{2}-\d{2}$/.test(start)
     ? diffDays(start, reference)
     : 0;
@@ -92,6 +103,9 @@ export function AssignCropForm({
                 <option key={p.id} value={p.id}>
                   {p.name}
                   {p.principal ? " (principal)" : ""}
+                  {p.busyUntil
+                    ? ` · occupé jusqu'au ${short(p.busyUntil)}`
+                    : " · libre"}
                 </option>
               ))}
             </select>
@@ -117,18 +131,59 @@ export function AssignCropForm({
                 ))}
             </select>
           </label>
-          <label className="block">
-            <span className="text-[13px] font-semibold">Début du travail</span>
-            <input
-              name="start_on"
-              type="date"
-              value={start}
-              onChange={(e) => setStart(e.target.value)}
-              required
-              className={FIELD}
-            />
-          </label>
         </div>
+        <fieldset className="mt-5">
+          <legend className="text-[13px] font-semibold">
+            Début du travail
+          </legend>
+          <input type="hidden" name="start_on" value={start} />
+          <label className="mt-2 flex cursor-pointer items-start gap-2.5 rounded-xl border border-line-strong p-3 has-checked:border-forest has-checked:bg-brand-50">
+            <input
+              type="radio"
+              checked={auto}
+              onChange={() => setAuto(true)}
+              className="mt-0.5 size-4 accent-forest"
+            />
+            <span className="text-[14px]">
+              <span className="font-semibold">
+                Dès que le responsable est libre
+              </span>
+              <span className="block text-[13px] text-muted">
+                {!person
+                  ? "Choisissez d'abord le responsable."
+                  : person.busyUntil
+                    ? `${person.name} a déjà du travail${person.busyWith.length ? ` (${person.busyWith.join(", ").toLowerCase()})` : ""} jusqu'au ${short(person.busyUntil)} : début le ${short(person.freeFrom)}`
+                    : `${person.name} est libre : début le ${short(person.freeFrom)}`}
+              </span>
+            </span>
+          </label>
+          <label className="mt-2 flex cursor-pointer items-start gap-2.5 rounded-xl border border-line-strong p-3 has-checked:border-forest has-checked:bg-brand-50">
+            <input
+              type="radio"
+              checked={!auto}
+              onChange={() => setAuto(false)}
+              className="mt-0.5 size-4 accent-forest"
+            />
+            <span className="flex-1 text-[14px]">
+              <span className="font-semibold">Choisir une date</span>
+              {!auto ? (
+                <input
+                  type="date"
+                  value={chosen}
+                  onChange={(e) => setChosen(e.target.value)}
+                  aria-label="Date de début"
+                  className={FIELD}
+                />
+              ) : null}
+            </span>
+          </label>
+          {!auto && person?.busyUntil && chosen <= person.busyUntil ? (
+            <p className="mt-2 text-[13px] text-[#8a5a00]">
+              Attention : {person.name} a déjà du travail jusqu&apos;au{" "}
+              {short(person.busyUntil)} ; les deux plannings se chevauchent.
+            </p>
+          ) : null}
+        </fieldset>
         <p className="mt-5 rounded-xl bg-surface px-4 py-3 text-[13.5px] text-muted">
           Le responsable reçoit aussi les fiches {crop.toLowerCase()} à valider.
           Chacun est prévenu et voit ses échéances dans « À faire » et dans son

@@ -144,3 +144,34 @@ def test_les_fiches_du_riz_vont_au_responsable(console, team, monkeypatch):  # n
 
 def test_kinds_have_labels():
     assert TaskKind.PRODUCTS.label and TaskKind.SOIL.label
+
+
+def test_la_deuxieme_culture_commence_quand_le_responsable_est_libre(console, team):  # noqa: F811
+    dethie, _, junior = team
+    assign(console, "rice", junior, reviewer=dethie, start="2027-01-04")
+    rice_end = AgronomyTask.objects.filter(crop__code="rice", assignee=junior).latest("due_on")
+    free = rice_end.due_on + dt.timedelta(days=1)
+    rows = console.get("/api/v1/agronomy/crops/onion/availability/").json()
+    me = next(r for r in rows if r["person"]["id"] == str(junior.pk))
+    assert me["free_from"] == free.isoformat() and me["busy_with"] == ["Riz"]
+    # Le relecteur n'est pas bloqué par une relecture.
+    other = next(r for r in rows if r["person"]["id"] == str(dethie.pk))
+    assert other["busy_until"] is None
+    # Sans date : l'oignon commence le lendemain de la fin du riz.
+    r = console.post(
+        "/api/v1/agronomy/crops/onion/assign/", {"owner": str(junior.pk)}, format="json"
+    )
+    assert r.status_code == 201 and r.json()["start_on"] == free.isoformat()
+    first = AgronomyTask.objects.get(crop__code="onion", kind="varieties")
+    assert first.start_on == free
+    # Pour la culture elle-même, son propre travail ne compte pas.
+    again = console.get("/api/v1/agronomy/crops/rice/availability/").json()
+    me = next(r for r in again if r["person"]["id"] == str(junior.pk))
+    assert me["busy_with"] == ["Oignon"]
+
+
+def test_disponibilite_reservee_a_qui_confie(team):  # noqa: F811
+    dethie, _, junior = team
+    assert client_for(junior).get("/api/v1/agronomy/crops/rice/availability/").status_code == 403
+    rows = client_for(dethie).get("/api/v1/agronomy/crops/rice/availability/").json()
+    assert [r["person"]["id"] for r in rows] == [str(junior.pk)]  # pas les principaux

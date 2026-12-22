@@ -11,6 +11,11 @@ urlpatterns = [
     path("agronomy/crops/", api.CropsView.as_view(), name="agronomy-crops"),
     path("agronomy/crops/<slug:code>/", api.CropView.as_view(), name="agronomy-crop"),
     path(
+        "agronomy/crops/<slug:code>/availability/",
+        api.CropAvailabilityView.as_view(),
+        name="agronomy-crop-availability",
+    ),
+    path(
         "agronomy/crops/<slug:code>/assign/",
         api.CropAssignView.as_view(),
         name="agronomy-crop-assign",

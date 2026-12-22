@@ -54,6 +54,28 @@ def owners_by_crop() -> dict[str, object]:
     }
 
 
+def availability(user, *, exclude_crop=None, today: dt.date | None = None) -> dict:
+    """Quand la personne est libre : le lendemain de la dernière échéance de son travail
+    ouvert (hors relectures, légères, et hors la culture qu'on lui confie), au plus tôt
+    aujourd'hui. Sert de début automatique quand on lui confie une culture."""
+    today = today or timezone.localdate()
+    busy = AgronomyTask.objects.filter(assignee=user, status__in=OPEN_STATUSES).exclude(
+        kind=TaskKind.REVIEW
+    )
+    if exclude_crop is not None:
+        busy = busy.exclude(crop=exclude_crop)
+    last = busy.order_by("-due_on").select_related("crop").first()
+    crops = sorted(
+        {t.crop.name_fr for t in busy.filter(due_on__gte=today).select_related("crop") if t.crop}
+    )
+    free = max(today, last.due_on + dt.timedelta(days=1)) if last else today
+    return {
+        "free_from": free,
+        "busy_until": last.due_on if last and last.due_on >= today else None,
+        "busy_with": crops,
+    }
+
+
 def schedule(crop, start_on: dt.date) -> list[dict]:
     """Dates et charge de chaque volet pour un début donné (aperçu et création)."""
     heavy = crop.code in P.HEAVY

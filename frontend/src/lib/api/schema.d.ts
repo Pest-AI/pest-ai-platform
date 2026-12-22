@@ -423,9 +423,29 @@ export interface paths {
         put?: never;
         /**
          * Confier une culture
-         * @description Responsable (tout le référentiel de la culture) et relecteur facultatif. Crée une tâche datée par volet ; les tâches encore ouvertes de la culture passent aux nouvelles personnes, un volet terminé n'est pas recréé. `dry_run` : dates seulement. La console confie à tout le monde ; un agronome principal, aux agronomes simples.
+         * @description Responsable (tout le référentiel de la culture) et relecteur facultatif. Sans `start_on`, le travail commence dès que le responsable est libre. Crée une tâche datée par volet ; les tâches encore ouvertes de la culture passent aux nouvelles personnes, un volet terminé n'est pas recréé. `dry_run` : dates seulement. La console confie à tout le monde ; un agronome principal, aux agronomes simples.
          */
         post: operations["agronomy_crops_assign_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomy/crops/{code}/availability/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Disponibilité de l'équipe pour une culture
+         * @description Pour chaque agronome à qui l'utilisateur peut confier la culture : premier jour libre (lendemain de sa dernière échéance, hors relectures et hors cette culture).
+         */
+        get: operations["agronomy_crops_availability_list"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6911,6 +6931,19 @@ export interface components {
             id: string;
             lang?: string;
         };
+        Availability: {
+            person: components["schemas"]["TaskPerson"];
+            is_principal: boolean;
+            /**
+             * Format: date
+             * @description Premier jour libre.
+             */
+            free_from: string;
+            /** Format: date */
+            busy_until: string | null;
+            /** @description Cultures. */
+            busy_with: string[];
+        };
         /**
          * @description * `month` - Par mois
          *     * `year` - Par an
@@ -7641,6 +7674,11 @@ export interface components {
         };
         CropAssignResult: {
             dry_run: boolean;
+            /**
+             * Format: date
+             * @description Début retenu (choisi ou automatique).
+             */
+            start_on: string;
             schedule: components["schemas"]["SchedulePreview"][];
             created: number;
             moved: number;
@@ -7651,8 +7689,11 @@ export interface components {
             owner: string;
             /** Format: uuid */
             reviewer?: string | null;
-            /** Format: date */
-            start_on: string;
+            /**
+             * Format: date
+             * @description Vide : dès que le responsable est libre (fin de son travail en cours).
+             */
+            start_on?: string | null;
             /** @default false */
             dry_run: boolean;
         };
@@ -15516,6 +15557,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CropAssignResult"];
+                };
+            };
+        };
+    };
+    agronomy_crops_availability_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Availability"][];
                 };
             };
         };

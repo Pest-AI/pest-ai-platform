@@ -441,6 +441,7 @@ class CropAssignView(CropMixin, APIView):
         tags=TAG,
         summary="Confier une culture",
         description="Responsable (tout le référentiel de la culture) et relecteur facultatif. "
+        "Sans `start_on`, le travail commence dès que le responsable est libre. "
         "Crée une tâche datée par volet ; les tâches encore ouvertes de la culture passent aux "
         "nouvelles personnes, un volet terminé n'est pas recréé. `dry_run` : dates seulement. "
         "La console confie à tout le monde ; un agronome principal, aux agronomes simples.",
@@ -460,6 +461,7 @@ class CropAssignView(CropMixin, APIView):
         if data.get("reviewer"):
             reviewer = _person(data["reviewer"], field="reviewer")
             self.require_can_assign(request, reviewer)
+        start_on = data.get("start_on") or K.availability(owner, exclude_crop=crop)["free_from"]
         labels = dict(TaskKind.choices)
         schedule = [
             {
@@ -467,13 +469,20 @@ class CropAssignView(CropMixin, APIView):
                 "label": labels[line["kind"]],
                 "to": "reviewer" if line["kind"] == TaskKind.REVIEW else "owner",
             }
-            for line in K.schedule(crop, data["start_on"])
+            for line in K.schedule(crop, start_on)
             if reviewer is not None or line["kind"] != TaskKind.REVIEW
         ]
         if data["dry_run"]:
             return Response(
                 S.CropAssignResultSerializer(
-                    {"dry_run": True, "schedule": schedule, "created": 0, "moved": 0, "crop": None}
+                    {
+                        "dry_run": True,
+                        "start_on": start_on,
+                        "schedule": schedule,
+                        "created": 0,
+                        "moved": 0,
+                        "crop": None,
+                    }
                 ).data
             )
         _, created, moved = _run(
@@ -482,12 +491,13 @@ class CropAssignView(CropMixin, APIView):
             crop=crop,
             owner=owner,
             reviewer=reviewer,
-            start_on=data["start_on"],
+            start_on=start_on,
         )
         return Response(
             S.CropAssignResultSerializer(
                 {
                     "dry_run": False,
+                    "start_on": start_on,
                     "schedule": schedule,
                     "created": len(created),
                     "moved": len(moved),
@@ -496,3 +506,33 @@ class CropAssignView(CropMixin, APIView):
             ).data,
             status=201,
         )
+
+
+class CropAvailabilityView(CropMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Disponibilité de l'équipe pour une culture",
+        description="Pour chaque agronome à qui l'utilisateur peut confier la culture : premier "
+        "jour libre (lendemain de sa dernière échéance, hors relectures et hors cette culture).",
+        responses=S.AvailabilitySerializer(many=True),
+    )
+    def get(self, request, code):
+        from apps.workplan import crops as K
+
+        self.require_manager(request)
+        crop = self.crop(code)
+        console = _is_console(request.user)
+        principals = _principal_ids()
+        rows = []
+        for person in services.team():
+            principal = person.pk in principals
+            if principal and not console:
+                continue
+            rows.append(
+                {
+                    "person": _person_data(person),
+                    "is_principal": principal,
+                    **K.availability(person, exclude_crop=crop),
+                }
+            )
+        return Response(S.AvailabilitySerializer(rows, many=True).data)
