@@ -107,6 +107,12 @@ def _revision(obj, action, user, *, comment="", changes=None):
     )
 
 
+def _require_validator(user):
+    from apps.diagnostics.access import require_validator
+
+    require_validator(user)
+
+
 def _mark_validated(obj, user):
     obj.validation_status = ValidationStatus.VALIDATED
     obj.validated_by = user
@@ -130,6 +136,8 @@ def create(
     action=RevisionAction.CREATED,
 ):
     """Crée un élément « à valider » (ou validé d'emblée si l'auteur le demande)."""
+    if validate:
+        _require_validator(user)
     obj = model(**data, created_by=user, updated_by=user)
     if validate:
         _mark_validated(obj, user)
@@ -145,6 +153,8 @@ def create(
 @transaction.atomic
 def update(obj, *, user, data: dict, validate: bool = False, comment: str = ""):
     """Modifie les champs permis ; un élément validé modifié repasse « à valider »."""
+    if validate:
+        _require_validator(user)
     obj = type(obj).objects.select_for_update().get(pk=obj.pk)
     allowed = EDITABLE[type(obj)]
     changes = {}
@@ -202,6 +212,7 @@ def set_look_alikes(issue_crop: IssueCrop, *, user, issue_ids: list, comment: st
 
 @transaction.atomic
 def validate(obj, *, user, comment: str = ""):
+    _require_validator(user)
     obj = type(obj).objects.select_for_update().get(pk=obj.pk)
     if obj.validation_status == ValidationStatus.VALIDATED:
         return obj
@@ -214,6 +225,7 @@ def validate(obj, *, user, comment: str = ""):
 
 @transaction.atomic
 def retire(obj, *, user, comment: str = ""):
+    _require_validator(user)
     obj = type(obj).objects.select_for_update().get(pk=obj.pk)
     if obj.validation_status == ValidationStatus.RETIRED:
         return obj
@@ -227,6 +239,7 @@ def retire(obj, *, user, comment: str = ""):
 @transaction.atomic
 def restore(obj, *, user, comment: str = ""):
     """Remet « à valider » un élément retiré (il devra être validé à nouveau)."""
+    _require_validator(user)
     obj = type(obj).objects.select_for_update().get(pk=obj.pk)
     if obj.validation_status != ValidationStatus.RETIRED:
         return obj

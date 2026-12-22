@@ -1,11 +1,13 @@
 import { employerLabel } from "@/lib/employers";
 import { CircleCheck, CircleDashed, ShieldCheck, Wheat } from "lucide-react";
 import type { Metadata } from "next";
+import type * as React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AppShell, PageHeader, Stat, StatRow } from "@/components/app-shell";
 import { StatusPill } from "@/components/list-toolbar";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getApi, getMe } from "@/lib/api/client";
 import { ADMIN_NAV } from "@/lib/navigation";
@@ -23,6 +25,8 @@ import {
   type LeadChoice,
   SpecialtiesDialog,
 } from "./specialties-dialog";
+
+type Opened = { context: string; title: string; description?: string; node: React.ReactNode };
 
 export const metadata: Metadata = {
   title: "Agronomes · Console d'administration",
@@ -46,9 +50,13 @@ const MAX_ORG_PAGES = 20;
 export default async function AdminAgronomistsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ organisation?: string }>;
+  searchParams: Promise<{ organisation?: string; principal?: string; formulaire?: string }>;
 }) {
-  const filter = (await searchParams).organisation ?? "";
+  // Lot 35 : un formulaire de la console s'ouvre en page entière (?formulaire=…).
+  const formulaire = (await searchParams).formulaire ?? "";
+  const sp = await searchParams;
+  const filter = sp.organisation ?? "";
+  const newPrincipal = /^[0-9a-f-]{36}$/.test(sp.principal ?? "") ? (sp.principal as string) : null;
   const me = await getMe();
   if (!me) redirect("/connexion?erreur=session");
   if (!me.is_platform_admin) redirect("/espaces?erreur=acces");
@@ -126,6 +134,45 @@ export default async function AdminAgronomistsPage({
     }));
   const orgName = Object.fromEntries(organizations.map((o) => [o.id, o.name]));
 
+  const specialtiesProps = (a: (typeof rows)[number]) => {
+    const profile = byUser.get(a.user.id);
+    const pestAi = pestAiIds.has(a.organization.id);
+    return {
+      userId: a.user.id,
+      name: `${a.user.first_name} ${a.user.last_name}`,
+      value: {
+        title: profile?.title ?? "",
+        crops: profile?.crops ?? [],
+        zones: profile?.zones ?? [],
+        organizations: profile?.organizations ?? [],
+        principal: profile?.principal ?? false,
+        pending: profile?.pending_organizations ?? [],
+      },
+      crops: cropChoices,
+      zones: zoneChoices,
+      leadChoices: pestAi && reviewers.has(a.user.id) ? leadChoices : undefined,
+    };
+  };
+  const reviewed = rows.find((r) => r.user.id === formulaire);
+  const back = { back: "/admin/agronomes" };
+  const opened: Opened | null =
+    formulaire === "nouvel-agronome"
+      ? {
+          context: "Agronomes",
+          title: "Nouvel agronome",
+          description:
+            "Affecté à PEST AI pour valider les diagnostics, ou à une coopérative pour en suivre le terrain.",
+          node: <NewAgentDialog organizations={organizations} kind="agronomist" page={back} />,
+        }
+      : reviewed
+        ? {
+            context: "Agronomes",
+            title: `Spécialités · ${reviewed.user.first_name} ${reviewed.user.last_name}`,
+            description: "Fonction, cultures et zones suivies ; pour l'équipe PEST AI, coopératives dont il est référent.",
+            node: <SpecialtiesDialog {...specialtiesProps(reviewed)} page={back} />,
+          }
+        : null;
+
   return (
     <AppShell
       nav={ADMIN_NAV}
@@ -145,14 +192,38 @@ export default async function AdminAgronomistsPage({
       spaceLabel="Console Admin"
       search={null}
     >
+      {opened ? (
+        <>
+          <PageHeader context={opened.context} title={opened.title} description={opened.description} />
+          {opened.node}
+        </>
+      ) : (
+      <>
       <PageHeader
         context="Plateforme PEST AI · Console d'administration"
         title="Agronomes"
         description="Affectés à PEST AI, ils valident les diagnostics et la base de connaissances. Affectés à une coopérative, ils en suivent le terrain. Leurs cultures et zones orientent leur file et leurs alertes."
         actions={
-          <NewAgentDialog organizations={organizations} kind="agronomist" />
+          <NewAgentDialog organizations={organizations} kind="agronomist" href="/admin/agronomes?formulaire=nouvel-agronome" />
         }
       />
+
+      {newPrincipal ? (
+        <div className="mb-5 flex flex-col gap-3 rounded-2xl bg-forest px-5 py-4 text-white sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-[14px]">
+            <strong>{personName.get(newPrincipal) ?? "Cet agronome"}</strong> est maintenant agronome principal.
+            Lui attribuer des tâches du plan de démarrage 2027 ?
+          </p>
+          <span className="flex shrink-0 gap-2">
+            <Button asChild variant="gold">
+              <Link href={`/admin/programme/plan?a=${newPrincipal}`}>Ouvrir le plan de démarrage</Link>
+            </Button>
+            <Button asChild variant="ghost" className="text-white hover:bg-white/10">
+              <Link href="/admin/agronomes">Plus tard</Link>
+            </Button>
+          </span>
+        </div>
+      ) : null}
 
       <StatRow>
         <Stat label="Agronomes" icon={Wheat} value={String(people.size)} />
@@ -287,7 +358,7 @@ export default async function AdminAgronomistsPage({
                       <span className="truncate">{row.organization}</span>
                       {pestAi ? (
                         <span className="shrink-0 rounded-md bg-deep px-2 py-0.5 text-[11.5px] font-bold text-gold">
-                          Valide
+                          {profile?.principal ? "Principal" : "Valide"}
                         </span>
                       ) : null}
                     </span>
@@ -312,21 +383,8 @@ export default async function AdminAgronomistsPage({
                     </span>
                     <span className="col-start-2 row-span-4 row-start-1 flex justify-end gap-1 md:col-start-auto md:row-span-1 md:row-start-auto">
                       <SpecialtiesDialog
-                        userId={a.user.id}
-                        name={`${a.user.first_name} ${a.user.last_name}`}
-                        value={{
-                          title: profile?.title ?? "",
-                          crops: profile?.crops ?? [],
-                          zones: profile?.zones ?? [],
-                          organizations: profile?.organizations ?? [],
-                        }}
-                        crops={cropChoices}
-                        zones={zoneChoices}
-                        leadChoices={
-                          pestAi && reviewers.has(a.user.id)
-                            ? leadChoices
-                            : undefined
-                        }
+                        {...specialtiesProps(a)}
+                        href={`/admin/agronomes?formulaire=${a.user.id}`}
                       />
                       <ManageAgentDialog agent={row} kind="agronomist" />
                     </span>
@@ -337,6 +395,8 @@ export default async function AdminAgronomistsPage({
           </>
         )}
       </Card>
+      </>
+      )}
     </AppShell>
   );
 }

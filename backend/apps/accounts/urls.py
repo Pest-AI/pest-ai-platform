@@ -15,6 +15,8 @@ from apps.accounts.views import (
     AccountActivationView,
     MeView,
     PasswordChangeView,
+    PasswordResetConfirmView,
+    PasswordResetRequestView,
 )
 from apps.accounts.web_session import WebLoginView, WebLogoutView, WebRefreshView
 
@@ -102,6 +104,12 @@ urlpatterns = [
     path("auth/token/refresh/", TokenRefresh.as_view(), name="token-refresh"),
     path("auth/logout/", TokenLogout.as_view(), name="token-logout"),
     path("auth/activate/", AccountActivationView.as_view(), name="account-activate"),
+    path("auth/password-reset/", PasswordResetRequestView.as_view(), name="password-reset"),
+    path(
+        "auth/password-reset/confirm/",
+        PasswordResetConfirmView.as_view(),
+        name="password-reset-confirm",
+    ),
     # App terrain dans un navigateur (PWA) : jeton de renouvellement en cookie httpOnly.
     path("auth/web/token/", WebLoginView.as_view(), name="web-token"),
     path("auth/web/pin/", WebPinLoginView.as_view(), name="web-pin"),

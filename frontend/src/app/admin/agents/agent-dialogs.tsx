@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CircleCheck, Plus } from "lucide-react";
 import { useActionState, useState } from "react";
 
@@ -11,6 +13,7 @@ import {
 } from "@/components/person-search";
 import { PhoneField } from "@/components/phone-field";
 import { Alert } from "@/components/ui/alert";
+import { FormSurface } from "@/components/form-surface";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -131,6 +134,7 @@ function CreateForm({
             firstName={agent.firstName}
             phone={agent.phone}
             organization={agent.organization}
+            emailedTo={agent.emailed ? agent.email : null}
             message={
               kind === "agent"
                 ? agentMessage(
@@ -312,27 +316,49 @@ function CreateForm({
 export function NewAgentDialog({
   organizations,
   kind = "agent",
+  page,
+  href,
 }: {
   organizations: OrganizationOption[];
   kind?: PlatformKind;
+  /** Lot 35 : formulaire en page entière ; retour à `back` après enregistrement ou Annuler. */
+  page?: { back: string };
+  /** Lot 35 : le bouton mène à la page du formulaire au lieu d'ouvrir une fenêtre. */
+  href?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
   const [round, setRound] = useState(0);
   const close = () => {
+    if (page) {
+      router.push(page.back);
+      router.refresh();
+      return;
+    }
     setOpen(false);
     setRound((r) => r + 1);
   };
   return (
     <>
-      <Button
-        onClick={() => setOpen(true)}
-        disabled={organizations.length === 0}
-      >
-        <Plus aria-hidden />
-        {WORDING[kind].button}
-      </Button>
-      <Modal
-        open={open}
+      {page ? null : href ? (
+        <Button asChild>
+          <Link href={href}>
+            <Plus aria-hidden />
+            {WORDING[kind].button}
+          </Link>
+        </Button>
+      ) : (
+        <Button
+          onClick={() => setOpen(true)}
+          disabled={organizations.length === 0}
+        >
+          <Plus aria-hidden />
+          {WORDING[kind].button}
+        </Button>
+      )}
+      <FormSurface
+        page={Boolean(page)}
+        open={open || Boolean(page)}
         onClose={close}
         title={WORDING[kind].title}
         description={WORDING[kind].description}
@@ -343,7 +369,7 @@ export function NewAgentDialog({
           onDone={close}
           kind={kind}
         />
-      </Modal>
+      </FormSurface>
     </>
   );
 }
@@ -374,6 +400,7 @@ function Manage({
     { status: "idle" },
   );
   const [confirmRevoke, setConfirmRevoke] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   const op = (
     name: string,
     label: string,
@@ -398,6 +425,7 @@ function Manage({
           firstName={agent.firstName}
           phone={agent.phone}
           organization={agent.organization}
+          emailedTo={state.emailed ? (agent.email ?? null) : null}
           message={
             kind === "agent"
               ? agentMessage(
@@ -420,9 +448,43 @@ function Manage({
           {!agent.accountActivated && state.status !== "code"
             ? op("code", "Nouveau code d'activation")
             : null}
+          {agent.accountActivated &&
+          state.status !== "code" &&
+          !confirmReset ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setConfirmReset(true)}
+            >
+              Réinitialiser l&apos;accès
+            </Button>
+          ) : null}
           {agent.status === "active" ? op("suspend", "Suspendre") : null}
           {agent.status === "suspended" ? op("reactivate", "Réactiver") : null}
         </div>
+        {confirmReset && state.status !== "code" ? (
+          <div className="space-y-2 rounded-lg border border-line p-4">
+            <p className="text-[13px] text-muted">
+              Mot de passe ou code oublié : son mot de passe et son code PIN
+              sont effacés et ses sessions ouvertes fermées. Vous obtenez un
+              nouveau code d&apos;activation
+              {kind === "agronomist" ? ", envoyé aussi par e-mail" : ""}. Ses
+              données ne bougent pas.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {op("reset", "Confirmer la réinitialisation")}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setConfirmReset(false)}
+              >
+                Annuler
+              </Button>
+            </div>
+          </div>
+        ) : null}
       </div>
       <form action={action} className="space-y-2">
         <input type="hidden" name="membership_id" value={agent.id} />

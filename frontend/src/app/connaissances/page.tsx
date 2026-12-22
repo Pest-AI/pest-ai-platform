@@ -18,7 +18,7 @@ import { KnowledgeShell } from "./shell";
 export const metadata: Metadata = { title: "Base de connaissances" };
 
 const STATUS_FILTERS: [string, string][] = [
-  ["", "Statut : tous"],
+  ["", "Statut : tous sauf retirés"],
   ["to_review", "Avec des éléments à valider"],
   ["validated", "Problème validé"],
   ["draft", "Problème à valider"],
@@ -31,6 +31,23 @@ const STATUS_FILTERS: [string, string][] = [
  */
 export default async function KnowledgePage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
+  const access0 = await getKnowledgeAccess();
+  // Lot 34 : « Nouveau problème » s'ouvre en page entière (créé, il mène à sa fiche).
+  const newIssue = {
+    kind: "issue" as const,
+    title: "Nouveau problème",
+    description: "Il sera « à valider » tant qu'un agronome principal ne l'a pas validé.",
+    trigger: "Nouveau problème",
+    triggerVariant: "primary" as const,
+    canValidate: Boolean(access0.can_validate),
+  };
+  if (sp.formulaire === "nouveau" && access0.can_manage)
+    return (
+      <KnowledgeShell breadcrumbs={["Base de connaissances", "Nouveau problème"]}>
+        <PageHeader context="Base de connaissances" title={newIssue.title} description={newIssue.description} />
+        <EntryDialog {...newIssue} page={{ back: "/connaissances" }} />
+      </KnowledgeShell>
+    );
   const q = (sp.q ?? "").slice(0, 80);
   const crop = /^[a-z_]{2,32}$/.test(sp.culture ?? "") ? (sp.culture as string) : "";
   const zone = /^[a-z_]{2,32}$/.test(sp.zone ?? "") ? (sp.zone as string) : "";
@@ -77,14 +94,7 @@ export default async function KnowledgePage({ searchParams }: { searchParams: Pr
         description="Ravageurs, maladies et problèmes non parasitaires, par culture et par zone. Seul ce qu'un agronome a validé servira au diagnostic et aux recommandations."
         actions={
           access.can_manage ? (
-            <EntryDialog
-              kind="issue"
-              title="Nouveau problème"
-              description="Il sera « à valider » tant qu'un agronome ne l'a pas validé."
-              trigger="Nouveau problème"
-              triggerVariant="primary"
-              canValidate={access.can_manage}
-            />
+            <EntryDialog {...newIssue} href="/connaissances?formulaire=nouveau" />
           ) : null
         }
       />

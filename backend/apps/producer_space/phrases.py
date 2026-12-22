@@ -109,6 +109,8 @@ TITLES = {
     "alert_heat": {"fr": "Forte chaleur annoncée", "wo": "Tangaay bu metti"},
     "alert_dry": {"fr": "Pas de pluie", "wo": "Taw amul"},
     "weekly": {"fr": "Votre semaine", "wo": "Sa ayu-bis"},
+    # Lot 25D : présenté en français (texte libre de l'agronome).
+    "agronomist": {"fr": "Conseil de votre agronome", "wo": "Conseil de votre agronome"},
 }
 
 

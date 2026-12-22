@@ -210,17 +210,25 @@ class AdviceAudioView(PersonalMixin, APIView):
         summary="Écouter un conseil",
         description="Audio WAV du conseil (synthèse ADIA, voix wolof ; le français est lu "
         "aussi). Gardé après la première lecture : jamais refacturé. 503 si la voix n'est "
-        "pas activée ou ne répond pas, 429 au-delà de la limite du jour.",
+        "pas activée ou ne répond pas, 429 au-delà de la limite du jour. Lot 25E : un conseil "
+        "`recorded` renvoie le message vocal de l'agronome (audio/webm, ogg ou mp4).",
         request=S.AudioRequestSerializer,
         responses={(200, "audio/wav"): OpenApiResponse(OpenApiTypes.BINARY)},
     )
     def post(self, request):
         from apps.contracts.services import require_producer_service
 
-        require_producer_service(self.producer, "voice")  # lot 21C
         s = S.AudioRequestSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         item = advice.find(self.producer, s.validated_data["id"])
+        if item is not None and item.recorded is not None:
+            # Lot 25E : la voix de l'agronome, enregistrée ; pas de synthèse ni de service voix.
+            from apps.diagnostics.advice import recording
+            from apps.diagnostics.models import AgronomistAdvice
+
+            return recording(AgronomistAdvice.objects.get(pk=item.id.split(":", 1)[1]))
+        # Lot 21C : la synthèse vocale relève du contrat ; vérifié avant tout le reste.
+        require_producer_service(self.producer, "voice")
         if item is None:
             raise NotFound("Ce conseil n'est plus d'actualité : rafraîchissez la page.")
         data = item.payload(_lang(s.validated_data.get("lang")))

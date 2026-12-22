@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   ArrowLeft,
+  BookOpen,
   Bot,
   Camera,
   MapPin,
@@ -29,6 +30,7 @@ import { assignDiagnostic, reanalyseDiagnostic } from "../actions";
 import { DiagnosticsShell } from "../shell";
 import { DecisionForm, type Option, type ProductOption } from "./decision-form";
 import { AttachDossier } from "./attach-dossier";
+import { Discussion } from "./discussion";
 import { FollowupForm } from "./followup-form";
 import { RecommendationCard } from "./recommendation-card";
 
@@ -44,9 +46,14 @@ export default async function DiagnosticReviewPage({
   const access = await getKnowledgeAccess();
   if (!access.can_manage) redirect("/diagnostics");
   const api = await getApi();
-  const [{ data: d }, dossiers] = await Promise.all([
+  const [{ data: d }, dossiers, talk, team] = await Promise.all([
     api.GET("/api/v1/diagnostic-reviews/{id}/", { params: { path: { id } } }),
     api.GET("/api/v1/research/dossiers/"),
+    // Lot 38 : discussion interne et collègues à qui demander un avis.
+    api.GET("/api/v1/diagnostic-reviews/{id}/discussion/", {
+      params: { path: { id } },
+    }),
+    api.GET("/api/v1/diagnostic-discussion/colleagues/"),
   ]);
   if (!d) notFound();
   const openDossiers = (dossiers.data?.results ?? [])
@@ -305,6 +312,15 @@ export default async function DiagnosticReviewPage({
                               Fiche encore à valider dans la base
                             </p>
                           ) : null}
+                          {(c.issue as { id?: string } | null)?.id ? (
+                            <Link
+                              href={`/connaissances/${(c.issue as { id: string }).id}`}
+                              className="mt-2 inline-flex items-center gap-1 text-[13px] font-bold text-forest hover:underline"
+                            >
+                              <BookOpen className="size-3.5" aria-hidden />{" "}
+                              Ouvrir la fiche
+                            </Link>
+                          ) : null}
                           <SignList
                             title="Ce qui le soutient"
                             items={c.supporting_signs as string[]}
@@ -323,7 +339,13 @@ export default async function DiagnosticReviewPage({
                   </ol>
                 ) : (
                   <p className="mt-3 text-[14px] text-muted">
-                    Aucun problème de la base ne correspond selon l&apos;IA.
+                    Aucun problème de la base ne correspond selon l&apos;IA.{" "}
+                    <Link
+                      href="/connaissances?formulaire=nouveau"
+                      className="font-bold text-forest hover:underline"
+                    >
+                      Créer une fiche
+                    </Link>
                   </p>
                 )}
                 {a.photo_advice ? (
@@ -402,7 +424,16 @@ export default async function DiagnosticReviewPage({
             ) : (
               <div className="mt-3 space-y-2 text-[14px]">
                 <p className="font-semibold">
-                  {d.issue ? d.issue.name_fr : "Demande close sans diagnostic"}
+                  {d.issue ? (
+                    <Link
+                      href={`/connaissances/${d.issue.id}`}
+                      className="hover:underline"
+                    >
+                      {d.issue.name_fr}
+                    </Link>
+                  ) : (
+                    "Demande close sans diagnostic"
+                  )}
                 </p>
                 {d.advice ? <p className="leading-6">« {d.advice} »</p> : null}
                 {d.reviews.map((r) => (
@@ -418,6 +449,13 @@ export default async function DiagnosticReviewPage({
               </div>
             )}
           </Card>
+
+          <Discussion
+            id={d.id}
+            messages={talk.data?.messages ?? []}
+            consultations={talk.data?.consultations ?? []}
+            colleagues={team.data ?? []}
+          />
 
           <Card className="p-5">
             <h2 className="text-[16px]">Recherche</h2>

@@ -1,13 +1,14 @@
 "use client";
 
 import { LoaderCircle, Pencil, Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
 
+import { FormSurface } from "@/components/form-surface";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Modal } from "@/components/ui/modal";
 import { doseErrors } from "@/lib/soil-thresholds";
 
 import {
@@ -110,11 +111,16 @@ function Field({
 export function DoseButton({
   options,
   value,
+  page,
 }: {
   options: DoseOptions;
   value?: DoseInput;
+  /** Lot 34 : formulaire en page entière ; retour à `back` après enregistrement. */
+  page?: { back: string };
 }) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
+  const close = () => (page ? router.push(page.back) : setOpen(false));
   const [form, setForm] = useState<DoseInput>(value ?? BLANK);
   const [result, setResult] = useState<DoseState>({ status: "idle" });
   const [pending, start] = useTransition();
@@ -127,6 +133,11 @@ export function DoseButton({
       const r = await saveSoilDose(form);
       setResult(r);
       if (r.status === "done") {
+        if (page) {
+          router.push(page.back);
+          router.refresh();
+          return;
+        }
         setOpen(false);
         if (!value) setForm(BLANK);
       }
@@ -134,7 +145,7 @@ export function DoseButton({
 
   return (
     <>
-      {value ? (
+      {page ? null : value ? (
         <Button
           size="sm"
           variant="secondary"
@@ -150,9 +161,10 @@ export function DoseButton({
           Nouvelle dose
         </Button>
       )}
-      <Modal
-        open={open}
-        onClose={() => setOpen(false)}
+      <FormSurface
+        page={Boolean(page)}
+        open={open || Boolean(page)}
+        onClose={close}
         title={value ? "Modifier la dose" : "Nouvelle dose"}
         description={
           value
@@ -258,7 +270,7 @@ export function DoseButton({
               {errors[0]}
             </span>
           ) : null}
-          <Button variant="ghost" onClick={() => setOpen(false)}>
+          <Button variant="ghost" onClick={close}>
             Annuler
           </Button>
           <Button onClick={submit} disabled={pending || errors.length > 0}>
@@ -268,7 +280,7 @@ export function DoseButton({
             Enregistrer
           </Button>
         </div>
-      </Modal>
+      </FormSurface>
     </>
   );
 }

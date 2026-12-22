@@ -50,8 +50,12 @@ export const KNOWLEDGE_ITEM: NavItem = {
   match: ["/connaissances"],
 };
 
-const KNOWLEDGE_TABS: NavTab[] = [
+export const KNOWLEDGE_TABS: NavTab[] = [
   { label: "Base de connaissances", href: "/connaissances" },
+  // Lot 26C : fiches à valider, réparties entre agronomes.
+  { label: "À valider", href: "/connaissances/a-valider" },
+  // Lot 32 : variétés proposées par PEST AI, confirmées par les agronomes principaux.
+  { label: "Variétés", href: "/connaissances/varietes" },
   { label: "Itinéraires", href: "/connaissances/itineraires" },
   { label: "Calendriers", href: "/connaissances/calendriers" },
   { label: "Rendements", href: "/connaissances/rendements" },
@@ -99,7 +103,14 @@ export const COOPERATIVE_NAV: NavSection[] = [
         label: "Suivi terrain",
         icon: "radio",
         href: "/suivi",
-        match: ["/suivi", "/demandes-aide", "/diagnostics", "/observations", "/conflits", "/agronomie"],
+        match: [
+          "/suivi",
+          "/demandes-aide",
+          "/diagnostics",
+          "/observations",
+          "/conflits",
+          "/agronomie",
+        ],
         tabs: [
           { label: "À traiter", href: "/suivi" },
           { label: "Demandes d'aide", href: "/demandes-aide" },
@@ -124,13 +135,63 @@ export const COOPERATIVE_NAV: NavSection[] = [
 export const AGRONOMY_NAV: NavSection[] = [
   {
     items: [
-      { label: "À faire", icon: "check", href: "/agronome" },
-      { label: "Carte", icon: "map", href: "/surveillance", match: ["/surveillance"] },
-      // Lot 23C : liste des coopératives suivies et de leurs campagnes.
-      { label: "Mes coopératives", icon: "building" },
-      { label: "Diagnostics", icon: "leaf", href: "/diagnostics", match: ["/diagnostics"] },
-      { label: "Référentiels", icon: "book", href: "/connaissances", match: ["/connaissances"], tabs: KNOWLEDGE_TABS },
-      { label: "Recherche", icon: "scroll", href: "/recherche/dossiers", match: ["/recherche"], tabs: RESEARCH_TABS },
+      // Lot 30 : « Mon programme », calendrier des tâches confiées par les principaux.
+      {
+        label: "À faire",
+        icon: "check",
+        href: "/agronome",
+        match: ["/agronome/programme"],
+        tabs: [
+          { label: "À faire", href: "/agronome" },
+          { label: "Mon programme", href: "/agronome/programme" },
+        ],
+      },
+      // Lot 25C : carte de ses coopératives ; les foyers et alertes de zone restent dessous.
+      {
+        label: "Carte",
+        icon: "map",
+        href: "/agronome/carte",
+        match: ["/agronome/carte", "/surveillance"],
+      },
+      // Lot 25A : coopératives dont il est l'agronome référent, et leurs campagnes.
+      // Lot 25D : onglet « Conseils » (écrits pour les producteurs de ses coopératives) ; la
+      // barre garde 6 entrées au plus.
+      {
+        label: "Mes coopératives",
+        icon: "building",
+        href: "/agronome/cooperatives",
+        match: [
+          "/agronome/cooperatives",
+          "/agronome/conseils",
+          "/agronome/equipe",
+        ],
+        tabs: [
+          { label: "Coopératives", href: "/agronome/cooperatives" },
+          { label: "Conseils", href: "/agronome/conseils" },
+          // Lot 26B : équipe agronomique (réservée aux agronomes principaux).
+          { label: "Équipe", href: "/agronome/equipe" },
+        ],
+      },
+      {
+        label: "Diagnostics",
+        icon: "leaf",
+        href: "/diagnostics",
+        match: ["/diagnostics"],
+      },
+      {
+        label: "Référentiels",
+        icon: "book",
+        href: "/connaissances",
+        match: ["/connaissances"],
+        tabs: KNOWLEDGE_TABS,
+      },
+      {
+        label: "Recherche",
+        icon: "scroll",
+        href: "/recherche/dossiers",
+        match: ["/recherche"],
+        tabs: RESEARCH_TABS,
+      },
     ],
   },
 ];
@@ -146,9 +207,16 @@ export const ADMIN_NAV: NavSection[] = [
         label: "Organisations",
         icon: "building",
         href: "/admin/organisations",
-        match: ["/admin/organisations", "/admin/producteurs", "/admin/campagnes-types"],
+        match: [
+          "/admin/organisations",
+          "/admin/repertoire",
+          "/admin/producteurs",
+          "/admin/campagnes-types",
+        ],
         tabs: [
           { label: "Organisations", href: "/admin/organisations" },
+          // Lot 29 : coopératives du registre (DRDR) à rencontrer, suivi de la prospection.
+          { label: "Répertoire", href: "/admin/repertoire" },
           { label: "Producteurs", href: "/admin/producteurs" },
           // Lot 24E : campagnes de référence préparées par PEST AI, par zone et spéculation.
           { label: "Campagnes types", href: "/admin/campagnes-types" },
@@ -158,11 +226,19 @@ export const ADMIN_NAV: NavSection[] = [
         label: "Utilisateurs et accès",
         icon: "key",
         href: "/admin/utilisateurs",
-        match: ["/admin/utilisateurs", "/admin/agents", "/admin/agronomes", "/admin/appareils"],
+        match: [
+          "/admin/utilisateurs",
+          "/admin/agents",
+          "/admin/agronomes",
+          "/admin/programme",
+          "/admin/appareils",
+        ],
         tabs: [
           { label: "Toutes les personnes", href: "/admin/utilisateurs" },
           { label: "Agents terrain", href: "/admin/agents" },
           { label: "Agronomes et spécialités", href: "/admin/agronomes" },
+          // Lot 31 : la console confie les tâches et tient le plan de démarrage.
+          { label: "Programme de l'équipe", href: "/admin/programme" },
           { label: "Appareils", href: "/admin/appareils" },
         ],
       },
@@ -180,7 +256,12 @@ export const ADMIN_NAV: NavSection[] = [
         label: "Agronomie",
         icon: "book",
         href: "/diagnostics",
-        match: ["/diagnostics", "/connaissances", "/recherche", "/surveillance"],
+        match: [
+          "/diagnostics",
+          "/connaissances",
+          "/recherche",
+          "/surveillance",
+        ],
         tabs: [
           { label: "Diagnostics", href: "/diagnostics" },
           { label: "Référentiels", href: "/connaissances" },
@@ -214,8 +295,13 @@ export function inItem(item: NavItem, path: string): boolean {
 }
 
 /** Rubrique de la page courante, ou `null` (notifications, équipe…). */
-export function activeItem(nav: NavSection[], path: string, extra: NavItem[] = []): NavItem | null {
-  for (const item of [...nav.flatMap((s) => s.items), ...extra]) if (inItem(item, path)) return item;
+export function activeItem(
+  nav: NavSection[],
+  path: string,
+  extra: NavItem[] = [],
+): NavItem | null {
+  for (const item of [...nav.flatMap((s) => s.items), ...extra])
+    if (inItem(item, path)) return item;
   return null;
 }
 
@@ -223,7 +309,22 @@ export function activeItem(nav: NavSection[], path: string, extra: NavItem[] = [
 export function activeTab(tabs: NavTab[], path: string): NavTab | null {
   let best: NavTab | null = null;
   for (const tab of tabs) {
-    if ((path === tab.href || path.startsWith(`${tab.href}/`)) && (!best || tab.href.length > best.href.length)) best = tab;
+    if (
+      (path === tab.href || path.startsWith(`${tab.href}/`)) &&
+      (!best || tab.href.length > best.href.length)
+    )
+      best = tab;
   }
   return best;
+}
+
+/**
+ * Lot 33 : onglets affichés sous la barre du haut. Dans la console, les pages des référentiels
+ * (« /connaissances/… ») montrent les onglets des référentiels (Variétés, Itinéraires,
+ * Calendriers…) au lieu de ceux de la rubrique Agronomie, sinon ces pages restent introuvables.
+ */
+export function sectionTabs(item: NavItem | null | undefined, activeHref: string, console: boolean): NavTab[] | null {
+  if (console && (activeHref === "/connaissances" || activeHref.startsWith("/connaissances/")))
+    return KNOWLEDGE_TABS;
+  return item?.tabs && item.tabs.length > 1 ? item.tabs : null;
 }

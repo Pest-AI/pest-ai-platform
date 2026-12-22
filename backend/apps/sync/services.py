@@ -65,6 +65,8 @@ ROUTES = {
     ("itinerary_check", "create"): ("POST", "/api/v1/crop-cycles/{cycle}/itinerary/checks/"),
     ("parcel_commune", "create"): ("POST", "/api/v1/parcels/{parcel}/commune/"),
     ("parcel_crop_intent", "create"): ("POST", "/api/v1/parcels/{parcel}/crop-intents/"),
+    # Lot 24J : ré-enrôlement saisi hors ligne par l'agent.
+    ("campaign_enrolment", "create"): ("POST", "/api/v1/campaigns/{campaign}/enrolment/decide/"),
 }
 # Objets dont la modification vérifie la version connue de l'appareil.
 VERSIONED = {

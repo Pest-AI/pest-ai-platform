@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type * as React from "react";
 
+import { PageHeader } from "@/components/app-shell";
 import { StatusPill } from "@/components/list-toolbar";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
@@ -13,6 +14,8 @@ import { FIELDS, IMPORTANCE, ISSUE_TYPES, MONTHS, PRESENCE, SEASONS_RISK, SEVERI
 import { cn } from "@/lib/utils";
 
 import { Decisions, EntryDialog, type Option } from "../entry-dialogs";
+
+type EntryProps = React.ComponentProps<typeof EntryDialog>;
 import { KnowledgeShell } from "../shell";
 
 export const metadata: Metadata = { title: "Fiche · Base de connaissances" };
@@ -67,7 +70,7 @@ export default async function KnowledgeIssuePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ culture?: string }>;
+  searchParams: Promise<{ culture?: string; formulaire?: string }>;
 }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
@@ -99,9 +102,94 @@ export default async function KnowledgeIssuePage({
   const crops = issue.crops;
   const current: IssueCrop | undefined = crops.find((c) => c.crop.code === sp.culture) ?? crops[0];
   const manage = access.can_manage;
+  // Lot 30B : un agronome simple propose ; valider ou retirer est réservé aux principaux.
+  const validator = Boolean(access.can_validate);
   const page = issue.id;
   const missingCrops = allCrops.filter((c) => !crops.some((ic) => ic.crop.id === c.id));
   const missingZones = current ? zones.filter((z) => !current.zones.some((zc) => zc.zone.id === z.id)) : [];
+
+  // Lot 34 : chaque formulaire s'ouvre en page entière (?formulaire=…), sans fenêtre surgissante.
+  const here = `/connaissances/${issue.id}${current ? `?culture=${current.crop.code}` : ""}`;
+  const formHref = (key: string) =>
+    `/connaissances/${issue.id}?${current ? `culture=${current.crop.code}&` : ""}formulaire=${key}`;
+  const zoneOptions = zones.map((z) => ({ value: z.id, label: z.name }));
+  const forms: Record<string, EntryProps> & { probleme: EntryProps; culture: EntryProps } = {
+    probleme: {
+      kind: "issue",
+      title: "Modifier le problème",
+      trigger: "Modifier",
+      values: issue as unknown as Record<string, unknown>,
+      hidden: { id: issue.id, issue_page: page },
+      canValidate: validator,
+    },
+    culture: {
+      kind: "crop",
+      title: "Ajouter une culture",
+      description: "Comment reconnaître ce problème sur cette culture.",
+      trigger: "Culture",
+      triggerVariant: "ghost",
+      hidden: { issue: issue.id, issue_page: page },
+      pickers: [{ name: "crop", label: "Culture", options: missingCrops.map((c) => ({ value: c.id, label: c.name_fr })), required: true }],
+      canValidate: validator,
+    },
+  };
+  if (current) {
+    forms.zone = {
+      kind: "zone",
+      title: `Ajouter une zone · ${current.crop.name_fr}`,
+      trigger: "Zone",
+      hidden: { issue_crop: current.id, issue_page: page },
+      pickers: [{ name: "zone", label: "Zone", options: missingZones.map((z) => ({ value: z.id, label: z.name })), required: true }],
+      canValidate: validator,
+    };
+    forms.conduite = {
+      kind: "protocol",
+      title: `Nouvelle conduite à tenir · ${current.crop.name_fr}`,
+      description: "Biologique d'abord. Le produit commercial sera choisi dans le catalogue homologué.",
+      trigger: "Conduite à tenir",
+      hidden: { issue_crop: current.id, issue_page: page },
+      pickers: [{ name: "zone", label: "Zone", options: zoneOptions }],
+      canValidate: validator,
+    };
+    forms[`culture-${current.id}`] = {
+      kind: "crop",
+      title: `Reconnaître sur ${current.crop.name_fr.toLowerCase()}`,
+      trigger: "Modifier",
+      values: current as unknown as Record<string, unknown>,
+      hidden: { id: current.id, issue_page: page },
+      pickers: [
+        { name: "look_alikes", label: "À ne pas confondre avec", options: others, multiple: true, value: current.look_alikes.map((l) => l.id) },
+      ],
+      canValidate: validator,
+    };
+    for (const z of current.zones)
+      forms[`zone-${z.id}`] = {
+        kind: "zone",
+        title: `Contexte · ${z.zone.name}`,
+        trigger: "Modifier",
+        values: z as unknown as Record<string, unknown>,
+        hidden: { id: z.id, issue_page: page },
+        canValidate: validator,
+      };
+    for (const pr of current.protocols)
+      forms[`conduite-${pr.id}`] = {
+        kind: "protocol",
+        title: "Modifier la conduite à tenir",
+        trigger: "Modifier",
+        values: pr as unknown as Record<string, unknown>,
+        hidden: { id: pr.id, issue_page: page },
+        pickers: [{ name: "zone", label: "Zone", options: zoneOptions, value: pr.zone?.id ?? "" }],
+        canValidate: validator,
+      };
+  }
+  const opened = manage && sp.formulaire ? forms[sp.formulaire] : undefined;
+  if (opened)
+    return (
+      <KnowledgeShell breadcrumbs={["Base de connaissances", issue.name_fr, opened.title]}>
+        <PageHeader context={issue.name_fr} title={opened.title} description={opened.description} />
+        <EntryDialog {...opened} page={{ back: here }} />
+      </KnowledgeShell>
+    );
 
   return (
     <KnowledgeShell breadcrumbs={["Base de connaissances", issue.name_fr]}>
@@ -130,15 +218,8 @@ export default async function KnowledgeIssuePage({
           </div>
           {manage ? (
             <div className="flex flex-wrap items-center gap-2">
-              <Decisions kind="issue" id={issue.id} status={issue.validation_status} issuePage={page} />
-              <EntryDialog
-                kind="issue"
-                title="Modifier le problème"
-                trigger="Modifier"
-                values={issue as unknown as Record<string, unknown>}
-                hidden={{ id: issue.id, issue_page: page }}
-                canValidate={manage}
-              />
+              {validator ? <Decisions kind="issue" id={issue.id} status={issue.validation_status} issuePage={page} /> : null}
+              <EntryDialog {...forms.probleme} href={formHref("probleme")} />
             </div>
           ) : null}
         </div>
@@ -176,23 +257,14 @@ export default async function KnowledgeIssuePage({
         })}
         {manage && missingCrops.length ? (
           <span className="ml-auto pb-1.5">
-            <EntryDialog
-              kind="crop"
-              title="Ajouter une culture"
-              description="Comment reconnaître ce problème sur cette culture."
-              trigger="Culture"
-              triggerVariant="ghost"
-              hidden={{ issue: issue.id, issue_page: page }}
-              pickers={[{ name: "crop", label: "Culture", options: missingCrops.map((c) => ({ value: c.id, label: c.name_fr })), required: true }]}
-              canValidate={manage}
-            />
+            <EntryDialog {...forms.culture} href={formHref("culture")} />
           </span>
         ) : null}
       </nav>
 
       {current ? (
         <div className="mt-5 space-y-6">
-          <Recognition ic={current} manage={manage} page={page} others={others} />
+          <Recognition ic={current} manage={manage} validator={validator} page={page} form={forms[`culture-${current.id}`]} href={formHref(`culture-${current.id}`)} />
 
           <section aria-labelledby="zones">
             <div className="flex items-center justify-between gap-3">
@@ -200,19 +272,12 @@ export default async function KnowledgeIssuePage({
                 <MapPinned className="size-5 text-forest" aria-hidden /> Par zone
               </h2>
               {manage && missingZones.length ? (
-                <EntryDialog
-                  kind="zone"
-                  title={`Ajouter une zone · ${current.crop.name_fr}`}
-                  trigger="Zone"
-                  hidden={{ issue_crop: current.id, issue_page: page }}
-                  pickers={[{ name: "zone", label: "Zone", options: missingZones.map((z) => ({ value: z.id, label: z.name })), required: true }]}
-                  canValidate={manage}
-                />
+                forms.zone ? <EntryDialog {...forms.zone} href={formHref("zone")} /> : null
               ) : null}
             </div>
             <div className="mt-3 grid gap-3 lg:grid-cols-2">
               {current.zones.length ? (
-                current.zones.map((z) => <ZoneCard key={z.id} z={z} manage={manage} page={page} />)
+                current.zones.map((z) => <ZoneCard key={z.id} z={z} manage={manage} validator={validator} page={page} form={forms[`zone-${z.id}`]} href={formHref(`zone-${z.id}`)} />)
               ) : (
                 <p className="text-[14px] text-muted">Aucune zone renseignée pour cette culture.</p>
               )}
@@ -225,20 +290,12 @@ export default async function KnowledgeIssuePage({
                 <ShieldAlert className="size-5 text-forest" aria-hidden /> Conduite à tenir
               </h2>
               {manage ? (
-                <EntryDialog
-                  kind="protocol"
-                  title={`Nouvelle conduite à tenir · ${current.crop.name_fr}`}
-                  description="Biologique d'abord. Le produit commercial sera choisi dans le catalogue homologué."
-                  trigger="Conduite à tenir"
-                  hidden={{ issue_crop: current.id, issue_page: page }}
-                  pickers={[{ name: "zone", label: "Zone", options: zones.map((z) => ({ value: z.id, label: z.name })) }]}
-                  canValidate={manage}
-                />
+                forms.conduite ? <EntryDialog {...forms.conduite} href={formHref("conduite")} /> : null
               ) : null}
             </div>
             <div className="mt-3 space-y-3">
               {current.protocols.length ? (
-                current.protocols.map((p) => <ProtocolCard key={p.id} p={p} manage={manage} page={page} zones={zones} />)
+                current.protocols.map((p) => <ProtocolCard key={p.id} p={p} manage={manage} validator={validator} page={page} form={forms[`conduite-${p.id}`]} href={formHref(`conduite-${p.id}`)} />)
               ) : (
                 <Card className="px-5 py-6 text-[14px] text-muted">
                   Aucune conduite à tenir documentée pour cette culture. À compléter par l&apos;agronome.
@@ -276,7 +333,7 @@ export default async function KnowledgeIssuePage({
   );
 }
 
-function Recognition({ ic, manage, page, others }: { ic: IssueCrop; manage: boolean; page: string; others: Option[] }) {
+function Recognition({ ic, manage, validator, page, form, href }: { ic: IssueCrop; manage: boolean; validator: boolean; page: string; form?: EntryProps; href: string }) {
   const organs: [string, string | undefined][] = [
     ["Feuilles", ic.symptoms_leaves],
     ["Tiges, collet, gaines", ic.symptoms_stems],
@@ -300,24 +357,8 @@ function Recognition({ ic, manage, page, others }: { ic: IssueCrop; manage: bool
         </div>
         {manage ? (
           <div className="flex flex-wrap items-center gap-2">
-            <Decisions kind="crop" id={ic.id} status={ic.validation_status} issuePage={page} />
-            <EntryDialog
-              kind="crop"
-              title={`Reconnaître sur ${ic.crop.name_fr.toLowerCase()}`}
-              trigger="Modifier"
-              values={ic as unknown as Record<string, unknown>}
-              hidden={{ id: ic.id, issue_page: page }}
-              pickers={[
-                {
-                  name: "look_alikes",
-                  label: "À ne pas confondre avec",
-                  options: others,
-                  multiple: true,
-                  value: ic.look_alikes.map((l) => l.id),
-                },
-              ]}
-              canValidate={manage}
-            />
+            {validator ? <Decisions kind="crop" id={ic.id} status={ic.validation_status} issuePage={page} /> : null}
+            {form ? <EntryDialog {...form} href={href} /> : null}
           </div>
         ) : null}
       </div>
@@ -353,7 +394,7 @@ function Recognition({ ic, manage, page, others }: { ic: IssueCrop; manage: bool
   );
 }
 
-function ZoneCard({ z, manage, page }: { z: ZoneContext; manage: boolean; page: string }) {
+function ZoneCard({ z, manage, validator, page, form, href }: { z: ZoneContext; manage: boolean; validator: boolean; page: string; form?: EntryProps; href: string }) {
   const months = new Set((z.risk_months ?? []) as number[]);
   const seasons = (z.risk_seasons ?? []) as string[];
   const doubtful = z.presence === "doubtful" || z.presence === "absent";
@@ -372,15 +413,8 @@ function ZoneCard({ z, manage, page }: { z: ZoneContext; manage: boolean; page: 
         </div>
         {manage ? (
           <div className="flex flex-wrap items-center gap-1.5">
-            <Decisions kind="zone" id={z.id} status={z.validation_status} issuePage={page} />
-            <EntryDialog
-              kind="zone"
-              title={`Contexte · ${z.zone.name}`}
-              trigger="Modifier"
-              values={z as unknown as Record<string, unknown>}
-              hidden={{ id: z.id, issue_page: page }}
-              canValidate={manage}
-            />
+            {validator ? <Decisions kind="zone" id={z.id} status={z.validation_status} issuePage={page} /> : null}
+            {form ? <EntryDialog {...form} href={href} /> : null}
           </div>
         ) : null}
       </div>
@@ -408,7 +442,7 @@ function ZoneCard({ z, manage, page }: { z: ZoneContext; manage: boolean; page: 
   );
 }
 
-function ProtocolCard({ p, manage, page, zones }: { p: Protocol; manage: boolean; page: string; zones: { id: string; name: string }[] }) {
+function ProtocolCard({ p, manage, validator, page, form, href }: { p: Protocol; manage: boolean; validator: boolean; page: string; form?: EntryProps; href: string }) {
   const blocks: [string, string | undefined][] = [
     ["Signes à ce niveau", p.severity_signs],
     ["Stades", p.stages],
@@ -437,16 +471,8 @@ function ProtocolCard({ p, manage, page, zones }: { p: Protocol; manage: boolean
         </div>
         {manage ? (
           <div className="flex flex-wrap items-center gap-1.5">
-            <Decisions kind="protocol" id={p.id} status={p.validation_status} issuePage={page} />
-            <EntryDialog
-              kind="protocol"
-              title="Modifier la conduite à tenir"
-              trigger="Modifier"
-              values={p as unknown as Record<string, unknown>}
-              hidden={{ id: p.id, issue_page: page }}
-              pickers={[{ name: "zone", label: "Zone", options: zones.map((z) => ({ value: z.id, label: z.name })), value: p.zone?.id ?? "" }]}
-              canValidate={manage}
-            />
+            {validator ? <Decisions kind="protocol" id={p.id} status={p.validation_status} issuePage={page} /> : null}
+            {form ? <EntryDialog {...form} href={href} /> : null}
           </div>
         ) : null}
       </div>

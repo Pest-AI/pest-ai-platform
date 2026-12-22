@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { ADMIN_NAV, ADMIN_SETTINGS, AGRONOMY_NAV, COOPERATIVE_NAV, activeItem, activeTab } from "./navigation";
+import {
+  ADMIN_NAV,
+  ADMIN_SETTINGS,
+  AGRONOMY_NAV,
+  COOPERATIVE_NAV,
+  KNOWLEDGE_TABS,
+  activeItem,
+  activeTab,
+  sectionTabs,
+} from "./navigation";
 
 const labelOf = (nav: typeof ADMIN_NAV, path: string, extra = [] as (typeof ADMIN_SETTINGS)[]) =>
   activeItem(nav, path, extra)?.label ?? null;
@@ -39,5 +48,25 @@ describe("navigation du lot 23", () => {
     const tabs = AGRONOMY_NAV.flatMap((s) => s.items).find((i) => i.label === "Référentiels")?.tabs ?? [];
     expect(activeTab(tabs, "/connaissances/itineraires")?.label).toBe("Itinéraires");
     expect(activeTab(tabs, "/connaissances")?.label).toBe("Base de connaissances");
+  });
+});
+
+describe("onglets des référentiels dans la console (lot 33)", () => {
+  it("montre Variétés, Calendriers… sur les pages des référentiels", () => {
+    const item = activeItem(ADMIN_NAV, "/connaissances/varietes");
+    const tabs = sectionTabs(item, "/connaissances/varietes", true);
+    expect(tabs).toBe(KNOWLEDGE_TABS);
+    expect(tabs?.map((t) => t.label)).toContain("Variétés");
+    expect(activeTab(tabs ?? [], "/connaissances/calendriers")?.label).toBe("Calendriers");
+  });
+
+  it("garde les onglets Agronomie ailleurs dans la console", () => {
+    const item = activeItem(ADMIN_NAV, "/diagnostics");
+    expect(sectionTabs(item, "/diagnostics", true)?.map((t) => t.label)).toContain("Référentiels");
+  });
+
+  it("ne change rien pour un agronome", () => {
+    const item = activeItem(AGRONOMY_NAV, "/connaissances/varietes");
+    expect(sectionTabs(item, "/connaissances/varietes", false)).toBe(item?.tabs);
   });
 });

@@ -9,6 +9,7 @@ import {
   Save,
   Trash2,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import {
   useActionState,
   useEffect,
@@ -180,44 +181,35 @@ function Footer({
   );
 }
 
-export function NewItineraryButton({ options }: { options: Options }) {
-  const [open, setOpen] = useState(false);
+/** Lot 34 : création d'un itinéraire en page entière (en-tête, puis les étapes sur sa fiche). */
+export function NewItineraryForm({ options }: { options: Options }) {
+  const router = useRouter();
   const [state, action, pending] = useActionState(createItinerary, IDLE);
   return (
-    <>
-      <Button onClick={() => setOpen(true)}>
-        <Plus aria-hidden />
-        Nouvel itinéraire
-      </Button>
-      <Modal
-        open={open}
-        onClose={() => setOpen(false)}
-        title="Nouvel itinéraire technique"
-        description="Créé en brouillon. Ajoutez ensuite les étapes, puis validez-le."
-      >
-        <form action={action} className="space-y-4 px-6 py-5">
-          {state.status === "error" ? (
-            <Alert tone="danger">{state.message}</Alert>
-          ) : null}
-          <HeaderFields
-            value={{
-              name: "",
-              crop: "",
-              zone: "",
-              season_type: "",
-              summary: "",
-              source: "",
-            }}
-            options={options}
-          />
-          <Footer
-            pending={pending}
-            label="Créer le brouillon"
-            onCancel={() => setOpen(false)}
-          />
-        </form>
-      </Modal>
-    </>
+    <form
+      action={action}
+      className="mx-auto mt-6 max-w-3xl space-y-4 rounded-2xl border border-line bg-canvas px-6 py-6 shadow-sm sm:px-8"
+    >
+      {state.status === "error" ? (
+        <Alert tone="danger">{state.message}</Alert>
+      ) : null}
+      <HeaderFields
+        value={{
+          name: "",
+          crop: "",
+          zone: "",
+          season_type: "",
+          summary: "",
+          source: "",
+        }}
+        options={options}
+      />
+      <Footer
+        pending={pending}
+        label="Créer le brouillon"
+        onCancel={() => router.push("/connaissances/itineraires")}
+      />
+    </form>
   );
 }
 
@@ -320,10 +312,13 @@ export function StepsEditor({
   id,
   initial,
   options,
+  canValidate = false,
 }: {
   id: string;
   initial: EditableStep[];
   options: Options;
+  /** Lot 30B : seul un agronome principal (ou la console) valide. */
+  canValidate?: boolean;
 }) {
   const [steps, setSteps] = useState<EditableStep[]>(initial);
   const [saved, setSaved] = useState(JSON.stringify(initial));
@@ -637,14 +632,20 @@ export function StepsEditor({
           )}
           Enregistrer les étapes
         </Button>
-        <DecisionButton
-          id={id}
-          decision="validate"
-          label="Valider l'itinéraire"
-          variant="secondary"
-          disabled={dirty || steps.length === 0 || errors.length > 0}
-          confirm="Valider cet itinéraire ? Il sera proposé aux cycles de cette culture et ne pourra plus être modifié (une nouvelle version restera possible)."
-        />
+        {canValidate ? (
+          <DecisionButton
+            id={id}
+            decision="validate"
+            label="Valider l'itinéraire"
+            variant="secondary"
+            disabled={dirty || steps.length === 0 || errors.length > 0}
+            confirm="Valider cet itinéraire ? Il sera proposé aux cycles de cette culture et ne pourra plus être modifié (une nouvelle version restera possible)."
+          />
+        ) : (
+          <span className="text-[13px] text-muted">
+            Un agronome principal validera cet itinéraire.
+          </span>
+        )}
       </div>
     </section>
   );

@@ -292,6 +292,21 @@ PERMISSIONS += [
     (code, "personal", SCOPE_PERSONAL, description) for code, description in PERSONAL_PERMISSIONS
 ]
 
+# Lot 28B : organisations dont les membres sont invités et se connectent par e-mail
+# (ONG et autres porteuses de programmes). Mêmes types que les porteuses (apps.programs).
+EMAIL_ORGANIZATION_TYPES = ("ngo", "institution", "public_agency", "company")
+
+# Programmes d'ONG (lot 28A, D-04) : l'organisation porteuse consulte ses programmes et leurs
+# participantes. Les chiffres agrégés et le détail arrivent aux lots 28B et 28C.
+PERMISSIONS += [
+    (
+        "programs.view",
+        "programs",
+        SCOPE_ORGANIZATION,
+        "Consulter les programmes portés par l'organisation et leurs coopératives participantes.",
+    ),
+]
+
 # Matrice rôle -> permissions. Validé par le fondateur le 23/11/2026 : le gérant de
 # coopérative invite et gère les rôles comme l'administrateur, sans jamais pouvoir nommer
 # ni modifier un administrateur d'organisation (contrôle dans les vues des adhésions).
@@ -344,6 +359,7 @@ ROLE_PERMISSIONS = {
         *FIELD_WORKERS,
         "sync.conflicts.view",
         "sync.conflicts.resolve",
+        "programs.view",
     ],
     COOPERATIVE_MANAGER: [
         "organization.view",
@@ -387,6 +403,7 @@ ROLE_PERMISSIONS = {
     PRODUCER: ["organization.view"],
     PROGRAM_MANAGER: [
         "organization.view",
+        "programs.view",
         "producers.view",
         "parcels.view",
         *AGRICULTURE_READERS,
@@ -411,5 +428,6 @@ SUPERVISOR_READ_CODES = (
     "visits.view",
     "diagnostics.view",
     "sync.conflicts.view",
+    "programs.view",
 )
 SUPERVISOR_CONTRACT_CODES = ("producers.create", "producers.manage")

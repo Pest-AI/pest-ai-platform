@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { confidenceLabel, waited } from "./diagnostics";
+import { confidenceLabel, escalationBadge, waited } from "./diagnostics";
 
 describe("diagnostics", () => {
   it("affiche l'attente en minutes, heures puis jours", () => {
@@ -14,5 +14,21 @@ describe("diagnostics", () => {
     expect(confidenceLabel(0.824)).toBe("82 %");
     expect(confidenceLabel(1.4)).toBe("100 %");
     expect(confidenceLabel("x")).toBe("—");
+  });
+
+  it("annonce la remontée aux principaux (lot 26D)", () => {
+    expect(escalationBadge(null)).toBeNull();
+    expect(escalationBadge({ escalated: false, hours: 40 })).toBeNull();
+    expect(escalationBadge({ escalated: false, hours: 5 })).toEqual({
+      tone: "warning",
+      text: "Remonte dans 5 h",
+    });
+    expect(escalationBadge({ escalated: true, hours: 6 })).toEqual({
+      tone: "danger",
+      text: "Remontée aux principaux · +6 h",
+    });
+    expect(escalationBadge({ escalated: true, hours: 0 })?.text).toBe(
+      "Remontée aux principaux",
+    );
   });
 });

@@ -16,6 +16,7 @@ import {
   Mic,
   Route,
   ScanLine,
+  UserCheck,
   UserPlus,
 } from "lucide-react-native";
 import { useCallback, useState } from "react";
@@ -114,6 +115,8 @@ export function AgentHome() {
       ? { key: "diag", Icon: Camera, label: "Diagnostic", primary: true, count: answered, go: () => router.push(answered || !canDiagnose ? "/diagnostic" : "/diagnostic/nouveau") }
       : null,
     can("producers.create") ? { key: "prod", Icon: UserPlus, label: "Producteur", go: () => router.push("/producteurs/nouveau") } : null,
+    // Lot 24J : confirmer qui continue d'une campagne à l'autre.
+    can("producers.create") ? { key: "reen", Icon: UserCheck, label: "Ré-enrôlement", go: () => router.push("/reenrolement") } : null,
     canCreate ? { key: "parc", Icon: Footprints, label: "Parcelle", go: () => router.push("/parcelles/nouvelle") } : null,
     canView ? { key: "scan", Icon: ScanLine, label: "Scanner", go: () => router.push("/scanner") } : null,
     can("visits.create") ? { key: "visit", Icon: ClipboardCheck, label: "Visite", go: () => router.push("/visites/nouvelle") } : null,

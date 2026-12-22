@@ -15,7 +15,7 @@ from rest_framework.views import APIView
 
 from apps.agriculture.models import Crop
 from apps.diagnostics import services
-from apps.diagnostics.access import KnowledgePermission, knowledge_access
+from apps.diagnostics.access import KnowledgePermission, is_principal, knowledge_access
 from apps.diagnostics.models import (
     AgroZone,
     ControlProtocol,
@@ -55,7 +55,13 @@ class KnowledgeAccessView(APIView):
     @extend_schema(tags=[TAG], responses=KnowledgeAccessSerializer, summary="Mes droits")
     def get(self, request):
         access = knowledge_access(request.user)
-        return Response({"can_view": access.view, "can_manage": access.manage})
+        return Response(
+            {
+                "can_view": access.view,
+                "can_manage": access.manage,
+                "can_validate": is_principal(request.user),
+            }
+        )
 
 
 class ZoneListView(APIView):
@@ -283,7 +289,8 @@ ISSUE_FILTERS = [
         str,
         enum=[*ValidationStatus.values, "to_review"],
         description=(
-            "Statut du problème ; `to_review` : fiche dont au moins un élément est à valider."
+            "Statut du problème ; `to_review` : fiche dont au moins un élément est à valider. "
+            "Sans statut : tous sauf les retirés."
         ),
     ),
     OpenApiParameter(
@@ -342,7 +349,10 @@ class IssueViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, EntityViewS
         if (kind := p.get("type")) in IssueType.values:
             qs = qs.filter(issue_type=kind)
         st = p.get("status")
-        if st in ValidationStatus.values:
+        if not st:
+            # Lot 31 : un problème retiré disparaît de la liste ; `status=retired` le montre.
+            qs = qs.exclude(validation_status=ValidationStatus.RETIRED)
+        elif st in ValidationStatus.values:
             qs = qs.filter(validation_status=st)
         elif st == "to_review":
             draft = ValidationStatus.DRAFT

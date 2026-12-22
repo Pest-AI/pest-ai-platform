@@ -75,6 +75,9 @@ def save_threshold(t: SoilThreshold | None, *, by, **data) -> SoilThreshold:
 
 @transaction.atomic
 def decide_threshold(t: SoilThreshold, *, decision: str, by) -> SoilThreshold:
+    from apps.diagnostics.access import require_validator
+
+    require_validator(by)  # lot 30B : réservé aux agronomes principaux et à la console
     if decision == "validate":
         if t.status != ItineraryStatus.DRAFT:
             raise ValidationError("Seul un brouillon se valide.")

@@ -11,9 +11,10 @@
 export const STEPS = [
   { key: "identite", label: "Identité" },
   { key: "objectifs", label: "Objectifs" },
+  // Lot 24H : la première campagne avant le contrat, qui prend ses dates.
+  { key: "campagne", label: "Première campagne" },
   { key: "contrat", label: "Contrat" },
   { key: "equipe", label: "Équipe" },
-  { key: "campagne", label: "Première campagne" },
   { key: "recapitulatif", label: "Récapitulatif" },
 ] as const;
 

@@ -1,0 +1,126 @@
+"use server";
+
+/**
+ * Actions du programme de l'équipe agronomique (lot 30). L'API revérifie tout : seul un
+ * agronome principal (ou la console) confie, modifie et annule ; la personne à qui la tâche
+ * est confiée la fait avancer.
+ */
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+
+import { getApi } from "@/lib/api/client";
+import { apiErrorMessage } from "@/lib/api/errors";
+import type { components } from "@/lib/api/schema";
+
+const UUID = /^[0-9a-f-]{36}$/;
+/** Les deux entrées du programme : espace agronome et console (lot 31). */
+const BASES = ["/agronome/programme", "/admin/programme"] as const;
+
+function baseOf(form: FormData): string {
+  const base = String(form.get("base") ?? "");
+  return (BASES as readonly string[]).includes(base) ? base : BASES[0];
+}
+
+function refreshAll() {
+  for (const base of BASES) revalidatePath(base);
+}
+
+export type FormState = { status: "idle" | "error" | "done"; message?: string };
+type Kind = components["schemas"]["TaskKindEnum"];
+
+function text(form: FormData, key: string) {
+  return String(form.get(key) ?? "").trim();
+}
+
+function body(form: FormData) {
+  return {
+    title: text(form, "title"),
+    description: text(form, "description"),
+    assignee: text(form, "assignee"),
+    kind: (text(form, "kind") || "other") as Kind,
+    crop: text(form, "crop"),
+    start_on: text(form, "start_on"),
+    due_on: text(form, "due_on"),
+    effort_days: text(form, "effort_days").replace(",", ".") || "1",
+    priority: (text(form, "priority") === "high" ? "high" : "normal") as "high" | "normal",
+    link: text(form, "link"),
+  };
+}
+
+/** Confier une tâche (page entière « Confier une tâche »). */
+export async function createTask(_prev: FormState, form: FormData): Promise<FormState> {
+  const data = body(form);
+  if (!data.title) return { status: "error", message: "Donnez un titre à la tâche." };
+  if (!UUID.test(data.assignee)) return { status: "error", message: "Choisissez l'agronome." };
+  if (!data.start_on || !data.due_on) return { status: "error", message: "Indiquez le début et l'échéance." };
+  if (data.due_on < data.start_on) return { status: "error", message: "L'échéance vient avant le début." };
+  const api = await getApi();
+  const { data: task, error } = await api.POST("/api/v1/agronomy/tasks/", { body: data });
+  if (!task) return { status: "error", message: apiErrorMessage(error) };
+  refreshAll();
+  redirect(`${baseOf(form)}/${task.id}?cree=1`);
+}
+
+/** Modifier une tâche (agronome principal). */
+export async function updateTask(_prev: FormState, form: FormData): Promise<FormState> {
+  const id = text(form, "id");
+  if (!UUID.test(id)) return { status: "error", message: "Tâche introuvable." };
+  const data = body(form);
+  if (data.due_on < data.start_on) return { status: "error", message: "L'échéance vient avant le début." };
+  const api = await getApi();
+  const { error, response } = await api.PATCH("/api/v1/agronomy/tasks/{id}/", {
+    params: { path: { id } },
+    body: data,
+  });
+  if (!response.ok) return { status: "error", message: apiErrorMessage(error) };
+  refreshAll();
+  redirect(`${baseOf(form)}/${id}`);
+}
+
+/** Commencer, terminer (avec compte rendu) ou rouvrir. */
+export async function setTaskStatus(_prev: FormState, form: FormData): Promise<FormState> {
+  const id = text(form, "id");
+  if (!UUID.test(id)) return { status: "error", message: "Tâche introuvable." };
+  const status = text(form, "status") as "todo" | "in_progress" | "done";
+  const api = await getApi();
+  const { error, response } = await api.POST("/api/v1/agronomy/tasks/{id}/status/", {
+    params: { path: { id } },
+    body: { status, outcome: text(form, "outcome") },
+  });
+  if (!response.ok) return { status: "error", message: apiErrorMessage(error) };
+  refreshAll();
+  revalidatePath(`${baseOf(form)}/${id}`);
+  return { status: "done" };
+}
+
+export async function cancelTask(form: FormData) {
+  const id = text(form, "id");
+  if (!UUID.test(id)) return;
+  const api = await getApi();
+  await api.POST("/api/v1/agronomy/tasks/{id}/cancel/", { params: { path: { id } } });
+  refreshAll();
+  redirect(`${baseOf(form)}?annulee=1`);
+}
+
+export type PlanState = {
+  status: "idle" | "error" | "preview" | "done";
+  message?: string;
+  result?: components["schemas"]["PlanResult"];
+};
+
+/** Plan de démarrage : aperçu de la charge, puis attribution. */
+export async function applyPlan(
+  assignments: { crop: string; kind: Kind; assignee: string }[],
+  dryRun: boolean,
+): Promise<PlanState> {
+  if (!assignments.length) return { status: "error", message: "Aucune ligne à attribuer." };
+  if (assignments.some((a) => !UUID.test(a.assignee)))
+    return { status: "error", message: "Choisissez une personne pour chaque colonne." };
+  const api = await getApi();
+  const { data, error } = await api.POST("/api/v1/agronomy/tasks/plan/", {
+    body: { assignments, dry_run: dryRun },
+  });
+  if (!data) return { status: "error", message: apiErrorMessage(error) };
+  if (!dryRun) refreshAll();
+  return { status: dryRun ? "preview" : "done", result: data };
+}

@@ -1,12 +1,14 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useActionState, useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
+import { FormSurface } from "@/components/form-surface";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Modal } from "@/components/ui/modal";
 
 import { type SpecialtyState, saveSpecialties } from "./actions";
 
@@ -16,6 +18,10 @@ export type Specialties = {
   crops: string[];
   zones: string[];
   organizations: string[];
+  /** Lot 26A : agronome principal (toutes les coopératives). */
+  principal: boolean;
+  /** Lot 26B : coopératives dont il n'a pas encore accepté l'invitation. */
+  pending?: string[];
 };
 /** Organisation qu'un agronome PEST AI peut piloter, avec son référent actuel. */
 export type LeadChoice = Choice & { currentLead: string | null };
@@ -28,6 +34,8 @@ export function SpecialtiesDialog({
   crops,
   zones,
   leadChoices,
+  page,
+  href,
 }: {
   userId: string;
   name: string;
@@ -36,24 +44,42 @@ export function SpecialtiesDialog({
   zones: Choice[];
   /** Seulement pour un agronome de l'équipe PEST AI : coopératives dont il est référent. */
   leadChoices?: LeadChoice[];
+  /** Lot 35 : formulaire en page entière ; retour à `back` après enregistrement ou Annuler. */
+  page?: { back: string };
+  /** Lot 35 : le bouton mène à la page du formulaire au lieu d'ouvrir une fenêtre. */
+  href?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
+  const close = () => {
+    if (page) {
+      router.push(page.back);
+      router.refresh();
+    } else setOpen(false);
+  };
   const [state, action, pending] = useActionState<SpecialtyState, FormData>(
     async (prev, form) => {
       const next = await saveSpecialties(prev, form);
-      if (next.status === "done") setOpen(false);
+      if (next.status === "done") close();
       return next;
     },
     { status: "idle" },
   );
   return (
     <>
-      <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
+      {page ? null : href ? (
+        <Button asChild variant="ghost" size="sm">
+          <Link href={href}>Spécialités</Link>
+        </Button>
+      ) : (
+        <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
         Spécialités
       </Button>
-      <Modal
-        open={open}
-        onClose={() => setOpen(false)}
+      )}
+      <FormSurface
+        page={Boolean(page)}
+        open={open || Boolean(page)}
+        onClose={close}
         title={name}
         description="Cultures, zones et coopératives suivies : elles orientent sa file de diagnostics et ses alertes."
       >
@@ -83,6 +109,28 @@ export function SpecialtiesDialog({
               selected={value.zones}
             />
             {leadChoices ? (
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line px-4 py-3 has-[:checked]:border-gold has-[:checked]:bg-warning-bg">
+                <input type="hidden" name="principal_field" value="1" />
+                <input type="hidden" name="was_principal" value={value.principal ? "1" : "0"} />
+                <input
+                  type="checkbox"
+                  name="principal"
+                  defaultChecked={value.principal}
+                  className="mt-1 accent-forest"
+                />
+                <span>
+                  <span className="block text-[14px] font-semibold">
+                    Agronome principal
+                  </span>
+                  <span className="block text-[12.5px] text-muted">
+                    Voit toutes les coopératives et tous les diagnostics, et
+                    reçoit les demandes sans référent. Sinon : seulement les
+                    coopératives dont il est référent.
+                  </span>
+                </span>
+              </label>
+            ) : null}
+            {leadChoices ? (
               <fieldset>
                 <input type="hidden" name="lead_field" value="1" />
                 <legend className="text-[14px] font-semibold">
@@ -91,7 +139,7 @@ export function SpecialtiesDialog({
                 <p className="mt-0.5 text-[12.5px] text-muted">
                   Agronome référent : leurs demandes de diagnostic lui sont
                   proposées en premier. Une coopérative n&apos;a qu&apos;un
-                  référent.
+                  référent. Il reçoit une invitation à accepter.
                 </p>
                 {leadChoices.length === 0 ? (
                   <p className="mt-2 text-[13px] text-muted">
@@ -114,6 +162,11 @@ export function SpecialtiesDialog({
                           <span className="min-w-0 flex-1 truncate font-semibold">
                             {o.name}
                           </span>
+                          {value.pending?.includes(o.code) ? (
+                            <span className="shrink-0 rounded-full bg-warning-bg px-2 py-0.5 text-[12px] font-semibold text-[#8a5a00]">
+                              invitation en attente
+                            </span>
+                          ) : null}
                           {o.currentLead &&
                           !value.organizations.includes(o.code) ? (
                             <span className="shrink-0 text-[12px] text-muted">
@@ -132,7 +185,7 @@ export function SpecialtiesDialog({
             <Button
               type="button"
               variant="secondary"
-              onClick={() => setOpen(false)}
+              onClick={close}
             >
               Annuler
             </Button>
@@ -141,7 +194,7 @@ export function SpecialtiesDialog({
             </Button>
           </div>
         </form>
-      </Modal>
+      </FormSurface>
     </>
   );
 }

@@ -29,6 +29,9 @@ class KnowledgeRefSerializer(serializers.Serializer):
 class KnowledgeAccessSerializer(serializers.Serializer):
     can_view = serializers.BooleanField()
     can_manage = serializers.BooleanField()
+    can_validate = serializers.BooleanField(
+        help_text="Valider, retirer, remettre à valider : agronome principal ou console."
+    )
 
 
 class AgroZoneSerializer(serializers.ModelSerializer):

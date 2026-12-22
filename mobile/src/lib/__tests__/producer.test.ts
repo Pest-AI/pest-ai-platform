@@ -14,6 +14,8 @@ const item = (id: string, parcel: string) => ({
   text: "…",
   language: "fr",
   parcel: { id: "p", agroid: "PAI-SN-AAAA1111", local_name: parcel },
+  recorded: false,
+  audio_seconds: null,
   cycle: "c",
   urgent: false,
 });

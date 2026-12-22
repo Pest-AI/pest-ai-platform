@@ -90,7 +90,7 @@ export default async function ItineraryPage({
                 confirm="Ouvrir une nouvelle version en brouillon ? L'actuelle reste suivie jusqu'à la validation de la nouvelle ; les cycles commencés gardent leur version."
               />
             ) : null}
-            {access.can_manage && it.status !== "retired" ? (
+            {access.can_validate && it.status !== "retired" ? (
               <DecisionButton
                 id={it.id}
                 decision="retire"
@@ -134,6 +134,7 @@ export default async function ItineraryPage({
           <StepsEditor
             id={it.id}
             options={options}
+            canValidate={Boolean(access.can_validate)}
             initial={it.steps.map((s) => ({
               key: s.id,
               title: s.title,

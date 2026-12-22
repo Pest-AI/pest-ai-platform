@@ -39,6 +39,7 @@ import {
   saveObjectives,
   setLead,
 } from "./actions";
+import { ContractTerms } from "./contract-terms";
 import { AssignFields } from "./person-picker";
 import { ZoneCommunes } from "./zone-communes";
 
@@ -47,6 +48,8 @@ export const metadata: Metadata = {
 };
 
 const UUID = /^[0-9a-f-]{36}$/;
+/** Lot 28B : organisations dont les membres sont invités par e-mail (ONG, bailleurs…). */
+const EMAIL_TYPES = ["ngo", "institution", "public_agency", "company"];
 const BASE = "/admin/organisations/ouvrir";
 
 const ROLES = [
@@ -85,8 +88,10 @@ export default async function OpenOrganizationPage({
     role?: string;
     code?: string;
     personne?: string;
+    courriel?: string;
     annee?: string;
     campagne?: string;
+    prospect?: string;
   }>;
 }) {
   const sp = await searchParams;
@@ -140,6 +145,15 @@ export default async function OpenOrganizationPage({
   ]);
   const org = orgResult?.data ?? null;
   if (id && !org) redirect("/admin/organisations");
+  // Lot 29 : ouverture depuis une fiche du répertoire, identité pré-remplie.
+  const prospectId = !id && sp.prospect && UUID.test(sp.prospect) ? sp.prospect : null;
+  const prospect = prospectId
+    ? ((
+        await api.GET("/api/v1/platform/prospects/{id}/", {
+          params: { path: { id: prospectId } },
+        })
+      ).data ?? null)
+    : null;
   if (org && org.status !== "pending")
     redirect(`/admin/organisations/${org.id}`);
 
@@ -309,6 +323,15 @@ export default async function OpenOrganizationPage({
                 text="Qui est l'organisation et où elle travaille. La zone décide des campagnes de référence proposées."
               />
               <input type="hidden" name="id" value={id ?? ""} />
+              {prospect ? (
+                <>
+                  <input type="hidden" name="prospect" value={prospect.id} />
+                  <p className="rounded-xl bg-brand-50 px-4 py-3 text-[13px] text-forest sm:col-span-2">
+                    Pré-rempli depuis le répertoire : <strong>{prospect.name}</strong>. Vérifiez la
+                    zone et les communes ; la fiche passera à « Ouverte sur PEST AI ».
+                  </p>
+                </>
+              ) : null}
               <label className="block sm:col-span-2">
                 <span className="text-[13px] font-semibold">
                   Nom de l’organisation
@@ -316,7 +339,7 @@ export default async function OpenOrganizationPage({
                 <input
                   name="name"
                   required
-                  defaultValue={org?.name ?? ""}
+                  defaultValue={org?.name ?? prospect?.name ?? ""}
                   placeholder="GIE des producteurs de Mboro"
                   className={field}
                 />
@@ -349,8 +372,11 @@ export default async function OpenOrganizationPage({
               </label>
               <ZoneCommunesLoader
                 zones={zones}
-                zone={org?.agro_zone ?? ""}
-                selected={org?.communes ?? []}
+                zone={org?.agro_zone ?? prospect?.commune?.agro_zone ?? ""}
+                selected={
+                  org?.communes ??
+                  (prospect?.commune ? [prospect.commune.code] : [])
+                }
               />
               <label className="block">
                 <span className="text-[13px] font-semibold">
@@ -360,7 +386,11 @@ export default async function OpenOrganizationPage({
                   name="phone_number"
                   type="tel"
                   defaultValue={
-                    org?.phone_number ? formatPhone(org.phone_number) : ""
+                    org?.phone_number
+                      ? formatPhone(org.phone_number)
+                      : prospect?.phone
+                        ? formatPhone(prospect.phone)
+                        : ""
                   }
                   className={field}
                 />
@@ -382,7 +412,7 @@ export default async function OpenOrganizationPage({
                 </span>
                 <input
                   name="address"
-                  defaultValue={org?.address ?? ""}
+                  defaultValue={org?.address ?? prospect?.address ?? ""}
                   className={field}
                 />
               </label>
@@ -461,7 +491,11 @@ export default async function OpenOrganizationPage({
           ) : null}
 
           {step === "contrat" && org ? (
-            <ContractStep orgId={org.id} contracts={contracts} />
+            <ContractStep
+              orgId={org.id}
+              contracts={contracts}
+              campaigns={campaigns}
+            />
           ) : null}
 
           {step === "equipe" && org ? (
@@ -476,11 +510,21 @@ export default async function OpenOrganizationPage({
                     className="mt-0.5 size-4 shrink-0 text-forest"
                     aria-hidden
                   />
-                  <span>
-                    Invitation envoyée à {sp.personne ?? "la personne"}. Code
-                    d’activation à lui transmettre :{" "}
-                    <strong className="tracking-wider">{sp.code}</strong>
-                  </span>
+                  {sp.courriel ? (
+                    <span>
+                      Invitation envoyée par e-mail à{" "}
+                      {sp.personne ?? "la personne"} ({sp.courriel}), avec le
+                      lien d’activation. Code de secours si l’e-mail n’arrive
+                      pas :{" "}
+                      <strong className="tracking-wider">{sp.code}</strong>
+                    </span>
+                  ) : (
+                    <span>
+                      Invitation envoyée à {sp.personne ?? "la personne"}. Code
+                      d’activation à lui transmettre :{" "}
+                      <strong className="tracking-wider">{sp.code}</strong>
+                    </span>
+                  )}
                 </p>
               ) : null}
               <TeamSummary
@@ -504,6 +548,7 @@ export default async function OpenOrganizationPage({
                 <AssignFields
                   roles={ROLES}
                   initialRole={sp.role ?? firstMissingRole(checks)}
+                  managerByEmail={EMAIL_TYPES.includes(org.organization_type)}
                 />
                 <p className="text-[12.5px] text-muted">
                   Un numéro déjà inscrit reprend le compte existant.
@@ -518,7 +563,7 @@ export default async function OpenOrganizationPage({
             <div className="space-y-5">
               <StepTitle
                 title="Première campagne"
-                text="Choisissez une campagne type préparée par PEST AI pour la zone : la campagne de l'organisation en hérite (saison, dates, spéculations). Étape facultative."
+                text="Choisissez une campagne type préparée par PEST AI pour la zone : la campagne de l'organisation en hérite (saison, dates, spéculations), et le contrat, à l'étape suivante, en prendra les dates. Étape facultative."
               />
               {sp.campagne ? (
                 <p
@@ -767,6 +812,7 @@ async function ZoneCommunesLoader({
 async function ContractStep({
   orgId,
   contracts,
+  campaigns,
 }: {
   orgId: string;
   contracts: {
@@ -775,7 +821,10 @@ async function ContractStep({
     offer_name: string;
     start_date: string;
     end_date?: string | null;
+    duration_seasons?: number | null;
+    campaigns_used: number;
   }[];
+  campaigns: { name: string; start_date: string; end_date?: string | null }[];
 }) {
   const live = contracts.filter((c) =>
     ["active", "expiring", "upcoming"].includes(c.status),
@@ -796,8 +845,10 @@ async function ContractStep({
           <span>
             Contrat <strong>{c.offer_name}</strong> du{" "}
             {formatDate(c.start_date)}
-            {c.end_date ? ` au ${formatDate(c.end_date)}` : ""}. Il se modifie
-            depuis la page Contrats.
+            {c.end_date ? ` au ${formatDate(c.end_date)}` : ""}, campagnes
+            couvertes : {c.campaigns_used}
+            {c.duration_seasons ? ` sur ${c.duration_seasons}` : ""}. Il se
+            modifie depuis la page Contrats.
           </span>
         </p>
         <StepActions step="contrat" id={orgId} />
@@ -827,55 +878,16 @@ async function ContractStep({
           .
         </p>
       ) : (
-        <fieldset className="sm:col-span-2">
-          <legend className="text-[13px] font-semibold">Offre</legend>
-          <div className="mt-2 grid gap-2 sm:grid-cols-2">
-            {offers.map((o, i) => (
-              <label
-                key={o.id}
-                className="cursor-pointer rounded-2xl border border-line-strong p-3 has-checked:border-forest has-checked:bg-brand-50"
-              >
-                <span className="flex items-center gap-2 font-semibold">
-                  <input
-                    type="radio"
-                    name="offer"
-                    value={o.id}
-                    defaultChecked={i === 0}
-                    className="size-4 accent-forest"
-                  />
-                  {o.name}
-                </span>
-                <span className="mt-1 block text-[12.5px] text-muted">
-                  {[
-                    o.max_producers ? `${o.max_producers} producteurs` : null,
-                    o.max_agents ? `${o.max_agents} agents` : null,
-                    o.max_hectares ? `${Number(o.max_hectares)} ha` : null,
-                    o.duration_seasons
-                      ? `${o.duration_seasons} saison${o.duration_seasons > 1 ? "s" : ""}`
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(", ") || "Sans limite fixée"}
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      )}
-      <label className="block">
-        <span className="text-[13px] font-semibold">Début</span>
-        <input
-          name="start_date"
-          type="date"
-          required
-          defaultValue={today}
-          className={field}
+        <ContractTerms
+          offers={offers}
+          campaign={
+            [...campaigns].sort((a, b) =>
+              a.start_date.localeCompare(b.start_date),
+            )[0] ?? null
+          }
+          today={today}
         />
-      </label>
-      <label className="block">
-        <span className="text-[13px] font-semibold">Fin (facultatif)</span>
-        <input name="end_date" type="date" className={field} />
-      </label>
+      )}
       <label className="block">
         <span className="text-[13px] font-semibold">Signé le (facultatif)</span>
         <input name="signed_on" type="date" className={field} />

@@ -37,6 +37,7 @@ function InviteForm({ isAdmin, organization, onDone }: { isAdmin: boolean; organ
             firstName={state.name.split(" ")[0] ?? ""}
             phone={state.phone}
             organization={organization}
+            emailedTo={state.emailedTo}
           />
         ) : null}
         <div className="flex justify-end">
@@ -68,6 +69,11 @@ function InviteForm({ isAdmin, organization, onDone }: { isAdmin: boolean; organ
           </div>
         </div>
         <p className="-mt-2 text-[12px] text-muted">Prénom et nom sont nécessaires si la personne n&apos;a pas encore de compte.</p>
+        <div className="space-y-1.5">
+          <Label htmlFor="invite-email">E-mail</Label>
+          <Input id="invite-email" name="email" type="email" autoComplete="off" defaultValue={values?.email} />
+          <p className="text-[12px] text-muted">Obligatoire dans une ONG : l&apos;invitation part par e-mail.</p>
+        </div>
         <fieldset>
           <legend className="text-[13px] font-medium">Rôles</legend>
           <div className="mt-2 space-y-1.5">

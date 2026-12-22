@@ -356,8 +356,16 @@ def update_itinerary(itinerary, *, by, steps: list[dict] | None = None, **fields
     return itinerary
 
 
+def _require_validator(user):
+    """Lot 30B : valider ou retirer, réservé aux agronomes principaux et à la console."""
+    from apps.diagnostics.access import require_validator
+
+    require_validator(user)
+
+
 @transaction.atomic
 def validate_itinerary(itinerary, *, by):
+    _require_validator(by)
     itinerary = TechnicalItinerary.objects.select_for_update().get(pk=itinerary.pk)
     _require_draft(itinerary)
     if not itinerary.steps.exists():
@@ -375,6 +383,7 @@ def validate_itinerary(itinerary, *, by):
 
 @transaction.atomic
 def retire_itinerary(itinerary, *, by):
+    _require_validator(by)
     itinerary = TechnicalItinerary.objects.select_for_update().get(pk=itinerary.pk)
     if itinerary.status == ItineraryStatus.RETIRED:
         raise ValidationError("Déjà retiré.")

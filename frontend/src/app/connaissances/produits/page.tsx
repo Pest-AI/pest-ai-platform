@@ -1,14 +1,16 @@
 import { ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { PageHeader } from "@/components/app-shell";
 import { StatusPill } from "@/components/list-toolbar";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
 import { getKnowledgeAccess } from "@/lib/knowledge";
 
 import { KnowledgeShell } from "../shell";
-import { type Choice, EMPTY_PRODUCT, ProductDialog } from "./product-dialog";
+import { loadProductChoices } from "./choices";
 
 export const metadata: Metadata = { title: "Produits homologués" };
 
@@ -19,44 +21,11 @@ export const metadata: Metadata = { title: "Produits homologués" };
 export default async function ProductsPage() {
   const access = await getKnowledgeAccess();
   const api = await getApi();
-  const [products, crops] = await Promise.all([
+  const [products, { cropName, issueName }] = await Promise.all([
     api.GET("/api/v1/knowledge/products/"),
-    api.GET("/api/v1/knowledge/crops/"),
+    loadProductChoices(api),
   ]);
-  // Toute la base (paginée par 50) pour choisir les problèmes visés.
-  const issueRows: {
-    code: string;
-    name_fr: string;
-    crops: { label: string }[];
-  }[] = [];
-  for (let page = 1; page <= 10; page++) {
-    const { data } = await api.GET("/api/v1/knowledge/issues/", {
-      params: { query: { page } },
-    });
-    if (!data) break;
-    issueRows.push(...data.results);
-    if (!data.next) break;
-  }
   const rows = products.data ?? [];
-  const cropChoices: Choice[] = (crops.data ?? [])
-    .filter((c) => c.is_active)
-    .map((c) => ({ code: c.code, name: c.name_fr }));
-  const cropName = Object.fromEntries(
-    (crops.data ?? []).map((c) => [c.code, c.name_fr]),
-  );
-  const cropCode = Object.fromEntries(
-    (crops.data ?? []).map((c) => [c.name_fr, c.code]),
-  );
-  const issueChoices: Choice[] = issueRows
-    .map((i) => ({
-      code: i.code,
-      name: i.name_fr,
-      crops: i.crops.map((c) => cropCode[c.label] ?? ""),
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name, "fr"));
-  const issueName = Object.fromEntries(
-    issueChoices.map((i) => [i.code, i.name]),
-  );
 
   return (
     <KnowledgeShell
@@ -69,12 +38,11 @@ export default async function ProductsPage() {
         description="Seuls ces produits peuvent être recommandés par un agronome, pour les cultures et problèmes indiqués. L'IA n'en recommande jamais."
         actions={
           access.can_manage ? (
-            <ProductDialog
-              value={EMPTY_PRODUCT}
-              crops={cropChoices}
-              issues={issueChoices}
-              trigger="Ajouter un produit"
-            />
+            <Button asChild size="sm">
+              <Link href="/connaissances/produits/nouveau">
+                Ajouter un produit
+              </Link>
+            </Button>
           ) : null
         }
       />
@@ -137,20 +105,11 @@ export default async function ProductsPage() {
                   </span>
                 </span>
                 {access.can_manage ? (
-                  <ProductDialog
-                    value={{
-                      ...EMPTY_PRODUCT,
-                      ...p,
-                      crops: p.crops ?? [],
-                      issues: p.issues ?? [],
-                      valid_until: p.valid_until ?? null,
-                      pre_harvest_days: p.pre_harvest_days ?? null,
-                      status: p.status ?? "active",
-                    }}
-                    crops={cropChoices}
-                    issues={issueChoices}
-                    trigger="Modifier"
-                  />
+                  <Button asChild size="sm" variant="ghost">
+                    <Link href={`/connaissances/produits/${p.id}`}>
+                      Modifier
+                    </Link>
+                  </Button>
                 ) : null}
               </li>
             ))}

@@ -1,6 +1,6 @@
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
 import type { LucideIcon } from "lucide-react-native";
-import { Check, ChevronLeft, ChevronRight, CloudRain, LifeBuoy, MapPin, Pause, Play, Shovel, Sprout, TriangleAlert, Wheat, Wrench } from "lucide-react-native";
+import { Check, ChevronLeft, ChevronRight, CloudRain, LifeBuoy, MapPin, Megaphone, Pause, Play, Shovel, Sprout, TriangleAlert, Wheat, Wrench } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -18,7 +18,7 @@ import { LANG_SHORT, type ProducerLang, producerLang, setProducerLang } from "@/
 import { useSession } from "@/lib/session";
 import { colors, shadow } from "@/theme";
 
-const ICONS: Record<string, LucideIcon> = { delay: TriangleAlert, step: Wrench, weather: CloudRain, stage: Sprout, production: Wheat, soil: Shovel };
+const ICONS: Record<string, LucideIcon> = { delay: TriangleAlert, step: Wrench, weather: CloudRain, stage: Sprout, production: Wheat, soil: Shovel, agronomist: Megaphone };
 
 /**
  * Conseil du jour (lot 20B, maquette « Conseil du jour ») : un conseil à la fois, à écouter avec
@@ -72,7 +72,12 @@ export default function AdviceScreen() {
   const item = items[Math.min(index, Math.max(0, items.length - 1))];
   const Icon = (item && ICONS[item.kind]) || Sprout;
   const playing = item && audio.playing === item.id;
-  const voice = Boolean(data?.voice_available) && canPlayAudio() && !offline;
+  // Lot 25E : le message vocal de l'agronome s'écoute même sans la voix de synthèse.
+  const recorded = Boolean(item?.recorded);
+  const voice = (Boolean(data?.voice_available) || recorded) && canPlayAudio() && !offline;
+  const listen = recorded
+    ? `Écouter votre agronome${item?.audio_seconds ? ` (${item.audio_seconds} s)` : ""}`
+    : t.listen;
 
   const switchLang = () => {
     const next: ProducerLang = lang === "wo" ? "fr" : "wo";
@@ -133,7 +138,7 @@ export default function AdviceScreen() {
                     <Pressable
                       onPress={() => void audio.toggle(item.id)}
                       accessibilityRole="button"
-                      accessibilityLabel={playing ? t.stop : t.listen}
+                      accessibilityLabel={playing ? t.stop : listen}
                       style={({ pressed }) => [styles.play, pressed && { opacity: 0.85 }]}
                     >
                       {audio.loading === item.id ? (
@@ -146,7 +151,7 @@ export default function AdviceScreen() {
                     </Pressable>
                   ) : null}
                   <T style={{ flex: 1, color: colors.onForestMuted, fontWeight: "700" }}>
-                    {audio.loading === item.id ? t.preparing : voice ? (playing ? t.stop : t.listen) : offline ? "Voix disponible avec le réseau" : ""}
+                    {audio.loading === item.id ? t.preparing : voice ? (playing ? t.stop : listen) : offline ? "Voix disponible avec le réseau" : ""}
                   </T>
                   {items.length > 1 ? (
                     <T style={{ color: "#fff", fontWeight: "700" }}>

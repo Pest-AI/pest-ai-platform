@@ -25,7 +25,7 @@ from rest_framework.views import APIView
 from apps.agriculture.models import Crop, CropCycle, SeasonType
 from apps.core.permissions import WorkspacePermission
 from apps.core.workspace import PERSONAL
-from apps.diagnostics.access import KnowledgePermission, knowledge_access
+from apps.diagnostics.access import KnowledgePermission, is_principal, knowledge_access
 from apps.diagnostics.models import AgroZone
 from apps.geo.models import Sector
 from apps.itineraries import calendars, services, yields
@@ -214,6 +214,7 @@ class ItineraryOptionsView(APIView):
                     {"code": p.code, "label": p.label, "unit": p.unit} for p in soil_ref.PARAMETERS
                 ],
                 "can_manage": knowledge_access(request.user).manage,
+                "can_validate": is_principal(request.user),
             }
         )
 

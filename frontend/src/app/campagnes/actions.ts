@@ -77,6 +77,37 @@ export async function createCampaign(
   redirect(`/campagnes/${data.id}`);
 }
 
+/**
+ * Lot 24H : campagne d'après une campagne type de PEST AI (dates et spéculations héritées).
+ * Refusée si la coopérative est sous contrat et qu'aucun contrat ne la couvre.
+ */
+export async function createFromReference(
+  _prev: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const ctx = await context();
+  const reference = text(form, "reference");
+  if (!ctx || !UUID.test(reference))
+    return { status: "error", message: "Campagne type introuvable." };
+  const { data, error, response } = await ctx.api.POST(
+    "/api/v1/campaigns/from-reference/",
+    {
+      params: { header: ctx.header },
+      body: { reference },
+    },
+  );
+  if (!response.ok || !data) {
+    return {
+      status: "error",
+      message:
+        forbidden(response.status) ??
+        apiErrorMessage(error, "Campagne non créée."),
+    };
+  }
+  revalidatePath("/campagnes");
+  redirect(`/campagnes/${data.id}`);
+}
+
 export async function changeCampaignStatus(
   _prev: FormState,
   form: FormData,
@@ -363,4 +394,76 @@ export async function startStage(form: FormData) {
   revalidatePath(`/campagnes/${id}`);
   revalidatePath("/tableau-de-bord");
   redirect(`${back}?etape=${stage}`);
+}
+
+/**
+ * Lot 24I : corriger les dates d'entrée des étapes passées (campagne déjà en route avant la
+ * frise). Dans l'ordre des étapes, jamais dans le futur ; l'API le revérifie.
+ */
+export async function setStageDates(form: FormData) {
+  const id = text(form, "campaign_id");
+  const back = RETURN.test(text(form, "back"))
+    ? text(form, "back")
+    : `/campagnes/${id}`;
+  const ctx = await context();
+  if (!ctx || !UUID.test(id)) redirect(`${back}?etape_erreur=1`);
+  const dates = STAGE_CODES.flatMap((stage) => {
+    const value = text(form, `date_${stage}`);
+    return DATE.test(value) ? [{ stage, started_on: value }] : [];
+  });
+  if (!dates.length)
+    redirect(
+      `${back}?etape_erreur=${encodeURIComponent("Aucune date à corriger.")}`,
+    );
+  const { error, response } = await ctx.api.POST(
+    "/api/v1/campaigns/{id}/stages/dates/",
+    {
+      params: { header: ctx.header, path: { id } },
+      body: { dates },
+    },
+  );
+  if (!response.ok) {
+    const message =
+      forbidden(response.status) ??
+      apiErrorMessage(error, "Dates non corrigées.");
+    redirect(`${back}?etape_erreur=${encodeURIComponent(message)}`);
+  }
+  revalidatePath(`/campagnes/${id}`);
+  revalidatePath("/tableau-de-bord");
+  redirect(`${back}?etape=dates`);
+}
+
+/** Lot 24J : enrôler un producteur à la campagne, ou noter qu'il ne continue pas. */
+export async function decideEnrolment(form: FormData) {
+  const id = text(form, "campaign_id");
+  const producer = text(form, "producer");
+  const decision = text(form, "decision");
+  const back = `/campagnes/${id}/enrolement`;
+  const ctx = await context();
+  if (
+    !ctx ||
+    !UUID.test(id) ||
+    !UUID.test(producer) ||
+    !["enrolled", "left"].includes(decision)
+  )
+    redirect(`${back}?erreur=1`);
+  const { error, response } = await ctx.api.POST(
+    "/api/v1/campaigns/{id}/enrolment/decide/",
+    {
+      params: { header: ctx.header, path: { id } },
+      body: { producer, status: decision as "enrolled" | "left" },
+    },
+  );
+  if (!response.ok) {
+    const message =
+      forbidden(response.status) ??
+      apiErrorMessage(error, "Décision non enregistrée.");
+    redirect(`${back}?erreur=${encodeURIComponent(message)}`);
+  }
+  revalidatePath(back);
+  revalidatePath(`/campagnes/${id}`);
+  const q = new URLSearchParams({
+    filtre: text(form, "filtre") || "a-confirmer",
+  });
+  redirect(`${back}?${q}`);
 }

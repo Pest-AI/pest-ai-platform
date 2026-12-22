@@ -29,10 +29,12 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import type * as React from "react";
+import { cookies } from "next/headers";
 import { Suspense } from "react";
 
 import { CampaignSwitcher } from "@/components/campaign-switcher";
 import { MobileNav } from "@/components/mobile-nav";
+import { SidebarToggle } from "@/components/sidebar-toggle";
 import { UserMenu } from "@/components/user-menu";
 import { getCampaignScope } from "@/lib/campaign";
 import { getKnowledgeAccess } from "@/lib/knowledge";
@@ -44,11 +46,14 @@ import {
   KNOWLEDGE_ITEM,
   activeItem,
   activeTab,
+  sectionTabs,
   type NavIcon,
   type NavItem,
   type NavSection,
 } from "@/lib/navigation";
+import { getUrgentTodoCount } from "@/lib/agronomist-todo-server";
 import { getUnreadCount } from "@/lib/notifications";
+import { isCollapsed, SIDEBAR_COOKIE } from "@/lib/sidebar";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<NavIcon, React.ComponentType<{ className?: string }>> = {
@@ -104,27 +109,59 @@ export function initials(first: string, last: string) {
 
 type CampaignScope = Awaited<ReturnType<typeof getCampaignScope>>;
 
+/**
+ * Lot 26F : classes de la barre réduite, appliquées seulement à la barre de l'écran large
+ * (`rail`). Le tiroir des petits écrans est dans la même coquille : il garde son affichage.
+ */
+const RAIL = {
+  center:
+    "group-data-[nav=collapsed]/shell:justify-center group-data-[nav=collapsed]/shell:px-0",
+  label: "group-data-[nav=collapsed]/shell:sr-only",
+  hide: "group-data-[nav=collapsed]/shell:hidden",
+  badge:
+    "group-data-[nav=collapsed]/shell:absolute group-data-[nav=collapsed]/shell:top-1 group-data-[nav=collapsed]/shell:right-1 group-data-[nav=collapsed]/shell:min-w-4 group-data-[nav=collapsed]/shell:px-1 group-data-[nav=collapsed]/shell:text-[10px]",
+  head: "group-data-[nav=collapsed]/shell:px-[18px]",
+};
+
 /** Une entrée de la barre : blanche quand elle est active, comme l'onglet actif de l'app. */
 function NavLink({
   item,
   active,
   console,
+  badge = 0,
+  rail = false,
 }: {
   item: NavItem;
   active: boolean;
   console: boolean;
+  /** Lot 26E : pastille (choses urgentes de « À faire »). */
+  badge?: number;
+  /** Lot 26F : barre de l'écran large, qui peut être réduite aux icônes. */
+  rail?: boolean;
 }) {
   const Icon = ICONS[item.icon];
   if (!item.href) {
     return (
       <span
         aria-disabled="true"
-        title="Bientôt disponible"
-        className="flex h-11 cursor-default items-center gap-3 rounded-xl px-3 text-[14px] text-white/40"
+        title={
+          rail ? `${item.label} : bientôt disponible` : "Bientôt disponible"
+        }
+        className={cn(
+          "flex h-11 cursor-default items-center gap-3 rounded-xl px-3 text-[14px] text-white/40",
+          rail && RAIL.center,
+        )}
       >
         <Icon className="size-[19px] shrink-0" />
-        <span className="flex-1 truncate">{item.label}</span>
-        <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-white/55">
+        <span className={cn("flex-1 truncate", rail && RAIL.label)}>
+          {item.label}
+        </span>
+        <span
+          className={cn(
+            "rounded-md bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-white/55",
+            rail && RAIL.hide,
+          )}
+        >
           Bientôt
         </span>
       </span>
@@ -134,8 +171,10 @@ function NavLink({
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
+      title={rail ? item.label : undefined}
       className={cn(
-        "flex h-11 items-center gap-3 rounded-xl px-3 text-[14px] transition-colors",
+        "relative flex h-11 items-center gap-3 rounded-xl px-3 text-[14px] transition-colors",
+        rail && RAIL.center,
         active
           ? cn(
               "bg-white font-bold shadow-card",
@@ -159,7 +198,20 @@ function NavLink({
               : "text-brand-200",
         )}
       />
-      <span className="truncate">{item.label}</span>
+      <span className={cn("flex-1 truncate", rail && RAIL.label)}>
+        {item.label}
+      </span>
+      {badge ? (
+        <span
+          aria-label={`${badge} urgent${badge > 1 ? "s" : ""}`}
+          className={cn(
+            "tabular min-w-5 rounded-full bg-danger px-1.5 py-0.5 text-center font-mono text-[11px] leading-none font-bold text-white",
+            rail && RAIL.badge,
+          )}
+        >
+          {badge > 99 ? "99+" : badge}
+        </span>
+      ) : null}
     </Link>
   );
 }
@@ -172,6 +224,8 @@ function SidebarContent({
   spaceLabel,
   campaign,
   console,
+  badges = {},
+  rail = false,
 }: {
   nav: NavSection[];
   current: NavItem | null;
@@ -179,10 +233,14 @@ function SidebarContent({
   spaceLabel: string;
   campaign: CampaignScope | null;
   console: boolean;
+  /** Pastilles par adresse de rubrique (lot 26E). */
+  badges?: Record<string, number>;
+  /** Lot 26F : barre de l'écran large, réductible aux icônes. */
+  rail?: boolean;
 }) {
   return (
     <div className="relative flex h-full flex-col overflow-hidden">
-      <div className="flex h-[72px] items-center px-5">
+      <div className={cn("flex h-[72px] items-center px-5", rail && RAIL.head)}>
         <Link
           href="/espaces"
           aria-label="Accueil PEST AI OS"
@@ -198,7 +256,7 @@ function SidebarContent({
               priority
             />
           </span>
-          <span className="min-w-0">
+          <span className={cn("min-w-0", rail && RAIL.hide)}>
             <span className="block font-display text-[17px] leading-none font-bold text-white">
               PEST AI <span className="text-gold">OS</span>
             </span>
@@ -217,9 +275,12 @@ function SidebarContent({
       <div className="space-y-2 px-4 pb-4">
         <Link
           href="/espaces"
-          title="Changer d'espace"
+          title={
+            rail ? `${workspace.name} : changer d'espace` : "Changer d'espace"
+          }
           className={cn(
             "group flex items-center gap-2.5 rounded-xl px-3 py-2 transition-colors",
+            rail && RAIL.center,
             console
               ? "bg-white/[0.07] hover:bg-white/[0.12]"
               : "bg-brand-800 hover:bg-brand-700",
@@ -232,21 +293,32 @@ function SidebarContent({
             )}
             aria-hidden
           />
-          <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-white">
+          <span
+            className={cn(
+              "min-w-0 flex-1 truncate text-[13px] font-semibold text-white",
+              rail && RAIL.label,
+            )}
+          >
             {workspace.name}
           </span>
           <ChevronsUpDown
-            className="size-4 shrink-0 text-white/45 group-hover:text-white/80"
+            className={cn(
+              "size-4 shrink-0 text-white/45 group-hover:text-white/80",
+              rail && RAIL.hide,
+            )}
             aria-label="Changer d'espace"
           />
         </Link>
         {campaign && campaign.options.length ? (
-          <Suspense fallback={null}>
-            <CampaignSwitcher
-              options={campaign.options}
-              selected={campaign.selected}
-            />
-          </Suspense>
+          // Barre réduite : le choix de campagne revient quand on l'agrandit.
+          <div className={cn(rail && RAIL.hide)}>
+            <Suspense fallback={null}>
+              <CampaignSwitcher
+                options={campaign.options}
+                selected={campaign.selected}
+              />
+            </Suspense>
+          </div>
         ) : null}
       </div>
 
@@ -263,6 +335,8 @@ function SidebarContent({
                   item={item}
                   active={item === current}
                   console={console}
+                  badge={item.href ? badges[item.href] : 0}
+                  rail={rail}
                 />
               </li>
             ))}
@@ -275,21 +349,22 @@ function SidebarContent({
             item={ADMIN_SETTINGS}
             active={current === ADMIN_SETTINGS}
             console
+            rail={rail}
           />
         ) : null}
         <a
-          href="https://docs.pestai.africa"
-          target="_blank"
-          rel="noreferrer"
+          href="/aide"
+          title={rail ? "Aide et support" : undefined}
           className={cn(
             "flex h-11 items-center gap-3 rounded-xl px-3 text-[14px] transition-colors hover:text-white",
+            rail && RAIL.center,
             console
               ? "text-white/60 hover:bg-white/[0.08]"
               : "text-brand-200 hover:bg-brand-800",
           )}
         >
           <CircleHelp className="size-[19px] shrink-0" aria-hidden />
-          Aide et support
+          <span className={cn(rail && RAIL.label)}>Aide et support</span>
         </a>
       </div>
     </div>
@@ -337,37 +412,52 @@ export async function AppShell({
   const coopTeam = nav === COOPERATIVE_NAV && !workspace.pestAi;
   // Espace PEST AI : navigation de l'agronome qui valide (pas de registre ni de campagnes).
   if (workspace.pestAi && nav === COOPERATIVE_NAV) nav = AGRONOMY_NAV;
+  const agronomy = nav === AGRONOMY_NAV;
   // Agronome de coopérative : les référentiels PEST AI s'ajoutent à la barre.
   if (!console && (await getKnowledgeAccess()).can_view)
     nav = withKnowledge(nav);
   const unread = await getUnreadCount();
+  // Lot 26E : pastille des choses urgentes sur « À faire » de l'agronome.
+  const badges: Record<string, number> = agronomy
+    ? { "/agronome": await getUrgentTodoCount() }
+    : {};
   const current = activeItem(nav, activeHref, console ? [ADMIN_SETTINGS] : []);
-  const tabs = current?.tabs && current.tabs.length > 1 ? current.tabs : null;
+  const tabs = sectionTabs(current, activeHref, console);
   const tab = tabs ? activeTab(tabs, activeHref) : null;
-  const sidebar = (
-    <SidebarContent
-      nav={nav}
-      current={current}
-      workspace={workspace}
-      spaceLabel={label}
-      campaign={campaign}
-      console={console}
-    />
-  );
+  // Lot 26F : barre réduite aux icônes si l'utilisateur l'a choisi (cookie lu ici : pas de saut).
+  const collapsed = isCollapsed((await cookies()).get(SIDEBAR_COOKIE)?.value);
+  const sidebarProps = {
+    nav,
+    current,
+    workspace,
+    spaceLabel: label,
+    campaign,
+    console,
+    badges,
+  };
   return (
-    <div className="min-h-dvh lg:pl-64">
+    <div
+      data-shell
+      data-nav={collapsed ? "collapsed" : "expanded"}
+      className="group/shell min-h-dvh lg:pl-64 lg:transition-[padding] lg:duration-200 lg:data-[nav=collapsed]:pl-[76px] motion-reduce:transition-none"
+    >
       <aside
+        id="app-sidebar"
+        aria-label="Menu"
         className={cn(
-          "fixed inset-y-0 left-0 z-30 hidden w-64 lg:block",
+          "fixed inset-y-0 left-0 z-30 hidden w-64 transition-[width] duration-200 group-data-[nav=collapsed]/shell:w-[76px] motion-reduce:transition-none lg:block",
           console ? "bg-night" : "bg-brand-900",
         )}
       >
-        {sidebar}
+        <SidebarContent {...sidebarProps} rail />
       </aside>
 
       <div className="@container relative overflow-x-clip">
         <header className="sticky top-0 z-20 flex h-16 items-center gap-3 bg-brand-800 px-4 text-white sm:px-6 lg:px-8">
-          <MobileNav dark={console}>{sidebar}</MobileNav>
+          <SidebarToggle initialCollapsed={collapsed} />
+          <MobileNav dark={console}>
+            <SidebarContent {...sidebarProps} />
+          </MobileNav>
           <div className="flex min-w-0 flex-1">
             {search ? (
               <form
@@ -419,11 +509,12 @@ export async function AppShell({
             name={`${user.firstName} ${user.lastName}`}
             roleLabel={user.roleLabel}
             workspaceName={workspace.name}
-            links={
-              coopTeam
-                ? [{ label: "Équipe de la coopérative", href: "/equipe" }]
-                : []
-            }
+            links={[
+              // Lot 31 : profil (informations, mot de passe) et aide, depuis tous les espaces.
+              { label: "Mon profil", href: "/profil" },
+              ...(coopTeam ? [{ label: "Équipe de la coopérative", href: "/equipe" }] : []),
+              { label: "Aide et support", href: "/aide" },
+            ]}
           />
         </header>
 
@@ -436,7 +527,7 @@ export async function AppShell({
               {tabs ? (
                 <nav
                   aria-label={`Pages de la rubrique ${current?.label ?? ""}`}
-                  className="mx-auto max-w-[1280px] pt-1"
+                  className="mx-auto max-w-[1440px] group-data-[nav=collapsed]/shell:max-w-[1620px] pt-1"
                 >
                   <ul className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-brand-900/45 p-1">
                     {tabs.map((t) => {
@@ -463,7 +554,7 @@ export async function AppShell({
               ) : null}
             </div>
 
-            <main className="mx-auto w-full max-w-[1280px] px-4 pt-6 pb-10 sm:px-6 lg:px-8">
+            <main className="mx-auto w-full max-w-[1440px] group-data-[nav=collapsed]/shell:max-w-[1620px] px-4 pt-6 pb-10 sm:px-6 lg:px-8">
               {children}
             </main>
           </>
@@ -491,50 +582,57 @@ export function PageHeader({
   overline?: string;
   context?: string;
   title: string;
-  description?: string;
+  description?: string | React.ReactNode;
   actions?: React.ReactNode;
 }) {
   return (
     <div
       className={cn(
         // Pleine largeur de la colonne (100cqw) malgré le conteneur centré de <main>.
-        "relative mx-[calc((100%-100cqw)/2)] -mt-16 mb-6 rounded-b-[36px] bg-brand-800",
-        "px-[calc((100cqw-100%)/2)] pt-6 pb-9",
+        "relative mx-[calc((100%-100cqw)/2)] -mt-16 mb-4 rounded-b-[24px] bg-brand-800 sm:mb-6 sm:rounded-b-[36px]",
+        "px-[calc((100cqw-100%)/2)] pt-5 pb-6 sm:pt-6 sm:pb-9",
       )}
     >
-      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+      <div className="flex flex-col justify-between gap-3 sm:gap-4 lg:flex-row lg:items-end">
         <div className="min-w-0">
           {back ? (
             <Link
               href={back.href}
-              className="mb-3 inline-flex h-8 max-w-full items-center gap-1 rounded-full bg-white/10 pr-3.5 pl-2 text-[13px] font-semibold text-white transition-colors hover:bg-white/20"
+              className="mb-2.5 inline-flex h-8 max-w-full items-center gap-1 rounded-full bg-white/10 pr-3 pl-2 text-[12px] font-semibold text-white transition-colors hover:bg-white/20 sm:mb-3 sm:pr-3.5 sm:text-[13px]"
             >
               <ChevronLeft className="size-4 shrink-0" aria-hidden />
               <span className="truncate">{back.label}</span>
             </Link>
           ) : null}
+
           {overline ? (
-            <p className="inline-flex rounded-md bg-white/10 px-2.5 py-1 text-[12px] font-bold text-gold">
+            <p className="inline-flex rounded-md bg-white/10 px-2.5 py-1 text-[11px] font-bold text-gold sm:text-[12px]">
               {overline}
             </p>
           ) : null}
+
           {context ? (
-            <p className="truncate text-[13px] text-brand-200">{context}</p>
+            <p className="line-clamp-2 text-[12px] leading-snug text-brand-200 sm:truncate sm:text-[13px]">
+              {context}
+            </p>
           ) : null}
+
           <h1
             className={cn(
-              "text-[28px] leading-9 font-bold tracking-[-0.01em] text-white sm:text-[34px] sm:leading-[42px]",
+              "text-[24px] leading-tight font-bold tracking-[-0.01em] break-words text-white sm:text-[32px] sm:leading-[40px] lg:text-[34px] lg:leading-[42px]",
               (overline || context) && "mt-1",
             )}
           >
             {title}
           </h1>
+
           {description ? (
-            <p className="mt-1.5 max-w-2xl text-[14px] text-brand-200">
+            <p className="mt-1.5 max-w-2xl text-[13px] leading-relaxed text-brand-200 sm:text-[14px]">
               {description}
             </p>
           ) : null}
         </div>
+
         {actions ? (
           <div
             className={cn(
@@ -586,6 +684,7 @@ export function Stat({
   icon: Icon,
   iconTone = "brand",
   href,
+  highlighted = false,
 }: {
   label: string;
   value: string;
@@ -596,26 +695,29 @@ export function Stat({
   icon?: React.ComponentType<{ className?: string }>;
   iconTone?: keyof typeof STAT_ICON_TONES;
   href?: string;
+  highlighted?: boolean;
 }) {
   const cls = cn(
-    "flex items-start justify-between gap-3 rounded-2xl bg-canvas p-4 shadow-card sm:p-5",
-    href && "transition-shadow hover:shadow-pop",
+    "flex h-full min-w-0 items-start justify-between gap-2 rounded-2xl bg-canvas p-3.5 shadow-card transition-all sm:gap-3 sm:p-5",
+    highlighted && "bg-warning-bg/25 ring-2 ring-gold/80",
+    href && "hover:shadow-pop active:scale-[0.99]",
   );
   const content = (
     <>
-      <div className="min-w-0">
-        <p className="text-[13px] leading-4 font-bold text-muted sm:truncate sm:text-[13.5px]">
+      <div className="min-w-0 flex-1 flex-col">
+        <p className="line-clamp-2 min-h-[2rem] text-[13px] leading-4 font-bold text-muted sm:truncate sm:line-clamp-1 sm:text-[15px]">
           {label}
         </p>
         <p
           className={cn(
-            "tabular mt-2 font-mono text-[24px] leading-none font-semibold sm:text-[28px]",
+            "tabular mt-2 font-mono text-[22px] leading-none font-semibold sm:text-[28px]",
+            highlighted && "inline-block w-fit rounded-lg bg-gold/25 px-2 py-1 font-bold text-deep",
             STAT_VALUE_TONES[valueTone],
           )}
         >
           {value}
           {unit && value !== "—" ? (
-            <span className="ml-1 text-[16px] font-medium text-muted">
+            <span className="ml-1 text-[13.5px] font-medium text-muted sm:text-[16px]">
               {unit}
             </span>
           ) : null}
@@ -623,9 +725,9 @@ export function Stat({
         {hint ? (
           <p
             className={cn(
-              "mt-2 text-[12px] leading-4 sm:truncate",
+              "mt-2 text-[12.5px] leading-4 sm:truncate sm:text-[15px]",
               hintTone === "success" && "font-medium text-leaf",
-              hintTone === "warning" && "font-medium text-[#b07d00]",
+              hintTone === "warning" && "font-semibold text-[#9a6b00]",
               hintTone === "muted" && "text-muted",
             )}
           >
@@ -636,11 +738,11 @@ export function Stat({
       {Icon ? (
         <span
           className={cn(
-            "grid size-11 shrink-0 place-items-center rounded-2xl max-sm:hidden",
+            "grid size-10 shrink-0 place-items-center rounded-2xl sm:size-11",
             STAT_ICON_TONES[iconTone],
           )}
         >
-          <Icon className="size-5" aria-hidden />
+          <Icon className="size-4.5 sm:size-5" aria-hidden />
         </span>
       ) : null}
     </>

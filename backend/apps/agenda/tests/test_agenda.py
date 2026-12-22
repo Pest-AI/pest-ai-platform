@@ -201,11 +201,12 @@ def test_priorites_classees_par_gravite(agent, agent_user, org, farmer, parcel):
     assert rows[1]["kind"] == "help" and "sans réponse depuis 2 j" in rows[1]["reason"]
     assert rows[2]["parcel"]["local_name"] == "Champ d'Awa"
     assert not rows[0]["planned"]
-    agent.post(
-        A,
-        {"parcel": str(parcel.pk), "starts_at": (now + timedelta(minutes=5)).isoformat()},
-        format="json",
-    )
+    # Une visite aujourd'hui : dans 5 minutes, sauf si cela tombe le lendemain (CI lancée
+    # juste avant minuit) ; alors 5 minutes plus tôt, le même jour.
+    soon = now + timedelta(minutes=5)
+    if timezone.localdate(soon) != timezone.localdate(now):
+        soon = now - timedelta(minutes=5)
+    agent.post(A, {"parcel": str(parcel.pk), "starts_at": soon.isoformat()}, format="json")
     assert agent.get(P).json()[0]["planned"] is True
 
 

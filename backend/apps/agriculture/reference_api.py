@@ -381,3 +381,163 @@ class CalendarProposalsView(APIView):
             raise ValidationError({"year": "Année invalide."})
         rows = calendar_proposals.proposals(zone, year)
         return Response(CalendarProposalSerializer(rows, many=True).data)
+
+
+# ── Lot 24H : campagnes proposées à la coopérative ──────────────────────────────
+
+
+class _ZoneRefSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    name = serializers.CharField()
+
+
+class _ReferenceOptionSerializer(serializers.Serializer):
+    reference = ReferenceCampaignSerializer()
+    taken = serializers.BooleanField(help_text="La coopérative a déjà une campagne d'après elle.")
+
+
+class CampaignOptionsSerializer(serializers.Serializer):
+    zone = _ZoneRefSerializer(allow_null=True)
+    year = serializers.IntegerField()
+    under_contract = serializers.BooleanField(
+        help_text="Vrai si la coopérative a des contrats : chaque campagne doit être couverte."
+    )
+    references = _ReferenceOptionSerializer(many=True)
+    calendar = CalendarProposalSerializer(many=True)
+
+
+class FromReferenceRequestSerializer(serializers.Serializer):
+    reference = serializers.UUIDField()
+    name = serializers.CharField(max_length=150, required=False, allow_blank=True)
+
+
+# ── Lot 24H : coopératives à renouveler ──────────────────────────────────────
+
+
+class _RenewalOrgSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+
+
+class _RenewalRefSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    start_date = serializers.DateField()
+    window = WindowSerializer()
+
+
+class _RenewalContractSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    offer_name = serializers.CharField()
+    end_date = serializers.DateField(allow_null=True)
+    status = serializers.CharField()
+    seasons = serializers.IntegerField(allow_null=True)
+    seasons_used = serializers.IntegerField()
+
+
+class RenewalSerializer(serializers.Serializer):
+    organization = _RenewalOrgSerializer()
+    reference = _RenewalRefSerializer()
+    last_contract = _RenewalContractSerializer(allow_null=True)
+    reason = serializers.CharField()
+
+
+def renewals(today=None) -> list[dict]:
+    """Coopératives sous contrat d'une zone où une campagne type est publiée et actuelle, sans
+    campagne d'après elle et sans contrat qui la couvrirait."""
+    from apps.agriculture import calendar_proposals, coverage
+    from apps.contracts.models import OrganizationContract
+
+    out = []
+    refs = (
+        ReferenceCampaign.objects.filter(status=ReferenceStatus.PUBLISHED)
+        .filter(references.current_q(today))
+        .select_related("zone")
+        .order_by("start_date")
+    )
+    for ref in refs:
+        window = calendar_proposals.window_status(
+            start=ref.start_date,
+            sowing_start=ref.sowing_start,
+            sowing_end=ref.sowing_end,
+            end=ref.end_date,
+            today=today,
+        )
+        if window.state in ("too_late", "past"):
+            continue
+        orgs = (
+            Organization.objects.filter(agro_zone=ref.zone, is_archived=False, status="active")
+            .exclude(organization_type="pest_ai")
+            .filter(contracts__isnull=False)
+            .exclude(
+                pk__in=AgriculturalCampaign.objects.filter(reference=ref, is_archived=False).values(
+                    "organization_id"
+                )
+            )
+            .distinct()
+            .order_by("name")
+        )
+        for org in orgs:
+            if coverage.covering_contract(org, ref.start_date, ref.end_date):
+                continue
+            last = (
+                OrganizationContract.objects.filter(organization=org, cancelled_at__isnull=True)
+                .select_related("offer")
+                .order_by("-start_date")
+                .first()
+            )
+            if last is None:
+                reason = "Aucun contrat en cours."
+            elif last.end_date and last.end_date < ref.start_date:
+                ended = last.end_date.strftime("%d/%m/%Y")
+                reason = f"Le contrat se termine le {ended}, avant la campagne."
+            elif last.start_date > ref.end_date:
+                begins = last.start_date.strftime("%d/%m/%Y")
+                reason = f"Le contrat ne commence que le {begins}, après la campagne."
+            elif not coverage.has_room(last):
+                reason = "Toutes les campagnes du contrat sont utilisées."
+            else:
+                reason = "Aucun contrat ne couvre la période de la campagne."
+            out.append(
+                {
+                    "organization": {"id": org.pk, "name": org.name},
+                    "reference": {
+                        "id": ref.pk,
+                        "name": ref.name,
+                        "start_date": ref.start_date,
+                        "window": calendar_proposals.window_dict(window),
+                    },
+                    "last_contract": (
+                        {
+                            "id": last.pk,
+                            "offer_name": last.offer.name,
+                            "end_date": last.end_date,
+                            "status": last.status_on(),
+                            "seasons": last.duration_seasons,
+                            "seasons_used": coverage.seasons_used(last),
+                        }
+                        if last
+                        else None
+                    ),
+                    "reason": reason,
+                }
+            )
+    return out
+
+
+class RenewalsView(APIView):
+    """Coopératives dont le contrat ne couvre pas la prochaine campagne de leur zone."""
+
+    permission_classes = [IsAuthenticated, PlatformPermission]
+    required_permissions = {"GET": READ}
+
+    @extend_schema(
+        tags=["platform"],
+        summary="Contrats à renouveler",
+        description="Lot 24H. Pour chaque campagne type publiée et encore ouverte à l'enrôlement, "
+        "les coopératives sous contrat de la zone sans campagne d'après elle et sans contrat qui "
+        "la couvrirait (fin du contrat avant la campagne, ou campagnes toutes utilisées).",
+        responses=RenewalSerializer(many=True),
+    )
+    def get(self, request):
+        return Response(RenewalSerializer(renewals(), many=True).data)

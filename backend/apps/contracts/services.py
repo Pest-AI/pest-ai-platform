@@ -101,6 +101,10 @@ def sign_contract(*, organization, offer: Offer, start_date, by, end_date=None, 
     )
     contract.full_clean()
     contract.save()
+    # Lot 24H : les campagnes de la période encore sans contrat lui sont rattachées.
+    from apps.agriculture.coverage import attach_campaigns
+
+    attach_campaigns(contract)
     return contract
 
 

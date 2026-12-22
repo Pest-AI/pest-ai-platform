@@ -123,6 +123,104 @@ paths:
               schema:
                 $ref: '#/components/schemas/AgendaItem'
           description: ''
+  /api/v1/agronomist/advice/:
+    get:
+      operationId: agronomist_advice_list
+      description: Les 50 derniers conseils écrits pour les producteurs de ses coopératives.
+      summary: Mes conseils envoyés
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Advice'
+          description: ''
+    post:
+      operationId: agronomist_advice_create
+      description: 'Un conseil pour les producteurs d''une de ses coopératives (une
+        culture ou toutes) : notification dans leur app et en tête de leurs conseils
+        pendant 14 jours. Les producteurs sans compte ne le reçoivent pas.'
+      summary: Envoyer un conseil aux producteurs
+      tags:
+      - diagnostics
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdviceWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdviceWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdviceWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Advice'
+          description: ''
+  /api/v1/agronomist/advice/{id}/audio/:
+    get:
+      operationId: agronomist_advice_audio_retrieve
+      description: L'agronome réécoute un message vocal qu'il a envoyé.
+      summary: Réécouter mon conseil vocal
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            audio/*:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/agronomist/advice/audience/:
+    get:
+      operationId: agronomist_advice_audience_retrieve
+      summary: Qui recevra le conseil
+      parameters:
+      - in: query
+        name: crop
+        schema:
+          type: string
+        description: Code de culture.
+      - in: query
+        name: organization
+        schema:
+          type: string
+        description: Coopérative.
+        required: true
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Audience'
+          description: ''
   /api/v1/agronomist/hotspots/:
     get:
       operationId: agronomist_hotspots_list
@@ -149,6 +247,135 @@ paths:
                 items:
                   $ref: '#/components/schemas/Hotspot'
           description: ''
+  /api/v1/agronomist/invitations/:
+    get:
+      operationId: agronomist_invitations_list
+      summary: Mes invitations à rejoindre une coopérative
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Invitation'
+          description: ''
+  /api/v1/agronomist/invitations/{organization_id}/accept/:
+    post:
+      operationId: agronomist_invitations_accept_create
+      description: Accepter ou refuser l'invitation d'une coopérative.
+      summary: Répondre à une invitation (accepter ou refuser)
+      parameters:
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/agronomist/invitations/{organization_id}/decline/:
+    post:
+      operationId: agronomist_invitations_decline_create
+      description: Accepter ou refuser l'invitation d'une coopérative.
+      summary: Répondre à une invitation (accepter ou refuser)
+      parameters:
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/agronomist/knowledge/assign/:
+    post:
+      operationId: agronomist_knowledge_assign_create
+      summary: Réattribuer une fiche (agronome principal)
+      tags:
+      - diagnostics
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AssignRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AssignRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/agronomist/knowledge/queue/:
+    get:
+      operationId: agronomist_knowledge_queue_retrieve
+      summary: Fiches de la base à valider, et par qui
+      parameters:
+      - in: query
+        name: scope
+        schema:
+          type: string
+          enum:
+          - all
+          - mine
+          - unassigned
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Queue'
+          description: ''
+  /api/v1/agronomist/map/:
+    get:
+      operationId: agronomist_map_retrieve
+      description: Emprise, cultures en place et coopératives de la carte de l'agronome.
+      summary: Synthèse de la carte de l'agronome
+      parameters:
+      - in: query
+        name: crop
+        schema:
+          type: string
+        description: Code de culture.
+      - in: query
+        name: organization
+        schema:
+          type: string
+        description: Coopérative.
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgronomistMapSummary'
+          description: ''
   /api/v1/agronomist/me/:
     get:
       operationId: agronomist_me_retrieve
@@ -163,6 +390,67 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MyAgronomist'
+          description: ''
+  /api/v1/agronomist/organizations/:
+    get:
+      operationId: agronomist_organizations_list
+      description: 'Une carte par organisation suivie : campagne en cours et étape,
+        enrôlement face aux objectifs, diagnostics en attente, cycles en retard, demandes
+        d''aide ouvertes. Celles où l''agronome doit agir viennent d''abord.'
+      summary: Mes coopératives (agronome référent)
+      parameters:
+      - in: query
+        name: all
+        schema:
+          type: boolean
+        description: 'Lot 26A : toutes les coopératives (agronome principal seulement).'
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MyCooperative'
+          description: ''
+  /api/v1/agronomist/parcels/map/:
+    get:
+      operationId: agronomist_parcels_map_retrieve
+      description: Parcelles des coopératives dont il est le référent, dans l'emprise
+        `bbox` (obligatoire, au plus 1000). Propriétés de la carte du réseau, plus
+        l'alerte de surveillance (diagnostic en attente) et le diagnostic à traiter.
+      summary: Carte de l'agronome (GeoJSON)
+      parameters:
+      - in: query
+        name: bbox
+        schema:
+          type: string
+        description: minLon,minLat,maxLon,maxLat
+        required: true
+      - in: query
+        name: crop
+        schema:
+          type: string
+        description: Code de culture.
+      - in: query
+        name: organization
+        schema:
+          type: string
+        description: Coopérative.
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgronomistMap'
           description: ''
   /api/v1/agronomist/summary/:
     get:
@@ -180,6 +468,301 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AgronomistSummary'
+          description: ''
+  /api/v1/agronomist/team/:
+    get:
+      operationId: agronomist_team_retrieve
+      summary: Équipe agronomique (agronomes principaux)
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+          description: ''
+  /api/v1/agronomist/team/designate/:
+    post:
+      operationId: agronomist_team_designate_create
+      description: Réservé aux agronomes principaux. L'agronome reçoit une invitation
+        à accepter ; l'ancien référent perd l'accès. Se désigner soi-même ne demande
+        pas d'acceptation.
+      summary: Désigner l'agronome référent d'une coopérative (invitation)
+      tags:
+      - diagnostics
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DesignateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DesignateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DesignateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/agronomist/todo/:
+    get:
+      operationId: agronomist_todo_retrieve
+      description: 'Une liste unique, rangée en trois niveaux : urgent, cette semaine,
+        quand vous pouvez. Les lignes d''une coopérative s''ouvrent dans son espace.'
+      summary: À faire de l'agronome
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+          description: ''
+  /api/v1/agronomy/tasks/:
+    get:
+      operationId: agronomy_tasks_list
+      description: 'Les tâches de l''utilisateur. Un agronome principal peut demander
+        celles d''une personne (`assignee`) ou de toute l''équipe (`assignee=all`).
+        Filtre de période (`from`, `to`) : tâches qui chevauchent la période. Les
+        tâches annulées n''apparaissent jamais.'
+      summary: Tâches
+      parameters:
+      - in: query
+        name: assignee
+        schema:
+          type: string
+        description: '`me` (défaut), `all` ou un identifiant.'
+      - in: query
+        name: from
+        schema:
+          type: string
+        description: AAAA-MM-JJ
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: '`open`, `done` ou une étape.'
+      - in: query
+        name: to
+        schema:
+          type: string
+        description: AAAA-MM-JJ
+      tags:
+      - Programme de l'équipe agronomique
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+          description: ''
+    post:
+      operationId: agronomy_tasks_create
+      summary: Confier une tâche
+      tags:
+      - Programme de l'équipe agronomique
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TaskWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TaskWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          description: ''
+  /api/v1/agronomy/tasks/{id}/:
+    get:
+      operationId: agronomy_tasks_retrieve
+      summary: Une tâche
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Programme de l'équipe agronomique
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          description: ''
+    patch:
+      operationId: agronomy_tasks_partial_update
+      description: 'Agronome principal ou console : titre, dates, charge, personne…'
+      summary: Modifier une tâche
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Programme de l'équipe agronomique
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTaskWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedTaskWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedTaskWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          description: ''
+  /api/v1/agronomy/tasks/{id}/cancel/:
+    post:
+      operationId: agronomy_tasks_cancel_create
+      description: La tâche disparaît des écrans ; elle reste dans l'historique.
+      summary: Annuler une tâche
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Programme de l'équipe agronomique
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/agronomy/tasks/{id}/status/:
+    post:
+      operationId: agronomy_tasks_status_create
+      description: À faire, en cours, terminée (avec un compte rendu facultatif).
+      summary: Avancer une tâche
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Programme de l'équipe agronomique
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskStatusWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TaskStatusWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TaskStatusWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          description: ''
+  /api/v1/agronomy/tasks/context/:
+    get:
+      operationId: agronomy_tasks_context_retrieve
+      summary: Droits et charge de l'équipe
+      tags:
+      - Programme de l'équipe agronomique
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkplanContext'
+          description: ''
+  /api/v1/agronomy/tasks/plan/:
+    get:
+      operationId: agronomy_tasks_plan_retrieve
+      description: Console seulement. Les lignes du plan (culture × travail), leurs
+        dates, leur charge, la répartition par défaut (a/b) et la personne qui a déjà
+        reçu la ligne.
+      summary: Plan de démarrage 2027
+      tags:
+      - Programme de l'équipe agronomique
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+          description: ''
+    post:
+      operationId: agronomy_tasks_plan_create
+      description: 'Une personne par ligne. Les lignes déjà attribuées sont ignorées.
+        `dry_run` : calcule la charge de chacun sans rien créer.'
+      summary: Attribuer le plan de démarrage
+      tags:
+      - Programme de l'équipe agronomique
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanApplyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PlanApplyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PlanApplyRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanResult'
           description: ''
   /api/v1/auth/activate/:
     post:
@@ -236,6 +819,61 @@ paths:
       responses:
         '200':
           description: Session fermée.
+  /api/v1/auth/password-reset/:
+    post:
+      operationId: auth_password_reset_create
+      description: 'Envoie un lien pour choisir un nouveau mot de passe (valable 1
+        heure, une seule fois). Compte invité mais pas encore activé : renvoie l''invitation
+        avec un nouveau code. Réponse identique que l''adresse ait un compte ou non.'
+      summary: Mot de passe oublié
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '204':
+          description: Demande prise en compte.
+        '429':
+          description: 'Trop de demandes : réessayez plus tard.'
+  /api/v1/auth/password-reset/confirm/:
+    post:
+      operationId: auth_password_reset_confirm_create
+      description: Lien reçu par e-mail (`uid`, `token`) et nouveau mot de passe.
+        Toutes les sessions ouvertes sont fermées.
+      summary: Choisir un nouveau mot de passe
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirmRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirmRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirmRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '204':
+          description: 'Mot de passe changé : la personne se reconnecte.'
+        '400':
+          description: Lien expiré ou déjà utilisé, ou mot de passe trop faible.
   /api/v1/auth/pin/:
     post:
       operationId: auth_pin_create
@@ -665,6 +1303,86 @@ paths:
               schema:
                 $ref: '#/components/schemas/Campaign'
           description: ''
+  /api/v1/campaigns/{id}/enrolment/:
+    get:
+      operationId: campaigns_enrolment_retrieve
+      description: 'Lot 24J. Producteurs rattachés à la coopérative, ceux de la campagne
+        précédente en tête, avec leur décision (enrolled, left, pending) et les comptes
+        : ré-enrôlés, nouveaux, ne continuent pas, à confirmer.'
+      summary: 'Ré-enrôlement : producteurs à confirmer'
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) campagne agricole.
+        required: true
+      tags:
+      - agriculture
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignRoster'
+          description: ''
+  /api/v1/campaigns/{id}/enrolment/decide/:
+    post:
+      operationId: campaigns_enrolment_decide_create
+      description: Lot 24J. Décision modifiable ; rejouée telle quelle depuis l'app
+        terrain hors ligne (file d'envoi).
+      summary: 'Ré-enrôlement : enrôler un producteur ou noter qu''il ne continue
+        pas'
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) campagne agricole.
+        required: true
+      tags:
+      - agriculture
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrolmentDecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EnrolmentDecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EnrolmentDecisionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrolmentDecisionResult'
+          description: ''
   /api/v1/campaigns/{id}/report/:
     get:
       operationId: campaigns_report_retrieve
@@ -729,6 +1447,58 @@ paths:
           type: integer
       tags:
       - agriculture
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCampaignStageList'
+          description: ''
+  /api/v1/campaigns/{id}/stages/dates/:
+    post:
+      operationId: campaigns_stages_dates_create
+      description: 'Lot 24I. Dates d''entrée des étapes déjà commencées (campagne
+        en route avant la frise) : dans l''ordre des étapes, jamais dans le futur
+        ; chaque étape se termine à l''entrée dans la suivante.'
+      summary: Corriger les dates des étapes passées
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) campagne agricole.
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      tags:
+      - agriculture
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampaignStageDatesRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CampaignStageDatesRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CampaignStageDatesRequest'
+        required: true
       security:
       - jwtAuth: []
       responses:
@@ -840,6 +1610,79 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedCampaignStageList'
+          description: ''
+  /api/v1/campaigns/from-reference/:
+    post:
+      operationId: campaigns_from_reference_create
+      description: Lot 24H. Saison, année, dates et spéculations héritées de la campagne
+        type (publiée, actuelle, de la zone de la coopérative). Refusé si la coopérative
+        est sous contrat et qu'aucun contrat ne couvre la campagne (« Contrat à renouveler
+        »).
+      summary: Créer la campagne d'après une campagne type
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - agriculture
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FromReferenceRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FromReferenceRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FromReferenceRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Campaign'
+          description: ''
+  /api/v1/campaigns/options/:
+    get:
+      operationId: campaigns_options_retrieve
+      description: 'Lot 24H. Pour la zone de la coopérative et l''année choisie (par
+        défaut l''année en cours) : campagnes types publiées et actuelles de PEST
+        AI, puis campagnes possibles selon le calendrier cultural (dates calculées,
+        état à la date du jour). Contrat : celui qui couvrirait une campagne commençant
+        à la date indiquée.'
+      summary: Campagnes proposées à la coopérative
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: query
+        name: year
+        schema:
+          type: integer
+      tags:
+      - agriculture
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignOptions'
           description: ''
   /api/v1/communes/:
     get:
@@ -1598,6 +2441,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/Crop'
           description: ''
+  /api/v1/diagnostic-discussion/colleagues/:
+    get:
+      operationId: diagnostic_discussion_colleagues_list
+      summary: Collègues de l'équipe PEST AI à qui demander un avis
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Colleague'
+          description: ''
   /api/v1/diagnostic-reviews/:
     get:
       operationId: diagnostic_reviews_list
@@ -1614,6 +2474,13 @@ paths:
         name: crop
         schema:
           type: string
+      - in: query
+        name: escalated
+        schema:
+          type: string
+          enum:
+          - '1'
+        description: 'Lot 26D : seulement les demandes remontées aux principaux.'
       - name: page
         required: false
         in: query
@@ -1727,6 +2594,118 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/QueueDetail'
+          description: ''
+  /api/v1/diagnostic-reviews/{id}/discussion/:
+    get:
+      operationId: diagnostic_reviews_discussion_retrieve
+      summary: Discussion interne d'un diagnostic
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Thread'
+          description: ''
+    post:
+      operationId: diagnostic_reviews_discussion_create
+      summary: Écrire dans la discussion (texte ou note vocale)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - diagnostics
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostMessageRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PostMessageRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PostMessageRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Thread'
+          description: ''
+  /api/v1/diagnostic-reviews/{id}/discussion/{message_id}/audio/:
+    get:
+      operationId: diagnostic_reviews_discussion_audio_retrieve
+      summary: Écouter une note vocale de la discussion
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: message_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: Audio.
+  /api/v1/diagnostic-reviews/{id}/discussion/consult/:
+    post:
+      operationId: diagnostic_reviews_discussion_consult_create
+      summary: Demander l'avis d'un collègue de l'équipe PEST AI
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - diagnostics
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsultRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConsultRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConsultRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Thread'
           description: ''
   /api/v1/diagnostic-reviews/{id}/followup/:
     post:
@@ -2812,7 +3791,7 @@ paths:
           - to_review
           - validated
         description: 'Statut du problème ; `to_review` : fiche dont au moins un élément
-          est à valider.'
+          est à valider. Sans statut : tous sauf les retirés.'
       - in: query
         name: type
         schema:
@@ -4002,6 +4981,178 @@ paths:
               schema:
                 $ref: '#/components/schemas/KnowledgeSummary'
           description: ''
+  /api/v1/knowledge/varieties/:
+    get:
+      operationId: knowledge_varieties_list
+      description: 'Variétés des cultures : proposées par PEST AI ou un agronome,
+        validées par un principal.'
+      summary: Variétés
+      parameters:
+      - in: query
+        name: crop
+        schema:
+          type: string
+        description: Code de la culture.
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: proposed, validated, retired ; par défaut toutes sauf retirées.
+      tags:
+      - variétés
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Variety'
+          description: ''
+    post:
+      operationId: knowledge_varieties_create
+      description: 'Variétés des cultures : proposées par PEST AI ou un agronome,
+        validées par un principal.'
+      summary: Proposer une variété
+      tags:
+      - variétés
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VarietyWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VarietyWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VarietyWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Variety'
+          description: ''
+  /api/v1/knowledge/varieties/{id}/:
+    get:
+      operationId: knowledge_varieties_retrieve
+      description: 'Variétés des cultures : proposées par PEST AI ou un agronome,
+        validées par un principal.'
+      summary: Variété
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) variété.
+        required: true
+      tags:
+      - variétés
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Variety'
+          description: ''
+    patch:
+      operationId: knowledge_varieties_partial_update
+      description: Une variété validée qu'on modifie repasse « à confirmer ».
+      summary: Modifier une variété
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) variété.
+        required: true
+      tags:
+      - variétés
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedVarietyWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedVarietyWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedVarietyWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Variety'
+          description: ''
+  /api/v1/knowledge/varieties/{id}/decide/:
+    post:
+      operationId: knowledge_varieties_decide_create
+      description: Réservé aux agronomes principaux et à la console (lot 30B).
+      summary: Valider, retirer ou remettre à confirmer
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) variété.
+        required: true
+      tags:
+      - variétés
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VarietyDecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VarietyDecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VarietyDecisionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Variety'
+          description: ''
+  /api/v1/knowledge/varieties/summary/:
+    get:
+      operationId: knowledge_varieties_summary_list
+      description: 'Variétés des cultures : proposées par PEST AI ou un agronome,
+        validées par un principal.'
+      summary: Variétés par culture
+      tags:
+      - variétés
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VarietySummary'
+          description: ''
   /api/v1/knowledge/zone-contexts/:
     post:
       operationId: knowledge_zone_contexts_create
@@ -4287,7 +5438,9 @@ paths:
       operationId: me_advice_audio_create
       description: 'Audio WAV du conseil (synthèse ADIA, voix wolof ; le français
         est lu aussi). Gardé après la première lecture : jamais refacturé. 503 si
-        la voix n''est pas activée ou ne répond pas, 429 au-delà de la limite du jour.'
+        la voix n''est pas activée ou ne répond pas, 429 au-delà de la limite du jour.
+        Lot 25E : un conseil `recorded` renvoie le message vocal de l''agronome (audio/webm,
+        ogg ou mp4).'
       summary: Écouter un conseil
       parameters:
       - in: header
@@ -5143,6 +6296,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Membership'
+          description: ''
+  /api/v1/memberships/{id}/reset-access/:
+    post:
+      operationId: memberships_reset_access_create
+      description: 'Lot 28C : mot de passe ou code oublié. Le mot de passe et le code
+        PIN du compte sont effacés, ses sessions ouvertes fermées, et un nouveau code
+        d''activation est renvoyé une seule fois (envoyé aussi par e-mail aux agronomes
+        et aux membres d''ONG). Ses données ne bougent pas.'
+      summary: Réinitialiser l'accès
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) adhésion.
+        required: true
+      tags:
+      - memberships
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivationCode'
           description: ''
   /api/v1/memberships/{id}/revoke/:
     post:
@@ -7587,6 +8775,33 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlatformAgent'
           description: ''
+  /api/v1/platform/agents/{id}/reset-access/:
+    post:
+      operationId: platform_agents_reset_access_create
+      description: 'Lot 28C : mot de passe ou code oublié. Le mot de passe et le code
+        PIN du compte sont effacés, ses sessions ouvertes fermées, et un nouveau code
+        d''activation est renvoyé une seule fois (envoyé aussi par e-mail aux agronomes
+        et aux membres d''ONG). Ses données ne bougent pas.'
+      summary: Réinitialiser l'accès
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) adhésion.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivationCode'
+          description: ''
   /api/v1/platform/agents/{id}/revoke/:
     post:
       operationId: platform_agents_revoke_create
@@ -7860,6 +9075,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlatformAgronomist'
+          description: ''
+  /api/v1/platform/agronomists/{id}/reset-access/:
+    post:
+      operationId: platform_agronomists_reset_access_create
+      description: 'Lot 28C : mot de passe ou code oublié. Le mot de passe et le code
+        PIN du compte sont effacés, ses sessions ouvertes fermées, et un nouveau code
+        d''activation est renvoyé une seule fois (envoyé aussi par e-mail aux agronomes
+        et aux membres d''ONG). Ses données ne bougent pas.'
+      summary: Réinitialiser l'accès
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) adhésion.
+        required: true
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivationCode'
           description: ''
   /api/v1/platform/agronomists/{id}/revoke/:
     post:
@@ -9165,6 +10407,455 @@ paths:
               schema:
                 $ref: '#/components/schemas/OpenAccount'
           description: ''
+  /api/v1/platform/programs/:
+    get:
+      operationId: platform_programs_list
+      description: Tous les programmes, ou ceux d'une organisation (porteuse ou participante).
+      summary: Programmes
+      parameters:
+      - in: query
+        name: organization
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - Programmes
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Program'
+          description: ''
+    post:
+      operationId: platform_programs_create
+      summary: Créer un programme
+      tags:
+      - Programmes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgramWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProgramWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProgramWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Program'
+          description: ''
+  /api/v1/platform/programs/{id}/:
+    get:
+      operationId: platform_programs_retrieve
+      summary: Un programme
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Programmes
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Program'
+          description: ''
+    patch:
+      operationId: platform_programs_partial_update
+      description: La porteuse ne change pas.
+      summary: Modifier un programme
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Programmes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProgramWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedProgramWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedProgramWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Program'
+          description: ''
+  /api/v1/platform/programs/{id}/close/:
+    post:
+      operationId: platform_programs_close_create
+      summary: Clôturer un programme
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Programmes
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Program'
+          description: ''
+  /api/v1/platform/programs/{id}/participants/:
+    post:
+      operationId: platform_programs_participants_create
+      description: La participation commence en partage agrégé.
+      summary: Inscrire une coopérative
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Programmes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParticipantWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ParticipantWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ParticipantWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Program'
+          description: ''
+  /api/v1/platform/programs/{id}/participants/{participation_pk}/withdraw/:
+    post:
+      operationId: platform_programs_participants_withdraw_create
+      summary: Retirer une coopérative
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: participation_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Programmes
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Program'
+          description: ''
+  /api/v1/platform/prospects/:
+    get:
+      operationId: platform_prospects_list
+      description: 'Toutes les fiches qui correspondent aux filtres (2 000 au plus),
+        sans pagination : la console les affiche en liste et en tableau Kanban.'
+      summary: Coopératives du répertoire
+      parameters:
+      - in: query
+        name: department
+        schema:
+          type: string
+      - in: query
+        name: due
+        schema:
+          type: boolean
+        description: Prochaine action due.
+      - in: query
+        name: has_phone
+        schema:
+          type: boolean
+      - in: query
+        name: owner
+        schema:
+          type: string
+        description: '`me`, `none` ou l''identifiant d''une personne.'
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Nom, président·e, commune ou téléphone.
+      - in: query
+        name: sector
+        schema:
+          type: string
+        description: Filière, ou `farming` (filières agricoles, par défaut) ou `all`.
+      - in: query
+        name: stage
+        schema:
+          type: string
+        description: 'Étape (plusieurs : séparées par des virgules).'
+      - in: query
+        name: women_led
+        schema:
+          type: boolean
+      tags:
+      - Répertoire des coopératives
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProspectList'
+          description: ''
+  /api/v1/platform/prospects/{id}/:
+    get:
+      operationId: platform_prospects_retrieve
+      summary: Fiche d'une coopérative
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Répertoire des coopératives
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProspectDetail'
+          description: ''
+    patch:
+      operationId: platform_prospects_partial_update
+      summary: Modifier une fiche
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Répertoire des coopératives
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProspectWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedProspectWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedProspectWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProspectDetail'
+          description: ''
+  /api/v1/platform/prospects/{id}/activities/:
+    post:
+      operationId: platform_prospects_activities_create
+      description: Appel, visite, réunion ou note. Un échange fait passer une fiche
+        « À contacter » à « Contactée ».
+      summary: Noter un échange
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Répertoire des coopératives
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProspectActivityWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProspectActivityWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProspectActivityWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProspectDetail'
+          description: ''
+  /api/v1/platform/prospects/{id}/organization/:
+    post:
+      operationId: platform_prospects_organization_create
+      description: Fait passer la fiche à « Ouverte sur PEST AI ».
+      summary: Relier l'organisation ouverte
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Répertoire des coopératives
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProspectLinkWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProspectLinkWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProspectLinkWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProspectDetail'
+          description: ''
+  /api/v1/platform/prospects/{id}/stage/:
+    post:
+      operationId: platform_prospects_stage_create
+      description: « Ouverte sur PEST AI » demande une organisation reliée.
+      summary: Changer d'étape
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Répertoire des coopératives
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProspectStageWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProspectStageWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProspectStageWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProspectDetail'
+          description: ''
+  /api/v1/platform/prospects/import/:
+    post:
+      operationId: platform_prospects_import_create
+      description: 'Classeur Excel avec ou sans ligne de titres (le registre de la
+        DRDR de Saint-Louis est reconnu tel quel). Sans `confirm` : **aperçu**, rien
+        n''est créé. Avec `confirm` : seules les coopératives absentes du répertoire
+        (même nom, même commune) sont créées, à l''étape « À contacter » ; aucune
+        fiche existante n''est modifiée.'
+      summary: Importer un registre de coopératives
+      tags:
+      - Répertoire des coopératives
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProspectImportUploadRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProspectImportReport'
+          description: ''
+  /api/v1/platform/prospects/summary/:
+    get:
+      operationId: platform_prospects_summary_retrieve
+      description: Sur tout le répertoire (filières agricoles pour les étapes), et
+        l'équipe PEST AI qui peut suivre une coopérative.
+      summary: Chiffres du répertoire
+      tags:
+      - Répertoire des coopératives
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProspectSummary'
+          description: ''
   /api/v1/platform/reference-campaigns/:
     get:
       operationId: platform_reference_campaigns_list
@@ -9336,6 +11027,27 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ReferenceCampaign'
+          description: ''
+  /api/v1/platform/renewals/:
+    get:
+      operationId: platform_renewals_list
+      description: Lot 24H. Pour chaque campagne type publiée et encore ouverte à
+        l'enrôlement, les coopératives sous contrat de la zone sans campagne d'après
+        elle et sans contrat qui la couvrirait (fin du contrat avant la campagne,
+        ou campagnes toutes utilisées).
+      summary: Contrats à renouveler
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Renewal'
           description: ''
   /api/v1/platform/services/:
     get:
@@ -10119,6 +11831,34 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MembershipNumberProposal'
+          description: ''
+  /api/v1/programs/:
+    get:
+      operationId: programs_list
+      description: Programmes portés par l'organisation active et leurs coopératives
+        participantes (aucune donnée des coopératives).
+      summary: Nos programmes
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - Programmes
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Program'
           description: ''
   /api/v1/push/key/:
     get:
@@ -11183,9 +12923,68 @@ components:
           type: string
           format: date-time
           readOnly: true
+        invitation_email:
+          readOnly: true
+          nullable: true
+          description: |-
+            Lot 28B : sent (invitation envoyée par e-mail), failed (envoi échoué : transmettre le code), off (envoi non configuré), null (pas d'e-mail à envoyer).
+
+            * `sent` - sent
+            * `failed` - failed
+            * `off` - off
+          oneOf:
+          - $ref: '#/components/schemas/InvitationEmailEnum'
+          - $ref: '#/components/schemas/NullEnum'
       required:
       - activation_code
       - expires_at
+      - invitation_email
+    Advice:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization:
+          type: string
+          format: uuid
+        organization_name:
+          type: string
+        crop:
+          type: string
+          nullable: true
+        crop_name:
+          type: string
+          nullable: true
+        title:
+          type: string
+        text:
+          type: string
+        recipients:
+          type: integer
+        has_audio:
+          type: boolean
+          readOnly: true
+        audio_seconds:
+          type: integer
+          nullable: true
+        visible_until:
+          type: string
+          format: date
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - audio_seconds
+      - created_at
+      - has_audio
+      - id
+      - organization
+      - organization_name
+      - recipients
+      - text
+      - title
+      - visible_until
     AdviceItem:
       type: object
       properties:
@@ -11193,7 +12992,7 @@ components:
           type: string
         kind:
           type: string
-          description: delay, step, weather, stage, production
+          description: delay, step, weather, stage, production, agronomist
         title:
           type: string
         text:
@@ -11207,12 +13006,21 @@ components:
           format: uuid
         urgent:
           type: boolean
+        recorded:
+          type: boolean
+          description: 'Lot 25E : message vocal de l''agronome, lu tel quel (sans
+            synthèse).'
+        audio_seconds:
+          type: integer
+          nullable: true
       required:
+      - audio_seconds
       - cycle
       - id
       - kind
       - language
       - parcel
+      - recorded
       - text
       - title
       - urgent
@@ -11252,6 +13060,29 @@ components:
       - agroid
       - id
       - local_name
+    AdviceWriteRequest:
+      type: object
+      properties:
+        organization:
+          type: string
+          format: uuid
+        crop:
+          type: string
+          description: 'Code ; vide : toutes.'
+        title:
+          type: string
+          minLength: 3
+          maxLength: 80
+        text:
+          type: string
+          maxLength: 600
+        audio:
+          nullable: true
+          description: 'Lot 25E : message vocal, {"data": base64, "mime": "audio/webm",
+            "seconds": 40} ; 120 s au plus.'
+      required:
+      - organization
+      - title
     AgendaItem:
       type: object
       properties:
@@ -11425,6 +13256,54 @@ components:
       - code
       - id
       - name
+    AgronomistMap:
+      type: object
+      properties:
+        type:
+          type: string
+        truncated:
+          type: boolean
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/_AgronomistFeature'
+      required:
+      - features
+      - truncated
+      - type
+    AgronomistMapSummary:
+      type: object
+      properties:
+        parcels:
+          type: integer
+        area_m2:
+          type: number
+          format: double
+        alerts:
+          type: integer
+          description: Parcelles avec un diagnostic en attente.
+        bbox:
+          type: array
+          items:
+            type: number
+            format: double
+          nullable: true
+        organizations:
+          type: array
+          items:
+            $ref: '#/components/schemas/_MapOption'
+        crops:
+          type: array
+          items:
+            $ref: '#/components/schemas/_MapOption'
+          description: Cultures en place, la plus présente d'abord.
+      required:
+      - alerts
+      - area_m2
+      - bbox
+      - crops
+      - organizations
+      - parcels
     AgronomistProfile:
       type: object
       properties:
@@ -11435,6 +13314,10 @@ components:
         title:
           type: string
           maxLength: 120
+        principal:
+          type: boolean
+          description: 'Lot 26A : agronome principal (toutes les coopératives et tous
+            les diagnostics) ; sinon, seulement les coopératives dont il est référent.'
         crops:
           type: array
           items:
@@ -11452,7 +13335,16 @@ components:
             format: uuid
           description: Organisations dont il est l'agronome référent (agronome PEST
             AI seulement).
+        pending_organizations:
+          type: array
+          items:
+            type: string
+            format: uuid
+          readOnly: true
+          description: 'Lot 26B : parmi elles, celles dont il n''a pas encore accepté
+            l''invitation.'
       required:
+      - pending_organizations
       - user
     AgronomistProfileRequest:
       type: object
@@ -11460,6 +13352,10 @@ components:
         title:
           type: string
           maxLength: 120
+        principal:
+          type: boolean
+          description: 'Lot 26A : agronome principal (toutes les coopératives et tous
+            les diagnostics) ; sinon, seulement les coopératives dont il est référent.'
         crops:
           type: array
           items:
@@ -11479,6 +13375,77 @@ components:
             format: uuid
           description: Organisations dont il est l'agronome référent (agronome PEST
             AI seulement).
+    AgronomistProperties:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        agroid:
+          type: string
+        local_name:
+          type: string
+        status:
+          type: string
+        area_m2:
+          type: string
+        validation_status:
+          type: string
+        organization_id:
+          type: string
+          format: uuid
+          nullable: true
+        organization:
+          type: string
+          description: Sigle ou nom de l'organisation.
+        crop:
+          type: string
+          description: Code de la culture en place, ou vide.
+        crop_name:
+          type: string
+        producer:
+          type: string
+          description: 'Lot 26E : exploitant principal en cours, ou vide.'
+        producer_id:
+          type: string
+          format: uuid
+          nullable: true
+        alert:
+          oneOf:
+          - $ref: '#/components/schemas/AgronomistPropertiesAlertEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        alert_label:
+          type: string
+        alert_detail:
+          type: string
+        diagnostic:
+          type: string
+          format: uuid
+          nullable: true
+          description: Diagnostic à traiter.
+      required:
+      - agroid
+      - alert
+      - alert_detail
+      - alert_label
+      - area_m2
+      - crop
+      - crop_name
+      - diagnostic
+      - id
+      - local_name
+      - organization
+      - organization_id
+      - producer
+      - producer_id
+      - status
+      - validation_status
+    AgronomistPropertiesAlertEnum:
+      enum:
+      - waiting
+      - high
+      type: string
+      description: "* `` - \n* `waiting` - waiting\n* `high` - high"
     AgronomistSummary:
       type: object
       properties:
@@ -11575,16 +13542,6 @@ components:
         * `high` - Confiance haute : premiers conseils sans produit
         * `medium` - Confiance moyenne : en cours d'examen
         * `low` - Confiance faible : en cours d'examen
-    AlertEnum:
-      enum:
-      - none
-      - warning
-      - exceeded
-      type: string
-      description: |-
-        * `none` - none
-        * `warning` - warning
-        * `exceeded` - exceeded
     AlertItem:
       type: object
       properties:
@@ -11705,6 +13662,23 @@ components:
         * `loan` - Prêt
         * `other` - Autre
         * `unknown` - Inconnu
+    AssignRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/KnowledgeKindEnum'
+        id:
+          type: string
+          format: uuid
+        agronomist:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'Vide : revenir à la répartition par culture.'
+      required:
+      - agronomist
+      - id
+      - kind
     Assignment:
       type: object
       properties:
@@ -11908,6 +13882,18 @@ components:
       required:
       - content_base64
       - purpose
+    Audience:
+      type: object
+      properties:
+        producers:
+          type: integer
+          description: Producteurs visés.
+        with_app:
+          type: integer
+          description: Ceux qui le recevront (compte ouvert).
+      required:
+      - producers
+      - with_app
     AudioRequestRequest:
       type: object
       properties:
@@ -12292,6 +14278,33 @@ components:
       - id
       - name
       - version
+    CampaignOptions:
+      type: object
+      properties:
+        zone:
+          allOf:
+          - $ref: '#/components/schemas/_ZoneRef'
+          nullable: true
+        year:
+          type: integer
+        under_contract:
+          type: boolean
+          description: 'Vrai si la coopérative a des contrats : chaque campagne doit
+            être couverte.'
+        references:
+          type: array
+          items:
+            $ref: '#/components/schemas/_ReferenceOption'
+        calendar:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarProposal'
+      required:
+      - calendar
+      - references
+      - under_contract
+      - year
+      - zone
     CampaignRef:
       type: object
       properties:
@@ -12342,6 +14355,23 @@ components:
       - itinerary
       - organization
       - scope
+    CampaignRoster:
+      type: object
+      properties:
+        previous_campaign:
+          allOf:
+          - $ref: '#/components/schemas/_RosterCampaign'
+          nullable: true
+        counts:
+          $ref: '#/components/schemas/_RosterCounts'
+        producers:
+          type: array
+          items:
+            $ref: '#/components/schemas/_RosterRow'
+      required:
+      - counts
+      - previous_campaign
+      - producers
     CampaignStage:
       type: object
       description: 'Lot 24A : une étape du parcours, avec le temps passé et le retard
@@ -12389,6 +14419,16 @@ components:
       - stage
       - started_on
       - state
+    CampaignStageDatesRequest:
+      type: object
+      description: 'Lot 24I : nouvelles dates d''entrée des étapes déjà commencées.'
+      properties:
+        dates:
+          type: array
+          items:
+            $ref: '#/components/schemas/_StageDateRequest'
+      required:
+      - dates
     CampaignStageEndRequest:
       type: object
       properties:
@@ -12794,6 +14834,17 @@ components:
       required:
       - code
       - name
+    Colleague:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
     Commune:
       type: object
       properties:
@@ -12996,6 +15047,21 @@ components:
           nullable: true
       required:
       - data_use
+    ConsultRequest:
+      type: object
+      properties:
+        body:
+          type: string
+          maxLength: 4000
+        audio:
+          nullable: true
+          description: 'Note vocale : {"data": base64, "mime": "audio/webm", "seconds":
+            40} ; 2 minutes au plus.'
+        consultant:
+          type: string
+          format: uuid
+      required:
+      - consultant
     ContactAgent:
       type: object
       properties:
@@ -13081,6 +15147,10 @@ components:
           minimum: 0
           nullable: true
           description: 'Durée prévue en saisons (vide : sans durée fixe).'
+        campaigns_used:
+          type: integer
+          readOnly: true
+          description: 'Lot 24H : campagnes de la coopérative couvertes par ce contrat.'
         max_producers:
           type: integer
           maximum: 2147483647
@@ -13136,6 +15206,7 @@ components:
           format: date-time
           readOnly: true
       required:
+      - campaigns_used
       - created_at
       - has_document
       - id
@@ -13263,12 +15334,22 @@ components:
           format: double
           nullable: true
         alert:
-          $ref: '#/components/schemas/AlertEnum'
+          $ref: '#/components/schemas/CostBudgetAlertEnum'
       required:
       - alert
       - amount_usd
       - projected_percent
       - used_percent
+    CostBudgetAlertEnum:
+      enum:
+      - none
+      - warning
+      - exceeded
+      type: string
+      description: |-
+        * `none` - none
+        * `warning` - warning
+        * `exceeded` - exceeded
     CostDay:
       type: object
       properties:
@@ -14503,6 +16584,14 @@ components:
       - state_label
       - typical_kg
       - water_regime_label
+    DataSharingLevelEnum:
+      enum:
+      - aggregated
+      - detailed
+      type: string
+      description: |-
+        * `aggregated` - Chiffres agrégés
+        * `detailed` - Détail autorisé
     DecideDecisionEnum:
       enum:
       - confirm
@@ -14670,6 +16759,18 @@ components:
         * `info` - Information
         * `warning` - Attention
         * `danger` - Urgent
+    DesignateRequest:
+      type: object
+      properties:
+        organization:
+          type: string
+          format: uuid
+        agronomist:
+          type: string
+          format: uuid
+      required:
+      - agronomist
+      - organization
     DetachProducerRequest:
       type: object
       properties:
@@ -15250,6 +17351,47 @@ components:
           format: date
       required:
       - end_date
+    EnrolmentDecisionRequest:
+      type: object
+      properties:
+        producer:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/EnrolmentDecisionStatusEnum'
+        note:
+          type: string
+          maxLength: 255
+      required:
+      - producer
+      - status
+    EnrolmentDecisionResult:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        producer:
+          type: string
+          format: uuid
+        status:
+          type: string
+        decided_on:
+          type: string
+          format: date
+      required:
+      - decided_on
+      - id
+      - producer
+      - status
+    EnrolmentDecisionStatusEnum:
+      enum:
+      - enrolled
+      - left
+      type: string
+      description: |-
+        * `enrolled` - enrolled
+        * `left` - left
     EnrolmentOwnershipRequest:
       type: object
       description: 'Foncier déclaré à l''enrôlement (J18b) : l''exploitant est-il
@@ -15274,6 +17416,7 @@ components:
     EntityTypeEnum:
       enum:
       - attachment
+      - campaign_enrolment
       - crop_cycle
       - crop_operation
       - cultivation_unit
@@ -15298,6 +17441,7 @@ components:
       type: string
       description: |-
         * `attachment` - attachment
+        * `campaign_enrolment` - campaign_enrolment
         * `crop_cycle` - crop_cycle
         * `crop_operation` - crop_operation
         * `cultivation_unit` - cultivation_unit
@@ -15319,6 +17463,16 @@ components:
         * `producer_consent` - producer_consent
         * `soil_test` - soil_test
         * `visit` - visit
+    Escalation:
+      type: object
+      properties:
+        escalated:
+          type: boolean
+        hours:
+          type: integer
+      required:
+      - escalated
+      - hours
     Evidence:
       type: object
       properties:
@@ -15349,6 +17503,61 @@ components:
         * `declared` - Déclaré par le producteur
         * `observed` - Constaté par l'agent
         * `measured` - Mesuré ou analysé
+    Fiche:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/KnowledgeKindEnum'
+        kind_label:
+          type: string
+          readOnly: true
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        detail:
+          type: string
+        crops:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        assignees:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Person'
+        source:
+          allOf:
+          - $ref: '#/components/schemas/FicheSourceEnum'
+          description: |-
+            manual : réattribuée ; crop : par culture ; none : aux principaux.
+
+            * `manual` - manual
+            * `crop` - crop
+            * `none` - none
+        href:
+          type: string
+      required:
+      - assignees
+      - crops
+      - detail
+      - href
+      - id
+      - kind
+      - kind_label
+      - source
+      - title
+    FicheSourceEnum:
+      enum:
+      - manual
+      - crop
+      - none
+      type: string
+      description: |-
+        * `manual` - manual
+        * `crop` - crop
+        * `none` - none
     FieldGuide:
       type: object
       properties:
@@ -15738,6 +17947,17 @@ components:
       required:
       - outcome
     FromReferenceRequest:
+      type: object
+      properties:
+        reference:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 150
+      required:
+      - reference
+    FromReferenceRequestRequest:
       type: object
       properties:
         reference:
@@ -16333,6 +18553,50 @@ components:
         * `moderate` - Modéré
         * `minor` - Secondaire
         * `unknown` - Inconnu
+    Invitation:
+      type: object
+      properties:
+        organization:
+          type: string
+          format: uuid
+        name:
+          type: string
+        zone:
+          type: string
+          nullable: true
+        place:
+          type: string
+          nullable: true
+        producers:
+          type: integer
+        campaign:
+          type: string
+          nullable: true
+          description: Campagne en cours et étape.
+        invited_by:
+          type: string
+        invited_at:
+          type: string
+          format: date-time
+      required:
+      - campaign
+      - invited_at
+      - invited_by
+      - name
+      - organization
+      - place
+      - producers
+      - zone
+    InvitationEmailEnum:
+      enum:
+      - sent
+      - failed
+      - 'off'
+      type: string
+      description: |-
+        * `sent` - sent
+        * `failed` - failed
+        * `off` - off
     InvitationResult:
       type: object
       description: Adhésion créée, avec le code d'activation à transmettre (affiché
@@ -16380,11 +18644,24 @@ components:
           nullable: true
           description: Code à remettre à la personne si son compte n'est pas encore
             activé, sinon null. Affiché une seule fois.
+        invitation_email:
+          readOnly: true
+          nullable: true
+          description: |-
+            Lot 28B : sent (invitation envoyée par e-mail), failed (envoi échoué : transmettre le code), off (envoi non configuré), null (pas d'e-mail à envoyer).
+
+            * `sent` - sent
+            * `failed` - failed
+            * `off` - off
+          oneOf:
+          - $ref: '#/components/schemas/InvitationEmailEnum'
+          - $ref: '#/components/schemas/NullEnum'
       required:
       - activation_code
       - created_at
       - ended_at
       - id
+      - invitation_email
       - invited_by
       - joined_at
       - roles
@@ -16411,6 +18688,17 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RolesEnum'
+        email:
+          description: 'Lot 28B : obligatoire pour les ONG et autres porteuses de
+            programmes ; l''invitation part par e-mail et la personne se connecte
+            avec cette adresse.'
+          oneOf:
+          - type: string
+            format: email
+            default: ''
+            maxLength: 254
+          - type: string
+            maxLength: 0
       required:
       - phone_number
     IrrigationMethodEnum:
@@ -17067,9 +19355,13 @@ components:
             $ref: '#/components/schemas/SoilParameterChoice'
         can_manage:
           type: boolean
+        can_validate:
+          type: boolean
+          description: Agronome principal ou console.
       required:
       - anchors
       - can_manage
+      - can_validate
       - crops
       - kinds
       - seasons
@@ -17186,8 +19478,13 @@ components:
           type: boolean
         can_manage:
           type: boolean
+        can_validate:
+          type: boolean
+          description: 'Valider, retirer, remettre à valider : agronome principal
+            ou console.'
       required:
       - can_manage
+      - can_validate
       - can_view
     KnowledgeCrop:
       type: object
@@ -17212,6 +19509,18 @@ components:
       - code
       - id
       - name_fr
+    KnowledgeKindEnum:
+      enum:
+      - issue
+      - calendar
+      - itinerary
+      - yield
+      type: string
+      description: |-
+        * `issue` - Fiche phytosanitaire
+        * `calendar` - Calendrier cultural
+        * `itinerary` - Itinéraire technique
+        * `yield` - Rendement de référence
     KnowledgeRef:
       type: object
       properties:
@@ -17597,6 +19906,10 @@ components:
         title:
           type: string
           maxLength: 120
+        principal:
+          type: boolean
+          description: 'Lot 26A : agronome principal (toutes les coopératives et tous
+            les diagnostics) ; sinon, seulement les coopératives dont il est référent.'
         crops:
           type: array
           items:
@@ -17614,11 +19927,25 @@ components:
             format: uuid
           description: Organisations dont il est l'agronome référent (agronome PEST
             AI seulement).
+        pending_organizations:
+          type: array
+          items:
+            type: string
+            format: uuid
+          readOnly: true
+          description: 'Lot 26B : parmi elles, celles dont il n''a pas encore accepté
+            l''invitation.'
         is_reviewer:
           type: boolean
           readOnly: true
+        is_principal:
+          type: boolean
+          readOnly: true
+          description: 'Lot 26A : voit toutes les coopératives.'
       required:
+      - is_principal
       - is_reviewer
+      - pending_organizations
       - user
     MyContract:
       type: object
@@ -17639,6 +19966,99 @@ components:
       - contract
       - usage
       - warnings
+    MyCooperative:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        zone:
+          type: string
+          nullable: true
+        place:
+          type: string
+          nullable: true
+          description: Département de la 1re commune.
+        state:
+          allOf:
+          - $ref: '#/components/schemas/MyCooperativeStateEnum'
+          description: |-
+            yours : étape Préparation, à l'agronome d'agir.
+
+            * `yours` - yours
+            * `late` - late
+            * `on_time` - on_time
+            * `not_started` - not_started
+            * `no_campaign` - no_campaign
+        campaign:
+          allOf:
+          - $ref: '#/components/schemas/_Campaign'
+          nullable: true
+        producers:
+          type: integer
+        target_members:
+          type: integer
+          nullable: true
+        area_m2:
+          type: number
+          format: double
+        target_hectares:
+          type: number
+          format: double
+          nullable: true
+        returning:
+          allOf:
+          - $ref: '#/components/schemas/_Returning'
+          nullable: true
+        diagnostics_waiting:
+          type: integer
+        diagnostics_urgent:
+          type: integer
+        late_cycles:
+          type: integer
+        help_open:
+          type: integer
+        lead:
+          type: string
+          nullable: true
+          description: 'Lot 26A : nom de l''agronome référent (null : aucun).'
+        mine:
+          type: boolean
+          description: 'Lot 26A : l''agronome connecté en est le référent.'
+      required:
+      - area_m2
+      - campaign
+      - diagnostics_urgent
+      - diagnostics_waiting
+      - help_open
+      - id
+      - late_cycles
+      - lead
+      - mine
+      - name
+      - place
+      - producers
+      - returning
+      - state
+      - target_hectares
+      - target_members
+      - zone
+    MyCooperativeStateEnum:
+      enum:
+      - yours
+      - late
+      - on_time
+      - not_started
+      - no_campaign
+      type: string
+      description: |-
+        * `yours` - yours
+        * `late` - late
+        * `on_time` - on_time
+        * `not_started` - not_started
+        * `no_campaign` - no_campaign
     MyHarvest:
       type: object
       properties:
@@ -18096,6 +20516,10 @@ components:
       - agenda_reminder
       - declaration_new
       - declaration_done
+      - advice
+      - team_invitation
+      - task
+      - diagnostic_discussion
       type: string
       description: |-
         * `diagnostic_new` - Nouvelle demande de diagnostic
@@ -18116,6 +20540,10 @@ components:
         * `agenda_reminder` - Rappel de l'agenda
         * `declaration_new` - Déclaration d'un producteur à confirmer
         * `declaration_done` - Déclaration confirmée ou refusée
+        * `advice` - Conseil de l'agronome
+        * `team_invitation` - Équipe agronomique : invitation ou réponse
+        * `task` - Tâche de l'équipe agronomique
+        * `diagnostic_discussion` - Discussion sur un diagnostic
     NullEnum:
       enum:
       - null
@@ -19008,6 +21436,10 @@ components:
           minimum: 0
           nullable: true
           description: 'Durée prévue en saisons (vide : sans durée fixe).'
+        campaigns_used:
+          type: integer
+          readOnly: true
+          description: 'Lot 24H : campagnes de la coopérative couvertes par ce contrat.'
         max_producers:
           type: integer
           maximum: 2147483647
@@ -19047,6 +21479,7 @@ components:
           format: date-time
           readOnly: true
       required:
+      - campaigns_used
       - created_at
       - id
       - offer
@@ -19174,6 +21607,17 @@ components:
           type: string
           default: ''
           maxLength: 100
+        email:
+          description: 'Lot 28B : obligatoire pour les ONG et autres porteuses de
+            programmes ; l''invitation part par e-mail et la personne se connecte
+            avec cette adresse.'
+          oneOf:
+          - type: string
+            format: email
+            default: ''
+            maxLength: 254
+          - type: string
+            maxLength: 0
       required:
       - phone_number
     OrganizationCampaign:
@@ -20865,6 +23309,63 @@ components:
       - summary
       - unavailable
       - updated_at
+    Participant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        organization:
+          type: string
+          format: uuid
+          readOnly: true
+        organization_name:
+          type: string
+          readOnly: true
+        organization_type:
+          type: string
+          readOnly: true
+        joined_on:
+          type: string
+          format: date
+          readOnly: true
+        withdrawn_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        is_active:
+          type: boolean
+          readOnly: true
+        data_sharing_level:
+          allOf:
+          - $ref: '#/components/schemas/DataSharingLevelEnum'
+          readOnly: true
+        sharing_decided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - data_sharing_level
+      - id
+      - is_active
+      - joined_on
+      - organization
+      - organization_name
+      - organization_type
+      - sharing_decided_at
+      - withdrawn_at
+    ParticipantWriteRequest:
+      type: object
+      properties:
+        organization:
+          type: string
+          format: uuid
+          description: Coopérative ou union à inscrire.
+      required:
+      - organization
     PasswordChangeRequest:
       type: object
       properties:
@@ -20879,6 +23380,40 @@ components:
       required:
       - current_password
       - new_password
+    PasswordResetConfirmRequest:
+      type: object
+      description: 'Lot 28C : lien reçu par e-mail (uid et jeton) et nouveau mot de
+        passe.'
+      properties:
+        uid:
+          type: string
+          minLength: 1
+          maxLength: 64
+        token:
+          type: string
+          minLength: 1
+          maxLength: 128
+        new_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+      required:
+      - new_password
+      - token
+      - uid
+    PasswordResetRequestRequest:
+      type: object
+      description: 'Lot 28C : « Mot de passe oublié » (agronomes, ONG : connexion
+        par e-mail).'
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+      required:
+      - email
     PatchedAgendaUpdateRequest:
       type: object
       properties:
@@ -21534,6 +24069,81 @@ components:
           type: string
           description: Liste, date.
           maxLength: 250
+    PatchedProgramWriteRequest:
+      type: object
+      properties:
+        organization:
+          type: string
+          format: uuid
+          description: Porteuse (création seulement).
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        description:
+          type: string
+        zone:
+          type: string
+          maxLength: 200
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          nullable: true
+    PatchedProspectWriteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        sector:
+          $ref: '#/components/schemas/ProspectSectorEnum'
+        purpose:
+          type: string
+        address:
+          type: string
+          maxLength: 255
+        department_name:
+          type: string
+          maxLength: 80
+        commune_name:
+          type: string
+          maxLength: 120
+        president_name:
+          type: string
+          maxLength: 150
+        president_sex:
+          oneOf:
+          - $ref: '#/components/schemas/PresidentSexEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        phone:
+          type: string
+          description: Format E.164 (+221…).
+          maxLength: 20
+        capital_fcfa:
+          type: integer
+          minimum: 0
+          nullable: true
+        members_count:
+          type: integer
+          minimum: 0
+          nullable: true
+        owner:
+          type: string
+          format: uuid
+          nullable: true
+        next_action:
+          type: string
+          maxLength: 200
+        next_action_on:
+          type: string
+          format: date
+          nullable: true
+        do_not_contact:
+          type: boolean
     PatchedProtocolWriteRequest:
       type: object
       properties:
@@ -21771,6 +24381,75 @@ components:
           maxLength: 255
         notes:
           type: string
+    PatchedTaskWriteRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+        assignee:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/TaskKindEnum'
+        crop:
+          type: string
+          description: Code de la culture.
+        start_on:
+          type: string
+          format: date
+        due_on:
+          type: string
+          format: date
+        effort_days:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,1})?$
+        priority:
+          $ref: '#/components/schemas/TaskPriorityEnum'
+        link:
+          type: string
+          maxLength: 300
+    PatchedVarietyWriteRequest:
+      type: object
+      properties:
+        crop:
+          type: string
+          minLength: 1
+          description: rice, onion, tomato, maize, chili…
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        code:
+          type: string
+          maxLength: 32
+        cycle_days_min:
+          type: integer
+          maximum: 400
+          minimum: 20
+          nullable: true
+        cycle_days_max:
+          type: integer
+          maximum: 400
+          minimum: 20
+          nullable: true
+        traits:
+          type: string
+          maxLength: 2000
+        source:
+          type: string
+          maxLength: 255
+        source_url:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 500
+          - type: string
+            maxLength: 0
     PatchedZoneContextWriteRequest:
       type: object
       properties:
@@ -22077,6 +24756,49 @@ components:
           maxLength: 12
       required:
       - pin
+    Plan:
+      type: object
+      properties:
+        code:
+          type: string
+        start_on:
+          type: string
+          format: date
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanLine'
+      required:
+      - code
+      - lines
+      - start_on
+    PlanApplyRequest:
+      type: object
+      properties:
+        assignments:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanAssignmentRequest'
+        dry_run:
+          type: boolean
+          default: false
+      required:
+      - assignments
+    PlanAssignmentRequest:
+      type: object
+      properties:
+        crop:
+          type: string
+          minLength: 1
+        kind:
+          $ref: '#/components/schemas/TaskKindEnum'
+        assignee:
+          type: string
+          format: uuid
+      required:
+      - assignee
+      - crop
+      - kind
     PlanItinerary:
       type: object
       properties:
@@ -22105,6 +24827,80 @@ components:
       - status
       - version
       - zone
+    PlanLine:
+      type: object
+      properties:
+        crop:
+          type: string
+        crop_name:
+          type: string
+        kind:
+          $ref: '#/components/schemas/TaskKindEnum'
+        start_on:
+          type: string
+          format: date
+        due_on:
+          type: string
+          format: date
+        effort_days:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,1})?$
+        side:
+          allOf:
+          - $ref: '#/components/schemas/SideEnum'
+          description: |-
+            Répartition par défaut.
+
+            * `a` - a
+            * `b` - b
+        assigned_to:
+          allOf:
+          - $ref: '#/components/schemas/TaskPerson'
+          nullable: true
+          description: Déjà attribuée par ce plan.
+      required:
+      - assigned_to
+      - crop
+      - crop_name
+      - due_on
+      - effort_days
+      - kind
+      - side
+      - start_on
+    PlanLoad:
+      type: object
+      properties:
+        person:
+          $ref: '#/components/schemas/TaskPerson'
+        effort_days:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,1})?$
+        tasks:
+          type: integer
+      required:
+      - effort_days
+      - person
+      - tasks
+    PlanResult:
+      type: object
+      properties:
+        created:
+          type: integer
+        skipped:
+          type: integer
+        dry_run:
+          type: boolean
+        load:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanLoad'
+      required:
+      - created
+      - dry_run
+      - load
+      - skipped
     PlanStep:
       type: object
       properties:
@@ -22282,6 +25078,17 @@ components:
           type: string
           default: ''
           maxLength: 100
+        email:
+          description: 'Lot 28B : obligatoire pour les ONG et autres porteuses de
+            programmes ; l''invitation part par e-mail et la personne se connecte
+            avec cette adresse.'
+          oneOf:
+          - type: string
+            format: email
+            default: ''
+            maxLength: 254
+          - type: string
+            maxLength: 0
         organization:
           type: string
           format: uuid
@@ -22435,8 +25242,8 @@ components:
       - user
     PlatformAgronomistCreateRequest:
       type: object
-      description: 'Agronome : e-mail obligatoire (connexion au Web OS), en plus du
-        téléphone.'
+      description: 'Agronome : e-mail obligatoire (invitation et connexion au Web
+        OS), en plus du téléphone.'
       properties:
         phone_number:
           type: string
@@ -22450,6 +25257,11 @@ components:
           type: string
           default: ''
           maxLength: 100
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
         organization:
           type: string
           format: uuid
@@ -22462,11 +25274,6 @@ components:
           oneOf:
           - $ref: '#/components/schemas/EmployerEnum'
           - $ref: '#/components/schemas/BlankEnum'
-        email:
-          type: string
-          format: email
-          minLength: 1
-          maxLength: 254
       required:
       - email
       - organization
@@ -22530,12 +25337,25 @@ components:
           type: string
           readOnly: true
           nullable: true
+        invitation_email:
+          readOnly: true
+          nullable: true
+          description: |-
+            Lot 28B : sent (invitation envoyée par e-mail), failed (envoi échoué : transmettre le code), off (envoi non configuré), null (pas d'e-mail à envoyer).
+
+            * `sent` - sent
+            * `failed` - failed
+            * `off` - off
+          oneOf:
+          - $ref: '#/components/schemas/InvitationEmailEnum'
+          - $ref: '#/components/schemas/NullEnum'
       required:
       - activation_code
       - created_at
       - employer
       - ended_at
       - id
+      - invitation_email
       - invited_by
       - joined_at
       - organization
@@ -22914,6 +25734,16 @@ components:
       - page
       - pages
       - results
+    PostMessageRequest:
+      type: object
+      properties:
+        body:
+          type: string
+          maxLength: 4000
+        audio:
+          nullable: true
+          description: 'Note vocale : {"data": base64, "mime": "audio/webm", "seconds":
+            40} ; 2 minutes au plus.'
     PreferredLanguageEnum:
       enum:
       - fr
@@ -22938,6 +25768,15 @@ components:
         * `doubtful` - Douteux, à vérifier
         * `absent` - Absent de la zone
         * `unknown` - Inconnu
+    PresidentSexEnum:
+      enum:
+      - F
+      - M
+      type: string
+      description: |-
+        * `` - Non indiqué
+        * `F` - Femme
+        * `M` - Homme
     Priority:
       type: object
       properties:
@@ -23518,6 +26357,708 @@ components:
       description: |-
         * `active` - Homologué
         * `withdrawn` - Retiré
+    Program:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        organization:
+          type: string
+          format: uuid
+          readOnly: true
+          description: Organisation porteuse (ONG, bailleur, institution).
+        organization_name:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        zone:
+          type: string
+          readOnly: true
+          description: 'Par exemple : Vallée, département de Podor.'
+        start_date:
+          type: string
+          format: date
+          readOnly: true
+        end_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: 'Vide : sans date de fin.'
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ProgramStatusEnum'
+          readOnly: true
+        closed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        participants:
+          type: array
+          items:
+            $ref: '#/components/schemas/Participant'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - closed_at
+      - created_at
+      - description
+      - end_date
+      - id
+      - name
+      - organization
+      - organization_name
+      - participants
+      - start_date
+      - status
+      - zone
+    ProgramStatusEnum:
+      enum:
+      - active
+      - closed
+      type: string
+      description: |-
+        * `active` - En cours
+        * `closed` - Clôturé
+    ProgramWriteRequest:
+      type: object
+      properties:
+        organization:
+          type: string
+          format: uuid
+          description: Porteuse (création seulement).
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        description:
+          type: string
+        zone:
+          type: string
+          maxLength: 200
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          nullable: true
+    ProspectActivity:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ProspectActivityKindEnum'
+          readOnly: true
+        body:
+          type: string
+          readOnly: true
+        from_stage:
+          type: string
+          readOnly: true
+        to_stage:
+          type: string
+          readOnly: true
+        occurred_at:
+          type: string
+          format: date-time
+          readOnly: true
+        author:
+          allOf:
+          - $ref: '#/components/schemas/ProspectPerson'
+          readOnly: true
+          nullable: true
+      required:
+      - author
+      - body
+      - from_stage
+      - id
+      - kind
+      - occurred_at
+      - to_stage
+    ProspectActivityKindEnum:
+      enum:
+      - call
+      - visit
+      - meeting
+      - note
+      - stage
+      - import
+      - update
+      type: string
+      description: |-
+        * `call` - Appel
+        * `visit` - Visite
+        * `meeting` - Réunion ou démonstration
+        * `note` - Note
+        * `stage` - Changement d'étape
+        * `import` - Import
+        * `update` - Fiche modifiée
+    ProspectActivityWriteKindEnum:
+      enum:
+      - call
+      - visit
+      - meeting
+      - note
+      type: string
+      description: |-
+        * `call` - Appel
+        * `visit` - Visite
+        * `meeting` - Réunion ou démonstration
+        * `note` - Note
+    ProspectActivityWriteRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/ProspectActivityWriteKindEnum'
+        body:
+          type: string
+          minLength: 1
+        occurred_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - body
+      - kind
+    ProspectCommune:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        agro_zone:
+          type: string
+          readOnly: true
+          nullable: true
+          description: Code de la zone agro-écologique.
+      required:
+      - agro_zone
+      - code
+      - id
+      - name
+    ProspectCount:
+      type: object
+      properties:
+        key:
+          type: string
+        count:
+          type: integer
+      required:
+      - count
+      - key
+    ProspectDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        sector:
+          allOf:
+          - $ref: '#/components/schemas/ProspectSectorEnum'
+          readOnly: true
+        department_name:
+          type: string
+          readOnly: true
+        commune_name:
+          type: string
+          readOnly: true
+          description: Commune telle qu'écrite dans la source.
+        commune:
+          allOf:
+          - $ref: '#/components/schemas/ProspectCommune'
+          readOnly: true
+          nullable: true
+        president_name:
+          type: string
+          readOnly: true
+        president_sex:
+          allOf:
+          - $ref: '#/components/schemas/PresidentSexEnum'
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+          description: Format E.164.
+        phone_note:
+          type: string
+          readOnly: true
+          description: Valeur de la source qui n'est pas un numéro (« décédé »…).
+        capital_fcfa:
+          type: integer
+          readOnly: true
+          nullable: true
+        registered_on:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: Date d'immatriculation.
+        stage:
+          allOf:
+          - $ref: '#/components/schemas/ProspectStageEnum'
+          readOnly: true
+        stage_changed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        owner:
+          allOf:
+          - $ref: '#/components/schemas/ProspectPerson'
+          readOnly: true
+          nullable: true
+        next_action:
+          type: string
+          readOnly: true
+        next_action_on:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        last_contact_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        do_not_contact:
+          type: boolean
+          readOnly: true
+          description: Ne plus appeler (refus, contact à mettre à jour…).
+        organization_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Organisation ouverte sur PEST AI pour cette coopérative.
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        sector_label:
+          type: string
+          readOnly: true
+          description: Filière telle qu'écrite dans la source.
+        purpose:
+          type: string
+          readOnly: true
+          description: Objet social.
+        address:
+          type: string
+          readOnly: true
+          description: Siège.
+        registry_ref:
+          type: string
+          readOnly: true
+        members_count:
+          type: integer
+          readOnly: true
+          nullable: true
+        source:
+          type: string
+          readOnly: true
+          description: Origine de la fiche (DRDR Saint-Louis…).
+        organization:
+          allOf:
+          - $ref: '#/components/schemas/ProspectOrganizationRef'
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        activities:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProspectActivity'
+          readOnly: true
+      required:
+      - activities
+      - address
+      - capital_fcfa
+      - commune
+      - commune_name
+      - created_at
+      - department_name
+      - do_not_contact
+      - id
+      - last_contact_at
+      - members_count
+      - name
+      - next_action
+      - next_action_on
+      - organization
+      - organization_id
+      - owner
+      - phone
+      - phone_note
+      - president_name
+      - president_sex
+      - purpose
+      - registered_on
+      - registry_ref
+      - sector
+      - sector_label
+      - source
+      - stage
+      - stage_changed_at
+      - updated_at
+    ProspectImportLine:
+      type: object
+      properties:
+        line:
+          type: integer
+        name:
+          type: string
+        sector:
+          type: string
+        department_name:
+          type: string
+        commune_name:
+          type: string
+        commune_recognized:
+          type: boolean
+        has_phone:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/ProspectImportLineStatusEnum'
+        remarks:
+          type: array
+          items:
+            type: string
+      required:
+      - commune_name
+      - commune_recognized
+      - department_name
+      - has_phone
+      - line
+      - name
+      - remarks
+      - sector
+      - status
+    ProspectImportLineStatusEnum:
+      enum:
+      - new
+      - known
+      - duplicate
+      - ignored
+      type: string
+      description: |-
+        * `new` - new
+        * `known` - known
+        * `duplicate` - duplicate
+        * `ignored` - ignored
+    ProspectImportReport:
+      type: object
+      properties:
+        confirmed:
+          type: boolean
+        total:
+          type: integer
+        new:
+          type: integer
+        known:
+          type: integer
+        duplicates:
+          type: integer
+        ignored:
+          type: integer
+        created:
+          type: integer
+        by_sector:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProspectCount'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProspectImportLine'
+      required:
+      - by_sector
+      - confirmed
+      - created
+      - duplicates
+      - ignored
+      - known
+      - lines
+      - new
+      - total
+    ProspectImportUploadRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+          description: Classeur Excel (.xlsx), 5 Mo et 2 000 lignes au plus.
+        source:
+          type: string
+          minLength: 1
+          description: Origine du fichier, notée sur chaque fiche (DRDR Saint-Louis…).
+          maxLength: 100
+        confirm:
+          type: boolean
+          default: false
+          description: 'Faux : aperçu, rien n''est créé. Vrai : création des fiches.'
+      required:
+      - file
+      - source
+    ProspectLinkWriteRequest:
+      type: object
+      properties:
+        organization:
+          type: string
+          format: uuid
+      required:
+      - organization
+    ProspectList:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        sector:
+          allOf:
+          - $ref: '#/components/schemas/ProspectSectorEnum'
+          readOnly: true
+        department_name:
+          type: string
+          readOnly: true
+        commune_name:
+          type: string
+          readOnly: true
+          description: Commune telle qu'écrite dans la source.
+        commune:
+          allOf:
+          - $ref: '#/components/schemas/ProspectCommune'
+          readOnly: true
+          nullable: true
+        president_name:
+          type: string
+          readOnly: true
+        president_sex:
+          allOf:
+          - $ref: '#/components/schemas/PresidentSexEnum'
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+          description: Format E.164.
+        phone_note:
+          type: string
+          readOnly: true
+          description: Valeur de la source qui n'est pas un numéro (« décédé »…).
+        capital_fcfa:
+          type: integer
+          readOnly: true
+          nullable: true
+        registered_on:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: Date d'immatriculation.
+        stage:
+          allOf:
+          - $ref: '#/components/schemas/ProspectStageEnum'
+          readOnly: true
+        stage_changed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        owner:
+          allOf:
+          - $ref: '#/components/schemas/ProspectPerson'
+          readOnly: true
+          nullable: true
+        next_action:
+          type: string
+          readOnly: true
+        next_action_on:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        last_contact_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        do_not_contact:
+          type: boolean
+          readOnly: true
+          description: Ne plus appeler (refus, contact à mettre à jour…).
+        organization_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Organisation ouverte sur PEST AI pour cette coopérative.
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - capital_fcfa
+      - commune
+      - commune_name
+      - department_name
+      - do_not_contact
+      - id
+      - last_contact_at
+      - name
+      - next_action
+      - next_action_on
+      - organization_id
+      - owner
+      - phone
+      - phone_note
+      - president_name
+      - president_sex
+      - registered_on
+      - sector
+      - stage
+      - stage_changed_at
+      - updated_at
+    ProspectOrganizationRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        status:
+          type: string
+      required:
+      - id
+      - name
+      - status
+    ProspectPerson:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+      required:
+      - first_name
+      - id
+      - last_name
+    ProspectSectorEnum:
+      enum:
+      - agriculture
+      - agro_pastoral
+      - livestock
+      - processing
+      - housing
+      - other
+      type: string
+      description: |-
+        * `agriculture` - Agriculture
+        * `agro_pastoral` - Agriculture et élevage
+        * `livestock` - Élevage
+        * `processing` - Transformation
+        * `housing` - Habitat
+        * `other` - Autre
+    ProspectStageEnum:
+      enum:
+      - to_contact
+      - contacted
+      - demo
+      - interested
+      - opened
+      - declined
+      type: string
+      description: |-
+        * `to_contact` - À contacter
+        * `contacted` - Contactée
+        * `demo` - Démonstration prévue
+        * `interested` - Intéressée
+        * `opened` - Ouverte sur PEST AI
+        * `declined` - Pas intéressée
+    ProspectStageWriteRequest:
+      type: object
+      properties:
+        stage:
+          $ref: '#/components/schemas/ProspectStageEnum'
+        note:
+          type: string
+          default: ''
+      required:
+      - stage
+    ProspectSummary:
+      type: object
+      properties:
+        total:
+          type: integer
+        farming:
+          type: integer
+          description: Filières agricoles (hors habitat et autres).
+        women_led:
+          type: integer
+        with_phone:
+          type: integer
+        due:
+          type: integer
+          description: Prochaine action aujourd'hui ou en retard.
+        by_stage:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProspectCount'
+        by_sector:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProspectCount'
+        by_department:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProspectCount'
+        team:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProspectPerson'
+          description: 'Équipe PEST AI : « suivi par » possibles.'
+      required:
+      - by_department
+      - by_sector
+      - by_stage
+      - due
+      - farming
+      - team
+      - total
+      - with_phone
+      - women_led
     Protocol:
       type: object
       description: Statut de validation (D-24) et qui a validé.
@@ -23830,6 +27371,20 @@ components:
           maxLength: 1000
       required:
       - endpoint
+    Queue:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Fiche'
+        counts:
+          type: object
+          additionalProperties:
+            type: integer
+      required:
+      - counts
+      - items
     QueueCounts:
       type: object
       properties:
@@ -23843,7 +27398,11 @@ components:
           type: integer
         rejected:
           type: integer
+        escalated:
+          type: integer
+          description: 'Lot 26D : remontées aux principaux.'
       required:
+      - escalated
       - followups
       - in_progress
       - rejected
@@ -23909,6 +27468,14 @@ components:
         assigned_to_me:
           type: boolean
           readOnly: true
+        escalation:
+          allOf:
+          - $ref: '#/components/schemas/Escalation'
+          nullable: true
+          readOnly: true
+          description: 'Lot 26D : remontée aux principaux (24 h si gravité forte,
+            72 h sinon). `hours` : heures restantes avant la remontée, ou écoulées
+            depuis. Vide si la demande n''attend pas de réponse.'
         plant_part:
           description: |-
             Partie de la plante photographiée, selon le demandeur.
@@ -24023,6 +27590,7 @@ components:
       - created_at
       - crop
       - crop_check
+      - escalation
       - followup_due
       - id
       - issue
@@ -24103,11 +27671,20 @@ components:
         assigned_to_me:
           type: boolean
           readOnly: true
+        escalation:
+          allOf:
+          - $ref: '#/components/schemas/Escalation'
+          nullable: true
+          readOnly: true
+          description: 'Lot 26D : remontée aux principaux (24 h si gravité forte,
+            72 h sinon). `hours` : heures restantes avant la remontée, ou écoulées
+            depuis. Vide si la demande n''attend pas de réponse.'
       required:
       - assigned_to_me
       - assigned_to_name
       - created_at
       - crop
+      - escalation
       - id
       - issue
       - parcel
@@ -24631,6 +28208,24 @@ components:
         * `member` - Membre
         * `beneficiary` - Bénéficiaire
         * `client` - Client
+    Renewal:
+      type: object
+      properties:
+        organization:
+          $ref: '#/components/schemas/_RenewalOrg'
+        reference:
+          $ref: '#/components/schemas/_RenewalRef'
+        last_contract:
+          allOf:
+          - $ref: '#/components/schemas/_RenewalContract'
+          nullable: true
+        reason:
+          type: string
+      required:
+      - last_contract
+      - organization
+      - reason
+      - reference
     RentTypeEnum:
       enum:
       - cash
@@ -25263,6 +28858,14 @@ components:
         * `female` - Femme
         * `male` - Homme
         * `unspecified` - Non précisé
+    SideEnum:
+      enum:
+      - a
+      - b
+      type: string
+      description: |-
+        * `a` - a
+        * `b` - b
     SiteHistory:
       type: object
       properties:
@@ -26760,6 +30363,316 @@ components:
       - resolved_by_name
       - server_row_version
       - summary
+    Task:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        assignee:
+          allOf:
+          - $ref: '#/components/schemas/TaskPerson'
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/TaskKindEnum'
+          readOnly: true
+          default: other
+        crop:
+          allOf:
+          - $ref: '#/components/schemas/TaskCrop'
+          readOnly: true
+          nullable: true
+        start_on:
+          type: string
+          format: date
+          readOnly: true
+        due_on:
+          type: string
+          format: date
+          readOnly: true
+        effort_days:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,1})?$
+          readOnly: true
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/TaskPriorityEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/TaskStatusEnum'
+          readOnly: true
+          default: todo
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        done_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        outcome:
+          type: string
+          readOnly: true
+          description: Compte rendu à la fin.
+        link:
+          type: string
+          readOnly: true
+          description: Page du Web OS où faire le travail.
+        plan_code:
+          type: string
+          readOnly: true
+          default: ''
+          description: Plan qui a créé la tâche.
+        created_by:
+          allOf:
+          - $ref: '#/components/schemas/TaskPerson'
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - assignee
+      - created_at
+      - created_by
+      - crop
+      - description
+      - done_at
+      - due_on
+      - effort_days
+      - id
+      - kind
+      - link
+      - outcome
+      - plan_code
+      - priority
+      - start_on
+      - started_at
+      - status
+      - title
+      - updated_at
+    TaskCrop:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name_fr:
+          type: string
+      required:
+      - code
+      - id
+      - name_fr
+    TaskKindEnum:
+      enum:
+      - varieties
+      - knowledge
+      - itinerary
+      - calendar
+      - yield
+      - reference_campaign
+      - review
+      - diagnostics
+      - other
+      type: string
+      description: |-
+        * `varieties` - Variétés
+        * `knowledge` - Fiches maladies et ravageurs
+        * `itinerary` - Itinéraire technique
+        * `calendar` - Calendrier cultural
+        * `yield` - Rendement de référence
+        * `reference_campaign` - Campagne type
+        * `review` - Relecture
+        * `diagnostics` - Diagnostics
+        * `other` - Autre
+    TaskPerson:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+      required:
+      - first_name
+      - id
+      - last_name
+    TaskPriorityEnum:
+      enum:
+      - normal
+      - high
+      type: string
+      description: |-
+        * `normal` - Normale
+        * `high` - Haute
+    TaskStatusEnum:
+      enum:
+      - todo
+      - in_progress
+      - done
+      - cancelled
+      type: string
+      description: |-
+        * `todo` - À faire
+        * `in_progress` - En cours
+        * `done` - Terminée
+        * `cancelled` - Annulée
+    TaskStatusWriteRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/TaskStatusWriteStatusEnum'
+        outcome:
+          type: string
+          default: ''
+      required:
+      - status
+    TaskStatusWriteStatusEnum:
+      enum:
+      - todo
+      - in_progress
+      - done
+      type: string
+      description: |-
+        * `todo` - À faire
+        * `in_progress` - En cours
+        * `done` - Terminée
+    TaskWriteRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+        assignee:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/TaskKindEnum'
+        crop:
+          type: string
+          description: Code de la culture.
+        start_on:
+          type: string
+          format: date
+        due_on:
+          type: string
+          format: date
+        effort_days:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,1})?$
+        priority:
+          $ref: '#/components/schemas/TaskPriorityEnum'
+        link:
+          type: string
+          maxLength: 300
+    Team:
+      type: object
+      properties:
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamMember'
+        without_lead:
+          type: array
+          items:
+            $ref: '#/components/schemas/_OrgRef'
+          description: Coopératives ouvertes sans référent.
+      required:
+      - members
+      - without_lead
+    TeamLoad:
+      type: object
+      properties:
+        person:
+          $ref: '#/components/schemas/TaskPerson'
+        planned_days:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,1})?$
+        done_days:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,1})?$
+        open:
+          type: integer
+        late:
+          type: integer
+        due_this_week:
+          type: integer
+        is_principal:
+          type: boolean
+        assignable:
+          type: boolean
+          description: L'utilisateur peut lui confier une tâche.
+      required:
+      - assignable
+      - done_days
+      - due_this_week
+      - is_principal
+      - late
+      - open
+      - person
+      - planned_days
+    TeamMember:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        title:
+          type: string
+        principal:
+          type: boolean
+        organizations:
+          type: array
+          items:
+            $ref: '#/components/schemas/_OrgRef'
+          description: Coopératives rejointes (référent).
+        invitations:
+          type: array
+          items:
+            $ref: '#/components/schemas/_OrgRef'
+          description: Invitations en attente de sa réponse.
+        crops:
+          type: array
+          items:
+            type: string
+          description: Cultures suivies.
+      required:
+      - crops
+      - id
+      - invitations
+      - name
+      - organizations
+      - principal
+      - title
     TenureTypeEnum:
       enum:
       - titled_property
@@ -26780,6 +30693,168 @@ components:
         * `communal` - Terre communautaire
         * `other` - Autre
         * `unknown` - Inconnu
+    Thread:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ThreadMessage'
+        consultations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ThreadConsultation'
+      required:
+      - consultations
+      - messages
+    ThreadConsultation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        consultant_name:
+          type: string
+        requested_by_name:
+          type: string
+        answered:
+          type: boolean
+        for_me:
+          type: boolean
+          description: Avis attendu de l'utilisateur.
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - answered
+      - consultant_name
+      - created_at
+      - for_me
+      - id
+      - requested_by_name
+    ThreadMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        author_name:
+          type: string
+        mine:
+          type: boolean
+        body:
+          type: string
+        has_audio:
+          type: boolean
+        audio_seconds:
+          type: integer
+          nullable: true
+        asks:
+          type: string
+          nullable: true
+          description: Collègue sollicité par ce message.
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - asks
+      - audio_seconds
+      - author_name
+      - body
+      - created_at
+      - has_audio
+      - id
+      - mine
+    Todo:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TodoItem'
+        counts:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Par niveau.
+      required:
+      - counts
+      - items
+    TodoItem:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Identifiant stable de la ligne.
+        level:
+          $ref: '#/components/schemas/TodoItemLevelEnum'
+        kind:
+          $ref: '#/components/schemas/TodoItemKindEnum'
+        title:
+          type: string
+        detail:
+          type: string
+        count:
+          type: integer
+        action:
+          type: string
+          description: Libellé du bouton.
+        href:
+          type: string
+          description: Page à ouvrir (dans l'espace de la coopérative si `organization`
+            est donné).
+        organization:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - action
+      - count
+      - detail
+      - href
+      - key
+      - kind
+      - level
+      - organization
+      - title
+    TodoItemKindEnum:
+      enum:
+      - escalated
+      - urgent_diagnostics
+      - prepare_campaign
+      - my_requests
+      - followups
+      - late_cycles
+      - missing_calendar
+      - help_requests
+      - shared_queue
+      - knowledge
+      - calendars_to_validate
+      - itineraries_to_validate
+      type: string
+      description: |-
+        * `escalated` - escalated
+        * `urgent_diagnostics` - urgent_diagnostics
+        * `prepare_campaign` - prepare_campaign
+        * `my_requests` - my_requests
+        * `followups` - followups
+        * `late_cycles` - late_cycles
+        * `missing_calendar` - missing_calendar
+        * `help_requests` - help_requests
+        * `shared_queue` - shared_queue
+        * `knowledge` - knowledge
+        * `calendars_to_validate` - calendars_to_validate
+        * `itineraries_to_validate` - itineraries_to_validate
+    TodoItemLevelEnum:
+      enum:
+      - urgent
+      - week
+      - later
+      type: string
+      description: |-
+        * `urgent` - urgent
+        * `week` - week
+        * `later` - later
     TopCandidate:
       type: object
       properties:
@@ -26979,6 +31054,149 @@ components:
       - overlaps
       - review
       - status
+    Variety:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        crop:
+          $ref: '#/components/schemas/VarietyCrop'
+        name:
+          type: string
+        code:
+          type: string
+        cycle_days_min:
+          type: integer
+          nullable: true
+        cycle_days_max:
+          type: integer
+          nullable: true
+        traits:
+          type: string
+        source:
+          type: string
+        source_url:
+          type: string
+        status:
+          $ref: '#/components/schemas/VarietyStatusEnum'
+        proposed_by_pest_ai:
+          type: boolean
+        validated_by_name:
+          type: string
+        validated_at:
+          type: string
+          format: date-time
+          nullable: true
+        cycles_count:
+          type: integer
+      required:
+      - code
+      - crop
+      - cycle_days_max
+      - cycle_days_min
+      - cycles_count
+      - id
+      - name
+      - proposed_by_pest_ai
+      - source
+      - source_url
+      - status
+      - traits
+      - validated_at
+      - validated_by_name
+    VarietyCrop:
+      type: object
+      properties:
+        code:
+          type: string
+        name_fr:
+          type: string
+      required:
+      - code
+      - name_fr
+    VarietyDecisionDecisionEnum:
+      enum:
+      - validate
+      - retire
+      - restore
+      type: string
+      description: |-
+        * `validate` - validate
+        * `retire` - retire
+        * `restore` - restore
+    VarietyDecisionRequest:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/VarietyDecisionDecisionEnum'
+      required:
+      - decision
+    VarietyStatusEnum:
+      enum:
+      - proposed
+      - validated
+      - retired
+      type: string
+      description: |-
+        * `proposed` - Proposée, à confirmer
+        * `validated` - Validée
+        * `retired` - Retirée
+    VarietySummary:
+      type: object
+      properties:
+        crop:
+          $ref: '#/components/schemas/VarietyCrop'
+        proposed:
+          type: integer
+        validated:
+          type: integer
+        retired:
+          type: integer
+      required:
+      - crop
+      - proposed
+      - retired
+      - validated
+    VarietyWriteRequest:
+      type: object
+      properties:
+        crop:
+          type: string
+          minLength: 1
+          description: rice, onion, tomato, maize, chili…
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        code:
+          type: string
+          maxLength: 32
+        cycle_days_min:
+          type: integer
+          maximum: 400
+          minimum: 20
+          nullable: true
+        cycle_days_max:
+          type: integer
+          maximum: 400
+          minimum: 20
+          nullable: true
+        traits:
+          type: string
+          maxLength: 2000
+        source:
+          type: string
+          maxLength: 255
+        source_url:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 500
+          - type: string
+            maxLength: 0
+      required:
+      - name
     VisitReferentials:
       type: object
       properties:
@@ -27276,6 +31494,24 @@ components:
         * `late` - late
         * `too_late` - too_late
         * `past` - past
+    WorkplanContext:
+      type: object
+      properties:
+        can_manage:
+          type: boolean
+          description: Agronome principal ou console.
+        is_console:
+          type: boolean
+          description: 'Console PEST AI : confie à tous, tient le plan.'
+        team:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamLoad'
+          description: Vide si l'utilisateur ne gère pas.
+      required:
+      - can_manage
+      - is_console
+      - team
     WorkspaceContext:
       type: object
       properties:
@@ -27703,6 +31939,49 @@ components:
       - observations
       - parcels_visited
       - visits
+    _AgronomistFeature:
+      type: object
+      properties:
+        type:
+          type: string
+        id:
+          type: string
+          format: uuid
+        geometry: {}
+        properties:
+          $ref: '#/components/schemas/AgronomistProperties'
+      required:
+      - geometry
+      - id
+      - properties
+      - type
+    _Campaign:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        status:
+          type: string
+        start_date:
+          type: string
+          format: date
+        stage:
+          allOf:
+          - $ref: '#/components/schemas/_Stage'
+          nullable: true
+          description: Étape en cours, sinon null.
+        stage_count:
+          type: integer
+      required:
+      - id
+      - name
+      - stage
+      - stage_count
+      - start_date
+      - status
     _Crop:
       type: object
       properties:
@@ -27800,6 +32079,19 @@ components:
       required:
       - code
       - label
+    _MapOption:
+      type: object
+      properties:
+        value:
+          type: string
+        label:
+          type: string
+        parcels:
+          type: integer
+      required:
+      - label
+      - parcels
+      - value
     _Option:
       type: object
       properties:
@@ -27836,6 +32128,17 @@ components:
       - organization_types
       - organizations
       - zones
+    _OrgRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
     _OrgRow:
       type: object
       properties:
@@ -27918,6 +32221,18 @@ components:
       - days
       - since
       - until
+    _Person:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
     _Point:
       type: object
       properties:
@@ -28070,6 +32385,179 @@ components:
       - id
       - name
       - version
+    _ReferenceOption:
+      type: object
+      properties:
+        reference:
+          $ref: '#/components/schemas/ReferenceCampaign'
+        taken:
+          type: boolean
+          description: La coopérative a déjà une campagne d'après elle.
+      required:
+      - reference
+      - taken
+    _RenewalContract:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        offer_name:
+          type: string
+        end_date:
+          type: string
+          format: date
+          nullable: true
+        status:
+          type: string
+        seasons:
+          type: integer
+          nullable: true
+        seasons_used:
+          type: integer
+      required:
+      - end_date
+      - id
+      - offer_name
+      - seasons
+      - seasons_used
+      - status
+    _RenewalOrg:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
+    _RenewalRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        start_date:
+          type: string
+          format: date
+        window:
+          $ref: '#/components/schemas/Window'
+      required:
+      - id
+      - name
+      - start_date
+      - window
+    _Returning:
+      type: object
+      properties:
+        previous_campaign:
+          type: string
+        previous:
+          type: integer
+          description: Producteurs de la campagne précédente.
+        returning:
+          type: integer
+          description: Ré-enrôlés pour celle-ci.
+      required:
+      - previous
+      - previous_campaign
+      - returning
+    _RosterCampaign:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
+    _RosterCounts:
+      type: object
+      properties:
+        previous:
+          type: integer
+          description: Participants de la campagne précédente.
+        returning:
+          type: integer
+          description: Ré-enrôlés (déjà là la campagne d'avant).
+        new:
+          type: integer
+          description: Nouveaux enrôlés.
+        left:
+          type: integer
+          description: Ne continuent pas.
+        pending:
+          type: integer
+          description: À confirmer.
+      required:
+      - left
+      - new
+      - pending
+      - previous
+      - returning
+    _RosterProducer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+        producer_code:
+          type: string
+          nullable: true
+        locality:
+          type: string
+        section:
+          type: string
+      required:
+      - first_name
+      - id
+      - last_name
+      - locality
+      - producer_code
+      - section
+    _RosterRow:
+      type: object
+      properties:
+        producer:
+          $ref: '#/components/schemas/_RosterProducer'
+        previous:
+          type: boolean
+          description: Participait à la campagne précédente.
+        parcels:
+          type: integer
+          description: Parcelles qu'il exploite (AgroID).
+        status:
+          $ref: '#/components/schemas/_RosterRowStatusEnum'
+        decided_on:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - decided_on
+      - parcels
+      - previous
+      - producer
+      - status
+    _RosterRowStatusEnum:
+      enum:
+      - enrolled
+      - left
+      - pending
+      type: string
+      description: |-
+        * `enrolled` - enrolled
+        * `left` - left
+        * `pending` - pending
     _SheetCycle:
       type: object
       properties:
@@ -28120,6 +32608,42 @@ components:
       - name
       - short_name
       - since
+    _Stage:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        position:
+          type: integer
+          description: Rang de l'étape, de 1 à 7.
+        elapsed_days:
+          type: integer
+          nullable: true
+        planned_days:
+          type: integer
+          nullable: true
+        overdue_days:
+          type: integer
+      required:
+      - code
+      - elapsed_days
+      - label
+      - overdue_days
+      - planned_days
+      - position
+    _StageDateRequest:
+      type: object
+      properties:
+        stage:
+          $ref: '#/components/schemas/StageEnum'
+        started_on:
+          type: string
+          format: date
+      required:
+      - stage
+      - started_on
     _Symptom:
       type: object
       properties:
@@ -28213,6 +32737,16 @@ components:
       - importance
       - presence
       - risk_months
+    _ZoneRef:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+      required:
+      - code
+      - name
     _ZoneRow:
       type: object
       properties:

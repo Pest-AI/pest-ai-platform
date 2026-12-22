@@ -55,8 +55,17 @@ class Crop(BaseModel):
         return self.name_fr
 
 
+class VarietyStatus(models.TextChoices):
+    """Lot 32 : une variété proposée (par PEST AI, d'après une source publique, ou par un
+    agronome) ne sert aux cycles qu'une fois validée par un agronome principal."""
+
+    PROPOSED = "proposed", "Proposée, à confirmer"
+    VALIDATED = "validated", "Validée"
+    RETIRED = "retired", "Retirée"
+
+
 class CropVariety(BaseModel):
-    """Variété d'une culture (référentiel, saisi par l'équipe agronomique)."""
+    """Variété d'une culture (référentiel tenu par l'équipe agronomique PEST AI)."""
 
     crop = models.ForeignKey(Crop, on_delete=models.PROTECT, related_name="varieties")
     name = models.CharField(max_length=100)
@@ -64,6 +73,22 @@ class CropVariety(BaseModel):
     cycle_days_min = models.PositiveIntegerField(null=True, blank=True)
     cycle_days_max = models.PositiveIntegerField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
+    # Les variétés saisies avant le lot 32 restent utilisables : elles sont « validées ».
+    status = models.CharField(
+        max_length=12, choices=VarietyStatus.choices, default=VarietyStatus.VALIDATED
+    )
+    traits = models.TextField(
+        blank=True, default="", help_text="Caractéristiques : tolérances, rendement, usage."
+    )
+    source = models.CharField(max_length=255, blank=True, default="")
+    source_url = models.URLField(max_length=500, blank=True, default="")
+    proposed_by_pest_ai = models.BooleanField(
+        default=False, help_text="Proposée par PEST AI d'après une source publique."
+    )
+    validated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    validated_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "agriculture_crop_variety"
@@ -206,6 +231,15 @@ class AgriculturalCampaign(BaseModel, ArchivableModel, SpaceModel):
     # Lot 24E : campagne de référence d'origine (la campagne en a hérité ses dates et cultures).
     reference = models.ForeignKey(
         ReferenceCampaign,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="campaigns",
+    )
+    # Lot 24H : contrat qui couvre la campagne (une offre couvre N campagnes). Vide : coopérative
+    # sans contrat (enregistrée avant les offres) ou campagne personnelle.
+    contract = models.ForeignKey(
+        "contracts.OrganizationContract",
         null=True,
         blank=True,
         on_delete=models.PROTECT,
@@ -597,3 +631,44 @@ class HarvestRecord(BaseModel, ArchivableModel, SpaceModel, SyncModel):
         indexes = [
             models.Index(fields=["crop_cycle", "harvest_date"], name="harvest_cycle_date"),
         ]
+
+
+class EnrolmentDecision(models.TextChoices):
+    ENROLLED = "enrolled", "Enrôlé pour la campagne"
+    LEFT = "left", "Ne continue pas"
+
+
+class CampaignEnrolment(BaseModel):
+    """Lot 24J : ré-enrôlement. Pour chaque campagne d'une coopérative, l'agent confirme qui
+    participe (producteur de la campagne précédente qui continue, ou nouveau) et qui ne
+    continue pas. Parcelles et AgroID suivent le producteur, rien n'est ressaisi. Une décision
+    se change (nouvelle date, nouvel auteur) ; elle n'est jamais supprimée."""
+
+    Decision = EnrolmentDecision
+
+    campaign = models.ForeignKey(
+        AgriculturalCampaign, on_delete=models.PROTECT, related_name="enrolments"
+    )
+    producer = models.ForeignKey(
+        "actors.Producer", on_delete=models.PROTECT, related_name="campaign_enrolments"
+    )
+    status = models.CharField(max_length=12, choices=EnrolmentDecision.choices)
+    decided_on = models.DateField()
+    note = models.CharField(max_length=255, blank=True, default="")
+
+    class Meta:
+        db_table = "agriculture_campaign_enrolment"
+        verbose_name = "enrôlement à une campagne"
+        verbose_name_plural = "enrôlements aux campagnes"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["campaign", "producer"], name="campaign_enrolment_unique"
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=EnrolmentDecision.values),
+                name="campaign_enrolment_status_valid",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.producer} · {self.campaign}"

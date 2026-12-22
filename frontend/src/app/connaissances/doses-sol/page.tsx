@@ -1,15 +1,17 @@
-import { Scale } from "lucide-react";
+import { Scale, Pencil, Plus } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { PageHeader } from "@/components/app-shell";
 import { StatusPill } from "@/components/list-toolbar";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
 import { ITINERARY_STATUS } from "@/lib/itineraries";
 import { getKnowledgeAccess } from "@/lib/knowledge";
 
 import { KnowledgeShell } from "../shell";
-import { DoseButton, DoseDecision, type DoseOptions } from "./dose-dialog";
+import { DoseDecision } from "./dose-dialog";
 
 export const metadata: Metadata = { title: "Doses d'amendement et de fumure" };
 
@@ -24,18 +26,9 @@ const fr = (v: string) =>
 export default async function SoilDosesPage() {
   const access = await getKnowledgeAccess();
   const api = await getApi();
-  const [list, opts] = await Promise.all([
-    api.GET("/api/v1/knowledge/soil-input-doses/"),
-    api.GET("/api/v1/knowledge/itinerary-options/"),
-  ]);
-  const rows = list.data ?? [];
-  const o = opts.data;
-  const options: DoseOptions = {
-    steps: o?.soil_input_steps ?? [],
-    crops: o?.crops ?? [],
-    zones: o?.zones ?? [],
-    sectors: o?.sectors ?? [],
-  };
+  const list = await api.GET("/api/v1/knowledge/soil-input-doses/");
+  // Lot 31 : un élément retiré disparaît des listes (il reste en base pour l'historique).
+  const rows = (list.data ?? []).filter((r) => r.status !== "retired");
   const byStep = new Map<string, typeof rows>();
   for (const r of rows)
     byStep.set(r.step_label, [...(byStep.get(r.step_label) ?? []), r]);
@@ -49,7 +42,16 @@ export default async function SoilDosesPage() {
         context="Référentiels"
         title="Doses d'amendement et de fumure"
         description="Quand le bilan de sol demande un chaulage, du gypse, du compost ou une fumure de fond, la dose vient d'ici. Le bilan la convertit pour la surface de chaque parcelle. En production, seules les doses validées sont montrées ; sinon, « dose à confirmer par l'agronome »."
-        actions={access.can_manage ? <DoseButton options={options} /> : null}
+        actions={
+          access.can_manage ? (
+            <Button asChild>
+              <Link href="/connaissances/doses-sol/nouveau">
+                <Plus aria-hidden />
+                Nouvelle dose
+              </Link>
+            </Button>
+          ) : null
+        }
       />
       {rows.length === 0 ? (
         <Card className="mt-6 flex flex-col items-center px-6 py-14 text-center">
@@ -129,27 +131,14 @@ export default async function SoilDosesPage() {
                           <td className="px-5 py-3">
                             {access.can_manage && r.status !== "retired" ? (
                               <div className="flex flex-wrap justify-end gap-2">
-                                <DoseButton
-                                  options={options}
-                                  value={{
-                                    id: r.id,
-                                    step_code: r.step_code,
-                                    crop: r.crop?.code ?? "",
-                                    zone: r.zone?.code ?? "",
-                                    sector: r.sector,
-                                    product: r.product,
-                                    dose_min: r.dose_min,
-                                    dose_max: r.dose_max,
-                                    unit: r.unit,
-                                    days_before_sowing:
-                                      r.days_before_sowing === null
-                                        ? ""
-                                        : String(r.days_before_sowing),
-                                    instructions: r.instructions,
-                                    source: r.source,
-                                  }}
-                                />
-                                {r.status === "draft" ? (
+                                <Link
+                                  href={`/connaissances/doses-sol/${r.id}`}
+                                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-canvas px-3 text-[13px] font-bold hover:bg-surface"
+                                >
+                                  <Pencil className="size-4" aria-hidden />
+                                  Modifier
+                                </Link>
+                                {access.can_validate && r.status === "draft" ? (
                                   <DoseDecision
                                     id={r.id}
                                     decision="validate"
@@ -157,12 +146,14 @@ export default async function SoilDosesPage() {
                                     confirm="Valider cette dose ? Elle sera montrée dans le bilan de sol des parcelles."
                                   />
                                 ) : null}
-                                <DoseDecision
-                                  id={r.id}
-                                  decision="retire"
-                                  label="Retirer"
-                                  confirm="Retirer cette dose ? Elle ne sera plus proposée."
-                                />
+                                {access.can_validate ? (
+                                  <DoseDecision
+                                    id={r.id}
+                                    decision="retire"
+                                    label="Retirer"
+                                    confirm="Retirer cette dose ? Elle ne sera plus proposée."
+                                  />
+                                ) : null}
                               </div>
                             ) : null}
                           </td>

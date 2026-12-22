@@ -87,6 +87,15 @@ export async function saveIdentity(form: FormData) {
     body: { ...body, status: "pending", country_code: "SN" },
   });
   if (!data) to(null, "identite", { erreur: apiErrorMessage(error) });
+  // Lot 29 : ouverte depuis le répertoire, la fiche est reliée et passe à « Ouverte ».
+  const prospect = text(form, "prospect");
+  if (UUID.test(prospect)) {
+    await api.POST("/api/v1/platform/prospects/{id}/organization/", {
+      params: { path: { id: prospect } },
+      body: { organization: data.id },
+    });
+    revalidatePath("/admin/repertoire");
+  }
   revalidatePath("/admin/organisations");
   to(data.id, nextStep("identite"));
 }
@@ -165,16 +174,26 @@ export async function addPerson(form: FormData) {
   const api = await getApi();
   let message = "";
   let code = "";
+  let emailed = "";
   if (role === "manager") {
     const { data, error } = await api.POST(
       "/api/v1/platform/organizations/{id}/admins/",
       {
         params: { path: { id } },
-        body: { phone_number: phoneNumber, first_name: first, last_name: last },
+        body: {
+          phone_number: phoneNumber,
+          first_name: first,
+          last_name: last,
+          // Lot 28B : obligatoire pour une ONG.
+          email: text(form, "email"),
+        },
       },
     );
     if (!data) message = apiErrorMessage(error);
-    else code = data.activation_code ?? "";
+    else {
+      code = data.activation_code ?? "";
+      if (data.invitation_email === "sent") emailed = text(form, "email");
+    }
   } else if (role === "agent" || role === "agronomist") {
     const email = text(form, "email");
     if (role === "agronomist" && !email)
@@ -186,7 +205,11 @@ export async function addPerson(form: FormData) {
       p: string,
       init: { body?: unknown },
     ) => Promise<{
-      data?: { activation_code?: string | null };
+      data?: {
+        activation_code?: string | null;
+        invitation_email?: string | null;
+        user?: { email?: string | null };
+      };
       error?: unknown;
     }>;
     const { data, error } = await fn(PLATFORM[role], {
@@ -202,6 +225,7 @@ export async function addPerson(form: FormData) {
     if (!data) message = apiErrorMessage(error);
     else {
       code = data.activation_code ?? "";
+      if (data.invitation_email === "sent") emailed = email;
     }
   } else {
     message = "Choisissez le rôle de la personne.";
@@ -211,7 +235,13 @@ export async function addPerson(form: FormData) {
   to(
     id,
     "equipe",
-    code ? { code, personne: `${first} ${last}`.trim() || phoneNumber } : {},
+    code
+      ? {
+          code,
+          personne: `${first} ${last}`.trim() || phoneNumber,
+          ...(emailed ? { courriel: emailed } : {}),
+        }
+      : {},
   );
 }
 
