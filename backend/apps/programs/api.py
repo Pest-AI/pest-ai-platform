@@ -112,6 +112,78 @@ class PlatformProgramsView(PlatformMixin, APIView):
         return Response(S.ProgramSerializer(self.program(program.pk)).data, status=201)
 
 
+class PlatformOpenProgramView(PlatformMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Ouvrir un programme (assistant)",
+        description="Crée le programme, inscrit les coopératives (partage agrégé) et désigne le "
+        "gestionnaire du programme, en une seule fois : si une étape échoue, rien n'est créé. "
+        "Le gestionnaire est invité dans la porteuse (e-mail obligatoire pour une ONG) ; s'il en "
+        "est déjà membre, le rôle de gestionnaire lui est ajouté.",
+        request=S.OpenProgramSerializer,
+        responses={201: S.OpenProgramResultSerializer},
+    )
+    def post(self, request):
+        s = S.OpenProgramSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        data = dict(s.validated_data)
+        org = _org(data.pop("organization"))
+        coops = [_org(pk, "cooperatives") for pk in data.pop("cooperatives")]
+        manager_data = data.pop("manager", None)
+        result = {"role_added": False}
+
+        def invite(porteuse):
+            from apps.accounts.validators import normalize_phone_number
+            from apps.organizations import constants as C
+            from apps.organizations import services as org_services
+            from apps.organizations.models import OrganizationMembership
+            from apps.organizations.views import _invite
+
+            phone = normalize_phone_number(manager_data["phone_number"])
+            existing = (
+                OrganizationMembership.objects.not_revoked()
+                .filter(organization=porteuse, user__phone_number=phone)
+                .select_related("user")
+                .first()
+            )
+            if existing is not None:
+                if not existing.role_assignments.filter(
+                    role__code=C.PROGRAM_MANAGER, revoked_at__isnull=True
+                ).exists():
+                    org_services.assign_role(
+                        membership=existing, role_code=C.PROGRAM_MANAGER, assigned_by=request.user
+                    )
+                result["role_added"] = True
+                return existing, None, None
+            return _invite(
+                organization=porteuse,
+                data=manager_data,
+                invited_by=request.user,
+                role_codes=[C.PROGRAM_MANAGER],
+            )
+
+        program, invited = _run(
+            services.open_program,
+            by=request.user,
+            organization=org,
+            cooperatives=coops,
+            manager=invite if manager_data else None,
+            **data,
+        )
+        membership, code, sent = invited or (None, None, None)
+        user = membership.user if membership else None
+        return Response(
+            {
+                "program": S.ProgramSerializer(self.program(program.pk)).data,
+                "manager_name": (f"{user.first_name} {user.last_name}".strip() if user else None),
+                "activation_code": code,
+                "invitation_email": sent,
+                "role_added": result["role_added"],
+            },
+            status=201,
+        )
+
+
 class PlatformProgramView(PlatformMixin, APIView):
     @extend_schema(tags=TAG, summary="Un programme", responses=S.ProgramSerializer)
     def get(self, request, pk):

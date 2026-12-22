@@ -68,3 +68,39 @@ class ProgramWriteSerializer(serializers.Serializer):
 
 class ParticipantWriteSerializer(serializers.Serializer):
     organization = serializers.UUIDField(help_text="Coopérative ou union à inscrire.")
+
+
+class OpenManagerSerializer(serializers.Serializer):
+    phone_number = serializers.CharField(max_length=32)
+    first_name = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
+    last_name = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
+    email = serializers.EmailField(required=False, allow_blank=True, default="")
+
+
+class OpenProgramSerializer(serializers.Serializer):
+    """Lot 40 : tout l'assistant « Ouvrir un programme » en une requête."""
+
+    organization = serializers.UUIDField(help_text="Porteuse : ONG, bailleur, institution.")
+    name = serializers.CharField(max_length=150)
+    description = serializers.CharField(required=False, allow_blank=True, default="")
+    zone = serializers.CharField(max_length=200, required=False, allow_blank=True, default="")
+    start_date = serializers.DateField()
+    end_date = serializers.DateField(required=False, allow_null=True)
+    cooperatives = serializers.ListField(
+        child=serializers.UUIDField(), required=False, default=list, max_length=200
+    )
+    manager = OpenManagerSerializer(
+        required=False, allow_null=True, help_text="Gestionnaire du programme (facultatif)."
+    )
+
+
+class OpenProgramResultSerializer(serializers.Serializer):
+    program = ProgramSerializer()
+    manager_name = serializers.CharField(allow_null=True)
+    activation_code = serializers.CharField(
+        allow_null=True, help_text="Code à remettre au gestionnaire, affiché une seule fois."
+    )
+    invitation_email = serializers.CharField(allow_null=True)
+    role_added = serializers.BooleanField(
+        help_text="La personne était déjà membre : le rôle de gestionnaire lui est ajouté."
+    )

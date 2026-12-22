@@ -5266,6 +5266,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/programs/open/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ouvrir un programme (assistant)
+         * @description Crée le programme, inscrit les coopératives (partage agrégé) et désigne le gestionnaire du programme, en une seule fois : si une étape échoue, rien n'est créé. Le gestionnaire est invité dans la porteuse (e-mail obligatoire pour une ONG) ; s'il en est déjà membre, le rôle de gestionnaire lui est ajouté.
+         */
+        post: operations["platform_programs_open_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/prospects/": {
         parameters: {
             query?: never;
@@ -9677,6 +9697,43 @@ export interface components {
             already_active: boolean;
             granted: components["schemas"]["AdviceParcel"][];
             pending: components["schemas"]["AdviceParcel"][];
+        };
+        OpenManagerRequest: {
+            phone_number: string;
+            /** @default  */
+            first_name: string;
+            /** @default  */
+            last_name: string;
+            email?: string;
+        };
+        /** @description Lot 40 : tout l'assistant « Ouvrir un programme » en une requête. */
+        OpenProgramRequest: {
+            /**
+             * Format: uuid
+             * @description Porteuse : ONG, bailleur, institution.
+             */
+            organization: string;
+            name: string;
+            /** @default  */
+            description: string;
+            /** @default  */
+            zone: string;
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date?: string | null;
+            cooperatives?: string[];
+            /** @description Gestionnaire du programme (facultatif). */
+            manager?: components["schemas"]["OpenManagerRequest"] | null;
+        };
+        OpenProgramResult: {
+            program: components["schemas"]["Program"];
+            manager_name: string | null;
+            /** @description Code à remettre au gestionnaire, affiché une seule fois. */
+            activation_code: string | null;
+            invitation_email: string | null;
+            /** @description La personne était déjà membre : le rôle de gestionnaire lui est ajouté. */
+            role_added: boolean;
         };
         Operation: {
             /** Format: uuid */
@@ -23217,6 +23274,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Program"];
+                };
+            };
+        };
+    };
+    platform_programs_open_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenProgramRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["OpenProgramRequest"];
+                "multipart/form-data": components["schemas"]["OpenProgramRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenProgramResult"];
                 };
             };
         };
