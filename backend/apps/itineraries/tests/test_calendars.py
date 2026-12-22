@@ -185,3 +185,8 @@ def test_stade_attendu_retards_et_notifications(agent, parcel, org, reviewer, ma
         "Montaison",
         "Épiaison et maturation",
     ]
+
+
+@pytest.fixture(autouse=True)
+def _avant_lot42(referential_without_tasks):
+    """Écrit avant le lot 42 : la règle « seulement sa tâche » est testée dans test_lot42."""

@@ -130,3 +130,14 @@ def api():
 @pytest.fixture
 def two_orgs(make_org):
     return make_org("Coopérative A"), make_org("Coopérative B")
+
+
+@pytest.fixture
+def referential_without_tasks(monkeypatch):
+    """Tests antérieurs au lot 42 : tout agronome PEST AI modifie le référentiel, comme avant.
+    La règle « seulement le référentiel de ses tâches » est testée dans test_lot42.py."""
+    from apps.diagnostics import access
+
+    monkeypatch.setattr(
+        access, "can_edit", lambda user, kind, crops=None: access.knowledge_access(user).manage
+    )

@@ -329,3 +329,8 @@ def test_autre_organisation_ne_voit_rien(agent, make_org, make_member):
         f"{URL}{p['id']}/crop-intents/", {"crops": [{"crop": "rice"}]}, format="json"
     )
     assert res.status_code == 404
+
+
+@pytest.fixture(autouse=True)
+def _avant_lot42(referential_without_tasks):
+    """Écrit avant le lot 42 : la règle « seulement sa tâche » est testée dans test_lot42."""

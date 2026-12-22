@@ -124,3 +124,8 @@ def test_estimation_corrigee_par_les_recoltes(agent, parcel, reviewer):
     assert est["gap_pct"] == -58 and est["actual_t_ha"] == 2
     summary = agent.get("/api/v1/yields/summary/").json()
     assert summary["crops"][0]["final_cycles"] == 1 and summary["crops"][0]["high_kg"] == 1000
+
+
+@pytest.fixture(autouse=True)
+def _avant_lot42(referential_without_tasks):
+    """Écrit avant le lot 42 : la règle « seulement sa tâche » est testée dans test_lot42."""

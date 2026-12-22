@@ -15,7 +15,14 @@ from rest_framework.views import APIView
 
 from apps.agriculture.models import Crop
 from apps.diagnostics import services
-from apps.diagnostics.access import KnowledgePermission, is_principal, knowledge_access
+from apps.diagnostics.access import (
+    KnowledgePermission,
+    edit_scope,
+    is_principal,
+    knowledge_access,
+    require_edit,
+    require_validator,
+)
 from apps.diagnostics.models import (
     AgroZone,
     ControlProtocol,
@@ -43,6 +50,7 @@ from apps.diagnostics.serializers import (
     ZoneContextSerializer,
     ZoneContextWriteSerializer,
 )
+from apps.organizations.selectors import has_active_platform_role
 
 TAG = "Base de connaissances"
 
@@ -60,6 +68,12 @@ class KnowledgeAccessView(APIView):
                 "can_view": access.view,
                 "can_manage": access.manage,
                 "can_validate": is_principal(request.user),
+                "can_edit_all": access.manage and has_active_platform_role(request.user),
+                "edit_scope": (
+                    {k: sorted(v) for k, v in edit_scope(request.user).items()}
+                    if access.manage
+                    else {}
+                ),
             }
         )
 
@@ -115,6 +129,7 @@ class ImportInitialView(APIView):
         ),
     )
     def post(self, request):
+        require_validator(request.user)  # lot 42 : pas sans tâche ; réservé aux principaux
         return Response(load_seed(user=request.user))
 
 
@@ -245,6 +260,14 @@ class EntityViewSet(DecisionsMixin, viewsets.GenericViewSet):
     def unique_error(self, data) -> str | None:
         return None
 
+    def edit_crops(self, data, obj=None):
+        """Lot 42 : cultures de l'élément, pour la règle « seulement sa tâche ». Vide :
+        toutes (une tâche « fiches » sur n'importe quelle culture suffit)."""
+        return None
+
+    def require_edit(self, data, obj=None):
+        require_edit(self.request.user, "knowledge", self.edit_crops(data, obj))
+
     def create(self, request):
         body = self.write_serializer(data=request.data)
         body.is_valid(raise_exception=True)
@@ -254,6 +277,7 @@ class EntityViewSet(DecisionsMixin, viewsets.GenericViewSet):
             raise ValidationError({f: ["Ce champ est obligatoire."] for f in missing})
         if message := self.unique_error(data):
             raise ValidationError({"detail": message})
+        self.require_edit(data)
         obj = services.create(
             self.model, user=request.user, data=data, validate=validate, comment=comment
         )
@@ -271,6 +295,11 @@ class EntityViewSet(DecisionsMixin, viewsets.GenericViewSet):
         data, validate, comment, look_alikes = self._split(body.validated_data)
         for field in self.fixed_after_create:
             data.pop(field, None)
+        # Une validation seule (sans changement) reste ouverte aux principaux partout.
+        if data or not validate:
+            self.require_edit({}, obj)
+            if data:
+                self.require_edit(data)
         obj = services.update(obj, user=request.user, data=data, validate=validate, comment=comment)
         if look_alikes is not None:
             services.set_look_alikes(obj, user=request.user, issue_ids=look_alikes, comment=comment)
@@ -323,6 +352,9 @@ class IssueViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, EntityViewS
     read_serializer = IssueDetailSerializer
     required_on_create = ("code", "name_fr", "issue_type")
     fixed_after_create = ("code",)
+
+    def edit_crops(self, data, obj=None):
+        return [ic.crop for ic in obj.crops.all()] or None if obj is not None else None
 
     def get_serializer_class(self):
         return IssueListSerializer if self.action == "list" else IssueDetailSerializer
@@ -403,6 +435,10 @@ class IssueCropViewSet(mixins.RetrieveModelMixin, EntityViewSet):
     required_on_create = ("issue", "crop")
     fixed_after_create = ("issue", "crop")
 
+    def edit_crops(self, data, obj=None):
+        crop = data.get("crop") or (obj.crop if obj is not None else None)
+        return [crop] if crop else None
+
     def get_queryset(self):
         return IssueCrop.objects.select_related("crop", "issue", "validated_by").prefetch_related(
             "look_alikes",
@@ -442,6 +478,10 @@ class ZoneContextViewSet(mixins.RetrieveModelMixin, EntityViewSet):
     required_on_create = ("issue_crop", "zone")
     fixed_after_create = ("issue_crop", "zone")
 
+    def edit_crops(self, data, obj=None):
+        issue_crop = data.get("issue_crop") or (obj.issue_crop if obj is not None else None)
+        return [issue_crop.crop] if issue_crop else None
+
     def get_queryset(self):
         return IssueZoneContext.objects.select_related("zone", "validated_by", "issue_crop__issue")
 
@@ -474,6 +514,10 @@ class ProtocolViewSet(mixins.RetrieveModelMixin, EntityViewSet):
     read_serializer = ProtocolSerializer
     required_on_create = ("issue_crop", "severity")
     fixed_after_create = ("issue_crop",)
+
+    def edit_crops(self, data, obj=None):
+        issue_crop = data.get("issue_crop") or (obj.issue_crop if obj is not None else None)
+        return [issue_crop.crop] if issue_crop else None
 
     def get_queryset(self):
         return ControlProtocol.objects.select_related("zone", "validated_by", "issue_crop__issue")

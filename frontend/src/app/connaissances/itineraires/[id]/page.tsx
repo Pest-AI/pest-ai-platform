@@ -9,7 +9,7 @@ import { Alert } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
 import { ITINERARY_STATUS, offsetLabel } from "@/lib/itineraries";
-import { getKnowledgeAccess } from "@/lib/knowledge";
+import { canEdit, getKnowledgeAccess } from "@/lib/knowledge";
 
 import { KnowledgeShell } from "../../shell";
 import {
@@ -50,7 +50,9 @@ export default async function ItineraryPage({
     tone: "neutral" as const,
   };
   const draft = it.status === "draft";
-  const editable = draft && access.can_manage;
+  // Lot 42 : seulement avec une tâche « Itinéraire » sur cette culture.
+  const mine = canEdit(access, "itinerary", it.crop.code);
+  const editable = draft && mine;
 
   return (
     <KnowledgeShell
@@ -79,7 +81,7 @@ export default async function ItineraryPage({
                 options={options}
               />
             ) : null}
-            {access.can_manage &&
+            {mine &&
             it.status === "validated" &&
             !it.draft_successor ? (
               <DecisionButton
@@ -123,9 +125,9 @@ export default async function ItineraryPage({
           </span>
         </Alert>
       ) : null}
-      {draft && !access.can_manage ? (
+      {draft && !mine ? (
         <Alert tone="info" className="mt-4">
-          Brouillon en préparation par l&apos;équipe agronomique PEST AI.
+          Brouillon en préparation par l&apos;agronome chargé de cet itinéraire.
         </Alert>
       ) : null}
 

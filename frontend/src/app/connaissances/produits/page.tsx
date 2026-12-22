@@ -7,7 +7,7 @@ import { StatusPill } from "@/components/list-toolbar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
-import { getKnowledgeAccess } from "@/lib/knowledge";
+import { canEdit, getKnowledgeAccess } from "@/lib/knowledge";
 
 import { CultureFilter, cultureParam } from "../culture-filter";
 import { KnowledgeShell } from "../shell";
@@ -46,7 +46,7 @@ export default async function ProductsPage({
         title="Produits homologués"
         description="Seuls ces produits peuvent être recommandés par un agronome, pour les cultures et problèmes indiqués. L'IA n'en recommande jamais."
         actions={
-          access.can_manage ? (
+          canEdit(access, "products", culture || null) ? (
             <Button asChild size="sm">
               <Link href="/connaissances/produits/nouveau">
                 Ajouter un produit
@@ -118,7 +118,7 @@ export default async function ProductsPage({
                       .join(", ") || "aucun problème visé"}
                   </span>
                 </span>
-                {access.can_manage ? (
+                {canEdit(access, "products", p.crops ?? []) ? (
                   <Button asChild size="sm" variant="ghost">
                     <Link href={`/connaissances/produits/${p.id}`}>
                       Modifier

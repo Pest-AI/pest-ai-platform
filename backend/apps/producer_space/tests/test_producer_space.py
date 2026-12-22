@@ -381,3 +381,8 @@ def test_mes_champs_reunit_les_cycles_de_la_cooperative(opened, farmer, reviewer
 
 def test_mes_champs_reserve_au_producteur(agent):
     assert agent.get("/api/v1/me/fields/").status_code in (400, 403)
+
+
+@pytest.fixture(autouse=True)
+def _avant_lot42(referential_without_tasks):
+    """Écrit avant le lot 42 : la règle « seulement sa tâche » est testée dans test_lot42."""

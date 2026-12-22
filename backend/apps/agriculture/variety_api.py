@@ -13,7 +13,7 @@ from rest_framework.response import Response
 
 from apps.agriculture import varieties
 from apps.agriculture.models import Crop, CropVariety, VarietyStatus
-from apps.diagnostics.access import KnowledgePermission
+from apps.diagnostics.access import KnowledgePermission, require_edit
 
 TAG = ["variétés"]
 
@@ -165,6 +165,7 @@ class VarietyViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         s = VarietyWriteSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         data = dict(s.validated_data)
+        require_edit(request.user, "varieties", [data.get("crop")])  # lot 42
         saved = _run(varieties.save_variety, None, by=request.user, **data)
         return Response(
             VarietySerializer.payload(self._one(saved.pk)), status=status.HTTP_201_CREATED
@@ -182,7 +183,9 @@ class VarietyViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         s.is_valid(raise_exception=True)
         data = dict(s.validated_data)
         data.pop("crop", None)  # la culture d'une variété ne change pas
-        saved = _run(varieties.save_variety, self._one(pk), by=request.user, **data)
+        variety = self._one(pk)
+        require_edit(request.user, "varieties", [variety.crop])  # lot 42
+        saved = _run(varieties.save_variety, variety, by=request.user, **data)
         return Response(VarietySerializer.payload(self._one(saved.pk)))
 
     @extend_schema(

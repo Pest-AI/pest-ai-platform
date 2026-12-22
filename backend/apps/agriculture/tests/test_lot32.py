@@ -93,3 +93,8 @@ def test_un_agronome_propose_une_variété(simple, principal, make_org, make_mem
     coop = client(make_member(make_org("Coop Podor"), "agronomist")[0])
     assert coop.get(V).status_code == 200
     assert coop.post(V, {**body, "name": "Autre"}, format="json").status_code == 403
+
+
+@pytest.fixture(autouse=True)
+def _avant_lot42(referential_without_tasks):
+    """Écrit avant le lot 42 : la règle « seulement sa tâche » est testée dans test_lot42."""

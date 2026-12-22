@@ -92,3 +92,8 @@ def test_calendrier_et_dose_decides_par_un_principal(simple, principal):
     url = f"{K}soil-input-doses/{dose.json()['id']}/decide/"
     assert simple.post(url, {"decision": "validate"}, format="json").status_code == 403
     assert principal.post(url, {"decision": "validate"}, format="json").status_code == 200
+
+
+@pytest.fixture(autouse=True)
+def _avant_lot42(referential_without_tasks):
+    """Écrit avant le lot 42 : la règle « seulement sa tâche » est testée dans test_lot42."""

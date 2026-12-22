@@ -7,7 +7,7 @@ import { AutoSubmitSelect } from "@/components/auto-submit-select";
 import { ListToolbar, StatusPill } from "@/components/list-toolbar";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
-import { getKnowledgeAccess } from "@/lib/knowledge";
+import { canEdit, getKnowledgeAccess } from "@/lib/knowledge";
 import { ISSUE_TYPES, STATUS } from "@/lib/knowledge-labels";
 import { cn } from "@/lib/utils";
 
@@ -41,7 +41,7 @@ export default async function KnowledgePage({ searchParams }: { searchParams: Pr
     triggerVariant: "primary" as const,
     canValidate: Boolean(access0.can_validate),
   };
-  if (sp.formulaire === "nouveau" && access0.can_manage)
+  if (sp.formulaire === "nouveau" && canEdit(access0, "knowledge"))
     return (
       <KnowledgeShell breadcrumbs={["Base de connaissances", "Nouveau problème"]}>
         <PageHeader context="Base de connaissances" title={newIssue.title} description={newIssue.description} />
@@ -93,7 +93,7 @@ export default async function KnowledgePage({ searchParams }: { searchParams: Pr
         title="Base de connaissances"
         description="Ravageurs, maladies et problèmes non parasitaires, par culture et par zone. Seul ce qu'un agronome a validé servira au diagnostic et aux recommandations."
         actions={
-          access.can_manage ? (
+          canEdit(access, "knowledge", crop || null) ? (
             <EntryDialog {...newIssue} href="/connaissances?formulaire=nouveau" />
           ) : null
         }
@@ -107,7 +107,7 @@ export default async function KnowledgePage({ searchParams }: { searchParams: Pr
         </Card>
       ) : null}
 
-      {s && s.issues === 0 && access.can_manage ? (
+      {s && s.issues === 0 && access.can_validate ? (
         <Card className="mt-6 flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
           <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-deep text-gold">
             <BookOpen className="size-6" aria-hidden />
