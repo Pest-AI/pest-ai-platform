@@ -372,6 +372,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agronomy/crops/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cultures confiées
+         * @description Une ligne par culture : responsable, relecteur, volets et avancement. Un agronome qui ne confie pas ne voit que les cultures dont il est responsable ou relecteur ; `mine=1` donne la même vue à tout le monde.
+         */
+        get: operations["agronomy_crops_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomy/crops/{code}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Une culture confiée
+         * @description Volets, tâches et ce que contient déjà le référentiel de la culture.
+         */
+        get: operations["agronomy_crop_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomy/crops/{code}/assign/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confier une culture
+         * @description Responsable (tout le référentiel de la culture) et relecteur facultatif. Sans `start_on`, le travail commence dès que le responsable est libre. Crée une tâche datée par volet ; les tâches encore ouvertes de la culture passent aux nouvelles personnes, un volet terminé n'est pas recréé. `dry_run` : dates seulement. La console confie à tout le monde ; un agronome principal, aux agronomes simples.
+         */
+        post: operations["agronomy_crops_assign_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomy/crops/{code}/availability/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Disponibilité de l'équipe pour une culture
+         * @description Pour chaque agronome à qui l'utilisateur peut confier la culture : premier jour libre (lendemain de sa dernière échéance, hors relectures et hors cette culture).
+         */
+        get: operations["agronomy_crops_availability_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agronomy/tasks/": {
         parameters: {
             query?: never;
@@ -6758,6 +6838,10 @@ export interface components {
              */
             agronomist: string | null;
         };
+        AssignedCropRef: {
+            code: string;
+            name_fr: string;
+        };
         Assignment: {
             /** Format: uuid */
             readonly id: string;
@@ -6846,6 +6930,19 @@ export interface components {
         AudioRequestRequest: {
             id: string;
             lang?: string;
+        };
+        Availability: {
+            person: components["schemas"]["TaskPerson"];
+            is_principal: boolean;
+            /**
+             * Format: date
+             * @description Premier jour libre.
+             */
+            free_from: string;
+            /** Format: date */
+            busy_until: string | null;
+            /** @description Cultures. */
+            busy_with: string[];
         };
         /**
          * @description * `month` - Par mois
@@ -7575,6 +7672,49 @@ export interface components {
             is_ai_supported?: boolean;
             readonly varieties: components["schemas"]["CropVariety"][];
         };
+        CropAssignResult: {
+            dry_run: boolean;
+            /**
+             * Format: date
+             * @description Début retenu (choisi ou automatique).
+             */
+            start_on: string;
+            schedule: components["schemas"]["SchedulePreview"][];
+            created: number;
+            moved: number;
+            crop: components["schemas"]["CropBoard"] | null;
+        };
+        CropAssignWriteRequest: {
+            /** Format: uuid */
+            owner: string;
+            /** Format: uuid */
+            reviewer?: string | null;
+            /**
+             * Format: date
+             * @description Vide : dès que le responsable est libre (fin de son travail en cours).
+             */
+            start_on?: string | null;
+            /** @default false */
+            dry_run: boolean;
+        };
+        CropAssignmentInfo: {
+            owner: components["schemas"]["TaskPerson"];
+            reviewer: components["schemas"]["TaskPerson"] | null;
+            /** Format: date */
+            start_on: string;
+            /** Format: date-time */
+            since: string;
+        };
+        CropBoard: {
+            crop: components["schemas"]["AssignedCropRef"];
+            assignment: components["schemas"]["CropAssignmentInfo"] | null;
+            volets: components["schemas"]["Volet"][];
+            done: number;
+            total: number;
+            late: number;
+            /** Format: date */
+            next_due: string | null;
+        };
         CropCheck: {
             /** @description ok, mismatch, confirmed, corrected, detached. */
             status: string;
@@ -7776,6 +7916,11 @@ export interface components {
             code?: string;
             cycle_days_min?: number | null;
             cycle_days_max?: number | null;
+        };
+        CropsContext: {
+            can_assign: boolean;
+            is_console: boolean;
+            crops: components["schemas"]["CropBoard"][];
         };
         CultivationUnit: {
             /** Format: uuid */
@@ -13105,6 +13250,17 @@ export interface components {
          * @enum {string}
          */
         SalinityEnum: "none" | "slight" | "strong" | "unknown";
+        SchedulePreview: {
+            kind: components["schemas"]["TaskKindEnum"];
+            label: string;
+            /** Format: date */
+            start_on: string;
+            /** Format: date */
+            due_on: string;
+            /** Format: decimal */
+            effort_days: string;
+            to: components["schemas"]["ToEnum"];
+        };
         /**
          * @description * `saed_large` - Grand aménagement (SAED)
          *     * `piv` - Périmètre irrigué villageois (PIV)
@@ -13830,6 +13986,8 @@ export interface components {
         /**
          * @description * `varieties` - Variétés
          *     * `knowledge` - Fiches maladies et ravageurs
+         *     * `products` - Produits homologués
+         *     * `soil` - Sol : seuils et doses
          *     * `itinerary` - Itinéraire technique
          *     * `calendar` - Calendrier cultural
          *     * `yield` - Rendement de référence
@@ -13839,7 +13997,7 @@ export interface components {
          *     * `other` - Autre
          * @enum {string}
          */
-        TaskKindEnum: "varieties" | "knowledge" | "itinerary" | "calendar" | "yield" | "reference_campaign" | "review" | "diagnostics" | "other";
+        TaskKindEnum: "varieties" | "knowledge" | "products" | "soil" | "itinerary" | "calendar" | "yield" | "reference_campaign" | "review" | "diagnostics" | "other";
         TaskPerson: {
             /** Format: uuid */
             id: string;
@@ -13960,6 +14118,12 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        /**
+         * @description * `owner` - owner
+         *     * `reviewer` - reviewer
+         * @enum {string}
+         */
+        ToEnum: "owner" | "reviewer";
         Todo: {
             items: components["schemas"]["TodoItem"][];
             /** @description Par niveau. */
@@ -13995,9 +14159,11 @@ export interface components {
          *     * `knowledge` - knowledge
          *     * `calendars_to_validate` - calendars_to_validate
          *     * `itineraries_to_validate` - itineraries_to_validate
+         *     * `late_tasks` - late_tasks
+         *     * `tasks` - tasks
          * @enum {string}
          */
-        TodoItemKindEnum: "escalated" | "urgent_diagnostics" | "prepare_campaign" | "my_requests" | "followups" | "late_cycles" | "missing_calendar" | "help_requests" | "shared_queue" | "knowledge" | "calendars_to_validate" | "itineraries_to_validate";
+        TodoItemKindEnum: "escalated" | "urgent_diagnostics" | "prepare_campaign" | "my_requests" | "followups" | "late_cycles" | "missing_calendar" | "help_requests" | "shared_queue" | "knowledge" | "calendars_to_validate" | "itineraries_to_validate" | "late_tasks" | "tasks";
         /**
          * @description * `urgent` - urgent
          *     * `week` - week
@@ -14184,6 +14350,30 @@ export interface components {
             /** @description audio/webm, audio/ogg, audio/mp4… */
             mime: string;
             seconds?: number | null;
+        };
+        Volet: {
+            kind: components["schemas"]["TaskKindEnum"];
+            label: string;
+            /** @description Page du référentiel, filtrée. */
+            link: string;
+            task: components["schemas"]["VoletTask"] | null;
+            /** @description Ce que contient déjà le référentiel (fiche d'une culture). */
+            content: components["schemas"]["VoletContent"] | null;
+        };
+        VoletContent: {
+            validated: number;
+            to_validate: number;
+        };
+        VoletTask: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["TaskStatusEnum"];
+            /** Format: date */
+            start_on: string;
+            /** Format: date */
+            due_on: string;
+            late: boolean;
+            assignee: components["schemas"]["TaskPerson"];
         };
         /**
          * @description * `year_round` - Toute l'année
@@ -15290,6 +15480,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Todo"];
+                };
+            };
+        };
+    };
+    agronomy_crops_list: {
+        parameters: {
+            query?: {
+                mine?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CropsContext"];
+                };
+            };
+        };
+    };
+    agronomy_crop_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CropBoard"];
+                };
+            };
+        };
+    };
+    agronomy_crops_assign_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CropAssignWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CropAssignWriteRequest"];
+                "multipart/form-data": components["schemas"]["CropAssignWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CropAssignResult"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CropAssignResult"];
+                };
+            };
+        };
+    };
+    agronomy_crops_availability_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Availability"][];
                 };
             };
         };

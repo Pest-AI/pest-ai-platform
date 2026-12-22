@@ -18,6 +18,9 @@ from apps.core.models import BaseModel
 class TaskKind(models.TextChoices):
     VARIETIES = "varieties", "Variétés"
     KNOWLEDGE = "knowledge", "Fiches maladies et ravageurs"
+    # Lot 41 : tout le référentiel d'une culture revient à son responsable.
+    PRODUCTS = "products", "Produits homologués"
+    SOIL = "soil", "Sol : seuils et doses"
     ITINERARY = "itinerary", "Itinéraire technique"
     CALENDAR = "calendar", "Calendrier cultural"
     YIELD = "yield", "Rendement de référence"
@@ -107,3 +110,47 @@ class AgronomyTask(BaseModel):
 
     def __str__(self) -> str:
         return self.title
+
+
+class CropAssignment(BaseModel):
+    """Lot 41 (décision du 22/12/2026, Thierno) : une culture confiée à un agronome.
+
+    Le responsable reçoit tout le référentiel de la culture (variétés, fiches maladies et
+    ravageurs, produits homologués, sol, itinéraire, calendrier, rendement, campagne type) ; le
+    relecteur, facultatif, relit l'ensemble à la fin. Une seule attribution en cours par
+    culture ; en confier une nouvelle clôt la précédente (l'historique reste).
+    """
+
+    crop = models.ForeignKey("agriculture.Crop", on_delete=models.PROTECT, related_name="+")
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="owned_crops"
+    )
+    reviewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="reviewed_crops",
+    )
+    start_on = models.DateField(help_text="Début du travail ; les échéances en découlent.")
+    ended_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "workplan_crop_assignment"
+        ordering = ["crop__name_fr"]
+        verbose_name = "culture confiée"
+        verbose_name_plural = "cultures confiées"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["crop"],
+                condition=Q(ended_at__isnull=True),
+                name="crop_assignment_one_current",
+            ),
+            models.CheckConstraint(
+                condition=Q(reviewer__isnull=True) | ~Q(reviewer=models.F("owner")),
+                name="crop_assignment_reviewer_not_owner",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.crop} → {self.owner}"

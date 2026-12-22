@@ -31,7 +31,7 @@ from apps.organizations.selectors import has_active_platform_role
 from apps.workplan import plan as P
 from apps.workplan import serializers as S
 from apps.workplan import services
-from apps.workplan.models import AgronomyTask, TaskStatus
+from apps.workplan.models import AgronomyTask, TaskKind, TaskStatus
 
 TAG = ["Programme de l'équipe agronomique"]
 
@@ -362,3 +362,177 @@ class PlanView(Mixin, APIView):
             ).data,
             status=200 if dry else 201,
         )
+
+
+# ── Lot 41 : cultures confiées ──────────────────────────────────────────
+
+
+def _pilot_crops():
+    """Cultures du pilote, plus toute culture déjà confiée ou travaillée."""
+    from apps.workplan.models import CropAssignment
+
+    used = set(CropAssignment.objects.values_list("crop_id", flat=True)) | set(
+        AgronomyTask.objects.exclude(crop__isnull=True).values_list("crop_id", flat=True)
+    )
+    from django.db.models import Q
+
+    return Crop.objects.filter(Q(code__in=P.CROPS) | Q(pk__in=used), is_active=True).order_by(
+        "name_fr"
+    )
+
+
+class CropsView(Mixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Cultures confiées",
+        operation_id="agronomy_crops_list",
+        description="Une ligne par culture : responsable, relecteur, volets et avancement. Un "
+        "agronome qui ne confie pas ne voit que les cultures dont il est responsable ou "
+        "relecteur ; `mine=1` donne la même vue à tout le monde.",
+        parameters=[OpenApiParameter("mine", bool)],
+        responses=S.CropsContextSerializer,
+    )
+    def get(self, request):
+        from apps.workplan import crops as K
+
+        can_assign = self.manager(request)
+        rows = K.board(_pilot_crops())
+        if not can_assign or request.query_params.get("mine") in ("1", "true"):
+            me = request.user.pk
+            rows = [
+                r
+                for r in rows
+                if r["assignment"]
+                and me
+                in (r["assignment"]["owner"]["id"], (r["assignment"]["reviewer"] or {}).get("id"))
+                or any(v["task"] and v["task"]["assignee"]["id"] == me for v in r["volets"])
+            ]
+        return Response(
+            S.CropsContextSerializer(
+                {"can_assign": can_assign, "is_console": _is_console(request.user), "crops": rows}
+            ).data
+        )
+
+
+class CropMixin(Mixin):
+    def crop(self, code):
+        crop = Crop.objects.filter(code=code, is_active=True).first()
+        if crop is None:
+            raise NotFound("Culture introuvable.")
+        return crop
+
+
+class CropView(CropMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Une culture confiée",
+        operation_id="agronomy_crop_retrieve",
+        description="Volets, tâches et ce que contient déjà le référentiel de la culture.",
+        responses=S.CropBoardSerializer,
+    )
+    def get(self, request, code):
+        from apps.workplan import crops as K
+
+        return Response(S.CropBoardSerializer(K.board([self.crop(code)], details=True)[0]).data)
+
+
+class CropAssignView(CropMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Confier une culture",
+        description="Responsable (tout le référentiel de la culture) et relecteur facultatif. "
+        "Sans `start_on`, le travail commence dès que le responsable est libre. "
+        "Crée une tâche datée par volet ; les tâches encore ouvertes de la culture passent aux "
+        "nouvelles personnes, un volet terminé n'est pas recréé. `dry_run` : dates seulement. "
+        "La console confie à tout le monde ; un agronome principal, aux agronomes simples.",
+        request=S.CropAssignWriteSerializer,
+        responses={200: S.CropAssignResultSerializer, 201: S.CropAssignResultSerializer},
+    )
+    def post(self, request, code):
+        from apps.workplan import crops as K
+
+        crop = self.crop(code)
+        s = S.CropAssignWriteSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        data = s.validated_data
+        owner = _person(data["owner"], field="owner")
+        self.require_can_assign(request, owner)
+        reviewer = None
+        if data.get("reviewer"):
+            reviewer = _person(data["reviewer"], field="reviewer")
+            self.require_can_assign(request, reviewer)
+        start_on = data.get("start_on") or K.availability(owner, exclude_crop=crop)["free_from"]
+        labels = dict(TaskKind.choices)
+        schedule = [
+            {
+                **line,
+                "label": labels[line["kind"]],
+                "to": "reviewer" if line["kind"] == TaskKind.REVIEW else "owner",
+            }
+            for line in K.schedule(crop, start_on)
+            if reviewer is not None or line["kind"] != TaskKind.REVIEW
+        ]
+        if data["dry_run"]:
+            return Response(
+                S.CropAssignResultSerializer(
+                    {
+                        "dry_run": True,
+                        "start_on": start_on,
+                        "schedule": schedule,
+                        "created": 0,
+                        "moved": 0,
+                        "crop": None,
+                    }
+                ).data
+            )
+        _, created, moved = _run(
+            K.assign_crop,
+            by=request.user,
+            crop=crop,
+            owner=owner,
+            reviewer=reviewer,
+            start_on=start_on,
+        )
+        return Response(
+            S.CropAssignResultSerializer(
+                {
+                    "dry_run": False,
+                    "start_on": start_on,
+                    "schedule": schedule,
+                    "created": len(created),
+                    "moved": len(moved),
+                    "crop": K.board([crop], details=True)[0],
+                }
+            ).data,
+            status=201,
+        )
+
+
+class CropAvailabilityView(CropMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Disponibilité de l'équipe pour une culture",
+        description="Pour chaque agronome à qui l'utilisateur peut confier la culture : premier "
+        "jour libre (lendemain de sa dernière échéance, hors relectures et hors cette culture).",
+        responses=S.AvailabilitySerializer(many=True),
+    )
+    def get(self, request, code):
+        from apps.workplan import crops as K
+
+        self.require_manager(request)
+        crop = self.crop(code)
+        console = _is_console(request.user)
+        principals = _principal_ids()
+        rows = []
+        for person in services.team():
+            principal = person.pk in principals
+            if principal and not console:
+                continue
+            rows.append(
+                {
+                    "person": _person_data(person),
+                    "is_principal": principal,
+                    **K.availability(person, exclude_crop=crop),
+                }
+            )
+        return Response(S.AvailabilitySerializer(rows, many=True).data)

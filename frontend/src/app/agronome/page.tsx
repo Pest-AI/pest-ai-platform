@@ -13,6 +13,8 @@ import {
   TriangleAlert,
   UserPlus,
   Users,
+  AlarmClock,
+  ListChecks,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -55,12 +57,15 @@ export default async function AgronomistHomePage({
   const notice = (await searchParams).invitation;
   const ctx = await loadOrgContext();
   const api = await getApi();
-  const [todo, summary, me, invites] = await Promise.all([
+  const [todo, summary, me, invites, crops] = await Promise.all([
     getAgronomistTodo(),
     api.GET("/api/v1/agronomist/summary/"),
     api.GET("/api/v1/agronomist/me/"),
     api.GET("/api/v1/agronomist/invitations/"),
+    // Lot 41 : les cultures qui lui sont confiées.
+    api.GET("/api/v1/agronomy/crops/", { params: { query: { mine: true } } }),
   ]);
+  const myCrops = crops.data?.crops ?? [];
   const invitations = invites.data ?? [];
   const items = todo.data?.items ?? [];
   const groups = byLevel(items);
@@ -131,6 +136,45 @@ export default async function AgronomistHomePage({
             <div className="flex flex-col gap-5">
               {reviewer || groups.later.length ? (
                 <Section level="later" items={groups.later} compact />
+              ) : null}
+              {myCrops.length ? (
+                <Card className="rounded-[26px] p-6">
+                  <div className="flex items-center gap-2">
+                    <Sprout className="size-4 text-forest" aria-hidden />
+                    <h2 className="flex-1 text-[16px]">Mes cultures</h2>
+                    <Link
+                      href="/agronome/cultures"
+                      className="text-[13px] font-semibold text-forest hover:underline"
+                    >
+                      Tout voir
+                    </Link>
+                  </div>
+                  <ul className="mt-3 flex flex-col gap-2">
+                    {myCrops.map((c) => (
+                      <li key={c.crop.code}>
+                        <Link
+                          href={`/agronome/cultures/${c.crop.code}`}
+                          className="flex items-center justify-between gap-3 rounded-xl bg-surface px-4 py-3 text-[14px] hover:bg-subtle"
+                        >
+                          <span className="font-semibold">
+                            {c.crop.name_fr}
+                          </span>
+                          <span
+                            className={cn(
+                              "text-[13px]",
+                              c.late
+                                ? "font-semibold text-danger"
+                                : "text-muted",
+                            )}
+                          >
+                            {c.late ? `${c.late} en retard · ` : ""}
+                            {c.done}/{c.total} rendus
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
               ) : null}
               {s ? (
                 <Card className="rounded-[26px] p-6">
@@ -221,6 +265,9 @@ const ICONS: Record<
   knowledge: BookOpen,
   calendars_to_validate: CalendarDays,
   itineraries_to_validate: Route,
+  // Lot 41 : ses tâches du programme (cultures confiées).
+  late_tasks: AlarmClock,
+  tasks: ListChecks,
 };
 
 const ROW = {

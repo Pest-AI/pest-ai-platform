@@ -7,6 +7,19 @@ urlpatterns = [
     path("agronomy/tasks/context/", api.ContextView.as_view(), name="agronomy-tasks-context"),
     path("agronomy/tasks/plan/", api.PlanView.as_view(), name="agronomy-tasks-plan"),
     path("agronomy/tasks/<uuid:pk>/", api.TaskView.as_view(), name="agronomy-task"),
+    # Lot 41 : cultures confiées.
+    path("agronomy/crops/", api.CropsView.as_view(), name="agronomy-crops"),
+    path("agronomy/crops/<slug:code>/", api.CropView.as_view(), name="agronomy-crop"),
+    path(
+        "agronomy/crops/<slug:code>/availability/",
+        api.CropAvailabilityView.as_view(),
+        name="agronomy-crop-availability",
+    ),
+    path(
+        "agronomy/crops/<slug:code>/assign/",
+        api.CropAssignView.as_view(),
+        name="agronomy-crop-assign",
+    ),
     path(
         "agronomy/tasks/<uuid:pk>/status/",
         api.TaskStatusView.as_view(),

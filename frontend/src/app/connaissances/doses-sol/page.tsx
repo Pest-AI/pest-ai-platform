@@ -10,6 +10,7 @@ import { getApi } from "@/lib/api/client";
 import { ITINERARY_STATUS } from "@/lib/itineraries";
 import { getKnowledgeAccess } from "@/lib/knowledge";
 
+import { CultureFilter, cultureParam } from "../culture-filter";
 import { KnowledgeShell } from "../shell";
 import { DoseDecision } from "./dose-dialog";
 
@@ -23,12 +24,20 @@ const fr = (v: string) =>
  * quand le bilan de sol demande un chaulage, du gypse, du compost ou une fumure de fond.
  * Vides au départ : aucun chiffre inventé. Jamais de produit phytosanitaire.
  */
-export default async function SoilDosesPage() {
+export default async function SoilDosesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ culture?: string }>;
+}) {
+  // Lot 41 : « ?culture= » depuis une culture confiée.
+  const culture = cultureParam((await searchParams).culture);
   const access = await getKnowledgeAccess();
   const api = await getApi();
   const list = await api.GET("/api/v1/knowledge/soil-input-doses/");
   // Lot 31 : un élément retiré disparaît des listes (il reste en base pour l'historique).
-  const rows = (list.data ?? []).filter((r) => r.status !== "retired");
+  const rows = (list.data ?? [])
+    .filter((r) => r.status !== "retired")
+    .filter((r) => !culture || !r.crop || r.crop.code === culture);
   const byStep = new Map<string, typeof rows>();
   for (const r of rows)
     byStep.set(r.step_label, [...(byStep.get(r.step_label) ?? []), r]);
@@ -52,6 +61,11 @@ export default async function SoilDosesPage() {
             </Button>
           ) : null
         }
+      />
+      <CultureFilter
+        culture={culture}
+        name={rows.find((r) => r.crop?.code === culture)?.crop?.name_fr}
+        href="/connaissances/doses-sol"
       />
       {rows.length === 0 ? (
         <Card className="mt-6 flex flex-col items-center px-6 py-14 text-center">

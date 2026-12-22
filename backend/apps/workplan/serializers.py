@@ -142,3 +142,95 @@ class PlanResultSerializer(serializers.Serializer):
     skipped = serializers.IntegerField()
     dry_run = serializers.BooleanField()
     load = PlanLoadSerializer(many=True)
+
+
+# ── Lot 41 : cultures confiées ──────────────────────────────────────────
+
+
+class AssignedCropRefSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    name_fr = serializers.CharField()
+
+
+class CropAssignmentInfoSerializer(serializers.Serializer):
+    owner = TaskPersonSerializer()
+    reviewer = TaskPersonSerializer(allow_null=True)
+    start_on = serializers.DateField()
+    since = serializers.DateTimeField()
+
+
+class VoletTaskSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    status = serializers.ChoiceField(choices=TaskStatus.choices)
+    start_on = serializers.DateField()
+    due_on = serializers.DateField()
+    late = serializers.BooleanField()
+    assignee = TaskPersonSerializer()
+
+
+class VoletContentSerializer(serializers.Serializer):
+    validated = serializers.IntegerField()
+    to_validate = serializers.IntegerField()
+
+
+class VoletSerializer(serializers.Serializer):
+    kind = serializers.ChoiceField(choices=TaskKind.choices)
+    label = serializers.CharField()
+    link = serializers.CharField(allow_blank=True, help_text="Page du référentiel, filtrée.")
+    task = VoletTaskSerializer(allow_null=True)
+    content = VoletContentSerializer(
+        allow_null=True, help_text="Ce que contient déjà le référentiel (fiche d'une culture)."
+    )
+
+
+class CropBoardSerializer(serializers.Serializer):
+    crop = AssignedCropRefSerializer()
+    assignment = CropAssignmentInfoSerializer(allow_null=True)
+    volets = VoletSerializer(many=True)
+    done = serializers.IntegerField()
+    total = serializers.IntegerField()
+    late = serializers.IntegerField()
+    next_due = serializers.DateField(allow_null=True)
+
+
+class CropsContextSerializer(serializers.Serializer):
+    can_assign = serializers.BooleanField()
+    is_console = serializers.BooleanField()
+    crops = CropBoardSerializer(many=True)
+
+
+class CropAssignWriteSerializer(serializers.Serializer):
+    owner = serializers.UUIDField()
+    reviewer = serializers.UUIDField(required=False, allow_null=True)
+    start_on = serializers.DateField(
+        required=False,
+        allow_null=True,
+        help_text="Vide : dès que le responsable est libre (fin de son travail en cours).",
+    )
+    dry_run = serializers.BooleanField(default=False)
+
+
+class SchedulePreviewSerializer(serializers.Serializer):
+    kind = serializers.ChoiceField(choices=TaskKind.choices)
+    label = serializers.CharField()
+    start_on = serializers.DateField()
+    due_on = serializers.DateField()
+    effort_days = serializers.DecimalField(max_digits=4, decimal_places=1)
+    to = serializers.ChoiceField(choices=["owner", "reviewer"])
+
+
+class CropAssignResultSerializer(serializers.Serializer):
+    dry_run = serializers.BooleanField()
+    start_on = serializers.DateField(help_text="Début retenu (choisi ou automatique).")
+    schedule = SchedulePreviewSerializer(many=True)
+    created = serializers.IntegerField()
+    moved = serializers.IntegerField()
+    crop = CropBoardSerializer(allow_null=True)
+
+
+class AvailabilitySerializer(serializers.Serializer):
+    person = TaskPersonSerializer()
+    is_principal = serializers.BooleanField()
+    free_from = serializers.DateField(help_text="Premier jour libre.")
+    busy_until = serializers.DateField(allow_null=True)
+    busy_with = serializers.ListField(child=serializers.CharField(), help_text="Cultures.")

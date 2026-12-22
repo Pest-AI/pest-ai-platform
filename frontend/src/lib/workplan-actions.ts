@@ -124,3 +124,55 @@ export async function applyPlan(
   if (!dryRun) refreshAll();
   return { status: dryRun ? "preview" : "done", result: data };
 }
+
+/** Lot 41 : confier une culture (responsable, relecteur, début). L'API revérifie tout. */
+export async function assignCrop(
+  _prev: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const code = text(form, "code");
+  const owner = text(form, "owner");
+  const reviewer = text(form, "reviewer");
+  const start = text(form, "start_on");
+  const back = text(form, "back");
+  if (!/^[a-z_]{2,32}$/.test(code))
+    return { status: "error", message: "Culture inconnue." };
+  if (!UUID.test(owner))
+    return { status: "error", message: "Choisissez le responsable." };
+  if (reviewer && !UUID.test(reviewer))
+    return { status: "error", message: "Relecteur inconnu." };
+  if (reviewer === owner)
+    return {
+      status: "error",
+      message: "Le relecteur doit être un autre agronome.",
+    };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start))
+    return { status: "error", message: "Indiquez la date de début." };
+  const api = await getApi();
+  const { data, error } = await api.POST(
+    "/api/v1/agronomy/crops/{code}/assign/",
+    {
+      params: { path: { code } },
+      body: {
+        owner,
+        reviewer: reviewer || null,
+        start_on: start,
+        dry_run: false,
+      },
+    },
+  );
+  if (!data) return { status: "error", message: apiErrorMessage(error) };
+  refreshAll();
+  for (const base of [
+    "/agronome/cultures",
+    "/admin/programme/cultures",
+    "/agronome",
+  ])
+    revalidatePath(base);
+  redirect(
+    back.startsWith("/agronome/cultures/") ||
+      back.startsWith("/admin/programme/cultures/")
+      ? `${back}?confiee=1`
+      : `/agronome/cultures/${code}?confiee=1`,
+  );
+}
