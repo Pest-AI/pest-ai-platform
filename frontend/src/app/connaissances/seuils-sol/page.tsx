@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
 import { ITINERARY_STATUS } from "@/lib/itineraries";
-import { getKnowledgeAccess } from "@/lib/knowledge";
+import { canEdit, getKnowledgeAccess } from "@/lib/knowledge";
 import { span } from "@/lib/soil-thresholds";
 
 import { CultureFilter, cultureParam } from "../culture-filter";
@@ -50,7 +50,7 @@ export default async function SoilThresholdsPage({
         title="Seuils de sol"
         description="Zone idéale et alertes de chaque mesure du sol, pour toutes les cultures ou une culture précise. Le bilan de sol avant semis compare les mesures des agents à ces seuils : le plus précis l'emporte (culture, zone, secteur). En production, seuls les seuils validés servent."
         actions={
-          access.can_manage ? (
+          canEdit(access, "soil", culture || null) ? (
             <Button asChild>
               <Link href="/connaissances/seuils-sol/nouveau">
                 <Plus aria-hidden />
@@ -150,8 +150,10 @@ export default async function SoilThresholdsPage({
                             <StatusPill tone={st.tone}>{st.label}</StatusPill>
                           </td>
                           <td className="px-5 py-3">
-                            {access.can_manage && r.status !== "retired" ? (
+                            {(canEdit(access, "soil", r.crop?.code ?? null) || access.can_validate) &&
+                            r.status !== "retired" ? (
                               <div className="flex flex-wrap justify-end gap-2">
+                                {canEdit(access, "soil", r.crop?.code ?? null) ? (
                                 <Link
                                   href={`/connaissances/seuils-sol/${r.id}`}
                                   className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-canvas px-3 text-[13px] font-bold hover:bg-surface"
@@ -159,6 +161,7 @@ export default async function SoilThresholdsPage({
                                   <Pencil className="size-4" aria-hidden />
                                   Modifier
                                 </Link>
+                                ) : null}
                                 {access.can_validate && r.status === "draft" ? (
                                   <ThresholdDecision
                                     id={r.id}

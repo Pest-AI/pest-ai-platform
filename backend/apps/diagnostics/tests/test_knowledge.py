@@ -195,6 +195,13 @@ def test_garanties_en_base(pest_ai_agronomist):
 
 
 def test_import_initial(pest_ai_agronomist):
+    from apps.diagnostics.models import AgronomistProfile
+
+    # Lot 42 : charger la base initiale est réservé aux agronomes principaux.
+    assert client(pest_ai_agronomist).post(f"{K}import-initial/").status_code == 403
+    AgronomistProfile.objects.update_or_create(
+        user=pest_ai_agronomist, defaults={"is_principal": True}
+    )
     first = client(pest_ai_agronomist).post(f"{K}import-initial/").json()
     assert first["issues"] > 50 and first["protocols"] >= 98
     again = load_seed()
@@ -211,3 +218,8 @@ def test_import_initial(pest_ai_agronomist):
     assert doubtful.presence == "doubtful"
     summary = client(pest_ai_agronomist).get(f"{K}summary/").json()
     assert summary["validated"] == 0 and summary["to_review"] > 0
+
+
+@pytest.fixture(autouse=True)
+def _avant_lot42(referential_without_tasks):
+    """Écrit avant le lot 42 : la règle « seulement sa tâche » est testée dans test_lot42."""

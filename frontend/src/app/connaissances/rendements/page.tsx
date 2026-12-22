@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
 import { ITINERARY_STATUS } from "@/lib/itineraries";
-import { getKnowledgeAccess } from "@/lib/knowledge";
+import { canEdit, getKnowledgeAccess } from "@/lib/knowledge";
 
 import { CultureFilter, cultureParam } from "../culture-filter";
 import { KnowledgeShell } from "../shell";
@@ -51,7 +51,7 @@ export default async function ReferenceYieldsPage({
         title="Rendements de référence"
         description="Ce qu'une culture donne d'habitude, en tonnes par hectare, par saison, secteur et régime d'eau. Multiplié par la surface de chaque cycle, il donne la production attendue ; les récoltes saisies la corrigent ensuite."
         actions={
-          access.can_manage ? (
+          canEdit(access, "yield", culture || null) ? (
             <Button asChild>
               <Link href="/connaissances/rendements/nouveau">
                 <Plus aria-hidden />
@@ -136,8 +136,10 @@ export default async function ReferenceYieldsPage({
                             <StatusPill tone={st.tone}>{st.label}</StatusPill>
                           </td>
                           <td className="px-5 py-3">
-                            {access.can_manage && r.status !== "retired" ? (
+                            {(canEdit(access, "yield", r.crop.code) || access.can_validate) &&
+                            r.status !== "retired" ? (
                               <div className="flex flex-wrap justify-end gap-2">
+                                {canEdit(access, "yield", r.crop.code) ? (
                                 <Link
                                   href={`/connaissances/rendements/${r.id}`}
                                   className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-canvas px-3 text-[13px] font-bold hover:bg-surface"
@@ -145,6 +147,7 @@ export default async function ReferenceYieldsPage({
                                   <Pencil className="size-4" aria-hidden />
                                   Modifier
                                 </Link>
+                                ) : null}
                                 {access.can_validate && r.status === "draft" ? (
                                   <YieldDecision
                                     id={r.id}

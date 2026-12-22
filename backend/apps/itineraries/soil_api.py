@@ -10,7 +10,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.agriculture.models import Crop
-from apps.diagnostics.access import KnowledgePermission
+from apps.diagnostics.access import KnowledgePermission, require_edit_change
 from apps.diagnostics.models import AgroZone
 from apps.itineraries import soil_thresholds
 from apps.itineraries.models import DoseUnit, SoilInputDose, SoilInputStep, SoilThreshold
@@ -114,6 +114,13 @@ class SoilThresholdWriteSerializer(serializers.Serializer):
         return value
 
 
+def _require_soil(request, obj, data, partial):
+    """Lot 42 : une tâche « Sol » sur la culture (vide = toutes les cultures)."""
+    before = obj.crop if obj is not None else data.get("crop")
+    after = data.get("crop", before) if partial else data.get("crop")
+    require_edit_change(request.user, "soil", before, after)
+
+
 class SoilThresholdViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     permission_classes = [IsAuthenticated, KnowledgePermission]
     serializer_class = SoilThresholdSerializer
@@ -154,6 +161,7 @@ class SoilThresholdViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     def _save(self, request, t, partial):
         s = SoilThresholdWriteSerializer(data=request.data, partial=partial)
         s.is_valid(raise_exception=True)
+        _require_soil(request, t, s.validated_data, partial)
         saved = _run(soil_thresholds.save_threshold, t, by=request.user, **s.validated_data)
         return SoilThresholdSerializer.payload(self._one(saved.pk))
 
@@ -303,6 +311,7 @@ class SoilInputDoseViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     def _save(self, request, d, partial):
         s = SoilInputDoseWriteSerializer(data=request.data, partial=partial)
         s.is_valid(raise_exception=True)
+        _require_soil(request, d, s.validated_data, partial)
         saved = _run(soil_thresholds.save_dose, d, by=request.user, **s.validated_data)
         return SoilInputDoseSerializer.payload(self._one(saved.pk))
 

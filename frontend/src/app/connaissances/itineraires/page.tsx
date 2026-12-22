@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
 import { ITINERARY_STATUS } from "@/lib/itineraries";
-import { getKnowledgeAccess } from "@/lib/knowledge";
+import { canEdit, getKnowledgeAccess } from "@/lib/knowledge";
 
 import { CultureFilter, cultureParam } from "../culture-filter";
 import { KnowledgeShell } from "../shell";
@@ -47,7 +47,7 @@ export default async function ItinerariesPage({
         title="Itinéraires techniques"
         description="Les étapes d'une culture, datées depuis le semis ou le repiquage. Chaque cycle suit l'itinéraire validé de sa culture, de sa zone et de sa saison ; l'agent coche les étapes sur le terrain."
         actions={
-          access.can_manage ? (
+          canEdit(access, "itinerary", culture || null) ? (
             <Button asChild>
               <Link href="/connaissances/itineraires/nouveau">
                 <Plus aria-hidden />

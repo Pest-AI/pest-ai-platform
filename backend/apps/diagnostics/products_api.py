@@ -11,7 +11,7 @@ from rest_framework import mixins, serializers, viewsets
 from rest_framework.permissions import IsAuthenticated
 
 from apps.agriculture.models import Crop
-from apps.diagnostics.access import KnowledgePermission
+from apps.diagnostics.access import KnowledgePermission, require_edit
 from apps.diagnostics.models import HomologatedProduct, PlantHealthIssue, ProductStatus
 
 
@@ -117,7 +117,16 @@ class ProductViewSet(
         return queryset
 
     def perform_create(self, serializer):
+        # Lot 42 : une tâche « Produits homologués » sur chaque culture visée.
+        for crop in serializer.validated_data.get("crops") or [None]:
+            require_edit(self.request.user, "products", [crop] if crop else None)
         serializer.save(created_by=self.request.user, updated_by=self.request.user)
 
     def perform_update(self, serializer):
+        before = set(serializer.instance.crops.all())
+        require_edit(self.request.user, "products", list(before) or None)
+        after = serializer.validated_data.get("crops")
+        if after is not None:
+            for crop in before ^ set(after):  # cultures ajoutées ou retirées
+                require_edit(self.request.user, "products", [crop])
         serializer.save(updated_by=self.request.user)

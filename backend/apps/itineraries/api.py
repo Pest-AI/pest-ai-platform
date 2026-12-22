@@ -25,7 +25,13 @@ from rest_framework.views import APIView
 from apps.agriculture.models import Crop, CropCycle, SeasonType
 from apps.core.permissions import WorkspacePermission
 from apps.core.workspace import PERSONAL
-from apps.diagnostics.access import KnowledgePermission, is_principal, knowledge_access
+from apps.diagnostics.access import (
+    KnowledgePermission,
+    is_principal,
+    knowledge_access,
+    require_edit,
+    require_edit_change,
+)
 from apps.diagnostics.models import AgroZone
 from apps.geo.models import Sector
 from apps.itineraries import calendars, services, yields
@@ -136,6 +142,7 @@ class ItineraryViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
         s = S.ItineraryWriteSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         data = dict(s.validated_data)
+        require_edit(request.user, "itinerary", [data.get("crop")])  # lot 42
         steps = data.pop("steps", [])
         item = _run(services.create_itinerary, by=request.user, steps=steps, **data)
         return Response(
@@ -154,6 +161,7 @@ class ItineraryViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
         s = S.ItineraryWriteSerializer(data=request.data, partial=True)
         s.is_valid(raise_exception=True)
         data = dict(s.validated_data)
+        require_edit_change(request.user, "itinerary", item.crop, data.get("crop"))
         steps = data.pop("steps", None)
         _run(services.update_itinerary, item, by=request.user, steps=steps, **data)
         return Response(S.ItineraryDetailSerializer(self._one(pk)).data)
@@ -180,7 +188,9 @@ class ItineraryViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
     )
     @action(detail=True, methods=["post"], url_path="new-version")
     def new_version(self, request, pk=None):
-        copy = _run(services.new_version, self._one(pk), by=request.user)
+        item = self._one(pk)
+        require_edit(request.user, "itinerary", [item.crop])
+        copy = _run(services.new_version, item, by=request.user)
         return Response(
             S.ItineraryDetailSerializer(self._one(copy.pk)).data, status=status.HTTP_201_CREATED
         )
@@ -687,6 +697,9 @@ class CalendarViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         s = S.CalendarWriteSerializer(data=request.data, partial=partial)
         s.is_valid(raise_exception=True)
         data = dict(s.validated_data)
+        require_edit_change(  # lot 42
+            request.user, "calendar", cal.crop if cal else data.get("crop"), data.get("crop")
+        )
         stages = data.pop("stages", None)
         saved = _run(calendars.save_calendar, cal, by=request.user, stages=stages, **data)
         return S.CalendarSerializer.payload(self._one(saved.pk))
@@ -891,6 +904,8 @@ class ReferenceYieldViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     def _save(self, request, ref, partial):
         s = S.ReferenceYieldWriteSerializer(data=request.data, partial=partial)
         s.is_valid(raise_exception=True)
+        new = s.validated_data.get("crop")
+        require_edit_change(request.user, "yield", ref.crop if ref else new, new)  # lot 42
         saved = _run(yields.save_reference, ref, by=request.user, **s.validated_data)
         return S.ReferenceYieldSerializer.payload(self._one(saved.pk))
 

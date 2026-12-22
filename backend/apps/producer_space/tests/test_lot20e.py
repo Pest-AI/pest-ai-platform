@@ -120,3 +120,8 @@ def test_declarations_reservees_a_l_organisation(opened, farmer, agent, make_org
     assert outsider.get("/api/v1/producer-declarations/").json() == []
     url = f"/api/v1/producer-declarations/{ident}/decide/"
     assert outsider.post(url, {"decision": "confirm"}, format="json").status_code == 404
+
+
+@pytest.fixture(autouse=True)
+def _avant_lot42(referential_without_tasks):
+    """Écrit avant le lot 42 : la règle « seulement sa tâche » est testée dans test_lot42."""

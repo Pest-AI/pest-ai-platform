@@ -77,3 +77,8 @@ def test_bilan_de_campagne(org, agent, parcel, reviewer, make_member, make_org):
     other.force_authenticate(user=make_member(other_org, "organization_admin")[0])
     other.credentials(HTTP_X_WORKSPACE=f"org:{other_org.pk}")
     assert other.get(url).status_code == 404
+
+
+@pytest.fixture(autouse=True)
+def _avant_lot42(referential_without_tasks):
+    """Écrit avant le lot 42 : la règle « seulement sa tâche » est testée dans test_lot42."""

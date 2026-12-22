@@ -9,7 +9,7 @@ import { StatusPill } from "@/components/list-toolbar";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
-import { getKnowledgeAccess } from "@/lib/knowledge";
+import { canEdit, getKnowledgeAccess } from "@/lib/knowledge";
 import { FIELDS, IMPORTANCE, ISSUE_TYPES, MONTHS, PRESENCE, SEASONS_RISK, SEVERITY, STATUS, URGENCY } from "@/lib/knowledge-labels";
 import { cn } from "@/lib/utils";
 
@@ -101,7 +101,10 @@ export default async function KnowledgeIssuePage({
 
   const crops = issue.crops;
   const current: IssueCrop | undefined = crops.find((c) => c.crop.code === sp.culture) ?? crops[0];
-  const manage = access.can_manage;
+  // Lot 42 : modifier demande une tâche « fiches » sur la culture ; les principaux valident.
+  const editIssue = canEdit(access, "knowledge", crops.map((c) => c.crop.code));
+  const editCrop = canEdit(access, "knowledge", current ? current.crop.code : null);
+  const manage = editIssue || editCrop || access.can_validate;
   // Lot 30B : un agronome simple propose ; valider ou retirer est réservé aux principaux.
   const validator = Boolean(access.can_validate);
   const page = issue.id;
@@ -182,7 +185,7 @@ export default async function KnowledgeIssuePage({
         canValidate: validator,
       };
   }
-  const opened = manage && sp.formulaire ? forms[sp.formulaire] : undefined;
+  const opened = (editIssue || editCrop) && sp.formulaire ? forms[sp.formulaire] : undefined;
   if (opened)
     return (
       <KnowledgeShell breadcrumbs={["Base de connaissances", issue.name_fr, opened.title]}>
@@ -219,7 +222,7 @@ export default async function KnowledgeIssuePage({
           {manage ? (
             <div className="flex flex-wrap items-center gap-2">
               {validator ? <Decisions kind="issue" id={issue.id} status={issue.validation_status} issuePage={page} /> : null}
-              <EntryDialog {...forms.probleme} href={formHref("probleme")} />
+              {editIssue ? <EntryDialog {...forms.probleme} href={formHref("probleme")} /> : null}
             </div>
           ) : null}
         </div>
@@ -255,7 +258,7 @@ export default async function KnowledgeIssuePage({
             </Link>
           );
         })}
-        {manage && missingCrops.length ? (
+        {canEdit(access, "knowledge") && missingCrops.length ? (
           <span className="ml-auto pb-1.5">
             <EntryDialog {...forms.culture} href={formHref("culture")} />
           </span>
@@ -264,20 +267,20 @@ export default async function KnowledgeIssuePage({
 
       {current ? (
         <div className="mt-5 space-y-6">
-          <Recognition ic={current} manage={manage} validator={validator} page={page} form={forms[`culture-${current.id}`]} href={formHref(`culture-${current.id}`)} />
+          <Recognition ic={current} manage={manage} validator={validator} page={page} form={editCrop ? forms[`culture-${current.id}`] : undefined} href={formHref(`culture-${current.id}`)} />
 
           <section aria-labelledby="zones">
             <div className="flex items-center justify-between gap-3">
               <h2 id="zones" className="flex items-center gap-2 text-[18px] font-bold">
                 <MapPinned className="size-5 text-forest" aria-hidden /> Par zone
               </h2>
-              {manage && missingZones.length ? (
+              {editCrop && missingZones.length ? (
                 forms.zone ? <EntryDialog {...forms.zone} href={formHref("zone")} /> : null
               ) : null}
             </div>
             <div className="mt-3 grid gap-3 lg:grid-cols-2">
               {current.zones.length ? (
-                current.zones.map((z) => <ZoneCard key={z.id} z={z} manage={manage} validator={validator} page={page} form={forms[`zone-${z.id}`]} href={formHref(`zone-${z.id}`)} />)
+                current.zones.map((z) => <ZoneCard key={z.id} z={z} manage={manage} validator={validator} page={page} form={editCrop ? forms[`zone-${z.id}`] : undefined} href={formHref(`zone-${z.id}`)} />)
               ) : (
                 <p className="text-[14px] text-muted">Aucune zone renseignée pour cette culture.</p>
               )}
@@ -289,13 +292,13 @@ export default async function KnowledgeIssuePage({
               <h2 id="conduite" className="flex items-center gap-2 text-[18px] font-bold">
                 <ShieldAlert className="size-5 text-forest" aria-hidden /> Conduite à tenir
               </h2>
-              {manage ? (
+              {editCrop ? (
                 forms.conduite ? <EntryDialog {...forms.conduite} href={formHref("conduite")} /> : null
               ) : null}
             </div>
             <div className="mt-3 space-y-3">
               {current.protocols.length ? (
-                current.protocols.map((p) => <ProtocolCard key={p.id} p={p} manage={manage} validator={validator} page={page} form={forms[`conduite-${p.id}`]} href={formHref(`conduite-${p.id}`)} />)
+                current.protocols.map((p) => <ProtocolCard key={p.id} p={p} manage={manage} validator={validator} page={page} form={editCrop ? forms[`conduite-${p.id}`] : undefined} href={formHref(`conduite-${p.id}`)} />)
               ) : (
                 <Card className="px-5 py-6 text-[14px] text-muted">
                   Aucune conduite à tenir documentée pour cette culture. À compléter par l&apos;agronome.

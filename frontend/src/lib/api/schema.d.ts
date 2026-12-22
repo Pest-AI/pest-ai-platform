@@ -9237,6 +9237,12 @@ export interface components {
             can_manage: boolean;
             /** @description Valider, retirer, remettre à valider : agronome principal ou console. */
             can_validate: boolean;
+            /** @description Lot 42 : créer et modifier partout (console). */
+            can_edit_all: boolean;
+            /** @description Lot 42 : volet → codes des cultures que l'utilisateur peut modifier (ses tâches ouvertes ; la relecture ouvre tous les volets de la culture). */
+            edit_scope: {
+                [key: string]: string[];
+            };
         };
         KnowledgeCrop: {
             /** Format: uuid */

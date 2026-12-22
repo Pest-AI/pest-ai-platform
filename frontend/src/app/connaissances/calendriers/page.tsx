@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
 import { ITINERARY_STATUS } from "@/lib/itineraries";
-import { getKnowledgeAccess } from "@/lib/knowledge";
+import { canEdit, getKnowledgeAccess } from "@/lib/knowledge";
 
 import { CultureFilter, cultureParam } from "../culture-filter";
 import { KnowledgeShell } from "../shell";
@@ -48,7 +48,7 @@ export default async function CalendarsPage({
         title="Calendriers culturaux"
         description="Quand semer et quand récolter, par culture, saison et secteur. Chaque cycle y trouve son stade attendu ; les semis et récoltes en retard sont signalés à la coopérative et à son agronome."
         actions={
-          access.can_manage ? (
+          canEdit(access, "calendar", culture || null) ? (
             <Button asChild>
               <Link href="/connaissances/calendriers/nouveau">
                 <Plus aria-hidden />
@@ -139,8 +139,10 @@ export default async function CalendarsPage({
                             <StatusPill tone={st.tone}>{st.label}</StatusPill>
                           </td>
                           <td className="px-5 py-3">
-                            {access.can_manage && c.status !== "retired" ? (
+                            {(canEdit(access, "calendar", c.crop.code) || access.can_validate) &&
+                            c.status !== "retired" ? (
                               <div className="flex flex-wrap justify-end gap-2">
+                                {canEdit(access, "calendar", c.crop.code) ? (
                                 <Link
                                   href={`/connaissances/calendriers/${c.id}`}
                                   className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-canvas px-3 text-[13px] font-bold hover:bg-surface"
@@ -148,6 +150,7 @@ export default async function CalendarsPage({
                                   <Pencil className="size-4" aria-hidden />
                                   Modifier
                                 </Link>
+                                ) : null}
                                 {access.can_validate && c.status === "draft" ? (
                                   <CalendarDecision
                                     id={c.id}

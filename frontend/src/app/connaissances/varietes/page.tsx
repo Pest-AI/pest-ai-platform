@@ -8,7 +8,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
-import { getKnowledgeAccess } from "@/lib/knowledge";
+import { canEdit, getKnowledgeAccess } from "@/lib/knowledge";
 import { cn } from "@/lib/utils";
 import { VARIETY_CROPS, VARIETY_STATUS, cycleLabel, statusFilter } from "@/lib/varieties";
 
@@ -56,7 +56,7 @@ export default async function VarietiesPage({
         title="Variétés"
         description="Les variétés de riz, maïs, piment, oignon et tomate, avec leur cycle, leurs caractéristiques et leur source. Seules les variétés validées par un agronome principal sont proposées dans les cycles."
         actions={
-          access.can_manage ? (
+          canEdit(access, "varieties", crop) ? (
             <Button asChild>
               <Link href={`/connaissances/varietes/nouvelle?culture=${crop}`}>Proposer une variété</Link>
             </Button>
@@ -158,7 +158,7 @@ export default async function VarietiesPage({
                     </p>
                   </div>
                   <div className="flex flex-wrap items-start gap-2">
-                    {access.can_manage && v.status !== "retired" ? (
+                    {canEdit(access, "varieties", crop) && v.status !== "retired" ? (
                       <Link
                         href={`/connaissances/varietes/${v.id}`}
                         className="inline-flex h-8 items-center rounded-lg border border-line px-3 text-[13px] font-semibold hover:bg-subtle"
