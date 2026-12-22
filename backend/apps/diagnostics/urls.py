@@ -10,6 +10,12 @@ from apps.diagnostics.agronomists import (
     MyAgronomistProfileView,
 )
 from apps.diagnostics.diagnosis_api import DiagnosticViewSet, ReviewQueueViewSet
+from apps.diagnostics.discussion_api import (
+    ColleaguesView,
+    ConsultView,
+    DiscussionView,
+    MessageAudioView,
+)
 from apps.diagnostics.field_guide import FieldGuideView
 from apps.diagnostics.knowledge_queue import KnowledgeAssignView, KnowledgeQueueView
 from apps.diagnostics.my_cooperatives import MyCooperativesView
@@ -48,6 +54,27 @@ router.register("zone-alerts", ZoneAlertViewSet, basename="zone-alerts")
 router.register("research/dossiers", ResearchDossierViewSet, basename="research-dossiers")
 
 urlpatterns = [
+    # Lot 38 : discussion interne d'un diagnostic et demandes d'avis.
+    path(
+        "diagnostic-reviews/<uuid:pk>/discussion/",
+        DiscussionView.as_view(),
+        name="diagnostic-discussion",
+    ),
+    path(
+        "diagnostic-reviews/<uuid:pk>/discussion/consult/",
+        ConsultView.as_view(),
+        name="diagnostic-consult",
+    ),
+    path(
+        "diagnostic-reviews/<uuid:pk>/discussion/<uuid:message_id>/audio/",
+        MessageAudioView.as_view(),
+        name="diagnostic-message-audio",
+    ),
+    path(
+        "diagnostic-discussion/colleagues/",
+        ColleaguesView.as_view(),
+        name="diagnostic-colleagues",
+    ),
     path("knowledge/access/", KnowledgeAccessView.as_view(), name="knowledge-access"),
     path("field-guide/", FieldGuideView.as_view(), name="field-guide"),
     path(

@@ -2441,6 +2441,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/Crop'
           description: ''
+  /api/v1/diagnostic-discussion/colleagues/:
+    get:
+      operationId: diagnostic_discussion_colleagues_list
+      summary: Collègues de l'équipe PEST AI à qui demander un avis
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Colleague'
+          description: ''
   /api/v1/diagnostic-reviews/:
     get:
       operationId: diagnostic_reviews_list
@@ -2577,6 +2594,118 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/QueueDetail'
+          description: ''
+  /api/v1/diagnostic-reviews/{id}/discussion/:
+    get:
+      operationId: diagnostic_reviews_discussion_retrieve
+      summary: Discussion interne d'un diagnostic
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Thread'
+          description: ''
+    post:
+      operationId: diagnostic_reviews_discussion_create
+      summary: Écrire dans la discussion (texte ou note vocale)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - diagnostics
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostMessageRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PostMessageRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PostMessageRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Thread'
+          description: ''
+  /api/v1/diagnostic-reviews/{id}/discussion/{message_id}/audio/:
+    get:
+      operationId: diagnostic_reviews_discussion_audio_retrieve
+      summary: Écouter une note vocale de la discussion
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: message_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: Audio.
+  /api/v1/diagnostic-reviews/{id}/discussion/consult/:
+    post:
+      operationId: diagnostic_reviews_discussion_consult_create
+      summary: Demander l'avis d'un collègue de l'équipe PEST AI
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - diagnostics
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsultRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConsultRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConsultRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Thread'
           description: ''
   /api/v1/diagnostic-reviews/{id}/followup/:
     post:
@@ -14705,6 +14834,17 @@ components:
       required:
       - code
       - name
+    Colleague:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
     Commune:
       type: object
       properties:
@@ -14907,6 +15047,21 @@ components:
           nullable: true
       required:
       - data_use
+    ConsultRequest:
+      type: object
+      properties:
+        body:
+          type: string
+          maxLength: 4000
+        audio:
+          nullable: true
+          description: 'Note vocale : {"data": base64, "mime": "audio/webm", "seconds":
+            40} ; 2 minutes au plus.'
+        consultant:
+          type: string
+          format: uuid
+      required:
+      - consultant
     ContactAgent:
       type: object
       properties:
@@ -20364,6 +20519,7 @@ components:
       - advice
       - team_invitation
       - task
+      - diagnostic_discussion
       type: string
       description: |-
         * `diagnostic_new` - Nouvelle demande de diagnostic
@@ -20387,6 +20543,7 @@ components:
         * `advice` - Conseil de l'agronome
         * `team_invitation` - Équipe agronomique : invitation ou réponse
         * `task` - Tâche de l'équipe agronomique
+        * `diagnostic_discussion` - Discussion sur un diagnostic
     NullEnum:
       enum:
       - null
@@ -25577,6 +25734,16 @@ components:
       - page
       - pages
       - results
+    PostMessageRequest:
+      type: object
+      properties:
+        body:
+          type: string
+          maxLength: 4000
+        audio:
+          nullable: true
+          description: 'Note vocale : {"data": base64, "mime": "audio/webm", "seconds":
+            40} ; 2 minutes au plus.'
     PreferredLanguageEnum:
       enum:
       - fr
@@ -30526,6 +30693,78 @@ components:
         * `communal` - Terre communautaire
         * `other` - Autre
         * `unknown` - Inconnu
+    Thread:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ThreadMessage'
+        consultations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ThreadConsultation'
+      required:
+      - consultations
+      - messages
+    ThreadConsultation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        consultant_name:
+          type: string
+        requested_by_name:
+          type: string
+        answered:
+          type: boolean
+        for_me:
+          type: boolean
+          description: Avis attendu de l'utilisateur.
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - answered
+      - consultant_name
+      - created_at
+      - for_me
+      - id
+      - requested_by_name
+    ThreadMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        author_name:
+          type: string
+        mine:
+          type: boolean
+        body:
+          type: string
+        has_audio:
+          type: boolean
+        audio_seconds:
+          type: integer
+          nullable: true
+        asks:
+          type: string
+          nullable: true
+          description: Collègue sollicité par ce message.
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - asks
+      - audio_seconds
+      - author_name
+      - body
+      - created_at
+      - has_audio
+      - id
+      - mine
     Todo:
       type: object
       properties:
