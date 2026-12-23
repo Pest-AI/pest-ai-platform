@@ -25,6 +25,7 @@ import {
   Users,
   UsersRound,
   Wheat,
+  ArrowRight
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -698,53 +699,66 @@ export function Stat({
   highlighted?: boolean;
 }) {
   const cls = cn(
-    "flex h-full min-w-0 items-start justify-between gap-2 rounded-2xl bg-canvas p-3.5 shadow-card transition-all sm:gap-3 sm:p-5",
+    "group flex h-full min-w-0 flex-col gap-2 rounded-xl bg-canvas p-3.5 py-3 transition-all sm:gap-2.5 sm:px-5 sm:py-4",
     highlighted && "bg-warning-bg/25 ring-2 ring-gold/80",
-    href && "hover:shadow-pop active:scale-[0.99]",
+    href && "border border-transparent hover:border-forest/40 hover:shadow-md hover:shadow-forest/15 active:scale-[0.99]",
+    !href && "shadow-card",
   );
   const content = (
     <>
-      <div className="min-w-0 flex-1 flex-col">
-        <p className="line-clamp-2 min-h-[2rem] text-[13px] leading-4 font-bold text-muted sm:truncate sm:line-clamp-1 sm:text-[15px]">
-          {label}
-        </p>
-        <p
-          className={cn(
-            "tabular mt-2 font-mono text-[22px] leading-none font-semibold sm:text-[28px]",
-            highlighted && "inline-block w-fit rounded-lg bg-gold/25 px-2 py-1 font-bold text-deep",
-            STAT_VALUE_TONES[valueTone],
-          )}
-        >
-          {value}
-          {unit && value !== "—" ? (
-            <span className="ml-1 text-[13.5px] font-medium text-muted sm:text-[16px]">
-              {unit}
+      <span className="flex min-w-0 items-center justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+          {Icon ? (
+            <span
+              className={cn(
+                "grid size-8 shrink-0 place-items-center rounded-full sm:size-9",
+                STAT_ICON_TONES[iconTone],
+              )}
+              aria-hidden
+            >
+              <Icon className="size-4 sm:size-4.5" />
             </span>
           ) : null}
-        </p>
-        {hint ? (
-          <p
+          <span
             className={cn(
-              "mt-2 text-[12.5px] leading-4 sm:truncate sm:text-[15px]",
+              "tabular min-w-0 truncate font-display text-[19px] leading-none font-bold sm:text-[24px]",
+              highlighted && "rounded-lg bg-gold/25 px-2 py-1 text-deep",
+              STAT_VALUE_TONES[valueTone],
+            )}
+          >
+            {value}
+            {unit && value !== "—" ? (
+              <span className="ml-1 text-[12.5px] font-medium text-muted sm:ml-1.5 sm:text-[14px]">
+                {unit}
+              </span>
+            ) : null}
+          </span>
+        </span>
+        {href ? (
+          <ArrowRight
+            className="size-3.5 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-forest sm:size-4"
+            aria-hidden
+          />
+        ) : null}
+      </span>
+
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="line-clamp-2 text-[12.5px] leading-4 font-bold break-words text-ink sm:line-clamp-1 sm:truncate sm:text-[13.5px]">
+          {label}
+        </span>
+        {hint ? (
+          <span
+            className={cn(
+              "mt-0.5 line-champ-2 text-[11.5px] leading-4 break-words sm:line-clamp-1 sm:truncate sm:text-[12px]",
               hintTone === "success" && "font-medium text-leaf",
               hintTone === "warning" && "font-semibold text-[#9a6b00]",
-              hintTone === "muted" && "text-muted",
+              hintTone === "muted" && "text-muted/80",
             )}
           >
             {hint}
-          </p>
+          </span>
         ) : null}
-      </div>
-      {Icon ? (
-        <span
-          className={cn(
-            "grid size-10 shrink-0 place-items-center rounded-2xl sm:size-11",
-            STAT_ICON_TONES[iconTone],
-          )}
-        >
-          <Icon className="size-4.5 sm:size-5" aria-hidden />
-        </span>
-      ) : null}
+      </span>
     </>
   );
   return href ? (
