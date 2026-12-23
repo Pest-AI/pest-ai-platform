@@ -12,13 +12,21 @@ import { cn } from "@/lib/utils";
 import { Eyebrow, Reveal } from "./shared";
 import faryLogo from "@/assets/brand/fary_tts_logo.png.asset.json";
 
-type Part = { icon: LucideIcon; name: string; tagline: string; text: string };
+type Part = {
+  icon: LucideIcon;
+  name: string;
+  tagline: string;
+  text: string;
+  /** Module de la feuille de route, pas encore livré (lot Site 3b). */
+  upcoming?: boolean;
+};
 
 const SHIELD: Part = {
   icon: Radar,
   name: "AgroShield",
   tagline: "Observer et comprendre le terrain.",
   text: "Capteurs au champ et collecte des données agricoles.",
+  upcoming: true,
 };
 
 const CORE: (Part & { highlight?: boolean })[] = [
@@ -48,6 +56,7 @@ const FARY: Part = {
   name: "Fary TTS",
   tagline: "Faire parler l'intelligence agricole dans nos langues.",
   text: "Des recommandations vocales, notamment en wolof et en pulaar.",
+  upcoming: true,
 };
 
 function Satellite({ part, role }: { part: Part; role: string }) {
@@ -70,7 +79,14 @@ function Satellite({ part, role }: { part: Part; role: string }) {
         )}
         <span className="text-sm font-medium text-on-dark-soft">{role}</span>
       </div>
-      <h3 className="mt-8 text-2xl">{part.name}</h3>
+      <h3 className="mt-8 flex flex-wrap items-center gap-3 text-2xl">
+        {part.name}
+        {part.upcoming ? (
+          <span className="rounded-full border border-line-dark px-2.5 py-0.5 text-xs font-semibold text-on-dark-soft">
+            En préparation
+          </span>
+        ) : null}
+      </h3>
       <p className="mt-2 text-lg font-medium leading-snug text-sun">{part.tagline}</p>
       <p className="mt-3 text-[0.95rem] leading-relaxed text-on-dark-soft">{part.text}</p>
     </div>

@@ -32,7 +32,7 @@ export function FinalCta({
             </p>
             <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
               <PillLink href={DEMO_URL}>Demander une démo</PillLink>
-              <GhostLink href="/#os">Découvrir PEST AI OS</GhostLink>
+              <GhostLink href="/produit">Comment ça marche</GhostLink>
             </div>
           </div>
           <ul className="mx-auto mt-12 flex max-w-4xl flex-col items-center gap-4 border-t border-sun-foreground/20 pt-8 text-[0.95rem] font-medium md:flex-row md:justify-center md:gap-10">
@@ -60,7 +60,14 @@ type FooterLink =
   | { label: string; hash: string }
   | {
       label: string;
-      page: "/about" | "/solutions" | "/ressources" | "/contact";
+      page:
+        | "/about"
+        | "/cooperatives"
+        | "/ong"
+        | "/institutions"
+        | "/partenaires/fournisseurs"
+        | "/ressources"
+        | "/contact";
       pageHash?: string;
     };
 
@@ -78,10 +85,10 @@ const FOOTER_COLS: { title: string; links: FooterLink[] }[] = [
   {
     title: "Solutions",
     links: [
-      { label: "Producteurs", page: "/solutions", pageHash: "producteurs" },
-      { label: "Coopératives", page: "/solutions", pageHash: "cooperatives" },
-      { label: "Institutions", page: "/solutions", pageHash: "institutions" },
-      { label: "Banques & assurances", page: "/solutions", pageHash: "finance" },
+      { label: "Coopératives", page: "/cooperatives" },
+      { label: "ONG et programmes", page: "/ong" },
+      { label: "Institutions et bailleurs", page: "/institutions" },
+      { label: "Fournisseurs partenaires", page: "/partenaires/fournisseurs" },
     ],
   },
   {
@@ -92,8 +99,7 @@ const FOOTER_COLS: { title: string; links: FooterLink[] }[] = [
       { label: "Blog & Insights", page: "/ressources", pageHash: "blog" },
       { label: "Questions fréquentes", hash: "faq" },
       { label: "Sur le terrain", hash: "traction" },
-      { label: "Impact", hash: "impact" },
-      { label: "Notre vision", hash: "vision" },
+      { label: "Comment démarrer", hash: "demarrer" },
     ],
   },
 ];

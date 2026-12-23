@@ -5,35 +5,31 @@ import { EMAIL, Eyebrow, LOCATION, PHONE_DISPLAY, PHONE_TEL, Reveal, WHATSAPP_UR
 const FAQS: { q: string; a: string }[] = [
   {
     q: "Qu'est-ce que PEST AI ?",
-    a: "PEST AI est une infrastructure d'intelligence agricole. Elle donne à chaque parcelle une identité numérique unique et transforme les données du terrain, l'imagerie satellite et l'IA en décisions utiles pour les producteurs, les coopératives, les institutions et les acteurs du financement agricole.",
+    a: "PEST AI OS est le registre et le suivi numériques des organisations agricoles. Les agents enregistrent producteurs et parcelles au champ ; la coopérative pilote sa campagne ; l'ONG suit son programme et produit ses rapports bailleurs, à partir des mêmes données.",
   },
   {
     q: "En quoi PEST AI OS est-il différent d'un logiciel agricole classique ?",
-    a: "PEST AI OS n'est pas une simple application de gestion. C'est le socle qui réunit au même endroit l'identité des parcelles (AgroID), les mesures du terrain (AgroShield), l'analyse des données (PEST AI Cloud) et les conseils vocaux en langues locales (Fary TTS). Producteurs, coopératives, banques et institutions travaillent enfin sur la même base.",
+    a: "Une même donnée, saisie une fois au champ, sert à trois métiers : l'agent, la coopérative et l'ONG ou l'institution. Chaque parcelle a un identifiant permanent (AgroID), et les indicateurs des programmes se calculent à partir du terrain, sans enquête supplémentaire.",
   },
   {
     q: "Comment fonctionne AgroID ?",
-    a: "AgroID attribue à chaque parcelle un identifiant unique et durable. Il rassemble sa localisation, son historique de cultures, la nature de ses sols, la météo et les observations du terrain. Résultat : chaque parcelle devient traçable et sert de référence fiable à tous les partenaires.",
-  },
-  {
-    q: "PEST AI parle-t-il la langue des producteurs ?",
-    a: "Oui. Avec Fary TTS, les alertes, les prévisions météo et les recommandations sont transmises en messages vocaux clairs, en wolof, pulaar, sérère, mandingue et français, directement sur le téléphone des producteurs, même ceux qui ne lisent pas.",
+    a: "Quand un agent enregistre une parcelle, elle reçoit un identifiant unique et permanent. Son contour est relevé au GPS et contrôlé, son exploitant est enregistré, puis ses cycles de culture, visites et récoltes s'y rattachent au fil des campagnes.",
   },
   {
     q: "PEST AI fonctionne-t-il sans connexion Internet ?",
-    a: "Oui. PEST AI est pensé pour les zones peu connectées : les analyses se font sur place et les données se synchronisent automatiquement dès que le réseau revient.",
+    a: "L'application terrain, oui : l'agent peut enregistrer des parcelles hors réseau, et ses saisies partent à la synchronisation dès que le réseau revient. Le Web OS de la coopérative et de l'ONG s'utilise en ligne.",
   },
   {
-    q: "À quoi sert AgroShield sur le terrain ?",
-    a: "AgroShield est une station autonome installée sur des parcelles de référence. Elle mesure en continu la température, l'humidité et la pression des ravageurs, puis envoie ces informations au PEST AI Cloud pour donner l'alerte avant que les dégâts ne soient visibles.",
+    q: "Les producteurs reçoivent-ils des conseils ?",
+    a: "Oui, par SMS, quand ils l'ont accepté, et par leur agent lors des visites. Les conseils vocaux en langues locales (Fary TTS) et les stations de mesure au champ (AgroShield) sont en préparation.",
   },
   {
-    q: "À qui appartiennent les données collectées ?",
-    a: "Aux producteurs et aux organisations qu'ils mandatent. Leur traitement respecte la loi sénégalaise sur la protection des données personnelles (CDP). Aucune donnée agricole n'est vendue ni cédée à des tiers à des fins publicitaires.",
+    q: "Comment les données des producteurs sont-elles protégées ?",
+    a: "Chaque personne ne voit que ce que son rôle autorise. Les ONG et les institutions voient des chiffres agrégés par coopérative, et tout chiffre portant sur moins de 5 personnes est masqué. Aucune donnée agricole n'est vendue ni cédée à des tiers à des fins publicitaires.",
   },
   {
-    q: "Comment déployer PEST AI dans ma coopérative ou mon institution ?",
-    a: "Le déploiement se fait pas à pas : identification et cartographie des parcelles avec AgroID, installation de parcelles de référence équipées d'AgroShield, puis formation de vos équipes et de vos producteurs dans leurs langues. Contactez-nous pour lancer une phase pilote.",
+    q: "Comment déployer PEST AI dans ma coopérative ou mon programme ?",
+    a: "Par un pilote sur une campagne : cadrage, enrôlement des producteurs et de leurs parcelles, suivi de la campagne, puis bilan. Contactez-nous pour le préparer ensemble.",
   },
   {
     q: "Qui porte PEST AI et où êtes-vous basés ?",

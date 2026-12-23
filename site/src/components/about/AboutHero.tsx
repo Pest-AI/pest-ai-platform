@@ -1,4 +1,5 @@
 import { ArrowDown, Fingerprint, Layers, MapPin, Volume2 } from "lucide-react";
+import { FIGURES, fmt } from "@/content/figures";
 import fieldAsset from "@/assets/site/field_team_farmer.jpg.asset.json";
 import dashAsset from "@/assets/site/pestai_os_dashboard.png.asset.json";
 import { LOCATION } from "@/components/landing/shared";
@@ -101,7 +102,9 @@ export function AboutHero() {
             />
           </div>
           <div className="absolute -top-5 right-5 hidden rounded-2xl bg-sun px-5 py-3 text-sun-foreground shadow-soft sm:block">
-            <p className="font-display text-2xl font-semibold leading-none">1 964+</p>
+            <p className="font-display text-2xl font-semibold leading-none">
+              {fmt(FIGURES.parcels)}+
+            </p>
             <p className="mt-1 text-xs font-medium">parcelles identifiées</p>
           </div>
         </div>

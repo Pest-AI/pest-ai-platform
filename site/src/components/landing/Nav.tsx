@@ -10,18 +10,26 @@ type NavLink =
   | {
       id: string;
       kind: "page";
-      to: "/about" | "/solutions" | "/produit" | "/ressources" | "/contact";
+      to:
+        | "/about"
+        | "/produit"
+        | "/cooperatives"
+        | "/ong"
+        | "/institutions"
+        | "/ressources"
+        | "/contact";
       label: string;
       sections: readonly string[];
     };
 
 /** Header links, in the exact order requested. `sections` = landing sections that light the link up. */
 export const NAV_LINKS: readonly NavLink[] = [
-  { id: "accueil", kind: "hash", href: "#top", label: "Accueil", sections: ["top"] },
   { id: "produit", kind: "page", to: "/produit", label: "Produit", sections: [] },
-  { id: "solutions", kind: "page", to: "/solutions", label: "Solutions", sections: [] },
-  { id: "a-propos", kind: "page", to: "/about", label: "À propos", sections: [] },
+  { id: "cooperatives", kind: "page", to: "/cooperatives", label: "Coopératives", sections: [] },
+  { id: "ong", kind: "page", to: "/ong", label: "ONG", sections: [] },
+  { id: "institutions", kind: "page", to: "/institutions", label: "Institutions", sections: [] },
   { id: "ressources", kind: "page", to: "/ressources", label: "Ressources", sections: [] },
+  { id: "a-propos", kind: "page", to: "/about", label: "À propos", sections: [] },
   { id: "contact", kind: "page", to: "/contact", label: "Contact", sections: [] },
 ];
 

@@ -37,11 +37,18 @@ remplacer : déposer le vrai fichier sous le même nom.
 - Site 3 : vraies captures, vidéos et visite interactive du produit (espace de démonstration).
 - Site 4 : textes, référencement, performances, pages légales, bascule de pestai.africa.
 
-## Captures et vidéos du produit (lot Site 3)
+## Message et preuves du produit (lot Site 3b)
 
-`public/produit/` : captures (WebP) et vidéos en boucle (MP4 H.264, sans son) des vrais écrans
-de PEST AI OS, prises sur l'espace de démonstration (`python manage.py seed_demo`) : noms et
-chiffres fictifs, jamais de données réelles. Utilisées par la section « Le produit, tel qu'il
-est » de l'accueil (`components/landing/ProductShowcase.tsx`) et la visite guidée de la page
-Produit (`components/produit/ProductTour.tsx`). Les vidéos ne se lancent que visibles, et
-jamais si le visiteur a demandé moins d'animations (l'affiche reste alors).
+- Positionnement : « PEST AI OS est le registre et le suivi numériques des organisations
+  agricoles ». Fil de l'accueil : savoir, suivre, prouver. Une page par client :
+  `/cooperatives`, `/ong`, `/institutions` (modèle `components/clients/ClientPage.tsx`) ;
+  `/solutions` redirige vers l'accueil (`#pour-qui`).
+- Preuves : extraits recadrés de vrais écrans (`public/produit/preuve-*.webp`, écrans
+  terrain `terrain-*.webp`), pris sur l'espace de démonstration (`seed_demo`, données
+  fictives), affichés par `ProofShot` (`components/produit/Proof.tsx`) avec des repères
+  numérotés et leur légende. Un visuel n'entre que s'il prouve le bénéfice écrit à côté.
+- Chiffres publics : un seul fichier, `src/content/figures.ts` (avec leur origine).
+- Démonstration animée de l'accueil (`components/landing/HeroDemo.tsx`) : une parcelle en cinq
+  temps (identifier, diagnostiquer, analyser le sol, alerter, rendre compte), fonctions
+  réelles mises en scène, valeurs fictives ; section « L'innovation » (`Innovation.tsx`).
+- Modules pas encore livrés (AgroShield, SFA, Fary) : marqués « En préparation ».

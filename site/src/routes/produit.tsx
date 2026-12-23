@@ -1,13 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Nav } from "@/components/landing/Nav";
 import { KeyFacts } from "@/components/landing/KeyFacts";
+import { FIGURES, fmt } from "@/content/figures";
 import { FinalCta, Footer } from "@/components/landing/FinalCta";
 import { ProductHero } from "@/components/produit/ProductHero";
-import { ProductTour } from "@/components/produit/ProductTour";
 import { ProductComponents } from "@/components/produit/ProductComponents";
-import { ProductFlow } from "@/components/produit/ProductFlow";
-import { ProductActors } from "@/components/produit/ProductActors";
-import { ProductInfra } from "@/components/produit/ProductInfra";
+import { DataJourney } from "@/components/produit/DataJourney";
+import { Trust } from "@/components/produit/Trust";
+import { Innovation } from "@/components/landing/Innovation";
 
 const TITLE = "PEST AI OS — Le système d'exploitation de l'intelligence agricole";
 const DESCRIPTION =
@@ -36,19 +36,18 @@ function ProduitPage() {
       <ProductHero />
       <KeyFacts
         eyebrow="PEST AI OS en repères"
-        quote="Une seule plateforme pour identifier, suivre et valoriser chaque parcelle."
+        quote="Une seule plateforme pour enregistrer, suivre et rendre compte, du champ au bailleur."
         facts={[
-          { value: "6", label: "capacités complémentaires" },
-          { value: "1 964+", label: "parcelles intégrées" },
-          { value: "2 370+", label: "hectares digitalisés" },
-          { value: "Wolof · Pulaar", label: "langues des producteurs avec Fary" },
+          { value: `${fmt(FIGURES.parcels)}+`, label: "parcelles intégrées" },
+          { value: `${fmt(FIGURES.hectares)}+`, label: "hectares digitalisés" },
+          { value: "Hors réseau", label: "l'application terrain fonctionne sans connexion" },
+          { value: "PDF · Excel", label: "rapports bailleurs prêts à envoyer" },
         ]}
       />
-      <ProductTour />
+      <DataJourney />
+      <Innovation />
+      <Trust />
       <ProductComponents />
-      <ProductFlow />
-      <ProductActors />
-      <ProductInfra />
       <FinalCta title="Construisons une agriculture mieux documentée et plus intelligente." />
       <Footer />
     </main>

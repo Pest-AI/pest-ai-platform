@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Nav } from "@/components/landing/Nav";
 import { KeyFacts } from "@/components/landing/KeyFacts";
+import { FIGURES, fmt } from "@/content/figures";
 import { FinalCta, Footer } from "@/components/landing/FinalCta";
 import { AboutHero } from "@/components/about/AboutHero";
 import { AboutStory } from "@/components/about/AboutStory";
@@ -41,8 +42,8 @@ function AboutPage() {
         facts={[
           { value: "Saint-Louis", label: "Cité Vauvert, Sénégal" },
           { value: "3", label: "cofondateurs complémentaires" },
-          { value: "1 964+", label: "parcelles intégrées" },
-          { value: "2 370+", label: "hectares digitalisés" },
+          { value: `${fmt(FIGURES.parcels)}+`, label: "parcelles intégrées" },
+          { value: `${fmt(FIGURES.hectares)}+`, label: "hectares digitalisés" },
         ]}
       />
       <AboutStory />

@@ -9,12 +9,13 @@ import hask from "@/assets/site/partner_hask.png.asset.json";
 import puzzle from "@/assets/site/partner_puzzle.png.asset.json";
 import cjhub from "@/assets/site/partner_cjhub.png.asset.json";
 import { Counter, Eyebrow, Reveal } from "./shared";
+import { FIGURES as F } from "@/content/figures";
 
 const FIGURES = [
-  { to: 1964, prefix: "", suffix: "+", label: "parcelles agricoles intégrées" },
-  { to: 2370, prefix: "", suffix: "+", label: "hectares digitalisés" },
+  { to: F.parcels, prefix: "", suffix: "+", label: "parcelles agricoles intégrées" },
+  { to: F.hectares, prefix: "", suffix: "+", label: "hectares digitalisés" },
   {
-    to: 37,
+    to: F.yieldGainPercent,
     prefix: "+",
     suffix: " %",
     label: "d'amélioration de rendement observée sur les exploitations accompagnées",
@@ -62,6 +63,7 @@ export function Traction() {
               </Reveal>
             ))}
           </div>
+          <p className="mt-5 text-center text-sm text-ink-soft">{F.source}</p>
         </div>
 
         <div className="mt-20">
