@@ -22,7 +22,8 @@ import {
   needsRefresh,
 } from "@/lib/session";
 
-const PUBLIC_PATHS = ["/connexion"];
+// « /connexion/verification » : code de double authentification (comptes console), avant la session.
+const PUBLIC_PATHS = ["/connexion", "/connexion/verification"];
 /** Pages publiques accessibles même connecté (activation d'un compte invité). */
 const OPEN_PATHS = ["/activer", "/mot-de-passe-oublie", "/reinitialiser"];
 

@@ -1,6 +1,6 @@
 """Limitation de fréquence par numéro de téléphone (connexion, activation)."""
 
-from rest_framework.throttling import SimpleRateThrottle
+from rest_framework.throttling import SimpleRateThrottle, UserRateThrottle
 
 from apps.accounts.validators import normalize_phone_number
 
@@ -49,3 +49,27 @@ class PasswordResetThrottle(PhoneNumberRateThrottle):
     """« Mot de passe oublié » (lot 28C) : quelques demandes par adresse et par heure."""
 
     scope = "password_reset"
+
+
+class MfaAttemptThrottle(SimpleRateThrottle):
+    """Codes de double authentification (taux `auth_mfa`), comptés par compte.
+
+    La clé est le compte du jeton d'étape signé ; un jeton invalide est refusé sans compteur.
+    """
+
+    scope = "auth_mfa"
+
+    def get_cache_key(self, request, view):
+        from apps.accounts.mfa import peek_user_id
+
+        data = request.data if hasattr(request, "data") else {}
+        user_id = peek_user_id(data.get("mfa_token")) if hasattr(data, "get") else None
+        if not user_id:
+            return None
+        return self.cache_format % {"scope": self.scope, "ident": user_id}
+
+
+class MfaAccountThrottle(UserRateThrottle):
+    """Codes saisis par un compte connecté (nouveaux codes de secours) : même compteur."""
+
+    scope = "auth_mfa"

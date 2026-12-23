@@ -53,6 +53,17 @@ class User(BaseModel, AbstractBaseUser, PermissionsMixin):
     pin_set_at = models.DateTimeField("code PIN choisi le", null=True, blank=True)
     pin_failed_attempts = models.PositiveSmallIntegerField("essais de code PIN ratés", default=0)
     pin_locked_until = models.DateTimeField("code PIN bloqué jusqu'au", null=True, blank=True)
+    # Double authentification de la console (Sécurité 2) : application d'authentification
+    # (TOTP, RFC 6238). Clé jamais renvoyée par l'API une fois l'activation confirmée.
+    mfa_secret = models.CharField(
+        "clé de double authentification", max_length=64, blank=True, default=""
+    )
+    mfa_confirmed_at = models.DateTimeField(
+        "double authentification activée le", null=True, blank=True
+    )
+    mfa_last_counter = models.BigIntegerField(
+        "dernier code accepté (pas de temps)", default=0, editable=False
+    )
 
     objects = UserManager()
 
@@ -133,3 +144,26 @@ class AccountActivation(BaseModel):
 
     def __str__(self):
         return f"Activation de {self.user_id}"
+
+
+class MfaRecoveryCode(BaseModel):
+    """Code de secours de la double authentification (usage unique).
+
+    Dix codes sont remis à l'activation, affichés une seule fois. Seule une empreinte HMAC est
+    stockée. Générer de nouveaux codes annule les anciens.
+    """
+
+    user = models.ForeignKey(
+        "accounts.User", on_delete=models.CASCADE, related_name="mfa_recovery_codes"
+    )
+    code_hash = models.CharField(max_length=64, editable=False)
+    used_at = models.DateTimeField("utilisé le", null=True, blank=True)
+
+    class Meta:
+        db_table = "accounts_mfa_recovery_code"
+        verbose_name = "code de secours"
+        verbose_name_plural = "codes de secours"
+        indexes = [models.Index(fields=["user", "used_at"])]
+
+    def __str__(self):
+        return f"Code de secours de {self.user_id}"

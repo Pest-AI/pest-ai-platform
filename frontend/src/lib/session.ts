@@ -10,6 +10,13 @@ import { IS_PRODUCTION } from "@/lib/config";
 export const ACCESS_COOKIE = "pestai_access";
 export const REFRESH_COOKIE = "pestai_refresh";
 export const WORKSPACE_COOKIE = "pestai_workspace";
+/** Étape de double authentification (comptes console) : « s. » activation, « c. » code ; 5 minutes. */
+export const MFA_COOKIE = "pestai_mfa";
+export const MFA_MAX_AGE = 300;
+/** Codes de secours affichés une seule fois après l'activation (15 minutes, limité à leur page). */
+export const RECOVERY_COOKIE = "pestai_recovery";
+export const RECOVERY_PATH = "/connexion/codes-de-secours";
+export const RECOVERY_MAX_AGE = 900;
 
 /** Marge avant expiration : le jeton d'accès est renouvelé 60 s avant de périmer. */
 export const REFRESH_MARGIN_SECONDS = 60;

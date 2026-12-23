@@ -177,6 +177,8 @@ REST_FRAMEWORK = {
         # Tentatives de connexion par numéro de téléphone (voir apps.accounts.throttling).
         "auth_login": env.str("THROTTLE_AUTH_LOGIN", default="10/min"),
         "auth_pin": env.str("THROTTLE_AUTH_PIN", default="10/min"),
+        # Double authentification de la console : codes à 6 chiffres, par compte.
+        "auth_mfa": env.str("THROTTLE_AUTH_MFA", default="5/min"),
     },
 }
 

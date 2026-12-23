@@ -125,6 +125,27 @@ de le redemander ; il n'est jamais écrit sur le téléphone. Le téléphone gar
 connecté (prénom, nom, numéro) pour ouvrir directement le clavier du code ; tout est effacé si
 le téléphone est déclaré perdu.
 
+## Double authentification (comptes console)
+
+Les comptes qui ont accès à la console PEST AI (rôle `super_admin`) passent par un code à
+6 chiffres d'une application d'authentification. Pour eux, `POST /api/v1/auth/token/` n'ouvre
+pas de session :
+
+```json
+{ "mfa_required": true, "mfa_token": "eyJ…", "mfa_setup": false }
+```
+
+1. Si `mfa_setup` vaut `true` (première fois) : `POST /api/v1/auth/mfa/setup/` avec
+   `{"mfa_token": "…"}` renvoie `secret` et `otpauth_url` (à afficher en QR code).
+2. `POST /api/v1/auth/mfa/verify/` avec `{"mfa_token": "…", "code": "123456"}` (ou un code de
+   secours `XXXXX-XXXXX`) renvoie `access`, `refresh`, `session_seconds`, et à l'activation
+   `recovery_codes` (dix codes, une seule fois).
+
+Le jeton d'étape vaut 5 minutes ; les essais sont limités par compte (réponse `429`). Ces
+comptes ne se connectent pas depuis l'app terrain (réponse `403`, code `mfa_console`).
+`POST /api/v1/me/mfa/recovery-codes/` (connecté, avec un code de l'application) remplace les
+codes de secours.
+
 ## Profil et mot de passe
 
 | Requête | Corps | Réponse |

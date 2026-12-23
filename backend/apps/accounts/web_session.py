@@ -100,7 +100,10 @@ class WebLoginView(_WebSessionView):
         responses={
             200: AccessOnly,
             401: OpenApiResponse(description="Identifiants incorrects."),
-            403: OpenApiResponse(description="Origine non autorisée."),
+            403: OpenApiResponse(
+                description="Origine non autorisée, ou compte d'administration (code "
+                "`mfa_console`)."
+            ),
             429: OpenApiResponse(description="Trop de tentatives pour ce numéro."),
         },
     )
@@ -116,6 +119,11 @@ class WebLoginView(_WebSessionView):
         except TokenError as exc:
             raise InvalidToken(exc.args[0]) from exc
         tokens = serializer.validated_data
+        if tokens.get("mfa_required"):
+            # Compte console : la double authentification se fait dans le Web OS.
+            from apps.accounts.pin_views import console_only_response
+
+            return console_only_response()
         response = Response({"access": tokens["access"]})
         _set_refresh_cookie(response, tokens["refresh"], tokens["session_seconds"])
         return response
