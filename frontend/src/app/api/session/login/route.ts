@@ -1,12 +1,13 @@
 /** POST /api/session/login : connexion (formulaire), jetons stockés en cookies httpOnly. */
 import type { NextRequest } from "next/server";
 
-import { isSameOrigin, seeOther } from "@/lib/http";
-
 import { API_BASE_URL } from "@/lib/config";
+import { isSameOrigin, seeOther } from "@/lib/http";
+import { type SessionTokens, openSession } from "@/lib/open-session";
 import { toInternationalPhone } from "@/lib/phone";
-import { ACCESS_COOKIE, ACCESS_MAX_AGE, REFRESH_COOKIE, REFRESH_MAX_AGE, cookieOptions } from "@/lib/session";
-import { canUseWebOS } from "@/lib/spaces";
+import { MFA_COOKIE, MFA_MAX_AGE, cookieOptions } from "@/lib/session";
+
+type LoginResponse = Partial<SessionTokens> & { mfa_required?: boolean; mfa_token?: string; mfa_setup?: boolean };
 
 export async function POST(request: NextRequest) {
   // Formulaire envoyé depuis un autre site : refusé (protection CSRF).
@@ -38,41 +39,16 @@ export async function POST(request: NextRequest) {
   if (res.status === 429) return back("tentatives");
   if (!res.ok) return back("serveur");
 
-  const tokens = (await res.json()) as { access: string; refresh: string; session_seconds?: number };
+  const body = (await res.json()) as LoginResponse;
 
-  // Web OS réservé aux rôles de gestion : un agent terrain est renvoyé vers l'application terrain.
-  let allowed = false;
-  try {
-    const meRes = await fetch(`${API_BASE_URL}/api/v1/me/`, {
-      headers: { Authorization: `Bearer ${tokens.access}` },
-      cache: "no-store",
-    });
-    if (!meRes.ok) return back("serveur");
-    allowed = canUseWebOS(await meRes.json());
-  } catch {
-    return back("serveur");
+  // Compte console : double authentification avant d'ouvrir la session (Sécurité 2).
+  if (body.mfa_required && body.mfa_token) {
+    const response = seeOther(request, "/connexion/verification");
+    response.cookies.set(MFA_COOKIE, `${body.mfa_setup ? "s" : "c"}.${body.mfa_token}`, cookieOptions(MFA_MAX_AGE));
+    return response;
   }
-  if (!allowed) {
-    await revokeRefresh(tokens.refresh);
-    return back("terrain");
-  }
+  if (!body.access || !body.refresh) return back("serveur");
 
-  const response = seeOther(request, "/espaces");
-  response.cookies.set(ACCESS_COOKIE, tokens.access, cookieOptions(ACCESS_MAX_AGE));
-  response.cookies.set(REFRESH_COOKIE, tokens.refresh, cookieOptions(tokens.session_seconds ?? REFRESH_MAX_AGE));
-  return response;
-}
-
-/** Invalide la session ouverte pour rien (accès refusé au Web OS). */
-async function revokeRefresh(refresh: string) {
-  try {
-    await fetch(`${API_BASE_URL}/api/v1/auth/logout/`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh }),
-      cache: "no-store",
-    });
-  } catch {
-    // Sans effet sur le refus : aucun cookie n'est posé.
-  }
+  const opened = await openSession(request, body as SessionTokens, "/espaces");
+  return typeof opened === "string" ? back(opened) : opened;
 }

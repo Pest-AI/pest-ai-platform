@@ -6,7 +6,9 @@ import { PasswordInput } from "@/components/password-input";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
-import { type ProfileState, changePassword, saveProfile } from "./actions";
+import { RecoveryCodes } from "@/components/recovery-codes";
+
+import { type ProfileState, type RecoveryState, changePassword, regenerateRecoveryCodes, saveProfile } from "./actions";
 
 const field =
   "mt-1.5 h-11 w-full rounded-xl border border-line-strong bg-canvas px-3 text-[14px] focus:border-brand-600 focus:outline-none";
@@ -92,6 +94,45 @@ export function PasswordForm() {
           {pending ? "Changement…" : "Changer le mot de passe"}
         </Button>
       </div>
+    </form>
+  );
+}
+
+export function RecoveryCodesForm() {
+  const [state, action, pending] = useActionState<RecoveryState, FormData>(regenerateRecoveryCodes, { status: "idle" });
+  if (state.status === "done" && state.codes?.length) {
+    return (
+      <div className="space-y-3">
+        <Alert tone="warning">
+          Nouveaux codes : les anciens ne marchent plus. Ils ne seront plus affichés ; gardez-les hors de votre téléphone.
+        </Alert>
+        <RecoveryCodes codes={state.codes} />
+      </div>
+    );
+  }
+  return (
+    <form action={action} className="flex flex-wrap items-end gap-3">
+      <label className="block w-44">
+        <span className="text-[13px] font-semibold">Code de l&apos;application</span>
+        <input
+          name="code"
+          required
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          pattern="[0-9 ]{6,7}"
+          maxLength={7}
+          placeholder="123 456"
+          className={`${field} tabular`}
+        />
+      </label>
+      <Button type="submit" variant="secondary" disabled={pending}>
+        {pending ? "Génération…" : "Générer de nouveaux codes de secours"}
+      </Button>
+      {state.status === "error" ? (
+        <Alert tone="danger" className="w-full">
+          {state.message}
+        </Alert>
+      ) : null}
     </form>
   );
 }

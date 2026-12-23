@@ -935,6 +935,77 @@ paths:
       responses:
         '200':
           description: Session fermée.
+  /api/v1/auth/mfa/setup/:
+    post:
+      operationId: auth_mfa_setup_create
+      description: Comptes console, première connexion. Renvoie la clé (`secret`)
+        et l'adresse `otpauth://` à afficher en QR code. La même clé est renvoyée
+        tant que l'activation n'est pas confirmée par `POST /api/v1/auth/mfa/verify/`.
+      summary: 'Activer la double authentification : obtenir la clé'
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChallengeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChallengeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChallengeRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaSetup'
+          description: ''
+        '401':
+          description: 'Étape expirée ou invalide : se reconnecter.'
+        '409':
+          description: Double authentification déjà activée.
+  /api/v1/auth/mfa/verify/:
+    post:
+      operationId: auth_mfa_verify_create
+      description: 'Code à 6 chiffres de l''application (ou code de secours, usage
+        unique). Ouvre la session : mêmes jetons que la connexion. À l''activation,
+        `recovery_codes` donne dix codes de secours, une seule fois ; sinon `null`.
+        Essais limités par compte.'
+      summary: Valider le code de double authentification
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VerifyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VerifyRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaSessionTokens'
+          description: ''
+        '400':
+          description: Code incorrect, expiré ou déjà utilisé.
+        '401':
+          description: 'Étape expirée ou invalide : se reconnecter.'
+        '429':
+          description: Trop d'essais pour ce compte.
   /api/v1/auth/password-reset/:
     post:
       operationId: auth_password_reset_create
@@ -1020,6 +1091,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/PinSessionTokens'
           description: ''
+        '403':
+          description: 'Compte d''administration : connexion depuis le Web OS (double
+            authentification), code `mfa_console`.'
         '401':
           description: Numéro ou code incorrect (message identique dans tous les cas).
         '423':
@@ -1031,7 +1105,9 @@ paths:
       operationId: auth_token_create
       description: 'Numéro de téléphone (E.164), mot de passe et type de session (`session`).
         Renvoie `access`, `refresh` et la durée de la session. Tentatives limitées
-        par numéro : au-delà, réponse 429 avec l''en-tête `Retry-After`.'
+        par numéro : au-delà, réponse 429 avec l''en-tête `Retry-After`. Comptes console
+        (super_admin) : pas de jetons, mais `mfa_required`, `mfa_token` et `mfa_setup`
+        (double authentification).'
       summary: Se connecter
       tags:
       - auth
@@ -1052,7 +1128,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SessionTokens'
+                $ref: '#/components/schemas/LoginResponse'
           description: ''
         '401':
           description: Identifiants incorrects.
@@ -1134,7 +1210,7 @@ paths:
                 $ref: '#/components/schemas/WebAccessToken'
           description: ''
         '403':
-          description: Origine non autorisée.
+          description: Origine non autorisée, ou compte d'administration (code `mfa_console`).
         '401':
           description: Numéro ou code incorrect (message identique dans tous les cas).
         '423':
@@ -1208,7 +1284,7 @@ paths:
         '401':
           description: Identifiants incorrects.
         '403':
-          description: Origine non autorisée.
+          description: Origine non autorisée, ou compte d'administration (code `mfa_console`).
         '429':
           description: Trop de tentatives pour ce numéro.
   /api/v1/campaigns/:
@@ -5889,6 +5965,37 @@ paths:
               schema:
                 $ref: '#/components/schemas/MyMembership'
           description: ''
+  /api/v1/me/mfa/recovery-codes/:
+    post:
+      operationId: me_mfa_recovery_codes_create
+      description: Demande un code à 6 chiffres de l'application. Les anciens codes
+        de secours sont annulés ; les nouveaux sont renvoyés une seule fois.
+      summary: Générer de nouveaux codes de secours
+      tags:
+      - me
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CodeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CodeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CodeRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaRecoveryCodes'
+          description: ''
+        '400':
+          description: Code incorrect, ou double authentification inactive.
   /api/v1/me/observations/:
     post:
       operationId: me_observations_create
@@ -16080,6 +16187,15 @@ components:
         * `domain` - Noms de domaine
         * `tools` - Outils et licences
         * `other` - Autre
+    ChallengeRequest:
+      type: object
+      properties:
+        mfa_token:
+          type: string
+          minLength: 1
+          description: Jeton d'étape reçu à la connexion (5 minutes).
+      required:
+      - mfa_token
     CheckRef:
       type: object
       properties:
@@ -16265,6 +16381,16 @@ components:
       required:
       - code
       - name
+    CodeRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          description: Code à 6 chiffres de l'application.
+          maxLength: 16
+      required:
+      - code
     Colleague:
       type: object
       properties:
@@ -21661,6 +21787,26 @@ components:
       - id
       - start_date
       - status
+    LoginResponse:
+      type: object
+      properties:
+        access:
+          type: string
+        refresh:
+          type: string
+        session_seconds:
+          type: integer
+          description: Durée de la session sans utilisation, en secondes.
+        mfa_required:
+          type: boolean
+          description: 'Compte console : pas de session ; valider un code avec `POST
+            /api/v1/auth/mfa/verify/`.'
+        mfa_token:
+          type: string
+          description: Jeton d'étape signé, valable 5 minutes.
+        mfa_setup:
+          type: boolean
+          description: Double authentification à activer d'abord (`POST /api/v1/auth/mfa/setup/`).
     MaskedCount:
       type: object
       properties:
@@ -21733,6 +21879,14 @@ components:
           type: boolean
           readOnly: true
           description: 'Lot 19G : un code PIN est choisi.'
+        mfa_enabled:
+          type: boolean
+          readOnly: true
+          description: Double authentification de la console activée.
+        mfa_recovery_codes_left:
+          type: integer
+          readOnly: true
+          description: Codes de secours non utilisés (0 sans double authentification).
       required:
       - date_joined
       - first_name
@@ -21741,6 +21895,8 @@ components:
       - is_platform_admin
       - last_name
       - memberships
+      - mfa_enabled
+      - mfa_recovery_codes_left
       - phone_number
       - phone_verified_at
     MeasurementMethodEnum:
@@ -21865,6 +22021,47 @@ components:
         * `field_kit` - Kit de terrain
         * `laboratory` - Laboratoire
         * `sensor` - Capteur installé
+    MfaRecoveryCodes:
+      type: object
+      properties:
+        recovery_codes:
+          type: array
+          items:
+            type: string
+          description: Codes de secours, affichés une seule fois.
+      required:
+      - recovery_codes
+    MfaSessionTokens:
+      type: object
+      properties:
+        access:
+          type: string
+        refresh:
+          type: string
+        session_seconds:
+          type: integer
+        recovery_codes:
+          type: array
+          items:
+            type: string
+          nullable: true
+          description: 'À l''activation seulement : codes de secours, affichés une
+            seule fois.'
+      required:
+      - access
+      - recovery_codes
+      - refresh
+      - session_seconds
+    MfaSetup:
+      type: object
+      properties:
+        secret:
+          type: string
+        otpauth_url:
+          type: string
+      required:
+      - otpauth_url
+      - secret
     Milestone:
       type: object
       properties:
@@ -34183,6 +34380,21 @@ components:
             maxLength: 0
       required:
       - name
+    VerifyRequest:
+      type: object
+      properties:
+        mfa_token:
+          type: string
+          minLength: 1
+          description: Jeton d'étape reçu à la connexion (5 minutes).
+        code:
+          type: string
+          minLength: 1
+          description: Code à 6 chiffres de l'application, ou code de secours (XXXXX-XXXXX).
+          maxLength: 32
+      required:
+      - code
+      - mfa_token
     VisitReferentials:
       type: object
       properties:

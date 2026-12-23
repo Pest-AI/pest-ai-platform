@@ -35,6 +35,12 @@ class MeSerializer(serializers.ModelSerializer):
     memberships = serializers.SerializerMethodField()
     is_platform_admin = serializers.SerializerMethodField()
     has_pin = serializers.SerializerMethodField(help_text="Lot 19G : un code PIN est choisi.")
+    mfa_enabled = serializers.SerializerMethodField(
+        help_text="Double authentification de la console activée."
+    )
+    mfa_recovery_codes_left = serializers.SerializerMethodField(
+        help_text="Codes de secours non utilisés (0 sans double authentification)."
+    )
 
     class Meta:
         model = User
@@ -50,11 +56,23 @@ class MeSerializer(serializers.ModelSerializer):
             "memberships",
             "is_platform_admin",
             "has_pin",
+            "mfa_enabled",
+            "mfa_recovery_codes_left",
         ]
         read_only_fields = ["id", "phone_number", "phone_verified_at", "date_joined"]
 
     def get_has_pin(self, obj) -> bool:
         return bool(obj.pin_hash)
+
+    def get_mfa_enabled(self, obj) -> bool:
+        from apps.accounts.mfa import enabled
+
+        return enabled(obj)
+
+    def get_mfa_recovery_codes_left(self, obj) -> int:
+        from apps.accounts.mfa import enabled, recovery_codes_left
+
+        return recovery_codes_left(obj) if enabled(obj) else 0
 
     @extend_schema_field(MyMembershipSerializer(many=True))
     def get_memberships(self, obj) -> list[dict]:

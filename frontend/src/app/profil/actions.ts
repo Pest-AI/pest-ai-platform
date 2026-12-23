@@ -45,3 +45,17 @@ export async function changePassword(_prev: ProfileState, form: FormData): Promi
   if (!response.ok) return { status: "error", message: apiErrorMessage(error, "Le mot de passe n'a pas été changé.") };
   return { status: "done", message: "Mot de passe changé. Utilisez-le à votre prochaine connexion." };
 }
+
+export type RecoveryState = { status: "idle" | "error" | "done"; message?: string; codes?: string[] };
+
+/** Nouveaux codes de secours de la double authentification (comptes console). */
+export async function regenerateRecoveryCodes(_prev: RecoveryState, form: FormData): Promise<RecoveryState> {
+  const code = text(form, "code").replace(/\s/g, "");
+  if (!/^\d{6}$/.test(code)) return { status: "error", message: "Entrez le code à 6 chiffres de votre application." };
+  const api = await getApi();
+  const { data, error, response } = await api.POST("/api/v1/me/mfa/recovery-codes/", { body: { code } });
+  if (response.status === 429) return { status: "error", message: "Trop d'essais. Patientez une minute." };
+  if (!response.ok || !data) return { status: "error", message: apiErrorMessage(error, "Code incorrect ou expiré.") };
+  revalidatePath("/profil");
+  return { status: "done", codes: data.recovery_codes };
+}

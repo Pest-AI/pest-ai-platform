@@ -615,6 +615,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/mfa/setup/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activer la double authentification : obtenir la clé
+         * @description Comptes console, première connexion. Renvoie la clé (`secret`) et l'adresse `otpauth://` à afficher en QR code. La même clé est renvoyée tant que l'activation n'est pas confirmée par `POST /api/v1/auth/mfa/verify/`.
+         */
+        post: operations["auth_mfa_setup_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/verify/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Valider le code de double authentification
+         * @description Code à 6 chiffres de l'application (ou code de secours, usage unique). Ouvre la session : mêmes jetons que la connexion. À l'activation, `recovery_codes` donne dix codes de secours, une seule fois ; sinon `null`. Essais limités par compte.
+         */
+        post: operations["auth_mfa_verify_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/password-reset/": {
         parameters: {
             query?: never;
@@ -686,7 +726,7 @@ export interface paths {
         put?: never;
         /**
          * Se connecter
-         * @description Numéro de téléphone (E.164), mot de passe et type de session (`session`). Renvoie `access`, `refresh` et la durée de la session. Tentatives limitées par numéro : au-delà, réponse 429 avec l'en-tête `Retry-After`.
+         * @description Numéro de téléphone (E.164), mot de passe et type de session (`session`). Renvoie `access`, `refresh` et la durée de la session. Tentatives limitées par numéro : au-delà, réponse 429 avec l'en-tête `Retry-After`. Comptes console (super_admin) : pas de jetons, mais `mfa_required`, `mfa_token` et `mfa_setup` (double authentification).
          */
         post: operations["auth_token_create"];
         delete?: never;
@@ -2994,6 +3034,26 @@ export interface paths {
          * @description POST /api/v1/me/memberships/<id>/accept/ : l'invité accepte son invitation.
          */
         post: operations["me_memberships_accept_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/mfa/recovery-codes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Générer de nouveaux codes de secours
+         * @description Demande un code à 6 chiffres de l'application. Les anciens codes de secours sont annulés ; les nouveaux sont renvoyés une seule fois.
+         */
+        post: operations["me_mfa_recovery_codes_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7818,6 +7878,10 @@ export interface components {
          * @enum {string}
          */
         CategoryEnum: "hosting" | "database" | "storage" | "messaging" | "domain" | "tools" | "other";
+        ChallengeRequest: {
+            /** @description Jeton d'étape reçu à la connexion (5 minutes). */
+            mfa_token: string;
+        };
         CheckRef: {
             status: string;
             /** Format: date */
@@ -7895,6 +7959,10 @@ export interface components {
         CodeName: {
             code: string;
             name: string;
+        };
+        CodeRequest: {
+            /** @description Code à 6 chiffres de l'application. */
+            code: string;
         };
         Colleague: {
             /** Format: uuid */
@@ -10084,6 +10152,18 @@ export interface components {
             /** Format: date */
             start_date: string;
         };
+        LoginResponse: {
+            access?: string;
+            refresh?: string;
+            /** @description Durée de la session sans utilisation, en secondes. */
+            session_seconds?: number;
+            /** @description Compte console : pas de session ; valider un code avec `POST /api/v1/auth/mfa/verify/`. */
+            mfa_required?: boolean;
+            /** @description Jeton d'étape signé, valable 5 minutes. */
+            mfa_token?: string;
+            /** @description Double authentification à activer d'abord (`POST /api/v1/auth/mfa/setup/`). */
+            mfa_setup?: boolean;
+        };
         MaskedCount: {
             /** @description null quand le chiffre est masqué (moins de 5 personnes). */
             value: number | null;
@@ -10121,6 +10201,10 @@ export interface components {
             readonly is_platform_admin: boolean;
             /** @description Lot 19G : un code PIN est choisi. */
             readonly has_pin: boolean;
+            /** @description Double authentification de la console activée. */
+            readonly mfa_enabled: boolean;
+            /** @description Codes de secours non utilisés (0 sans double authentification). */
+            readonly mfa_recovery_codes_left: number;
         };
         /**
          * @description * `declared` - Déclarée
@@ -10179,6 +10263,21 @@ export interface components {
          * @enum {string}
          */
         MethodEnum: "field_kit" | "laboratory" | "sensor";
+        MfaRecoveryCodes: {
+            /** @description Codes de secours, affichés une seule fois. */
+            recovery_codes: string[];
+        };
+        MfaSessionTokens: {
+            access: string;
+            refresh: string;
+            session_seconds: number;
+            /** @description À l'activation seulement : codes de secours, affichés une seule fois. */
+            recovery_codes: string[] | null;
+        };
+        MfaSetup: {
+            secret: string;
+            otpauth_url: string;
+        };
         Milestone: {
             /** Format: date */
             due_date: string;
@@ -15457,6 +15556,12 @@ export interface components {
             source?: string;
             source_url?: string;
         };
+        VerifyRequest: {
+            /** @description Jeton d'étape reçu à la connexion (5 minutes). */
+            mfa_token: string;
+            /** @description Code à 6 chiffres de l'application, ou code de secours (XXXXX-XXXXX). */
+            code: string;
+        };
         VisitReferentials: {
             observation_types: components["schemas"]["Item"][];
             severities: components["schemas"]["Item"][];
@@ -16976,6 +17081,91 @@ export interface operations {
             };
         };
     };
+    auth_mfa_setup_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChallengeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChallengeRequest"];
+                "multipart/form-data": components["schemas"]["ChallengeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaSetup"];
+                };
+            };
+            /** @description Étape expirée ou invalide : se reconnecter. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Double authentification déjà activée. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    auth_mfa_verify_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["VerifyRequest"];
+                "multipart/form-data": components["schemas"]["VerifyRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaSessionTokens"];
+                };
+            };
+            /** @description Code incorrect, expiré ou déjà utilisé. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Étape expirée ou invalide : se reconnecter. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Trop d'essais pour ce compte. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     auth_password_reset_create: {
         parameters: {
             query?: never;
@@ -17068,6 +17258,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Compte d'administration : connexion depuis le Web OS (double authentification), code `mfa_console`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Code bloqué après 5 essais : `retry_after_minutes`. */
             423: {
                 headers: {
@@ -17104,7 +17301,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SessionTokens"];
+                    "application/json": components["schemas"]["LoginResponse"];
                 };
             };
             /** @description Identifiants incorrects. */
@@ -17203,7 +17400,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Origine non autorisée. */
+            /** @description Origine non autorisée, ou compte d'administration (code `mfa_console`). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -17295,7 +17492,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Origine non autorisée. */
+            /** @description Origine non autorisée, ou compte d'administration (code `mfa_console`). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -21046,6 +21243,38 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MyMembership"];
                 };
+            };
+        };
+    };
+    me_mfa_recovery_codes_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CodeRequest"];
+                "multipart/form-data": components["schemas"]["CodeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaRecoveryCodes"];
+                };
+            };
+            /** @description Code incorrect, ou double authentification inactive. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
