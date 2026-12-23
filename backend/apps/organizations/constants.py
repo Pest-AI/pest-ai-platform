@@ -325,6 +325,13 @@ PERMISSIONS += [
         SCOPE_ORGANIZATION,
         "Valider ou rejeter une valeur déclarée saisie par une autre personne.",
     ),
+    # Lot 43D : rapports au bailleur (préparer, figer, exporter).
+    (
+        "programs.reports.manage",
+        "programs",
+        SCOPE_ORGANIZATION,
+        "Préparer, figer et exporter les rapports au bailleur d'un programme.",
+    ),
 ]
 
 # Matrice rôle -> permissions. Validé par le fondateur le 23/11/2026 : le gérant de
@@ -383,6 +390,7 @@ ROLE_PERMISSIONS = {
         "programs.indicators.manage",
         "programs.values.submit",
         "programs.values.validate",
+        "programs.reports.manage",
     ],
     COOPERATIVE_MANAGER: [
         "organization.view",
@@ -430,6 +438,7 @@ ROLE_PERMISSIONS = {
         "programs.indicators.manage",
         "programs.values.submit",
         "programs.values.validate",
+        "programs.reports.manage",
         "producers.view",
         "parcels.view",
         *AGRICULTURE_READERS,
@@ -462,4 +471,5 @@ CARRIER_SUPERVISOR_CODES = (
     "programs.indicators.manage",
     "programs.values.submit",
     "programs.values.validate",
+    "programs.reports.manage",
 )

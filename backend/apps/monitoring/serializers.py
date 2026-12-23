@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from apps.monitoring.models import Frequency, Indicator
+from apps.monitoring.models import Frequency, Indicator, ReportStatus
 from apps.monitoring.selectors import STATUS_CHOICES
 
 
@@ -228,3 +228,95 @@ class DeclaredValueWriteSerializer(serializers.Serializer):
 
 class RejectSerializer(serializers.Serializer):
     reason = serializers.CharField(max_length=500)
+
+
+# ── Lot 43D : rapports au bailleur ───────────────────────────────────────
+
+
+class ReportNumberSerializer(serializers.Serializer):
+    value = serializers.CharField(allow_null=True)
+    masked = serializers.BooleanField()
+
+
+class ReportPeriodSerializer(serializers.Serializer):
+    period_start = serializers.DateField()
+    period_end = serializers.DateField()
+    provisional = serializers.BooleanField()
+    value = serializers.CharField(allow_null=True)
+    masked = serializers.BooleanField()
+
+
+class ReportLineSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    code = serializers.CharField()
+    title = serializers.CharField()
+    level = serializers.CharField()
+    kind = serializers.CharField()
+    unit = serializers.CharField()
+    cumulative = serializers.BooleanField()
+    method_status = serializers.CharField()
+    method = serializers.CharField()
+    source = serializers.CharField()
+    frequency = serializers.CharField()
+    baseline = serializers.CharField(allow_null=True)
+    baseline_date = serializers.DateField(allow_null=True)
+    target = serializers.CharField(allow_null=True)
+    period_value = ReportNumberSerializer()
+    to_date = ReportNumberSerializer()
+    provisional = serializers.BooleanField()
+    status = serializers.CharField()
+    status_label = serializers.CharField()
+    progress = serializers.IntegerField(allow_null=True)
+    comment = serializers.CharField()
+    periods = ReportPeriodSerializer(many=True)
+
+
+class ReportSummarySerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    title = serializers.CharField()
+    donor = serializers.CharField()
+    period_start = serializers.DateField()
+    period_end = serializers.DateField()
+    status = serializers.ChoiceField(choices=ReportStatus.choices)
+    frozen_at = serializers.DateTimeField(allow_null=True)
+    frozen_by_name = serializers.CharField(allow_null=True)
+    created_at = serializers.DateTimeField()
+
+
+class ReportListSerializer(serializers.Serializer):
+    can_manage = serializers.BooleanField()
+    can_create = serializers.BooleanField()
+    program_start = serializers.DateField()
+    program_end = serializers.DateField(allow_null=True)
+    reports = ReportSummarySerializer(many=True)
+
+
+class ReportDetailSerializer(ReportSummarySerializer):
+    program_id = serializers.UUIDField()
+    program_name = serializers.CharField()
+    organization_name = serializers.CharField()
+    included = serializers.ListField(child=serializers.UUIDField())
+    summary = serializers.CharField()
+    context = serializers.CharField()
+    activities = serializers.CharField()
+    difficulties = serializers.CharField()
+    next_steps = serializers.CharField()
+    can_manage = serializers.BooleanField()
+    choices = ReportLineSerializer(many=True, help_text="Tous les indicateurs (brouillon).")
+    lines = ReportLineSerializer(many=True, help_text="Lignes du rapport (photo si figé).")
+
+
+class ReportWriteSerializer(serializers.Serializer):
+    title = serializers.CharField(max_length=200, required=False)
+    donor = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    period_start = serializers.DateField(required=False)
+    period_end = serializers.DateField(required=False)
+    summary = serializers.CharField(required=False, allow_blank=True, max_length=10000)
+    context = serializers.CharField(required=False, allow_blank=True, max_length=10000)
+    activities = serializers.CharField(required=False, allow_blank=True, max_length=10000)
+    difficulties = serializers.CharField(required=False, allow_blank=True, max_length=10000)
+    next_steps = serializers.CharField(required=False, allow_blank=True, max_length=10000)
+    included = serializers.ListField(child=serializers.UUIDField(), required=False, max_length=60)
+    indicator_comments = serializers.DictField(
+        child=serializers.CharField(allow_blank=True, max_length=2000), required=False
+    )

@@ -6208,6 +6208,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/programs/{id}/reports/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rapports au bailleur
+         * @description Programme de l'organisation active ; celui d'une autre organisation n'existe pas (404).
+         */
+        get: operations["programs_reports_list"];
+        put?: never;
+        /**
+         * Préparer un rapport
+         * @description Crée un brouillon avec tous les indicateurs du programme.
+         */
+        post: operations["programs_reports_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/programs/{id}/reports/{report_pk}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rapport au bailleur
+         * @description Programme de l'organisation active ; celui d'une autre organisation n'existe pas (404).
+         */
+        get: operations["programs_reports_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier un brouillon de rapport
+         * @description Période, indicateurs retenus, commentaires. Un rapport figé ne change plus.
+         */
+        patch: operations["programs_reports_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/programs/{id}/reports/{report_pk}/export.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exporter le rapport (Excel)
+         * @description Programme de l'organisation active ; celui d'une autre organisation n'existe pas (404).
+         */
+        get: operations["programs_reports_export.xlsx_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/programs/{id}/reports/{report_pk}/freeze/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Figer le rapport
+         * @description Garde une photo des valeurs (masquées sous 5 personnes) et verrouille les valeurs calculées ou validées utilisées : un recalcul ne les change plus.
+         */
+        post: operations["programs_reports_freeze_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/programs/{id}/values/{value_pk}/evidence/{file_pk}/": {
         parameters: {
             query?: never;
@@ -12050,6 +12138,23 @@ export interface components {
             source?: string;
             notes?: string;
         };
+        PatchedReportWriteRequest: {
+            title?: string;
+            donor?: string;
+            /** Format: date */
+            period_start?: string;
+            /** Format: date */
+            period_end?: string;
+            summary?: string;
+            context?: string;
+            activities?: string;
+            difficulties?: string;
+            next_steps?: string;
+            included?: string[];
+            indicator_comments?: {
+                [key: string]: string;
+            };
+        };
         PatchedSoilInputDoseWriteRequest: {
             step_code?: components["schemas"]["StepCodeEnum"];
             /** @description rice, onion, tomato, maize, chili… */
@@ -13852,6 +13957,37 @@ export interface components {
             /** Format: double */
             real_yield_t_ha: number | null;
         };
+        ReportDetail: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            donor: string;
+            /** Format: date */
+            period_start: string;
+            /** Format: date */
+            period_end: string;
+            status: components["schemas"]["ReportStatusEnum"];
+            /** Format: date-time */
+            frozen_at: string | null;
+            frozen_by_name: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            program_id: string;
+            program_name: string;
+            organization_name: string;
+            included: string[];
+            summary: string;
+            context: string;
+            activities: string;
+            difficulties: string;
+            next_steps: string;
+            can_manage: boolean;
+            /** @description Tous les indicateurs (brouillon). */
+            choices: components["schemas"]["ReportLine"][];
+            /** @description Lignes du rapport (photo si figé). */
+            lines: components["schemas"]["ReportLine"][];
+        };
         ReportField: {
             visits: number;
             observations: number;
@@ -13889,9 +14025,57 @@ export interface components {
             crop: string;
             key_steps_late: number;
         };
+        ReportLine: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            title: string;
+            level: string;
+            kind: string;
+            unit: string;
+            cumulative: boolean;
+            method_status: string;
+            method: string;
+            source: string;
+            frequency: string;
+            baseline: string | null;
+            /** Format: date */
+            baseline_date: string | null;
+            target: string | null;
+            period_value: components["schemas"]["ReportNumber"];
+            to_date: components["schemas"]["ReportNumber"];
+            provisional: boolean;
+            status: string;
+            status_label: string;
+            progress: number | null;
+            comment: string;
+            periods: components["schemas"]["ReportPeriod"][];
+        };
+        ReportList: {
+            can_manage: boolean;
+            can_create: boolean;
+            /** Format: date */
+            program_start: string;
+            /** Format: date */
+            program_end: string | null;
+            reports: components["schemas"]["ReportSummary"][];
+        };
+        ReportNumber: {
+            value: string | null;
+            masked: boolean;
+        };
         ReportOrg: {
             id: string;
             name: string;
+        };
+        ReportPeriod: {
+            /** Format: date */
+            period_start: string;
+            /** Format: date */
+            period_end: string;
+            provisional: boolean;
+            value: string | null;
+            masked: boolean;
         };
         ReportProblem: {
             name: string;
@@ -13903,6 +14087,46 @@ export interface components {
             cycles: number;
             /** Format: double */
             area_ha: number;
+        };
+        /**
+         * @description * `draft` - Brouillon
+         *     * `frozen` - Figé
+         *     * `final` - Rapport final
+         * @enum {string}
+         */
+        ReportStatusEnum: "draft" | "frozen" | "final";
+        ReportSummary: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            donor: string;
+            /** Format: date */
+            period_start: string;
+            /** Format: date */
+            period_end: string;
+            status: components["schemas"]["ReportStatusEnum"];
+            /** Format: date-time */
+            frozen_at: string | null;
+            frozen_by_name: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ReportWriteRequest: {
+            title?: string;
+            donor?: string;
+            /** Format: date */
+            period_start?: string;
+            /** Format: date */
+            period_end?: string;
+            summary?: string;
+            context?: string;
+            activities?: string;
+            difficulties?: string;
+            next_steps?: string;
+            included?: string[];
+            indicator_comments?: {
+                [key: string]: string;
+            };
         };
         /**
          * @description * `proposed` - Proposé
@@ -25659,6 +25883,165 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProgramParticipantFigures"][];
+                };
+            };
+        };
+    };
+    programs_reports_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportList"];
+                };
+            };
+        };
+    };
+    programs_reports_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReportWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReportWriteRequest"];
+                "multipart/form-data": components["schemas"]["ReportWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDetail"];
+                };
+            };
+        };
+    };
+    programs_reports_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+                report_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDetail"];
+                };
+            };
+        };
+    };
+    programs_reports_partial_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+                report_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedReportWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedReportWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedReportWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDetail"];
+                };
+            };
+        };
+    };
+    "programs_reports_export.xlsx_retrieve": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+                report_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Classeur Excel. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    programs_reports_freeze_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+                report_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDetail"];
                 };
             };
         };

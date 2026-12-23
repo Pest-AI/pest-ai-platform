@@ -280,3 +280,66 @@ class ValueEvidence(BaseModel):
         db_table = "monitoring_value_evidence"
         ordering = ["created_at"]
         verbose_name = "pièce justificative"
+
+
+class ReportStatus(models.TextChoices):
+    DRAFT = "draft", "Brouillon"
+    FROZEN = "frozen", "Figé"
+    FINAL = "final", "Rapport final"
+
+
+class ProgramReport(BaseModel):
+    """Lot 43D : rapport au bailleur. Un brouillon se prépare en 4 étapes ; figé, il garde une
+    photo des valeurs (déjà masquées sous 5 personnes) et ne change plus, même si un calcul
+    modifie les valeurs ensuite."""
+
+    program = models.ForeignKey(
+        "programs.Program", on_delete=models.PROTECT, related_name="reports"
+    )
+    title = models.CharField(max_length=200)
+    donor = models.CharField(max_length=200, blank=True, default="", help_text="Bailleur.")
+    period_start = models.DateField()
+    period_end = models.DateField()
+    status = models.CharField(
+        max_length=10, choices=ReportStatus.choices, default=ReportStatus.DRAFT
+    )
+    included = models.JSONField(
+        default=list, blank=True, help_text="Indicateurs du programme retenus (identifiants)."
+    )
+    indicator_comments = models.JSONField(
+        default=dict, blank=True, help_text="Commentaire par indicateur (identifiant → texte)."
+    )
+    summary = models.TextField(blank=True, default="")
+    context = models.TextField(blank=True, default="")
+    activities = models.TextField(blank=True, default="")
+    difficulties = models.TextField(blank=True, default="")
+    next_steps = models.TextField(blank=True, default="")
+    frozen_at = models.DateTimeField(null=True, blank=True)
+    frozen_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    snapshot = models.JSONField(
+        default=dict, blank=True, help_text="Photo des valeurs au moment de figer (masquées)."
+    )
+
+    class Meta:
+        db_table = "monitoring_program_report"
+        ordering = ["-period_end", "-created_at"]
+        verbose_name = "rapport au bailleur"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(period_end__gte=models.F("period_start")),
+                name="program_report_period_order",
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=ReportStatus.values), name="program_report_status"
+            ),
+            models.CheckConstraint(
+                condition=Q(status=ReportStatus.DRAFT)
+                | Q(frozen_at__isnull=False, frozen_by__isnull=False),
+                name="program_report_frozen_has_author",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.title
