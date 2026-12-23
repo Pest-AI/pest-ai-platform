@@ -258,6 +258,7 @@ SPECTACULAR_SETTINGS = {
         "IndicatorMethodStatusEnum": "apps.monitoring.models.MethodStatus",
         "IndicatorStatusEnum": "apps.monitoring.selectors.STATUS_CHOICES",
         "ReportStatusEnum": "apps.monitoring.models.ReportStatus",
+        "ReportKindEnum": "apps.monitoring.models.ReportKind",
         "ProspectSectorEnum": "apps.prospects.models.Sector",
         "TaskKindEnum": "apps.workplan.models.TaskKind",
         "TaskStatusEnum": "apps.workplan.models.TaskStatus",

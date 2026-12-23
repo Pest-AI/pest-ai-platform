@@ -83,6 +83,17 @@ urlpatterns = [
         api.PlatformValueValidateView.as_view(),
         name="platform-program-value-validate",
     ),
+    # Lot 43E : clôture et rapport final.
+    path(
+        "platform/programs/<uuid:pk>/closure/",
+        api.PlatformClosureView.as_view(),
+        name="platform-program-closure",
+    ),
+    path(
+        "platform/programs/<uuid:pk>/reports/<uuid:report_pk>/export.pdf",
+        api.PlatformReportPdfView.as_view(),
+        name="platform-program-report-pdf",
+    ),
     path(
         "platform/programs/<uuid:pk>/values/<uuid:value_pk>/evidence/<uuid:file_pk>/",
         api.PlatformEvidenceView.as_view(),

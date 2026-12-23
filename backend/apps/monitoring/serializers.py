@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from apps.monitoring.models import Frequency, Indicator, ReportStatus
+from apps.monitoring.models import Frequency, Indicator, ReportKind, ReportStatus
 from apps.monitoring.selectors import STATUS_CHOICES
 
 
@@ -274,6 +274,7 @@ class ReportLineSerializer(serializers.Serializer):
 class ReportSummarySerializer(serializers.Serializer):
     id = serializers.UUIDField()
     title = serializers.CharField()
+    kind = serializers.ChoiceField(choices=ReportKind.choices)
     donor = serializers.CharField()
     period_start = serializers.DateField()
     period_end = serializers.DateField()
@@ -286,6 +287,9 @@ class ReportSummarySerializer(serializers.Serializer):
 class ReportListSerializer(serializers.Serializer):
     can_manage = serializers.BooleanField()
     can_create = serializers.BooleanField()
+    can_create_final = serializers.BooleanField(help_text="Pas encore de rapport final.")
+    closed = serializers.BooleanField()
+    closed_at = serializers.DateTimeField(allow_null=True)
     program_start = serializers.DateField()
     program_end = serializers.DateField(allow_null=True)
     reports = ReportSummarySerializer(many=True)
@@ -308,6 +312,9 @@ class ReportDetailSerializer(ReportSummarySerializer):
 
 class ReportWriteSerializer(serializers.Serializer):
     title = serializers.CharField(max_length=200, required=False)
+    kind = serializers.ChoiceField(
+        choices=ReportKind.choices, required=False, help_text="Création seulement."
+    )
     donor = serializers.CharField(max_length=200, required=False, allow_blank=True)
     period_start = serializers.DateField(required=False)
     period_end = serializers.DateField(required=False)
@@ -320,3 +327,26 @@ class ReportWriteSerializer(serializers.Serializer):
     indicator_comments = serializers.DictField(
         child=serializers.CharField(allow_blank=True, max_length=2000), required=False
     )
+
+
+class ClosureSerializer(serializers.Serializer):
+    """Lot 43E : page « Clôturer le programme » (console)."""
+
+    program_id = serializers.UUIDField()
+    program_name = serializers.CharField()
+    organization_id = serializers.UUIDField()
+    organization_name = serializers.CharField()
+    status = serializers.CharField()
+    closed_at = serializers.DateTimeField(allow_null=True)
+    monitoring_started = serializers.BooleanField()
+    blockers = serializers.ListField(child=serializers.CharField())
+    warnings = serializers.ListField(child=serializers.CharField())
+    final_draft_title = serializers.CharField(allow_null=True)
+    final_report_id = serializers.UUIDField(allow_null=True)
+    period_start = serializers.DateField()
+    period_end = serializers.DateField()
+    lines = ReportLineSerializer(many=True)
+
+
+class ClosureWriteSerializer(serializers.Serializer):
+    confirm = serializers.BooleanField(help_text="Doit valoir vrai : la clôture est définitive.")

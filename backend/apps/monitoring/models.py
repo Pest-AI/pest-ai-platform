@@ -288,6 +288,11 @@ class ReportStatus(models.TextChoices):
     FINAL = "final", "Rapport final"
 
 
+class ReportKind(models.TextChoices):
+    PERIODIC = "periodic", "Rapport de période"
+    FINAL = "final", "Rapport final"
+
+
 class ProgramReport(BaseModel):
     """Lot 43D : rapport au bailleur. Un brouillon se prépare en 4 étapes ; figé, il garde une
     photo des valeurs (déjà masquées sous 5 personnes) et ne change plus, même si un calcul
@@ -297,6 +302,8 @@ class ProgramReport(BaseModel):
         "programs.Program", on_delete=models.PROTECT, related_name="reports"
     )
     title = models.CharField(max_length=200)
+    # Lot 43E : le rapport final est préparé par l'ONG et figé par PEST AI à la clôture.
+    kind = models.CharField(max_length=10, choices=ReportKind.choices, default=ReportKind.PERIODIC)
     donor = models.CharField(max_length=200, blank=True, default="", help_text="Bailleur.")
     period_start = models.DateField()
     period_end = models.DateField()
@@ -338,6 +345,19 @@ class ProgramReport(BaseModel):
                 condition=Q(status=ReportStatus.DRAFT)
                 | Q(frozen_at__isnull=False, frozen_by__isnull=False),
                 name="program_report_frozen_has_author",
+            ),
+            models.CheckConstraint(
+                condition=Q(kind__in=ReportKind.values), name="program_report_kind"
+            ),
+            # Un seul rapport final par programme ; seul un rapport final a le statut « final ».
+            models.UniqueConstraint(
+                fields=["program"],
+                condition=Q(kind=ReportKind.FINAL),
+                name="program_report_one_final",
+            ),
+            models.CheckConstraint(
+                condition=~Q(status=ReportStatus.FINAL) | Q(kind=ReportKind.FINAL),
+                name="program_report_final_status_is_final_kind",
             ),
         ]
 

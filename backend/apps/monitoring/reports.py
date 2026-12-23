@@ -23,6 +23,7 @@ from apps.monitoring.models import (
     IndicatorValue,
     ProgramIndicator,
     ProgramReport,
+    ReportKind,
     ReportStatus,
 )
 from apps.programs.aggregates import small
@@ -50,8 +51,14 @@ def _active(program):
     return program.indicators.filter(retired_at__isnull=True).select_related("indicator", "crop")
 
 
+def _final_period(program):
+    today = timezone.localdate()
+    end = min(today, program.end_date) if program.end_date else today
+    return program.start_date, max(end, program.start_date)
+
+
 @transaction.atomic
-def create_report(program, *, by, **data) -> ProgramReport:
+def create_report(program, *, by, kind=ReportKind.PERIODIC, **data) -> ProgramReport:
     if program.status == ProgramStatus.CLOSED:
         raise ValidationError("Ce programme est clôturé.")
     if program.monitoring_started_at is None:
@@ -59,9 +66,18 @@ def create_report(program, *, by, **data) -> ProgramReport:
     title = (data.get("title") or "").strip()
     if not title:
         raise ValidationError({"title": "Donnez un titre au rapport."})
+    if kind == ReportKind.FINAL:
+        # Lot 43E : un seul rapport final, du début du programme à aujourd'hui (puis à la date
+        # de clôture) ; l'ONG le prépare, PEST AI le fige en clôturant.
+        if ProgramReport.objects.filter(program=program, kind=ReportKind.FINAL).exists():
+            raise ValidationError("Le rapport final de ce programme existe déjà.")
+        data["period_start"], data["period_end"] = _final_period(program)
+    elif not data.get("period_start") or not data.get("period_end"):
+        raise ValidationError({"period_start": "Indiquez le début et la fin de la période."})
     _check_period(program, data["period_start"], data["period_end"])
     report = ProgramReport(
         program=program,
+        kind=kind,
         title=title[:200],
         donor=(data.get("donor") or "").strip()[:200],
         period_start=data["period_start"],
@@ -85,6 +101,8 @@ def update_report(report: ProgramReport, *, by, **data) -> ProgramReport:
             setattr(report, key, value.strip() if isinstance(value, str) else value)
     if not report.title:
         raise ValidationError({"title": "Donnez un titre au rapport."})
+    if report.kind == ReportKind.FINAL:
+        report.period_start, report.period_end = _final_period(report.program)
     _check_period(report.program, report.period_start, report.period_end)
     if "included" in data:
         known = {str(pk) for pk in _active(report.program).values_list("pk", flat=True)}
@@ -129,6 +147,7 @@ def indicator_row(pi: ProgramIndicator, report: ProgramReport) -> dict:
     ]
     period = _in_range(usable, start, end)
     upto = [v for v in usable if v.period_start <= end]
+    final = report.kind == ReportKind.FINAL
     provisional = any(v.status == "submitted" for v in period)
     if ind.cumulative:
         pv, pp = _sum(period)
@@ -141,6 +160,8 @@ def indicator_row(pi: ProgramIndicator, report: ProgramReport) -> dict:
     state = selectors.assess(
         pi, [v for v in all_values if v.period_start <= end], end + timedelta(days=1), declared
     )
+    if final:
+        state = {**state, **verdict(pi, tv if ind.cumulative else pv, tp if ind.cumulative else pp)}
     return {
         "id": str(pi.pk),
         "code": pi.code,
@@ -175,6 +196,19 @@ def indicator_row(pi: ProgramIndicator, report: ProgramReport) -> dict:
     }
 
 
+def verdict(pi: ProgramIndicator, value, population) -> dict:
+    """Lot 43E : bilan d'un indicateur à la clôture : atteint ou non atteint (avec la part du
+    chemin parcouru). Une valeur masquée ou absente n'a pas de verdict."""
+    ind = pi.indicator
+    if ind.method_status == "to_validate":
+        return {"status": "to_validate"}
+    if value is None or small(population) or pi.target_value is None:
+        return {"status": "masked" if small(population) else "waiting"}
+    up = ind.direction == "increase"
+    reached = value >= pi.target_value if up else value <= pi.target_value
+    return {"status": "reached" if reached else "not_reached"}
+
+
 def rows(report: ProgramReport) -> list[dict]:
     if report.status != ReportStatus.DRAFT and report.snapshot:
         return report.snapshot.get("indicators", [])
@@ -184,9 +218,11 @@ def rows(report: ProgramReport) -> list[dict]:
 
 
 @transaction.atomic
-def freeze(report: ProgramReport, *, by) -> ProgramReport:
+def freeze(report: ProgramReport, *, by, closing: bool = False) -> ProgramReport:
     report = ProgramReport.objects.select_for_update().select_related("program").get(pk=report.pk)
     _open(report)
+    if report.kind == ReportKind.FINAL and not closing:
+        raise ValidationError("Le rapport final est figé par PEST AI en clôturant le programme.")
     if not report.included:
         raise ValidationError({"included": "Gardez au moins un indicateur."})
     lines = rows(report)
@@ -215,8 +251,102 @@ def freeze(report: ProgramReport, *, by) -> ProgramReport:
         period_start__lte=report.period_end,
         status__in=["computed", "validated"],
     ).update(locked=True)
-    report.status = ReportStatus.FROZEN
+    report.status = ReportStatus.FINAL if report.kind == ReportKind.FINAL else ReportStatus.FROZEN
     report.frozen_at, report.frozen_by = now, by
     report.updated_by = by
     report.save()
     return report
+
+
+# ── Lot 43E : clôture du programme ───────────────────────────────────────
+
+
+def closure_state(program) -> dict:
+    """Ce qui empêche ou précède la clôture : valeurs à valider (bloquant), saisies en retard
+    et brouillons de rapport (signalés)."""
+    from apps.monitoring.selectors import watch_items
+
+    today = timezone.localdate()
+    pending = list(
+        IndicatorValue.objects.filter(
+            program_indicator__program=program,
+            program_indicator__retired_at__isnull=True,
+            status="submitted",
+        ).select_related("program_indicator")
+    )
+    watch = watch_items(program, today) if program.monitoring_started_at else []
+    drafts = list(
+        ProgramReport.objects.filter(
+            program=program, status=ReportStatus.DRAFT, kind=ReportKind.PERIODIC
+        )
+    )
+    final_draft = ProgramReport.objects.filter(
+        program=program, kind=ReportKind.FINAL, status=ReportStatus.DRAFT
+    ).first()
+    blockers = [
+        f"{v.program_indicator.code} : valeur du {v.period_start:%d/%m/%Y} à valider ou rejeter."
+        for v in pending
+    ]
+    warnings = [
+        f"{w['code']} : saisie en retard (échéance du {w['deadline']:%d/%m/%Y})."
+        for w in watch
+        if w["kind"] == "entry_overdue"
+    ] + [f"Brouillon « {r.title} » : il restera lisible mais ne sera pas figé." for r in drafts]
+    if program.monitoring_started_at and final_draft is None:
+        warnings.append(
+            "L'organisation n'a pas préparé de rapport final : il ne contiendra que les chiffres."
+        )
+    return {"blockers": blockers, "warnings": warnings, "final_draft": final_draft}
+
+
+def preview_final(program) -> list[dict]:
+    """Lignes du rapport final tel qu'il serait figé aujourd'hui."""
+    start, end = _final_period(program)
+    draft = ProgramReport.objects.filter(
+        program=program, kind=ReportKind.FINAL, status=ReportStatus.DRAFT
+    ).first()
+    probe = draft or ProgramReport(
+        program=program,
+        kind=ReportKind.FINAL,
+        title="Rapport final",
+        period_start=start,
+        period_end=end,
+        included=[str(pk) for pk in _active(program).values_list("pk", flat=True)],
+    )
+    probe.period_start, probe.period_end = start, end
+    chosen = set(probe.included)
+    qs = _active(program).prefetch_related("milestones", "values").select_related("program")
+    return [indicator_row(pi, probe) for pi in qs if str(pi.pk) in chosen]
+
+
+@transaction.atomic
+def close_with_final_report(program, *, by):
+    """Lot 43E : dernier calcul, rapport final figé (celui préparé par l'ONG, sinon créé avec
+    tous les indicateurs), toutes les valeurs verrouillées, programme clôturé. Définitif.
+    Refusé s'il reste des valeurs déclarées à valider (décision du 23/12/2026)."""
+    from apps.monitoring.services import compute_program
+    from apps.programs import services as program_services
+    from apps.programs.models import Program
+
+    program = Program.objects.select_for_update().get(pk=program.pk)
+    if program.status == ProgramStatus.CLOSED:
+        raise ValidationError("Ce programme est déjà clôturé.")
+    state = closure_state(program)
+    if state["blockers"]:
+        raise ValidationError({"blockers": state["blockers"]})
+    report = None
+    if program.monitoring_started_at:
+        compute_program(program)
+        report = state["final_draft"]
+        if report is None:
+            report = create_report(
+                program, by=by, kind=ReportKind.FINAL, title=f"Rapport final · {program.name}"
+            )
+        report.period_start, report.period_end = _final_period(program)
+        report.save(update_fields=["period_start", "period_end"])
+        report = freeze(report, by=by, closing=True)
+        IndicatorValue.objects.filter(
+            program_indicator__program=program, status__in=["computed", "validated"]
+        ).update(locked=True)
+    program_services.close_program(program, by=by)
+    return program, report

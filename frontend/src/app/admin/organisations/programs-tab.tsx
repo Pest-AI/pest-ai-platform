@@ -9,7 +9,7 @@ import { monitoringStatus } from "@/lib/monitoring";
 import { formatDate } from "@/lib/spaces";
 
 import { EnrolDialog, NewProgramDialog } from "./program-dialogs";
-import { closeProgram, withdrawCooperative } from "./program-actions";
+import { withdrawCooperative } from "./program-actions";
 
 type Program = components["schemas"]["Program"];
 
@@ -187,17 +187,13 @@ export function ProgramsTab({
                     cooperatives={choices}
                     href={`${base}formulaire=inscrire-${p.id}`}
                   />
-                  <form action={closeProgram}>
-                    <input
-                      type="hidden"
-                      name="organization_id"
-                      value={organizationId}
-                    />
-                    <input type="hidden" name="program_id" value={p.id} />
-                    <Button type="submit" variant="ghost" size="sm">
+                  <Button asChild variant="ghost" size="sm">
+                    <Link
+                      href={`/admin/organisations/${organizationId}/programmes/${p.id}/cloture`}
+                    >
                       Clôturer le programme
-                    </Button>
-                  </form>
+                    </Link>
+                  </Button>
                 </div>
               ) : null}
             </Card>

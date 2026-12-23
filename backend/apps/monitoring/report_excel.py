@@ -88,6 +88,8 @@ def build(report) -> bytes:
     program = report.program
     lines = reports.rows(report)
     state = "Figé le " + report.frozen_at.strftime("%d/%m/%Y") if report.frozen_at else "Brouillon"
+    if report.kind == "final":
+        state = f"Rapport final · {state}"
     sub = (
         f"{program.name} · {program.organization.name} · du "
         f"{report.period_start:%d/%m/%Y} au {report.period_end:%d/%m/%Y} · {state}"

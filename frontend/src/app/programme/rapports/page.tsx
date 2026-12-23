@@ -11,7 +11,7 @@ import { loadProgramContext } from "@/lib/program-context";
 import { formatDate } from "@/lib/spaces";
 
 import { ProgramPicker } from "../program-picker";
-import { createReport } from "./actions";
+import { createFinalReport, createReport } from "./actions";
 
 export const metadata: Metadata = { title: "Rapports bailleurs" };
 
@@ -60,6 +60,14 @@ export default async function ReportsPage({
         }
       />
 
+      {data?.closed ? (
+        <p className="mb-4 rounded-2xl border border-line-strong bg-canvas px-5 py-4 text-[14px]">
+          <strong>Programme clôturé</strong>
+          {data.closed_at ? ` le ${formatDate(data.closed_at)}` : ""} : les
+          rapports restent consultables et téléchargeables, plus rien ne se
+          modifie.
+        </p>
+      ) : null}
       {!program || !data ? (
         <Card className="p-6 text-[14px] text-muted">
           Votre organisation ne porte encore aucun programme.
@@ -183,6 +191,31 @@ export default async function ReportsPage({
                 </p>
               )}
             </Card>
+            {data.can_create_final ? (
+              <Card className="mt-4 p-5">
+                <h2 className="text-[16px]">Rapport final</h2>
+                <p className="mt-1 text-[13.5px] text-muted">
+                  Du début du programme à sa clôture : préparez le bilan et les
+                  commentaires ; PEST AI le fige en clôturant le programme.
+                </p>
+                <form
+                  action={createFinalReport}
+                  className="mt-3 flex flex-wrap gap-2"
+                >
+                  <input type="hidden" name="program_id" value={program.id} />
+                  <input
+                    name="title"
+                    maxLength={200}
+                    defaultValue="Rapport final"
+                    aria-label="Titre du rapport final"
+                    className={`${FIELD} mt-0 flex-1`}
+                  />
+                  <Button type="submit" variant="secondary">
+                    Préparer
+                  </Button>
+                </form>
+              </Card>
+            ) : null}
             <p className="mt-3 px-1 text-[13px] text-muted">
               Les chiffres d&apos;un rapport sont agrégés et masqués sous 5
               personnes ; aucun nom, AgroID ni coordonnée.{" "}

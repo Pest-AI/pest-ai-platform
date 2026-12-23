@@ -5321,8 +5321,35 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Clôturer un programme */
+        /**
+         * Clôturer un programme
+         * @description Lot 43E : même clôture que la page « Clôturer le programme » (dernier calcul, rapport final figé, valeurs verrouillées). Définitif ; refusé s'il reste des valeurs déclarées à valider.
+         */
         post: operations["platform_programs_close_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/programs/{id}/closure/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Clôture d'un programme (aperçu)
+         * @description Aperçu du rapport final (départ, cible, résultat final, atteint ou non), points bloquants (valeurs à valider) et points signalés.
+         */
+        get: operations["platform_programs_closure_retrieve"];
+        put?: never;
+        /**
+         * Clôturer le programme
+         * @description Définitif : dernier calcul, rapport final figé, toutes les valeurs verrouillées, programme en lecture seule.
+         */
+        post: operations["platform_programs_closure_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5424,6 +5451,23 @@ export interface paths {
          * @description Relance le calcul tout de suite. Les valeurs figées dans un rapport ne changent pas ; un programme clôturé ou pas encore démarré n'est pas calculé.
          */
         post: operations["platform_programs_recompute_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/programs/{id}/reports/{report_pk}/export.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rapport d'un programme en PDF (PEST AI) */
+        get: operations["platform_programs_reports_export.pdf_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7821,6 +7865,33 @@ export interface components {
         CloseSessionsResult: {
             sessions_closed: number;
         };
+        /** @description Lot 43E : page « Clôturer le programme » (console). */
+        Closure: {
+            /** Format: uuid */
+            program_id: string;
+            program_name: string;
+            /** Format: uuid */
+            organization_id: string;
+            organization_name: string;
+            status: string;
+            /** Format: date-time */
+            closed_at: string | null;
+            monitoring_started: boolean;
+            blockers: string[];
+            warnings: string[];
+            final_draft_title: string | null;
+            /** Format: uuid */
+            final_report_id: string | null;
+            /** Format: date */
+            period_start: string;
+            /** Format: date */
+            period_end: string;
+            lines: components["schemas"]["ReportLine"][];
+        };
+        ClosureWriteRequest: {
+            /** @description Doit valoir vrai : la clôture est définitive. */
+            confirm: boolean;
+        };
         CodeName: {
             code: string;
             name: string;
@@ -9536,9 +9607,10 @@ export interface components {
          *     * `to_enter` - À saisir
          *     * `entry_overdue` - Saisie en retard
          *     * `value_pending` - À valider
+         *     * `not_reached` - Non atteint
          * @enum {string}
          */
-        IndicatorStatusEnum: "reached" | "on_track" | "late" | "waiting" | "period_open" | "masked" | "no_trajectory" | "to_validate" | "to_enter" | "entry_overdue" | "value_pending";
+        IndicatorStatusEnum: "reached" | "on_track" | "late" | "waiting" | "period_open" | "masked" | "no_trajectory" | "to_validate" | "to_enter" | "entry_overdue" | "value_pending" | "not_reached";
         /** @description Une valeur telle qu'on la montre : masquée si elle porte sur moins de 5 personnes. */
         IndicatorValue: {
             /** Format: date */
@@ -12160,6 +12232,13 @@ export interface components {
         };
         PatchedReportWriteRequest: {
             title?: string;
+            /**
+             * @description Création seulement.
+             *
+             *     * `periodic` - Rapport de période
+             *     * `final` - Rapport final
+             */
+            kind?: components["schemas"]["ReportKindEnum"];
             donor?: string;
             /** Format: date */
             period_start?: string;
@@ -13981,6 +14060,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             title: string;
+            kind: components["schemas"]["ReportKindEnum"];
             donor: string;
             /** Format: date */
             period_start: string;
@@ -14038,6 +14118,12 @@ export interface components {
             on_time_pct: number | null;
             cycles_key_late: components["schemas"]["ReportLateCycle"][];
         };
+        /**
+         * @description * `periodic` - Rapport de période
+         *     * `final` - Rapport final
+         * @enum {string}
+         */
+        ReportKindEnum: "periodic" | "final";
         ReportLateCycle: {
             agroid: string;
             local_name: string;
@@ -14074,6 +14160,11 @@ export interface components {
         ReportList: {
             can_manage: boolean;
             can_create: boolean;
+            /** @description Pas encore de rapport final. */
+            can_create_final: boolean;
+            closed: boolean;
+            /** Format: date-time */
+            closed_at: string | null;
             /** Format: date */
             program_start: string;
             /** Format: date */
@@ -14119,6 +14210,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             title: string;
+            kind: components["schemas"]["ReportKindEnum"];
             donor: string;
             /** Format: date */
             period_start: string;
@@ -14133,6 +14225,13 @@ export interface components {
         };
         ReportWriteRequest: {
             title?: string;
+            /**
+             * @description Création seulement.
+             *
+             *     * `periodic` - Rapport de période
+             *     * `final` - Rapport final
+             */
+            kind?: components["schemas"]["ReportKindEnum"];
             donor?: string;
             /** Format: date */
             period_start?: string;
@@ -24558,6 +24657,54 @@ export interface operations {
             };
         };
     };
+    platform_programs_closure_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Closure"];
+                };
+            };
+        };
+    };
+    platform_programs_closure_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClosureWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ClosureWriteRequest"];
+                "multipart/form-data": components["schemas"]["ClosureWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Closure"];
+                };
+            };
+        };
+    };
     platform_programs_framework_retrieve: {
         parameters: {
             query?: never;
@@ -24701,6 +24848,27 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Framework"];
                 };
+            };
+        };
+    };
+    "platform_programs_reports_export.pdf_retrieve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                report_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Document PDF. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

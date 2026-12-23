@@ -129,6 +129,21 @@ export default async function ProgramHomePage({
             />
           </StatRow>
 
+          {program.status === "closed" ? (
+            <p className="mt-4 rounded-2xl border border-line-strong bg-canvas px-5 py-4 text-[14px]">
+              <strong>Programme clôturé</strong>
+              {program.closed_at
+                ? ` le ${formatDate(program.closed_at)}`
+                : ""}{" "}
+              : tout reste consultable, plus rien ne se modifie.{" "}
+              <Link
+                href={`/programme/rapports${programme ? `?programme=${programme}` : ""}`}
+                className="font-semibold text-forest hover:underline"
+              >
+                Télécharger le rapport final
+              </Link>
+            </p>
+          ) : null}
           <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_380px]">
             <Card className="p-5">
               <div className="flex items-center justify-between">

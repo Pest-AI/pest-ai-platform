@@ -28,6 +28,24 @@ function back(report: string, program: string, step: number, error?: string) {
   return `/programme/rapports/${report}?${q.toString()}`;
 }
 
+/** Lot 43E : rapport final (du début du programme à aujourd'hui), figé par PEST AI. */
+export async function createFinalReport(form: FormData) {
+  const program = text(form, "program_id", 36);
+  const title = text(form, "title", 200) || "Rapport final";
+  if (!UUID.test(program)) redirect("/programme/rapports");
+  const ctx = await loadOrgContext();
+  const { data, error } = await ctx.api.POST("/api/v1/programs/{id}/reports/", {
+    params: { header: ctx.header, path: { id: program } },
+    body: { title, kind: "final" },
+  });
+  if (!data)
+    redirect(
+      `/programme/rapports?programme=${program}&erreur=${encodeURIComponent(apiErrorMessage(error))}`,
+    );
+  revalidatePath("/programme/rapports");
+  redirect(back(data.id, program, 2));
+}
+
 export async function createReport(form: FormData) {
   const program = text(form, "program_id", 36);
   const start = text(form, "period_start", 10);
@@ -67,12 +85,14 @@ export async function saveStep(form: FormData) {
   if (step === 1) {
     body.title = text(form, "title", 200);
     body.donor = text(form, "donor", 200);
-    const start = text(form, "period_start", 10);
-    const end = text(form, "period_end", 10);
-    if (!DATE.test(start) || !DATE.test(end))
-      redirect(back(report, program, 1, "Indiquez le début et la fin."));
-    body.period_start = start;
-    body.period_end = end;
+    if (form.get("final") !== "1") {
+      const start = text(form, "period_start", 10);
+      const end = text(form, "period_end", 10);
+      if (!DATE.test(start) || !DATE.test(end))
+        redirect(back(report, program, 1, "Indiquez le début et la fin."));
+      body.period_start = start;
+      body.period_end = end;
+    }
   } else if (step === 2) {
     body.included = form
       .getAll("included")
