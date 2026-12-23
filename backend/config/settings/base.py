@@ -10,6 +10,7 @@ from pathlib import Path
 
 import environ
 
+from config.observability import init_sentry
 from config.storage import LOCAL as LOCAL_STORAGE
 from config.storage import file_storage
 
@@ -322,6 +323,25 @@ SPECTACULAR_SETTINGS = {
 # ── CORS (frontend Next.js, site de documentation) ────────
 CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
+
+# ── Cache partagé (sécurité, 23/12/2026) ──────────────────
+# Table en base, commune à tous les processus et instances : les limites de tentatives
+# (connexion, code PIN, activation) comptent pour tout le serveur, pas par processus. Table
+# créée par la migration `accounts 0004_cache_partage` (createcachetable, idempotent).
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "pestai_cache",
+        "TIMEOUT": 300,
+        "OPTIONS": {"MAX_ENTRIES": 50000, "CULL_FREQUENCY": 4},
+    }
+}
+
+# ── Suivi des erreurs (Sentry, 23/12/2026) ────────────────
+# Actif seulement si SENTRY_DSN est renseigné (Render) ; aucune donnée personnelle envoyée
+# (config/observability.py).
+SENTRY_DSN = env("SENTRY_DSN", default="")
+SENTRY_ENABLED = init_sentry(SENTRY_DSN, PEST_AI_ENVIRONMENT, env("RENDER_GIT_COMMIT", default=""))
 
 # ── Journalisation ────────────────────────────────────────
 LOGGING = {

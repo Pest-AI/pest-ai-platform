@@ -10,6 +10,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AutoSync } from "@/components/auto-sync";
 import { BottomNav, NavRail } from "@/components/bottom-nav";
 import { OfflineBanner } from "@/components/offline-banner";
+import { startMonitoring } from "@/lib/monitoring";
 import { registerServiceWorker } from "@/lib/pwa";
 import { SessionProvider } from "@/lib/session";
 
@@ -24,6 +25,7 @@ export default function RootLayout() {
   });
   useEffect(() => {
     registerServiceWorker();
+    void startMonitoring();
   }, []);
   useEffect(() => {
     if (loaded) void SplashScreen.hideAsync();

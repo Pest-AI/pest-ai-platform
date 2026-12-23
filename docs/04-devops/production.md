@@ -183,6 +183,20 @@ casser l'ancienne version, puis l'ancienne est retirée dans une livraison suiva
   planifiée. Une sauvegarde en échec fait échouer `pestai-backup`.
 - Point de santé : `https://api.pestai.africa/api/v1/health/`.
 - Console PEST AI → Consommation et coûts : IA, voix, budget.
+- **Suivi des erreurs (Sentry, 23/12/2026)**, offre gratuite, données dans l'UE. Créer
+  l'organisation et trois projets (API Django, Web OS Next.js, app terrain navigateur), puis
+  renseigner les clés (DSN) :
+  - Render, groupe `pestai-production-secrets` (et le staging) : `SENTRY_DSN` du projet API ;
+  - Vercel, projet Web OS : `SENTRY_DSN` et `NEXT_PUBLIC_SENTRY_DSN` du projet Web OS,
+    `NEXT_PUBLIC_PEST_AI_ENVIRONMENT` (`production` ou `staging`) ;
+  - Vercel, projet app terrain : `EXPO_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_PEST_AI_ENVIRONMENT`.
+
+  Sans clé, rien n'est envoyé. Aucune donnée personnelle ne part : ni corps de requête, ni
+  cookies, ni en-têtes d'authentification, ni variables locales ; téléphones, e-mails et jetons
+  masqués (`backend/config/observability.py`, `frontend/src/lib/sentry-scrub.ts`). Dans Sentry,
+  activer l'alerte e-mail « nouvelle erreur » pour l'équipe.
+- **Cache partagé** : table `pestai_cache` en base (migration `accounts 0004`) ; les limites
+  de tentatives de connexion comptent pour tout le serveur.
 
 ## 13. Ce qui est fermé en production (lot 13)
 
