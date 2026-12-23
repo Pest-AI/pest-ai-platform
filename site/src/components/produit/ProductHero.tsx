@@ -28,23 +28,23 @@ export function ProductHero() {
           className="mx-auto mt-8 max-w-6xl animate-rise text-[2.6rem] leading-[1.02] md:text-6xl lg:text-[4.4rem]"
           style={{ animationDelay: "120ms" }}
         >
-          Chaque parcelle possède une identité.
-          <span className="block text-sun">Chaque donnée devient une intelligence.</span>
+          Du champ au rapport du bailleur,
+          <span className="block text-sun">une seule donnée, fiable.</span>
         </h1>
         <p
           className="mx-auto mt-8 max-w-3xl animate-rise text-lg leading-relaxed text-on-dark-soft md:text-xl"
           style={{ animationDelay: "240ms" }}
         >
-          PEST AI OS connecte les parcelles, les données agricoles, l'imagerie satellitaire et
-          l'intelligence artificielle pour construire une agriculture plus traçable, productive et
-          finançable.
+          Une application pour les agents au champ, un espace de gestion pour la coopérative, un
+          espace programme pour l'ONG : tous travaillent sur les mêmes producteurs, les mêmes
+          parcelles, les mêmes récoltes.
         </p>
         <div
           className="mt-10 flex animate-rise flex-col items-center justify-center gap-3 sm:flex-row"
           style={{ animationDelay: "320ms" }}
         >
-          <PillLink href="#composants" tone="light">
-            Découvrir PEST AI OS
+          <PillLink href="#parcours" tone="light">
+            Comment ça marche
           </PillLink>
           <GhostLink href="/contact?motif=demo" tone="light">
             Demander une démonstration
@@ -114,7 +114,11 @@ export function ProductHero() {
                 ))}
               </ul>
               <div className="absolute right-4 bottom-4 w-[58%] overflow-hidden rounded-xl border border-line-dark shadow-pill sm:w-[46%]">
-                <img src={dashboard.url} alt="Interface de PEST AI OS" className="block w-full" />
+                <img
+                  src={dashboard.url}
+                  alt="Cadre de résultats d'un programme dans PEST AI OS"
+                  className="block w-full"
+                />
               </div>
             </div>
           </div>

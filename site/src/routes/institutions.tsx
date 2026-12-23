@@ -1,0 +1,83 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { Fingerprint, Landmark, Map } from "lucide-react";
+import { ClientPage } from "@/components/clients/ClientPage";
+import { ProgrammeProof, RegistreProof } from "@/components/clients/visuals";
+
+const TITLE = "PEST AI pour les institutions et les bailleurs — Voyez ce que vous financez";
+const DESCRIPTION =
+  "Des parcelles identifiées par un AgroID, des programmes suivis à partir du terrain, des résultats vérifiables, coopérative par coopérative.";
+
+export const Route = createFileRoute("/institutions")({
+  head: () => ({
+    meta: [
+      { title: TITLE },
+      { name: "description", content: DESCRIPTION },
+      { property: "og:title", content: TITLE },
+      { property: "og:description", content: DESCRIPTION },
+    ],
+  }),
+  component: InstitutionsPage,
+});
+
+function InstitutionsPage() {
+  return (
+    <ClientPage
+      eyebrow="Institutions et bailleurs"
+      title="Voyez ce que vous financez, parcelle par parcelle."
+      intro="Services de l'État, projets publics, bailleurs : PEST AI donne une vue vérifiable des producteurs accompagnés, des parcelles identifiées et des résultats des programmes que vous soutenez."
+      before={[
+        "Des rapports consolidés tard, à partir de tableaux disparates.",
+        "Peu de moyens de vérifier ce qui se passe sur le terrain.",
+        "Des données de producteurs dispersées entre partenaires.",
+      ]}
+      after={[
+        "Des programmes suivis en continu, coopérative par coopérative.",
+        "Des parcelles identifiées par un AgroID et mesurées au GPS.",
+        "Un même référentiel pour tous les partenaires, avec des accès contrôlés.",
+      ]}
+      benefitsTitle="Une information commune, fiable et vérifiable."
+      benefits={[
+        {
+          icon: Fingerprint,
+          title: "Des parcelles identifiées",
+          text: "Chaque parcelle suivie reçoit un AgroID permanent, avec son contour, sa surface et son exploitant.",
+        },
+        {
+          icon: Map,
+          title: "Des programmes lisibles",
+          text: "Producteurs accompagnés, part des femmes, parcelles, visites des agents : la situation de chaque programme, à jour.",
+        },
+        {
+          icon: Landmark,
+          title: "Un socle pour décider",
+          text: "Des données structurées pour cibler les interventions et, demain, appuyer le financement et l'assurance agricoles.",
+        },
+      ]}
+      proof={{
+        title: "La situation d'un programme, d'un coup d'œil.",
+        text: "Les chiffres sont agrégés à partir des coopératives inscrites au programme et mis à jour avec le travail de leurs agents.",
+        visual: <ProgrammeProof />,
+      }}
+      second={{
+        eyebrow: "La parcelle comme unité de mesure",
+        title: "Un registre que chacun peut vérifier.",
+        text: "Une parcelle a un identifiant unique, un exploitant et une surface mesurée. C'est la base commune entre la coopérative, l'ONG et l'institution.",
+        points: [
+          "AgroID unique et permanent pour chaque parcelle.",
+          "Contour relevé au GPS par les agents, contrôlé à l'enregistrement.",
+          "Accès limités à ce que chaque partenaire est autorisé à voir.",
+        ],
+        visual: <RegistreProof />,
+      }}
+      includedTitle="Ce que PEST AI apporte à une institution."
+      included={[
+        "Vue consolidée des programmes et des coopératives",
+        "Parcelles identifiées par AgroID",
+        "Indicateurs calculés à partir du terrain",
+        "Rapports exportables en PDF et en Excel",
+        "Accès contrôlés et données agrégées",
+      ]}
+      ctaTitle="Voyons comment suivre vos programmes avec PEST AI."
+    />
+  );
+}

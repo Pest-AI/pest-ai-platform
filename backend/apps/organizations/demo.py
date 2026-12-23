@@ -272,6 +272,7 @@ def build_coop(coop, manager_ws, agent_ws, rng, today) -> dict:
     from apps.agriculture.models import Crop, CropCycleStatus, CropVariety
     from apps.field_ops import services as field
     from apps.parcels import services as parcels
+    from apps.parcels.models import ParcelOrganizationLink
 
     manager, agent = manager_ws.membership.user, agent_ws.membership.user
     start = season_start(today)
@@ -323,6 +324,11 @@ def build_coop(coop, manager_ws, agent_ws, rng, today) -> dict:
             geometry=rectangle(i % 8, i // 8, width, length),
             capture_method="gps_walk",
             gps_accuracy_m=Decimal("3.5"),
+        )
+        # Parcelle enregistrée avant la campagne (et non le jour de la création de la démo) : les
+        # indicateurs par période la comptent dès le premier trimestre.
+        ParcelOrganizationLink.objects.filter(parcel=parcel, organization=coop).update(
+            start_date=start - timedelta(days=15)
         )
         parcels.assign_operator(
             parcel,

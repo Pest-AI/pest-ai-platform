@@ -151,7 +151,7 @@ export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sun opacity-60" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-sun" />
           </span>
-          Infrastructure d'intelligence agricole
+          Registre et suivi agricoles · Coopératives et ONG
         </p>
 
         <h1
@@ -168,9 +168,8 @@ export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
           className="mx-auto mt-7 max-w-[42rem] animate-rise text-lg leading-relaxed text-on-dark-soft md:text-xl"
           style={{ animationDelay: "260ms" }}
         >
-          Nous transformons chaque parcelle agricole en une identité numérique unique, traçable et
-          finançable, enrichie par les données du terrain, l'imagerie satellite et l'intelligence
-          artificielle.
+          PEST AI OS est le registre et le suivi numériques des organisations agricoles : chaque
+          producteur, chaque parcelle, chaque récolte, du champ jusqu'au rapport du bailleur.
         </p>
 
         <div
@@ -178,7 +177,7 @@ export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
           style={{ animationDelay: "400ms" }}
         >
           <PillLink href="#os" tone="light">
-            Découvrir PEST AI OS
+            Voir ce que PEST AI change
           </PillLink>
           <GhostLink href={DEMO_URL} tone="light">
             Demander une démo

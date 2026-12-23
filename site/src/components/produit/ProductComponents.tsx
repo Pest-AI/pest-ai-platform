@@ -12,6 +12,9 @@ import faryLogo from "@/assets/brand/fary_tts_logo.png.asset.json";
 import { cn } from "@/lib/utils";
 import { Eyebrow, Reveal } from "@/components/landing/shared";
 
+/** Modules de la feuille de route, pas encore livrés (lot Site 3b). */
+const UPCOMING = new Set(["AgroShield", "SFA", "Fary"]);
+
 type Item = { icon: LucideIcon; name: string; role: string; text: string; core?: boolean };
 
 const LAYERS: { title: string; subtitle: string; items: Item[] }[] = [
@@ -115,7 +118,14 @@ function Card({ it }: { it: Item }) {
           {it.role}
         </span>
       </div>
-      <h3 className="mt-8 text-2xl leading-tight">{it.name}</h3>
+      <h3 className="mt-8 flex flex-wrap items-center gap-3 text-2xl leading-tight">
+        {it.name}
+        {UPCOMING.has(it.name) ? (
+          <span className="rounded-full border border-current/30 px-2.5 py-0.5 text-xs font-semibold normal-case opacity-80">
+            En préparation
+          </span>
+        ) : null}
+      </h3>
       <p className={cn("mt-2 leading-relaxed", it.core ? "opacity-80" : "text-on-dark-soft")}>
         {it.text}
       </p>

@@ -12,6 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as CooperativesRouteImport } from './routes/cooperatives'
+import { Route as InstitutionsRouteImport } from './routes/institutions'
+import { Route as OngRouteImport } from './routes/ong'
 import { Route as ProduitRouteImport } from './routes/produit'
 import { Route as SolutionsRouteImport } from './routes/solutions'
 import { Route as RessourcesIndexRouteImport } from './routes/ressources.index'
@@ -33,6 +36,21 @@ const AboutRoute = AboutRouteImport.update({
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CooperativesRoute = CooperativesRouteImport.update({
+  id: '/cooperatives',
+  path: '/cooperatives',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InstitutionsRoute = InstitutionsRouteImport.update({
+  id: '/institutions',
+  path: '/institutions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OngRoute = OngRouteImport.update({
+  id: '/ong',
+  path: '/ong',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProduitRoute = ProduitRouteImport.update({
@@ -78,6 +96,9 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
+  '/cooperatives': typeof CooperativesRoute
+  '/institutions': typeof InstitutionsRoute
+  '/ong': typeof OngRoute
   '/produit': typeof ProduitRoute
   '/solutions': typeof SolutionsRoute
   '/ressources/': typeof RessourcesIndexRoute
@@ -90,6 +111,9 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
+  '/cooperatives': typeof CooperativesRoute
+  '/institutions': typeof InstitutionsRoute
+  '/ong': typeof OngRoute
   '/produit': typeof ProduitRoute
   '/solutions': typeof SolutionsRoute
   '/ressources': typeof RessourcesIndexRoute
@@ -103,6 +127,9 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
+  '/cooperatives': typeof CooperativesRoute
+  '/institutions': typeof InstitutionsRoute
+  '/ong': typeof OngRoute
   '/produit': typeof ProduitRoute
   '/solutions': typeof SolutionsRoute
   '/ressources/': typeof RessourcesIndexRoute
@@ -117,6 +144,9 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/contact'
+    | '/cooperatives'
+    | '/institutions'
+    | '/ong'
     | '/produit'
     | '/solutions'
     | '/ressources/'
@@ -129,6 +159,9 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/contact'
+    | '/cooperatives'
+    | '/institutions'
+    | '/ong'
     | '/produit'
     | '/solutions'
     | '/ressources'
@@ -141,6 +174,9 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/contact'
+    | '/cooperatives'
+    | '/institutions'
+    | '/ong'
     | '/produit'
     | '/solutions'
     | '/ressources/'
@@ -154,6 +190,9 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   ContactRoute: typeof ContactRoute
+  CooperativesRoute: typeof CooperativesRoute
+  InstitutionsRoute: typeof InstitutionsRoute
+  OngRoute: typeof OngRoute
   ProduitRoute: typeof ProduitRoute
   SolutionsRoute: typeof SolutionsRoute
   RessourcesIndexRoute: typeof RessourcesIndexRoute
@@ -184,6 +223,27 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cooperatives': {
+      id: '/cooperatives'
+      path: '/cooperatives'
+      fullPath: '/cooperatives'
+      preLoaderRoute: typeof CooperativesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/institutions': {
+      id: '/institutions'
+      path: '/institutions'
+      fullPath: '/institutions'
+      preLoaderRoute: typeof InstitutionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ong': {
+      id: '/ong'
+      path: '/ong'
+      fullPath: '/ong'
+      preLoaderRoute: typeof OngRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/produit': {
@@ -242,6 +302,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   ContactRoute: ContactRoute,
+  CooperativesRoute: CooperativesRoute,
+  InstitutionsRoute: InstitutionsRoute,
+  OngRoute: OngRoute,
   ProduitRoute: ProduitRoute,
   SolutionsRoute: SolutionsRoute,
   RessourcesIndexRoute: RessourcesIndexRoute,
