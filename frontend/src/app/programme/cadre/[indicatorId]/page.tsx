@@ -16,6 +16,7 @@ import { ONG_NAV } from "@/lib/navigation";
 import { loadProgramContext } from "@/lib/program-context";
 import { formatDate } from "@/lib/spaces";
 
+import { DeclaredPeriods } from "./declared-periods";
 import { TargetsForm } from "./targets-form";
 import { ValueChart } from "./value-chart";
 
@@ -94,6 +95,18 @@ export default async function IndicatorPage({
     ? `fin ${data.program_end_date.slice(0, 4)}`
     : "finale";
   const methods = Object.entries(breakdowns.methods ?? {});
+  const declared = data.indicator.kind === "declared";
+  // Lot 43C : seules les valeurs validées comptent ; cible sur le total → courbe du cumul.
+  const counted = data.values.filter(
+    (v) => !declared || v.status === "validated",
+  );
+  let running = 0;
+  const series = data.indicator.cumulative
+    ? counted.map((v) => {
+        if (!v.masked && v.value != null) running += Number(v.value);
+        return { ...v, value: v.masked ? null : String(running) };
+      })
+    : counted;
   const methodTotal = methods.reduce((s, [, n]) => s + n, 0);
 
   return (
@@ -191,8 +204,10 @@ export default async function IndicatorPage({
           <Card className="p-5 sm:p-6">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-[17px]">
-                Évolution ·{" "}
-                {(FREQUENCY_LABELS[data.frequency] ?? "").toLowerCase()}
+                {data.indicator.cumulative
+                  ? "Cumul depuis le début"
+                  : "Évolution"}{" "}
+                · {(FREQUENCY_LABELS[data.frequency] ?? "").toLowerCase()}
               </h2>
               {data.target_value ? (
                 <span className="flex items-center gap-2 text-[12.5px] text-muted">
@@ -207,7 +222,7 @@ export default async function IndicatorPage({
             </div>
             <div className="mt-4">
               <ValueChart
-                values={data.values}
+                values={series}
                 frequency={data.frequency}
                 baseline={data.baseline_value ?? null}
                 target={data.target_value ?? null}
@@ -216,56 +231,84 @@ export default async function IndicatorPage({
             </div>
           </Card>
 
-          <Card className="overflow-x-auto p-0">
-            <table className="w-full min-w-[520px] text-left text-[14px]">
-              <caption className="px-5 pt-4 pb-2 text-left text-[15px] font-bold">
-                Valeurs par période
-              </caption>
-              <thead className="bg-surface text-[13px] text-muted">
-                <tr>
-                  <th className="px-5 py-2.5 font-semibold">Période</th>
-                  <th className="px-3 py-2.5 text-right font-semibold">
-                    Valeur
-                  </th>
-                  <th className="px-5 py-2.5 font-semibold">Calculée le</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...data.values].reverse().map((v) => (
-                  <tr key={v.period_start} className="border-t border-line">
-                    <td className="px-5 py-2.5">
-                      {periodLabel(v.period_start, data.frequency)}{" "}
-                      <span className="text-[12.5px] text-muted">
-                        ({formatDate(v.period_start)} au{" "}
-                        {formatDate(v.period_end)})
-                      </span>
-                    </td>
-                    <td className="px-3 py-2.5 text-right font-bold tabular-nums">
-                      {showValue(v, unit)}
-                    </td>
-                    <td className="px-5 py-2.5 text-[13px] text-muted">
-                      {v.computed_at ? formatDate(v.computed_at) : "—"}
-                      {v.locked ? " · figée" : ""}
-                    </td>
-                  </tr>
-                ))}
-                {!data.values.length ? (
+          {declared ? (
+            <Card className="p-0">
+              <div className="px-5 pt-4 pb-2">
+                <h2 className="text-[15px]">Valeurs à déclarer</h2>
+                <p className="mt-0.5 text-[13px] text-muted">
+                  Une valeur par période, avec sa pièce justificative, à saisir
+                  au plus tard 15 jours après la fin de la période. Une autre
+                  personne de votre organisation la valide.
+                </p>
+              </div>
+              {data.periods.length ? (
+                <DeclaredPeriods
+                  programId={data.program_id}
+                  indicatorId={data.id}
+                  frequency={data.frequency}
+                  unit={unit}
+                  people={data.counts_people}
+                  periods={data.periods}
+                />
+              ) : (
+                <p className="px-5 pb-5 text-[14px] text-muted">
+                  La saisie s&apos;ouvre quand PEST AI démarre le suivi du
+                  programme.
+                </p>
+              )}
+            </Card>
+          ) : (
+            <Card className="overflow-x-auto p-0">
+              <table className="w-full min-w-[520px] text-left text-[14px]">
+                <caption className="px-5 pt-4 pb-2 text-left text-[15px] font-bold">
+                  Valeurs par période
+                </caption>
+                <thead className="bg-surface text-[13px] text-muted">
                   <tr>
-                    <td
-                      colSpan={3}
-                      className="px-5 py-6 text-center text-[14px] text-muted"
-                    >
-                      {data.status === "to_validate"
-                        ? "La méthode doit encore être validée par les agronomes de PEST AI."
-                        : data.indicator.kind === "declared"
-                          ? "La saisie des valeurs déclarées arrive bientôt."
-                          : "Pas encore de valeur calculée."}
-                    </td>
+                    <th className="px-5 py-2.5 font-semibold">Période</th>
+                    <th className="px-3 py-2.5 text-right font-semibold">
+                      Valeur
+                    </th>
+                    <th className="px-5 py-2.5 font-semibold">Calculée le</th>
                   </tr>
-                ) : null}
-              </tbody>
-            </table>
-          </Card>
+                </thead>
+                <tbody>
+                  {[...data.values].reverse().map((v) => (
+                    <tr key={v.period_start} className="border-t border-line">
+                      <td className="px-5 py-2.5">
+                        {periodLabel(v.period_start, data.frequency)}{" "}
+                        <span className="text-[12.5px] text-muted">
+                          ({formatDate(v.period_start)} au{" "}
+                          {formatDate(v.period_end)})
+                        </span>
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-bold tabular-nums">
+                        {showValue(v, unit)}
+                      </td>
+                      <td className="px-5 py-2.5 text-[13px] text-muted">
+                        {v.computed_at ? formatDate(v.computed_at) : "—"}
+                        {v.locked ? " · figée" : ""}
+                      </td>
+                    </tr>
+                  ))}
+                  {!data.values.length ? (
+                    <tr>
+                      <td
+                        colSpan={3}
+                        className="px-5 py-6 text-center text-[14px] text-muted"
+                      >
+                        {data.status === "to_validate"
+                          ? "La méthode doit encore être validée par les agronomes de PEST AI."
+                          : data.indicator.kind === "declared"
+                            ? "La saisie des valeurs déclarées arrive bientôt."
+                            : "Pas encore de valeur calculée."}
+                      </td>
+                    </tr>
+                  ) : null}
+                </tbody>
+              </table>
+            </Card>
+          )}
         </div>
 
         <aside className="min-w-0 space-y-6">

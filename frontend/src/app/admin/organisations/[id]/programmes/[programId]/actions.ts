@@ -153,3 +153,22 @@ export async function recompute(
   refresh(at.organization, at.program);
   return { status: "done", message: "Indicateurs recalculés." };
 }
+
+/** Lot 43C : PEST AI valide en dernier recours (organisation sans deuxième personne). */
+export async function validateFromConsole(
+  _prev: FrameworkState,
+  form: FormData,
+): Promise<FrameworkState> {
+  const at = ids(form);
+  const value = String(form.get("value_id") ?? "");
+  if (!at || !UUID.test(value))
+    return { status: "error", message: "Valeur introuvable." };
+  const api = await getApi();
+  const { data, error } = await api.POST(
+    "/api/v1/platform/programs/{id}/values/{value_pk}/validate/",
+    { params: { path: { id: at.program, value_pk: value } } },
+  );
+  if (!data) return { status: "error", message: apiErrorMessage(error) };
+  refresh(at.organization, at.program);
+  return { status: "done", message: "Valeur validée par PEST AI." };
+}

@@ -7,6 +7,7 @@ import { IndicatorPicker } from "@/components/indicator-picker";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import type { components } from "@/lib/api/schema";
 import {
   type CatalogueIndicator,
   FREQUENCY_LABELS,
@@ -21,6 +22,7 @@ import {
   recompute,
   saveIndicator,
   startMonitoring,
+  validateFromConsole,
 } from "./actions";
 
 const FIELD =
@@ -422,5 +424,75 @@ export function MonitoringActions({
       </Button>
       <Message state={state} />
     </form>
+  );
+}
+
+type Pending = components["schemas"]["PendingValue"];
+
+/** Lot 43C : valeurs déclarées en attente ; PEST AI valide en dernier recours. */
+export function PendingValues({
+  organization,
+  program,
+  rows,
+}: {
+  organization: string;
+  program: string;
+  rows: Pending[];
+}) {
+  const [state, action, pending] = useActionState(validateFromConsole, IDLE);
+  return (
+    <div className="space-y-3">
+      <p className="text-[13px] text-muted">
+        À faire valider par une autre personne de l&apos;organisation. Si elle
+        n&apos;a personne d&apos;autre, PEST AI peut valider ici ; c&apos;est
+        tracé.
+      </p>
+      <ul className="space-y-2">
+        {rows.map((v) => (
+          <li key={v.id} className="rounded-xl bg-surface p-3 text-[13.5px]">
+            <p className="font-bold">
+              {v.code} · {v.title}
+            </p>
+            <p>
+              {formatDate(v.period_start)} au {formatDate(v.period_end)} :{" "}
+              <strong>
+                {showValue({ value: v.value, masked: false }, v.unit)}
+              </strong>
+            </p>
+            <p className="text-muted">
+              Saisie par {v.submitted_by_name ?? "—"}
+              {v.submitted_at ? ` le ${formatDate(v.submitted_at)}` : ""}
+            </p>
+            <ul className="mt-1 flex flex-wrap gap-2">
+              {v.evidence.map((e) => (
+                <li key={e.id}>
+                  <a
+                    href={`/admin/pieces/${program}/${v.id}/${e.id}`}
+                    target="_blank"
+                    rel="noopener"
+                    className="font-semibold text-forest hover:underline"
+                  >
+                    {e.filename}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <form action={action} className="mt-2">
+              <Ids organization={organization} program={program} />
+              <input type="hidden" name="value_id" value={v.id} />
+              <Button
+                type="submit"
+                size="sm"
+                variant="secondary"
+                disabled={pending}
+              >
+                Valider (PEST AI)
+              </Button>
+            </form>
+          </li>
+        ))}
+      </ul>
+      <Message state={state} />
+    </div>
   );
 }

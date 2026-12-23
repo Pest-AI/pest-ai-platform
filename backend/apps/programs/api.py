@@ -295,6 +295,9 @@ class ProgramOverviewView(CarrierMixin, APIView):
         responses=S.ProgramOverviewSerializer,
     )
     def get(self, request, pk):
+        from django.utils import timezone
+
+        from apps.monitoring.selectors import watch_items
         from apps.monitoring.services import ensure_fresh
 
         program = self.program(request, pk)
@@ -302,6 +305,7 @@ class ProgramOverviewView(CarrierMixin, APIView):
         ensure_fresh(program)
         data = aggregates.overview(program)
         data["program"] = program
+        data["indicator_watch"] = watch_items(program, timezone.localdate())
         return Response(S.ProgramOverviewSerializer(data).data)
 
 

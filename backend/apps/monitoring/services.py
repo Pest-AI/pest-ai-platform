@@ -314,3 +314,177 @@ def ensure_fresh(program: Program, *, now=None) -> bool:
     compute_program(program, now=now)
     program.refresh_from_db(fields=["indicators_computed_at"])
     return True
+
+
+# ── Lot 43C : valeurs déclarées par l'organisation porteuse ──────────────
+
+DEADLINE_DAYS = 15
+
+
+def counts_people(indicator) -> bool:
+    """Un indicateur déclaré ventilé par sexe compte des personnes : masqué sous 5."""
+    return indicator.kind == Kind.DECLARED and "sex" in (indicator.breakdowns or [])
+
+
+def declared_periods(pi: ProgramIndicator, today) -> list[dict]:
+    """Périodes d'un indicateur déclaré, jusqu'à la période en cours, avec leur échéance (fin de
+    période + 15 jours) et ce qui y est saisi."""
+    program = pi.program
+    if program.monitoring_started_at is None or pi.indicator.kind != Kind.DECLARED:
+        return []
+    last_day = min(today, program.end_date) if program.end_date else today
+    values = {v.period_start: v for v in pi.values.all()}
+    rows = []
+    for start, end in periods.periods(program.start_date, last_day, pi.frequency):
+        v = values.get(start)
+        deadline = end + timedelta(days=DEADLINE_DAYS)
+        if v is not None and v.status in ("submitted", "validated", "rejected"):
+            state = v.status
+        elif end < today and today > deadline:
+            state = "overdue"
+        else:
+            state = "to_enter"
+        rows.append(
+            {
+                "period_start": start,
+                "period_end": end,
+                "deadline": deadline,
+                "state": state,
+                "value": v,
+            }
+        )
+    return rows
+
+
+def _declared_pi(pi: ProgramIndicator):
+    program = pi.program
+    _open(program)
+    if pi.retired_at:
+        raise ValidationError("Cet indicateur est retiré du programme.")
+    if pi.indicator.kind != Kind.DECLARED:
+        raise ValidationError("Cet indicateur est calculé par PEST AI : il ne se saisit pas.")
+    if program.monitoring_started_at is None:
+        raise ValidationError("Le suivi de ce programme n'a pas encore démarré.")
+
+
+@transaction.atomic
+def submit_value(
+    pi: ProgramIndicator,
+    *,
+    by,
+    workspace,
+    period_start,
+    value,
+    women=None,
+    men=None,
+    comment: str = "",
+    files: list[tuple[bytes, str]] = (),
+) -> IndicatorValue:
+    """Saisit (ou corrige) la valeur d'une période avec ses pièces justificatives et la soumet à
+    la validation d'une autre personne. Une valeur validée ou figée ne change plus."""
+    from apps.files.services import store_asset
+    from apps.monitoring.models import ValueEvidence, ValueStatus
+    from apps.programs.aggregates import _women
+
+    _declared_pi(pi)
+    today = timezone.localdate()
+    known = {r["period_start"]: r for r in declared_periods(pi, today)}
+    if period_start not in known:
+        raise ValidationError({"period_start": "Période inconnue pour cet indicateur."})
+    if value is None or value < 0:
+        raise ValidationError({"value": "Indiquez une valeur positive ou nulle."})
+    people = counts_people(pi.indicator)
+    if people:
+        if women is None or men is None:
+            raise ValidationError({"women": "Indiquez le nombre de femmes et d'hommes."})
+        if women < 0 or men < 0 or women + men != value:
+            raise ValidationError({"women": "Femmes et hommes doivent faire le total."})
+    current = (
+        IndicatorValue.objects.select_for_update()
+        .filter(program_indicator=pi, period_start=period_start)
+        .first()
+    )
+    if current and (current.locked or current.status == ValueStatus.VALIDATED):
+        raise ValidationError("Cette valeur est déjà validée : elle ne change plus.")
+    if not files and not (current and current.evidence.exists()):
+        raise ValidationError({"files": "Ajoutez au moins une pièce justificative."})
+    if len(files) > 5:
+        raise ValidationError({"files": "5 pièces au plus par envoi."})
+    now = timezone.now()
+    row = current or IndicatorValue(
+        program_indicator=pi,
+        period_start=period_start,
+        period_end=known[period_start]["period_end"],
+        source=ValueSource.DECLARED,
+        created_by=by,
+    )
+    row.value = value
+    row.population = int(value) if people else None
+    row.breakdowns = _women(int(value), int(women), int(men)) if people else {}
+    if people:
+        row.breakdowns.update({"women_count": int(women), "men_count": int(men)})
+    row.comment = (comment or "").strip()[:2000]
+    row.status = ValueStatus.SUBMITTED
+    row.submitted_by, row.submitted_at = by, now
+    row.validated_by = row.validated_at = None
+    row.validated_from_console = False
+    row.rejected_by = row.rejected_at = None
+    row.rejection_reason = ""
+    row.updated_by = by
+    row.save()
+    for content, name in files:
+        asset = store_asset(workspace=workspace, by=by, content=content, original_filename=name)
+        ValueEvidence.objects.create(value=row, file=asset, created_by=by, updated_by=by)
+    return row
+
+
+def _reviewable(v: IndicatorValue, by):
+    from apps.monitoring.models import ValueStatus
+
+    if v.program_indicator.program.status == ProgramStatus.CLOSED:
+        raise ValidationError("Ce programme est clôturé.")
+    if v.locked:
+        raise ValidationError("Cette valeur est figée dans un rapport.")
+    if v.status != ValueStatus.SUBMITTED:
+        raise ValidationError("Seule une valeur soumise se valide ou se rejette.")
+    if v.submitted_by_id == by.pk:
+        raise ValidationError("Une autre personne que celle qui a saisi la valeur doit la valider.")
+
+
+@transaction.atomic
+def validate_value(v: IndicatorValue, *, by, from_console: bool = False) -> IndicatorValue:
+    from apps.monitoring.models import ValueStatus
+
+    v = (
+        IndicatorValue.objects.select_for_update()
+        .select_related("program_indicator__program")
+        .get(pk=v.pk)
+    )
+    _reviewable(v, by)
+    v.status = ValueStatus.VALIDATED
+    v.validated_by, v.validated_at = by, timezone.now()
+    v.validated_from_console = from_console
+    v.updated_by = by
+    v.save()
+    return v
+
+
+@transaction.atomic
+def reject_value(v: IndicatorValue, *, by, reason: str) -> IndicatorValue:
+    from apps.monitoring.models import ValueStatus
+
+    v = (
+        IndicatorValue.objects.select_for_update()
+        .select_related("program_indicator__program")
+        .get(pk=v.pk)
+    )
+    _reviewable(v, by)
+    reason = (reason or "").strip()
+    if not reason:
+        raise ValidationError({"reason": "Dites pourquoi la valeur est rejetée."})
+    v.status = ValueStatus.REJECTED
+    v.rejected_by, v.rejected_at = by, timezone.now()
+    v.rejection_reason = reason[:500]
+    v.updated_by = by
+    v.save()
+    return v

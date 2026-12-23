@@ -79,6 +79,11 @@ class Indicator(BaseModel):
     method = models.TextField(blank=True, default="", help_text="Méthode de calcul, en clair.")
     source = models.CharField(max_length=200, blank=True, default="")
     breakdowns = models.JSONField(default=list, blank=True, help_text="Ventilations possibles.")
+    cumulative = models.BooleanField(
+        default=False,
+        help_text="La cible porte sur le total du programme : les périodes s'additionnent "
+        "(décision du 23/12/2026 : production, visites, formations, kits).",
+    )
     order = models.PositiveSmallIntegerField(default=0)
     is_active = models.BooleanField(default=True)
 
@@ -179,6 +184,13 @@ class ValueSource(models.TextChoices):
     DECLARED = "declared", "Déclarée"
 
 
+class ValueStatus(models.TextChoices):
+    COMPUTED = "computed", "Calculée"
+    SUBMITTED = "submitted", "Soumise"
+    VALIDATED = "validated", "Validée"
+    REJECTED = "rejected", "Rejetée"
+
+
 class IndicatorValue(BaseModel):
     program_indicator = models.ForeignKey(
         ProgramIndicator, on_delete=models.PROTECT, related_name="values"
@@ -197,6 +209,27 @@ class IndicatorValue(BaseModel):
     locked = models.BooleanField(
         default=False, help_text="Figée dans un rapport : n'est plus recalculée."
     )
+    # Lot 43C : valeur déclarée par l'organisation porteuse, validée par une autre personne.
+    status = models.CharField(
+        max_length=10, choices=ValueStatus.choices, default=ValueStatus.COMPUTED
+    )
+    comment = models.TextField(blank=True, default="")
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    validated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    validated_at = models.DateTimeField(null=True, blank=True)
+    validated_from_console = models.BooleanField(
+        default=False, help_text="Validée par PEST AI, faute de collègue dans l'organisation."
+    )
+    rejected_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    rejected_at = models.DateTimeField(null=True, blank=True)
+    rejection_reason = models.CharField(max_length=500, blank=True, default="")
 
     class Meta:
         db_table = "monitoring_indicator_value"
@@ -213,4 +246,37 @@ class IndicatorValue(BaseModel):
             models.CheckConstraint(
                 condition=Q(source__in=ValueSource.values), name="indicator_value_source"
             ),
+            models.CheckConstraint(
+                condition=Q(status__in=ValueStatus.values), name="indicator_value_status"
+            ),
+            # Une valeur calculée a le statut « calculée », une valeur déclarée jamais.
+            models.CheckConstraint(
+                condition=Q(source=ValueSource.COMPUTED, status=ValueStatus.COMPUTED)
+                | (Q(source=ValueSource.DECLARED) & ~Q(status=ValueStatus.COMPUTED)),
+                name="indicator_value_status_matches_source",
+            ),
+            # On ne valide jamais sa propre saisie (règle du 22/12/2026).
+            models.CheckConstraint(
+                condition=Q(validated_by__isnull=True)
+                | Q(submitted_by__isnull=True)
+                | ~Q(validated_by=models.F("submitted_by")),
+                name="indicator_value_not_self_validated",
+            ),
+            models.CheckConstraint(
+                condition=~Q(status=ValueStatus.VALIDATED)
+                | Q(validated_by__isnull=False, validated_at__isnull=False),
+                name="indicator_value_validated_has_author",
+            ),
         ]
+
+
+class ValueEvidence(BaseModel):
+    """Pièce justificative d'une valeur déclarée (feuille de présence, bordereau…)."""
+
+    value = models.ForeignKey(IndicatorValue, on_delete=models.PROTECT, related_name="evidence")
+    file = models.ForeignKey("files.FileAsset", on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        db_table = "monitoring_value_evidence"
+        ordering = ["created_at"]
+        verbose_name = "pièce justificative"

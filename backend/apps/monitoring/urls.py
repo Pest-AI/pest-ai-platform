@@ -35,4 +35,35 @@ urlpatterns = [
         api.CarrierIndicatorView.as_view(),
         name="program-indicator",
     ),
+    # Lot 43C : valeurs déclarées.
+    path(
+        "programs/<uuid:pk>/indicators/<uuid:indicator_pk>/values/",
+        api.CarrierValuesView.as_view(),
+        name="program-indicator-values",
+    ),
+    path(
+        "programs/<uuid:pk>/values/<uuid:value_pk>/validate/",
+        api.CarrierValueValidateView.as_view(),
+        name="program-value-validate",
+    ),
+    path(
+        "programs/<uuid:pk>/values/<uuid:value_pk>/reject/",
+        api.CarrierValueRejectView.as_view(),
+        name="program-value-reject",
+    ),
+    path(
+        "programs/<uuid:pk>/values/<uuid:value_pk>/evidence/<uuid:file_pk>/",
+        api.CarrierEvidenceView.as_view(),
+        name="program-value-evidence",
+    ),
+    path(
+        "platform/programs/<uuid:pk>/values/<uuid:value_pk>/validate/",
+        api.PlatformValueValidateView.as_view(),
+        name="platform-program-value-validate",
+    ),
+    path(
+        "platform/programs/<uuid:pk>/values/<uuid:value_pk>/evidence/<uuid:file_pk>/",
+        api.PlatformEvidenceView.as_view(),
+        name="platform-program-value-evidence",
+    ),
 ]

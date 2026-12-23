@@ -23,6 +23,7 @@ class IndicatorSerializer(serializers.ModelSerializer):
             "method",
             "source",
             "breakdowns",
+            "cumulative",
         ]
         read_only_fields = fields
 
@@ -57,6 +58,7 @@ class ShownValueSerializer(serializers.Serializer):
 
 class IndicatorValueSerializer(ShownValueSerializer):
     source = serializers.CharField()
+    status = serializers.CharField()
     computed_at = serializers.DateTimeField(allow_null=True)
     locked = serializers.BooleanField()
 
@@ -80,6 +82,26 @@ class ProgramIndicatorSerializer(serializers.Serializer):
     suggested_baseline = ShownValueSerializer(allow_null=True)
 
 
+class ValueEvidenceSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    filename = serializers.CharField()
+    content_type = serializers.CharField()
+    size_bytes = serializers.IntegerField()
+
+
+class PendingValueSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    code = serializers.CharField()
+    title = serializers.CharField()
+    unit = serializers.CharField()
+    period_start = serializers.DateField()
+    period_end = serializers.DateField()
+    value = serializers.DecimalField(max_digits=14, decimal_places=2, allow_null=True)
+    submitted_by_name = serializers.CharField(allow_null=True)
+    submitted_at = serializers.DateTimeField(allow_null=True)
+    evidence = ValueEvidenceSerializer(many=True)
+
+
 class FrameworkSerializer(serializers.Serializer):
     program_id = serializers.UUIDField()
     program_name = serializers.CharField()
@@ -91,6 +113,7 @@ class FrameworkSerializer(serializers.Serializer):
     indicators_computed_at = serializers.DateTimeField(allow_null=True)
     missing_for_start = serializers.ListField(child=serializers.CharField())
     indicators = ProgramIndicatorSerializer(many=True)
+    pending_values = PendingValueSerializer(many=True)
 
 
 class ProgramIndicatorWriteSerializer(serializers.Serializer):
@@ -144,6 +167,33 @@ class CarrierFrameworkSerializer(serializers.Serializer):
     indicators = CarrierIndicatorSerializer(many=True)
 
 
+class DeclaredPeriodSerializer(serializers.Serializer):
+    """Lot 43C : une période d'un indicateur déclaré, avec ce qui y est saisi."""
+
+    period_start = serializers.DateField()
+    period_end = serializers.DateField()
+    deadline = serializers.DateField()
+    state = serializers.ChoiceField(
+        choices=["to_enter", "overdue", "submitted", "validated", "rejected"]
+    )
+    value_id = serializers.UUIDField(allow_null=True)
+    value = serializers.DecimalField(max_digits=14, decimal_places=2, allow_null=True)
+    masked = serializers.BooleanField()
+    women = serializers.IntegerField(allow_null=True)
+    men = serializers.IntegerField(allow_null=True)
+    comment = serializers.CharField()
+    submitted_by_name = serializers.CharField(allow_null=True)
+    submitted_at = serializers.DateTimeField(allow_null=True)
+    validated_by_name = serializers.CharField(allow_null=True)
+    validated_at = serializers.DateTimeField(allow_null=True)
+    validated_from_console = serializers.BooleanField()
+    rejected_by_name = serializers.CharField(allow_null=True)
+    rejection_reason = serializers.CharField()
+    evidence = ValueEvidenceSerializer(many=True)
+    can_submit = serializers.BooleanField()
+    can_review = serializers.BooleanField(help_text="Valider ou rejeter (une autre personne).")
+
+
 class CarrierIndicatorDetailSerializer(CarrierIndicatorSerializer):
     program_id = serializers.UUIDField()
     program_name = serializers.CharField()
@@ -154,6 +204,8 @@ class CarrierIndicatorDetailSerializer(CarrierIndicatorSerializer):
     indicators_computed_at = serializers.DateTimeField(allow_null=True)
     can_manage = serializers.BooleanField()
     closed = serializers.BooleanField()
+    periods = DeclaredPeriodSerializer(many=True)
+    counts_people = serializers.BooleanField(help_text="Saisie des femmes et des hommes.")
 
 
 class TargetsWriteSerializer(serializers.Serializer):
@@ -161,3 +213,18 @@ class TargetsWriteSerializer(serializers.Serializer):
         max_digits=14, decimal_places=2, required=False, allow_null=True
     )
     milestones = MilestoneSerializer(many=True, required=False, max_length=40)
+
+
+class DeclaredValueWriteSerializer(serializers.Serializer):
+    period_start = serializers.DateField()
+    value = serializers.DecimalField(max_digits=14, decimal_places=2, min_value=0)
+    women = serializers.IntegerField(required=False, allow_null=True, min_value=0)
+    men = serializers.IntegerField(required=False, allow_null=True, min_value=0)
+    comment = serializers.CharField(required=False, allow_blank=True, max_length=2000)
+    files = serializers.ListField(
+        child=serializers.FileField(), required=False, max_length=5, allow_empty=True
+    )
+
+
+class RejectSerializer(serializers.Serializer):
+    reason = serializers.CharField(max_length=500)

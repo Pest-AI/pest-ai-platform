@@ -5450,6 +5450,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/programs/{id}/values/{value_pk}/evidence/{file_pk}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pièce justificative d'une valeur (PEST AI) */
+        get: operations["platform_programs_values_evidence_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/programs/{id}/values/{value_pk}/validate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Valider une valeur déclarée (PEST AI)
+         * @description En dernier recours, quand l'organisation n'a pas de deuxième personne pour valider. La validation est tracée comme venant de la console.
+         */
+        post: operations["platform_programs_values_validate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/programs/open/": {
         parameters: {
             query?: never;
@@ -6111,6 +6148,26 @@ export interface paths {
         patch: operations["programs_indicators_partial_update"];
         trace?: never;
     };
+    "/api/v1/programs/{id}/indicators/{indicator_pk}/values/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Saisir une valeur déclarée
+         * @description Valeur d'une période avec au moins une pièce justificative (PDF ou photo, 5 au plus par envoi). La valeur est soumise à la validation d'une autre personne de l'organisation. Une valeur validée ou figée ne change plus.
+         */
+        post: operations["programs_indicators_values_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/programs/{id}/overview/": {
         parameters: {
             query?: never;
@@ -6145,6 +6202,66 @@ export interface paths {
         get: operations["programs_participants_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/programs/{id}/values/{value_pk}/evidence/{file_pk}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pièce justificative d'une valeur
+         * @description Programme de l'organisation active ; celui d'une autre organisation n'existe pas (404).
+         */
+        get: operations["programs_values_evidence_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/programs/{id}/values/{value_pk}/reject/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rejeter une valeur déclarée
+         * @description Avec un motif ; la personne qui l'a saisie la corrige et la resoumet.
+         */
+        post: operations["programs_values_reject_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/programs/{id}/values/{value_pk}/validate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Valider une valeur déclarée
+         * @description Par une autre personne de l'organisation que celle qui l'a saisie.
+         */
+        post: operations["programs_values_validate_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7494,6 +7611,9 @@ export interface components {
             indicators_computed_at: string | null;
             can_manage: boolean;
             closed: boolean;
+            periods: components["schemas"]["DeclaredPeriod"][];
+            /** @description Saisie des femmes et des hommes. */
+            counts_people: boolean;
         };
         Case: {
             /** Format: uuid */
@@ -8379,6 +8499,56 @@ export interface components {
             status: string;
             id: string | null;
         };
+        /** @description Lot 43C : une période d'un indicateur déclaré, avec ce qui y est saisi. */
+        DeclaredPeriod: {
+            /** Format: date */
+            period_start: string;
+            /** Format: date */
+            period_end: string;
+            /** Format: date */
+            deadline: string;
+            state: components["schemas"]["DeclaredPeriodStateEnum"];
+            /** Format: uuid */
+            value_id: string | null;
+            /** Format: decimal */
+            value: string | null;
+            masked: boolean;
+            women: number | null;
+            men: number | null;
+            comment: string;
+            submitted_by_name: string | null;
+            /** Format: date-time */
+            submitted_at: string | null;
+            validated_by_name: string | null;
+            /** Format: date-time */
+            validated_at: string | null;
+            validated_from_console: boolean;
+            rejected_by_name: string | null;
+            rejection_reason: string;
+            evidence: components["schemas"]["ValueEvidence"][];
+            can_submit: boolean;
+            /** @description Valider ou rejeter (une autre personne). */
+            can_review: boolean;
+        };
+        /**
+         * @description * `to_enter` - to_enter
+         *     * `overdue` - overdue
+         *     * `submitted` - submitted
+         *     * `validated` - validated
+         *     * `rejected` - rejected
+         * @enum {string}
+         */
+        DeclaredPeriodStateEnum: "to_enter" | "overdue" | "submitted" | "validated" | "rejected";
+        DeclaredValueWriteRequest: {
+            /** Format: date */
+            period_start: string;
+            /** Format: decimal */
+            value: string;
+            women?: number | null;
+            men?: number | null;
+            comment?: string;
+            files?: string[];
+        };
         Delay: {
             code: components["schemas"]["DelayCodeEnum"];
             label: string;
@@ -8916,6 +9086,7 @@ export interface components {
             indicators_computed_at: string | null;
             missing_for_start: string[];
             indicators: components["schemas"]["ProgramIndicator"][];
+            pending_values: components["schemas"]["PendingValue"][];
         };
         FrameworkItemRequest: {
             /** @description Code du catalogue. */
@@ -9217,6 +9388,8 @@ export interface components {
             readonly source: string;
             /** @description Ventilations possibles. */
             readonly breakdowns: unknown;
+            /** @description La cible porte sur le total du programme : les périodes s'additionnent (décision du 23/12/2026 : production, visites, formations, kits). */
+            readonly cumulative: boolean;
         };
         /**
          * @description * `increase` - À la hausse
@@ -9253,9 +9426,11 @@ export interface components {
          *     * `no_trajectory` - Sans jalon
          *     * `to_validate` - Méthode à valider
          *     * `to_enter` - À saisir
+         *     * `entry_overdue` - Saisie en retard
+         *     * `value_pending` - À valider
          * @enum {string}
          */
-        IndicatorStatusEnum: "reached" | "on_track" | "late" | "waiting" | "period_open" | "masked" | "no_trajectory" | "to_validate" | "to_enter";
+        IndicatorStatusEnum: "reached" | "on_track" | "late" | "waiting" | "period_open" | "masked" | "no_trajectory" | "to_validate" | "to_enter" | "entry_overdue" | "value_pending";
         /** @description Une valeur telle qu'on la montre : masquée si elle porte sur moins de 5 personnes. */
         IndicatorValue: {
             /** Format: date */
@@ -9273,10 +9448,33 @@ export interface components {
                 [key: string]: unknown;
             };
             source: string;
+            status: string;
             /** Format: date-time */
             computed_at: string | null;
             locked: boolean;
         };
+        /** @description Lot 43C : saisie en retard, valeur à valider, saisie à faire, indicateur en retard. */
+        IndicatorWatch: {
+            kind: components["schemas"]["IndicatorWatchKindEnum"];
+            /** Format: uuid */
+            indicator_id: string;
+            code: string;
+            title: string;
+            /** Format: date */
+            period_start: string | null;
+            /** Format: date */
+            period_end: string | null;
+            /** Format: date */
+            deadline: string | null;
+        };
+        /**
+         * @description * `entry_overdue` - entry_overdue
+         *     * `value_pending` - value_pending
+         *     * `to_enter` - to_enter
+         *     * `late` - late
+         * @enum {string}
+         */
+        IndicatorWatchKindEnum: "entry_overdue" | "value_pending" | "to_enter" | "late";
         Invitation: {
             /** Format: uuid */
             organization: string;
@@ -11951,6 +12149,23 @@ export interface components {
             /** Format: date */
             requested_at: string;
         };
+        PendingValue: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            title: string;
+            unit: string;
+            /** Format: date */
+            period_start: string;
+            /** Format: date */
+            period_end: string;
+            /** Format: decimal */
+            value: string | null;
+            submitted_by_name: string | null;
+            /** Format: date-time */
+            submitted_at: string | null;
+            evidence: components["schemas"]["ValueEvidence"][];
+        };
         /**
          * @description * `good` - Bonne
          *     * `medium` - Moyenne
@@ -12775,6 +12990,7 @@ export interface components {
             program: components["schemas"]["Program"];
             totals: components["schemas"]["ProgramTotals"];
             watch: components["schemas"]["ProgramWatch"][];
+            indicator_watch: components["schemas"]["IndicatorWatch"][];
             participants: components["schemas"]["ProgramParticipantFigures"][];
         };
         ProgramParticipantFigures: {
@@ -13533,6 +13749,9 @@ export interface components {
         };
         RefreshRequestRequest: {
             refresh: string;
+        };
+        RejectRequest: {
+            reason: string;
         };
         RejectedOperation: {
             /** Format: uuid */
@@ -14831,6 +15050,13 @@ export interface components {
             review: {
                 [key: string]: unknown;
             } | null;
+        };
+        ValueEvidence: {
+            /** Format: uuid */
+            id: string;
+            filename: string;
+            content_type: string;
+            size_bytes: number;
         };
         Variety: {
             /** Format: uuid */
@@ -24255,6 +24481,50 @@ export interface operations {
             };
         };
     };
+    platform_programs_values_evidence_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_pk: string;
+                id: string;
+                value_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contenu brut. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    platform_programs_values_validate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                value_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Framework"];
+                };
+            };
+        };
+    };
     platform_programs_open_create: {
         parameters: {
             query?: never;
@@ -25316,6 +25586,35 @@ export interface operations {
             };
         };
     };
+    programs_indicators_values_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+                indicator_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["DeclaredValueWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierIndicatorDetail"];
+                };
+            };
+        };
+    };
     programs_overview_retrieve: {
         parameters: {
             query?: never;
@@ -25360,6 +25659,87 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProgramParticipantFigures"][];
+                };
+            };
+        };
+    };
+    programs_values_evidence_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                file_pk: string;
+                id: string;
+                value_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contenu brut. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    programs_values_reject_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+                value_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RejectRequest"];
+                "multipart/form-data": components["schemas"]["RejectRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierIndicatorDetail"];
+                };
+            };
+        };
+    };
+    programs_values_validate_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+                value_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierIndicatorDetail"];
                 };
             };
         };

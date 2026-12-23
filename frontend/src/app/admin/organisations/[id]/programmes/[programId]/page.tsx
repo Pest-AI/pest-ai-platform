@@ -13,6 +13,7 @@ import {
   FrameworkPicker,
   IndicatorForm,
   MonitoringActions,
+  PendingValues,
 } from "./framework-forms";
 
 export const metadata: Metadata = {
@@ -163,6 +164,20 @@ export default async function ProgramFrameworkPage({
               )}
             </div>
           </Card>
+          {data.pending_values.length ? (
+            <Card className="mt-4 p-5">
+              <h2 className="text-[17px]">
+                Valeurs déclarées à valider ({data.pending_values.length})
+              </h2>
+              <div className="mt-3">
+                <PendingValues
+                  organization={id}
+                  program={programId}
+                  rows={data.pending_values}
+                />
+              </div>
+            </Card>
+          ) : null}
         </aside>
       </div>
     </AppShell>
