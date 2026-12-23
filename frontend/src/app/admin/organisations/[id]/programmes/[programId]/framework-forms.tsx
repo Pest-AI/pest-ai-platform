@@ -167,171 +167,182 @@ export function IndicatorForm({
           </p>
         ) : null}
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="block">
-            <span className="text-[13px] font-semibold">
-              Valeur de départ ({unit})
-            </span>
-            <input
-              name="baseline_value"
-              inputMode="decimal"
-              value={baseline}
-              onChange={(e) => setBaseline(e.target.value)}
-              disabled={readOnly}
-              className={FIELD}
-            />
-          </label>
-          <label className="block">
-            <span className="text-[13px] font-semibold">Date du départ</span>
-            <input
-              name="baseline_date"
-              type="date"
-              value={baselineDate}
-              onChange={(e) => setBaselineDate(e.target.value)}
-              disabled={readOnly}
-              className={FIELD}
-            />
-          </label>
-          <label className="block">
-            <span className="text-[13px] font-semibold">Cible ({unit})</span>
-            <input
-              name="target_value"
-              inputMode="decimal"
-              defaultValue={row.target_value ?? ""}
-              disabled={readOnly}
-              className={FIELD}
-            />
-          </label>
-          <label className="block">
-            <span className="text-[13px] font-semibold">Fréquence</span>
-            <select
-              name={started ? undefined : "frequency"}
-              defaultValue={row.frequency}
-              disabled={readOnly || started}
-              className={FIELD}
-            >
-              {Object.entries(FREQUENCY_LABELS).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block sm:col-span-2 lg:col-span-4">
-            <span className="text-[13px] font-semibold">
-              Source de la valeur de départ
-            </span>
-            <input
-              name="baseline_source"
-              maxLength={300}
-              value={source}
-              onChange={(e) => setSource(e.target.value)}
-              placeholder="Enquête de départ, rapport, calcul PEST AI…"
-              disabled={readOnly}
-              className={FIELD}
-            />
-          </label>
-        </div>
-
-        {proposal && !readOnly ? (
-          <div className="flex flex-wrap items-center gap-3 rounded-xl bg-surface px-3 py-2 text-[13.5px]">
-            <span>
-              Calcul PEST AI avant le début du programme (
-              {proposal.period_start === proposal.period_end
-                ? `au ${formatDate(proposal.period_end)}`
-                : `du ${formatDate(proposal.period_start)} au ${formatDate(proposal.period_end)}`}
-              ) : <strong>{showValue(proposal, unit)}</strong>
-            </span>
-            {usable ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  setBaseline(proposal.value ?? "");
-                  setBaselineDate(proposal.period_end);
-                  setSource("Calcul PEST AI, avant le début du programme");
-                }}
-              >
-                Utiliser cette valeur
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
-
-        <div>
-          <p className="text-[13px] font-semibold">
-            Jalons{" "}
-            <span className="font-normal text-muted">
-              (valeur attendue à une date)
-            </span>
-          </p>
-          <div className="mt-1 space-y-2">
-            {milestones.map((m, i) => (
-              <div key={i} className="flex flex-wrap items-center gap-2">
+        {waiting ? null : (
+          <>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="block">
+                <span className="text-[13px] font-semibold">
+                  Valeur de départ ({unit})
+                </span>
                 <input
-                  name="milestone_date"
-                  type="date"
-                  aria-label={`Date du jalon ${i + 1}`}
-                  value={m.due_date}
-                  onChange={(e) =>
-                    setMilestones((all) =>
-                      all.map((x, j) =>
-                        j === i ? { ...x, due_date: e.target.value } : x,
-                      ),
-                    )
-                  }
-                  disabled={readOnly}
-                  className={`${FIELD} mt-0 w-44`}
-                />
-                <input
-                  name="milestone_value"
+                  name="baseline_value"
                   inputMode="decimal"
-                  aria-label={`Valeur du jalon ${i + 1}`}
-                  placeholder={unit}
-                  value={m.value}
-                  onChange={(e) =>
-                    setMilestones((all) =>
-                      all.map((x, j) =>
-                        j === i ? { ...x, value: e.target.value } : x,
-                      ),
-                    )
-                  }
+                  value={baseline}
+                  onChange={(e) => setBaseline(e.target.value)}
                   disabled={readOnly}
-                  className={`${FIELD} mt-0 w-36`}
+                  className={FIELD}
                 />
-                {!readOnly && milestones.length > 1 ? (
+              </label>
+              <label className="block">
+                <span className="text-[13px] font-semibold">
+                  Date du départ
+                </span>
+                <input
+                  name="baseline_date"
+                  type="date"
+                  value={baselineDate}
+                  onChange={(e) => setBaselineDate(e.target.value)}
+                  disabled={readOnly}
+                  className={FIELD}
+                />
+              </label>
+              <label className="block">
+                <span className="text-[13px] font-semibold">
+                  Cible ({unit})
+                </span>
+                <input
+                  name="target_value"
+                  inputMode="decimal"
+                  defaultValue={row.target_value ?? ""}
+                  disabled={readOnly}
+                  className={FIELD}
+                />
+              </label>
+              <label className="block">
+                <span className="text-[13px] font-semibold">Fréquence</span>
+                <select
+                  name={started ? undefined : "frequency"}
+                  defaultValue={row.frequency}
+                  disabled={readOnly || started}
+                  className={FIELD}
+                >
+                  {Object.entries(FREQUENCY_LABELS).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block sm:col-span-2 lg:col-span-4">
+                <span className="text-[13px] font-semibold">
+                  Source de la valeur de départ
+                </span>
+                <input
+                  name="baseline_source"
+                  maxLength={300}
+                  value={source}
+                  onChange={(e) => setSource(e.target.value)}
+                  placeholder="Enquête de départ, rapport, calcul PEST AI…"
+                  disabled={readOnly}
+                  className={FIELD}
+                />
+              </label>
+            </div>
+
+            {proposal && !readOnly ? (
+              <div className="flex flex-wrap items-center gap-3 rounded-xl bg-surface px-3 py-2 text-[13.5px]">
+                <span>
+                  Calcul PEST AI avant le début du programme (
+                  {proposal.period_start === proposal.period_end
+                    ? `au ${formatDate(proposal.period_end)}`
+                    : `du ${formatDate(proposal.period_start)} au ${formatDate(proposal.period_end)}`}
+                  ) : <strong>{showValue(proposal, unit)}</strong>
+                </span>
+                {usable ? (
                   <Button
                     type="button"
-                    size="icon"
-                    variant="ghost"
-                    aria-label={`Retirer le jalon ${i + 1}`}
-                    onClick={() =>
-                      setMilestones((all) => all.filter((_, j) => j !== i))
-                    }
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setBaseline(proposal.value ?? "");
+                      setBaselineDate(proposal.period_end);
+                      setSource("Calcul PEST AI, avant le début du programme");
+                    }}
                   >
-                    <Trash2 aria-hidden />
+                    Utiliser cette valeur
                   </Button>
                 ) : null}
               </div>
-            ))}
-          </div>
-          {!readOnly && milestones.length < 10 ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="mt-1"
-              onClick={() =>
-                setMilestones((all) => [...all, { due_date: "", value: "" }])
-              }
-            >
-              <Plus aria-hidden /> Ajouter un jalon
-            </Button>
-          ) : null}
-        </div>
+            ) : null}
 
-        {!readOnly ? (
+            <div>
+              <p className="text-[13px] font-semibold">
+                Jalons{" "}
+                <span className="font-normal text-muted">
+                  (valeur attendue à une date)
+                </span>
+              </p>
+              <div className="mt-1 space-y-2">
+                {milestones.map((m, i) => (
+                  <div key={i} className="flex flex-wrap items-center gap-2">
+                    <input
+                      name="milestone_date"
+                      type="date"
+                      aria-label={`Date du jalon ${i + 1}`}
+                      value={m.due_date}
+                      onChange={(e) =>
+                        setMilestones((all) =>
+                          all.map((x, j) =>
+                            j === i ? { ...x, due_date: e.target.value } : x,
+                          ),
+                        )
+                      }
+                      disabled={readOnly}
+                      className={`${FIELD} mt-0 w-44`}
+                    />
+                    <input
+                      name="milestone_value"
+                      inputMode="decimal"
+                      aria-label={`Valeur du jalon ${i + 1}`}
+                      placeholder={unit}
+                      value={m.value}
+                      onChange={(e) =>
+                        setMilestones((all) =>
+                          all.map((x, j) =>
+                            j === i ? { ...x, value: e.target.value } : x,
+                          ),
+                        )
+                      }
+                      disabled={readOnly}
+                      className={`${FIELD} mt-0 w-36`}
+                    />
+                    {!readOnly && milestones.length > 1 ? (
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        aria-label={`Retirer le jalon ${i + 1}`}
+                        onClick={() =>
+                          setMilestones((all) => all.filter((_, j) => j !== i))
+                        }
+                      >
+                        <Trash2 aria-hidden />
+                      </Button>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+              {!readOnly && milestones.length < 10 ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="mt-1"
+                  onClick={() =>
+                    setMilestones((all) => [
+                      ...all,
+                      { due_date: "", value: "" },
+                    ])
+                  }
+                >
+                  <Plus aria-hidden /> Ajouter un jalon
+                </Button>
+              ) : null}
+            </div>
+          </>
+        )}
+
+        {!readOnly && !waiting ? (
           <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
             <Button type="submit" size="sm" disabled={pending}>
               {pending ? "Enregistrement…" : "Enregistrer"}

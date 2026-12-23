@@ -24,4 +24,15 @@ urlpatterns = [
         api.PlatformRecomputeView.as_view(),
         name="platform-program-recompute",
     ),
+    # Lot 43B2 : espace de l'organisation porteuse.
+    path(
+        "programs/<uuid:pk>/indicators/",
+        api.CarrierIndicatorsView.as_view(),
+        name="program-indicators",
+    ),
+    path(
+        "programs/<uuid:pk>/indicators/<uuid:indicator_pk>/",
+        api.CarrierIndicatorView.as_view(),
+        name="program-indicator",
+    ),
 ]

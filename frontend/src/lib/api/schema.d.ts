@@ -6067,6 +6067,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/programs/{id}/indicators/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cadre de résultats (organisation porteuse)
+         * @description Indicateurs du programme : valeur de départ, cible, dernière valeur, progression et état calculé à partir des jalons. Une valeur qui porte sur moins de 5 personnes est masquée. Le calcul se relance s'il a plus de 24 heures.
+         */
+        get: operations["programs_indicators_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/programs/{id}/indicators/{indicator_pk}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fiche d'un indicateur (organisation porteuse)
+         * @description Série des valeurs par période, jalons, méthode, ventilations (par sexe, par coopérative, part pesée ou estimée), toutes masquées sous 5 personnes.
+         */
+        get: operations["programs_indicators_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Ajuster la cible et les jalons
+         * @description L'organisation porteuse ajuste la cible et les jalons ; la valeur de départ, la fréquence et la méthode sont fixées par PEST AI.
+         */
+        patch: operations["programs_indicators_partial_update"];
+        trace?: never;
+    };
     "/api/v1/programs/{id}/overview/": {
         parameters: {
             query?: never;
@@ -7366,6 +7410,91 @@ export interface components {
          * @enum {string}
          */
         CaptureMethodEnum: "gps_walk" | "gps_points" | "manual_drawing" | "manual_coordinates" | "import_geojson" | "import_kml" | "import_shapefile" | "import_csv" | "import_xlsx" | "import_json" | "import_gpx";
+        CarrierFramework: {
+            /** Format: uuid */
+            program_id: string;
+            program_name: string;
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string | null;
+            /** Format: date-time */
+            monitoring_started_at: string | null;
+            /** Format: date-time */
+            indicators_computed_at: string | null;
+            can_manage: boolean;
+            indicators: components["schemas"]["CarrierIndicator"][];
+        };
+        CarrierIndicator: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            title: string;
+            indicator: components["schemas"]["Indicator"];
+            crop_name: string | null;
+            frequency: components["schemas"]["MonitoringFrequencyEnum"];
+            /** Format: decimal */
+            baseline_value: string | null;
+            /** Format: date */
+            baseline_date: string | null;
+            /** Format: decimal */
+            target_value: string | null;
+            next_milestone: components["schemas"]["Milestone"] | null;
+            /** @description Dernière valeur calculée. */
+            current: components["schemas"]["IndicatorValue"] | null;
+            /** @description Valeur dont on juge l'état (dernière période finie). */
+            judged: components["schemas"]["IndicatorValue"] | null;
+            status: components["schemas"]["IndicatorStatusEnum"];
+            status_label: string;
+            /** @description 0 à 100, vers la cible. */
+            progress: number | null;
+            /**
+             * Format: decimal
+             * @description Valeur attendue (jalons).
+             */
+            expected: string | null;
+        };
+        CarrierIndicatorDetail: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            title: string;
+            indicator: components["schemas"]["Indicator"];
+            crop_name: string | null;
+            frequency: components["schemas"]["MonitoringFrequencyEnum"];
+            /** Format: decimal */
+            baseline_value: string | null;
+            /** Format: date */
+            baseline_date: string | null;
+            /** Format: decimal */
+            target_value: string | null;
+            next_milestone: components["schemas"]["Milestone"] | null;
+            /** @description Dernière valeur calculée. */
+            current: components["schemas"]["IndicatorValue"] | null;
+            /** @description Valeur dont on juge l'état (dernière période finie). */
+            judged: components["schemas"]["IndicatorValue"] | null;
+            status: components["schemas"]["IndicatorStatusEnum"];
+            status_label: string;
+            /** @description 0 à 100, vers la cible. */
+            progress: number | null;
+            /**
+             * Format: decimal
+             * @description Valeur attendue (jalons).
+             */
+            expected: string | null;
+            /** Format: uuid */
+            program_id: string;
+            program_name: string;
+            /** Format: date */
+            program_end_date: string | null;
+            baseline_source: string;
+            milestones: components["schemas"]["Milestone"][];
+            values: components["schemas"]["IndicatorValue"][];
+            /** Format: date-time */
+            indicators_computed_at: string | null;
+            can_manage: boolean;
+            closed: boolean;
+        };
         Case: {
             /** Format: uuid */
             readonly id: string;
@@ -9114,6 +9243,19 @@ export interface components {
          * @enum {string}
          */
         IndicatorMethodStatusEnum: "validated" | "to_validate";
+        /**
+         * @description * `reached` - Atteint
+         *     * `on_track` - En bonne voie
+         *     * `late` - En retard
+         *     * `waiting` - En attente de données
+         *     * `period_open` - Période en cours
+         *     * `masked` - Masqué
+         *     * `no_trajectory` - Sans jalon
+         *     * `to_validate` - Méthode à valider
+         *     * `to_enter` - À saisir
+         * @enum {string}
+         */
+        IndicatorStatusEnum: "reached" | "on_track" | "late" | "waiting" | "period_open" | "masked" | "no_trajectory" | "to_validate" | "to_enter";
         /** @description Une valeur telle qu'on la montre : masquée si elle porte sur moins de 5 personnes. */
         IndicatorValue: {
             /** Format: date */
@@ -11744,6 +11886,11 @@ export interface components {
             alert_high?: string | null;
             source?: string;
             notes?: string;
+        };
+        PatchedTargetsWriteRequest: {
+            /** Format: decimal */
+            target_value?: string | null;
+            milestones?: components["schemas"]["MilestoneRequest"][];
         };
         PatchedTaskWriteRequest: {
             title?: string;
@@ -25085,6 +25232,86 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Program"][];
+                };
+            };
+        };
+    };
+    programs_indicators_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierFramework"];
+                };
+            };
+        };
+    };
+    programs_indicators_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+                indicator_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierIndicatorDetail"];
+                };
+            };
+        };
+    };
+    programs_indicators_partial_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+                indicator_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedTargetsWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedTargetsWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedTargetsWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierIndicatorDetail"];
                 };
             };
         };

@@ -58,6 +58,10 @@ def supervised_permission_codes(organization, role_codes) -> set[str]:
     codes = permission_codes_for_roles(others) if others else set()
     if supervisors:
         codes |= permission_codes_for_roles(supervisors) & set(C.SUPERVISOR_READ_CODES)
+        # Lot 43B2 : dans une organisation porteuse (ONG…), l'administrateur ajuste aussi les
+        # cibles de ses programmes.
+        if organization.organization_type in C.EMAIL_ORGANIZATION_TYPES:
+            codes |= permission_codes_for_roles(supervisors) & set(C.CARRIER_SUPERVISOR_CODES)
         from apps.contracts.services import current_contract
 
         contract = current_contract(organization)

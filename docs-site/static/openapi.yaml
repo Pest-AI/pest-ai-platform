@@ -12180,6 +12180,126 @@ paths:
                 items:
                   $ref: '#/components/schemas/Program'
           description: ''
+  /api/v1/programs/{id}/indicators/:
+    get:
+      operationId: programs_indicators_list
+      description: 'Indicateurs du programme : valeur de départ, cible, dernière valeur,
+        progression et état calculé à partir des jalons. Une valeur qui porte sur
+        moins de 5 personnes est masquée. Le calcul se relance s''il a plus de 24
+        heures.'
+      summary: Cadre de résultats (organisation porteuse)
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarrierFramework'
+          description: ''
+  /api/v1/programs/{id}/indicators/{indicator_pk}/:
+    get:
+      operationId: programs_indicators_retrieve
+      description: Série des valeurs par période, jalons, méthode, ventilations (par
+        sexe, par coopérative, part pesée ou estimée), toutes masquées sous 5 personnes.
+      summary: Fiche d'un indicateur (organisation porteuse)
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: indicator_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarrierIndicatorDetail'
+          description: ''
+    patch:
+      operationId: programs_indicators_partial_update
+      description: L'organisation porteuse ajuste la cible et les jalons ; la valeur
+        de départ, la fréquence et la méthode sont fixées par PEST AI.
+      summary: Ajuster la cible et les jalons
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: indicator_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTargetsWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedTargetsWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedTargetsWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarrierIndicatorDetail'
+          description: ''
   /api/v1/programs/{id}/overview/:
     get:
       operationId: programs_overview_retrieve
@@ -15011,6 +15131,232 @@ components:
         * `import_xlsx` - Import Excel
         * `import_json` - Import JSON
         * `import_gpx` - Import GPX
+    CarrierFramework:
+      type: object
+      properties:
+        program_id:
+          type: string
+          format: uuid
+        program_name:
+          type: string
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          nullable: true
+        monitoring_started_at:
+          type: string
+          format: date-time
+          nullable: true
+        indicators_computed_at:
+          type: string
+          format: date-time
+          nullable: true
+        can_manage:
+          type: boolean
+        indicators:
+          type: array
+          items:
+            $ref: '#/components/schemas/CarrierIndicator'
+      required:
+      - can_manage
+      - end_date
+      - indicators
+      - indicators_computed_at
+      - monitoring_started_at
+      - program_id
+      - program_name
+      - start_date
+    CarrierIndicator:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        title:
+          type: string
+        indicator:
+          $ref: '#/components/schemas/Indicator'
+        crop_name:
+          type: string
+          nullable: true
+        frequency:
+          $ref: '#/components/schemas/MonitoringFrequencyEnum'
+        baseline_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        baseline_date:
+          type: string
+          format: date
+          nullable: true
+        target_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        next_milestone:
+          allOf:
+          - $ref: '#/components/schemas/Milestone'
+          nullable: true
+        current:
+          allOf:
+          - $ref: '#/components/schemas/IndicatorValue'
+          nullable: true
+          description: Dernière valeur calculée.
+        judged:
+          allOf:
+          - $ref: '#/components/schemas/IndicatorValue'
+          nullable: true
+          description: Valeur dont on juge l'état (dernière période finie).
+        status:
+          $ref: '#/components/schemas/IndicatorStatusEnum'
+        status_label:
+          type: string
+        progress:
+          type: integer
+          nullable: true
+          description: 0 à 100, vers la cible.
+        expected:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          description: Valeur attendue (jalons).
+      required:
+      - baseline_date
+      - baseline_value
+      - code
+      - crop_name
+      - current
+      - expected
+      - frequency
+      - id
+      - indicator
+      - judged
+      - next_milestone
+      - progress
+      - status
+      - status_label
+      - target_value
+      - title
+    CarrierIndicatorDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        title:
+          type: string
+        indicator:
+          $ref: '#/components/schemas/Indicator'
+        crop_name:
+          type: string
+          nullable: true
+        frequency:
+          $ref: '#/components/schemas/MonitoringFrequencyEnum'
+        baseline_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        baseline_date:
+          type: string
+          format: date
+          nullable: true
+        target_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        next_milestone:
+          allOf:
+          - $ref: '#/components/schemas/Milestone'
+          nullable: true
+        current:
+          allOf:
+          - $ref: '#/components/schemas/IndicatorValue'
+          nullable: true
+          description: Dernière valeur calculée.
+        judged:
+          allOf:
+          - $ref: '#/components/schemas/IndicatorValue'
+          nullable: true
+          description: Valeur dont on juge l'état (dernière période finie).
+        status:
+          $ref: '#/components/schemas/IndicatorStatusEnum'
+        status_label:
+          type: string
+        progress:
+          type: integer
+          nullable: true
+          description: 0 à 100, vers la cible.
+        expected:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          description: Valeur attendue (jalons).
+        program_id:
+          type: string
+          format: uuid
+        program_name:
+          type: string
+        program_end_date:
+          type: string
+          format: date
+          nullable: true
+        baseline_source:
+          type: string
+        milestones:
+          type: array
+          items:
+            $ref: '#/components/schemas/Milestone'
+        values:
+          type: array
+          items:
+            $ref: '#/components/schemas/IndicatorValue'
+        indicators_computed_at:
+          type: string
+          format: date-time
+          nullable: true
+        can_manage:
+          type: boolean
+        closed:
+          type: boolean
+      required:
+      - baseline_date
+      - baseline_source
+      - baseline_value
+      - can_manage
+      - closed
+      - code
+      - crop_name
+      - current
+      - expected
+      - frequency
+      - id
+      - indicator
+      - indicators_computed_at
+      - judged
+      - milestones
+      - next_milestone
+      - program_end_date
+      - program_id
+      - program_name
+      - progress
+      - status
+      - status_label
+      - target_value
+      - title
+      - values
     Case:
       type: object
       properties:
@@ -19271,6 +19617,28 @@ components:
       description: |-
         * `validated` - Validée
         * `to_validate` - À valider
+    IndicatorStatusEnum:
+      enum:
+      - reached
+      - on_track
+      - late
+      - waiting
+      - period_open
+      - masked
+      - no_trajectory
+      - to_validate
+      - to_enter
+      type: string
+      description: |-
+        * `reached` - Atteint
+        * `on_track` - En bonne voie
+        * `late` - En retard
+        * `waiting` - En attente de données
+        * `period_open` - Période en cours
+        * `masked` - Masqué
+        * `no_trajectory` - Sans jalon
+        * `to_validate` - Méthode à valider
+        * `to_enter` - À saisir
     IndicatorValue:
       type: object
       description: 'Une valeur telle qu''on la montre : masquée si elle porte sur
@@ -25338,6 +25706,18 @@ components:
           maxLength: 255
         notes:
           type: string
+    PatchedTargetsWriteRequest:
+      type: object
+      properties:
+        target_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        milestones:
+          type: array
+          items:
+            $ref: '#/components/schemas/MilestoneRequest'
     PatchedTaskWriteRequest:
       type: object
       properties:
