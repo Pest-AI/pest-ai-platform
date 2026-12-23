@@ -342,6 +342,9 @@ CACHES = {
 # ── Suivi des erreurs (Sentry, 23/12/2026) ────────────────
 # Actif seulement si SENTRY_DSN est renseigné (Render) ; aucune donnée personnelle envoyée
 # (config/observability.py).
+# Espace de démonstration (commande seed_demo, staging seulement) : mot de passe des comptes.
+DEMO_PASSWORD = env("DEMO_PASSWORD", default="")
+
 SENTRY_DSN = env("SENTRY_DSN", default="")
 SENTRY_ENABLED = init_sentry(SENTRY_DSN, PEST_AI_ENVIRONMENT, env("RENDER_GIT_COMMIT", default=""))
 

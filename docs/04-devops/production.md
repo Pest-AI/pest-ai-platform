@@ -202,3 +202,25 @@ casser l'ancienne version, puis l'ancienne est retirée dans une livraison suiva
 
 - **Console Django `/admin/`** et **description de l'API** (`/api/schema/`, `/api/docs/`) : non servies quand `PEST_AI_ENVIRONMENT=production` (réponse 404). Ouvertes en staging et en local. Pour les rouvrir un moment (dépannage), mettre `DJANGO_ADMIN_ENABLED=true` ou `API_DOCS_ENABLED=true` dans Render, puis les retirer. La console d'administration PEST AI du Web OS n'est pas concernée.
 - **Portail `docs.pestai.africa`** : identifiant et mot de passe d'équipe. Dans Vercel → projet de la documentation → Settings → Environment Variables (Production et Preview) : `DOCS_PASSWORD` (au moins 12 caractères, gardé dans le gestionnaire de mots de passe de l'équipe) et, si besoin, `DOCS_USER` (par défaut `pestai`), puis redéployer. **Sans `DOCS_PASSWORD`, le portail reste fermé** (« Documentation non configurée »).
+
+## 14. Espace de démonstration (staging seulement)
+
+Pour les rendez-vous commerciaux : une coopérative rizicole et une ONG fictives, avec 40
+producteurs, parcelles, campagne, visites, récoltes, agenda, programme suivi et rapport figé.
+
+1. Render, service API de **staging** → *Environment* : ajouter `DEMO_PASSWORD` (12 caractères
+   au moins, gardé dans le gestionnaire de mots de passe). Jamais affiché par la commande.
+2. *Shell* du service API de staging :
+
+   ```bash
+   python manage.py seed_demo
+   ```
+
+3. La commande affiche les comptes de démonstration (gérante de coopérative, agent terrain,
+   gestionnaire de programme, administrateur de l'ONG) et ce qui a été créé.
+
+Relancer la commande recrée tout à neuf (après une démo où le client a tout modifié) :
+l'ancienne démonstration est archivée et ses parcelles retirées ; rien n'est supprimé, et
+seules les organisations marquées « démonstration » sont touchées. La commande refuse de
+tourner en production. Les parcelles de démonstration ne sont jamais comparées aux vraies
+(contrôle des chevauchements). Les producteurs fictifs n'ont pas de téléphone : aucun SMS.

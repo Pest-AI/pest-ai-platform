@@ -39,6 +39,10 @@ def rules() -> dict:
     return dict(settings.PARCEL_GEOMETRY_RULES)
 
 
+# Espace de démonstration (seed_demo) : ses parcelles fictives ne se comparent qu'entre elles ;
+# elles ne signalent jamais une vraie parcelle, et inversement (conditions `is_demo` ci-dessous).
+
+
 def _overlaps(version) -> list[dict]:
     """Chevauchements avec les contours courants des autres parcelles (non retirées)."""
     with connection.cursor() as cursor:
@@ -55,6 +59,15 @@ def _overlaps(version) -> list[dict]:
              AND ST_Intersects(other.geometry, me.geometry)
             JOIN parcels_parcel AS p ON p.id = other.parcel_id AND p.status <> 'retired'
             WHERE me.id = %s
+              AND EXISTS (
+                    SELECT 1 FROM parcels_organization_link AS l
+                    JOIN organizations_organization AS o ON o.id = l.organization_id
+                    WHERE l.parcel_id = other.parcel_id AND o.is_demo
+                  ) = EXISTS (
+                    SELECT 1 FROM parcels_organization_link AS l
+                    JOIN organizations_organization AS o ON o.id = l.organization_id
+                    WHERE l.parcel_id = me.parcel_id AND o.is_demo
+                  )
             """,
             [version.id],
         )
@@ -93,6 +106,11 @@ def overlaps_with_existing(geom, area_m2: float, visible_ids: set[str] | None = 
              AND other.geometry && me.g
              AND ST_Intersects(other.geometry, me.g)
             JOIN parcels_parcel AS p ON p.id = other.parcel_id AND p.status <> 'retired'
+            WHERE NOT EXISTS (
+                SELECT 1 FROM parcels_organization_link AS l
+                JOIN organizations_organization AS o ON o.id = l.organization_id
+                WHERE l.parcel_id = other.parcel_id AND o.is_demo
+            )
             """,
             [bytes(geom.ewkb)],
         )
