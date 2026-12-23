@@ -95,6 +95,7 @@ STATUS_LABELS = {
     "to_enter": "À saisir",
     "entry_overdue": "Saisie en retard",
     "value_pending": "À valider",
+    "not_reached": "Non atteint",
 }
 STATUS_CHOICES = list(STATUS_LABELS.items())
 
@@ -268,7 +269,8 @@ def watch_items(program, today) -> list[dict]:
     saisies en retard, valeurs à valider, saisies à faire, indicateurs en retard."""
     order = {"entry_overdue": 0, "value_pending": 1, "to_enter": 2, "late": 3}
     items = []
-    if program.monitoring_started_at is None:
+    # Lot 43E : un programme clôturé n'a plus rien à faire.
+    if program.monitoring_started_at is None or program.status == "closed":
         return items
     for row in carrier_rows(program, today):
         base = {"indicator_id": row["id"], "code": row["code"], "title": row["title"]}

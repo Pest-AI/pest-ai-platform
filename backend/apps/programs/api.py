@@ -208,10 +208,18 @@ class PlatformProgramView(PlatformMixin, APIView):
 
 class PlatformProgramCloseView(PlatformMixin, APIView):
     @extend_schema(
-        tags=TAG, summary="Clôturer un programme", request=None, responses=S.ProgramSerializer
+        tags=TAG,
+        summary="Clôturer un programme",
+        description="Lot 43E : même clôture que la page « Clôturer le programme » (dernier calcul, "
+        "rapport final figé, valeurs verrouillées). Définitif ; refusé s'il reste des valeurs "
+        "déclarées à valider.",
+        request=None,
+        responses=S.ProgramSerializer,
     )
     def post(self, request, pk):
-        services.close_program(self.program(pk), by=request.user)
+        from apps.monitoring.reports import close_with_final_report
+
+        _run(close_with_final_report, self.program(pk), by=request.user)
         return Response(S.ProgramSerializer(self.program(pk)).data)
 
 

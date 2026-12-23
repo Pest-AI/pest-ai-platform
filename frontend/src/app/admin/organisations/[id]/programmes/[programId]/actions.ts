@@ -172,3 +172,28 @@ export async function validateFromConsole(
   refresh(at.organization, at.program);
   return { status: "done", message: "Valeur validée par PEST AI." };
 }
+
+/** Lot 43E : clôture définitive (rapport final figé, valeurs verrouillées). */
+export async function closeWithFinalReport(
+  _prev: FrameworkState,
+  form: FormData,
+): Promise<FrameworkState> {
+  const at = ids(form);
+  if (!at) return { status: "error", message: "Programme introuvable." };
+  if (form.get("confirm") !== "on")
+    return {
+      status: "error",
+      message: "Cochez la case : la clôture est définitive.",
+    };
+  const api = await getApi();
+  const { data, error } = await api.POST(
+    "/api/v1/platform/programs/{id}/closure/",
+    { params: { path: { id: at.program } }, body: { confirm: true } },
+  );
+  if (!data) return { status: "error", message: apiErrorMessage(error) };
+  refresh(at.organization, at.program);
+  revalidatePath(
+    `/admin/organisations/${at.organization}/programmes/${at.program}/cloture`,
+  );
+  return { status: "done", message: "Programme clôturé." };
+}

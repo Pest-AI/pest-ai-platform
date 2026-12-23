@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { AppShell, PageHeader } from "@/components/app-shell";
@@ -151,7 +152,13 @@ export default async function ProgramFrameworkPage({
             <div className="mt-3">
               {closed ? (
                 <p className="text-[14px] text-muted">
-                  Programme clôturé : plus rien ne se modifie.
+                  Programme clôturé : plus rien ne se modifie.{" "}
+                  <Link
+                    href={`/admin/organisations/${id}/programmes/${programId}/cloture`}
+                    className="font-semibold text-forest hover:underline"
+                  >
+                    Rapport final
+                  </Link>
                 </p>
               ) : (
                 <MonitoringActions
@@ -163,6 +170,17 @@ export default async function ProgramFrameworkPage({
                 />
               )}
             </div>
+            {!closed ? (
+              <p className="mt-4 border-t border-line pt-3 text-[13px] text-muted">
+                Fin du programme ?{" "}
+                <Link
+                  href={`/admin/organisations/${id}/programmes/${programId}/cloture`}
+                  className="font-semibold text-forest hover:underline"
+                >
+                  Clôturer et produire le rapport final
+                </Link>
+              </p>
+            ) : null}
           </Card>
           {data.pending_values.length ? (
             <Card className="mt-4 p-5">

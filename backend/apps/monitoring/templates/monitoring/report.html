@@ -86,7 +86,7 @@ td.code { font-weight: 700; color: #215c2b; width: 9mm; }
       <div class="tile"><img src="pest-ai-mark.png" alt=""></div>
       <div><div class="name">PEST AI <em>OS</em></div><div class="sub">Données agrégées du programme</div></div>
     </div>
-    <div class="eyebrow">Rapport au bailleur</div>
+    <div class="eyebrow">{% if report.kind == "final" %}Rapport final{% else %}Rapport au bailleur{% endif %}</div>
     <h1>{{ report.title }}</h1>
     <div class="meta">{{ program.name }} · {{ organization }}</div>
     <div class="meta2">Période {{ period }}{% if report.donor %} · pour {{ report.donor }}{% endif %}</div>
@@ -99,7 +99,7 @@ td.code { font-weight: 700; color: #215c2b; width: 9mm; }
       <div class="kv"><span class="k">Durée du programme</span><span class="v">{{ program_period }}</span></div>
       <div class="kv"><span class="k">Coopératives</span><span class="v">{{ cooperatives|join:", "|default:"—" }}</span></div>
       <div class="kv"><span class="k">Indicateurs suivis</span><span class="v">{{ rows|length }}</span></div>
-      <div class="kv"><span class="k">Rapport</span><span class="v">{% if frozen %}figé le {{ frozen }}{% else %}brouillon, chiffres non figés{% endif %}</span></div>
+      <div class="kv"><span class="k">Rapport</span><span class="v">{% if report.kind == "final" and frozen %}rapport final, programme clôturé le {{ frozen }}{% elif frozen %}figé le {{ frozen }}{% else %}brouillon, chiffres non figés{% endif %}</span></div>
     </div>
     <p class="cover-note">Chiffres agrégés tirés de PEST AI OS : aucun nom, AgroID ni coordonnée ; un chiffre qui porte sur moins de 5 personnes est masqué. Les valeurs calculées ne se modifient pas à la main ; les valeurs déclarées sont saisies par l'organisation avec une pièce justificative et validées par une autre personne.{% if provisional %} Valeurs provisoires (pas encore validées) : {{ provisional|join:", " }}.{% endif %}</p>
   </div>

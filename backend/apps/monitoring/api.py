@@ -21,7 +21,13 @@ from apps.core.permissions import PlatformPermission
 from apps.files.services import open_content
 from apps.monitoring import reports, selectors, services
 from apps.monitoring import serializers as S
-from apps.monitoring.models import Indicator, IndicatorValue, ProgramReport, ReportStatus
+from apps.monitoring.models import (
+    Indicator,
+    IndicatorValue,
+    ProgramReport,
+    ReportKind,
+    ReportStatus,
+)
 from apps.programs.api import CarrierMixin
 from apps.programs.models import Program, ProgramStatus
 
@@ -482,6 +488,7 @@ def _report_summary(r) -> dict:
     return {
         "id": r.pk,
         "title": r.title,
+        "kind": r.kind,
         "donor": r.donor,
         "period_start": r.period_start,
         "period_end": r.period_end,
@@ -558,12 +565,16 @@ class CarrierReportsView(CarrierReportsMixin, APIView):
     def get(self, request, pk):
         program = self.program(request, pk)
         qs = ProgramReport.objects.filter(program=program).select_related("frozen_by")
+        can_create = _can_report(request, program) and program.monitoring_started_at is not None
         return Response(
             S.ReportListSerializer(
                 {
                     "can_manage": _can_report(request, program),
-                    "can_create": _can_report(request, program)
-                    and program.monitoring_started_at is not None,
+                    "can_create": can_create,
+                    "can_create_final": can_create
+                    and not any(r.kind == ReportKind.FINAL for r in qs),
+                    "closed": program.status == ProgramStatus.CLOSED,
+                    "closed_at": program.closed_at,
                     "program_start": program.start_date,
                     "program_end": program.end_date,
                     "reports": [_report_summary(r) for r in qs],
@@ -582,9 +593,7 @@ class CarrierReportsView(CarrierReportsMixin, APIView):
         program = self.program(request, pk)
         s = S.ReportWriteSerializer(data=request.data)
         s.is_valid(raise_exception=True)
-        data = s.validated_data
-        if not data.get("period_start") or not data.get("period_end"):
-            raise ValidationError({"period_start": "Indiquez le début et la fin de la période."})
+        data = dict(s.validated_data)
         r = _run(reports.create_report, program, by=request.user, **data)
         return Response(S.ReportDetailSerializer(self.detail(request, r)).data, status=201)
 
@@ -677,5 +686,93 @@ class CarrierReportPdfView(CarrierReportsMixin, APIView):
         response = HttpResponse(build(r), content_type="application/pdf")
         name = slugify(r.title)[:60] or "rapport"
         response["Content-Disposition"] = f'attachment; filename="{name}.pdf"'
+        response["Cache-Control"] = "private, no-store"
+        return response
+
+
+# ── Lot 43E : clôture (console) ──────────────────────────────────────────
+
+
+def closure_payload(program) -> dict:
+    program.refresh_from_db()
+    state = reports.closure_state(program) if program.status != ProgramStatus.CLOSED else None
+    final = ProgramReport.objects.filter(program=program, kind=ReportKind.FINAL).first()
+    if program.status == ProgramStatus.CLOSED:
+        lines = reports.rows(final) if final and final.status != ReportStatus.DRAFT else []
+        start = final.period_start if final else program.start_date
+        end = final.period_end if final else (program.end_date or program.start_date)
+    else:
+        lines = reports.preview_final(program) if program.monitoring_started_at else []
+        start, end = reports._final_period(program)
+    return {
+        "program_id": program.pk,
+        "program_name": program.name,
+        "organization_id": program.organization_id,
+        "organization_name": program.organization.name,
+        "status": program.status,
+        "closed_at": program.closed_at,
+        "monitoring_started": program.monitoring_started_at is not None,
+        "blockers": state["blockers"] if state else [],
+        "warnings": state["warnings"] if state else [],
+        "final_draft_title": state["final_draft"].title if state and state["final_draft"] else None,
+        "final_report_id": final.pk if final and final.status != ReportStatus.DRAFT else None,
+        "period_start": start,
+        "period_end": end,
+        "lines": lines,
+    }
+
+
+class PlatformClosureView(PlatformMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Clôture d'un programme (aperçu)",
+        description="Aperçu du rapport final (départ, cible, résultat final, atteint ou non), "
+        "points bloquants (valeurs à valider) et points signalés.",
+        responses=S.ClosureSerializer,
+    )
+    def get(self, request, pk):
+        return Response(S.ClosureSerializer(closure_payload(self.program(pk))).data)
+
+    @extend_schema(
+        tags=TAG,
+        summary="Clôturer le programme",
+        description="Définitif : dernier calcul, rapport final figé, toutes les valeurs "
+        "verrouillées, programme en lecture seule.",
+        request=S.ClosureWriteSerializer,
+        responses=S.ClosureSerializer,
+    )
+    def post(self, request, pk):
+        s = S.ClosureWriteSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        if not s.validated_data["confirm"]:
+            raise ValidationError({"confirm": "Confirmez la clôture : elle est définitive."})
+        program = self.program(pk)
+        _run(reports.close_with_final_report, program, by=request.user)
+        return Response(S.ClosureSerializer(closure_payload(program)).data)
+
+
+def _platform_report(program, report_pk):
+    r = ProgramReport.objects.filter(pk=report_pk, program=program).first()
+    if r is None:
+        raise NotFound("Rapport introuvable.")
+    return r
+
+
+class PlatformReportPdfView(PlatformMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Rapport d'un programme en PDF (PEST AI)",
+        responses={(200, "application/pdf"): OpenApiResponse(description="Document PDF.")},
+    )
+    def get(self, request, pk, report_pk):
+        from django.http import HttpResponse
+
+        from apps.monitoring.report_pdf import build
+
+        r = _platform_report(self.program(pk), report_pk)
+        response = HttpResponse(build(r), content_type="application/pdf")
+        response["Content-Disposition"] = (
+            f'attachment; filename="{slugify(r.title)[:60] or "rapport"}.pdf"'
+        )
         response["Cache-Control"] = "private, no-store"
         return response

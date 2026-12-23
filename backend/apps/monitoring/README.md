@@ -106,6 +106,17 @@ total), rubriques libres, méthode. Police TeX Gyre Adventor et logo dans `repor
 Dépendances système (Dockerfile et CI) : Pango, HarfBuzz (subset), fontconfig.
 Route : `GET /api/v1/programs/<id>/reports/<rapport>/export.pdf` (`programs.view`).
 
-## À venir
+## Clôture et rapport final (lot 43E)
 
-43E : clôture du programme et rapport final.
+- L'ONG prépare un seul rapport final (`ProgramReport.kind = final`) : du début du programme à
+  aujourd'hui, puis à la date de clôture. Elle ne le fige pas : PEST AI le fige en clôturant.
+- Console : page « Clôturer le programme » (`GET|POST /api/v1/platform/programs/<id>/closure/`) :
+  aperçu (départ, cible, résultat final, « Atteint » ou « Non atteint »), points bloquants
+  (valeurs déclarées à valider : clôture refusée), points signalés (saisies en retard,
+  brouillons), confirmation explicite.
+- `reports.close_with_final_report` : dernier calcul, rapport final figé (statut `final`, créé
+  avec tous les indicateurs si l'ONG ne l'a pas préparé), toutes les valeurs verrouillées,
+  programme clôturé. Définitif (décision du 23/12/2026). L'ancienne route `…/close/` passe par
+  les mêmes règles.
+- Après la clôture : tout se consulte et se télécharge, plus rien ne se modifie ; « À
+  surveiller » est vide.

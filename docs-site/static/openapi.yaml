@@ -10650,6 +10650,9 @@ paths:
   /api/v1/platform/programs/{id}/close/:
     post:
       operationId: platform_programs_close_create
+      description: 'Lot 43E : même clôture que la page « Clôturer le programme » (dernier
+        calcul, rapport final figé, valeurs verrouillées). Définitif ; refusé s''il
+        reste des valeurs déclarées à valider.'
       summary: Clôturer un programme
       parameters:
       - in: path
@@ -10668,6 +10671,65 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Program'
+          description: ''
+  /api/v1/platform/programs/{id}/closure/:
+    get:
+      operationId: platform_programs_closure_retrieve
+      description: Aperçu du rapport final (départ, cible, résultat final, atteint
+        ou non), points bloquants (valeurs à valider) et points signalés.
+      summary: Clôture d'un programme (aperçu)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Closure'
+          description: ''
+    post:
+      operationId: platform_programs_closure_create
+      description: 'Définitif : dernier calcul, rapport final figé, toutes les valeurs
+        verrouillées, programme en lecture seule.'
+      summary: Clôturer le programme
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClosureWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ClosureWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ClosureWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Closure'
           description: ''
   /api/v1/platform/programs/{id}/framework/:
     get:
@@ -10859,6 +10921,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/Framework'
           description: ''
+  /api/v1/platform/programs/{id}/reports/{report_pk}/export.pdf:
+    get:
+      operationId: platform_programs_reports_export.pdf_retrieve
+      summary: Rapport d'un programme en PDF (PEST AI)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: report_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: Document PDF.
   /api/v1/platform/programs/{id}/start/:
     post:
       operationId: platform_programs_start_create
@@ -16099,6 +16185,76 @@ components:
           type: integer
       required:
       - sessions_closed
+    Closure:
+      type: object
+      description: 'Lot 43E : page « Clôturer le programme » (console).'
+      properties:
+        program_id:
+          type: string
+          format: uuid
+        program_name:
+          type: string
+        organization_id:
+          type: string
+          format: uuid
+        organization_name:
+          type: string
+        status:
+          type: string
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+        monitoring_started:
+          type: boolean
+        blockers:
+          type: array
+          items:
+            type: string
+        warnings:
+          type: array
+          items:
+            type: string
+        final_draft_title:
+          type: string
+          nullable: true
+        final_report_id:
+          type: string
+          format: uuid
+          nullable: true
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportLine'
+      required:
+      - blockers
+      - closed_at
+      - final_draft_title
+      - final_report_id
+      - lines
+      - monitoring_started
+      - organization_id
+      - organization_name
+      - period_end
+      - period_start
+      - program_id
+      - program_name
+      - status
+      - warnings
+    ClosureWriteRequest:
+      type: object
+      properties:
+        confirm:
+          type: boolean
+          description: 'Doit valoir vrai : la clôture est définitive.'
+      required:
+      - confirm
     CodeName:
       type: object
       properties:
@@ -20277,6 +20433,7 @@ components:
       - to_enter
       - entry_overdue
       - value_pending
+      - not_reached
       type: string
       description: |-
         * `reached` - Atteint
@@ -20290,6 +20447,7 @@ components:
         * `to_enter` - À saisir
         * `entry_overdue` - Saisie en retard
         * `value_pending` - À valider
+        * `not_reached` - Non atteint
     IndicatorValue:
       type: object
       description: 'Une valeur telle qu''on la montre : masquée si elle porte sur
@@ -26326,6 +26484,14 @@ components:
           type: string
           minLength: 1
           maxLength: 200
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ReportKindEnum'
+          description: |-
+            Création seulement.
+
+            * `periodic` - Rapport de période
+            * `final` - Rapport final
         donor:
           type: string
           maxLength: 200
@@ -30772,6 +30938,8 @@ components:
           format: uuid
         title:
           type: string
+        kind:
+          $ref: '#/components/schemas/ReportKindEnum'
         donor:
           type: string
         period_start:
@@ -30838,6 +31006,7 @@ components:
       - frozen_by_name
       - id
       - included
+      - kind
       - lines
       - next_steps
       - organization_name
@@ -30934,6 +31103,14 @@ components:
       - on_time_pct
       - skipped
       - steps_total
+    ReportKindEnum:
+      enum:
+      - periodic
+      - final
+      type: string
+      description: |-
+        * `periodic` - Rapport de période
+        * `final` - Rapport final
     ReportLateCycle:
       type: object
       properties:
@@ -31038,6 +31215,15 @@ components:
           type: boolean
         can_create:
           type: boolean
+        can_create_final:
+          type: boolean
+          description: Pas encore de rapport final.
+        closed:
+          type: boolean
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
         program_start:
           type: string
           format: date
@@ -31051,7 +31237,10 @@ components:
             $ref: '#/components/schemas/ReportSummary'
       required:
       - can_create
+      - can_create_final
       - can_manage
+      - closed
+      - closed_at
       - program_end
       - program_start
       - reports
@@ -31143,6 +31332,8 @@ components:
           format: uuid
         title:
           type: string
+        kind:
+          $ref: '#/components/schemas/ReportKindEnum'
         donor:
           type: string
         period_start:
@@ -31169,6 +31360,7 @@ components:
       - frozen_at
       - frozen_by_name
       - id
+      - kind
       - period_end
       - period_start
       - status
@@ -31180,6 +31372,14 @@ components:
           type: string
           minLength: 1
           maxLength: 200
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ReportKindEnum'
+          description: |-
+            Création seulement.
+
+            * `periodic` - Rapport de période
+            * `final` - Rapport final
         donor:
           type: string
           maxLength: 200

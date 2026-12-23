@@ -92,12 +92,3 @@ export async function withdrawCooperative(form: FormData): Promise<void> {
   );
   refresh(String(form.get("organization_id") ?? ""));
 }
-
-/** Clôture le programme : plus d'inscription possible. */
-export async function closeProgram(form: FormData): Promise<void> {
-  const api = await getApi();
-  await api.POST("/api/v1/platform/programs/{id}/close/", {
-    params: { path: { id: String(form.get("program_id") ?? "") } },
-  });
-  refresh(String(form.get("organization_id") ?? ""));
-}

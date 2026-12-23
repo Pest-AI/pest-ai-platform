@@ -93,9 +93,11 @@ function Preview({
           Période : {formatDate(data.period_start)} au{" "}
           {formatDate(data.period_end)}
           {data.donor ? ` · ${data.donor}` : ""}
-          {data.frozen_at
-            ? ` · figé le ${formatDate(data.frozen_at)}`
-            : " · brouillon"}
+          {data.status === "final" && data.frozen_at
+            ? ` · rapport final, programme clôturé le ${formatDate(data.frozen_at)}`
+            : data.frozen_at
+              ? ` · figé le ${formatDate(data.frozen_at)}`
+              : " · brouillon"}
         </p>
         <hr className="my-5 border-ink/80" />
 
@@ -234,6 +236,7 @@ export default async function ReportPage({
   const excel = `/programme/rapports/${data.id}/excel?programme=${data.program_id}`;
   const pdf = `/programme/rapports/${data.id}/pdf?programme=${data.program_id}`;
   const included = new Set(data.included);
+  const isFinal = data.kind === "final";
 
   const hidden = (s: number) => (
     <>
@@ -405,26 +408,37 @@ export default async function ReportPage({
                       className={FIELD}
                     />
                   </label>
-                  <label className="block">
-                    <span className="text-[13px] font-semibold">Début</span>
-                    <input
-                      name="period_start"
-                      type="date"
-                      required
-                      defaultValue={data.period_start}
-                      className={FIELD}
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="text-[13px] font-semibold">Fin</span>
-                    <input
-                      name="period_end"
-                      type="date"
-                      required
-                      defaultValue={data.period_end}
-                      className={FIELD}
-                    />
-                  </label>
+                  {isFinal ? (
+                    <p className="text-[14px] text-muted sm:col-span-2">
+                      Rapport final : du début du programme (
+                      {formatDate(data.period_start)}) à sa clôture. PEST AI le
+                      fige en clôturant le programme.
+                      <input type="hidden" name="final" value="1" />
+                    </p>
+                  ) : (
+                    <>
+                      <label className="block">
+                        <span className="text-[13px] font-semibold">Début</span>
+                        <input
+                          name="period_start"
+                          type="date"
+                          required
+                          defaultValue={data.period_start}
+                          className={FIELD}
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="text-[13px] font-semibold">Fin</span>
+                        <input
+                          name="period_end"
+                          type="date"
+                          required
+                          defaultValue={data.period_end}
+                          className={FIELD}
+                        />
+                      </label>
+                    </>
+                  )}
                 </div>
                 {footer(1)}
               </Card>
@@ -575,7 +589,13 @@ export default async function ReportPage({
           {step === 4 ? (
             <>
               <Preview data={data} lines={data.lines} />
-              {editable ? (
+              {editable && isFinal ? (
+                <p className="mt-6 border-t border-line pt-5 text-[14px] text-muted">
+                  Ce rapport final sera figé par PEST AI au moment de clôturer
+                  le programme ; vous pouvez le compléter jusque-là.
+                </p>
+              ) : null}
+              {editable && !isFinal ? (
                 <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
                   <Link
                     href={`${base}&etape=3`}
