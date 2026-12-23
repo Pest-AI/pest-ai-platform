@@ -74,6 +74,11 @@ urlpatterns = [
         name="program-report-excel",
     ),
     path(
+        "programs/<uuid:pk>/reports/<uuid:report_pk>/export.pdf",
+        api.CarrierReportPdfView.as_view(),
+        name="program-report-pdf",
+    ),
+    path(
         "platform/programs/<uuid:pk>/values/<uuid:value_pk>/validate/",
         api.PlatformValueValidateView.as_view(),
         name="platform-program-value-validate",

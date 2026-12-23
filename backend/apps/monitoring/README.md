@@ -98,6 +98,14 @@ trajectoire : « sans jalon ». Ventilation par coopérative masquée sous 5 per
 | POST | `/api/v1/programs/<id>/reports/<rapport>/freeze/` | `programs.reports.manage` |
 | GET | `/api/v1/programs/<id>/reports/<rapport>/export.xlsx` | `programs.view` |
 
+## Export PDF (lot 43D2)
+
+`report_pdf.build` rend `templates/monitoring/report.html` avec WeasyPrint : couverture, résumé,
+cadre de résultats, une fiche par indicateur (graphique SVG simple, cumul pour une cible sur le
+total), rubriques libres, méthode. Police TeX Gyre Adventor et logo dans `report_assets/`.
+Dépendances système (Dockerfile et CI) : Pango, HarfBuzz (subset), fontconfig.
+Route : `GET /api/v1/programs/<id>/reports/<rapport>/export.pdf` (`programs.view`).
+
 ## À venir
 
-43D2 : export PDF (WeasyPrint, mise en page de la maquette v2). 43E : clôture et rapport final.
+43E : clôture du programme et rapport final.

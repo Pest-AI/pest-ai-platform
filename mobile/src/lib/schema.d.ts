@@ -6256,6 +6256,26 @@ export interface paths {
         patch: operations["programs_reports_partial_update"];
         trace?: never;
     };
+    "/api/v1/programs/{id}/reports/{report_pk}/export.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exporter le rapport (PDF)
+         * @description Mise en page du rapport au bailleur (lot 43D2) : couverture, cadre de résultats, un indicateur par fiche, rubriques libres, méthode. Chiffres masqués sous 5 personnes.
+         */
+        get: operations["programs_reports_export.pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/programs/{id}/reports/{report_pk}/export.xlsx": {
         parameters: {
             query?: never;
@@ -25994,6 +26014,30 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ReportDetail"];
                 };
+            };
+        };
+    };
+    "programs_reports_export.pdf_retrieve": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+                report_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Document PDF. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

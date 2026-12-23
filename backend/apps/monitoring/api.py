@@ -656,3 +656,26 @@ class CarrierReportExcelView(CarrierReportsMixin, APIView):
         response["Content-Disposition"] = f'attachment; filename="{name}.xlsx"'
         response["Cache-Control"] = "private, no-store"
         return response
+
+
+class CarrierReportPdfView(CarrierReportsMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Exporter le rapport (PDF)",
+        description="Mise en page du rapport au bailleur (lot 43D2) : couverture, cadre de "
+        "résultats, un indicateur par fiche, rubriques libres, méthode. Chiffres masqués sous "
+        "5 personnes.",
+        responses={(200, "application/pdf"): OpenApiResponse(description="Document PDF.")},
+    )
+    def get(self, request, pk, report_pk):
+        from django.http import HttpResponse
+
+        from apps.monitoring.report_pdf import build
+
+        program = self.program(request, pk)
+        r = self.report(program, report_pk)
+        response = HttpResponse(build(r), content_type="application/pdf")
+        name = slugify(r.title)[:60] or "rapport"
+        response["Content-Disposition"] = f'attachment; filename="{name}.pdf"'
+        response["Cache-Control"] = "private, no-store"
+        return response

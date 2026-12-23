@@ -232,6 +232,7 @@ export default async function ReportPage({
   const step = editable ? Math.min(4, Math.max(1, Number(etape) || 1)) : 4;
   const base = `/programme/rapports/${data.id}?programme=${data.program_id}`;
   const excel = `/programme/rapports/${data.id}/excel?programme=${data.program_id}`;
+  const pdf = `/programme/rapports/${data.id}/pdf?programme=${data.program_id}`;
   const included = new Set(data.included);
 
   const hidden = (s: number) => (
@@ -284,11 +285,18 @@ export default async function ReportPage({
             : `Rapport figé le ${data.frozen_at ? formatDate(data.frozen_at) : "—"}${data.frozen_by_name ? ` par ${data.frozen_by_name}` : ""} : ses chiffres ne changent plus.`
         }
         actions={
-          <Button asChild variant="secondary">
-            <a href={excel}>
-              <Download aria-hidden /> Excel
-            </a>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="secondary">
+              <a href={excel}>
+                <Download aria-hidden /> Excel
+              </a>
+            </Button>
+            <Button asChild variant="gold">
+              <a href={pdf}>
+                <Download aria-hidden /> Télécharger le PDF
+              </a>
+            </Button>
+          </div>
         }
       />
 
