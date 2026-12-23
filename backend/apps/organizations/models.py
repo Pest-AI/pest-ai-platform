@@ -83,6 +83,9 @@ class Organization(BaseModel, ArchivableModel):
     member_number_seq = models.PositiveIntegerField(default=0, editable=False)
     phone_number = models.CharField(max_length=16, blank=True, default="")
     email = models.EmailField(max_length=254, blank=True, default="")
+    # Espace de démonstration (commande `seed_demo`) : seules ces organisations sont archivées
+    # quand la démonstration est recréée. Jamais modifiable depuis l'API.
+    is_demo = models.BooleanField("organisation de démonstration", default=False, editable=False)
     parent_organization = models.ForeignKey(
         "self",
         null=True,
