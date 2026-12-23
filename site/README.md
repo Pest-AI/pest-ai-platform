@@ -36,3 +36,12 @@ remplacer : déposer le vrai fichier sous le même nom.
   (`src/lib/submissions.ts`, `src/content/resources.ts`).
 - Site 3 : vraies captures, vidéos et visite interactive du produit (espace de démonstration).
 - Site 4 : textes, référencement, performances, pages légales, bascule de pestai.africa.
+
+## Captures et vidéos du produit (lot Site 3)
+
+`public/produit/` : captures (WebP) et vidéos en boucle (MP4 H.264, sans son) des vrais écrans
+de PEST AI OS, prises sur l'espace de démonstration (`python manage.py seed_demo`) : noms et
+chiffres fictifs, jamais de données réelles. Utilisées par la section « Le produit, tel qu'il
+est » de l'accueil (`components/landing/ProductShowcase.tsx`) et la visite guidée de la page
+Produit (`components/produit/ProductTour.tsx`). Les vidéos ne se lancent que visibles, et
+jamais si le visiteur a demandé moins d'animations (l'affiche reste alors).

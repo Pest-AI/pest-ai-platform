@@ -185,9 +185,9 @@ export function Platform() {
             </div>
             <img
               src={dashboard.url}
-              alt="Tableau de bord de PEST AI OS : carte des parcelles, état phytosanitaire, problèmes détectés, rendements par zone et alertes"
-              width={1536}
-              height={1024}
+              alt="Cadre de résultats d'un programme dans PEST AI OS : indicateurs, valeur de départ, cible et réalisé"
+              width={1600}
+              height={1000}
               loading="lazy"
               className="block h-auto w-full"
             />

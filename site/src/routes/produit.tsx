@@ -3,6 +3,7 @@ import { Nav } from "@/components/landing/Nav";
 import { KeyFacts } from "@/components/landing/KeyFacts";
 import { FinalCta, Footer } from "@/components/landing/FinalCta";
 import { ProductHero } from "@/components/produit/ProductHero";
+import { ProductTour } from "@/components/produit/ProductTour";
 import { ProductComponents } from "@/components/produit/ProductComponents";
 import { ProductFlow } from "@/components/produit/ProductFlow";
 import { ProductActors } from "@/components/produit/ProductActors";
@@ -43,6 +44,7 @@ function ProduitPage() {
           { value: "Wolof · Pulaar", label: "langues des producteurs avec Fary" },
         ]}
       />
+      <ProductTour />
       <ProductComponents />
       <ProductFlow />
       <ProductActors />
