@@ -124,7 +124,7 @@ def withdraw_participant(participation: ProgramOrganization, *, by) -> ProgramOr
 
 
 @transaction.atomic
-def open_program(*, by, organization, cooperatives=(), manager=None, **data):
+def open_program(*, by, organization, cooperatives=(), manager=None, indicators=(), **data):
     """Lot 40 : assistant « Ouvrir un programme ». Crée le programme, inscrit les coopératives
     (partage agrégé) et désigne le gestionnaire du programme, en une seule fois : si une étape
     échoue, rien n'est créé. `manager` est une fonction appelée avec la porteuse, qui renvoie
@@ -136,5 +136,10 @@ def open_program(*, by, organization, cooperatives=(), manager=None, **data):
             continue
         seen.add(coop.pk)
         add_participant(program, by=by, organization=coop)
+    if indicators:
+        # Lot 43B : étape « Cadre de résultats » de l'assistant.
+        from apps.monitoring.services import set_framework
+
+        set_framework(program, by=by, items=list(indicators))
     invited = manager(organization) if manager else None
     return program, invited

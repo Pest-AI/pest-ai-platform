@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 
 import { getApi } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/errors";
+import { readItems } from "@/lib/monitoring";
 import { toInternationalPhone } from "@/lib/phone";
 
 export type OpenState =
@@ -60,6 +61,7 @@ export async function openProgram(
       start_date: start,
       end_date: end || null,
       cooperatives,
+      indicators: readItems(form.getAll("indicator")),
       manager: phone
         ? {
             phone_number: toInternationalPhone(phone, "SN"),

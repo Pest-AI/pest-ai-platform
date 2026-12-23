@@ -18,7 +18,8 @@ const PARTICIPANTS = ["cooperative", "union"];
 
 /**
  * Lot 28D (livré au lot 40) : « Ouvrir un programme », assistant pleine page. Porteuse,
- * programme, coopératives, gestionnaire, récapitulatif ; rien n'est créé avant la fin.
+ * programme, coopératives, cadre de résultats (lot 43B), gestionnaire, récapitulatif ; rien
+ * n'est créé avant la fin.
  */
 export default async function OpenProgramPage({
   searchParams,
@@ -53,6 +54,10 @@ export default async function OpenProgramPage({
     }
     if (!data.next) break;
   }
+  const [{ data: catalogue }, { data: crops }] = await Promise.all([
+    api.GET("/api/v1/platform/indicators/"),
+    api.GET("/api/v1/crops/"),
+  ]);
   const byName = (a: { name: string }, b: { name: string }) =>
     a.name.localeCompare(b.name, "fr");
   carriers.sort(byName);
@@ -84,11 +89,13 @@ export default async function OpenProgramPage({
       <PageHeader
         back={{ href: "/admin/organisations", label: "Organisations" }}
         title="Ouvrir un programme"
-        description="Cinq étapes : porteuse, programme, coopératives, gestionnaire, récapitulatif. Rien n'est créé avant « Ouvrir le programme »."
+        description="Six étapes : porteuse, programme, coopératives, cadre de résultats, gestionnaire, récapitulatif. Rien n'est créé avant « Ouvrir le programme »."
       />
       <ProgramWizard
         carriers={carriers}
         cooperatives={cooperatives}
+        catalogue={catalogue ?? []}
+        crops={(crops ?? []).map((c) => ({ code: c.code, name_fr: c.name_fr }))}
         initialCarrier={
           carriers.some((c) => c.id === sp.porteuse) ? (sp.porteuse ?? "") : ""
         }
