@@ -97,5 +97,8 @@ describe("onglets des référentiels dans la console (lot 33)", () => {
     expect(labelOf(ONG_NAV, "/programme")).toBe("Accueil");
     expect(labelOf(ONG_NAV, "/programme/cooperatives")).toBe("Coopératives");
     expect(labelOf(ONG_NAV, "/programme/cadre/abc")).toBe("Cadre de résultats");
+    expect(labelOf(ONG_NAV, "/programme/rapports/abc")).toBe(
+      "Rapports bailleurs",
+    );
   });
 });

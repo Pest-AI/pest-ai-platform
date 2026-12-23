@@ -80,6 +80,24 @@ trajectoire : « sans jalon ». Ventilation par coopérative masquée sous 5 per
 | POST | `/api/v1/platform/programs/<id>/values/<valeur>/validate/` | console |
 | GET | `/api/v1/platform/programs/<id>/values/<valeur>/evidence/<fichier>/` | console |
 
+## Rapports au bailleur (lot 43D1)
+
+- `ProgramReport` : brouillon préparé en 4 étapes (période, indicateurs, commentaires, aperçu),
+  puis figé. Rubriques libres facultatives : résumé, contexte, activités, difficultés, suite.
+- `reports.indicator_row` : mêmes règles que l'espace de l'ONG (masquage, cumul, état à la fin
+  de la période) ; une valeur déclarée soumise mais non validée est « provisoire ».
+- Figer (`reports.freeze`) : photo des lignes déjà masquées dans `snapshot` et verrouillage des
+  valeurs calculées ou validées de la période ; le rapport ne se modifie plus.
+- Export Excel (`report_excel.build`) : cadre de résultats, une feuille par indicateur,
+  commentaires, méthode et masquage.
+
+| Méthode | Route | Permission |
+|---|---|---|
+| GET, POST | `/api/v1/programs/<id>/reports/` | `programs.view` / `programs.reports.manage` |
+| GET, PATCH | `/api/v1/programs/<id>/reports/<rapport>/` | idem |
+| POST | `/api/v1/programs/<id>/reports/<rapport>/freeze/` | `programs.reports.manage` |
+| GET | `/api/v1/programs/<id>/reports/<rapport>/export.xlsx` | `programs.view` |
+
 ## À venir
 
-43D : rapports bailleurs (assistant, rapport figé, export Excel puis PDF).
+43D2 : export PDF (WeasyPrint, mise en page de la maquette v2). 43E : clôture et rapport final.

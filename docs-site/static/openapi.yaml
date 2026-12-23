@@ -12472,6 +12472,237 @@ paths:
                 items:
                   $ref: '#/components/schemas/ProgramParticipantFigures'
           description: ''
+  /api/v1/programs/{id}/reports/:
+    get:
+      operationId: programs_reports_list
+      description: Programme de l'organisation active ; celui d'une autre organisation
+        n'existe pas (404).
+      summary: Rapports au bailleur
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportList'
+          description: ''
+    post:
+      operationId: programs_reports_create
+      description: Crée un brouillon avec tous les indicateurs du programme.
+      summary: Préparer un rapport
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReportWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReportWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportDetail'
+          description: ''
+  /api/v1/programs/{id}/reports/{report_pk}/:
+    get:
+      operationId: programs_reports_retrieve
+      description: Programme de l'organisation active ; celui d'une autre organisation
+        n'existe pas (404).
+      summary: Rapport au bailleur
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: report_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportDetail'
+          description: ''
+    patch:
+      operationId: programs_reports_partial_update
+      description: Période, indicateurs retenus, commentaires. Un rapport figé ne
+        change plus.
+      summary: Modifier un brouillon de rapport
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: report_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReportWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedReportWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedReportWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportDetail'
+          description: ''
+  /api/v1/programs/{id}/reports/{report_pk}/export.xlsx:
+    get:
+      operationId: programs_reports_export.xlsx_retrieve
+      description: Programme de l'organisation active ; celui d'une autre organisation
+        n'existe pas (404).
+      summary: Exporter le rapport (Excel)
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: report_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: Classeur Excel.
+  /api/v1/programs/{id}/reports/{report_pk}/freeze/:
+    post:
+      operationId: programs_reports_freeze_create
+      description: 'Garde une photo des valeurs (masquées sous 5 personnes) et verrouille
+        les valeurs calculées ou validées utilisées : un recalcul ne les change plus.'
+      summary: Figer le rapport
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: report_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportDetail'
+          description: ''
   /api/v1/programs/{id}/values/{value_pk}/evidence/{file_pk}/:
     get:
       operationId: programs_values_evidence_retrieve
@@ -26053,6 +26284,48 @@ components:
           maxLength: 255
         notes:
           type: string
+    PatchedReportWriteRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        donor:
+          type: string
+          maxLength: 200
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        summary:
+          type: string
+          maxLength: 10000
+        context:
+          type: string
+          maxLength: 10000
+        activities:
+          type: string
+          maxLength: 10000
+        difficulties:
+          type: string
+          maxLength: 10000
+        next_steps:
+          type: string
+          maxLength: 10000
+        included:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 60
+        indicator_comments:
+          type: object
+          additionalProperties:
+            type: string
+            maxLength: 2000
     PatchedSoilInputDoseWriteRequest:
       type: object
       properties:
@@ -30456,6 +30729,90 @@ components:
       - high_kg
       - low_kg
       - real_yield_t_ha
+    ReportDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        donor:
+          type: string
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/ReportStatusEnum'
+        frozen_at:
+          type: string
+          format: date-time
+          nullable: true
+        frozen_by_name:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        program_id:
+          type: string
+          format: uuid
+        program_name:
+          type: string
+        organization_name:
+          type: string
+        included:
+          type: array
+          items:
+            type: string
+            format: uuid
+        summary:
+          type: string
+        context:
+          type: string
+        activities:
+          type: string
+        difficulties:
+          type: string
+        next_steps:
+          type: string
+        can_manage:
+          type: boolean
+        choices:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportLine'
+          description: Tous les indicateurs (brouillon).
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportLine'
+          description: Lignes du rapport (photo si figé).
+      required:
+      - activities
+      - can_manage
+      - choices
+      - context
+      - created_at
+      - difficulties
+      - donor
+      - frozen_at
+      - frozen_by_name
+      - id
+      - included
+      - lines
+      - next_steps
+      - organization_name
+      - period_end
+      - period_start
+      - program_id
+      - program_name
+      - status
+      - summary
+      - title
     ReportField:
       type: object
       properties:
@@ -30561,6 +30918,119 @@ components:
       - key_steps_late
       - local_name
       - producer
+    ReportLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        title:
+          type: string
+        level:
+          type: string
+        kind:
+          type: string
+        unit:
+          type: string
+        cumulative:
+          type: boolean
+        method_status:
+          type: string
+        method:
+          type: string
+        source:
+          type: string
+        frequency:
+          type: string
+        baseline:
+          type: string
+          nullable: true
+        baseline_date:
+          type: string
+          format: date
+          nullable: true
+        target:
+          type: string
+          nullable: true
+        period_value:
+          $ref: '#/components/schemas/ReportNumber'
+        to_date:
+          $ref: '#/components/schemas/ReportNumber'
+        provisional:
+          type: boolean
+        status:
+          type: string
+        status_label:
+          type: string
+        progress:
+          type: integer
+          nullable: true
+        comment:
+          type: string
+        periods:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportPeriod'
+      required:
+      - baseline
+      - baseline_date
+      - code
+      - comment
+      - cumulative
+      - frequency
+      - id
+      - kind
+      - level
+      - method
+      - method_status
+      - period_value
+      - periods
+      - progress
+      - provisional
+      - source
+      - status
+      - status_label
+      - target
+      - title
+      - to_date
+      - unit
+    ReportList:
+      type: object
+      properties:
+        can_manage:
+          type: boolean
+        can_create:
+          type: boolean
+        program_start:
+          type: string
+          format: date
+        program_end:
+          type: string
+          format: date
+          nullable: true
+        reports:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportSummary'
+      required:
+      - can_create
+      - can_manage
+      - program_end
+      - program_start
+      - reports
+    ReportNumber:
+      type: object
+      properties:
+        value:
+          type: string
+          nullable: true
+        masked:
+          type: boolean
+      required:
+      - masked
+      - value
     ReportOrg:
       type: object
       properties:
@@ -30571,6 +31041,28 @@ components:
       required:
       - id
       - name
+    ReportPeriod:
+      type: object
+      properties:
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        provisional:
+          type: boolean
+        value:
+          type: string
+          nullable: true
+        masked:
+          type: boolean
+      required:
+      - masked
+      - period_end
+      - period_start
+      - provisional
+      - value
     ReportProblem:
       type: object
       properties:
@@ -30598,6 +31090,96 @@ components:
       - cycles
       - parcels
       - producers
+    ReportStatusEnum:
+      enum:
+      - draft
+      - frozen
+      - final
+      type: string
+      description: |-
+        * `draft` - Brouillon
+        * `frozen` - Figé
+        * `final` - Rapport final
+    ReportSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        donor:
+          type: string
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/ReportStatusEnum'
+        frozen_at:
+          type: string
+          format: date-time
+          nullable: true
+        frozen_by_name:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - donor
+      - frozen_at
+      - frozen_by_name
+      - id
+      - period_end
+      - period_start
+      - status
+      - title
+    ReportWriteRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        donor:
+          type: string
+          maxLength: 200
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        summary:
+          type: string
+          maxLength: 10000
+        context:
+          type: string
+          maxLength: 10000
+        activities:
+          type: string
+          maxLength: 10000
+        difficulties:
+          type: string
+          maxLength: 10000
+        next_steps:
+          type: string
+          maxLength: 10000
+        included:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 60
+        indicator_comments:
+          type: object
+          additionalProperties:
+            type: string
+            maxLength: 2000
     ResearchCaseStatusEnum:
       enum:
       - proposed

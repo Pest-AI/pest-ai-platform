@@ -219,7 +219,12 @@ export const ONG_NAV: NavSection[] = [
         match: ["/programme/cooperatives"],
       },
       { label: "Carte", icon: "map" },
-      { label: "Rapports bailleurs", icon: "scroll" },
+      {
+        label: "Rapports bailleurs",
+        icon: "scroll",
+        href: "/programme/rapports",
+        match: ["/programme/rapports"],
+      },
     ],
   },
 ];

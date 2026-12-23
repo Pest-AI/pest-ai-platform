@@ -56,6 +56,23 @@ urlpatterns = [
         api.CarrierEvidenceView.as_view(),
         name="program-value-evidence",
     ),
+    # Lot 43D : rapports au bailleur.
+    path("programs/<uuid:pk>/reports/", api.CarrierReportsView.as_view(), name="program-reports"),
+    path(
+        "programs/<uuid:pk>/reports/<uuid:report_pk>/",
+        api.CarrierReportView.as_view(),
+        name="program-report",
+    ),
+    path(
+        "programs/<uuid:pk>/reports/<uuid:report_pk>/freeze/",
+        api.CarrierReportFreezeView.as_view(),
+        name="program-report-freeze",
+    ),
+    path(
+        "programs/<uuid:pk>/reports/<uuid:report_pk>/export.xlsx",
+        api.CarrierReportExcelView.as_view(),
+        name="program-report-excel",
+    ),
     path(
         "platform/programs/<uuid:pk>/values/<uuid:value_pk>/validate/",
         api.PlatformValueValidateView.as_view(),

@@ -9,6 +9,7 @@ from __future__ import annotations
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.http import FileResponse, Http404
 from django.utils import timezone
+from django.utils.text import slugify
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -18,9 +19,9 @@ from rest_framework.views import APIView
 
 from apps.core.permissions import PlatformPermission
 from apps.files.services import open_content
-from apps.monitoring import selectors, services
+from apps.monitoring import reports, selectors, services
 from apps.monitoring import serializers as S
-from apps.monitoring.models import Indicator, IndicatorValue
+from apps.monitoring.models import Indicator, IndicatorValue, ProgramReport, ReportStatus
 from apps.programs.api import CarrierMixin
 from apps.programs.models import Program, ProgramStatus
 
@@ -472,3 +473,186 @@ class PlatformEvidenceView(PlatformMixin, APIView):
     )
     def get(self, request, pk, value_pk, file_pk):
         return _evidence_response(self.program(pk), value_pk, file_pk)
+
+
+# ── Lot 43D : rapports au bailleur ───────────────────────────────────────
+
+
+def _report_summary(r) -> dict:
+    return {
+        "id": r.pk,
+        "title": r.title,
+        "donor": r.donor,
+        "period_start": r.period_start,
+        "period_end": r.period_end,
+        "status": r.status,
+        "frozen_at": r.frozen_at,
+        "frozen_by_name": _name(r.frozen_by),
+        "created_at": r.created_at,
+    }
+
+
+def _can_report(request, program) -> bool:
+    return (
+        request.workspace.has_permission("programs.reports.manage")
+        and program.status != ProgramStatus.CLOSED
+    )
+
+
+class CarrierReportsMixin(CarrierMixin):
+    required_permissions = {
+        "GET": "programs.view",
+        "POST": "programs.reports.manage",
+        "PATCH": "programs.reports.manage",
+    }
+
+    def report(self, program, report_pk):
+        r = (
+            ProgramReport.objects.select_related("program__organization", "frozen_by")
+            .filter(pk=report_pk, program=program)
+            .first()
+        )
+        if r is None:
+            raise NotFound("Rapport introuvable.")
+        return r
+
+    def detail(self, request, r) -> dict:
+        draft = r.status == ReportStatus.DRAFT
+        if draft:
+            services.ensure_fresh(r.program)
+        everything = (
+            [
+                reports.indicator_row(pi, r)
+                for pi in r.program.indicators.filter(retired_at__isnull=True)
+                .select_related("indicator", "crop", "program")
+                .prefetch_related("milestones", "values")
+            ]
+            if draft
+            else []
+        )
+        chosen = set(r.included)
+        return {
+            **_report_summary(r),
+            "program_id": r.program_id,
+            "program_name": r.program.name,
+            "organization_name": r.program.organization.name,
+            "included": r.included,
+            "summary": r.summary,
+            "context": r.context,
+            "activities": r.activities,
+            "difficulties": r.difficulties,
+            "next_steps": r.next_steps,
+            "can_manage": draft and _can_report(request, r.program),
+            "choices": everything,
+            "lines": [x for x in everything if x["id"] in chosen] if draft else reports.rows(r),
+        }
+
+
+class CarrierReportsView(CarrierReportsMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        operation_id="programs_reports_list",
+        summary="Rapports au bailleur",
+        responses=S.ReportListSerializer,
+    )
+    def get(self, request, pk):
+        program = self.program(request, pk)
+        qs = ProgramReport.objects.filter(program=program).select_related("frozen_by")
+        return Response(
+            S.ReportListSerializer(
+                {
+                    "can_manage": _can_report(request, program),
+                    "can_create": _can_report(request, program)
+                    and program.monitoring_started_at is not None,
+                    "program_start": program.start_date,
+                    "program_end": program.end_date,
+                    "reports": [_report_summary(r) for r in qs],
+                }
+            ).data
+        )
+
+    @extend_schema(
+        tags=TAG,
+        summary="Préparer un rapport",
+        description="Crée un brouillon avec tous les indicateurs du programme.",
+        request=S.ReportWriteSerializer,
+        responses={201: S.ReportDetailSerializer},
+    )
+    def post(self, request, pk):
+        program = self.program(request, pk)
+        s = S.ReportWriteSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        data = s.validated_data
+        if not data.get("period_start") or not data.get("period_end"):
+            raise ValidationError({"period_start": "Indiquez le début et la fin de la période."})
+        r = _run(reports.create_report, program, by=request.user, **data)
+        return Response(S.ReportDetailSerializer(self.detail(request, r)).data, status=201)
+
+
+class CarrierReportView(CarrierReportsMixin, APIView):
+    @extend_schema(tags=TAG, summary="Rapport au bailleur", responses=S.ReportDetailSerializer)
+    def get(self, request, pk, report_pk):
+        program = self.program(request, pk)
+        return Response(
+            S.ReportDetailSerializer(self.detail(request, self.report(program, report_pk))).data
+        )
+
+    @extend_schema(
+        tags=TAG,
+        summary="Modifier un brouillon de rapport",
+        description="Période, indicateurs retenus, commentaires. Un rapport figé ne change plus.",
+        request=S.ReportWriteSerializer,
+        responses=S.ReportDetailSerializer,
+    )
+    def patch(self, request, pk, report_pk):
+        program = self.program(request, pk)
+        r = self.report(program, report_pk)
+        s = S.ReportWriteSerializer(data=request.data, partial=True)
+        s.is_valid(raise_exception=True)
+        r = _run(reports.update_report, r, by=request.user, **s.validated_data)
+        return Response(S.ReportDetailSerializer(self.detail(request, r)).data)
+
+
+class CarrierReportFreezeView(CarrierReportsMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Figer le rapport",
+        description="Garde une photo des valeurs (masquées sous 5 personnes) et verrouille les "
+        "valeurs calculées ou validées utilisées : un recalcul ne les change plus.",
+        request=None,
+        responses=S.ReportDetailSerializer,
+    )
+    def post(self, request, pk, report_pk):
+        program = self.program(request, pk)
+        r = _run(reports.freeze, self.report(program, report_pk), by=request.user)
+        r.refresh_from_db()
+        return Response(S.ReportDetailSerializer(self.detail(request, r)).data)
+
+
+class CarrierReportExcelView(CarrierReportsMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Exporter le rapport (Excel)",
+        responses={
+            (
+                200,
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            ): OpenApiResponse(description="Classeur Excel.")
+        },
+    )
+    def get(self, request, pk, report_pk):
+        from django.http import HttpResponse
+
+        from apps.monitoring.report_excel import build
+
+        program = self.program(request, pk)
+        r = self.report(program, report_pk)
+        content = build(r)
+        response = HttpResponse(
+            content,
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        name = slugify(r.title)[:60] or "rapport"
+        response["Content-Disposition"] = f'attachment; filename="{name}.xlsx"'
+        response["Cache-Control"] = "private, no-store"
+        return response
