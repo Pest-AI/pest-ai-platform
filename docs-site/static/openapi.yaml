@@ -9833,6 +9833,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/FixedCost'
           description: ''
+  /api/v1/platform/indicators/:
+    get:
+      operationId: platform_indicators_list
+      description: Indicateurs que PEST AI peut installer dans le cadre de résultats
+        d'un programme. Un indicateur dont la méthode est « à valider » n'est pas
+        encore calculé.
+      summary: Catalogue des indicateurs
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Indicator'
+          description: ''
   /api/v1/platform/offers/:
     get:
       operationId: platform_offers_list
@@ -10649,6 +10669,109 @@ paths:
               schema:
                 $ref: '#/components/schemas/Program'
           description: ''
+  /api/v1/platform/programs/{id}/framework/:
+    get:
+      operationId: platform_programs_framework_retrieve
+      description: Indicateurs du programme avec valeur de départ, cible, jalons,
+        dernière valeur et valeur de départ proposée (calculée avant le début du programme).
+        Une valeur qui porte sur moins de 5 personnes est masquée.
+      summary: Cadre de résultats d'un programme
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Framework'
+          description: ''
+    put:
+      operationId: platform_programs_framework_update
+      description: 'Remplace la liste des indicateurs du programme : les nouveaux
+        reçoivent leur code (I.1, E.1, P.1…), ceux qui ne sont plus dans la liste
+        sont retirés (jamais supprimés).'
+      summary: Installer le cadre de résultats
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FrameworkWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FrameworkWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FrameworkWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Framework'
+          description: ''
+  /api/v1/platform/programs/{id}/framework/{indicator_pk}/:
+    patch:
+      operationId: platform_programs_framework_partial_update
+      description: Valeur de départ (avec sa date et sa source), cible, fréquence,
+        libellé et jalons (la liste envoyée remplace la précédente). La fréquence
+        ne change plus après le démarrage.
+      summary: Modifier un indicateur du programme
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: indicator_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProgramIndicatorWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedProgramIndicatorWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedProgramIndicatorWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Framework'
+          description: ''
   /api/v1/platform/programs/{id}/participants/:
     post:
       operationId: platform_programs_participants_create
@@ -10711,6 +10834,55 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Program'
+          description: ''
+  /api/v1/platform/programs/{id}/recompute/:
+    post:
+      operationId: platform_programs_recompute_create
+      description: Relance le calcul tout de suite. Les valeurs figées dans un rapport
+        ne changent pas ; un programme clôturé ou pas encore démarré n'est pas calculé.
+      summary: Recalculer les indicateurs
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Framework'
+          description: ''
+  /api/v1/platform/programs/{id}/start/:
+    post:
+      operationId: platform_programs_start_create
+      description: Chaque indicateur doit avoir une valeur de départ et une cible
+        (sauf ceux dont la méthode reste à valider). Le programme passe « en suivi
+        » et les indicateurs sont calculés tout de suite.
+      summary: Démarrer le suivi du programme
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Framework'
           description: ''
   /api/v1/platform/programs/open/:
     post:
@@ -18312,6 +18484,75 @@ components:
           maxLength: 4000
       required:
       - outcome
+    Framework:
+      type: object
+      properties:
+        program_id:
+          type: string
+          format: uuid
+        program_name:
+          type: string
+        organization_name:
+          type: string
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          nullable: true
+        status:
+          type: string
+        monitoring_started_at:
+          type: string
+          format: date-time
+          nullable: true
+        indicators_computed_at:
+          type: string
+          format: date-time
+          nullable: true
+        missing_for_start:
+          type: array
+          items:
+            type: string
+        indicators:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProgramIndicator'
+      required:
+      - end_date
+      - indicators
+      - indicators_computed_at
+      - missing_for_start
+      - monitoring_started_at
+      - organization_name
+      - program_id
+      - program_name
+      - start_date
+      - status
+    FrameworkItemRequest:
+      type: object
+      properties:
+        indicator:
+          type: string
+          minLength: 1
+          description: Code du catalogue.
+          pattern: ^[-a-zA-Z0-9_]+$
+        crop:
+          type: string
+          nullable: true
+          description: Code de la culture.
+      required:
+      - indicator
+    FrameworkWriteRequest:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FrameworkItemRequest'
+      required:
+      - items
     FreshnessEnum:
       enum:
       - fresh
@@ -18931,6 +19172,155 @@ components:
         * `moderate` - Modéré
         * `minor` - Secondaire
         * `unknown` - Inconnu
+    Indicator:
+      type: object
+      properties:
+        code:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          readOnly: true
+        unit:
+          type: string
+          readOnly: true
+          description: t/ha, t, %, producteurs…
+        level:
+          allOf:
+          - $ref: '#/components/schemas/IndicatorLevelEnum'
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/IndicatorKindEnum'
+          readOnly: true
+        method_status:
+          allOf:
+          - $ref: '#/components/schemas/IndicatorMethodStatusEnum'
+          readOnly: true
+        computable:
+          type: boolean
+          readOnly: true
+        needs_crop:
+          type: boolean
+          readOnly: true
+          description: L'indicateur se calcule pour une culture (rendement).
+        direction:
+          allOf:
+          - $ref: '#/components/schemas/IndicatorDirectionEnum'
+          readOnly: true
+        default_frequency:
+          allOf:
+          - $ref: '#/components/schemas/MonitoringFrequencyEnum'
+          readOnly: true
+        method:
+          type: string
+          readOnly: true
+          description: Méthode de calcul, en clair.
+        source:
+          type: string
+          readOnly: true
+        breakdowns:
+          readOnly: true
+          description: Ventilations possibles.
+      required:
+      - breakdowns
+      - code
+      - computable
+      - default_frequency
+      - direction
+      - kind
+      - level
+      - method
+      - method_status
+      - name
+      - needs_crop
+      - source
+      - unit
+    IndicatorDirectionEnum:
+      enum:
+      - increase
+      - decrease
+      type: string
+      description: |-
+        * `increase` - À la hausse
+        * `decrease` - À la baisse
+    IndicatorKindEnum:
+      enum:
+      - computed
+      - declared
+      type: string
+      description: |-
+        * `computed` - Calculé
+        * `declared` - Déclaré
+    IndicatorLevelEnum:
+      enum:
+      - impact
+      - outcome
+      - output
+      type: string
+      description: |-
+        * `impact` - Impact
+        * `outcome` - Effet
+        * `output` - Produit
+    IndicatorMethodStatusEnum:
+      enum:
+      - validated
+      - to_validate
+      type: string
+      description: |-
+        * `validated` - Validée
+        * `to_validate` - À valider
+    IndicatorValue:
+      type: object
+      description: 'Une valeur telle qu''on la montre : masquée si elle porte sur
+        moins de 5 personnes.'
+      properties:
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        masked:
+          type: boolean
+        numerator:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,3})?$
+          nullable: true
+        denominator:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,3})?$
+          nullable: true
+        breakdowns:
+          type: object
+          additionalProperties: {}
+        source:
+          type: string
+        computed_at:
+          type: string
+          format: date-time
+          nullable: true
+        locked:
+          type: boolean
+      required:
+      - breakdowns
+      - computed_at
+      - denominator
+      - locked
+      - masked
+      - numerator
+      - period_end
+      - period_start
+      - source
+      - value
     Invitation:
       type: object
       properties:
@@ -20249,6 +20639,44 @@ components:
         * `field_kit` - Kit de terrain
         * `laboratory` - Laboratoire
         * `sensor` - Capteur installé
+    Milestone:
+      type: object
+      properties:
+        due_date:
+          type: string
+          format: date
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - due_date
+      - value
+    MilestoneRequest:
+      type: object
+      properties:
+        due_date:
+          type: string
+          format: date
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - due_date
+      - value
+    MonitoringFrequencyEnum:
+      enum:
+      - monthly
+      - quarterly
+      - semiannual
+      - annual
+      type: string
+      description: |-
+        * `monthly` - Mensuelle
+        * `quarterly` - Trimestrielle
+        * `semiannual` - Semestrielle
+        * `annual` - Annuelle
     MonthlyBudget:
       type: object
       properties:
@@ -21434,6 +21862,12 @@ components:
           - $ref: '#/components/schemas/OpenManagerRequest'
           nullable: true
           description: Gestionnaire du programme (facultatif).
+        indicators:
+          type: array
+          items:
+            $ref: '#/components/schemas/FrameworkItemRequest'
+          description: 'Lot 43B : cadre de résultats, indicateurs choisis dans le
+            catalogue.'
       required:
       - name
       - organization
@@ -24563,6 +24997,35 @@ components:
           type: string
           description: Liste, date.
           maxLength: 250
+    PatchedProgramIndicatorWriteRequest:
+      type: object
+      properties:
+        label:
+          type: string
+          maxLength: 200
+        frequency:
+          $ref: '#/components/schemas/MonitoringFrequencyEnum'
+        baseline_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        baseline_date:
+          type: string
+          format: date
+          nullable: true
+        baseline_source:
+          type: string
+          maxLength: 300
+        target_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        milestones:
+          type: array
+          items:
+            $ref: '#/components/schemas/MilestoneRequest'
     PatchedProgramWriteRequest:
       type: object
       properties:
@@ -26895,6 +27358,17 @@ components:
           format: date-time
           readOnly: true
           nullable: true
+        monitoring_started_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        indicators_computed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: Dernier calcul des indicateurs.
         participants:
           type: array
           items:
@@ -26910,6 +27384,8 @@ components:
       - description
       - end_date
       - id
+      - indicators_computed_at
+      - monitoring_started_at
       - name
       - organization
       - organization_name
@@ -26917,6 +27393,75 @@ components:
       - start_date
       - status
       - zone
+    ProgramIndicator:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        title:
+          type: string
+        label:
+          type: string
+        indicator:
+          $ref: '#/components/schemas/Indicator'
+        crop:
+          type: string
+          nullable: true
+        crop_name:
+          type: string
+          nullable: true
+        frequency:
+          $ref: '#/components/schemas/MonitoringFrequencyEnum'
+        baseline_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        baseline_date:
+          type: string
+          format: date
+          nullable: true
+        baseline_source:
+          type: string
+        target_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        milestones:
+          type: array
+          items:
+            $ref: '#/components/schemas/Milestone'
+        last_value:
+          allOf:
+          - $ref: '#/components/schemas/IndicatorValue'
+          nullable: true
+        values_count:
+          type: integer
+        suggested_baseline:
+          allOf:
+          - $ref: '#/components/schemas/ShownValue'
+          nullable: true
+      required:
+      - baseline_date
+      - baseline_source
+      - baseline_value
+      - code
+      - crop
+      - crop_name
+      - frequency
+      - id
+      - indicator
+      - label
+      - last_value
+      - milestones
+      - suggested_baseline
+      - target_value
+      - title
+      - values_count
     ProgramOverview:
       type: object
       properties:
@@ -29537,6 +30082,45 @@ components:
         * `female` - Femme
         * `male` - Homme
         * `unspecified` - Non précisé
+    ShownValue:
+      type: object
+      description: 'Une valeur telle qu''on la montre : masquée si elle porte sur
+        moins de 5 personnes.'
+      properties:
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        masked:
+          type: boolean
+        numerator:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,3})?$
+          nullable: true
+        denominator:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,3})?$
+          nullable: true
+        breakdowns:
+          type: object
+          additionalProperties: {}
+      required:
+      - breakdowns
+      - denominator
+      - masked
+      - numerator
+      - period_end
+      - period_start
+      - value
     SideEnum:
       enum:
       - a

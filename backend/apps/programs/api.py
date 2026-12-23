@@ -295,8 +295,11 @@ class ProgramOverviewView(CarrierMixin, APIView):
         responses=S.ProgramOverviewSerializer,
     )
     def get(self, request, pk):
+        from apps.monitoring.services import ensure_fresh
 
         program = self.program(request, pk)
+        # Lot 43B : sans tâche planifiée, les indicateurs se recalculent ici (plus de 24 h).
+        ensure_fresh(program)
         data = aggregates.overview(program)
         data["program"] = program
         return Response(S.ProgramOverviewSerializer(data).data)

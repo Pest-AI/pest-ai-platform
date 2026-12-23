@@ -4916,6 +4916,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/indicators/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Catalogue des indicateurs
+         * @description Indicateurs que PEST AI peut installer dans le cadre de résultats d'un programme. Un indicateur dont la méthode est « à valider » n'est pas encore calculé.
+         */
+        get: operations["platform_indicators_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/offers/": {
         parameters: {
             query?: never;
@@ -5309,6 +5329,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/programs/{id}/framework/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cadre de résultats d'un programme
+         * @description Indicateurs du programme avec valeur de départ, cible, jalons, dernière valeur et valeur de départ proposée (calculée avant le début du programme). Une valeur qui porte sur moins de 5 personnes est masquée.
+         */
+        get: operations["platform_programs_framework_retrieve"];
+        /**
+         * Installer le cadre de résultats
+         * @description Remplace la liste des indicateurs du programme : les nouveaux reçoivent leur code (I.1, E.1, P.1…), ceux qui ne sont plus dans la liste sont retirés (jamais supprimés).
+         */
+        put: operations["platform_programs_framework_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/programs/{id}/framework/{indicator_pk}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier un indicateur du programme
+         * @description Valeur de départ (avec sa date et sa source), cible, fréquence, libellé et jalons (la liste envoyée remplace la précédente). La fréquence ne change plus après le démarrage.
+         */
+        patch: operations["platform_programs_framework_partial_update"];
+        trace?: never;
+    };
     "/api/v1/platform/programs/{id}/participants/": {
         parameters: {
             query?: never;
@@ -5340,6 +5404,46 @@ export interface paths {
         put?: never;
         /** Retirer une coopérative */
         post: operations["platform_programs_participants_withdraw_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/programs/{id}/recompute/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recalculer les indicateurs
+         * @description Relance le calcul tout de suite. Les valeurs figées dans un rapport ne changent pas ; un programme clôturé ou pas encore démarré n'est pas calculé.
+         */
+        post: operations["platform_programs_recompute_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/programs/{id}/start/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Démarrer le suivi du programme
+         * @description Chaque indicateur doit avoir une valeur de départ et une cible (sauf ceux dont la méthode reste à valider). Le programme passe « en suivi » et les indicateurs sont calculés tout de suite.
+         */
+        post: operations["platform_programs_start_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8667,6 +8771,32 @@ export interface components {
             outcome: components["schemas"]["OutcomeEnum"];
             note?: string;
         };
+        Framework: {
+            /** Format: uuid */
+            program_id: string;
+            program_name: string;
+            organization_name: string;
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string | null;
+            status: string;
+            /** Format: date-time */
+            monitoring_started_at: string | null;
+            /** Format: date-time */
+            indicators_computed_at: string | null;
+            missing_for_start: string[];
+            indicators: components["schemas"]["ProgramIndicator"][];
+        };
+        FrameworkItemRequest: {
+            /** @description Code du catalogue. */
+            indicator: string;
+            /** @description Code de la culture. */
+            crop?: string | null;
+        };
+        FrameworkWriteRequest: {
+            items: components["schemas"]["FrameworkItemRequest"][];
+        };
         /**
          * @description * `fresh` - fresh
          *     * `stale` - stale
@@ -8940,6 +9070,71 @@ export interface components {
          * @enum {string}
          */
         ImportanceEnum: "major" | "moderate" | "minor" | "unknown";
+        Indicator: {
+            readonly code: string;
+            readonly name: string;
+            /** @description t/ha, t, %, producteurs… */
+            readonly unit: string;
+            readonly level: components["schemas"]["IndicatorLevelEnum"];
+            readonly kind: components["schemas"]["IndicatorKindEnum"];
+            readonly method_status: components["schemas"]["IndicatorMethodStatusEnum"];
+            readonly computable: boolean;
+            /** @description L'indicateur se calcule pour une culture (rendement). */
+            readonly needs_crop: boolean;
+            readonly direction: components["schemas"]["IndicatorDirectionEnum"];
+            readonly default_frequency: components["schemas"]["MonitoringFrequencyEnum"];
+            /** @description Méthode de calcul, en clair. */
+            readonly method: string;
+            readonly source: string;
+            /** @description Ventilations possibles. */
+            readonly breakdowns: unknown;
+        };
+        /**
+         * @description * `increase` - À la hausse
+         *     * `decrease` - À la baisse
+         * @enum {string}
+         */
+        IndicatorDirectionEnum: "increase" | "decrease";
+        /**
+         * @description * `computed` - Calculé
+         *     * `declared` - Déclaré
+         * @enum {string}
+         */
+        IndicatorKindEnum: "computed" | "declared";
+        /**
+         * @description * `impact` - Impact
+         *     * `outcome` - Effet
+         *     * `output` - Produit
+         * @enum {string}
+         */
+        IndicatorLevelEnum: "impact" | "outcome" | "output";
+        /**
+         * @description * `validated` - Validée
+         *     * `to_validate` - À valider
+         * @enum {string}
+         */
+        IndicatorMethodStatusEnum: "validated" | "to_validate";
+        /** @description Une valeur telle qu'on la montre : masquée si elle porte sur moins de 5 personnes. */
+        IndicatorValue: {
+            /** Format: date */
+            period_start: string;
+            /** Format: date */
+            period_end: string;
+            /** Format: decimal */
+            value: string | null;
+            masked: boolean;
+            /** Format: decimal */
+            numerator: string | null;
+            /** Format: decimal */
+            denominator: string | null;
+            breakdowns: {
+                [key: string]: unknown;
+            };
+            source: string;
+            /** Format: date-time */
+            computed_at: string | null;
+            locked: boolean;
+        };
         Invitation: {
             /** Format: uuid */
             organization: string;
@@ -9464,6 +9659,26 @@ export interface components {
          * @enum {string}
          */
         MethodEnum: "field_kit" | "laboratory" | "sensor";
+        Milestone: {
+            /** Format: date */
+            due_date: string;
+            /** Format: decimal */
+            value: string;
+        };
+        MilestoneRequest: {
+            /** Format: date */
+            due_date: string;
+            /** Format: decimal */
+            value: string;
+        };
+        /**
+         * @description * `monthly` - Mensuelle
+         *     * `quarterly` - Trimestrielle
+         *     * `semiannual` - Semestrielle
+         *     * `annual` - Annuelle
+         * @enum {string}
+         */
+        MonitoringFrequencyEnum: "monthly" | "quarterly" | "semiannual" | "annual";
         MonthlyBudget: {
             /** Format: uuid */
             readonly id: string;
@@ -9929,6 +10144,8 @@ export interface components {
             cooperatives?: string[];
             /** @description Gestionnaire du programme (facultatif). */
             manager?: components["schemas"]["OpenManagerRequest"] | null;
+            /** @description Lot 43B : cadre de résultats, indicateurs choisis dans le catalogue. */
+            indicators?: components["schemas"]["FrameworkItemRequest"][];
         };
         OpenProgramResult: {
             program: components["schemas"]["Program"];
@@ -11368,6 +11585,18 @@ export interface components {
             /** @description Liste, date. */
             source?: string;
         };
+        PatchedProgramIndicatorWriteRequest: {
+            label?: string;
+            frequency?: components["schemas"]["MonitoringFrequencyEnum"];
+            /** Format: decimal */
+            baseline_value?: string | null;
+            /** Format: date */
+            baseline_date?: string | null;
+            baseline_source?: string;
+            /** Format: decimal */
+            target_value?: string | null;
+            milestones?: components["schemas"]["MilestoneRequest"][];
+        };
         PatchedProgramWriteRequest: {
             /**
              * Format: uuid
@@ -12362,9 +12591,38 @@ export interface components {
             readonly status: components["schemas"]["ProgramStatusEnum"];
             /** Format: date-time */
             readonly closed_at: string | null;
+            /** Format: date-time */
+            readonly monitoring_started_at: string | null;
+            /**
+             * Format: date-time
+             * @description Dernier calcul des indicateurs.
+             */
+            readonly indicators_computed_at: string | null;
             readonly participants: components["schemas"]["Participant"][];
             /** Format: date-time */
             readonly created_at: string;
+        };
+        ProgramIndicator: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            title: string;
+            label: string;
+            indicator: components["schemas"]["Indicator"];
+            crop: string | null;
+            crop_name: string | null;
+            frequency: components["schemas"]["MonitoringFrequencyEnum"];
+            /** Format: decimal */
+            baseline_value: string | null;
+            /** Format: date */
+            baseline_date: string | null;
+            baseline_source: string;
+            /** Format: decimal */
+            target_value: string | null;
+            milestones: components["schemas"]["Milestone"][];
+            last_value: components["schemas"]["IndicatorValue"] | null;
+            values_count: number;
+            suggested_baseline: components["schemas"]["ShownValue"] | null;
         };
         ProgramOverview: {
             program: components["schemas"]["Program"];
@@ -13479,6 +13737,23 @@ export interface components {
          * @enum {string}
          */
         SexEnum: "female" | "male" | "unspecified";
+        /** @description Une valeur telle qu'on la montre : masquée si elle porte sur moins de 5 personnes. */
+        ShownValue: {
+            /** Format: date */
+            period_start: string;
+            /** Format: date */
+            period_end: string;
+            /** Format: decimal */
+            value: string | null;
+            masked: boolean;
+            /** Format: decimal */
+            numerator: string | null;
+            /** Format: decimal */
+            denominator: string | null;
+            breakdowns: {
+                [key: string]: unknown;
+            };
+        };
         /**
          * @description * `a` - a
          *     * `b` - b
@@ -22997,6 +23272,25 @@ export interface operations {
             };
         };
     };
+    platform_indicators_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Indicator"][];
+                };
+            };
+        };
+    };
     platform_offers_list: {
         parameters: {
             query?: never;
@@ -23647,6 +23941,82 @@ export interface operations {
             };
         };
     };
+    platform_programs_framework_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Framework"];
+                };
+            };
+        };
+    };
+    platform_programs_framework_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FrameworkWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["FrameworkWriteRequest"];
+                "multipart/form-data": components["schemas"]["FrameworkWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Framework"];
+                };
+            };
+        };
+    };
+    platform_programs_framework_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                indicator_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedProgramIndicatorWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedProgramIndicatorWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedProgramIndicatorWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Framework"];
+                };
+            };
+        };
+    };
     platform_programs_participants_create: {
         parameters: {
             query?: never;
@@ -23692,6 +24062,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Program"];
+                };
+            };
+        };
+    };
+    platform_programs_recompute_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Framework"];
+                };
+            };
+        };
+    };
+    platform_programs_start_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Framework"];
                 };
             };
         };

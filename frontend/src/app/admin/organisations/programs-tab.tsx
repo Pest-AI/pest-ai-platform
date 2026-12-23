@@ -1,9 +1,11 @@
-import { CalendarRange, MapPin } from "lucide-react";
+import { CalendarRange, ListChecks, MapPin } from "lucide-react";
+import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { components } from "@/lib/api/schema";
+import { monitoringStatus } from "@/lib/monitoring";
 import { formatDate } from "@/lib/spaces";
 
 import { EnrolDialog, NewProgramDialog } from "./program-dialogs";
@@ -103,9 +105,20 @@ export function ProgramsTab({
                     <p className="text-[14px]">{p.description}</p>
                   ) : null}
                 </div>
-                <Badge tone={closed ? "neutral" : "success"}>
-                  {closed ? "Clôturé" : "En cours"}
-                </Badge>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge tone={monitoringStatus(p).tone}>
+                    {monitoringStatus(p).label}
+                  </Badge>
+                  {carrier ? (
+                    <Button asChild variant="secondary" size="sm">
+                      <Link
+                        href={`/admin/organisations/${organizationId}/programmes/${p.id}`}
+                      >
+                        <ListChecks aria-hidden /> Cadre de résultats
+                      </Link>
+                    </Button>
+                  ) : null}
+                </div>
               </div>
 
               <div className="mt-4 rounded-2xl bg-surface p-3">

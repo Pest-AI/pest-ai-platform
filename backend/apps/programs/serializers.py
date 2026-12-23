@@ -1,6 +1,7 @@
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from apps.monitoring.serializers import FrameworkItemSerializer
 from apps.programs.models import DataSharingLevel, Program, ProgramOrganization, ProgramStatus
 
 
@@ -46,6 +47,8 @@ class ProgramSerializer(serializers.ModelSerializer):
             "end_date",
             "status",
             "closed_at",
+            "monitoring_started_at",
+            "indicators_computed_at",
             "participants",
             "created_at",
         ]
@@ -91,6 +94,13 @@ class OpenProgramSerializer(serializers.Serializer):
     )
     manager = OpenManagerSerializer(
         required=False, allow_null=True, help_text="Gestionnaire du programme (facultatif)."
+    )
+    indicators = FrameworkItemSerializer(
+        many=True,
+        required=False,
+        default=list,
+        max_length=40,
+        help_text="Lot 43B : cadre de résultats, indicateurs choisis dans le catalogue.",
     )
 
 

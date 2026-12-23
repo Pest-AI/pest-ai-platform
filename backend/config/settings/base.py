@@ -79,6 +79,7 @@ LOCAL_APPS = [
     "apps.itineraries",
     "apps.contracts",
     "apps.programs",
+    "apps.monitoring",
     "apps.prospects",
     "apps.workplan",
 ]
@@ -250,6 +251,11 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
         "ProspectStageEnum": "apps.prospects.models.Stage",
+        "MonitoringFrequencyEnum": "apps.monitoring.models.Frequency",
+        "IndicatorLevelEnum": "apps.monitoring.models.Level",
+        "IndicatorKindEnum": "apps.monitoring.models.Kind",
+        "IndicatorDirectionEnum": "apps.monitoring.models.Direction",
+        "IndicatorMethodStatusEnum": "apps.monitoring.models.MethodStatus",
         "ProspectSectorEnum": "apps.prospects.models.Sector",
         "TaskKindEnum": "apps.workplan.models.TaskKind",
         "TaskStatusEnum": "apps.workplan.models.TaskStatus",

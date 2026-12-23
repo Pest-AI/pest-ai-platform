@@ -4,8 +4,10 @@ import { Check, CircleCheck, KeyRound, Search } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useMemo, useRef, useState } from "react";
 
+import { IndicatorPicker } from "@/components/indicator-picker";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import type { CatalogueIndicator } from "@/lib/monitoring";
 import { cn } from "@/lib/utils";
 
 import { PersonPicker } from "../ouvrir/person-picker";
@@ -17,6 +19,7 @@ const STEPS = [
   { key: "porteuse", label: "Porteuse" },
   { key: "programme", label: "Programme" },
   { key: "cooperatives", label: "Coopératives" },
+  { key: "cadre", label: "Cadre de résultats" },
   { key: "gestionnaire", label: "Gestionnaire" },
   { key: "recapitulatif", label: "Récapitulatif" },
 ] as const;
@@ -32,10 +35,14 @@ export function ProgramWizard({
   carriers,
   cooperatives,
   initialCarrier,
+  catalogue,
+  crops,
 }: {
   carriers: Org[];
   cooperatives: Org[];
   initialCarrier: string;
+  catalogue: CatalogueIndicator[];
+  crops: { code: string; name_fr: string }[];
 }) {
   const [state, action, pending] = useActionState<OpenState, FormData>(
     openProgram,
@@ -47,6 +54,7 @@ export function ProgramWizard({
   const [step, setStep] = useState(initialCarrier ? 1 : 0);
   const [carrier, setCarrier] = useState(initialCarrier);
   const [chosen, setChosen] = useState<string[]>([]);
+  const [indicators, setIndicators] = useState<string[]>([]);
   const [filter, setFilter] = useState("");
   const [withManager, setWithManager] = useState(true);
   const [problem, setProblem] = useState("");
@@ -78,7 +86,7 @@ export function ProgramWizard({
       if (v.end_date && v.end_date < v.start_date)
         return "La date de fin précède la date de début.";
     }
-    if (i === 3 && withManager) {
+    if (i === 4 && withManager) {
       if (!v.phone_number?.trim())
         return "Choisissez le gestionnaire, ou passez cette étape.";
       if (!v.email?.trim())
@@ -320,8 +328,26 @@ export function ProgramWizard({
             </div>
           </section>
 
-          {/* 4. Gestionnaire */}
+          {/* 4. Cadre de résultats (lot 43B) */}
           <section hidden={step !== 3}>
+            <h2 className="mt-1 text-[20px]">Le cadre de résultats</h2>
+            <p className="mt-1 text-[14px] text-muted">
+              Facultatif : on peut le compléter depuis la fiche du programme.
+              Les valeurs de départ, les cibles et les jalons se fixent ensuite,
+              avant de démarrer le suivi.
+            </p>
+            <div className="mt-4">
+              <IndicatorPicker
+                catalogue={catalogue}
+                crops={crops}
+                chosen={indicators}
+                onChange={setIndicators}
+              />
+            </div>
+          </section>
+
+          {/* 5. Gestionnaire */}
+          <section hidden={step !== 4}>
             <h2 className="mt-1 text-[20px]">Le gestionnaire du programme</h2>
             <p className="mt-1 text-[14px] text-muted">
               La personne de la porteuse qui suit le programme dans PEST AI.
@@ -344,8 +370,8 @@ export function ProgramWizard({
             ) : null}
           </section>
 
-          {/* 5. Récapitulatif */}
-          <section hidden={step !== 4}>
+          {/* 6. Récapitulatif */}
+          <section hidden={step !== 5}>
             <h2 className="mt-1 text-[20px]">Récapitulatif</h2>
             <dl className="mt-4 grid gap-x-6 gap-y-3 text-[14px] sm:grid-cols-[180px_minmax(0,1fr)]">
               <dt className="text-muted">Porteuse</dt>
@@ -368,6 +394,12 @@ export function ProgramWizard({
                 {chosenNames.length
                   ? chosenNames.join(", ")
                   : "Aucune pour l'instant"}
+              </dd>
+              <dt className="text-muted">Cadre de résultats</dt>
+              <dd>
+                {indicators.length
+                  ? `${indicators.length} indicateur${indicators.length > 1 ? "s" : ""}`
+                  : "Plus tard"}
               </dd>
               <dt className="text-muted">Gestionnaire</dt>
               <dd>
