@@ -89,6 +89,8 @@ export const STATUS_TONES: Record<
   no_trajectory: "neutral",
   to_validate: "warning",
   to_enter: "info",
+  entry_overdue: "warning",
+  value_pending: "info",
 };
 
 /** Libellé court d'une période : « T3 2027 », « Juillet 2027 », « S2 2027 », « 2027 ». */

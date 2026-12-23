@@ -7,17 +7,20 @@ porteuse consulte ses indicateurs et ajuste cibles et jalons (lot 43B2).
 from __future__ import annotations
 
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.http import FileResponse, Http404
 from django.utils import timezone
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.permissions import PlatformPermission
+from apps.files.services import open_content
 from apps.monitoring import selectors, services
 from apps.monitoring import serializers as S
-from apps.monitoring.models import Indicator
+from apps.monitoring.models import Indicator, IndicatorValue
 from apps.programs.api import CarrierMixin
 from apps.programs.models import Program, ProgramStatus
 
@@ -46,6 +49,25 @@ def framework_payload(program: Program) -> dict:
         "indicators_computed_at": program.indicators_computed_at,
         "missing_for_start": services.missing_for_start(program),
         "indicators": selectors.framework(program, with_suggestions=True),
+        "pending_values": [
+            {
+                "id": v.pk,
+                "code": v.program_indicator.code,
+                "title": v.program_indicator.title,
+                "unit": v.program_indicator.indicator.unit,
+                "period_start": v.period_start,
+                "period_end": v.period_end,
+                "value": v.value,
+                "submitted_by_name": _name(v.submitted_by),
+                "submitted_at": v.submitted_at,
+                "evidence": evidence_rows(v),
+            }
+            for v in IndicatorValue.objects.filter(
+                program_indicator__program=program,
+                program_indicator__retired_at__isnull=True,
+                status="submitted",
+            ).select_related("program_indicator__indicator", "submitted_by")
+        ],
     }
 
 
@@ -164,6 +186,63 @@ class PlatformRecomputeView(PlatformMixin, APIView):
 # ── Lot 43B2 : espace de l'organisation porteuse ─────────────────────────
 
 
+def _name(user) -> str | None:
+    if user is None:
+        return None
+    return f"{user.first_name} {user.last_name}".strip() or "Membre de l'organisation"
+
+
+def evidence_rows(v) -> list[dict]:
+    if v is None:
+        return []
+    return [
+        {
+            "id": e.file.pk,
+            "filename": e.file.original_filename or "pièce",
+            "content_type": e.file.content_type,
+            "size_bytes": e.file.size_bytes,
+        }
+        for e in v.evidence.select_related("file").all()
+    ]
+
+
+def period_row(request, program, r) -> dict:
+    v = r["value"]
+    open_ = program.status != ProgramStatus.CLOSED
+    shown = selectors.shown(v.value, v.population) if v else {"value": None, "masked": False}
+    b = (v.breakdowns or {}) if v and not shown["masked"] else {}
+    perms = request.workspace
+    return {
+        "period_start": r["period_start"],
+        "period_end": r["period_end"],
+        "deadline": r["deadline"],
+        "state": r["state"],
+        "value_id": v.pk if v else None,
+        "value": shown["value"],
+        "masked": shown["masked"],
+        "women": b.get("women_count"),
+        "men": b.get("men_count"),
+        "comment": v.comment if v else "",
+        "submitted_by_name": _name(v.submitted_by) if v else None,
+        "submitted_at": v.submitted_at if v else None,
+        "validated_by_name": _name(v.validated_by) if v else None,
+        "validated_at": v.validated_at if v else None,
+        "validated_from_console": bool(v and v.validated_from_console),
+        "rejected_by_name": _name(v.rejected_by) if v else None,
+        "rejection_reason": v.rejection_reason if v else "",
+        "evidence": evidence_rows(v),
+        "can_submit": open_
+        and perms.has_permission("programs.values.submit")
+        and r["state"] in ("to_enter", "overdue", "rejected", "submitted")
+        and not (v and v.locked),
+        "can_review": open_
+        and perms.has_permission("programs.values.validate")
+        and r["state"] == "submitted"
+        and v is not None
+        and v.submitted_by_id != request.user.pk,
+    }
+
+
 def _can_manage(request) -> bool:
     return request.workspace.has_permission("programs.indicators.manage")
 
@@ -186,6 +265,8 @@ class CarrierIndicatorsMixin(CarrierMixin):
             "indicators_computed_at": program.indicators_computed_at,
             "can_manage": _can_manage(request) and program.status != ProgramStatus.CLOSED,
             "closed": program.status == ProgramStatus.CLOSED,
+            "periods": [period_row(request, program, r) for r in row["declared"]],
+            "counts_people": services.counts_people(row["indicator"]),
         }
 
 
@@ -249,3 +330,145 @@ class CarrierIndicatorView(CarrierIndicatorsMixin, APIView):
         return Response(
             S.CarrierIndicatorDetailSerializer(self.detail(request, program, indicator_pk)).data
         )
+
+
+# ── Lot 43C : valeurs déclarées ──────────────────────────────────────────
+
+
+class CarrierValuesView(CarrierMixin, APIView):
+    required_permissions = {"POST": "programs.values.submit"}
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    @extend_schema(
+        tags=TAG,
+        summary="Saisir une valeur déclarée",
+        description="Valeur d'une période avec au moins une pièce justificative (PDF ou photo, "
+        "5 au plus par envoi). La valeur est soumise à la validation d'une autre personne de "
+        "l'organisation. Une valeur validée ou figée ne change plus.",
+        request={"multipart/form-data": S.DeclaredValueWriteSerializer},
+        responses={201: S.CarrierIndicatorDetailSerializer},
+    )
+    def post(self, request, pk, indicator_pk):
+        program = self.program(request, pk)
+        pi = program.indicators.filter(pk=indicator_pk, retired_at__isnull=True).first()
+        if pi is None:
+            raise NotFound("Indicateur introuvable.")
+        s = S.DeclaredValueWriteSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        data = s.validated_data
+        files = [(f.read(), f.name) for f in request.FILES.getlist("files")[:6]]
+        _run(
+            services.submit_value,
+            pi,
+            by=request.user,
+            workspace=request.workspace,
+            period_start=data["period_start"],
+            value=data["value"],
+            women=data.get("women"),
+            men=data.get("men"),
+            comment=data.get("comment", ""),
+            files=files,
+        )
+        detail = CarrierIndicatorsMixin().detail(request, program, pi.pk)
+        return Response(S.CarrierIndicatorDetailSerializer(detail).data, status=201)
+
+
+def _value_of(program, value_pk):
+    v = (
+        IndicatorValue.objects.select_related("program_indicator__program", "submitted_by")
+        .filter(pk=value_pk, program_indicator__program=program)
+        .first()
+    )
+    if v is None:
+        raise NotFound("Valeur introuvable.")
+    return v
+
+
+class CarrierValueValidateView(CarrierMixin, APIView):
+    required_permissions = {"POST": "programs.values.validate"}
+
+    @extend_schema(
+        tags=TAG,
+        summary="Valider une valeur déclarée",
+        description="Par une autre personne de l'organisation que celle qui l'a saisie.",
+        request=None,
+        responses=S.CarrierIndicatorDetailSerializer,
+    )
+    def post(self, request, pk, value_pk):
+        program = self.program(request, pk)
+        v = _value_of(program, value_pk)
+        _run(services.validate_value, v, by=request.user)
+        detail = CarrierIndicatorsMixin().detail(request, program, v.program_indicator_id)
+        return Response(S.CarrierIndicatorDetailSerializer(detail).data)
+
+
+class CarrierValueRejectView(CarrierMixin, APIView):
+    required_permissions = {"POST": "programs.values.validate"}
+
+    @extend_schema(
+        tags=TAG,
+        summary="Rejeter une valeur déclarée",
+        description="Avec un motif ; la personne qui l'a saisie la corrige et la resoumet.",
+        request=S.RejectSerializer,
+        responses=S.CarrierIndicatorDetailSerializer,
+    )
+    def post(self, request, pk, value_pk):
+        program = self.program(request, pk)
+        v = _value_of(program, value_pk)
+        s = S.RejectSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        _run(services.reject_value, v, by=request.user, reason=s.validated_data["reason"])
+        detail = CarrierIndicatorsMixin().detail(request, program, v.program_indicator_id)
+        return Response(S.CarrierIndicatorDetailSerializer(detail).data)
+
+
+def _evidence_response(program, value_pk, file_pk):
+    v = _value_of(program, value_pk)
+    link = v.evidence.select_related("file").filter(file_id=file_pk).first()
+    if link is None or link.file.is_archived:
+        raise Http404
+    try:
+        content = open_content(link.file)
+    except FileNotFoundError:
+        raise Http404("Fichier indisponible.") from None
+    response = FileResponse(content, content_type=link.file.content_type)
+    response["Cache-Control"] = "private, max-age=3600"
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Content-Disposition"] = "inline"
+    return response
+
+
+class CarrierEvidenceView(CarrierMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Pièce justificative d'une valeur",
+        responses={(200, "application/octet-stream"): OpenApiResponse(description="Contenu brut.")},
+    )
+    def get(self, request, pk, value_pk, file_pk):
+        return _evidence_response(self.program(request, pk), value_pk, file_pk)
+
+
+class PlatformValueValidateView(PlatformMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Valider une valeur déclarée (PEST AI)",
+        description="En dernier recours, quand l'organisation n'a pas de deuxième personne pour "
+        "valider. La validation est tracée comme venant de la console.",
+        request=None,
+        responses=S.FrameworkSerializer,
+    )
+    def post(self, request, pk, value_pk):
+        program = self.program(pk)
+        v = _value_of(program, value_pk)
+        _run(services.validate_value, v, by=request.user, from_console=True)
+        return Response(S.FrameworkSerializer(framework_payload(program)).data)
+
+
+class PlatformEvidenceView(PlatformMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Pièce justificative d'une valeur (PEST AI)",
+        responses={(200, "application/octet-stream"): OpenApiResponse(description="Contenu brut.")},
+    )
+    def get(self, request, pk, value_pk, file_pk):
+        return _evidence_response(self.program(pk), value_pk, file_pk)

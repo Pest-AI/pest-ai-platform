@@ -163,8 +163,21 @@ class ProgramWatchSerializer(serializers.Serializer):
     since = serializers.DateField(allow_null=True)
 
 
+class IndicatorWatchSerializer(serializers.Serializer):
+    """Lot 43C : saisie en retard, valeur à valider, saisie à faire, indicateur en retard."""
+
+    kind = serializers.ChoiceField(choices=["entry_overdue", "value_pending", "to_enter", "late"])
+    indicator_id = serializers.UUIDField()
+    code = serializers.CharField()
+    title = serializers.CharField()
+    period_start = serializers.DateField(allow_null=True)
+    period_end = serializers.DateField(allow_null=True)
+    deadline = serializers.DateField(allow_null=True)
+
+
 class ProgramOverviewSerializer(serializers.Serializer):
     program = ProgramSerializer()
     totals = ProgramTotalsSerializer()
     watch = ProgramWatchSerializer(many=True)
+    indicator_watch = IndicatorWatchSerializer(many=True)
     participants = ProgramParticipantFiguresSerializer(many=True)

@@ -58,6 +58,28 @@ trajectoire (départ, jalons, cible à la date de fin) à la fin de la dernière
 un flux (récoltes, visites), la période en cours ne compte pas encore. Sans deux points de
 trajectoire : « sans jalon ». Ventilation par coopérative masquée sous 5 personnes dès le calcul.
 
+## Valeurs déclarées (lot 43C)
+
+- Une valeur par période, saisie avec au moins une pièce justificative (PDF ou photo, 4 Mo,
+  5 par envoi ; `files.services.store_asset`, espace de l'organisation porteuse).
+- Statuts : soumise, validée, rejetée (motif). On ne valide jamais sa propre saisie (règle
+  vérifiée par le service et par une contrainte en base). Une valeur validée ou figée ne change
+  plus ; seule une valeur validée compte dans l'état.
+- PEST AI valide en dernier recours depuis la console (`validated_from_console`).
+- Échéance : fin de période + 15 jours. « À surveiller » (accueil) : saisies en retard, valeurs
+  à valider, saisies à faire, indicateurs en retard (`selectors.watch_items`).
+- « Producteurs formés » se saisit avec femmes et hommes ; masqué sous 5 personnes.
+- Cible sur le total du programme (`Indicator.cumulative`, décision du 23/12/2026) : production,
+  visites, sessions, producteurs formés, kits. L'état compare le cumul des périodes finies.
+
+| Méthode | Route | Permission |
+|---|---|---|
+| POST | `/api/v1/programs/<id>/indicators/<indicateur>/values/` (multipart) | `programs.values.submit` |
+| POST | `/api/v1/programs/<id>/values/<valeur>/validate/` · `…/reject/` | `programs.values.validate` |
+| GET | `/api/v1/programs/<id>/values/<valeur>/evidence/<fichier>/` | `programs.view` |
+| POST | `/api/v1/platform/programs/<id>/values/<valeur>/validate/` | console |
+| GET | `/api/v1/platform/programs/<id>/values/<valeur>/evidence/<fichier>/` | console |
+
 ## À venir
 
-43C : valeurs déclarées avec justificatif et validation par un collègue.
+43D : rapports bailleurs (assistant, rapport figé, export Excel puis PDF).

@@ -65,3 +65,105 @@ export async function saveTargets(
   revalidatePath("/programme/cadre");
   return { status: "done", message: "Cible et jalons enregistrés." };
 }
+
+/** Lot 43C : valeur déclarée avec ses pièces justificatives (4 Mo au plus chacune). */
+export async function submitValue(
+  _prev: TargetsState,
+  form: FormData,
+): Promise<TargetsState> {
+  const program = String(form.get("program_id") ?? "");
+  const indicator = String(form.get("indicator_id") ?? "");
+  const period = String(form.get("period_start") ?? "");
+  if (!UUID.test(program) || !UUID.test(indicator) || !DATE.test(period))
+    return { status: "error", message: "Période introuvable." };
+  const value = amount(form.get("value"));
+  if (value === undefined || value === null || Number(value) < 0)
+    return { status: "error", message: "Écrivez la valeur en chiffres." };
+  const files = form
+    .getAll("files")
+    .filter((f): f is File => f instanceof File && f.size > 0);
+  if (files.length > 5)
+    return { status: "error", message: "5 pièces au plus par envoi." };
+  if (files.some((f) => f.size > 4 * 1024 * 1024))
+    return { status: "error", message: "Chaque pièce fait 4 Mo au plus." };
+  const body = new FormData();
+  body.append("period_start", period);
+  body.append("value", value);
+  for (const key of ["women", "men"]) {
+    const raw = String(form.get(key) ?? "").trim();
+    if (raw) {
+      if (!/^\d{1,7}$/.test(raw))
+        return {
+          status: "error",
+          message: "Écrivez les femmes et les hommes en chiffres.",
+        };
+      body.append(key, raw);
+    }
+  }
+  body.append(
+    "comment",
+    String(form.get("comment") ?? "")
+      .trim()
+      .slice(0, 2000),
+  );
+  for (const f of files) body.append("files", f, f.name);
+  const ctx = await loadOrgContext();
+  const { data, error } = await ctx.api.POST(
+    "/api/v1/programs/{id}/indicators/{indicator_pk}/values/",
+    {
+      params: {
+        header: ctx.header,
+        path: { id: program, indicator_pk: indicator },
+      },
+      body: body as unknown as never,
+      bodySerializer: (b) => b as unknown as FormData,
+    },
+  );
+  if (!data) return { status: "error", message: apiErrorMessage(error) };
+  revalidatePath(`/programme/cadre/${indicator}`);
+  revalidatePath("/programme/cadre");
+  revalidatePath("/programme");
+  return {
+    status: "done",
+    message: "Valeur soumise : une autre personne doit la valider.",
+  };
+}
+
+export async function reviewValue(
+  _prev: TargetsState,
+  form: FormData,
+): Promise<TargetsState> {
+  const program = String(form.get("program_id") ?? "");
+  const indicator = String(form.get("indicator_id") ?? "");
+  const value = String(form.get("value_id") ?? "");
+  const decision = String(form.get("decision") ?? "");
+  if (![program, indicator, value].every((x) => UUID.test(x)))
+    return { status: "error", message: "Valeur introuvable." };
+  const ctx = await loadOrgContext();
+  const path = { id: program, value_pk: value };
+  if (decision === "reject") {
+    const reason = String(form.get("reason") ?? "")
+      .trim()
+      .slice(0, 500);
+    if (!reason)
+      return { status: "error", message: "Dites pourquoi vous rejetez." };
+    const { data, error } = await ctx.api.POST(
+      "/api/v1/programs/{id}/values/{value_pk}/reject/",
+      { params: { header: ctx.header, path }, body: { reason } },
+    );
+    if (!data) return { status: "error", message: apiErrorMessage(error) };
+  } else {
+    const { data, error } = await ctx.api.POST(
+      "/api/v1/programs/{id}/values/{value_pk}/validate/",
+      { params: { header: ctx.header, path } },
+    );
+    if (!data) return { status: "error", message: apiErrorMessage(error) };
+  }
+  revalidatePath(`/programme/cadre/${indicator}`);
+  revalidatePath("/programme/cadre");
+  revalidatePath("/programme");
+  return {
+    status: "done",
+    message: decision === "reject" ? "Valeur rejetée." : "Valeur validée.",
+  };
+}

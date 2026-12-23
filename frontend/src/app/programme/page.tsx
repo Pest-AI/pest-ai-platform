@@ -136,9 +136,42 @@ export default async function ProgramHomePage({
                   À surveiller
                 </h2>
                 <span className="text-[13px] text-muted">
-                  {overview.watch.length}
+                  {overview.watch.length + overview.indicator_watch.length}
                 </span>
               </div>
+              {overview.indicator_watch.length ? (
+                <ul className="mt-3 space-y-2">
+                  {overview.indicator_watch.map((w) => (
+                    <li
+                      key={`${w.indicator_id}-${w.kind}-${w.period_start ?? ""}`}
+                    >
+                      <Link
+                        href={`/programme/cadre/${w.indicator_id}${programme ? `?programme=${programme}` : ""}`}
+                        className="flex items-center gap-3 rounded-xl bg-warning-bg/60 px-4 py-3 hover:bg-warning-bg"
+                      >
+                        <AlertTriangle
+                          className="size-[18px] shrink-0 text-gold-deep"
+                          aria-hidden
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[14px] font-bold">
+                            {w.code} · {w.title}
+                          </span>
+                          <span className="block text-[13px] text-muted">
+                            {w.kind === "entry_overdue"
+                              ? `Saisie en retard depuis le ${w.deadline ? formatDate(w.deadline) : "—"}`
+                              : w.kind === "value_pending"
+                                ? "Valeur à valider par une autre personne"
+                                : w.kind === "to_enter"
+                                  ? `À saisir avant le ${w.deadline ? formatDate(w.deadline) : "—"}`
+                                  : "En retard sur la trajectoire"}
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               {overview.watch.length ? (
                 <ul className="mt-3 space-y-2">
                   {overview.watch.map((w) => (
@@ -163,16 +196,12 @@ export default async function ProgramHomePage({
                     </li>
                   ))}
                 </ul>
-              ) : (
+              ) : !overview.indicator_watch.length ? (
                 <p className="mt-2 text-[14px] text-muted">
                   Rien à signaler : toutes les coopératives ont reçu une visite
-                  récente.
+                  récente et aucune saisie n&apos;attend.
                 </p>
-              )}
-              <p className="mt-3 text-[13px] text-muted">
-                Les indicateurs en retard et les valeurs à valider
-                s&apos;ajouteront ici avec le cadre de résultats.
-              </p>
+              ) : null}
             </Card>
 
             <Card className="p-5">

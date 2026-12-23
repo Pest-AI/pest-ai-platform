@@ -22,7 +22,13 @@ import { ProgramPicker } from "../program-picker";
 
 export const metadata: Metadata = { title: "Cadre de résultats" };
 
-const WATCH = ["late", "to_enter", "to_validate"];
+const WATCH = [
+  "late",
+  "to_enter",
+  "to_validate",
+  "entry_overdue",
+  "value_pending",
+];
 const FILTERS = [
   { key: "tous", label: "Tous" },
   { key: "calcules", label: "Calculés par PEST AI" },

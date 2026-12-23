@@ -54,7 +54,8 @@ def test_l_ong_voit_son_cadre(started, manager):
     assert producers["progress"] == 20
     assert producers["status"] in {"on_track", "late"}
     assert row(data, "practices-adoption")["status"] == "to_validate"
-    assert row(data, "training-sessions")["status"] == "to_enter"
+    # Programme commencé il y a 200 jours : des trimestres passés sont à saisir, en retard.
+    assert row(data, "training-sessions")["status"] == "entry_overdue"
     # Flux annuel dont l'année n'est pas finie : on attend la fin de la période.
     assert row(data, "production")["status"] in {"period_open", "waiting"}
     text = r.content.decode()
@@ -176,6 +177,8 @@ def _pi(baseline, target, milestones=(), end=date(2028, 12, 31), direction="incr
             kind="computed",
             calculator="producers",
             direction=direction,
+            cumulative=False,
+            breakdowns=[],
         ),
     )
 
@@ -190,6 +193,7 @@ def _value(v, end, population=50):
         denominator=None,
         breakdowns={},
         source="computed",
+        status="computed",
         computed_at=None,
         locked=False,
     )

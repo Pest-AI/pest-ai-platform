@@ -7,6 +7,7 @@ est remplacée par « masqué », avec son numérateur, son dénominateur et ses
 from __future__ import annotations
 
 from decimal import Decimal
+from types import SimpleNamespace
 
 from apps.monitoring import services
 from apps.programs.aggregates import small
@@ -28,6 +29,7 @@ def value_row(v) -> dict:
         "period_start": v.period_start,
         "period_end": v.period_end,
         "source": v.source,
+        "status": getattr(v, "status", "computed"),
         "computed_at": v.computed_at,
         "locked": v.locked,
         **shown(v.value, v.population, v.numerator, v.denominator, v.breakdowns),
@@ -91,6 +93,8 @@ STATUS_LABELS = {
     "no_trajectory": "Sans jalon",
     "to_validate": "Méthode à valider",
     "to_enter": "À saisir",
+    "entry_overdue": "Saisie en retard",
+    "value_pending": "À valider",
 }
 STATUS_CHOICES = list(STATUS_LABELS.items())
 
@@ -117,36 +121,89 @@ def trajectory(pi, day):
     return points[-1][1]
 
 
-def _complete(pi, values, today):
-    """Les valeurs dont on juge l'état : pour un flux (récoltes, visites), la période en cours
-    n'est pas finie et ne compte pas encore."""
+def _nature(pi) -> str:
     from apps.monitoring.calculators import CALCULATORS
 
-    nature = CALCULATORS.get(pi.indicator.calculator, (None, "stock"))[1]
-    if nature == "flow":
-        return [v for v in values if v.period_end < today]
-    return values
+    if pi.indicator.kind == "declared":
+        return "flow"
+    return CALCULATORS.get(pi.indicator.calculator, (None, "stock"))[1]
 
 
-def assess(pi, values, today) -> dict:
-    """État calculé à partir des jalons (jamais saisi à la main) et progression vers la cible."""
+def _counted(pi, values):
+    """Les valeurs qui comptent : toutes les valeurs calculées ; pour un indicateur déclaré,
+    seulement les valeurs validées (lot 43C)."""
+    if pi.indicator.kind == "declared":
+        return [v for v in values if v.status == "validated"]
+    return list(values)
+
+
+def _total(values):
+    """Lot 43C : cible sur le total du programme (décision du 23/12/2026). La somme des
+    périodes ; masquée si aucune période ne porte sur 5 personnes au moins (le plus grand
+    effectif est le minimum de personnes distinctes)."""
+    if not values:
+        return None
+    known = [v.value for v in values if v.value is not None]
+    people = [v.population for v in values if v.population is not None]
+    return SimpleNamespace(
+        period_start=values[0].period_start,
+        period_end=values[-1].period_end,
+        value=sum(known, Decimal(0)) if known else None,
+        population=max(people) if people else None,
+        numerator=None,
+        denominator=None,
+        breakdowns={},
+        source=values[-1].source,
+        status=values[-1].status,
+        computed_at=values[-1].computed_at,
+        locked=False,
+    )
+
+
+def _effective(pi, values, today, *, complete: bool):
+    """La valeur affichée (`complete=False`) ou jugée (`complete=True`) d'un indicateur."""
+    rows = _counted(pi, values)
+    if complete and _nature(pi) == "flow":
+        rows = [v for v in rows if v.period_end < today]
+    if not rows:
+        return None
+    if pi.indicator.cumulative:
+        return _total(rows)
+    return rows[-1]
+
+
+def assess(pi, values, today, declared=None) -> dict:
+    """État calculé à partir des jalons (jamais saisi à la main) et progression vers la cible.
+    `declared` : périodes d'un indicateur déclaré (services.declared_periods)."""
     ind = pi.indicator
-    current = values[-1] if values else None
-    out = {"status": "waiting", "progress": None, "expected": None, "judged": None}
+    current = _effective(pi, values, today, complete=False)
+    out = {
+        "status": "waiting",
+        "progress": None,
+        "expected": None,
+        "judged": None,
+        "current": value_row(current) if current else None,
+    }
     if ind.method_status == "to_validate":
         out["status"] = "to_validate"
         return out
-    judged = _complete(pi, values, today)
-    last = judged[-1] if judged else None
+    if declared:
+        states = {r["state"] for r in declared}
+        if "overdue" in states:
+            out["status"] = "entry_overdue"
+        elif "submitted" in states:
+            out["status"] = "value_pending"
+    last = _effective(pi, values, today, complete=True)
     if last is None:
-        if ind.kind == "declared":
-            out["status"] = "to_enter"
-        elif current is not None:
-            out["status"] = "period_open"
+        if out["status"] == "waiting":
+            if current is not None:
+                out["status"] = "period_open"
+            elif ind.kind == "declared":
+                out["status"] = "to_enter"
         return out
     out["judged"] = value_row(last)
     if small(last.population):
-        out["status"] = "masked"
+        out["status"] = "masked" if out["status"] == "waiting" else out["status"]
         return out
     if last.value is None:
         return out
@@ -155,6 +212,8 @@ def assess(pi, values, today) -> dict:
     if b is not None and t is not None and t != b:
         share = (v - b) / (t - b) * 100
         out["progress"] = int(max(0, min(100, round(share))))
+    if out["status"] != "waiting":
+        return out  # saisie en retard ou à valider : l'action passe avant l'état
     if t is not None and ((v >= t) if up else (v <= t)):
         out["status"] = "reached"
         return out
@@ -177,7 +236,8 @@ def carrier_rows(program, today) -> list[dict]:
     )
     for pi in qs:
         values = sorted(pi.values.all(), key=lambda v: v.period_start)
-        state = assess(pi, values, today)
+        declared = services.declared_periods(pi, today)
+        state = assess(pi, values, today, declared)
         upcoming = [m for m in pi.milestones.all() if m.due_date >= today]
         rows.append(
             {
@@ -195,9 +255,40 @@ def carrier_rows(program, today) -> list[dict]:
                 "target_value": pi.target_value,
                 "milestones": list(pi.milestones.all()),
                 "next_milestone": upcoming[0] if upcoming else None,
-                "current": value_row(values[-1]) if values else None,
+                "declared": declared,
                 "status_label": STATUS_LABELS[state["status"]],
                 **state,
             }
         )
     return rows
+
+
+def watch_items(program, today) -> list[dict]:
+    """Lot 43C : ce que l'organisation porteuse doit regarder (accueil, « À surveiller ») :
+    saisies en retard, valeurs à valider, saisies à faire, indicateurs en retard."""
+    order = {"entry_overdue": 0, "value_pending": 1, "to_enter": 2, "late": 3}
+    items = []
+    if program.monitoring_started_at is None:
+        return items
+    for row in carrier_rows(program, today):
+        base = {"indicator_id": row["id"], "code": row["code"], "title": row["title"]}
+        for p in row["declared"]:
+            kind = {"overdue": "entry_overdue", "submitted": "value_pending"}.get(p["state"])
+            if kind is None and p["state"] in ("to_enter", "rejected") and p["period_end"] < today:
+                kind = "to_enter"
+            if kind:
+                items.append(
+                    {
+                        **base,
+                        "kind": kind,
+                        "period_start": p["period_start"],
+                        "period_end": p["period_end"],
+                        "deadline": p["deadline"],
+                    }
+                )
+        if row["status"] == "late":
+            items.append(
+                {**base, "kind": "late", "period_start": None, "period_end": None, "deadline": None}
+            )
+    items.sort(key=lambda i: (order[i["kind"]], i["deadline"] or today, i["code"]))
+    return items[:12]

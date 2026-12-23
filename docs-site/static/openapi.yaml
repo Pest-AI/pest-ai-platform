@@ -10884,6 +10884,66 @@ paths:
               schema:
                 $ref: '#/components/schemas/Framework'
           description: ''
+  /api/v1/platform/programs/{id}/values/{value_pk}/evidence/{file_pk}/:
+    get:
+      operationId: platform_programs_values_evidence_retrieve
+      summary: Pièce justificative d'une valeur (PEST AI)
+      parameters:
+      - in: path
+        name: file_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: value_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: Contenu brut.
+  /api/v1/platform/programs/{id}/values/{value_pk}/validate/:
+    post:
+      operationId: platform_programs_values_validate_create
+      description: En dernier recours, quand l'organisation n'a pas de deuxième personne
+        pour valider. La validation est tracée comme venant de la console.
+      summary: Valider une valeur déclarée (PEST AI)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: value_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Framework'
+          description: ''
   /api/v1/platform/programs/open/:
     post:
       operationId: platform_programs_open_create
@@ -12300,6 +12360,51 @@ paths:
               schema:
                 $ref: '#/components/schemas/CarrierIndicatorDetail'
           description: ''
+  /api/v1/programs/{id}/indicators/{indicator_pk}/values/:
+    post:
+      operationId: programs_indicators_values_create
+      description: Valeur d'une période avec au moins une pièce justificative (PDF
+        ou photo, 5 au plus par envoi). La valeur est soumise à la validation d'une
+        autre personne de l'organisation. Une valeur validée ou figée ne change plus.
+      summary: Saisir une valeur déclarée
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: indicator_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DeclaredValueWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarrierIndicatorDetail'
+          description: ''
   /api/v1/programs/{id}/overview/:
     get:
       operationId: programs_overview_retrieve
@@ -12366,6 +12471,132 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ProgramParticipantFigures'
+          description: ''
+  /api/v1/programs/{id}/values/{value_pk}/evidence/{file_pk}/:
+    get:
+      operationId: programs_values_evidence_retrieve
+      description: Programme de l'organisation active ; celui d'une autre organisation
+        n'existe pas (404).
+      summary: Pièce justificative d'une valeur
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: file_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: value_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: Contenu brut.
+  /api/v1/programs/{id}/values/{value_pk}/reject/:
+    post:
+      operationId: programs_values_reject_create
+      description: Avec un motif ; la personne qui l'a saisie la corrige et la resoumet.
+      summary: Rejeter une valeur déclarée
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: value_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RejectRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RejectRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarrierIndicatorDetail'
+          description: ''
+  /api/v1/programs/{id}/values/{value_pk}/validate/:
+    post:
+      operationId: programs_values_validate_create
+      description: Par une autre personne de l'organisation que celle qui l'a saisie.
+      summary: Valider une valeur déclarée
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: value_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarrierIndicatorDetail'
           description: ''
   /api/v1/push/key/:
     get:
@@ -15331,6 +15562,13 @@ components:
           type: boolean
         closed:
           type: boolean
+        periods:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeclaredPeriod'
+        counts_people:
+          type: boolean
+          description: Saisie des femmes et des hommes.
       required:
       - baseline_date
       - baseline_source
@@ -15338,6 +15576,7 @@ components:
       - can_manage
       - closed
       - code
+      - counts_people
       - crop_name
       - current
       - expected
@@ -15348,6 +15587,7 @@ components:
       - judged
       - milestones
       - next_milestone
+      - periods
       - program_end_date
       - program_id
       - program_name
@@ -17605,6 +17845,136 @@ components:
       required:
       - id
       - status
+    DeclaredPeriod:
+      type: object
+      description: 'Lot 43C : une période d''un indicateur déclaré, avec ce qui y
+        est saisi.'
+      properties:
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        deadline:
+          type: string
+          format: date
+        state:
+          $ref: '#/components/schemas/DeclaredPeriodStateEnum'
+        value_id:
+          type: string
+          format: uuid
+          nullable: true
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        masked:
+          type: boolean
+        women:
+          type: integer
+          nullable: true
+        men:
+          type: integer
+          nullable: true
+        comment:
+          type: string
+        submitted_by_name:
+          type: string
+          nullable: true
+        submitted_at:
+          type: string
+          format: date-time
+          nullable: true
+        validated_by_name:
+          type: string
+          nullable: true
+        validated_at:
+          type: string
+          format: date-time
+          nullable: true
+        validated_from_console:
+          type: boolean
+        rejected_by_name:
+          type: string
+          nullable: true
+        rejection_reason:
+          type: string
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValueEvidence'
+        can_submit:
+          type: boolean
+        can_review:
+          type: boolean
+          description: Valider ou rejeter (une autre personne).
+      required:
+      - can_review
+      - can_submit
+      - comment
+      - deadline
+      - evidence
+      - masked
+      - men
+      - period_end
+      - period_start
+      - rejected_by_name
+      - rejection_reason
+      - state
+      - submitted_at
+      - submitted_by_name
+      - validated_at
+      - validated_by_name
+      - validated_from_console
+      - value
+      - value_id
+      - women
+    DeclaredPeriodStateEnum:
+      enum:
+      - to_enter
+      - overdue
+      - submitted
+      - validated
+      - rejected
+      type: string
+      description: |-
+        * `to_enter` - to_enter
+        * `overdue` - overdue
+        * `submitted` - submitted
+        * `validated` - validated
+        * `rejected` - rejected
+    DeclaredValueWriteRequest:
+      type: object
+      properties:
+        period_start:
+          type: string
+          format: date
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        women:
+          type: integer
+          minimum: 0
+          nullable: true
+        men:
+          type: integer
+          minimum: 0
+          nullable: true
+        comment:
+          type: string
+          maxLength: 2000
+        files:
+          type: array
+          items:
+            type: string
+            format: binary
+          maxItems: 5
+      required:
+      - period_start
+      - value
     Delay:
       type: object
       properties:
@@ -18865,6 +19235,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProgramIndicator'
+        pending_values:
+          type: array
+          items:
+            $ref: '#/components/schemas/PendingValue'
       required:
       - end_date
       - indicators
@@ -18872,6 +19246,7 @@ components:
       - missing_for_start
       - monitoring_started_at
       - organization_name
+      - pending_values
       - program_id
       - program_name
       - start_date
@@ -19569,10 +19944,16 @@ components:
         breakdowns:
           readOnly: true
           description: Ventilations possibles.
+        cumulative:
+          type: boolean
+          readOnly: true
+          description: 'La cible porte sur le total du programme : les périodes s''additionnent
+            (décision du 23/12/2026 : production, visites, formations, kits).'
       required:
       - breakdowns
       - code
       - computable
+      - cumulative
       - default_frequency
       - direction
       - kind
@@ -19628,6 +20009,8 @@ components:
       - no_trajectory
       - to_validate
       - to_enter
+      - entry_overdue
+      - value_pending
       type: string
       description: |-
         * `reached` - Atteint
@@ -19639,6 +20022,8 @@ components:
         * `no_trajectory` - Sans jalon
         * `to_validate` - Méthode à valider
         * `to_enter` - À saisir
+        * `entry_overdue` - Saisie en retard
+        * `value_pending` - À valider
     IndicatorValue:
       type: object
       description: 'Une valeur telle qu''on la montre : masquée si elle porte sur
@@ -19672,6 +20057,8 @@ components:
           additionalProperties: {}
         source:
           type: string
+        status:
+          type: string
         computed_at:
           type: string
           format: date-time
@@ -19688,7 +20075,54 @@ components:
       - period_end
       - period_start
       - source
+      - status
       - value
+    IndicatorWatch:
+      type: object
+      description: 'Lot 43C : saisie en retard, valeur à valider, saisie à faire,
+        indicateur en retard.'
+      properties:
+        kind:
+          $ref: '#/components/schemas/IndicatorWatchKindEnum'
+        indicator_id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        title:
+          type: string
+        period_start:
+          type: string
+          format: date
+          nullable: true
+        period_end:
+          type: string
+          format: date
+          nullable: true
+        deadline:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - code
+      - deadline
+      - indicator_id
+      - kind
+      - period_end
+      - period_start
+      - title
+    IndicatorWatchKindEnum:
+      enum:
+      - entry_overdue
+      - value_pending
+      - to_enter
+      - late
+      type: string
+      description: |-
+        * `entry_overdue` - entry_overdue
+        * `value_pending` - value_pending
+        * `to_enter` - to_enter
+        * `late` - late
     Invitation:
       type: object
       properties:
@@ -25852,6 +26286,51 @@ components:
       - organization
       - parcel_id
       - requested_at
+    PendingValue:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        title:
+          type: string
+        unit:
+          type: string
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        submitted_by_name:
+          type: string
+          nullable: true
+        submitted_at:
+          type: string
+          format: date-time
+          nullable: true
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValueEvidence'
+      required:
+      - code
+      - evidence
+      - id
+      - period_end
+      - period_start
+      - submitted_at
+      - submitted_by_name
+      - title
+      - unit
+      - value
     PerceivedFertilityEnum:
       enum:
       - good
@@ -27853,11 +28332,16 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProgramWatch'
+        indicator_watch:
+          type: array
+          items:
+            $ref: '#/components/schemas/IndicatorWatch'
         participants:
           type: array
           items:
             $ref: '#/components/schemas/ProgramParticipantFigures'
       required:
+      - indicator_watch
       - participants
       - program
       - totals
@@ -29708,6 +30192,15 @@ components:
           minLength: 1
       required:
       - refresh
+    RejectRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - reason
     RejectedOperation:
       type: object
       properties:
@@ -32713,6 +33206,23 @@ components:
       - overlaps
       - review
       - status
+    ValueEvidence:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        filename:
+          type: string
+        content_type:
+          type: string
+        size_bytes:
+          type: integer
+      required:
+      - content_type
+      - filename
+      - id
+      - size_bytes
     Variety:
       type: object
       properties:
