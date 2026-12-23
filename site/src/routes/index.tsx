@@ -3,6 +3,7 @@ import { Nav } from "@/components/landing/Nav";
 import { Hero } from "@/components/landing/Hero";
 import { Traction } from "@/components/landing/Traction";
 import { Platform } from "@/components/landing/Platform";
+import { ProductShowcase } from "@/components/landing/ProductShowcase";
 import { Ecosystem } from "@/components/landing/Ecosystem";
 import { Solutions } from "@/components/landing/Solutions";
 import { Impact } from "@/components/landing/Impact";
@@ -40,6 +41,7 @@ function Index() {
       <Hero announcement={<Featured />} />
       <Traction />
       <Platform />
+      <ProductShowcase />
       <Ecosystem />
       <Solutions />
       <Impact />
