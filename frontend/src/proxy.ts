@@ -105,5 +105,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Toutes les pages, sauf les fichiers techniques et les routes de session.
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|ico)$).*)"],
+  // /monitoring : relais des rapports d'erreur, aussi depuis la page de connexion.
+  matcher: ["/((?!api|monitoring|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|ico)$).*)"],
 };

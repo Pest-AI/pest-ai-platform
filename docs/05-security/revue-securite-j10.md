@@ -60,5 +60,5 @@ Périmètre : API Django, Web OS Next.js, app mobile Expo. Revue faite le 24/11/
 | Durées de conservation (D-27) | Données conservées sans limite | Fixer et automatiser la purge |
 | Dépendances de l'outillage Expo | 3 vulnérabilités modérées (`minimatch`, via `@expo/fingerprint`), outil de build seulement, absentes de l'app installée | Suivre la prochaine version d'Expo |
 | Compte de test E2E | Un compte réel sur staging | Compte dédié, rôle minimal, mot de passe en secret GitHub uniquement |
-| Compteurs de limitation en mémoire locale | Sans cache partagé, chaque processus du serveur compte de son côté : la limite réelle est multipliée par le nombre de processus | Brancher un cache partagé (Redis ou base de données) avant la production |
+| Compteurs de limitation en mémoire locale | Sans cache partagé, chaque processus du serveur compte de son côté : la limite réelle est multipliée par le nombre de processus | **Réglé le 23/12/2026** : cache partagé en base (`pestai_cache`) |
 | Inscription HSTS preload | — | Après stabilisation du domaine `pestai.africa` |

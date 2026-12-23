@@ -27,3 +27,10 @@ ORANGE_SMS_CLIENT_ID = ""
 ORANGE_SMS_CLIENT_SECRET = ""
 SMS_QUIET_FROM = 24  # jamais de nuit en test
 SMS_QUIET_UNTIL = 0
+
+# Cache en mémoire pour les tests : le nettoyage automatique de chaque test (conftest) tourne
+# aussi sans base. Le cache en base de la production est vérifié dans
+# tests/test_securite_cache_erreurs.py (override_settings).
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+SENTRY_DSN = ""
+SENTRY_ENABLED = False
