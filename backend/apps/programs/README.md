@@ -20,6 +20,14 @@ moins de 5 personnes est masqué (lot 28B).
 | POST | `/api/v1/platform/programs/<id>/close/` | `super_admin` |
 | POST | `/api/v1/platform/programs/<id>/participants/` · `participants/<id>/withdraw/` | `super_admin` |
 | GET | `/api/v1/programs/` | Porteuse active : `programs.view` (gestionnaire de programme, administrateur, gérant) |
+| GET | `/api/v1/programs/<id>/overview/` | Porteuse : chiffres agrégés du programme et des coopératives, points à surveiller (lot 43A) |
+| GET | `/api/v1/programs/<id>/participants/` | Porteuse : chiffres agrégés de chaque coopérative, fraîcheur des données (lot 43A) |
+
+## Chiffres agrégés (lot 43A)
+
+`aggregates.py` calcule les comptages côté serveur. Masqué de 1 à 4 personnes : producteurs ; femmes et part des femmes dès que les femmes ou les hommes sont 1 à 4 ; parcelles, AgroID, surface, visites et date de visite d'une coopérative de 1 à 4 producteurs. Aucun nom, AgroID ni géométrie ne sort. Un programme d'une autre organisation répond 404.
+
+Web OS : espace programme (`/programme`, `/programme/cooperatives`), ouvert aux organisations porteuses à la place de l'accueil coopérative.
 
 ## À venir
 

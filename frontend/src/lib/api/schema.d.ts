@@ -5963,6 +5963,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/programs/{id}/overview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Accueil d'un programme
+         * @description Chiffres agrégés du programme et de chaque coopérative participante, et points à surveiller. Aucun nom, AgroID ni coordonnée ; un chiffre portant sur moins de 5 personnes est masqué.
+         */
+        get: operations["programs_overview_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/programs/{id}/participants/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Coopératives d'un programme
+         * @description Chiffres agrégés de chaque coopérative participante (masqués sous 5 personnes), fraîcheur des données et niveau de partage.
+         */
+        get: operations["programs_participants_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/push/key/": {
         parameters: {
             query?: never;
@@ -8627,6 +8667,14 @@ export interface components {
             outcome: components["schemas"]["OutcomeEnum"];
             note?: string;
         };
+        /**
+         * @description * `fresh` - fresh
+         *     * `stale` - stale
+         *     * `none` - none
+         *     * `masked` - masked
+         * @enum {string}
+         */
+        FreshnessEnum: "fresh" | "stale" | "none" | "masked";
         FromReferenceRequest: {
             /** Format: uuid */
             reference: string;
@@ -9320,6 +9368,11 @@ export interface components {
             status: string;
             /** Format: date */
             start_date: string;
+        };
+        MaskedCount: {
+            /** @description null quand le chiffre est masqué (moins de 5 personnes). */
+            value: number | null;
+            masked: boolean;
         };
         /** @description Profil de l'utilisateur connecté. Le numéro de téléphone n'est pas modifiable ici. */
         Me: {
@@ -12313,12 +12366,83 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
+        ProgramOverview: {
+            program: components["schemas"]["Program"];
+            totals: components["schemas"]["ProgramTotals"];
+            watch: components["schemas"]["ProgramWatch"][];
+            participants: components["schemas"]["ProgramParticipantFigures"][];
+        };
+        ProgramParticipantFigures: {
+            producers: components["schemas"]["MaskedCount"];
+            women: components["schemas"]["MaskedCount"];
+            /** @description Part des femmes parmi les sexes renseignés (%). */
+            women_share: components["schemas"]["MaskedCount"];
+            /** @description Part des producteurs dont le sexe est renseigné (%). */
+            sex_known_share: number | null;
+            parcels: components["schemas"]["MaskedCount"];
+            agroid_parcels: components["schemas"]["MaskedCount"];
+            /** Format: double */
+            area_ha: number | null;
+            /** @description Visites de conseil des 30 derniers jours. */
+            visits_30d: components["schemas"]["MaskedCount"];
+            /**
+             * Format: uuid
+             * @description Participation.
+             */
+            id: string;
+            /** Format: uuid */
+            organization_id: string;
+            name: string;
+            short_name: string;
+            commune: string;
+            /** Format: date */
+            joined_on: string;
+            data_sharing_level: components["schemas"]["DataSharingLevelEnum"];
+            /** Format: date */
+            last_visit_on: string | null;
+            /**
+             * @description fresh : visite depuis moins de 14 jours ; stale : plus ancienne ; none : aucune visite ; masked : coopérative de moins de 5 producteurs.
+             *
+             *     * `fresh` - fresh
+             *     * `stale` - stale
+             *     * `none` - none
+             *     * `masked` - masked
+             */
+            freshness: components["schemas"]["FreshnessEnum"];
+        };
         /**
          * @description * `active` - En cours
          *     * `closed` - Clôturé
          * @enum {string}
          */
         ProgramStatusEnum: "active" | "closed";
+        ProgramTotals: {
+            producers: components["schemas"]["MaskedCount"];
+            women: components["schemas"]["MaskedCount"];
+            /** @description Part des femmes parmi les sexes renseignés (%). */
+            women_share: components["schemas"]["MaskedCount"];
+            /** @description Part des producteurs dont le sexe est renseigné (%). */
+            sex_known_share: number | null;
+            parcels: components["schemas"]["MaskedCount"];
+            agroid_parcels: components["schemas"]["MaskedCount"];
+            /** Format: double */
+            area_ha: number | null;
+            /** @description Visites de conseil des 30 derniers jours. */
+            visits_30d: components["schemas"]["MaskedCount"];
+            cooperatives: number;
+        };
+        ProgramWatch: {
+            kind: components["schemas"]["ProgramWatchKindEnum"];
+            organization: string;
+            /** Format: date */
+            since: string | null;
+        };
+        /**
+         * @description * `no_recent_visit` - no_recent_visit
+         *     * `no_visit` - no_visit
+         * @enum {string}
+         */
+        ProgramWatchKindEnum: "no_recent_visit" | "no_visit";
         ProgramWriteRequest: {
             /**
              * Format: uuid
@@ -24549,6 +24673,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Program"][];
+                };
+            };
+        };
+    };
+    programs_overview_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramOverview"];
+                };
+            };
+        };
+    };
+    programs_participants_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramParticipantFigures"][];
                 };
             };
         };

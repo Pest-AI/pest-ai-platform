@@ -20,8 +20,8 @@ from rest_framework.views import APIView
 
 from apps.core.permissions import PlatformPermission, WorkspacePermission
 from apps.organizations.models import Organization
+from apps.programs import aggregates, services
 from apps.programs import serializers as S
-from apps.programs import services
 from apps.programs.models import Program, ProgramOrganization
 
 TAG = ["Programmes"]
@@ -266,3 +266,52 @@ class MyProgramsView(APIView):
         if org is None:
             raise NotFound("Réservé aux organisations.")
         return Response(S.ProgramSerializer(_programs().filter(organization=org), many=True).data)
+
+
+# ── Lot 43A : espace de l'organisation porteuse ─────────────────────────────
+class CarrierMixin:
+    """Programme de l'organisation active ; celui d'une autre organisation n'existe pas (404)."""
+
+    permission_classes = [IsAuthenticated, WorkspacePermission]
+    required_permissions = {"GET": "programs.view"}
+
+    def program(self, request, pk) -> Program:
+        org = request.workspace.organization
+        if org is None:
+            raise NotFound("Programme introuvable.")
+        program = _programs().filter(pk=pk, organization=org).first()
+        if program is None:
+            raise NotFound("Programme introuvable.")
+        return program
+
+
+class ProgramOverviewView(CarrierMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Accueil d'un programme",
+        description="Chiffres agrégés du programme et de chaque coopérative participante, et "
+        "points à surveiller. Aucun nom, AgroID ni coordonnée ; un chiffre portant sur moins "
+        "de 5 personnes est masqué.",
+        responses=S.ProgramOverviewSerializer,
+    )
+    def get(self, request, pk):
+
+        program = self.program(request, pk)
+        data = aggregates.overview(program)
+        data["program"] = program
+        return Response(S.ProgramOverviewSerializer(data).data)
+
+
+class ProgramParticipantsFiguresView(CarrierMixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Coopératives d'un programme",
+        description="Chiffres agrégés de chaque coopérative participante (masqués sous 5 "
+        "personnes), fraîcheur des données et niveau de partage.",
+        responses=S.ProgramParticipantFiguresSerializer(many=True),
+    )
+    def get(self, request, pk):
+
+        program = self.program(request, pk)
+        rows = aggregates.participants(program)
+        return Response(S.ProgramParticipantFiguresSerializer(rows, many=True).data)

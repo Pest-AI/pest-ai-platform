@@ -198,6 +198,27 @@ export const AGRONOMY_NAV: NavSection[] = [
   },
 ];
 
+/**
+ * Lot 43A : espace de l'organisation porteuse d'un programme (ONG, bailleur, institution).
+ * Chiffres agrégés seulement (D-04). Les rubriques sans adresse arrivent aux lots 43B à 43D.
+ */
+export const ONG_NAV: NavSection[] = [
+  {
+    items: [
+      { label: "Accueil", icon: "home", href: "/programme" },
+      { label: "Cadre de résultats", icon: "chart" },
+      {
+        label: "Coopératives",
+        icon: "building",
+        href: "/programme/cooperatives",
+        match: ["/programme/cooperatives"],
+      },
+      { label: "Carte", icon: "map" },
+      { label: "Rapports bailleurs", icon: "scroll" },
+    ],
+  },
+];
+
 /** Console d'administration PEST AI. */
 export const ADMIN_NAV: NavSection[] = [
   {
