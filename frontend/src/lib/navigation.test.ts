@@ -5,6 +5,7 @@ import {
   ADMIN_SETTINGS,
   AGRONOMY_NAV,
   COOPERATIVE_NAV,
+  ONG_NAV,
   KNOWLEDGE_TABS,
   activeItem,
   activeTab,
@@ -68,5 +69,10 @@ describe("onglets des référentiels dans la console (lot 33)", () => {
   it("ne change rien pour un agronome", () => {
     const item = activeItem(AGRONOMY_NAV, "/connaissances/varietes");
     expect(sectionTabs(item, "/connaissances/varietes", false)).toBe(item?.tabs);
+  });
+
+  it("espace programme : accueil et coopératives (lot 43A)", () => {
+    expect(labelOf(ONG_NAV, "/programme")).toBe("Accueil");
+    expect(labelOf(ONG_NAV, "/programme/cooperatives")).toBe("Coopératives");
   });
 });

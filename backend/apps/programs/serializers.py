@@ -104,3 +104,57 @@ class OpenProgramResultSerializer(serializers.Serializer):
     role_added = serializers.BooleanField(
         help_text="La personne était déjà membre : le rôle de gestionnaire lui est ajouté."
     )
+
+
+# ── Lot 43A : chiffres agrégés pour la porteuse ─────────────────────────────
+class MaskedCountSerializer(serializers.Serializer):
+    value = serializers.IntegerField(
+        allow_null=True, help_text="null quand le chiffre est masqué (moins de 5 personnes)."
+    )
+    masked = serializers.BooleanField()
+
+
+class _PeopleSerializer(serializers.Serializer):
+    producers = MaskedCountSerializer()
+    women = MaskedCountSerializer()
+    women_share = MaskedCountSerializer(help_text="Part des femmes parmi les sexes renseignés (%).")
+    sex_known_share = serializers.IntegerField(
+        allow_null=True, help_text="Part des producteurs dont le sexe est renseigné (%)."
+    )
+    parcels = MaskedCountSerializer()
+    agroid_parcels = MaskedCountSerializer()
+    area_ha = serializers.FloatField(allow_null=True)
+    visits_30d = MaskedCountSerializer(help_text="Visites de conseil des 30 derniers jours.")
+
+
+class ProgramParticipantFiguresSerializer(_PeopleSerializer):
+    id = serializers.UUIDField(help_text="Participation.")
+    organization_id = serializers.UUIDField()
+    name = serializers.CharField()
+    short_name = serializers.CharField()
+    commune = serializers.CharField()
+    joined_on = serializers.DateField()
+    data_sharing_level = serializers.ChoiceField(choices=DataSharingLevel.choices)
+    last_visit_on = serializers.DateField(allow_null=True)
+    freshness = serializers.ChoiceField(
+        choices=["fresh", "stale", "none", "masked"],
+        help_text="fresh : visite depuis moins de 14 jours ; stale : plus ancienne ; none : "
+        "aucune visite ; masked : coopérative de moins de 5 producteurs.",
+    )
+
+
+class ProgramTotalsSerializer(_PeopleSerializer):
+    cooperatives = serializers.IntegerField()
+
+
+class ProgramWatchSerializer(serializers.Serializer):
+    kind = serializers.ChoiceField(choices=["no_recent_visit", "no_visit"])
+    organization = serializers.CharField()
+    since = serializers.DateField(allow_null=True)
+
+
+class ProgramOverviewSerializer(serializers.Serializer):
+    program = ProgramSerializer()
+    totals = ProgramTotalsSerializer()
+    watch = ProgramWatchSerializer(many=True)
+    participants = ProgramParticipantFiguresSerializer(many=True)

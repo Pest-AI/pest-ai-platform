@@ -12008,6 +12008,73 @@ paths:
                 items:
                   $ref: '#/components/schemas/Program'
           description: ''
+  /api/v1/programs/{id}/overview/:
+    get:
+      operationId: programs_overview_retrieve
+      description: Chiffres agrégés du programme et de chaque coopérative participante,
+        et points à surveiller. Aucun nom, AgroID ni coordonnée ; un chiffre portant
+        sur moins de 5 personnes est masqué.
+      summary: Accueil d'un programme
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Programmes
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgramOverview'
+          description: ''
+  /api/v1/programs/{id}/participants/:
+    get:
+      operationId: programs_participants_list
+      description: Chiffres agrégés de chaque coopérative participante (masqués sous
+        5 personnes), fraîcheur des données et niveau de partage.
+      summary: Coopératives d'un programme
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Programmes
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProgramParticipantFigures'
+          description: ''
   /api/v1/push/key/:
     get:
       operationId: push_key_retrieve
@@ -18245,6 +18312,18 @@ components:
           maxLength: 4000
       required:
       - outcome
+    FreshnessEnum:
+      enum:
+      - fresh
+      - stale
+      - none
+      - masked
+      type: string
+      description: |-
+        * `fresh` - fresh
+        * `stale` - stale
+        * `none` - none
+        * `masked` - masked
     FromReferenceRequest:
       type: object
       properties:
@@ -19966,6 +20045,18 @@ components:
       - id
       - start_date
       - status
+    MaskedCount:
+      type: object
+      properties:
+        value:
+          type: integer
+          nullable: true
+          description: null quand le chiffre est masqué (moins de 5 personnes).
+        masked:
+          type: boolean
+      required:
+      - masked
+      - value
     Me:
       type: object
       description: Profil de l'utilisateur connecté. Le numéro de téléphone n'est
@@ -26826,6 +26917,103 @@ components:
       - start_date
       - status
       - zone
+    ProgramOverview:
+      type: object
+      properties:
+        program:
+          $ref: '#/components/schemas/Program'
+        totals:
+          $ref: '#/components/schemas/ProgramTotals'
+        watch:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProgramWatch'
+        participants:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProgramParticipantFigures'
+      required:
+      - participants
+      - program
+      - totals
+      - watch
+    ProgramParticipantFigures:
+      type: object
+      properties:
+        producers:
+          $ref: '#/components/schemas/MaskedCount'
+        women:
+          $ref: '#/components/schemas/MaskedCount'
+        women_share:
+          allOf:
+          - $ref: '#/components/schemas/MaskedCount'
+          description: Part des femmes parmi les sexes renseignés (%).
+        sex_known_share:
+          type: integer
+          nullable: true
+          description: Part des producteurs dont le sexe est renseigné (%).
+        parcels:
+          $ref: '#/components/schemas/MaskedCount'
+        agroid_parcels:
+          $ref: '#/components/schemas/MaskedCount'
+        area_ha:
+          type: number
+          format: double
+          nullable: true
+        visits_30d:
+          allOf:
+          - $ref: '#/components/schemas/MaskedCount'
+          description: Visites de conseil des 30 derniers jours.
+        id:
+          type: string
+          format: uuid
+          description: Participation.
+        organization_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        short_name:
+          type: string
+        commune:
+          type: string
+        joined_on:
+          type: string
+          format: date
+        data_sharing_level:
+          $ref: '#/components/schemas/DataSharingLevelEnum'
+        last_visit_on:
+          type: string
+          format: date
+          nullable: true
+        freshness:
+          allOf:
+          - $ref: '#/components/schemas/FreshnessEnum'
+          description: |-
+            fresh : visite depuis moins de 14 jours ; stale : plus ancienne ; none : aucune visite ; masked : coopérative de moins de 5 producteurs.
+
+            * `fresh` - fresh
+            * `stale` - stale
+            * `none` - none
+            * `masked` - masked
+      required:
+      - agroid_parcels
+      - area_ha
+      - commune
+      - data_sharing_level
+      - freshness
+      - id
+      - joined_on
+      - last_visit_on
+      - name
+      - organization_id
+      - parcels
+      - producers
+      - sex_known_share
+      - short_name
+      - visits_30d
+      - women
+      - women_share
     ProgramStatusEnum:
       enum:
       - active
@@ -26834,6 +27022,68 @@ components:
       description: |-
         * `active` - En cours
         * `closed` - Clôturé
+    ProgramTotals:
+      type: object
+      properties:
+        producers:
+          $ref: '#/components/schemas/MaskedCount'
+        women:
+          $ref: '#/components/schemas/MaskedCount'
+        women_share:
+          allOf:
+          - $ref: '#/components/schemas/MaskedCount'
+          description: Part des femmes parmi les sexes renseignés (%).
+        sex_known_share:
+          type: integer
+          nullable: true
+          description: Part des producteurs dont le sexe est renseigné (%).
+        parcels:
+          $ref: '#/components/schemas/MaskedCount'
+        agroid_parcels:
+          $ref: '#/components/schemas/MaskedCount'
+        area_ha:
+          type: number
+          format: double
+          nullable: true
+        visits_30d:
+          allOf:
+          - $ref: '#/components/schemas/MaskedCount'
+          description: Visites de conseil des 30 derniers jours.
+        cooperatives:
+          type: integer
+      required:
+      - agroid_parcels
+      - area_ha
+      - cooperatives
+      - parcels
+      - producers
+      - sex_known_share
+      - visits_30d
+      - women
+      - women_share
+    ProgramWatch:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/ProgramWatchKindEnum'
+        organization:
+          type: string
+        since:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - kind
+      - organization
+      - since
+    ProgramWatchKindEnum:
+      enum:
+      - no_recent_visit
+      - no_visit
+      type: string
+      description: |-
+        * `no_recent_visit` - no_recent_visit
+        * `no_visit` - no_visit
     ProgramWriteRequest:
       type: object
       properties:

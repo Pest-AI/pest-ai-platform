@@ -11,6 +11,7 @@ import { LogoutButton } from "@/components/logout-button";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { currentWorkspace, getApi } from "@/lib/api/client";
+import { isCarrier } from "@/lib/programs";
 import { ORGANIZATION_TYPE_LABELS, canUseWebOS, primaryRoleLabel, webMemberships } from "@/lib/spaces";
 import { cn } from "@/lib/utils";
 
@@ -194,6 +195,9 @@ export default async function WorkspacesPage({
                 <li key={m.id}>
                   <form action="/api/session/workspace" method="post">
                     <input type="hidden" name="workspace" value={m.workspace} />
+                    {isCarrier(m.organization_type) ? (
+                      <input type="hidden" name="next" value="/programme" />
+                    ) : null}
                     <button type="submit" className={CARD}>
                       <WorkspaceCard
                         icon={isNgo ? <Globe2 className="size-7" /> : <Sprout className="size-7" />}

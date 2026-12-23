@@ -31,6 +31,7 @@ import { loadOrgContext } from "@/lib/org-context";
 import { hectares } from "@/lib/parcels";
 import { formatPhone } from "@/lib/phone";
 import { producerInitials } from "@/lib/producers";
+import { isCarrier } from "@/lib/programs";
 import {
   ORGANIZATION_TYPE_LABELS,
   countSince,
@@ -198,6 +199,8 @@ export default async function DashboardPage() {
     me.memberships.find((m) => m.workspace === workspace)?.roles ?? [];
   // Organisation PEST AI : l'espace des agronomes qui valident.
   if (org.organization_type === "pest_ai") redirect("/agronome");
+  // Lot 43A : une organisation porteuse (ONG, bailleur, institution) a son espace programme.
+  if (isCarrier(org.organization_type)) redirect("/programme");
   // Agronome sans rôle de gestion : son espace de travail est l'Espace agronome.
   if (
     roles.includes("agronomist") &&
