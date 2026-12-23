@@ -206,7 +206,12 @@ export const ONG_NAV: NavSection[] = [
   {
     items: [
       { label: "Accueil", icon: "home", href: "/programme" },
-      { label: "Cadre de résultats", icon: "chart" },
+      {
+        label: "Cadre de résultats",
+        icon: "chart",
+        href: "/programme/cadre",
+        match: ["/programme/cadre"],
+      },
       {
         label: "Coopératives",
         icon: "building",
@@ -347,8 +352,16 @@ export function activeTab(tabs: NavTab[], path: string): NavTab | null {
  * (« /connaissances/… ») montrent les onglets des référentiels (Variétés, Itinéraires,
  * Calendriers…) au lieu de ceux de la rubrique Agronomie, sinon ces pages restent introuvables.
  */
-export function sectionTabs(item: NavItem | null | undefined, activeHref: string, console: boolean): NavTab[] | null {
-  if (console && (activeHref === "/connaissances" || activeHref.startsWith("/connaissances/")))
+export function sectionTabs(
+  item: NavItem | null | undefined,
+  activeHref: string,
+  console: boolean,
+): NavTab[] | null {
+  if (
+    console &&
+    (activeHref === "/connaissances" ||
+      activeHref.startsWith("/connaissances/"))
+  )
     return KNOWLEDGE_TABS;
   return item?.tabs && item.tabs.length > 1 ? item.tabs : null;
 }

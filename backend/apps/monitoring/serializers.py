@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from apps.monitoring.models import Frequency, Indicator
+from apps.monitoring.selectors import STATUS_CHOICES
 
 
 class IndicatorSerializer(serializers.ModelSerializer):
@@ -100,6 +101,62 @@ class ProgramIndicatorWriteSerializer(serializers.Serializer):
     )
     baseline_date = serializers.DateField(required=False, allow_null=True)
     baseline_source = serializers.CharField(max_length=300, required=False, allow_blank=True)
+    target_value = serializers.DecimalField(
+        max_digits=14, decimal_places=2, required=False, allow_null=True
+    )
+    milestones = MilestoneSerializer(many=True, required=False, max_length=40)
+
+
+# ── Lot 43B2 : espace de l'organisation porteuse ─────────────────────────
+
+
+class CarrierIndicatorSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    code = serializers.CharField()
+    title = serializers.CharField()
+    indicator = IndicatorSerializer()
+    crop_name = serializers.CharField(allow_null=True)
+    frequency = serializers.ChoiceField(choices=Frequency.choices)
+    baseline_value = serializers.DecimalField(max_digits=14, decimal_places=2, allow_null=True)
+    baseline_date = serializers.DateField(allow_null=True)
+    target_value = serializers.DecimalField(max_digits=14, decimal_places=2, allow_null=True)
+    next_milestone = MilestoneSerializer(allow_null=True)
+    current = IndicatorValueSerializer(allow_null=True, help_text="Dernière valeur calculée.")
+    judged = IndicatorValueSerializer(
+        allow_null=True, help_text="Valeur dont on juge l'état (dernière période finie)."
+    )
+    status = serializers.ChoiceField(choices=STATUS_CHOICES)
+    status_label = serializers.CharField()
+    progress = serializers.IntegerField(allow_null=True, help_text="0 à 100, vers la cible.")
+    expected = serializers.DecimalField(
+        max_digits=14, decimal_places=2, allow_null=True, help_text="Valeur attendue (jalons)."
+    )
+
+
+class CarrierFrameworkSerializer(serializers.Serializer):
+    program_id = serializers.UUIDField()
+    program_name = serializers.CharField()
+    start_date = serializers.DateField()
+    end_date = serializers.DateField(allow_null=True)
+    monitoring_started_at = serializers.DateTimeField(allow_null=True)
+    indicators_computed_at = serializers.DateTimeField(allow_null=True)
+    can_manage = serializers.BooleanField()
+    indicators = CarrierIndicatorSerializer(many=True)
+
+
+class CarrierIndicatorDetailSerializer(CarrierIndicatorSerializer):
+    program_id = serializers.UUIDField()
+    program_name = serializers.CharField()
+    program_end_date = serializers.DateField(allow_null=True)
+    baseline_source = serializers.CharField()
+    milestones = MilestoneSerializer(many=True)
+    values = IndicatorValueSerializer(many=True)
+    indicators_computed_at = serializers.DateTimeField(allow_null=True)
+    can_manage = serializers.BooleanField()
+    closed = serializers.BooleanField()
+
+
+class TargetsWriteSerializer(serializers.Serializer):
     target_value = serializers.DecimalField(
         max_digits=14, decimal_places=2, required=False, allow_null=True
     )

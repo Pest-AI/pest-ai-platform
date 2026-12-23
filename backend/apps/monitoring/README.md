@@ -45,7 +45,19 @@ qui porte sur 1 à 4 personnes (ou parcelles), avec numérateur, dénominateur e
 
 L'assistant « Ouvrir un programme » accepte aussi `indicators` (étape « Cadre de résultats »).
 
+## Espace de l'organisation porteuse (lot 43B2)
+
+| Méthode | Route | Permission |
+|---|---|---|
+| GET | `/api/v1/programs/<id>/indicators/` | `programs.view` |
+| GET | `/api/v1/programs/<id>/indicators/<indicateur>/` | `programs.view` |
+| PATCH | `/api/v1/programs/<id>/indicators/<indicateur>/` (cible et jalons seulement) | `programs.indicators.manage` |
+
+État (`selectors.assess`), jamais saisi : atteint si la cible est passée ; sinon comparé à la
+trajectoire (départ, jalons, cible à la date de fin) à la fin de la dernière période finie. Pour
+un flux (récoltes, visites), la période en cours ne compte pas encore. Sans deux points de
+trajectoire : « sans jalon ». Ventilation par coopérative masquée sous 5 personnes dès le calcul.
+
 ## À venir
 
-43B2 : cadre de résultats et fiche indicateur dans l'espace de l'ONG (ajuster cibles et jalons).
 43C : valeurs déclarées avec justificatif et validation par un collègue.

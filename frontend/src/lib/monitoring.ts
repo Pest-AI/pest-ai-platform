@@ -69,3 +69,39 @@ export function monitoringStatus(p: {
   if (p.monitoring_started_at) return { label: "En suivi", tone: "success" };
   return { label: "En préparation", tone: "warning" };
 }
+
+/** Lot 43B2 : espace de l'organisation porteuse. */
+export type CarrierFramework = components["schemas"]["CarrierFramework"];
+export type CarrierIndicator = components["schemas"]["CarrierIndicator"];
+export type CarrierIndicatorDetail =
+  components["schemas"]["CarrierIndicatorDetail"];
+
+export const STATUS_TONES: Record<
+  string,
+  "success" | "brand" | "warning" | "neutral" | "info"
+> = {
+  reached: "success",
+  on_track: "brand",
+  late: "warning",
+  waiting: "neutral",
+  period_open: "neutral",
+  masked: "neutral",
+  no_trajectory: "neutral",
+  to_validate: "warning",
+  to_enter: "info",
+};
+
+/** Libellé court d'une période : « T3 2027 », « Juillet 2027 », « S2 2027 », « 2027 ». */
+export function periodLabel(start: string, frequency: string): string {
+  const [y, m] = start.split("-").map(Number);
+  const year = y ?? 0;
+  const month = (m ?? 1) - 1;
+  if (frequency === "annual") return String(year);
+  if (frequency === "semiannual") return `S${month < 6 ? 1 : 2} ${year}`;
+  if (frequency === "quarterly") return `T${Math.floor(month / 3) + 1} ${year}`;
+  const name = new Intl.DateTimeFormat("fr-FR", {
+    month: "long",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, month, 1)));
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${year}`;
+}

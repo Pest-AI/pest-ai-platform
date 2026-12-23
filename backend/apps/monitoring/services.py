@@ -33,6 +33,7 @@ from apps.monitoring.models import (
     ProgramIndicator,
     ValueSource,
 )
+from apps.programs.aggregates import small
 from apps.programs.models import Program, ProgramStatus
 
 FRESH_FOR = timedelta(hours=24)
@@ -115,6 +116,8 @@ def set_framework(program: Program, *, by, items: list[dict]) -> list[ProgramInd
 
 
 EDITABLE = ("label", "frequency", "baseline_value", "baseline_date", "baseline_source")
+# Lot 43B2 : ce que l'organisation porteuse peut ajuster elle-même.
+CARRIER_EDITABLE = ("target_value", "milestones")
 
 
 @transaction.atomic
@@ -165,6 +168,11 @@ def update_indicator(pi: ProgramIndicator, *, by, **data) -> ProgramIndicator:
             ]
         )
     return pi
+
+
+def adjust_targets(pi: ProgramIndicator, *, by, **data) -> ProgramIndicator:
+    """L'organisation porteuse ajuste la cible et les jalons ; le reste est fixé par PEST AI."""
+    return update_indicator(pi, by=by, **{k: v for k, v in data.items() if k in CARRIER_EDITABLE})
 
 
 def missing_for_start(program: Program) -> list[str]:
@@ -236,6 +244,11 @@ def compute_program(program: Program, *, now=None) -> int:
     today = timezone.localdate(now)
     last_day = min(today, program.end_date) if program.end_date else today
     org_ids = _org_ids(program)
+    names = dict(
+        program.participations.filter(withdrawn_at__isnull=True).values_list(
+            "organization_id", "organization__name"
+        )
+    )
     written = 0
     indicators = _active(program).select_related("indicator", "crop", "program")
     for pi in indicators:
@@ -249,6 +262,11 @@ def compute_program(program: Program, *, now=None) -> int:
             if current and end < today - LATE_DATA:
                 continue
             result = run(pi, max(start, program.start_date), end, org_ids)
+            breakdowns = dict(result.breakdowns)
+            if len(org_ids) > 1:
+                breakdowns["cooperatives"] = _by_cooperative(
+                    pi, max(start, program.start_date), end, names
+                )
             IndicatorValue.objects.update_or_create(
                 program_indicator=pi,
                 period_start=start,
@@ -258,7 +276,7 @@ def compute_program(program: Program, *, now=None) -> int:
                     "numerator": result.numerator,
                     "denominator": result.denominator,
                     "population": result.population,
-                    "breakdowns": result.breakdowns,
+                    "breakdowns": breakdowns,
                     "source": ValueSource.COMPUTED,
                     "computed_at": now,
                 },
@@ -267,6 +285,23 @@ def compute_program(program: Program, *, now=None) -> int:
     program.indicators_computed_at = now
     program.save(update_fields=["indicators_computed_at"])
     return written
+
+
+def _by_cooperative(pi: ProgramIndicator, start, end, names: dict) -> list[dict]:
+    """Valeur de chaque coopérative, masquée dès le calcul si elle porte sur 1 à 4 personnes."""
+    rows = []
+    for org_id, name in sorted(names.items(), key=lambda kv: kv[1]):
+        r = run(pi, start, end, [org_id])
+        hide = small(r.population)
+        rows.append(
+            {
+                "organization_id": str(org_id),
+                "name": name,
+                "value": None if hide or r.value is None else str(r.value),
+                "masked": hide,
+            }
+        )
+    return rows
 
 
 def ensure_fresh(program: Program, *, now=None) -> bool:
