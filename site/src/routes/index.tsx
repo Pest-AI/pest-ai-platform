@@ -2,9 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Nav } from "@/components/landing/Nav";
 import { Hero } from "@/components/landing/Hero";
 import { Traction } from "@/components/landing/Traction";
-import { Ecosystem } from "@/components/landing/Ecosystem";
 import { Footer } from "@/components/landing/FinalCta";
 import { Promise } from "@/components/landing/Promise";
+import { Innovation } from "@/components/landing/Innovation";
 import { Audiences } from "@/components/landing/Audiences";
 import { Pilot } from "@/components/landing/Pilot";
 import { Faq } from "@/components/landing/Faq";
@@ -37,10 +37,10 @@ function Index() {
       <Nav />
       <Hero />
       <Promise />
+      <Innovation />
       <Audiences />
       <Traction />
       <Pilot />
-      <Ecosystem />
       <NewsCarousel />
       <Faq />
       <HomeContact />

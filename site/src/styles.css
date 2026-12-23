@@ -95,6 +95,7 @@
   --animate-progress: progress var(--slide-ms, 6000ms) linear forwards;
   --animate-travel: travel 5s cubic-bezier(0.6, 0, 0.4, 1) infinite;
   --animate-scan: scan 7s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  --animate-sweep: sweep 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
 :root {
@@ -351,6 +352,15 @@
   to {
     left: calc(100% - 7rem);
     opacity: 0;
+  }
+}
+
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(400%);
   }
 }
 

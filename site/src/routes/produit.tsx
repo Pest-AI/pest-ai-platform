@@ -7,6 +7,7 @@ import { ProductHero } from "@/components/produit/ProductHero";
 import { ProductComponents } from "@/components/produit/ProductComponents";
 import { DataJourney } from "@/components/produit/DataJourney";
 import { Trust } from "@/components/produit/Trust";
+import { Innovation } from "@/components/landing/Innovation";
 
 const TITLE = "PEST AI OS — Le système d'exploitation de l'intelligence agricole";
 const DESCRIPTION =
@@ -44,6 +45,7 @@ function ProduitPage() {
         ]}
       />
       <DataJourney />
+      <Innovation />
       <Trust />
       <ProductComponents />
       <FinalCta title="Construisons une agriculture mieux documentée et plus intelligente." />

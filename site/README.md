@@ -48,4 +48,7 @@ remplacer : déposer le vrai fichier sous le même nom.
   fictives), affichés par `ProofShot` (`components/produit/Proof.tsx`) avec des repères
   numérotés et leur légende. Un visuel n'entre que s'il prouve le bénéfice écrit à côté.
 - Chiffres publics : un seul fichier, `src/content/figures.ts` (avec leur origine).
+- Démonstration animée de l'accueil (`components/landing/HeroDemo.tsx`) : une parcelle en cinq
+  temps (identifier, diagnostiquer, analyser le sol, alerter, rendre compte), fonctions
+  réelles mises en scène, valeurs fictives ; section « L'innovation » (`Innovation.tsx`).
 - Modules pas encore livrés (AgroShield, SFA, Fary) : marqués « En préparation ».
