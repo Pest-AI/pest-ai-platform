@@ -17,6 +17,12 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends gdal-bin libgdal-dev binutils libproj-dev \
     && rm -rf /var/lib/apt/lists/*
 
+# Mise en page des PDF (WeasyPrint, lot 43D2) : Pango, HarfBuzz et fontconfig.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fontconfig \
+    && rm -rf /var/lib/apt/lists/*
+
 # Client PostgreSQL 16 (pg_dump, pg_restore, psql) pour les sauvegardes (BM-25) : même version
 # que la base Render, depuis le dépôt officiel PostgreSQL (Debian fournit la 17, dont les
 # archives ne se restaurent pas proprement dans une base 16).
