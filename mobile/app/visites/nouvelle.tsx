@@ -22,6 +22,7 @@ import { type LocalFile, attachmentBody } from "@/lib/photos";
 import { useSession } from "@/lib/session";
 import type { Paginated } from "@/lib/types";
 import { colors, radius } from "@/theme";
+import { VISIT_START_ROUTE } from "@/lib/routes";
 
 const STEPS = ["Contexte", "Observations", "Photos", "Récapitulatif"] as const;
 
@@ -253,6 +254,9 @@ export default function NewVisitScreen() {
     </StepShell>
   );
 
+  // Ouvert sans parcelle (raccourci, lien ancien) : on guide au lieu d'attendre une parcelle qui ne viendra pas.
+  if (!parcelle)
+    return shell(0, "Visite", { label: "Choisir une parcelle", onPress: () => router.replace(VISIT_START_ROUTE) }, <Alert>Ouvrez la fiche de la parcelle à visiter, puis touchez « Visite ».</Alert>);
   if (!ready) return <View style={{ flex: 1, backgroundColor: colors.surface }} />;
   if (!parcel || !refs)
     return shell(0, "Visite", { label: "Retour", onPress: leave }, <Alert>{error ?? "Parcelle introuvable."}</Alert>);

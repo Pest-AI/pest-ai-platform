@@ -43,6 +43,7 @@ import { useSession } from "@/lib/session";
 import { useSpaceData } from "@/lib/space-data";
 import type { Paginated, Producer } from "@/lib/types";
 import { colors, radius } from "@/theme";
+import { visitRoute } from "@/lib/routes";
 
 /** Étapes de l'enrôlement d'une parcelle (bandeau « Reprendre »). */
 /** Étapes du brouillon d'enrôlement (lot 19F). */
@@ -119,7 +120,7 @@ export function AgentHome() {
     can("producers.create") ? { key: "reen", Icon: UserCheck, label: "Ré-enrôlement", go: () => router.push("/reenrolement") } : null,
     canCreate ? { key: "parc", Icon: Footprints, label: "Parcelle", go: () => router.push("/parcelles/nouvelle") } : null,
     canView ? { key: "scan", Icon: ScanLine, label: "Scanner", go: () => router.push("/scanner") } : null,
-    can("visits.create") ? { key: "visit", Icon: ClipboardCheck, label: "Visite", go: () => router.push("/visites/nouvelle") } : null,
+    can("visits.create") ? { key: "visit", Icon: ClipboardCheck, label: "Visite", go: () => router.push(visitRoute()) } : null,
     can("crop_cycles.manage") ? { key: "iti", Icon: ListChecks, label: "Itinéraire", count: late, go: () => router.push("/itineraire") } : null,
   ].filter(Boolean) as { key: string; Icon: typeof Camera; label: string; primary?: boolean; count?: number; go: () => void }[];
 
