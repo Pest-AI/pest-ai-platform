@@ -9,6 +9,7 @@ import { useLayout } from "@/lib/layout";
 import { useOutbox } from "@/lib/outbox";
 import { useSession } from "@/lib/session";
 import { colors, radius } from "@/theme";
+import { ENROL_ROUTE } from "@/lib/routes";
 
 const TABS = [
   { href: "/accueil", label: "Accueil", Icon: House },
@@ -43,7 +44,7 @@ const AGENT_TABS = [
 /** Écrans principaux : ils portent la navigation. Les fiches et formulaires s'ouvrent par-dessus. */
 export const TAB_ROUTES: readonly string[] = [...new Set([...TABS.map((t) => t.href), ...AGENT_TABS.map((t) => t.href), ...PRODUCER_TABS.map((t) => t.href)])];
 /** Parcours guidés (plein écran, avec leur propre barre d'étapes) : sans menu latéral. */
-const FLOW_ROUTES = ["/parcelles/nouvelle", "/visites/nouvelle", "/diagnostic/nouveau", "/maladie", "/demande-aide", "/connexion", "/activer", "/espaces", "/scanner"];
+const FLOW_ROUTES = [ENROL_ROUTE, "/visites/nouvelle", "/diagnostic/nouveau", "/maladie", "/demande-aide", "/connexion", "/activer", "/espaces", "/scanner"];
 /** Onglet d'un écran : la fiche d'une parcelle relève de « Parcelles »… */
 const tabOf = (pathname: string) => TABS.find((t) => pathname === t.href || pathname.startsWith(`${t.href}/`))?.href ?? (pathname.startsWith("/cycles") || pathname.startsWith("/visites") ? "/parcelles" : "");
 
@@ -157,9 +158,9 @@ function AgentBar({ pathname, bottom }: { pathname: string; bottom: number }) {
         {tab(AGENT_TABS[0])}
         {tab(AGENT_TABS[1])}
         <Pressable
-          onPress={() => router.push("/visites/nouvelle")}
+          onPress={() => router.push(ENROL_ROUTE)}
           accessibilityRole="button"
-          accessibilityLabel="Nouvelle visite"
+          accessibilityLabel="Enrôler une parcelle"
           style={styles.agentTab}
         >
           <View style={styles.agentPlus}>
@@ -184,7 +185,7 @@ export function NavRail() {
   const items: readonly { href: string; label: string; Icon: (typeof TABS)[number]["Icon"] }[] = personal ? PRODUCER_TABS : TABS;
   const cta = personal
     ? { href: "/maladie", label: "Photo d'une plante", Icon: Camera }
-    : { href: "/parcelles/nouvelle", label: "Enrôler une parcelle", Icon: Plus };
+    : { href: ENROL_ROUTE, label: "Enrôler une parcelle", Icon: Plus };
   const current = tabOf(pathname);
   const wide = layout.railExpanded;
   return (
