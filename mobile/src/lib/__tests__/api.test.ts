@@ -1,4 +1,4 @@
-import { ApiError, NetworkError, ServiceClosedError, SessionExpiredError, TOO_MANY_ATTEMPTS, createApiClient } from "../api";
+import { ApiError, CONSOLE_ONLY, NetworkError, ServiceClosedError, SessionExpiredError, TOO_MANY_ATTEMPTS, createApiClient } from "../api";
 import { KEYS, type KeyValueStore } from "../storage";
 
 function memoryStore(initial: Record<string, string> = {}): KeyValueStore & { data: Record<string, string> } {
@@ -44,6 +44,17 @@ describe("client API mobile", () => {
       fetchImpl: async () => json(429, { detail: "Request was throttled." }),
     });
     await expect(api.login("+221771234567", "x")).rejects.toThrow(TOO_MANY_ATTEMPTS);
+  });
+
+  it("refuse un compte console (double authentification) sans ranger de jeton", async () => {
+    const store = memoryStore();
+    const api = createApiClient({
+      baseUrl: "https://api.test",
+      store,
+      fetchImpl: async () => json(200, { mfa_required: true, mfa_token: "t", mfa_setup: false }),
+    });
+    await expect(api.login("+221771234567", "secret")).rejects.toThrow(CONSOLE_ONLY);
+    expect(store.data[KEYS.access]).toBeUndefined();
   });
 
   it("envoie X-Workspace et le jeton d'accès", async () => {

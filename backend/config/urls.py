@@ -32,6 +32,7 @@ urlpatterns = [
     path("api/v1/", include("apps.agenda.urls")),
     path("api/v1/", include("apps.contracts.urls")),
     path("api/v1/", include("apps.programs.urls")),
+    path("api/v1/", include("apps.monitoring.urls")),
     path("api/v1/", include("apps.prospects.urls")),
     path("api/v1/", include("apps.workplan.urls")),
     path("api/v1/workspace/", WorkspaceContextView.as_view(), name="workspace-context"),

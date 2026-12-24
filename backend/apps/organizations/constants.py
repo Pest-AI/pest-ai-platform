@@ -305,6 +305,33 @@ PERMISSIONS += [
         SCOPE_ORGANIZATION,
         "Consulter les programmes portés par l'organisation et leurs coopératives participantes.",
     ),
+    # Lot 43B2 : l'organisation porteuse ajuste les cibles et les jalons de ses indicateurs.
+    (
+        "programs.indicators.manage",
+        "programs",
+        SCOPE_ORGANIZATION,
+        "Ajuster les cibles et les jalons des indicateurs d'un programme porté par l'organisation.",
+    ),
+    # Lot 43C : valeurs déclarées, saisies avec un justificatif et validées par une autre personne.
+    (
+        "programs.values.submit",
+        "programs",
+        SCOPE_ORGANIZATION,
+        "Saisir la valeur d'un indicateur déclaré, avec sa pièce justificative.",
+    ),
+    (
+        "programs.values.validate",
+        "programs",
+        SCOPE_ORGANIZATION,
+        "Valider ou rejeter une valeur déclarée saisie par une autre personne.",
+    ),
+    # Lot 43D : rapports au bailleur (préparer, figer, exporter).
+    (
+        "programs.reports.manage",
+        "programs",
+        SCOPE_ORGANIZATION,
+        "Préparer, figer et exporter les rapports au bailleur d'un programme.",
+    ),
 ]
 
 # Matrice rôle -> permissions. Validé par le fondateur le 23/11/2026 : le gérant de
@@ -360,6 +387,10 @@ ROLE_PERMISSIONS = {
         "sync.conflicts.view",
         "sync.conflicts.resolve",
         "programs.view",
+        "programs.indicators.manage",
+        "programs.values.submit",
+        "programs.values.validate",
+        "programs.reports.manage",
     ],
     COOPERATIVE_MANAGER: [
         "organization.view",
@@ -404,6 +435,10 @@ ROLE_PERMISSIONS = {
     PROGRAM_MANAGER: [
         "organization.view",
         "programs.view",
+        "programs.indicators.manage",
+        "programs.values.submit",
+        "programs.values.validate",
+        "programs.reports.manage",
         "producers.view",
         "parcels.view",
         *AGRICULTURE_READERS,
@@ -431,3 +466,10 @@ SUPERVISOR_READ_CODES = (
     "programs.view",
 )
 SUPERVISOR_CONTRACT_CODES = ("producers.create", "producers.manage")
+# Lot 43B2 : ce que l'administrateur d'une organisation porteuse garde en plus.
+CARRIER_SUPERVISOR_CODES = (
+    "programs.indicators.manage",
+    "programs.values.submit",
+    "programs.values.validate",
+    "programs.reports.manage",
+)

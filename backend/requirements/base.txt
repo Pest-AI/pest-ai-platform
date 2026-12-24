@@ -10,6 +10,10 @@ django-filter==26.2
 drf-spectacular==0.30.0
 # Import de parcelles et de producteurs depuis Excel / Google Sheets (J15d) : lecture seule.
 openpyxl==3.1.5
+# Export PDF des rapports au bailleur (lot 43D2) : HTML et CSS vers PDF.
+weasyprint==70.0
+# Suivi des erreurs (23/12/2026) : actif seulement si SENTRY_DSN est renseigné.
+sentry-sdk[django]==3.1.0
 # Stockage des fichiers sur Cloudflare R2 (compatible S3) : config/storage.py.
 django-storages[s3]==1.14.6
 boto3==1.44.15

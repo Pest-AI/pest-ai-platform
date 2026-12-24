@@ -10,6 +10,7 @@ from pathlib import Path
 
 import environ
 
+from config.observability import init_sentry
 from config.storage import LOCAL as LOCAL_STORAGE
 from config.storage import file_storage
 
@@ -79,6 +80,7 @@ LOCAL_APPS = [
     "apps.itineraries",
     "apps.contracts",
     "apps.programs",
+    "apps.monitoring",
     "apps.prospects",
     "apps.workplan",
 ]
@@ -175,6 +177,8 @@ REST_FRAMEWORK = {
         # Tentatives de connexion par numéro de téléphone (voir apps.accounts.throttling).
         "auth_login": env.str("THROTTLE_AUTH_LOGIN", default="10/min"),
         "auth_pin": env.str("THROTTLE_AUTH_PIN", default="10/min"),
+        # Double authentification de la console : codes à 6 chiffres, par compte.
+        "auth_mfa": env.str("THROTTLE_AUTH_MFA", default="5/min"),
     },
 }
 
@@ -250,6 +254,14 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
         "ProspectStageEnum": "apps.prospects.models.Stage",
+        "MonitoringFrequencyEnum": "apps.monitoring.models.Frequency",
+        "IndicatorLevelEnum": "apps.monitoring.models.Level",
+        "IndicatorKindEnum": "apps.monitoring.models.Kind",
+        "IndicatorDirectionEnum": "apps.monitoring.models.Direction",
+        "IndicatorMethodStatusEnum": "apps.monitoring.models.MethodStatus",
+        "IndicatorStatusEnum": "apps.monitoring.selectors.STATUS_CHOICES",
+        "ReportStatusEnum": "apps.monitoring.models.ReportStatus",
+        "ReportKindEnum": "apps.monitoring.models.ReportKind",
         "ProspectSectorEnum": "apps.prospects.models.Sector",
         "TaskKindEnum": "apps.workplan.models.TaskKind",
         "TaskStatusEnum": "apps.workplan.models.TaskStatus",
@@ -313,6 +325,28 @@ SPECTACULAR_SETTINGS = {
 # ── CORS (frontend Next.js, site de documentation) ────────
 CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
+
+# ── Cache partagé (sécurité, 23/12/2026) ──────────────────
+# Table en base, commune à tous les processus et instances : les limites de tentatives
+# (connexion, code PIN, activation) comptent pour tout le serveur, pas par processus. Table
+# créée par la migration `accounts 0004_cache_partage` (createcachetable, idempotent).
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "pestai_cache",
+        "TIMEOUT": 300,
+        "OPTIONS": {"MAX_ENTRIES": 50000, "CULL_FREQUENCY": 4},
+    }
+}
+
+# ── Suivi des erreurs (Sentry, 23/12/2026) ────────────────
+# Actif seulement si SENTRY_DSN est renseigné (Render) ; aucune donnée personnelle envoyée
+# (config/observability.py).
+# Espace de démonstration (commande seed_demo, staging seulement) : mot de passe des comptes.
+DEMO_PASSWORD = env("DEMO_PASSWORD", default="")
+
+SENTRY_DSN = env("SENTRY_DSN", default="")
+SENTRY_ENABLED = init_sentry(SENTRY_DSN, PEST_AI_ENVIRONMENT, env("RENDER_GIT_COMMIT", default=""))
 
 # ── Journalisation ────────────────────────────────────────
 LOGGING = {

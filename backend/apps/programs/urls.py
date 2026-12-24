@@ -4,6 +4,12 @@ from apps.programs import api
 
 urlpatterns = [
     path("platform/programs/", api.PlatformProgramsView.as_view(), name="platform-programs"),
+    # Lot 40 : assistant « Ouvrir un programme ».
+    path(
+        "platform/programs/open/",
+        api.PlatformOpenProgramView.as_view(),
+        name="platform-program-open",
+    ),
     path(
         "platform/programs/<uuid:pk>/", api.PlatformProgramView.as_view(), name="platform-program"
     ),
@@ -23,4 +29,15 @@ urlpatterns = [
         name="platform-program-participant-withdraw",
     ),
     path("programs/", api.MyProgramsView.as_view(), name="my-programs"),
+    # Lot 43A : espace de l'organisation porteuse (chiffres agrégés).
+    path(
+        "programs/<uuid:pk>/overview/",
+        api.ProgramOverviewView.as_view(),
+        name="program-overview",
+    ),
+    path(
+        "programs/<uuid:pk>/participants/",
+        api.ProgramParticipantsFiguresView.as_view(),
+        name="program-participants",
+    ),
 ]

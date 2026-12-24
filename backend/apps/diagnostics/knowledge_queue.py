@@ -4,7 +4,8 @@ Décision du 15/12/2026 (Thierno) : l'unité est la **spéculation**. Les fiches
 (fiches phytosanitaires, calendriers culturaux, itinéraires techniques, rendements de
 référence) vont aux agronomes qui suivent cette culture (profil). Un agronome principal peut
 donner une **fiche précise** à quelqu'un d'autre. Une fiche que personne ne suit revient aux
-agronomes principaux (« non attribuée »).
+agronomes principaux (« non attribuée »). Lot 41 : quand une culture est confiée, ses fiches
+vont à son responsable plutôt qu'à tous ceux qui la suivent.
 
 La répartition organise le travail ; elle ne retire à personne le droit de valider.
 """
@@ -134,6 +135,12 @@ def distribute(fiches: list[dict]) -> list[dict]:
     for profile in AgronomistProfile.objects.filter(user__in=team).prefetch_related("crops"):
         for crop in profile.crops.all():
             by_crop.setdefault(crop.code, []).append(by_id[profile.user_id])
+    # Lot 41 : une culture confiée va d'abord à son responsable.
+    from apps.workplan.crops import owners_by_crop
+
+    for code, owner in owners_by_crop().items():
+        if owner.pk in by_id:
+            by_crop[code] = [by_id[owner.pk]]
     manual = {
         (a.kind, a.object_id): a.assignee
         for a in KnowledgeAssignment.objects.select_related("assignee")

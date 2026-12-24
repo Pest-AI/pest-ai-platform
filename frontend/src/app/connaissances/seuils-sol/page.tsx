@@ -8,9 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
 import { ITINERARY_STATUS } from "@/lib/itineraries";
-import { getKnowledgeAccess } from "@/lib/knowledge";
+import { canEdit, getKnowledgeAccess } from "@/lib/knowledge";
 import { span } from "@/lib/soil-thresholds";
 
+import { CultureFilter, cultureParam } from "../culture-filter";
 import { KnowledgeShell } from "../shell";
 import { ThresholdDecision } from "./threshold-dialog";
 
@@ -20,12 +21,20 @@ export const metadata: Metadata = { title: "Seuils de sol" };
  * Seuils de sol (lot 16) : zone idéale et alertes de chaque mesure du sol, pour toutes les
  * cultures ou une culture, une zone, un secteur. Servent au bilan de sol avant semis.
  */
-export default async function SoilThresholdsPage() {
+export default async function SoilThresholdsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ culture?: string }>;
+}) {
+  // Lot 41 : « ?culture= » depuis une culture confiée.
+  const culture = cultureParam((await searchParams).culture);
   const access = await getKnowledgeAccess();
   const api = await getApi();
   const list = await api.GET("/api/v1/knowledge/soil-thresholds/");
   // Lot 31 : un élément retiré disparaît des listes (il reste en base pour l'historique).
-  const rows = (list.data ?? []).filter((r) => r.status !== "retired");
+  const rows = (list.data ?? [])
+    .filter((r) => r.status !== "retired")
+    .filter((r) => !culture || !r.crop || r.crop.code === culture);
   const byParam = new Map<string, typeof rows>();
   for (const r of rows)
     byParam.set(r.parameter, [...(byParam.get(r.parameter) ?? []), r]);
@@ -41,7 +50,7 @@ export default async function SoilThresholdsPage() {
         title="Seuils de sol"
         description="Zone idéale et alertes de chaque mesure du sol, pour toutes les cultures ou une culture précise. Le bilan de sol avant semis compare les mesures des agents à ces seuils : le plus précis l'emporte (culture, zone, secteur). En production, seuls les seuils validés servent."
         actions={
-          access.can_manage ? (
+          canEdit(access, "soil", culture || null) ? (
             <Button asChild>
               <Link href="/connaissances/seuils-sol/nouveau">
                 <Plus aria-hidden />
@@ -50,6 +59,11 @@ export default async function SoilThresholdsPage() {
             </Button>
           ) : null
         }
+      />
+      <CultureFilter
+        culture={culture}
+        name={rows.find((r) => r.crop?.code === culture)?.crop?.name_fr}
+        href="/connaissances/seuils-sol"
       />
       {drafts ? (
         <p className="mt-4 rounded-xl bg-warning-bg px-4 py-3 text-[13.5px] text-[#8a5a00]">
@@ -136,8 +150,10 @@ export default async function SoilThresholdsPage() {
                             <StatusPill tone={st.tone}>{st.label}</StatusPill>
                           </td>
                           <td className="px-5 py-3">
-                            {access.can_manage && r.status !== "retired" ? (
+                            {(canEdit(access, "soil", r.crop?.code ?? null) || access.can_validate) &&
+                            r.status !== "retired" ? (
                               <div className="flex flex-wrap justify-end gap-2">
+                                {canEdit(access, "soil", r.crop?.code ?? null) ? (
                                 <Link
                                   href={`/connaissances/seuils-sol/${r.id}`}
                                   className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-canvas px-3 text-[13px] font-bold hover:bg-surface"
@@ -145,6 +161,7 @@ export default async function SoilThresholdsPage() {
                                   <Pencil className="size-4" aria-hidden />
                                   Modifier
                                 </Link>
+                                ) : null}
                                 {access.can_validate && r.status === "draft" ? (
                                   <ThresholdDecision
                                     id={r.id}

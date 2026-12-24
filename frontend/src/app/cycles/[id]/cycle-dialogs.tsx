@@ -1,14 +1,16 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { PLANTING_METHODS, SEED_SOURCES } from "@/lib/agriculture";
 import { BadgeCheck, CalendarClock, LoaderCircle, Plus, Wheat } from "lucide-react";
 import { useActionState, useEffect, useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
+import { FormSurface } from "@/components/form-surface";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Modal } from "@/components/ui/modal";
 import { CYCLE_NEXT, MEASUREMENT_METHODS, OPERATION_TYPES, todayIso } from "@/lib/agriculture";
 import { cn } from "@/lib/utils";
 
@@ -21,7 +23,9 @@ const IDLE: FormState = { status: "idle" };
 function useCloseOnDone(state: FormState, close: () => void) {
   useEffect(() => {
     if (state.status === "done") close();
-  }, [state, close]);
+    // Une seule fois par résultat : `close` change à chaque rendu (lot 39).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
 }
 
 function Footer({ pending, label, onCancel }: { pending: boolean; label: string; onCancel: () => void }) {
@@ -76,6 +80,8 @@ export function EditDatesButton({
   cycleId,
   values,
   crops,
+  page,
+  href,
 }: {
   cycleId: string;
   values: {
@@ -89,11 +95,25 @@ export function EditDatesButton({
     previous: string;
   };
   crops: { code: string; name_fr: string }[];
+  /** Lot 35-39 : formulaire en page entière ; retour à `back` après enregistrement ou Annuler. */
+  page?: { back: string };
+  /** Lot 35-39 : le bouton mène à la page du formulaire au lieu d'ouvrir une fenêtre. */
+  href?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
+  const close = () => {
+    if (page) {
+      router.push(page.back);
+      router.refresh();
+    } else setOpen(false);
+  };
   const [state, action, pending] = useActionState<FormState, FormData>(updateCycle, IDLE);
-  useCloseOnDone(state, () => setOpen(false));
-  const field = (name: "sowing_date" | "transplanting_date" | "expected_harvest_date" | "harvest_end_date", label: string) => (
+  useCloseOnDone(state, close);
+  const field = (
+    name: "sowing_date" | "transplanting_date" | "expected_harvest_date" | "harvest_end_date",
+    label: string,
+  ) => (
     <div className="space-y-1.5">
       <Label htmlFor={`d-${name}`}>{label}</Label>
       <Input id={`d-${name}`} name={name} type="date" defaultValue={values[name] ?? ""} />
@@ -101,11 +121,25 @@ export function EditDatesButton({
   );
   return (
     <>
-      <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
-        <CalendarClock aria-hidden />
-        Modifier
-      </Button>
-      <Modal open={open} onClose={() => setOpen(false)} title="Dates, surface et implantation">
+      {page ? null : href ? (
+        <Button asChild variant="secondary" size="sm">
+          <Link href={href}>
+            <CalendarClock aria-hidden />
+            Modifier
+          </Link>
+        </Button>
+      ) : (
+        <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
+          <CalendarClock aria-hidden />
+          Modifier
+        </Button>
+      )}
+      <FormSurface
+        page={Boolean(page)}
+        open={open || Boolean(page)}
+        onClose={close}
+        title="Dates, surface et implantation"
+      >
         <form action={action} className="space-y-4 px-6 py-5">
           <input type="hidden" name="cycle_id" value={cycleId} />
           {state.status === "error" ? <Alert tone="danger">{state.message}</Alert> : null}
@@ -117,7 +151,12 @@ export function EditDatesButton({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="d-area">Surface cultivée (m²)</Label>
-            <Input id="d-area" name="declared_area_m2" inputMode="decimal" defaultValue={values.declared_area_m2 ?? ""} />
+            <Input
+              id="d-area"
+              name="declared_area_m2"
+              inputMode="decimal"
+              defaultValue={values.declared_area_m2 ?? ""}
+            />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
@@ -155,24 +194,60 @@ export function EditDatesButton({
               ))}
             </select>
           </div>
-          <Footer pending={pending} label="Enregistrer" onCancel={() => setOpen(false)} />
+          <Footer pending={pending} label="Enregistrer" onCancel={close} />
         </form>
-      </Modal>
+      </FormSurface>
     </>
   );
 }
 
-export function ConfirmCropButton({ cycleId, crops, current }: { cycleId: string; crops: { code: string; name_fr: string }[]; current: string }) {
+export function ConfirmCropButton({
+  cycleId,
+  crops,
+  current,
+  page,
+  href,
+}: {
+  cycleId: string;
+  crops: { code: string; name_fr: string }[];
+  current: string;
+  /** Lot 35-39 : formulaire en page entière ; retour à `back` après enregistrement ou Annuler. */
+  page?: { back: string };
+  /** Lot 35-39 : le bouton mène à la page du formulaire au lieu d'ouvrir une fenêtre. */
+  href?: string;
+}) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
+  const close = () => {
+    if (page) {
+      router.push(page.back);
+      router.refresh();
+    } else setOpen(false);
+  };
   const [state, action, pending] = useActionState<FormState, FormData>(confirmCrop, IDLE);
-  useCloseOnDone(state, () => setOpen(false));
+  useCloseOnDone(state, close);
   return (
     <>
-      <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
-        <BadgeCheck aria-hidden />
-        Confirmer la culture
-      </Button>
-      <Modal open={open} onClose={() => setOpen(false)} title="Confirmer la culture" description="Culture vérifiée sur la parcelle. La culture déclarée reste dans l'historique.">
+      {page ? null : href ? (
+        <Button asChild variant="secondary" size="sm">
+          <Link href={href}>
+            <BadgeCheck aria-hidden />
+            Confirmer la culture
+          </Link>
+        </Button>
+      ) : (
+        <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
+          <BadgeCheck aria-hidden />
+          Confirmer la culture
+        </Button>
+      )}
+      <FormSurface
+        page={Boolean(page)}
+        open={open || Boolean(page)}
+        onClose={close}
+        title="Confirmer la culture"
+        description="Culture vérifiée sur la parcelle. La culture déclarée reste dans l'historique."
+      >
         <form action={action} className="space-y-4 px-6 py-5">
           <input type="hidden" name="cycle_id" value={cycleId} />
           {state.status === "error" ? <Alert tone="danger">{state.message}</Alert> : null}
@@ -182,30 +257,69 @@ export function ConfirmCropButton({ cycleId, crops, current }: { cycleId: string
                 key={c.code}
                 className="flex h-11 cursor-pointer items-center justify-center rounded-lg border border-line text-[14px] font-medium hover:bg-surface has-[:checked]:border-brand-800 has-[:checked]:bg-brand-50 has-[:checked]:text-brand-800"
               >
-                <input type="radio" name="crop" value={c.code} defaultChecked={c.code === current} required className="sr-only" />
+                <input
+                  type="radio"
+                  name="crop"
+                  value={c.code}
+                  defaultChecked={c.code === current}
+                  required
+                  className="sr-only"
+                />
                 {c.name_fr}
               </label>
             ))}
           </div>
-          <Footer pending={pending} label="Confirmer" onCancel={() => setOpen(false)} />
+          <Footer pending={pending} label="Confirmer" onCancel={close} />
         </form>
-      </Modal>
+      </FormSurface>
     </>
   );
 }
 
-export function AddOperationButton({ cycleId }: { cycleId: string }) {
+export function AddOperationButton({
+  cycleId,
+  page,
+  href,
+}: {
+  cycleId: string;
+  /** Lot 35-39 : formulaire en page entière ; retour à `back` après enregistrement ou Annuler. */
+  page?: { back: string };
+  /** Lot 35-39 : le bouton mène à la page du formulaire au lieu d'ouvrir une fenêtre. */
+  href?: string;
+}) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
+  const close = () => {
+    if (page) {
+      router.push(page.back);
+      router.refresh();
+    } else setOpen(false);
+  };
   const [when, setWhen] = useState<"done" | "planned">("done");
   const [state, action, pending] = useActionState<FormState, FormData>(addOperation, IDLE);
-  useCloseOnDone(state, () => setOpen(false));
+  useCloseOnDone(state, close);
   return (
     <>
-      <Button size="sm" onClick={() => setOpen(true)}>
-        <Plus aria-hidden />
-        Opération
-      </Button>
-      <Modal open={open} onClose={() => setOpen(false)} title="Nouvelle opération" description="Semis, irrigation, fertilisation, traitement…">
+      {page ? null : href ? (
+        <Button asChild size="sm">
+          <Link href={href}>
+            <Plus aria-hidden />
+            Opération
+          </Link>
+        </Button>
+      ) : (
+        <Button size="sm" onClick={() => setOpen(true)}>
+          <Plus aria-hidden />
+          Opération
+        </Button>
+      )}
+      <FormSurface
+        page={Boolean(page)}
+        open={open || Boolean(page)}
+        onClose={close}
+        title="Nouvelle opération"
+        description="Semis, irrigation, fertilisation, traitement…"
+      >
         <form action={action} className="space-y-4 px-6 py-5">
           <input type="hidden" name="cycle_id" value={cycleId} />
           <input type="hidden" name="when" value={when} />
@@ -263,36 +377,83 @@ export function AddOperationButton({ cycleId }: { cycleId: string }) {
             <Label htmlFor="o-notes">
               Remarques <span className="font-normal text-muted">(facultatif)</span>
             </Label>
-            <textarea id="o-notes" name="notes" rows={2} className="w-full rounded-lg border border-field bg-canvas px-3 py-2 text-[15px] focus:border-brand-800 focus:outline-none" />
+            <textarea
+              id="o-notes"
+              name="notes"
+              rows={2}
+              className="w-full rounded-lg border border-field bg-canvas px-3 py-2 text-[15px] focus:border-brand-800 focus:outline-none"
+            />
           </div>
-          <Footer pending={pending} label="Enregistrer" onCancel={() => setOpen(false)} />
+          <Footer pending={pending} label="Enregistrer" onCancel={close} />
         </form>
-      </Modal>
+      </FormSurface>
     </>
   );
 }
 
-export function AddHarvestButton({ cycleId, minDate }: { cycleId: string; minDate: string | null }) {
+export function AddHarvestButton({
+  cycleId,
+  minDate,
+  page,
+  href,
+}: {
+  cycleId: string;
+  minDate: string | null;
+  /** Lot 35-39 : formulaire en page entière ; retour à `back` après enregistrement ou Annuler. */
+  page?: { back: string };
+  /** Lot 35-39 : le bouton mène à la page du formulaire au lieu d'ouvrir une fenêtre. */
+  href?: string;
+}) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
+  const close = () => {
+    if (page) {
+      router.push(page.back);
+      router.refresh();
+    } else setOpen(false);
+  };
   const [mode, setMode] = useState<"kg" | "units">("units");
   const [count, setCount] = useState("");
   const [unitKg, setUnitKg] = useState("");
   const [state, action, pending] = useActionState<FormState, FormData>(addHarvest, IDLE);
-  useCloseOnDone(state, () => setOpen(false));
+  useCloseOnDone(state, close);
   const total = Number(count.replace(",", ".")) * Number(unitKg.replace(",", "."));
   return (
     <>
-      <Button size="sm" onClick={() => setOpen(true)}>
-        <Wheat aria-hidden />
-        Récolte
-      </Button>
-      <Modal open={open} onClose={() => setOpen(false)} title="Nouvelle récolte" description="La quantité est enregistrée en kg ; l'unité d'origine est conservée.">
+      {page ? null : href ? (
+        <Button asChild size="sm">
+          <Link href={href}>
+            <Wheat aria-hidden />
+            Récolte
+          </Link>
+        </Button>
+      ) : (
+        <Button size="sm" onClick={() => setOpen(true)}>
+          <Wheat aria-hidden />
+          Récolte
+        </Button>
+      )}
+      <FormSurface
+        page={Boolean(page)}
+        open={open || Boolean(page)}
+        onClose={close}
+        title="Nouvelle récolte"
+        description="La quantité est enregistrée en kg ; l'unité d'origine est conservée."
+      >
         <form action={action} className="space-y-4 px-6 py-5">
           <input type="hidden" name="cycle_id" value={cycleId} />
           {state.status === "error" ? <Alert tone="danger">{state.message}</Alert> : null}
           <div className="space-y-1.5">
             <Label htmlFor="h-date">Date de récolte</Label>
-            <Input id="h-date" name="harvest_date" type="date" required defaultValue={todayIso()} min={minDate ?? undefined} max={todayIso()} />
+            <Input
+              id="h-date"
+              name="harvest_date"
+              type="date"
+              required
+              defaultValue={todayIso()}
+              min={minDate ?? undefined}
+              max={todayIso()}
+            />
           </div>
           <div className="grid grid-cols-2 gap-2">
             {(["units", "kg"] as const).map((v) => (
@@ -314,7 +475,14 @@ export function AddHarvestButton({ cycleId, minDate }: { cycleId: string; minDat
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="space-y-1.5">
                 <Label htmlFor="h-count">Nombre</Label>
-                <Input id="h-count" name="original_quantity" inputMode="decimal" value={count} onChange={(e) => setCount(e.currentTarget.value)} required />
+                <Input
+                  id="h-count"
+                  name="original_quantity"
+                  inputMode="decimal"
+                  value={count}
+                  onChange={(e) => setCount(e.currentTarget.value)}
+                  required
+                />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="h-unit">Contenant</Label>
@@ -322,10 +490,20 @@ export function AddHarvestButton({ cycleId, minDate }: { cycleId: string; minDat
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="h-unitkg">kg par contenant</Label>
-                <Input id="h-unitkg" name="unit_kg" inputMode="decimal" value={unitKg} onChange={(e) => setUnitKg(e.currentTarget.value)} required placeholder="ex. 80" />
+                <Input
+                  id="h-unitkg"
+                  name="unit_kg"
+                  inputMode="decimal"
+                  value={unitKg}
+                  onChange={(e) => setUnitKg(e.currentTarget.value)}
+                  required
+                  placeholder="ex. 80"
+                />
               </div>
               <p className="text-[13px] text-muted sm:col-span-3" aria-live="polite">
-                {Number.isFinite(total) && total > 0 ? `Soit ${total.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} kg.` : " "}
+                {Number.isFinite(total) && total > 0
+                  ? `Soit ${total.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} kg.`
+                  : " "}
               </p>
             </div>
           ) : (
@@ -352,9 +530,9 @@ export function AddHarvestButton({ cycleId, minDate }: { cycleId: string; minDat
               <Input id="h-area" name="harvested_area_m2" inputMode="decimal" />
             </div>
           </div>
-          <Footer pending={pending} label="Enregistrer" onCancel={() => setOpen(false)} />
+          <Footer pending={pending} label="Enregistrer" onCancel={close} />
         </form>
-      </Modal>
+      </FormSurface>
     </>
   );
 }

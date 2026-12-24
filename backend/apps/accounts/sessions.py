@@ -40,9 +40,16 @@ def lifetime(kind: str | None) -> timedelta:
     return lifetimes.get(kind or "", api_settings.REFRESH_TOKEN_LIFETIME)
 
 
-def issue(user, kind: str | None) -> RefreshToken:
-    """Nouvelle session pour `user` (après connexion, ou nouvelle chaîne de renouvellement)."""
+def issue(user, kind: str | None, mfa: bool = False) -> RefreshToken:
+    """Nouvelle session pour `user` (après connexion, ou nouvelle chaîne de renouvellement).
+
+    `mfa` : la session a été ouverte avec la double authentification (comptes console).
+    """
+    from apps.accounts.mfa import MFA_CLAIM
+
     token = RefreshToken.for_user(user)
+    if mfa:
+        token[MFA_CLAIM] = 1
     if kind in KINDS:
         token[SESSION_CLAIM] = kind
         token.set_exp(lifetime=lifetime(kind))
@@ -81,13 +88,19 @@ def rotate(raw: str, upgrade: str | None = None) -> tuple[str, str, int]:
     ).first()
     if user is None:
         raise TokenError("Compte désactivé ou supprimé.")
+    from apps.accounts import mfa
+
+    has_mfa = token.get(mfa.MFA_CLAIM) == 1
+    if not has_mfa and mfa.required(user):
+        # Compte console dont la session a été ouverte sans double authentification.
+        raise TokenError("Double authentification requise : reconnectez-vous.")
 
     if replaced_at is None:
         token.blacklist()
     kind = token.get(SESSION_CLAIM)
     if kind == "browser" and upgrade == "device":
         kind = "device"
-    fresh = issue(user, kind)
+    fresh = issue(user, kind, mfa=has_mfa)
     if api_settings.UPDATE_LAST_LOGIN:
         user_model.objects.filter(pk=user.pk).update(last_login=timezone.now())
     return str(fresh.access_token), str(fresh), int(lifetime(kind).total_seconds())
@@ -161,19 +174,22 @@ def login_serializer_class():
             if not attrs.get(self.username_field):
                 attrs[self.username_field] = phone_for_email(attrs.get("email", ""))
             super().validate(attrs)  # identifiants vérifiés ; `self.user` renseigné
-            from apps.accounts import pin
+            from apps.accounts import mfa, pin
 
             pin.reset_failures(self.user)
+            if mfa.required(self.user):
+                # Compte console : la session s'ouvre après le code (`/auth/mfa/verify/`).
+                return mfa.challenge(self.user, attrs.get("session"))
             return tokens_for(self.user, attrs.get("session"))
 
     return SessionLoginSerializer
 
 
-def tokens_for(user, kind: str | None) -> dict:
-    """Jetons d'une nouvelle session (connexion par mot de passe ou par code PIN)."""
+def tokens_for(user, kind: str | None, mfa: bool = False) -> dict:
+    """Jetons d'une nouvelle session (mot de passe, code PIN, ou double authentification)."""
     from django.contrib.auth.models import update_last_login
 
-    refresh = issue(user, kind)
+    refresh = issue(user, kind, mfa=mfa)
     if api_settings.UPDATE_LAST_LOGIN:
         update_last_login(None, user)
     return {

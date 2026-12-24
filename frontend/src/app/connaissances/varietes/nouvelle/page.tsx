@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/app-shell";
-import { getKnowledgeAccess } from "@/lib/knowledge";
+import { canEdit, getKnowledgeAccess } from "@/lib/knowledge";
 import { VARIETY_CROPS } from "@/lib/varieties";
 
 import { KnowledgeShell } from "../../shell";
@@ -17,7 +17,7 @@ export default async function NewVarietyPage({
 }) {
   const sp = await searchParams;
   const access = await getKnowledgeAccess();
-  if (!access.can_manage) redirect("/connaissances/varietes");
+  if (!canEdit(access, "varieties")) redirect("/connaissances/varietes"); // lot 42
   const crop = VARIETY_CROPS.some(([c]) => c === sp.culture) ? sp.culture : "rice";
   return (
     <KnowledgeShell breadcrumbs={["Variétés", "Proposer"]} activeHref="/connaissances/varietes">

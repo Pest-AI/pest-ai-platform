@@ -19,6 +19,7 @@ const ERRORS: Record<string, string> = {
   tentatives: "Trop de tentatives. Patientez une minute avant de réessayer.",
   serveur: "Le serveur démarre ou ne répond pas. Réessayez dans un instant : vos identifiants ne sont pas en cause.",
   session: "Votre session a expiré. Reconnectez-vous.",
+  etape: "L'étape de vérification a expiré (5 minutes). Reconnectez-vous.",
   terrain:
     "Le Web OS est réservé aux administrateurs, gérants, agronomes et gestionnaires de programme. Votre compte s'utilise dans l'application terrain : terrain.pestai.africa.",
 };

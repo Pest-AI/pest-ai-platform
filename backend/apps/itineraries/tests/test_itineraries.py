@@ -325,3 +325,8 @@ def test_suivi_paquet_terrain_et_synchronisation(agent, cycle, reviewer):
     # Lot 19C : l'observation laissée à la validation revient dans le paquet.
     assert pack["cycles"][0]["steps"][2]["note"] == "Fait autrement : 2 sacs, sol humide"
     assert pack["cycles"][0]["steps"][0]["note"] == ""
+
+
+@pytest.fixture(autouse=True)
+def _avant_lot42(referential_without_tasks):
+    """Écrit avant le lot 42 : la règle « seulement sa tâche » est testée dans test_lot42."""

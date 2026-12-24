@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/app-shell";
 import { getApi } from "@/lib/api/client";
-import { getKnowledgeAccess } from "@/lib/knowledge";
+import { canEdit, getKnowledgeAccess } from "@/lib/knowledge";
 
 import { KnowledgeShell } from "../../shell";
 import { VarietyForm } from "../variety-form";
@@ -16,7 +16,7 @@ export default async function EditVarietyPage({ params }: { params: Promise<{ id
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const access = await getKnowledgeAccess();
-  if (!access.can_manage) redirect("/connaissances/varietes");
+  if (!canEdit(access, "varieties")) redirect("/connaissances/varietes"); // lot 42
   const api = await getApi();
   const { data: v } = await api.GET("/api/v1/knowledge/varieties/{id}/", { params: { path: { id } } });
   if (!v) notFound();

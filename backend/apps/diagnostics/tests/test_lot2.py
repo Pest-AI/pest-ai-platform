@@ -291,3 +291,8 @@ def test_sol_de_la_parcelle_dans_le_contexte_ia(
     text = base.providers.describe(seen["request"])
     assert "Sol de la parcelle" in text and "pH 8.8" in text
     assert "Sol sodique ou salé probable" in text
+
+
+@pytest.fixture(autouse=True)
+def _avant_lot42(referential_without_tasks):
+    """Écrit avant le lot 42 : la règle « seulement sa tâche » est testée dans test_lot42."""

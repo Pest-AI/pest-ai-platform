@@ -1,0 +1,46 @@
+# Site public pestai.africa (repris de Lovable, lot Site 1) : lint, types, tests et build à
+# chaque modification. Déploiement : projet Vercel « pestai-site » (dossier site/).
+name: Site public
+
+on:
+  push:
+    branches: [main, production]
+    paths:
+      - "site/**"
+      - ".github/workflows/site.yml"
+  # Comme les autres contrôles : toutes les PR, quelle que soit la partie modifiée.
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: site
+
+jobs:
+  build:
+    name: Site public (lint, types, tests, build)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: site/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: site/pnpm-lock.yaml
+      - name: Installer les dépendances
+        run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm lint
+      - name: Types
+        run: pnpm typecheck
+      - name: Tests
+        run: pnpm test
+      - name: Construire
+        run: pnpm build

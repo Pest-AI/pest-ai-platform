@@ -8,8 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
 import { ITINERARY_STATUS } from "@/lib/itineraries";
-import { getKnowledgeAccess } from "@/lib/knowledge";
+import { canEdit, getKnowledgeAccess } from "@/lib/knowledge";
 
+import { CultureFilter, cultureParam } from "../culture-filter";
 import { KnowledgeShell } from "../shell";
 import { YieldDecision } from "./yield-dialog";
 
@@ -22,12 +23,20 @@ const fr = (n: number) =>
  * Rendements de référence : fourchette en t/ha par culture, saison, secteur et régime d'eau,
  * et pertes en cas de semis tardif ou de problème grave. Servent à la production attendue.
  */
-export default async function ReferenceYieldsPage() {
+export default async function ReferenceYieldsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ culture?: string }>;
+}) {
+  // Lot 41 : « ?culture= » depuis une culture confiée.
+  const culture = cultureParam((await searchParams).culture);
   const access = await getKnowledgeAccess();
   const api = await getApi();
   const list = await api.GET("/api/v1/knowledge/reference-yields/");
   // Lot 31 : un élément retiré disparaît des listes (il reste en base pour l'historique).
-  const rows = (list.data ?? []).filter((r) => r.status !== "retired");
+  const rows = (list.data ?? [])
+    .filter((r) => r.status !== "retired")
+    .filter((r) => !culture || r.crop.code === culture);
   const byCrop = new Map<string, typeof rows>();
   for (const r of rows)
     byCrop.set(r.crop.name_fr, [...(byCrop.get(r.crop.name_fr) ?? []), r]);
@@ -42,7 +51,7 @@ export default async function ReferenceYieldsPage() {
         title="Rendements de référence"
         description="Ce qu'une culture donne d'habitude, en tonnes par hectare, par saison, secteur et régime d'eau. Multiplié par la surface de chaque cycle, il donne la production attendue ; les récoltes saisies la corrigent ensuite."
         actions={
-          access.can_manage ? (
+          canEdit(access, "yield", culture || null) ? (
             <Button asChild>
               <Link href="/connaissances/rendements/nouveau">
                 <Plus aria-hidden />
@@ -51,6 +60,11 @@ export default async function ReferenceYieldsPage() {
             </Button>
           ) : null
         }
+      />
+      <CultureFilter
+        culture={culture}
+        name={rows.find((r) => r.crop?.code === culture)?.crop?.name_fr}
+        href="/connaissances/rendements"
       />
       {rows.length === 0 ? (
         <Card className="mt-6 flex flex-col items-center px-6 py-14 text-center">
@@ -122,8 +136,10 @@ export default async function ReferenceYieldsPage() {
                             <StatusPill tone={st.tone}>{st.label}</StatusPill>
                           </td>
                           <td className="px-5 py-3">
-                            {access.can_manage && r.status !== "retired" ? (
+                            {(canEdit(access, "yield", r.crop.code) || access.can_validate) &&
+                            r.status !== "retired" ? (
                               <div className="flex flex-wrap justify-end gap-2">
+                                {canEdit(access, "yield", r.crop.code) ? (
                                 <Link
                                   href={`/connaissances/rendements/${r.id}`}
                                   className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-canvas px-3 text-[13px] font-bold hover:bg-surface"
@@ -131,6 +147,7 @@ export default async function ReferenceYieldsPage() {
                                   <Pencil className="size-4" aria-hidden />
                                   Modifier
                                 </Link>
+                                ) : null}
                                 {access.can_validate && r.status === "draft" ? (
                                   <YieldDecision
                                     id={r.id}

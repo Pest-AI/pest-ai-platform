@@ -61,45 +61,29 @@ def _prefix(workspace) -> str:
     return f"org/{workspace.organization.pk}"
 
 
-@transaction.atomic
-def store_and_attach(
+def _new_asset(
     *,
     workspace,
     by,
     content: bytes,
-    purpose: str,
-    target: tuple[str, object],
     original_filename: str = "",
-    caption: str = "",
+    sensitivity: str = Sensitivity.NORMAL,
     captured_at=None,
     capture_location=None,
     width_px: int | None = None,
     height_px: int | None = None,
-    consent: bool = False,
-) -> FileAttachment:
+):
+    """Contrôle le contenu, l'écrit dans le stockage et prépare le `FileAsset` (non enregistré).
+    Renvoie (asset, clé). L'appelant enregistre l'asset et efface la clé en cas d'échec."""
     if not content:
         raise ValidationError({"content": "Fichier vide."})
     if len(content) > settings.FILES_MAX_BYTES:
         limit = settings.FILES_MAX_BYTES // (1024 * 1024)
         raise ValidationError({"content": f"Fichier trop lourd : {limit} Mo au plus."})
     mime, ext, kind = sniff(content)
-    target_name, target_obj = target
-    if target_name not in PURPOSE_TARGETS.get(purpose, set()):
-        raise ValidationError({"purpose": "Cet usage ne convient pas à cette cible."})
-    if purpose == AttachmentPurpose.PHOTO_PRODUCER and not consent:
-        raise ValidationError(
-            {"consent": "Le consentement du producteur est obligatoire pour sa photo."}
-        )
-    if purpose == AttachmentPurpose.PHOTO_PRODUCER and kind != FileKind.IMAGE:
-        raise ValidationError({"content": "La photo du producteur doit être une image."})
     now = timezone.now()
     when = captured_at or now
     key = f"{_prefix(workspace)}/{when:%Y/%m}/{uuid.uuid4()}.{ext}"
-    sensitivity = (
-        Sensitivity.PERSONAL
-        if purpose in (AttachmentPurpose.PHOTO_PRODUCER, AttachmentPurpose.TENURE_DOCUMENT)
-        else Sensitivity.NORMAL
-    )
     asset = FileAsset(
         storage_key=key,
         bucket=settings.FILES_BUCKET,
@@ -124,6 +108,72 @@ def store_and_attach(
     if stored != key:  # le stockage ne doit jamais renommer une clé (unicité)
         default_storage.delete(stored)
         raise ValidationError("Clé de stockage déjà utilisée.")
+    return asset, key
+
+
+@transaction.atomic
+def store_asset(*, workspace, by, content: bytes, original_filename: str = "") -> FileAsset:
+    """Lot 43C : un fichier sans pièce jointe d'une parcelle ou d'une visite (justificatif d'une
+    valeur déclarée). Mêmes contrôles : type lu dans le contenu, taille, clé de l'espace."""
+    asset, key = _new_asset(
+        workspace=workspace, by=by, content=content, original_filename=original_filename
+    )
+    try:
+        asset.save()
+    except Exception:
+        default_storage.delete(key)
+        raise
+    return asset
+
+
+@transaction.atomic
+def store_and_attach(
+    *,
+    workspace,
+    by,
+    content: bytes,
+    purpose: str,
+    target: tuple[str, object],
+    original_filename: str = "",
+    caption: str = "",
+    captured_at=None,
+    capture_location=None,
+    width_px: int | None = None,
+    height_px: int | None = None,
+    consent: bool = False,
+) -> FileAttachment:
+    if not content:
+        raise ValidationError({"content": "Fichier vide."})
+    if len(content) > settings.FILES_MAX_BYTES:
+        limit = settings.FILES_MAX_BYTES // (1024 * 1024)
+        raise ValidationError({"content": f"Fichier trop lourd : {limit} Mo au plus."})
+    _, _, kind = sniff(content)
+    target_name, target_obj = target
+    if target_name not in PURPOSE_TARGETS.get(purpose, set()):
+        raise ValidationError({"purpose": "Cet usage ne convient pas à cette cible."})
+    if purpose == AttachmentPurpose.PHOTO_PRODUCER and not consent:
+        raise ValidationError(
+            {"consent": "Le consentement du producteur est obligatoire pour sa photo."}
+        )
+    if purpose == AttachmentPurpose.PHOTO_PRODUCER and kind != FileKind.IMAGE:
+        raise ValidationError({"content": "La photo du producteur doit être une image."})
+    now = timezone.now()
+    sensitivity = (
+        Sensitivity.PERSONAL
+        if purpose in (AttachmentPurpose.PHOTO_PRODUCER, AttachmentPurpose.TENURE_DOCUMENT)
+        else Sensitivity.NORMAL
+    )
+    asset, key = _new_asset(
+        workspace=workspace,
+        by=by,
+        content=content,
+        original_filename=original_filename,
+        sensitivity=sensitivity,
+        captured_at=captured_at,
+        capture_location=capture_location,
+        width_px=width_px,
+        height_px=height_px,
+    )
     try:
         asset.save()
         attachment = FileAttachment(

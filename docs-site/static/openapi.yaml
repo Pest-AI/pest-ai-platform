@@ -527,6 +527,122 @@ paths:
               schema:
                 $ref: '#/components/schemas/Todo'
           description: ''
+  /api/v1/agronomy/crops/:
+    get:
+      operationId: agronomy_crops_list
+      description: 'Une ligne par culture : responsable, relecteur, volets et avancement.
+        Un agronome qui ne confie pas ne voit que les cultures dont il est responsable
+        ou relecteur ; `mine=1` donne la même vue à tout le monde.'
+      summary: Cultures confiées
+      parameters:
+      - in: query
+        name: mine
+        schema:
+          type: boolean
+      tags:
+      - Programme de l'équipe agronomique
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CropsContext'
+          description: ''
+  /api/v1/agronomy/crops/{code}/:
+    get:
+      operationId: agronomy_crop_retrieve
+      description: Volets, tâches et ce que contient déjà le référentiel de la culture.
+      summary: Une culture confiée
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      tags:
+      - Programme de l'équipe agronomique
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CropBoard'
+          description: ''
+  /api/v1/agronomy/crops/{code}/assign/:
+    post:
+      operationId: agronomy_crops_assign_create
+      description: 'Responsable (tout le référentiel de la culture) et relecteur facultatif.
+        Sans `start_on`, le travail commence dès que le responsable est libre. Crée
+        une tâche datée par volet ; les tâches encore ouvertes de la culture passent
+        aux nouvelles personnes, un volet terminé n''est pas recréé. `dry_run` : dates
+        seulement. La console confie à tout le monde ; un agronome principal, aux
+        agronomes simples.'
+      summary: Confier une culture
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      tags:
+      - Programme de l'équipe agronomique
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CropAssignWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CropAssignWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CropAssignWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CropAssignResult'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CropAssignResult'
+          description: ''
+  /api/v1/agronomy/crops/{code}/availability/:
+    get:
+      operationId: agronomy_crops_availability_list
+      description: 'Pour chaque agronome à qui l''utilisateur peut confier la culture
+        : premier jour libre (lendemain de sa dernière échéance, hors relectures et
+        hors cette culture).'
+      summary: Disponibilité de l'équipe pour une culture
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      tags:
+      - Programme de l'équipe agronomique
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Availability'
+          description: ''
   /api/v1/agronomy/tasks/:
     get:
       operationId: agronomy_tasks_list
@@ -819,6 +935,77 @@ paths:
       responses:
         '200':
           description: Session fermée.
+  /api/v1/auth/mfa/setup/:
+    post:
+      operationId: auth_mfa_setup_create
+      description: Comptes console, première connexion. Renvoie la clé (`secret`)
+        et l'adresse `otpauth://` à afficher en QR code. La même clé est renvoyée
+        tant que l'activation n'est pas confirmée par `POST /api/v1/auth/mfa/verify/`.
+      summary: 'Activer la double authentification : obtenir la clé'
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChallengeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChallengeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChallengeRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaSetup'
+          description: ''
+        '401':
+          description: 'Étape expirée ou invalide : se reconnecter.'
+        '409':
+          description: Double authentification déjà activée.
+  /api/v1/auth/mfa/verify/:
+    post:
+      operationId: auth_mfa_verify_create
+      description: 'Code à 6 chiffres de l''application (ou code de secours, usage
+        unique). Ouvre la session : mêmes jetons que la connexion. À l''activation,
+        `recovery_codes` donne dix codes de secours, une seule fois ; sinon `null`.
+        Essais limités par compte.'
+      summary: Valider le code de double authentification
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VerifyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VerifyRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaSessionTokens'
+          description: ''
+        '400':
+          description: Code incorrect, expiré ou déjà utilisé.
+        '401':
+          description: 'Étape expirée ou invalide : se reconnecter.'
+        '429':
+          description: Trop d'essais pour ce compte.
   /api/v1/auth/password-reset/:
     post:
       operationId: auth_password_reset_create
@@ -904,6 +1091,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/PinSessionTokens'
           description: ''
+        '403':
+          description: 'Compte d''administration : connexion depuis le Web OS (double
+            authentification), code `mfa_console`.'
         '401':
           description: Numéro ou code incorrect (message identique dans tous les cas).
         '423':
@@ -915,7 +1105,9 @@ paths:
       operationId: auth_token_create
       description: 'Numéro de téléphone (E.164), mot de passe et type de session (`session`).
         Renvoie `access`, `refresh` et la durée de la session. Tentatives limitées
-        par numéro : au-delà, réponse 429 avec l''en-tête `Retry-After`.'
+        par numéro : au-delà, réponse 429 avec l''en-tête `Retry-After`. Comptes console
+        (super_admin) : pas de jetons, mais `mfa_required`, `mfa_token` et `mfa_setup`
+        (double authentification).'
       summary: Se connecter
       tags:
       - auth
@@ -936,7 +1128,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SessionTokens'
+                $ref: '#/components/schemas/LoginResponse'
           description: ''
         '401':
           description: Identifiants incorrects.
@@ -1018,7 +1210,7 @@ paths:
                 $ref: '#/components/schemas/WebAccessToken'
           description: ''
         '403':
-          description: Origine non autorisée.
+          description: Origine non autorisée, ou compte d'administration (code `mfa_console`).
         '401':
           description: Numéro ou code incorrect (message identique dans tous les cas).
         '423':
@@ -1092,7 +1284,7 @@ paths:
         '401':
           description: Identifiants incorrects.
         '403':
-          description: Origine non autorisée.
+          description: Origine non autorisée, ou compte d'administration (code `mfa_console`).
         '429':
           description: Trop de tentatives pour ce numéro.
   /api/v1/campaigns/:
@@ -5773,6 +5965,37 @@ paths:
               schema:
                 $ref: '#/components/schemas/MyMembership'
           description: ''
+  /api/v1/me/mfa/recovery-codes/:
+    post:
+      operationId: me_mfa_recovery_codes_create
+      description: Demande un code à 6 chiffres de l'application. Les anciens codes
+        de secours sont annulés ; les nouveaux sont renvoyés une seule fois.
+      summary: Générer de nouveaux codes de secours
+      tags:
+      - me
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CodeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CodeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CodeRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaRecoveryCodes'
+          description: ''
+        '400':
+          description: Code incorrect, ou double authentification inactive.
   /api/v1/me/observations/:
     post:
       operationId: me_observations_create
@@ -9717,6 +9940,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/FixedCost'
           description: ''
+  /api/v1/platform/indicators/:
+    get:
+      operationId: platform_indicators_list
+      description: Indicateurs que PEST AI peut installer dans le cadre de résultats
+        d'un programme. Un indicateur dont la méthode est « à valider » n'est pas
+        encore calculé.
+      summary: Catalogue des indicateurs
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Indicator'
+          description: ''
   /api/v1/platform/offers/:
     get:
       operationId: platform_offers_list
@@ -10514,6 +10757,9 @@ paths:
   /api/v1/platform/programs/{id}/close/:
     post:
       operationId: platform_programs_close_create
+      description: 'Lot 43E : même clôture que la page « Clôturer le programme » (dernier
+        calcul, rapport final figé, valeurs verrouillées). Définitif ; refusé s''il
+        reste des valeurs déclarées à valider.'
       summary: Clôturer un programme
       parameters:
       - in: path
@@ -10532,6 +10778,168 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Program'
+          description: ''
+  /api/v1/platform/programs/{id}/closure/:
+    get:
+      operationId: platform_programs_closure_retrieve
+      description: Aperçu du rapport final (départ, cible, résultat final, atteint
+        ou non), points bloquants (valeurs à valider) et points signalés.
+      summary: Clôture d'un programme (aperçu)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Closure'
+          description: ''
+    post:
+      operationId: platform_programs_closure_create
+      description: 'Définitif : dernier calcul, rapport final figé, toutes les valeurs
+        verrouillées, programme en lecture seule.'
+      summary: Clôturer le programme
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClosureWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ClosureWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ClosureWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Closure'
+          description: ''
+  /api/v1/platform/programs/{id}/framework/:
+    get:
+      operationId: platform_programs_framework_retrieve
+      description: Indicateurs du programme avec valeur de départ, cible, jalons,
+        dernière valeur et valeur de départ proposée (calculée avant le début du programme).
+        Une valeur qui porte sur moins de 5 personnes est masquée.
+      summary: Cadre de résultats d'un programme
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Framework'
+          description: ''
+    put:
+      operationId: platform_programs_framework_update
+      description: 'Remplace la liste des indicateurs du programme : les nouveaux
+        reçoivent leur code (I.1, E.1, P.1…), ceux qui ne sont plus dans la liste
+        sont retirés (jamais supprimés).'
+      summary: Installer le cadre de résultats
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FrameworkWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FrameworkWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FrameworkWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Framework'
+          description: ''
+  /api/v1/platform/programs/{id}/framework/{indicator_pk}/:
+    patch:
+      operationId: platform_programs_framework_partial_update
+      description: Valeur de départ (avec sa date et sa source), cible, fréquence,
+        libellé et jalons (la liste envoyée remplace la précédente). La fréquence
+        ne change plus après le démarrage.
+      summary: Modifier un indicateur du programme
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: indicator_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProgramIndicatorWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedProgramIndicatorWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedProgramIndicatorWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Framework'
           description: ''
   /api/v1/platform/programs/{id}/participants/:
     post:
@@ -10595,6 +11003,171 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Program'
+          description: ''
+  /api/v1/platform/programs/{id}/recompute/:
+    post:
+      operationId: platform_programs_recompute_create
+      description: Relance le calcul tout de suite. Les valeurs figées dans un rapport
+        ne changent pas ; un programme clôturé ou pas encore démarré n'est pas calculé.
+      summary: Recalculer les indicateurs
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Framework'
+          description: ''
+  /api/v1/platform/programs/{id}/reports/{report_pk}/export.pdf:
+    get:
+      operationId: platform_programs_reports_export.pdf_retrieve
+      summary: Rapport d'un programme en PDF (PEST AI)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: report_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: Document PDF.
+  /api/v1/platform/programs/{id}/start/:
+    post:
+      operationId: platform_programs_start_create
+      description: Chaque indicateur doit avoir une valeur de départ et une cible
+        (sauf ceux dont la méthode reste à valider). Le programme passe « en suivi
+        » et les indicateurs sont calculés tout de suite.
+      summary: Démarrer le suivi du programme
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Framework'
+          description: ''
+  /api/v1/platform/programs/{id}/values/{value_pk}/evidence/{file_pk}/:
+    get:
+      operationId: platform_programs_values_evidence_retrieve
+      summary: Pièce justificative d'une valeur (PEST AI)
+      parameters:
+      - in: path
+        name: file_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: value_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: Contenu brut.
+  /api/v1/platform/programs/{id}/values/{value_pk}/validate/:
+    post:
+      operationId: platform_programs_values_validate_create
+      description: En dernier recours, quand l'organisation n'a pas de deuxième personne
+        pour valider. La validation est tracée comme venant de la console.
+      summary: Valider une valeur déclarée (PEST AI)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: value_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Framework'
+          description: ''
+  /api/v1/platform/programs/open/:
+    post:
+      operationId: platform_programs_open_create
+      description: 'Crée le programme, inscrit les coopératives (partage agrégé) et
+        désigne le gestionnaire du programme, en une seule fois : si une étape échoue,
+        rien n''est créé. Le gestionnaire est invité dans la porteuse (e-mail obligatoire
+        pour une ONG) ; s''il en est déjà membre, le rôle de gestionnaire lui est
+        ajouté.'
+      summary: Ouvrir un programme (assistant)
+      tags:
+      - Programmes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpenProgramRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OpenProgramRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OpenProgramRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenProgramResult'
           description: ''
   /api/v1/platform/prospects/:
     get:
@@ -11859,6 +12432,630 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Program'
+          description: ''
+  /api/v1/programs/{id}/indicators/:
+    get:
+      operationId: programs_indicators_list
+      description: 'Indicateurs du programme : valeur de départ, cible, dernière valeur,
+        progression et état calculé à partir des jalons. Une valeur qui porte sur
+        moins de 5 personnes est masquée. Le calcul se relance s''il a plus de 24
+        heures.'
+      summary: Cadre de résultats (organisation porteuse)
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarrierFramework'
+          description: ''
+  /api/v1/programs/{id}/indicators/{indicator_pk}/:
+    get:
+      operationId: programs_indicators_retrieve
+      description: Série des valeurs par période, jalons, méthode, ventilations (par
+        sexe, par coopérative, part pesée ou estimée), toutes masquées sous 5 personnes.
+      summary: Fiche d'un indicateur (organisation porteuse)
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: indicator_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarrierIndicatorDetail'
+          description: ''
+    patch:
+      operationId: programs_indicators_partial_update
+      description: L'organisation porteuse ajuste la cible et les jalons ; la valeur
+        de départ, la fréquence et la méthode sont fixées par PEST AI.
+      summary: Ajuster la cible et les jalons
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: indicator_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTargetsWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedTargetsWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedTargetsWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarrierIndicatorDetail'
+          description: ''
+  /api/v1/programs/{id}/indicators/{indicator_pk}/values/:
+    post:
+      operationId: programs_indicators_values_create
+      description: Valeur d'une période avec au moins une pièce justificative (PDF
+        ou photo, 5 au plus par envoi). La valeur est soumise à la validation d'une
+        autre personne de l'organisation. Une valeur validée ou figée ne change plus.
+      summary: Saisir une valeur déclarée
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: indicator_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DeclaredValueWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarrierIndicatorDetail'
+          description: ''
+  /api/v1/programs/{id}/overview/:
+    get:
+      operationId: programs_overview_retrieve
+      description: Chiffres agrégés du programme et de chaque coopérative participante,
+        et points à surveiller. Aucun nom, AgroID ni coordonnée ; un chiffre portant
+        sur moins de 5 personnes est masqué.
+      summary: Accueil d'un programme
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Programmes
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgramOverview'
+          description: ''
+  /api/v1/programs/{id}/participants/:
+    get:
+      operationId: programs_participants_list
+      description: Chiffres agrégés de chaque coopérative participante (masqués sous
+        5 personnes), fraîcheur des données et niveau de partage.
+      summary: Coopératives d'un programme
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Programmes
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProgramParticipantFigures'
+          description: ''
+  /api/v1/programs/{id}/reports/:
+    get:
+      operationId: programs_reports_list
+      description: Programme de l'organisation active ; celui d'une autre organisation
+        n'existe pas (404).
+      summary: Rapports au bailleur
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportList'
+          description: ''
+    post:
+      operationId: programs_reports_create
+      description: Crée un brouillon avec tous les indicateurs du programme.
+      summary: Préparer un rapport
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReportWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReportWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportDetail'
+          description: ''
+  /api/v1/programs/{id}/reports/{report_pk}/:
+    get:
+      operationId: programs_reports_retrieve
+      description: Programme de l'organisation active ; celui d'une autre organisation
+        n'existe pas (404).
+      summary: Rapport au bailleur
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: report_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportDetail'
+          description: ''
+    patch:
+      operationId: programs_reports_partial_update
+      description: Période, indicateurs retenus, commentaires. Un rapport figé ne
+        change plus.
+      summary: Modifier un brouillon de rapport
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: report_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReportWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedReportWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedReportWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportDetail'
+          description: ''
+  /api/v1/programs/{id}/reports/{report_pk}/export.pdf:
+    get:
+      operationId: programs_reports_export.pdf_retrieve
+      description: 'Mise en page du rapport au bailleur (lot 43D2) : couverture, cadre
+        de résultats, un indicateur par fiche, rubriques libres, méthode. Chiffres
+        masqués sous 5 personnes.'
+      summary: Exporter le rapport (PDF)
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: report_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: Document PDF.
+  /api/v1/programs/{id}/reports/{report_pk}/export.xlsx:
+    get:
+      operationId: programs_reports_export.xlsx_retrieve
+      description: Programme de l'organisation active ; celui d'une autre organisation
+        n'existe pas (404).
+      summary: Exporter le rapport (Excel)
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: report_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: Classeur Excel.
+  /api/v1/programs/{id}/reports/{report_pk}/freeze/:
+    post:
+      operationId: programs_reports_freeze_create
+      description: 'Garde une photo des valeurs (masquées sous 5 personnes) et verrouille
+        les valeurs calculées ou validées utilisées : un recalcul ne les change plus.'
+      summary: Figer le rapport
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: report_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportDetail'
+          description: ''
+  /api/v1/programs/{id}/values/{value_pk}/evidence/{file_pk}/:
+    get:
+      operationId: programs_values_evidence_retrieve
+      description: Programme de l'organisation active ; celui d'une autre organisation
+        n'existe pas (404).
+      summary: Pièce justificative d'une valeur
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: file_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: value_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: Contenu brut.
+  /api/v1/programs/{id}/values/{value_pk}/reject/:
+    post:
+      operationId: programs_values_reject_create
+      description: Avec un motif ; la personne qui l'a saisie la corrige et la resoumet.
+      summary: Rejeter une valeur déclarée
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: value_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RejectRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RejectRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarrierIndicatorDetail'
+          description: ''
+  /api/v1/programs/{id}/values/{value_pk}/validate/:
+    post:
+      operationId: programs_values_validate_create
+      description: Par une autre personne de l'organisation que celle qui l'a saisie.
+      summary: Valider une valeur déclarée
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: value_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Suivi-évaluation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarrierIndicatorDetail'
           description: ''
   /api/v1/push/key/:
     get:
@@ -13679,6 +14876,16 @@ components:
       - agronomist
       - id
       - kind
+    AssignedCropRef:
+      type: object
+      properties:
+        code:
+          type: string
+        name_fr:
+          type: string
+      required:
+      - code
+      - name_fr
     Assignment:
       type: object
       properties:
@@ -13906,6 +15113,32 @@ components:
           maxLength: 2
       required:
       - id
+    Availability:
+      type: object
+      properties:
+        person:
+          $ref: '#/components/schemas/TaskPerson'
+        is_principal:
+          type: boolean
+        free_from:
+          type: string
+          format: date
+          description: Premier jour libre.
+        busy_until:
+          type: string
+          format: date
+          nullable: true
+        busy_with:
+          type: array
+          items:
+            type: string
+          description: Cultures.
+      required:
+      - busy_until
+      - busy_with
+      - free_from
+      - is_principal
+      - person
     BillingPeriodEnum:
       enum:
       - month
@@ -14588,6 +15821,241 @@ components:
         * `import_xlsx` - Import Excel
         * `import_json` - Import JSON
         * `import_gpx` - Import GPX
+    CarrierFramework:
+      type: object
+      properties:
+        program_id:
+          type: string
+          format: uuid
+        program_name:
+          type: string
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          nullable: true
+        monitoring_started_at:
+          type: string
+          format: date-time
+          nullable: true
+        indicators_computed_at:
+          type: string
+          format: date-time
+          nullable: true
+        can_manage:
+          type: boolean
+        indicators:
+          type: array
+          items:
+            $ref: '#/components/schemas/CarrierIndicator'
+      required:
+      - can_manage
+      - end_date
+      - indicators
+      - indicators_computed_at
+      - monitoring_started_at
+      - program_id
+      - program_name
+      - start_date
+    CarrierIndicator:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        title:
+          type: string
+        indicator:
+          $ref: '#/components/schemas/Indicator'
+        crop_name:
+          type: string
+          nullable: true
+        frequency:
+          $ref: '#/components/schemas/MonitoringFrequencyEnum'
+        baseline_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        baseline_date:
+          type: string
+          format: date
+          nullable: true
+        target_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        next_milestone:
+          allOf:
+          - $ref: '#/components/schemas/Milestone'
+          nullable: true
+        current:
+          allOf:
+          - $ref: '#/components/schemas/IndicatorValue'
+          nullable: true
+          description: Dernière valeur calculée.
+        judged:
+          allOf:
+          - $ref: '#/components/schemas/IndicatorValue'
+          nullable: true
+          description: Valeur dont on juge l'état (dernière période finie).
+        status:
+          $ref: '#/components/schemas/IndicatorStatusEnum'
+        status_label:
+          type: string
+        progress:
+          type: integer
+          nullable: true
+          description: 0 à 100, vers la cible.
+        expected:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          description: Valeur attendue (jalons).
+      required:
+      - baseline_date
+      - baseline_value
+      - code
+      - crop_name
+      - current
+      - expected
+      - frequency
+      - id
+      - indicator
+      - judged
+      - next_milestone
+      - progress
+      - status
+      - status_label
+      - target_value
+      - title
+    CarrierIndicatorDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        title:
+          type: string
+        indicator:
+          $ref: '#/components/schemas/Indicator'
+        crop_name:
+          type: string
+          nullable: true
+        frequency:
+          $ref: '#/components/schemas/MonitoringFrequencyEnum'
+        baseline_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        baseline_date:
+          type: string
+          format: date
+          nullable: true
+        target_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        next_milestone:
+          allOf:
+          - $ref: '#/components/schemas/Milestone'
+          nullable: true
+        current:
+          allOf:
+          - $ref: '#/components/schemas/IndicatorValue'
+          nullable: true
+          description: Dernière valeur calculée.
+        judged:
+          allOf:
+          - $ref: '#/components/schemas/IndicatorValue'
+          nullable: true
+          description: Valeur dont on juge l'état (dernière période finie).
+        status:
+          $ref: '#/components/schemas/IndicatorStatusEnum'
+        status_label:
+          type: string
+        progress:
+          type: integer
+          nullable: true
+          description: 0 à 100, vers la cible.
+        expected:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          description: Valeur attendue (jalons).
+        program_id:
+          type: string
+          format: uuid
+        program_name:
+          type: string
+        program_end_date:
+          type: string
+          format: date
+          nullable: true
+        baseline_source:
+          type: string
+        milestones:
+          type: array
+          items:
+            $ref: '#/components/schemas/Milestone'
+        values:
+          type: array
+          items:
+            $ref: '#/components/schemas/IndicatorValue'
+        indicators_computed_at:
+          type: string
+          format: date-time
+          nullable: true
+        can_manage:
+          type: boolean
+        closed:
+          type: boolean
+        periods:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeclaredPeriod'
+        counts_people:
+          type: boolean
+          description: Saisie des femmes et des hommes.
+      required:
+      - baseline_date
+      - baseline_source
+      - baseline_value
+      - can_manage
+      - closed
+      - code
+      - counts_people
+      - crop_name
+      - current
+      - expected
+      - frequency
+      - id
+      - indicator
+      - indicators_computed_at
+      - judged
+      - milestones
+      - next_milestone
+      - periods
+      - program_end_date
+      - program_id
+      - program_name
+      - progress
+      - status
+      - status_label
+      - target_value
+      - title
+      - values
     Case:
       type: object
       properties:
@@ -14719,6 +16187,15 @@ components:
         * `domain` - Noms de domaine
         * `tools` - Outils et licences
         * `other` - Autre
+    ChallengeRequest:
+      type: object
+      properties:
+        mfa_token:
+          type: string
+          minLength: 1
+          description: Jeton d'étape reçu à la connexion (5 minutes).
+      required:
+      - mfa_token
     CheckRef:
       type: object
       properties:
@@ -14824,6 +16301,76 @@ components:
           type: integer
       required:
       - sessions_closed
+    Closure:
+      type: object
+      description: 'Lot 43E : page « Clôturer le programme » (console).'
+      properties:
+        program_id:
+          type: string
+          format: uuid
+        program_name:
+          type: string
+        organization_id:
+          type: string
+          format: uuid
+        organization_name:
+          type: string
+        status:
+          type: string
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+        monitoring_started:
+          type: boolean
+        blockers:
+          type: array
+          items:
+            type: string
+        warnings:
+          type: array
+          items:
+            type: string
+        final_draft_title:
+          type: string
+          nullable: true
+        final_report_id:
+          type: string
+          format: uuid
+          nullable: true
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportLine'
+      required:
+      - blockers
+      - closed_at
+      - final_draft_title
+      - final_report_id
+      - lines
+      - monitoring_started
+      - organization_id
+      - organization_name
+      - period_end
+      - period_start
+      - program_id
+      - program_name
+      - status
+      - warnings
+    ClosureWriteRequest:
+      type: object
+      properties:
+        confirm:
+          type: boolean
+          description: 'Doit valoir vrai : la clôture est définitive.'
+      required:
+      - confirm
     CodeName:
       type: object
       properties:
@@ -14834,6 +16381,16 @@ components:
       required:
       - code
       - name
+    CodeRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          description: Code à 6 chiffres de l'application.
+          maxLength: 16
+      required:
+      - code
     Colleague:
       type: object
       properties:
@@ -15667,6 +17224,106 @@ components:
       - id
       - name_fr
       - varieties
+    CropAssignResult:
+      type: object
+      properties:
+        dry_run:
+          type: boolean
+        start_on:
+          type: string
+          format: date
+          description: Début retenu (choisi ou automatique).
+        schedule:
+          type: array
+          items:
+            $ref: '#/components/schemas/SchedulePreview'
+        created:
+          type: integer
+        moved:
+          type: integer
+        crop:
+          allOf:
+          - $ref: '#/components/schemas/CropBoard'
+          nullable: true
+      required:
+      - created
+      - crop
+      - dry_run
+      - moved
+      - schedule
+      - start_on
+    CropAssignWriteRequest:
+      type: object
+      properties:
+        owner:
+          type: string
+          format: uuid
+        reviewer:
+          type: string
+          format: uuid
+          nullable: true
+        start_on:
+          type: string
+          format: date
+          nullable: true
+          description: 'Vide : dès que le responsable est libre (fin de son travail
+            en cours).'
+        dry_run:
+          type: boolean
+          default: false
+      required:
+      - owner
+    CropAssignmentInfo:
+      type: object
+      properties:
+        owner:
+          $ref: '#/components/schemas/TaskPerson'
+        reviewer:
+          allOf:
+          - $ref: '#/components/schemas/TaskPerson'
+          nullable: true
+        start_on:
+          type: string
+          format: date
+        since:
+          type: string
+          format: date-time
+      required:
+      - owner
+      - reviewer
+      - since
+      - start_on
+    CropBoard:
+      type: object
+      properties:
+        crop:
+          $ref: '#/components/schemas/AssignedCropRef'
+        assignment:
+          allOf:
+          - $ref: '#/components/schemas/CropAssignmentInfo'
+          nullable: true
+        volets:
+          type: array
+          items:
+            $ref: '#/components/schemas/Volet'
+        done:
+          type: integer
+        total:
+          type: integer
+        late:
+          type: integer
+        next_due:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - assignment
+      - crop
+      - done
+      - late
+      - next_due
+      - total
+      - volets
     CropCheck:
       type: object
       properties:
@@ -16236,6 +17893,21 @@ components:
       required:
       - id
       - name
+    CropsContext:
+      type: object
+      properties:
+        can_assign:
+          type: boolean
+        is_console:
+          type: boolean
+        crops:
+          type: array
+          items:
+            $ref: '#/components/schemas/CropBoard'
+      required:
+      - can_assign
+      - crops
+      - is_console
     CultivationUnit:
       type: object
       properties:
@@ -16721,6 +18393,136 @@ components:
       required:
       - id
       - status
+    DeclaredPeriod:
+      type: object
+      description: 'Lot 43C : une période d''un indicateur déclaré, avec ce qui y
+        est saisi.'
+      properties:
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        deadline:
+          type: string
+          format: date
+        state:
+          $ref: '#/components/schemas/DeclaredPeriodStateEnum'
+        value_id:
+          type: string
+          format: uuid
+          nullable: true
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        masked:
+          type: boolean
+        women:
+          type: integer
+          nullable: true
+        men:
+          type: integer
+          nullable: true
+        comment:
+          type: string
+        submitted_by_name:
+          type: string
+          nullable: true
+        submitted_at:
+          type: string
+          format: date-time
+          nullable: true
+        validated_by_name:
+          type: string
+          nullable: true
+        validated_at:
+          type: string
+          format: date-time
+          nullable: true
+        validated_from_console:
+          type: boolean
+        rejected_by_name:
+          type: string
+          nullable: true
+        rejection_reason:
+          type: string
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValueEvidence'
+        can_submit:
+          type: boolean
+        can_review:
+          type: boolean
+          description: Valider ou rejeter (une autre personne).
+      required:
+      - can_review
+      - can_submit
+      - comment
+      - deadline
+      - evidence
+      - masked
+      - men
+      - period_end
+      - period_start
+      - rejected_by_name
+      - rejection_reason
+      - state
+      - submitted_at
+      - submitted_by_name
+      - validated_at
+      - validated_by_name
+      - validated_from_console
+      - value
+      - value_id
+      - women
+    DeclaredPeriodStateEnum:
+      enum:
+      - to_enter
+      - overdue
+      - submitted
+      - validated
+      - rejected
+      type: string
+      description: |-
+        * `to_enter` - to_enter
+        * `overdue` - overdue
+        * `submitted` - submitted
+        * `validated` - validated
+        * `rejected` - rejected
+    DeclaredValueWriteRequest:
+      type: object
+      properties:
+        period_start:
+          type: string
+          format: date
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        women:
+          type: integer
+          minimum: 0
+          nullable: true
+        men:
+          type: integer
+          minimum: 0
+          nullable: true
+        comment:
+          type: string
+          maxLength: 2000
+        files:
+          type: array
+          items:
+            type: string
+            format: binary
+          maxItems: 5
+      required:
+      - period_start
+      - value
     Delay:
       type: object
       properties:
@@ -17946,6 +19748,92 @@ components:
           maxLength: 4000
       required:
       - outcome
+    Framework:
+      type: object
+      properties:
+        program_id:
+          type: string
+          format: uuid
+        program_name:
+          type: string
+        organization_name:
+          type: string
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          nullable: true
+        status:
+          type: string
+        monitoring_started_at:
+          type: string
+          format: date-time
+          nullable: true
+        indicators_computed_at:
+          type: string
+          format: date-time
+          nullable: true
+        missing_for_start:
+          type: array
+          items:
+            type: string
+        indicators:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProgramIndicator'
+        pending_values:
+          type: array
+          items:
+            $ref: '#/components/schemas/PendingValue'
+      required:
+      - end_date
+      - indicators
+      - indicators_computed_at
+      - missing_for_start
+      - monitoring_started_at
+      - organization_name
+      - pending_values
+      - program_id
+      - program_name
+      - start_date
+      - status
+    FrameworkItemRequest:
+      type: object
+      properties:
+        indicator:
+          type: string
+          minLength: 1
+          description: Code du catalogue.
+          pattern: ^[-a-zA-Z0-9_]+$
+        crop:
+          type: string
+          nullable: true
+          description: Code de la culture.
+      required:
+      - indicator
+    FrameworkWriteRequest:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FrameworkItemRequest'
+      required:
+      - items
+    FreshnessEnum:
+      enum:
+      - fresh
+      - stale
+      - none
+      - masked
+      type: string
+      description: |-
+        * `fresh` - fresh
+        * `stale` - stale
+        * `none` - none
+        * `masked` - masked
     FromReferenceRequest:
       type: object
       properties:
@@ -18553,6 +20441,238 @@ components:
         * `moderate` - Modéré
         * `minor` - Secondaire
         * `unknown` - Inconnu
+    Indicator:
+      type: object
+      properties:
+        code:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          readOnly: true
+        unit:
+          type: string
+          readOnly: true
+          description: t/ha, t, %, producteurs…
+        level:
+          allOf:
+          - $ref: '#/components/schemas/IndicatorLevelEnum'
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/IndicatorKindEnum'
+          readOnly: true
+        method_status:
+          allOf:
+          - $ref: '#/components/schemas/IndicatorMethodStatusEnum'
+          readOnly: true
+        computable:
+          type: boolean
+          readOnly: true
+        needs_crop:
+          type: boolean
+          readOnly: true
+          description: L'indicateur se calcule pour une culture (rendement).
+        direction:
+          allOf:
+          - $ref: '#/components/schemas/IndicatorDirectionEnum'
+          readOnly: true
+        default_frequency:
+          allOf:
+          - $ref: '#/components/schemas/MonitoringFrequencyEnum'
+          readOnly: true
+        method:
+          type: string
+          readOnly: true
+          description: Méthode de calcul, en clair.
+        source:
+          type: string
+          readOnly: true
+        breakdowns:
+          readOnly: true
+          description: Ventilations possibles.
+        cumulative:
+          type: boolean
+          readOnly: true
+          description: 'La cible porte sur le total du programme : les périodes s''additionnent
+            (décision du 23/12/2026 : production, visites, formations, kits).'
+      required:
+      - breakdowns
+      - code
+      - computable
+      - cumulative
+      - default_frequency
+      - direction
+      - kind
+      - level
+      - method
+      - method_status
+      - name
+      - needs_crop
+      - source
+      - unit
+    IndicatorDirectionEnum:
+      enum:
+      - increase
+      - decrease
+      type: string
+      description: |-
+        * `increase` - À la hausse
+        * `decrease` - À la baisse
+    IndicatorKindEnum:
+      enum:
+      - computed
+      - declared
+      type: string
+      description: |-
+        * `computed` - Calculé
+        * `declared` - Déclaré
+    IndicatorLevelEnum:
+      enum:
+      - impact
+      - outcome
+      - output
+      type: string
+      description: |-
+        * `impact` - Impact
+        * `outcome` - Effet
+        * `output` - Produit
+    IndicatorMethodStatusEnum:
+      enum:
+      - validated
+      - to_validate
+      type: string
+      description: |-
+        * `validated` - Validée
+        * `to_validate` - À valider
+    IndicatorStatusEnum:
+      enum:
+      - reached
+      - on_track
+      - late
+      - waiting
+      - period_open
+      - masked
+      - no_trajectory
+      - to_validate
+      - to_enter
+      - entry_overdue
+      - value_pending
+      - not_reached
+      type: string
+      description: |-
+        * `reached` - Atteint
+        * `on_track` - En bonne voie
+        * `late` - En retard
+        * `waiting` - En attente de données
+        * `period_open` - Période en cours
+        * `masked` - Masqué
+        * `no_trajectory` - Sans jalon
+        * `to_validate` - Méthode à valider
+        * `to_enter` - À saisir
+        * `entry_overdue` - Saisie en retard
+        * `value_pending` - À valider
+        * `not_reached` - Non atteint
+    IndicatorValue:
+      type: object
+      description: 'Une valeur telle qu''on la montre : masquée si elle porte sur
+        moins de 5 personnes.'
+      properties:
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        masked:
+          type: boolean
+        numerator:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,3})?$
+          nullable: true
+        denominator:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,3})?$
+          nullable: true
+        breakdowns:
+          type: object
+          additionalProperties: {}
+        source:
+          type: string
+        status:
+          type: string
+        computed_at:
+          type: string
+          format: date-time
+          nullable: true
+        locked:
+          type: boolean
+      required:
+      - breakdowns
+      - computed_at
+      - denominator
+      - locked
+      - masked
+      - numerator
+      - period_end
+      - period_start
+      - source
+      - status
+      - value
+    IndicatorWatch:
+      type: object
+      description: 'Lot 43C : saisie en retard, valeur à valider, saisie à faire,
+        indicateur en retard.'
+      properties:
+        kind:
+          $ref: '#/components/schemas/IndicatorWatchKindEnum'
+        indicator_id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        title:
+          type: string
+        period_start:
+          type: string
+          format: date
+          nullable: true
+        period_end:
+          type: string
+          format: date
+          nullable: true
+        deadline:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - code
+      - deadline
+      - indicator_id
+      - kind
+      - period_end
+      - period_start
+      - title
+    IndicatorWatchKindEnum:
+      enum:
+      - entry_overdue
+      - value_pending
+      - to_enter
+      - late
+      type: string
+      description: |-
+        * `entry_overdue` - entry_overdue
+        * `value_pending` - value_pending
+        * `to_enter` - to_enter
+        * `late` - late
     Invitation:
       type: object
       properties:
@@ -19482,10 +21602,24 @@ components:
           type: boolean
           description: 'Valider, retirer, remettre à valider : agronome principal
             ou console.'
+        can_edit_all:
+          type: boolean
+          description: 'Lot 42 : créer et modifier partout (console).'
+        edit_scope:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          description: 'Lot 42 : volet → codes des cultures que l''utilisateur peut
+            modifier (ses tâches ouvertes ; la relecture ouvre tous les volets de
+            la culture).'
       required:
+      - can_edit_all
       - can_manage
       - can_validate
       - can_view
+      - edit_scope
     KnowledgeCrop:
       type: object
       properties:
@@ -19653,6 +21787,38 @@ components:
       - id
       - start_date
       - status
+    LoginResponse:
+      type: object
+      properties:
+        access:
+          type: string
+        refresh:
+          type: string
+        session_seconds:
+          type: integer
+          description: Durée de la session sans utilisation, en secondes.
+        mfa_required:
+          type: boolean
+          description: 'Compte console : pas de session ; valider un code avec `POST
+            /api/v1/auth/mfa/verify/`.'
+        mfa_token:
+          type: string
+          description: Jeton d'étape signé, valable 5 minutes.
+        mfa_setup:
+          type: boolean
+          description: Double authentification à activer d'abord (`POST /api/v1/auth/mfa/setup/`).
+    MaskedCount:
+      type: object
+      properties:
+        value:
+          type: integer
+          nullable: true
+          description: null quand le chiffre est masqué (moins de 5 personnes).
+        masked:
+          type: boolean
+      required:
+      - masked
+      - value
     Me:
       type: object
       description: Profil de l'utilisateur connecté. Le numéro de téléphone n'est
@@ -19713,6 +21879,14 @@ components:
           type: boolean
           readOnly: true
           description: 'Lot 19G : un code PIN est choisi.'
+        mfa_enabled:
+          type: boolean
+          readOnly: true
+          description: Double authentification de la console activée.
+        mfa_recovery_codes_left:
+          type: integer
+          readOnly: true
+          description: Codes de secours non utilisés (0 sans double authentification).
       required:
       - date_joined
       - first_name
@@ -19721,6 +21895,8 @@ components:
       - is_platform_admin
       - last_name
       - memberships
+      - mfa_enabled
+      - mfa_recovery_codes_left
       - phone_number
       - phone_verified_at
     MeasurementMethodEnum:
@@ -19845,6 +22021,85 @@ components:
         * `field_kit` - Kit de terrain
         * `laboratory` - Laboratoire
         * `sensor` - Capteur installé
+    MfaRecoveryCodes:
+      type: object
+      properties:
+        recovery_codes:
+          type: array
+          items:
+            type: string
+          description: Codes de secours, affichés une seule fois.
+      required:
+      - recovery_codes
+    MfaSessionTokens:
+      type: object
+      properties:
+        access:
+          type: string
+        refresh:
+          type: string
+        session_seconds:
+          type: integer
+        recovery_codes:
+          type: array
+          items:
+            type: string
+          nullable: true
+          description: 'À l''activation seulement : codes de secours, affichés une
+            seule fois.'
+      required:
+      - access
+      - recovery_codes
+      - refresh
+      - session_seconds
+    MfaSetup:
+      type: object
+      properties:
+        secret:
+          type: string
+        otpauth_url:
+          type: string
+      required:
+      - otpauth_url
+      - secret
+    Milestone:
+      type: object
+      properties:
+        due_date:
+          type: string
+          format: date
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - due_date
+      - value
+    MilestoneRequest:
+      type: object
+      properties:
+        due_date:
+          type: string
+          format: date
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - due_date
+      - value
+    MonitoringFrequencyEnum:
+      enum:
+      - monthly
+      - quarterly
+      - semiannual
+      - annual
+      type: string
+      description: |-
+        * `monthly` - Mensuelle
+        * `quarterly` - Trimestrielle
+        * `semiannual` - Semestrielle
+        * `annual` - Annuelle
     MonthlyBudget:
       type: object
       properties:
@@ -20969,6 +23224,102 @@ components:
       - granted
       - pending
       - phone
+    OpenManagerRequest:
+      type: object
+      properties:
+        phone_number:
+          type: string
+          minLength: 1
+          maxLength: 32
+        first_name:
+          type: string
+          default: ''
+          maxLength: 100
+        last_name:
+          type: string
+          default: ''
+          maxLength: 100
+        email:
+          oneOf:
+          - type: string
+            format: email
+            default: ''
+          - type: string
+            maxLength: 0
+      required:
+      - phone_number
+    OpenProgramRequest:
+      type: object
+      description: 'Lot 40 : tout l''assistant « Ouvrir un programme » en une requête.'
+      properties:
+        organization:
+          type: string
+          format: uuid
+          description: 'Porteuse : ONG, bailleur, institution.'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        description:
+          type: string
+          default: ''
+        zone:
+          type: string
+          default: ''
+          maxLength: 200
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          nullable: true
+        cooperatives:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 200
+        manager:
+          allOf:
+          - $ref: '#/components/schemas/OpenManagerRequest'
+          nullable: true
+          description: Gestionnaire du programme (facultatif).
+        indicators:
+          type: array
+          items:
+            $ref: '#/components/schemas/FrameworkItemRequest'
+          description: 'Lot 43B : cadre de résultats, indicateurs choisis dans le
+            catalogue.'
+      required:
+      - name
+      - organization
+      - start_date
+    OpenProgramResult:
+      type: object
+      properties:
+        program:
+          $ref: '#/components/schemas/Program'
+        manager_name:
+          type: string
+          nullable: true
+        activation_code:
+          type: string
+          nullable: true
+          description: Code à remettre au gestionnaire, affiché une seule fois.
+        invitation_email:
+          type: string
+          nullable: true
+        role_added:
+          type: boolean
+          description: 'La personne était déjà membre : le rôle de gestionnaire lui
+            est ajouté.'
+      required:
+      - activation_code
+      - invitation_email
+      - manager_name
+      - program
+      - role_added
     Operation:
       type: object
       properties:
@@ -24069,6 +26420,35 @@ components:
           type: string
           description: Liste, date.
           maxLength: 250
+    PatchedProgramIndicatorWriteRequest:
+      type: object
+      properties:
+        label:
+          type: string
+          maxLength: 200
+        frequency:
+          $ref: '#/components/schemas/MonitoringFrequencyEnum'
+        baseline_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        baseline_date:
+          type: string
+          format: date
+          nullable: true
+        baseline_source:
+          type: string
+          maxLength: 300
+        target_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        milestones:
+          type: array
+          items:
+            $ref: '#/components/schemas/MilestoneRequest'
     PatchedProgramWriteRequest:
       type: object
       properties:
@@ -24294,6 +26674,56 @@ components:
           maxLength: 255
         notes:
           type: string
+    PatchedReportWriteRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ReportKindEnum'
+          description: |-
+            Création seulement.
+
+            * `periodic` - Rapport de période
+            * `final` - Rapport final
+        donor:
+          type: string
+          maxLength: 200
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        summary:
+          type: string
+          maxLength: 10000
+        context:
+          type: string
+          maxLength: 10000
+        activities:
+          type: string
+          maxLength: 10000
+        difficulties:
+          type: string
+          maxLength: 10000
+        next_steps:
+          type: string
+          maxLength: 10000
+        included:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 60
+        indicator_comments:
+          type: object
+          additionalProperties:
+            type: string
+            maxLength: 2000
     PatchedSoilInputDoseWriteRequest:
       type: object
       properties:
@@ -24381,6 +26811,18 @@ components:
           maxLength: 255
         notes:
           type: string
+    PatchedTargetsWriteRequest:
+      type: object
+      properties:
+        target_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        milestones:
+          type: array
+          items:
+            $ref: '#/components/schemas/MilestoneRequest'
     PatchedTaskWriteRequest:
       type: object
       properties:
@@ -24515,6 +26957,51 @@ components:
       - organization
       - parcel_id
       - requested_at
+    PendingValue:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        title:
+          type: string
+        unit:
+          type: string
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        submitted_by_name:
+          type: string
+          nullable: true
+        submitted_at:
+          type: string
+          format: date-time
+          nullable: true
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValueEvidence'
+      required:
+      - code
+      - evidence
+      - id
+      - period_end
+      - period_start
+      - submitted_at
+      - submitted_by_name
+      - title
+      - unit
+      - value
     PerceivedFertilityEnum:
       enum:
       - good
@@ -26401,6 +28888,17 @@ components:
           format: date-time
           readOnly: true
           nullable: true
+        monitoring_started_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        indicators_computed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: Dernier calcul des indicateurs.
         participants:
           type: array
           items:
@@ -26416,6 +28914,8 @@ components:
       - description
       - end_date
       - id
+      - indicators_computed_at
+      - monitoring_started_at
       - name
       - organization
       - organization_name
@@ -26423,6 +28923,177 @@ components:
       - start_date
       - status
       - zone
+    ProgramIndicator:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        title:
+          type: string
+        label:
+          type: string
+        indicator:
+          $ref: '#/components/schemas/Indicator'
+        crop:
+          type: string
+          nullable: true
+        crop_name:
+          type: string
+          nullable: true
+        frequency:
+          $ref: '#/components/schemas/MonitoringFrequencyEnum'
+        baseline_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        baseline_date:
+          type: string
+          format: date
+          nullable: true
+        baseline_source:
+          type: string
+        target_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        milestones:
+          type: array
+          items:
+            $ref: '#/components/schemas/Milestone'
+        last_value:
+          allOf:
+          - $ref: '#/components/schemas/IndicatorValue'
+          nullable: true
+        values_count:
+          type: integer
+        suggested_baseline:
+          allOf:
+          - $ref: '#/components/schemas/ShownValue'
+          nullable: true
+      required:
+      - baseline_date
+      - baseline_source
+      - baseline_value
+      - code
+      - crop
+      - crop_name
+      - frequency
+      - id
+      - indicator
+      - label
+      - last_value
+      - milestones
+      - suggested_baseline
+      - target_value
+      - title
+      - values_count
+    ProgramOverview:
+      type: object
+      properties:
+        program:
+          $ref: '#/components/schemas/Program'
+        totals:
+          $ref: '#/components/schemas/ProgramTotals'
+        watch:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProgramWatch'
+        indicator_watch:
+          type: array
+          items:
+            $ref: '#/components/schemas/IndicatorWatch'
+        participants:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProgramParticipantFigures'
+      required:
+      - indicator_watch
+      - participants
+      - program
+      - totals
+      - watch
+    ProgramParticipantFigures:
+      type: object
+      properties:
+        producers:
+          $ref: '#/components/schemas/MaskedCount'
+        women:
+          $ref: '#/components/schemas/MaskedCount'
+        women_share:
+          allOf:
+          - $ref: '#/components/schemas/MaskedCount'
+          description: Part des femmes parmi les sexes renseignés (%).
+        sex_known_share:
+          type: integer
+          nullable: true
+          description: Part des producteurs dont le sexe est renseigné (%).
+        parcels:
+          $ref: '#/components/schemas/MaskedCount'
+        agroid_parcels:
+          $ref: '#/components/schemas/MaskedCount'
+        area_ha:
+          type: number
+          format: double
+          nullable: true
+        visits_30d:
+          allOf:
+          - $ref: '#/components/schemas/MaskedCount'
+          description: Visites de conseil des 30 derniers jours.
+        id:
+          type: string
+          format: uuid
+          description: Participation.
+        organization_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        short_name:
+          type: string
+        commune:
+          type: string
+        joined_on:
+          type: string
+          format: date
+        data_sharing_level:
+          $ref: '#/components/schemas/DataSharingLevelEnum'
+        last_visit_on:
+          type: string
+          format: date
+          nullable: true
+        freshness:
+          allOf:
+          - $ref: '#/components/schemas/FreshnessEnum'
+          description: |-
+            fresh : visite depuis moins de 14 jours ; stale : plus ancienne ; none : aucune visite ; masked : coopérative de moins de 5 producteurs.
+
+            * `fresh` - fresh
+            * `stale` - stale
+            * `none` - none
+            * `masked` - masked
+      required:
+      - agroid_parcels
+      - area_ha
+      - commune
+      - data_sharing_level
+      - freshness
+      - id
+      - joined_on
+      - last_visit_on
+      - name
+      - organization_id
+      - parcels
+      - producers
+      - sex_known_share
+      - short_name
+      - visits_30d
+      - women
+      - women_share
     ProgramStatusEnum:
       enum:
       - active
@@ -26431,6 +29102,68 @@ components:
       description: |-
         * `active` - En cours
         * `closed` - Clôturé
+    ProgramTotals:
+      type: object
+      properties:
+        producers:
+          $ref: '#/components/schemas/MaskedCount'
+        women:
+          $ref: '#/components/schemas/MaskedCount'
+        women_share:
+          allOf:
+          - $ref: '#/components/schemas/MaskedCount'
+          description: Part des femmes parmi les sexes renseignés (%).
+        sex_known_share:
+          type: integer
+          nullable: true
+          description: Part des producteurs dont le sexe est renseigné (%).
+        parcels:
+          $ref: '#/components/schemas/MaskedCount'
+        agroid_parcels:
+          $ref: '#/components/schemas/MaskedCount'
+        area_ha:
+          type: number
+          format: double
+          nullable: true
+        visits_30d:
+          allOf:
+          - $ref: '#/components/schemas/MaskedCount'
+          description: Visites de conseil des 30 derniers jours.
+        cooperatives:
+          type: integer
+      required:
+      - agroid_parcels
+      - area_ha
+      - cooperatives
+      - parcels
+      - producers
+      - sex_known_share
+      - visits_30d
+      - women
+      - women_share
+    ProgramWatch:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/ProgramWatchKindEnum'
+        organization:
+          type: string
+        since:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - kind
+      - organization
+      - since
+    ProgramWatchKindEnum:
+      enum:
+      - no_recent_visit
+      - no_visit
+      type: string
+      description: |-
+        * `no_recent_visit` - no_recent_visit
+        * `no_visit` - no_visit
     ProgramWriteRequest:
       type: object
       properties:
@@ -28130,6 +30863,15 @@ components:
           minLength: 1
       required:
       - refresh
+    RejectRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - reason
     RejectedOperation:
       type: object
       properties:
@@ -28385,6 +31127,93 @@ components:
       - high_kg
       - low_kg
       - real_yield_t_ha
+    ReportDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        kind:
+          $ref: '#/components/schemas/ReportKindEnum'
+        donor:
+          type: string
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/ReportStatusEnum'
+        frozen_at:
+          type: string
+          format: date-time
+          nullable: true
+        frozen_by_name:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        program_id:
+          type: string
+          format: uuid
+        program_name:
+          type: string
+        organization_name:
+          type: string
+        included:
+          type: array
+          items:
+            type: string
+            format: uuid
+        summary:
+          type: string
+        context:
+          type: string
+        activities:
+          type: string
+        difficulties:
+          type: string
+        next_steps:
+          type: string
+        can_manage:
+          type: boolean
+        choices:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportLine'
+          description: Tous les indicateurs (brouillon).
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportLine'
+          description: Lignes du rapport (photo si figé).
+      required:
+      - activities
+      - can_manage
+      - choices
+      - context
+      - created_at
+      - difficulties
+      - donor
+      - frozen_at
+      - frozen_by_name
+      - id
+      - included
+      - kind
+      - lines
+      - next_steps
+      - organization_name
+      - period_end
+      - period_start
+      - program_id
+      - program_name
+      - status
+      - summary
+      - title
     ReportField:
       type: object
       properties:
@@ -28471,6 +31300,14 @@ components:
       - on_time_pct
       - skipped
       - steps_total
+    ReportKindEnum:
+      enum:
+      - periodic
+      - final
+      type: string
+      description: |-
+        * `periodic` - Rapport de période
+        * `final` - Rapport final
     ReportLateCycle:
       type: object
       properties:
@@ -28490,6 +31327,131 @@ components:
       - key_steps_late
       - local_name
       - producer
+    ReportLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        title:
+          type: string
+        level:
+          type: string
+        kind:
+          type: string
+        unit:
+          type: string
+        cumulative:
+          type: boolean
+        method_status:
+          type: string
+        method:
+          type: string
+        source:
+          type: string
+        frequency:
+          type: string
+        baseline:
+          type: string
+          nullable: true
+        baseline_date:
+          type: string
+          format: date
+          nullable: true
+        target:
+          type: string
+          nullable: true
+        period_value:
+          $ref: '#/components/schemas/ReportNumber'
+        to_date:
+          $ref: '#/components/schemas/ReportNumber'
+        provisional:
+          type: boolean
+        status:
+          type: string
+        status_label:
+          type: string
+        progress:
+          type: integer
+          nullable: true
+        comment:
+          type: string
+        periods:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportPeriod'
+      required:
+      - baseline
+      - baseline_date
+      - code
+      - comment
+      - cumulative
+      - frequency
+      - id
+      - kind
+      - level
+      - method
+      - method_status
+      - period_value
+      - periods
+      - progress
+      - provisional
+      - source
+      - status
+      - status_label
+      - target
+      - title
+      - to_date
+      - unit
+    ReportList:
+      type: object
+      properties:
+        can_manage:
+          type: boolean
+        can_create:
+          type: boolean
+        can_create_final:
+          type: boolean
+          description: Pas encore de rapport final.
+        closed:
+          type: boolean
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+        program_start:
+          type: string
+          format: date
+        program_end:
+          type: string
+          format: date
+          nullable: true
+        reports:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportSummary'
+      required:
+      - can_create
+      - can_create_final
+      - can_manage
+      - closed
+      - closed_at
+      - program_end
+      - program_start
+      - reports
+    ReportNumber:
+      type: object
+      properties:
+        value:
+          type: string
+          nullable: true
+        masked:
+          type: boolean
+      required:
+      - masked
+      - value
     ReportOrg:
       type: object
       properties:
@@ -28500,6 +31462,28 @@ components:
       required:
       - id
       - name
+    ReportPeriod:
+      type: object
+      properties:
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        provisional:
+          type: boolean
+        value:
+          type: string
+          nullable: true
+        masked:
+          type: boolean
+      required:
+      - masked
+      - period_end
+      - period_start
+      - provisional
+      - value
     ReportProblem:
       type: object
       properties:
@@ -28527,6 +31511,107 @@ components:
       - cycles
       - parcels
       - producers
+    ReportStatusEnum:
+      enum:
+      - draft
+      - frozen
+      - final
+      type: string
+      description: |-
+        * `draft` - Brouillon
+        * `frozen` - Figé
+        * `final` - Rapport final
+    ReportSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        kind:
+          $ref: '#/components/schemas/ReportKindEnum'
+        donor:
+          type: string
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/ReportStatusEnum'
+        frozen_at:
+          type: string
+          format: date-time
+          nullable: true
+        frozen_by_name:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - donor
+      - frozen_at
+      - frozen_by_name
+      - id
+      - kind
+      - period_end
+      - period_start
+      - status
+      - title
+    ReportWriteRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ReportKindEnum'
+          description: |-
+            Création seulement.
+
+            * `periodic` - Rapport de période
+            * `final` - Rapport final
+        donor:
+          type: string
+          maxLength: 200
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        summary:
+          type: string
+          maxLength: 10000
+        context:
+          type: string
+          maxLength: 10000
+        activities:
+          type: string
+          maxLength: 10000
+        difficulties:
+          type: string
+          maxLength: 10000
+        next_steps:
+          type: string
+          maxLength: 10000
+        included:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 60
+        indicator_comments:
+          type: object
+          additionalProperties:
+            type: string
+            maxLength: 2000
     ResearchCaseStatusEnum:
       enum:
       - proposed
@@ -28714,6 +31799,32 @@ components:
         * `slight` - Légère
         * `strong` - Forte (taches blanches, croûtes)
         * `unknown` - Ne sait pas
+    SchedulePreview:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/TaskKindEnum'
+        label:
+          type: string
+        start_on:
+          type: string
+          format: date
+        due_on:
+          type: string
+          format: date
+        effort_days:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,1})?$
+        to:
+          $ref: '#/components/schemas/ToEnum'
+      required:
+      - due_on
+      - effort_days
+      - kind
+      - label
+      - start_on
+      - to
     SchemeTypeEnum:
       enum:
       - saed_large
@@ -28858,6 +31969,45 @@ components:
         * `female` - Femme
         * `male` - Homme
         * `unspecified` - Non précisé
+    ShownValue:
+      type: object
+      description: 'Une valeur telle qu''on la montre : masquée si elle porte sur
+        moins de 5 personnes.'
+      properties:
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        masked:
+          type: boolean
+        numerator:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,3})?$
+          nullable: true
+        denominator:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,3})?$
+          nullable: true
+        breakdowns:
+          type: object
+          additionalProperties: {}
+      required:
+      - breakdowns
+      - denominator
+      - masked
+      - numerator
+      - period_end
+      - period_start
+      - value
     SideEnum:
       enum:
       - a
@@ -30486,6 +33636,8 @@ components:
       enum:
       - varieties
       - knowledge
+      - products
+      - soil
       - itinerary
       - calendar
       - yield
@@ -30497,6 +33649,8 @@ components:
       description: |-
         * `varieties` - Variétés
         * `knowledge` - Fiches maladies et ravageurs
+        * `products` - Produits homologués
+        * `soil` - Sol : seuils et doses
         * `itinerary` - Itinéraire technique
         * `calendar` - Calendrier cultural
         * `yield` - Rendement de référence
@@ -30765,6 +33919,14 @@ components:
       - has_audio
       - id
       - mine
+    ToEnum:
+      enum:
+      - owner
+      - reviewer
+      type: string
+      description: |-
+        * `owner` - owner
+        * `reviewer` - reviewer
     Todo:
       type: object
       properties:
@@ -30831,6 +33993,8 @@ components:
       - knowledge
       - calendars_to_validate
       - itineraries_to_validate
+      - late_tasks
+      - tasks
       type: string
       description: |-
         * `escalated` - escalated
@@ -30845,6 +34009,8 @@ components:
         * `knowledge` - knowledge
         * `calendars_to_validate` - calendars_to_validate
         * `itineraries_to_validate` - itineraries_to_validate
+        * `late_tasks` - late_tasks
+        * `tasks` - tasks
     TodoItemLevelEnum:
       enum:
       - urgent
@@ -31054,6 +34220,23 @@ components:
       - overlaps
       - review
       - status
+    ValueEvidence:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        filename:
+          type: string
+        content_type:
+          type: string
+        size_bytes:
+          type: integer
+      required:
+      - content_type
+      - filename
+      - id
+      - size_bytes
     Variety:
       type: object
       properties:
@@ -31197,6 +34380,21 @@ components:
             maxLength: 0
       required:
       - name
+    VerifyRequest:
+      type: object
+      properties:
+        mfa_token:
+          type: string
+          minLength: 1
+          description: Jeton d'étape reçu à la connexion (5 minutes).
+        code:
+          type: string
+          minLength: 1
+          description: Code à 6 chiffres de l'application, ou code de secours (XXXXX-XXXXX).
+          maxLength: 32
+      required:
+      - code
+      - mfa_token
     VisitReferentials:
       type: object
       properties:
@@ -31252,6 +34450,66 @@ components:
       required:
       - data
       - mime
+    Volet:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/TaskKindEnum'
+        label:
+          type: string
+        link:
+          type: string
+          description: Page du référentiel, filtrée.
+        task:
+          allOf:
+          - $ref: '#/components/schemas/VoletTask'
+          nullable: true
+        content:
+          allOf:
+          - $ref: '#/components/schemas/VoletContent'
+          nullable: true
+          description: Ce que contient déjà le référentiel (fiche d'une culture).
+      required:
+      - content
+      - kind
+      - label
+      - link
+      - task
+    VoletContent:
+      type: object
+      properties:
+        validated:
+          type: integer
+        to_validate:
+          type: integer
+      required:
+      - to_validate
+      - validated
+    VoletTask:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/TaskStatusEnum'
+        start_on:
+          type: string
+          format: date
+        due_on:
+          type: string
+          format: date
+        late:
+          type: boolean
+        assignee:
+          $ref: '#/components/schemas/TaskPerson'
+      required:
+      - assignee
+      - due_on
+      - id
+      - late
+      - start_on
+      - status
     WaterAvailabilityEnum:
       enum:
       - year_round

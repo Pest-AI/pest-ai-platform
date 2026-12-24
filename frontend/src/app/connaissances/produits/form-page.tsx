@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/app-shell";
 import { getApi } from "@/lib/api/client";
-import { getKnowledgeAccess } from "@/lib/knowledge";
+import { canEdit, getKnowledgeAccess } from "@/lib/knowledge";
 
 import { KnowledgeShell } from "../shell";
 import { loadProductChoices } from "./choices";
@@ -13,7 +13,7 @@ const BASE = "/connaissances/produits";
 /** Lot 34 : produit homologué en page entière (ajout, ou modification si `id`). */
 export async function ProductFormPage({ id }: { id?: string }) {
   const access = await getKnowledgeAccess();
-  if (!access.can_manage) redirect(BASE);
+  if (!canEdit(access, "products")) redirect(BASE); // lot 42 : une tâche sur ce volet
   const api = await getApi();
   const [{ cropChoices, issueChoices }, one] = await Promise.all([
     loadProductChoices(api),

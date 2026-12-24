@@ -1,5 +1,6 @@
 import { Phone, Sprout, UsersRound, Venus } from "lucide-react";
 import type { Metadata } from "next";
+import type * as React from "react";
 import { redirect } from "next/navigation";
 
 import { AppShell, PageHeader, Stat, StatRow } from "@/components/app-shell";
@@ -10,6 +11,8 @@ import { ORGANIZATION_TYPE_LABELS, organizationInitials, primaryRoleLabel } from
 
 import { CreateProducerDialog } from "./producer-dialogs";
 import { ProducersClient } from "./producers-client";
+
+type Opened = { context: string; title: string; description?: string; node: React.ReactNode };
 
 export const metadata: Metadata = { title: "Producteurs" };
 
@@ -45,6 +48,8 @@ export default async function ProducersPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
+  // Lot 39 : un formulaire s'ouvre en page entière (?formulaire=…).
+  const formulaire = (await searchParams).formulaire ?? "";
   const params = await searchParams;
   const workspace = await currentWorkspace();
   if (!workspace) redirect("/espaces");
@@ -80,6 +85,16 @@ export default async function ProducersPage({
 
   const typeLabel = ORGANIZATION_TYPE_LABELS[org.organization_type] ?? org.organization_type;
 
+  const opened: Opened | null =
+    formulaire === "nouveau" && canView && canCreate
+      ? {
+          context: "Producteurs",
+          title: "Nouveau producteur",
+          description: "Les informations du registre de la coopérative. Le numéro de membre est proposé.",
+          node: <CreateProducerDialog proposedNumber={proposedNumber} page={{ back: "/producteurs" }} />,
+        }
+      : null;
+
   return (
     <AppShell
       nav={COOPERATIVE_NAV}
@@ -88,65 +103,83 @@ export default async function ProducersPage({
       user={{ firstName: me.first_name, lastName: me.last_name, roleLabel: primaryRoleLabel(roles) }}
       breadcrumbs={[org.short_name || org.name, "Producteurs"]}
     >
-      <PageHeader
-        context={`${org.name} · ${typeLabel}`}
-        title="Producteurs"
-        description="Les profils des producteurs et leurs rattachements à votre organisation."
-        actions={canView && canCreate ? <CreateProducerDialog proposedNumber={proposedNumber} /> : undefined}
-      />
-
-      {/* Message affiché après le retrait d'un producteur */}
-      {params.retire ? (
-        <Alert tone="info" className="mt-5">
-          Le producteur a été retiré du registre. Son historique est conservé.
-        </Alert>
-      ) : null}
-
-      {!canView ? (
-        <Alert tone="info" className="mt-6">
-          Le registre des producteurs n&apos;est pas accessible avec votre rôle.
-        </Alert>
+      {opened ? (
+        <>
+          <PageHeader context={opened.context} title={opened.title} description={opened.description} />
+          {opened.node}
+        </>
       ) : (
         <>
-          <StatRow>
-            <Stat label="Producteurs enregistrés" icon={UsersRound} value={String(total)} hint="rattachés à votre organisation" />
-            <Stat
-              label="Femmes"
-              icon={Venus}
-              iconTone="gold"
-              value={complete ? String(women) : "—"}
-              valueTone="warning"
-              hint={complete && total ? `${Math.round((women / total) * 100)} % de l'effectif` : undefined}
-              hintTone="warning"
-            />
-            <Stat
-              label="Joignables"
-              icon={Phone}
-              value={complete ? String(reachable) : "—"}
-              valueTone="success"
-              hint={complete ? "avec un téléphone" : undefined}
-              hintTone="success"
-            />
-            <Stat label="Nouveaux" icon={Sprout} value={complete ? String(recent) : "—"} hint="30 derniers jours" />
-          </StatRow>
-          {!complete && total > 0 ? (
+          <PageHeader
+            context={`${org.name} · ${typeLabel}`}
+            title="Producteurs"
+            description="Les profils des producteurs et leurs rattachements à votre organisation."
+            actions={
+              canView && canCreate ? (
+                <CreateProducerDialog proposedNumber={proposedNumber} href="/producteurs?formulaire=nouveau" />
+              ) : undefined
+            }
+          />
+
+          {/* Message affiché après le retrait d'un producteur */}
+          {params.retire ? (
             <Alert tone="info" className="mt-5">
-              Seuls les {producers.length} premiers producteurs sur {total} sont affichés et filtrables ici.
+              Le producteur a été retiré du registre. Son historique est conservé.
             </Alert>
           ) : null}
-          {/* Liste filtrée uniquement côté client */}
-          <ProducersClient
-            producers={producers}
-            canCreate={canCreate}
-            proposedNumber={proposedNumber}
-            initial={{
-              q: params.q?.trim() || undefined,
-              status: pick(params.statut, ["active", "inactive"]),
-              relationship: pick(params.relation, ["member", "beneficiary", "client"]),
-              sex: pick(params.sexe, ["female", "male"]),
-              view: params.vue === "cartes" ? "cartes" : undefined,
-            }}
-          />
+
+          {!canView ? (
+            <Alert tone="info" className="mt-6">
+              Le registre des producteurs n&apos;est pas accessible avec votre rôle.
+            </Alert>
+          ) : (
+            <>
+              <StatRow>
+                <Stat
+                  label="Producteurs enregistrés"
+                  icon={UsersRound}
+                  value={String(total)}
+                  hint="rattachés à votre organisation"
+                />
+                <Stat
+                  label="Femmes"
+                  icon={Venus}
+                  iconTone="gold"
+                  value={complete ? String(women) : "—"}
+                  valueTone="warning"
+                  hint={complete && total ? `${Math.round((women / total) * 100)} % de l'effectif` : undefined}
+                  hintTone="warning"
+                />
+                <Stat
+                  label="Joignables"
+                  icon={Phone}
+                  value={complete ? String(reachable) : "—"}
+                  valueTone="success"
+                  hint={complete ? "avec un téléphone" : undefined}
+                  hintTone="success"
+                />
+                <Stat label="Nouveaux" icon={Sprout} value={complete ? String(recent) : "—"} hint="30 derniers jours" />
+              </StatRow>
+              {!complete && total > 0 ? (
+                <Alert tone="info" className="mt-5">
+                  Seuls les {producers.length} premiers producteurs sur {total} sont affichés et filtrables ici.
+                </Alert>
+              ) : null}
+              {/* Liste filtrée uniquement côté client */}
+              <ProducersClient
+                producers={producers}
+                canCreate={canCreate}
+                proposedNumber={proposedNumber}
+                initial={{
+                  q: params.q?.trim() || undefined,
+                  status: pick(params.statut, ["active", "inactive"]),
+                  relationship: pick(params.relation, ["member", "beneficiary", "client"]),
+                  sex: pick(params.sexe, ["female", "male"]),
+                  view: params.vue === "cartes" ? "cartes" : undefined,
+                }}
+              />
+            </>
+          )}
         </>
       )}
     </AppShell>

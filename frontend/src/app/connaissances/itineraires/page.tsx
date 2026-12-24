@@ -8,8 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
 import { ITINERARY_STATUS } from "@/lib/itineraries";
-import { getKnowledgeAccess } from "@/lib/knowledge";
+import { canEdit, getKnowledgeAccess } from "@/lib/knowledge";
 
+import { CultureFilter, cultureParam } from "../culture-filter";
 import { KnowledgeShell } from "../shell";
 
 export const metadata: Metadata = { title: "Itinéraires techniques" };
@@ -18,12 +19,20 @@ export const metadata: Metadata = { title: "Itinéraires techniques" };
  * Itinéraires techniques tenus par l'équipe agronomique PEST AI : un par culture, zone et
  * saison. Un cycle suit l'itinéraire validé le plus précis ; l'agent coche les étapes.
  */
-export default async function ItinerariesPage() {
+export default async function ItinerariesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ culture?: string }>;
+}) {
+  // Lot 41 : « ?culture= » depuis une culture confiée.
+  const culture = cultureParam((await searchParams).culture);
   const access = await getKnowledgeAccess();
   const api = await getApi();
   const list = await api.GET("/api/v1/knowledge/itineraries/");
   // Lot 31 : un élément retiré disparaît des listes (il reste en base pour l'historique).
-  const rows = (list.data ?? []).filter((r) => r.status !== "retired");
+  const rows = (list.data ?? [])
+    .filter((r) => r.status !== "retired")
+    .filter((r) => !culture || r.crop.code === culture);
   const byCrop = new Map<string, typeof rows>();
   for (const r of rows)
     byCrop.set(r.crop.name_fr, [...(byCrop.get(r.crop.name_fr) ?? []), r]);
@@ -38,7 +47,7 @@ export default async function ItinerariesPage() {
         title="Itinéraires techniques"
         description="Les étapes d'une culture, datées depuis le semis ou le repiquage. Chaque cycle suit l'itinéraire validé de sa culture, de sa zone et de sa saison ; l'agent coche les étapes sur le terrain."
         actions={
-          access.can_manage ? (
+          canEdit(access, "itinerary", culture || null) ? (
             <Button asChild>
               <Link href="/connaissances/itineraires/nouveau">
                 <Plus aria-hidden />
@@ -47,6 +56,11 @@ export default async function ItinerariesPage() {
             </Button>
           ) : null
         }
+      />
+      <CultureFilter
+        culture={culture}
+        name={rows.find((r) => r.crop?.code === culture)?.crop?.name_fr}
+        href="/connaissances/itineraires"
       />
       {rows.length === 0 ? (
         <Card className="mt-6 flex flex-col items-center px-6 py-14 text-center">

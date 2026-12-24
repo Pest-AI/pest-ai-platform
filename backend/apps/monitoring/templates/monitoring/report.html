@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>{{ report.title }} · {{ program.name }}</title>
+<style>
+@font-face { font-family: "Adventor"; src: url("fonts/texgyreadventor-regular.otf"); font-weight: 400; }
+@font-face { font-family: "Adventor"; src: url("fonts/texgyreadventor-bold.otf"); font-weight: 700; }
+@page {
+  size: A4;
+  margin: 18mm 17mm 20mm 17mm;
+  @bottom-left { content: "{{ footer|safe }}"; font-family: "Adventor"; font-size: 7pt; color: #5b6b62; }
+  @bottom-right { content: counter(page) " / " counter(pages); font-family: "Adventor"; font-size: 7pt; font-weight: 700; color: #b9830a; }
+  {% if draft %}@top-right { content: "Brouillon : chiffres non figés"; font-family: "Adventor"; font-size: 7pt; font-weight: 700; color: #8a6200; }{% endif %}
+}
+@page cover { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } @top-right { content: none; } }
+* { box-sizing: border-box; }
+html, body { margin: 0; font-family: "Adventor", sans-serif; color: #10231a; font-size: 9.4pt; line-height: 1.5; }
+p { margin: 0 0 2.5mm; color: #3b4a42; }
+h2 { font-size: 20pt; line-height: 1.15; margin: 0 0 1mm; }
+h3 { font-size: 12pt; margin: 0 0 2mm; }
+.eyebrow { font-size: 7.4pt; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #2b7334; }
+.rule { border: 0; border-top: .35mm solid #10231a; margin: 4mm 0 5mm; }
+.muted { color: #5b6b62; }
+.chip { display: inline-block; font-size: 7pt; font-weight: 700; border: .3mm solid #c5d2c6; border-radius: 8mm; padding: .4mm 2.2mm; white-space: nowrap; color: #215c2b; }
+.chip.late { border-color: #e8aa17; color: #8a6200; }
+.chip.ok { border-color: #3a9442; color: #215c2b; }
+.chip.neutral { color: #5b6b62; }
+.prov { color: #8a6200; font-weight: 700; }
+
+/* Couverture */
+.cover { page: cover; height: 297mm; position: relative; }
+.cover-top { background: #0f2e1b; color: #fff; height: 132mm; padding: 17mm 17mm 0; position: relative; }
+.brand { display: flex; align-items: center; gap: 3.5mm; }
+.brand .tile { width: 13mm; height: 13mm; border-radius: 3mm; background: #fff; display: flex; align-items: center; justify-content: center; }
+.brand .tile img { height: 9mm; }
+.brand .name { font-size: 15pt; font-weight: 700; }
+.brand .name em { font-style: normal; color: #e8aa17; }
+.brand .sub { font-size: 7.6pt; color: #b0dbb4; }
+.cover-top .eyebrow { color: #e8aa17; margin-top: 22mm; }
+.cover-top h1 { font-size: 30pt; line-height: 1.1; margin: 4mm 0 0; max-width: 150mm; }
+.cover-top .meta { margin-top: 7mm; font-size: 12pt; color: #b0dbb4; }
+.cover-top .meta2 { margin-top: 1.5mm; font-size: 9pt; color: #fff; }
+.cover-body { padding: 12mm 17mm 0; }
+.kv { display: flex; gap: 4mm; padding: 2.6mm 0; border-bottom: .3mm solid #dfe7df; }
+.kv .k { width: 42mm; color: #5b6b62; font-size: 8.8pt; }
+.kv .v { flex: 1; font-weight: 700; font-size: 9.4pt; }
+.cover-note { margin-top: 8mm; font-size: 8.4pt; color: #5b6b62; border-top: .3mm solid #dfe7df; padding-top: 4mm; }
+.cover-foot { position: absolute; left: 17mm; right: 17mm; bottom: 12mm; display: flex; justify-content: space-between; font-size: 7.4pt; color: #5b6b62; letter-spacing: .08em; }
+
+/* Tableau du cadre */
+table { width: 100%; border-collapse: collapse; font-size: 8.4pt; }
+th { text-align: left; font-size: 7.4pt; color: #5b6b62; font-weight: 700; border-bottom: .35mm solid #10231a; padding: 1.6mm 1.6mm; }
+td { border-bottom: .3mm solid #dfe7df; padding: 2mm 1.6mm; vertical-align: top; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+tr.level td { border-bottom: 0; padding-top: 4mm; font-size: 7.4pt; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; color: #2b7334; }
+td.code { font-weight: 700; color: #215c2b; width: 9mm; }
+.bar { display: inline-block; width: 16mm; height: 1.4mm; border-radius: 1mm; background: #dfe7df; vertical-align: middle; }
+.bar span { display: block; height: 1.4mm; border-radius: 1mm; background: #184429; }
+.bar.late span { background: #e8aa17; }
+
+/* Fiches indicateur */
+.indicator { page-break-inside: avoid; border-top: .35mm solid #10231a; padding-top: 4mm; margin-top: 7mm; }
+.indicator .head { display: flex; justify-content: space-between; gap: 4mm; align-items: flex-start; }
+.indicator .code { font-size: 7.4pt; font-weight: 700; letter-spacing: .15em; color: #2b7334; text-transform: uppercase; }
+.indicator h3 { font-size: 13pt; margin: 1mm 0 0; }
+.stats { display: flex; gap: 0; margin: 4mm 0 3mm; border-top: .3mm solid #dfe7df; border-bottom: .3mm solid #dfe7df; }
+.stat { flex: 1; padding: 2.5mm 3mm 2.5mm 0; }
+.stat + .stat { border-left: .3mm solid #dfe7df; padding-left: 3mm; }
+.stat .k { font-size: 7.2pt; color: #5b6b62; font-weight: 700; }
+.stat .v { font-size: 14pt; font-weight: 700; margin-top: .6mm; }
+.stat .v small { font-size: 8pt; color: #5b6b62; font-weight: 400; }
+.chart { margin: 2mm 0 1mm; }
+.comment { border-left: .6mm solid #e8aa17; padding-left: 3mm; margin: 3mm 0; }
+.method { font-size: 8pt; color: #5b6b62; margin-top: 2mm; }
+.periods { font-size: 7.8pt; color: #5b6b62; margin-top: 1mm; }
+.section { page-break-inside: avoid; margin-top: 7mm; }
+.page-break { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="cover-top">
+    <div class="brand">
+      <div class="tile"><img src="pest-ai-mark.png" alt=""></div>
+      <div><div class="name">PEST AI <em>OS</em></div><div class="sub">Données agrégées du programme</div></div>
+    </div>
+    <div class="eyebrow">{% if report.kind == "final" %}Rapport final{% else %}Rapport au bailleur{% endif %}</div>
+    <h1>{{ report.title }}</h1>
+    <div class="meta">{{ program.name }} · {{ organization }}</div>
+    <div class="meta2">Période {{ period }}{% if report.donor %} · pour {{ report.donor }}{% endif %}</div>
+  </div>
+  <div class="cover-body">
+    <div class="eyebrow">Le programme</div>
+    <div style="margin-top:3mm">
+      <div class="kv"><span class="k">Organisation porteuse</span><span class="v">{{ organization }}</span></div>
+      {% if program.zone %}<div class="kv"><span class="k">Zone</span><span class="v">{{ program.zone }}</span></div>{% endif %}
+      <div class="kv"><span class="k">Durée du programme</span><span class="v">{{ program_period }}</span></div>
+      <div class="kv"><span class="k">Coopératives</span><span class="v">{{ cooperatives|join:", "|default:"—" }}</span></div>
+      <div class="kv"><span class="k">Indicateurs suivis</span><span class="v">{{ rows|length }}</span></div>
+      <div class="kv"><span class="k">Rapport</span><span class="v">{% if report.kind == "final" and frozen %}rapport final, programme clôturé le {{ frozen }}{% elif frozen %}figé le {{ frozen }}{% else %}brouillon, chiffres non figés{% endif %}</span></div>
+    </div>
+    <p class="cover-note">Chiffres agrégés tirés de PEST AI OS : aucun nom, AgroID ni coordonnée ; un chiffre qui porte sur moins de 5 personnes est masqué. Les valeurs calculées ne se modifient pas à la main ; les valeurs déclarées sont saisies par l'organisation avec une pièce justificative et validées par une autre personne.{% if provisional %} Valeurs provisoires (pas encore validées) : {{ provisional|join:", " }}.{% endif %}</p>
+  </div>
+  <div class="cover-foot"><span>PEST AI OS · ECLIPTIX</span><span>Édité le {{ generated }}</span></div>
+</section>
+
+<section>
+  {% if report.summary %}
+  <div class="eyebrow">Résumé</div>
+  <hr class="rule">
+  {% for para in report.summary.splitlines %}{% if para %}<p>{{ para }}</p>{% endif %}{% endfor %}
+  {% endif %}
+
+  <div class="eyebrow" {% if report.summary %}style="margin-top:8mm"{% endif %}>Cadre de résultats</div>
+  <hr class="rule">
+  <table>
+    <thead><tr>
+      <th>Code</th><th>Indicateur</th><th class="num">Départ</th><th class="num">Cible</th>
+      <th class="num">Résultat</th><th>Vers la cible</th><th class="num">État</th>
+    </tr></thead>
+    <tbody>
+    {% for label, items in groups %}
+      <tr class="level"><td colspan="7">{{ label }}</td></tr>
+      {% for r in items %}
+      <tr>
+        <td class="code">{{ r.code }}</td>
+        <td>{{ r.title }} <span class="muted">({{ r.unit }})</span>{% if r.cumulative %}<br><span class="muted" style="font-size:7pt">cible sur le total du programme</span>{% endif %}</td>
+        <td class="num muted">{{ r.baseline_text }}</td>
+        <td class="num">{{ r.target_text }}</td>
+        <td class="num"><strong>{{ r.result_text }}</strong>{% if r.provisional %} <span class="prov">provisoire</span>{% endif %}</td>
+        <td>{% if r.progress is not None %}<span class="bar {{ r.tone }}"><span style="width:{{ r.progress }}%"></span></span> <span class="muted" style="font-size:7pt">{{ r.progress }} %</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td class="num"><span class="chip {{ r.tone }}">{{ r.status_label }}</span></td>
+      </tr>
+      {% endfor %}
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted" style="font-size:7.6pt;margin-top:2mm">Résultat : total depuis le début du programme pour une cible sur le total, sinon dernière valeur de la période. État calculé à partir des jalons (départ, jalons, cible à la fin du programme).</p>
+</section>
+
+<section class="page-break">
+  <div class="eyebrow">Indicateurs, un par un</div>
+  {% for r in rows %}
+  <div class="indicator"{% if forloop.first %} style="margin-top:4mm"{% endif %}>
+    <div class="head">
+      <div>
+        <div class="code">{{ r.code }} · {% if r.kind == "declared" %}déclaré par l'organisation{% else %}calculé par PEST AI{% endif %} · fréquence {{ r.frequency_label }}</div>
+        <h3>{{ r.title }}</h3>
+      </div>
+      <span class="chip {{ r.tone }}">{{ r.status_label }}</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="k">Départ</div><div class="v">{{ r.baseline_text }} <small>{{ r.unit }}</small></div></div>
+      <div class="stat"><div class="k">{% if r.cumulative %}Total à date{% else %}Résultat{% endif %}</div><div class="v">{{ r.result_text }} <small>{% if r.result_text != "Masqué" and r.result_text != "—" %}{{ r.unit }}{% endif %}</small></div>{% if r.provisional %}<div class="prov" style="font-size:7pt">provisoire</div>{% endif %}</div>
+      <div class="stat"><div class="k">Cible</div><div class="v">{{ r.target_text }} <small>{{ r.unit }}</small></div></div>
+      <div class="stat"><div class="k">Vers la cible</div><div class="v">{% if r.progress is not None %}{{ r.progress }} <small>%</small>{% else %}—{% endif %}</div></div>
+    </div>
+    {% if r.chart %}<div class="chart">{{ r.chart|safe }}</div>{% elif r.method_status == "to_validate" %}<p class="muted">Méthode à valider par les agronomes de PEST AI : pas de valeur pour l'instant.</p>{% else %}<p class="muted">Pas de valeur sur la période.</p>{% endif %}
+    {% if r.periods_view %}<div class="periods">{% for p in r.periods_view %}{{ p.label }} : <strong>{{ p.value }}</strong>{% if p.provisional %} <span class="prov">provisoire</span>{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</div>{% endif %}
+    {% if r.comment %}<div class="comment"><p>{{ r.comment }}</p></div>{% endif %}
+    <div class="method"><strong>Méthode.</strong> {{ r.method }} <strong>Source.</strong> {{ r.source }}.</div>
+  </div>
+  {% endfor %}
+</section>
+
+{% if sections %}
+<section class="page-break">
+  {% for label, text in sections %}
+  <div class="section"{% if forloop.first %} style="margin-top:0"{% endif %}>
+    <div class="eyebrow">{{ label }}</div>
+    <hr class="rule">
+    {% for para in text.splitlines %}{% if para %}<p>{{ para }}</p>{% endif %}{% endfor %}
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="section">
+  <div class="eyebrow">Méthode et limites</div>
+  <hr class="rule">
+  <p>Les indicateurs calculés viennent des données saisies sur le terrain dans PEST AI OS par les agents des coopératives inscrites : producteurs, parcelles, cycles de culture, récoltes, visites de conseil et suivis de diagnostics. Personne ne les modifie à la main ; ils sont recalculés chaque jour, sauf dans un rapport figé.</p>
+  <p>Les indicateurs déclarés sont saisis par l'organisation avec une pièce justificative et validés par une autre personne ; « provisoire » signale une valeur soumise mais pas encore validée.</p>
+  <p>Aucun nom de producteur, AgroID ou coordonnée n'apparaît. Un chiffre qui porte sur moins de 5 personnes est remplacé par « Masqué », y compris dans les ventilations.</p>
+  <p class="muted">Coopératives du programme : {{ cooperatives|join:", "|default:"—" }}.</p>
+</section>
+
+</body>
+</html>

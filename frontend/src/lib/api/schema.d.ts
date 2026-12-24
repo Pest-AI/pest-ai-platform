@@ -372,6 +372,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agronomy/crops/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cultures confiées
+         * @description Une ligne par culture : responsable, relecteur, volets et avancement. Un agronome qui ne confie pas ne voit que les cultures dont il est responsable ou relecteur ; `mine=1` donne la même vue à tout le monde.
+         */
+        get: operations["agronomy_crops_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomy/crops/{code}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Une culture confiée
+         * @description Volets, tâches et ce que contient déjà le référentiel de la culture.
+         */
+        get: operations["agronomy_crop_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomy/crops/{code}/assign/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confier une culture
+         * @description Responsable (tout le référentiel de la culture) et relecteur facultatif. Sans `start_on`, le travail commence dès que le responsable est libre. Crée une tâche datée par volet ; les tâches encore ouvertes de la culture passent aux nouvelles personnes, un volet terminé n'est pas recréé. `dry_run` : dates seulement. La console confie à tout le monde ; un agronome principal, aux agronomes simples.
+         */
+        post: operations["agronomy_crops_assign_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomy/crops/{code}/availability/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Disponibilité de l'équipe pour une culture
+         * @description Pour chaque agronome à qui l'utilisateur peut confier la culture : premier jour libre (lendemain de sa dernière échéance, hors relectures et hors cette culture).
+         */
+        get: operations["agronomy_crops_availability_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agronomy/tasks/": {
         parameters: {
             query?: never;
@@ -535,6 +615,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/mfa/setup/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activer la double authentification : obtenir la clé
+         * @description Comptes console, première connexion. Renvoie la clé (`secret`) et l'adresse `otpauth://` à afficher en QR code. La même clé est renvoyée tant que l'activation n'est pas confirmée par `POST /api/v1/auth/mfa/verify/`.
+         */
+        post: operations["auth_mfa_setup_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/verify/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Valider le code de double authentification
+         * @description Code à 6 chiffres de l'application (ou code de secours, usage unique). Ouvre la session : mêmes jetons que la connexion. À l'activation, `recovery_codes` donne dix codes de secours, une seule fois ; sinon `null`. Essais limités par compte.
+         */
+        post: operations["auth_mfa_verify_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/password-reset/": {
         parameters: {
             query?: never;
@@ -606,7 +726,7 @@ export interface paths {
         put?: never;
         /**
          * Se connecter
-         * @description Numéro de téléphone (E.164), mot de passe et type de session (`session`). Renvoie `access`, `refresh` et la durée de la session. Tentatives limitées par numéro : au-delà, réponse 429 avec l'en-tête `Retry-After`.
+         * @description Numéro de téléphone (E.164), mot de passe et type de session (`session`). Renvoie `access`, `refresh` et la durée de la session. Tentatives limitées par numéro : au-delà, réponse 429 avec l'en-tête `Retry-After`. Comptes console (super_admin) : pas de jetons, mais `mfa_required`, `mfa_token` et `mfa_setup` (double authentification).
          */
         post: operations["auth_token_create"];
         delete?: never;
@@ -2920,6 +3040,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/mfa/recovery-codes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Générer de nouveaux codes de secours
+         * @description Demande un code à 6 chiffres de l'application. Les anciens codes de secours sont annulés ; les nouveaux sont renvoyés une seule fois.
+         */
+        post: operations["me_mfa_recovery_codes_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/observations/": {
         parameters: {
             query?: never;
@@ -4836,6 +4976,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/indicators/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Catalogue des indicateurs
+         * @description Indicateurs que PEST AI peut installer dans le cadre de résultats d'un programme. Un indicateur dont la méthode est « à valider » n'est pas encore calculé.
+         */
+        get: operations["platform_indicators_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/offers/": {
         parameters: {
             query?: never;
@@ -5221,12 +5381,83 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Clôturer un programme */
+        /**
+         * Clôturer un programme
+         * @description Lot 43E : même clôture que la page « Clôturer le programme » (dernier calcul, rapport final figé, valeurs verrouillées). Définitif ; refusé s'il reste des valeurs déclarées à valider.
+         */
         post: operations["platform_programs_close_create"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/programs/{id}/closure/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Clôture d'un programme (aperçu)
+         * @description Aperçu du rapport final (départ, cible, résultat final, atteint ou non), points bloquants (valeurs à valider) et points signalés.
+         */
+        get: operations["platform_programs_closure_retrieve"];
+        put?: never;
+        /**
+         * Clôturer le programme
+         * @description Définitif : dernier calcul, rapport final figé, toutes les valeurs verrouillées, programme en lecture seule.
+         */
+        post: operations["platform_programs_closure_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/programs/{id}/framework/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cadre de résultats d'un programme
+         * @description Indicateurs du programme avec valeur de départ, cible, jalons, dernière valeur et valeur de départ proposée (calculée avant le début du programme). Une valeur qui porte sur moins de 5 personnes est masquée.
+         */
+        get: operations["platform_programs_framework_retrieve"];
+        /**
+         * Installer le cadre de résultats
+         * @description Remplace la liste des indicateurs du programme : les nouveaux reçoivent leur code (I.1, E.1, P.1…), ceux qui ne sont plus dans la liste sont retirés (jamais supprimés).
+         */
+        put: operations["platform_programs_framework_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/programs/{id}/framework/{indicator_pk}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier un indicateur du programme
+         * @description Valeur de départ (avec sa date et sa source), cible, fréquence, libellé et jalons (la liste envoyée remplace la précédente). La fréquence ne change plus après le démarrage.
+         */
+        patch: operations["platform_programs_framework_partial_update"];
         trace?: never;
     };
     "/api/v1/platform/programs/{id}/participants/": {
@@ -5260,6 +5491,120 @@ export interface paths {
         put?: never;
         /** Retirer une coopérative */
         post: operations["platform_programs_participants_withdraw_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/programs/{id}/recompute/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recalculer les indicateurs
+         * @description Relance le calcul tout de suite. Les valeurs figées dans un rapport ne changent pas ; un programme clôturé ou pas encore démarré n'est pas calculé.
+         */
+        post: operations["platform_programs_recompute_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/programs/{id}/reports/{report_pk}/export.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rapport d'un programme en PDF (PEST AI) */
+        get: operations["platform_programs_reports_export.pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/programs/{id}/start/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Démarrer le suivi du programme
+         * @description Chaque indicateur doit avoir une valeur de départ et une cible (sauf ceux dont la méthode reste à valider). Le programme passe « en suivi » et les indicateurs sont calculés tout de suite.
+         */
+        post: operations["platform_programs_start_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/programs/{id}/values/{value_pk}/evidence/{file_pk}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pièce justificative d'une valeur (PEST AI) */
+        get: operations["platform_programs_values_evidence_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/programs/{id}/values/{value_pk}/validate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Valider une valeur déclarée (PEST AI)
+         * @description En dernier recours, quand l'organisation n'a pas de deuxième personne pour valider. La validation est tracée comme venant de la console.
+         */
+        post: operations["platform_programs_values_validate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/programs/open/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ouvrir un programme (assistant)
+         * @description Crée le programme, inscrit les coopératives (partage agrégé) et désigne le gestionnaire du programme, en une seule fois : si une étape échoue, rien n'est créé. Le gestionnaire est invité dans la porteuse (e-mail obligatoire pour une ONG) ; s'il en est déjà membre, le rôle de gestionnaire lui est ajouté.
+         */
+        post: operations["platform_programs_open_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5857,6 +6202,278 @@ export interface paths {
         get: operations["programs_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/programs/{id}/indicators/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cadre de résultats (organisation porteuse)
+         * @description Indicateurs du programme : valeur de départ, cible, dernière valeur, progression et état calculé à partir des jalons. Une valeur qui porte sur moins de 5 personnes est masquée. Le calcul se relance s'il a plus de 24 heures.
+         */
+        get: operations["programs_indicators_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/programs/{id}/indicators/{indicator_pk}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fiche d'un indicateur (organisation porteuse)
+         * @description Série des valeurs par période, jalons, méthode, ventilations (par sexe, par coopérative, part pesée ou estimée), toutes masquées sous 5 personnes.
+         */
+        get: operations["programs_indicators_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Ajuster la cible et les jalons
+         * @description L'organisation porteuse ajuste la cible et les jalons ; la valeur de départ, la fréquence et la méthode sont fixées par PEST AI.
+         */
+        patch: operations["programs_indicators_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/programs/{id}/indicators/{indicator_pk}/values/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Saisir une valeur déclarée
+         * @description Valeur d'une période avec au moins une pièce justificative (PDF ou photo, 5 au plus par envoi). La valeur est soumise à la validation d'une autre personne de l'organisation. Une valeur validée ou figée ne change plus.
+         */
+        post: operations["programs_indicators_values_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/programs/{id}/overview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Accueil d'un programme
+         * @description Chiffres agrégés du programme et de chaque coopérative participante, et points à surveiller. Aucun nom, AgroID ni coordonnée ; un chiffre portant sur moins de 5 personnes est masqué.
+         */
+        get: operations["programs_overview_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/programs/{id}/participants/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Coopératives d'un programme
+         * @description Chiffres agrégés de chaque coopérative participante (masqués sous 5 personnes), fraîcheur des données et niveau de partage.
+         */
+        get: operations["programs_participants_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/programs/{id}/reports/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rapports au bailleur
+         * @description Programme de l'organisation active ; celui d'une autre organisation n'existe pas (404).
+         */
+        get: operations["programs_reports_list"];
+        put?: never;
+        /**
+         * Préparer un rapport
+         * @description Crée un brouillon avec tous les indicateurs du programme.
+         */
+        post: operations["programs_reports_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/programs/{id}/reports/{report_pk}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rapport au bailleur
+         * @description Programme de l'organisation active ; celui d'une autre organisation n'existe pas (404).
+         */
+        get: operations["programs_reports_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier un brouillon de rapport
+         * @description Période, indicateurs retenus, commentaires. Un rapport figé ne change plus.
+         */
+        patch: operations["programs_reports_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/programs/{id}/reports/{report_pk}/export.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exporter le rapport (PDF)
+         * @description Mise en page du rapport au bailleur (lot 43D2) : couverture, cadre de résultats, un indicateur par fiche, rubriques libres, méthode. Chiffres masqués sous 5 personnes.
+         */
+        get: operations["programs_reports_export.pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/programs/{id}/reports/{report_pk}/export.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exporter le rapport (Excel)
+         * @description Programme de l'organisation active ; celui d'une autre organisation n'existe pas (404).
+         */
+        get: operations["programs_reports_export.xlsx_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/programs/{id}/reports/{report_pk}/freeze/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Figer le rapport
+         * @description Garde une photo des valeurs (masquées sous 5 personnes) et verrouille les valeurs calculées ou validées utilisées : un recalcul ne les change plus.
+         */
+        post: operations["programs_reports_freeze_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/programs/{id}/values/{value_pk}/evidence/{file_pk}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pièce justificative d'une valeur
+         * @description Programme de l'organisation active ; celui d'une autre organisation n'existe pas (404).
+         */
+        get: operations["programs_values_evidence_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/programs/{id}/values/{value_pk}/reject/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rejeter une valeur déclarée
+         * @description Avec un motif ; la personne qui l'a saisie la corrige et la resoumet.
+         */
+        post: operations["programs_values_reject_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/programs/{id}/values/{value_pk}/validate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Valider une valeur déclarée
+         * @description Par une autre personne de l'organisation que celle qui l'a saisie.
+         */
+        post: operations["programs_values_validate_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6738,6 +7355,10 @@ export interface components {
              */
             agronomist: string | null;
         };
+        AssignedCropRef: {
+            code: string;
+            name_fr: string;
+        };
         Assignment: {
             /** Format: uuid */
             readonly id: string;
@@ -6826,6 +7447,19 @@ export interface components {
         AudioRequestRequest: {
             id: string;
             lang?: string;
+        };
+        Availability: {
+            person: components["schemas"]["TaskPerson"];
+            is_principal: boolean;
+            /**
+             * Format: date
+             * @description Premier jour libre.
+             */
+            free_from: string;
+            /** Format: date */
+            busy_until: string | null;
+            /** @description Cultures. */
+            busy_with: string[];
         };
         /**
          * @description * `month` - Par mois
@@ -7105,6 +7739,94 @@ export interface components {
          * @enum {string}
          */
         CaptureMethodEnum: "gps_walk" | "gps_points" | "manual_drawing" | "manual_coordinates" | "import_geojson" | "import_kml" | "import_shapefile" | "import_csv" | "import_xlsx" | "import_json" | "import_gpx";
+        CarrierFramework: {
+            /** Format: uuid */
+            program_id: string;
+            program_name: string;
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string | null;
+            /** Format: date-time */
+            monitoring_started_at: string | null;
+            /** Format: date-time */
+            indicators_computed_at: string | null;
+            can_manage: boolean;
+            indicators: components["schemas"]["CarrierIndicator"][];
+        };
+        CarrierIndicator: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            title: string;
+            indicator: components["schemas"]["Indicator"];
+            crop_name: string | null;
+            frequency: components["schemas"]["MonitoringFrequencyEnum"];
+            /** Format: decimal */
+            baseline_value: string | null;
+            /** Format: date */
+            baseline_date: string | null;
+            /** Format: decimal */
+            target_value: string | null;
+            next_milestone: components["schemas"]["Milestone"] | null;
+            /** @description Dernière valeur calculée. */
+            current: components["schemas"]["IndicatorValue"] | null;
+            /** @description Valeur dont on juge l'état (dernière période finie). */
+            judged: components["schemas"]["IndicatorValue"] | null;
+            status: components["schemas"]["IndicatorStatusEnum"];
+            status_label: string;
+            /** @description 0 à 100, vers la cible. */
+            progress: number | null;
+            /**
+             * Format: decimal
+             * @description Valeur attendue (jalons).
+             */
+            expected: string | null;
+        };
+        CarrierIndicatorDetail: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            title: string;
+            indicator: components["schemas"]["Indicator"];
+            crop_name: string | null;
+            frequency: components["schemas"]["MonitoringFrequencyEnum"];
+            /** Format: decimal */
+            baseline_value: string | null;
+            /** Format: date */
+            baseline_date: string | null;
+            /** Format: decimal */
+            target_value: string | null;
+            next_milestone: components["schemas"]["Milestone"] | null;
+            /** @description Dernière valeur calculée. */
+            current: components["schemas"]["IndicatorValue"] | null;
+            /** @description Valeur dont on juge l'état (dernière période finie). */
+            judged: components["schemas"]["IndicatorValue"] | null;
+            status: components["schemas"]["IndicatorStatusEnum"];
+            status_label: string;
+            /** @description 0 à 100, vers la cible. */
+            progress: number | null;
+            /**
+             * Format: decimal
+             * @description Valeur attendue (jalons).
+             */
+            expected: string | null;
+            /** Format: uuid */
+            program_id: string;
+            program_name: string;
+            /** Format: date */
+            program_end_date: string | null;
+            baseline_source: string;
+            milestones: components["schemas"]["Milestone"][];
+            values: components["schemas"]["IndicatorValue"][];
+            /** Format: date-time */
+            indicators_computed_at: string | null;
+            can_manage: boolean;
+            closed: boolean;
+            periods: components["schemas"]["DeclaredPeriod"][];
+            /** @description Saisie des femmes et des hommes. */
+            counts_people: boolean;
+        };
         Case: {
             /** Format: uuid */
             readonly id: string;
@@ -7156,6 +7878,10 @@ export interface components {
          * @enum {string}
          */
         CategoryEnum: "hosting" | "database" | "storage" | "messaging" | "domain" | "tools" | "other";
+        ChallengeRequest: {
+            /** @description Jeton d'étape reçu à la connexion (5 minutes). */
+            mfa_token: string;
+        };
         CheckRef: {
             status: string;
             /** Format: date */
@@ -7203,9 +7929,40 @@ export interface components {
         CloseSessionsResult: {
             sessions_closed: number;
         };
+        /** @description Lot 43E : page « Clôturer le programme » (console). */
+        Closure: {
+            /** Format: uuid */
+            program_id: string;
+            program_name: string;
+            /** Format: uuid */
+            organization_id: string;
+            organization_name: string;
+            status: string;
+            /** Format: date-time */
+            closed_at: string | null;
+            monitoring_started: boolean;
+            blockers: string[];
+            warnings: string[];
+            final_draft_title: string | null;
+            /** Format: uuid */
+            final_report_id: string | null;
+            /** Format: date */
+            period_start: string;
+            /** Format: date */
+            period_end: string;
+            lines: components["schemas"]["ReportLine"][];
+        };
+        ClosureWriteRequest: {
+            /** @description Doit valoir vrai : la clôture est définitive. */
+            confirm: boolean;
+        };
         CodeName: {
             code: string;
             name: string;
+        };
+        CodeRequest: {
+            /** @description Code à 6 chiffres de l'application. */
+            code: string;
         };
         Colleague: {
             /** Format: uuid */
@@ -7555,6 +8312,49 @@ export interface components {
             is_ai_supported?: boolean;
             readonly varieties: components["schemas"]["CropVariety"][];
         };
+        CropAssignResult: {
+            dry_run: boolean;
+            /**
+             * Format: date
+             * @description Début retenu (choisi ou automatique).
+             */
+            start_on: string;
+            schedule: components["schemas"]["SchedulePreview"][];
+            created: number;
+            moved: number;
+            crop: components["schemas"]["CropBoard"] | null;
+        };
+        CropAssignWriteRequest: {
+            /** Format: uuid */
+            owner: string;
+            /** Format: uuid */
+            reviewer?: string | null;
+            /**
+             * Format: date
+             * @description Vide : dès que le responsable est libre (fin de son travail en cours).
+             */
+            start_on?: string | null;
+            /** @default false */
+            dry_run: boolean;
+        };
+        CropAssignmentInfo: {
+            owner: components["schemas"]["TaskPerson"];
+            reviewer: components["schemas"]["TaskPerson"] | null;
+            /** Format: date */
+            start_on: string;
+            /** Format: date-time */
+            since: string;
+        };
+        CropBoard: {
+            crop: components["schemas"]["AssignedCropRef"];
+            assignment: components["schemas"]["CropAssignmentInfo"] | null;
+            volets: components["schemas"]["Volet"][];
+            done: number;
+            total: number;
+            late: number;
+            /** Format: date */
+            next_due: string | null;
+        };
         CropCheck: {
             /** @description ok, mismatch, confirmed, corrected, detached. */
             status: string;
@@ -7757,6 +8557,11 @@ export interface components {
             cycle_days_min?: number | null;
             cycle_days_max?: number | null;
         };
+        CropsContext: {
+            can_assign: boolean;
+            is_console: boolean;
+            crops: components["schemas"]["CropBoard"][];
+        };
         CultivationUnit: {
             /** Format: uuid */
             readonly id: string;
@@ -7940,6 +8745,56 @@ export interface components {
             /** @description recorded (enregistrée), pending (à confirmer) */
             status: string;
             id: string | null;
+        };
+        /** @description Lot 43C : une période d'un indicateur déclaré, avec ce qui y est saisi. */
+        DeclaredPeriod: {
+            /** Format: date */
+            period_start: string;
+            /** Format: date */
+            period_end: string;
+            /** Format: date */
+            deadline: string;
+            state: components["schemas"]["DeclaredPeriodStateEnum"];
+            /** Format: uuid */
+            value_id: string | null;
+            /** Format: decimal */
+            value: string | null;
+            masked: boolean;
+            women: number | null;
+            men: number | null;
+            comment: string;
+            submitted_by_name: string | null;
+            /** Format: date-time */
+            submitted_at: string | null;
+            validated_by_name: string | null;
+            /** Format: date-time */
+            validated_at: string | null;
+            validated_from_console: boolean;
+            rejected_by_name: string | null;
+            rejection_reason: string;
+            evidence: components["schemas"]["ValueEvidence"][];
+            can_submit: boolean;
+            /** @description Valider ou rejeter (une autre personne). */
+            can_review: boolean;
+        };
+        /**
+         * @description * `to_enter` - to_enter
+         *     * `overdue` - overdue
+         *     * `submitted` - submitted
+         *     * `validated` - validated
+         *     * `rejected` - rejected
+         * @enum {string}
+         */
+        DeclaredPeriodStateEnum: "to_enter" | "overdue" | "submitted" | "validated" | "rejected";
+        DeclaredValueWriteRequest: {
+            /** Format: date */
+            period_start: string;
+            /** Format: decimal */
+            value: string;
+            women?: number | null;
+            men?: number | null;
+            comment?: string;
+            files?: string[];
         };
         Delay: {
             code: components["schemas"]["DelayCodeEnum"];
@@ -8462,6 +9317,41 @@ export interface components {
             outcome: components["schemas"]["OutcomeEnum"];
             note?: string;
         };
+        Framework: {
+            /** Format: uuid */
+            program_id: string;
+            program_name: string;
+            organization_name: string;
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string | null;
+            status: string;
+            /** Format: date-time */
+            monitoring_started_at: string | null;
+            /** Format: date-time */
+            indicators_computed_at: string | null;
+            missing_for_start: string[];
+            indicators: components["schemas"]["ProgramIndicator"][];
+            pending_values: components["schemas"]["PendingValue"][];
+        };
+        FrameworkItemRequest: {
+            /** @description Code du catalogue. */
+            indicator: string;
+            /** @description Code de la culture. */
+            crop?: string | null;
+        };
+        FrameworkWriteRequest: {
+            items: components["schemas"]["FrameworkItemRequest"][];
+        };
+        /**
+         * @description * `fresh` - fresh
+         *     * `stale` - stale
+         *     * `none` - none
+         *     * `masked` - masked
+         * @enum {string}
+         */
+        FreshnessEnum: "fresh" | "stale" | "none" | "masked";
         FromReferenceRequest: {
             /** Format: uuid */
             reference: string;
@@ -8727,6 +9617,112 @@ export interface components {
          * @enum {string}
          */
         ImportanceEnum: "major" | "moderate" | "minor" | "unknown";
+        Indicator: {
+            readonly code: string;
+            readonly name: string;
+            /** @description t/ha, t, %, producteurs… */
+            readonly unit: string;
+            readonly level: components["schemas"]["IndicatorLevelEnum"];
+            readonly kind: components["schemas"]["IndicatorKindEnum"];
+            readonly method_status: components["schemas"]["IndicatorMethodStatusEnum"];
+            readonly computable: boolean;
+            /** @description L'indicateur se calcule pour une culture (rendement). */
+            readonly needs_crop: boolean;
+            readonly direction: components["schemas"]["IndicatorDirectionEnum"];
+            readonly default_frequency: components["schemas"]["MonitoringFrequencyEnum"];
+            /** @description Méthode de calcul, en clair. */
+            readonly method: string;
+            readonly source: string;
+            /** @description Ventilations possibles. */
+            readonly breakdowns: unknown;
+            /** @description La cible porte sur le total du programme : les périodes s'additionnent (décision du 23/12/2026 : production, visites, formations, kits). */
+            readonly cumulative: boolean;
+        };
+        /**
+         * @description * `increase` - À la hausse
+         *     * `decrease` - À la baisse
+         * @enum {string}
+         */
+        IndicatorDirectionEnum: "increase" | "decrease";
+        /**
+         * @description * `computed` - Calculé
+         *     * `declared` - Déclaré
+         * @enum {string}
+         */
+        IndicatorKindEnum: "computed" | "declared";
+        /**
+         * @description * `impact` - Impact
+         *     * `outcome` - Effet
+         *     * `output` - Produit
+         * @enum {string}
+         */
+        IndicatorLevelEnum: "impact" | "outcome" | "output";
+        /**
+         * @description * `validated` - Validée
+         *     * `to_validate` - À valider
+         * @enum {string}
+         */
+        IndicatorMethodStatusEnum: "validated" | "to_validate";
+        /**
+         * @description * `reached` - Atteint
+         *     * `on_track` - En bonne voie
+         *     * `late` - En retard
+         *     * `waiting` - En attente de données
+         *     * `period_open` - Période en cours
+         *     * `masked` - Masqué
+         *     * `no_trajectory` - Sans jalon
+         *     * `to_validate` - Méthode à valider
+         *     * `to_enter` - À saisir
+         *     * `entry_overdue` - Saisie en retard
+         *     * `value_pending` - À valider
+         *     * `not_reached` - Non atteint
+         * @enum {string}
+         */
+        IndicatorStatusEnum: "reached" | "on_track" | "late" | "waiting" | "period_open" | "masked" | "no_trajectory" | "to_validate" | "to_enter" | "entry_overdue" | "value_pending" | "not_reached";
+        /** @description Une valeur telle qu'on la montre : masquée si elle porte sur moins de 5 personnes. */
+        IndicatorValue: {
+            /** Format: date */
+            period_start: string;
+            /** Format: date */
+            period_end: string;
+            /** Format: decimal */
+            value: string | null;
+            masked: boolean;
+            /** Format: decimal */
+            numerator: string | null;
+            /** Format: decimal */
+            denominator: string | null;
+            breakdowns: {
+                [key: string]: unknown;
+            };
+            source: string;
+            status: string;
+            /** Format: date-time */
+            computed_at: string | null;
+            locked: boolean;
+        };
+        /** @description Lot 43C : saisie en retard, valeur à valider, saisie à faire, indicateur en retard. */
+        IndicatorWatch: {
+            kind: components["schemas"]["IndicatorWatchKindEnum"];
+            /** Format: uuid */
+            indicator_id: string;
+            code: string;
+            title: string;
+            /** Format: date */
+            period_start: string | null;
+            /** Format: date */
+            period_end: string | null;
+            /** Format: date */
+            deadline: string | null;
+        };
+        /**
+         * @description * `entry_overdue` - entry_overdue
+         *     * `value_pending` - value_pending
+         *     * `to_enter` - to_enter
+         *     * `late` - late
+         * @enum {string}
+         */
+        IndicatorWatchKindEnum: "entry_overdue" | "value_pending" | "to_enter" | "late";
         Invitation: {
             /** Format: uuid */
             organization: string;
@@ -9072,6 +10068,12 @@ export interface components {
             can_manage: boolean;
             /** @description Valider, retirer, remettre à valider : agronome principal ou console. */
             can_validate: boolean;
+            /** @description Lot 42 : créer et modifier partout (console). */
+            can_edit_all: boolean;
+            /** @description Lot 42 : volet → codes des cultures que l'utilisateur peut modifier (ses tâches ouvertes ; la relecture ouvre tous les volets de la culture). */
+            edit_scope: {
+                [key: string]: string[];
+            };
         };
         KnowledgeCrop: {
             /** Format: uuid */
@@ -9150,6 +10152,23 @@ export interface components {
             /** Format: date */
             start_date: string;
         };
+        LoginResponse: {
+            access?: string;
+            refresh?: string;
+            /** @description Durée de la session sans utilisation, en secondes. */
+            session_seconds?: number;
+            /** @description Compte console : pas de session ; valider un code avec `POST /api/v1/auth/mfa/verify/`. */
+            mfa_required?: boolean;
+            /** @description Jeton d'étape signé, valable 5 minutes. */
+            mfa_token?: string;
+            /** @description Double authentification à activer d'abord (`POST /api/v1/auth/mfa/setup/`). */
+            mfa_setup?: boolean;
+        };
+        MaskedCount: {
+            /** @description null quand le chiffre est masqué (moins de 5 personnes). */
+            value: number | null;
+            masked: boolean;
+        };
         /** @description Profil de l'utilisateur connecté. Le numéro de téléphone n'est pas modifiable ici. */
         Me: {
             /** Format: uuid */
@@ -9182,6 +10201,10 @@ export interface components {
             readonly is_platform_admin: boolean;
             /** @description Lot 19G : un code PIN est choisi. */
             readonly has_pin: boolean;
+            /** @description Double authentification de la console activée. */
+            readonly mfa_enabled: boolean;
+            /** @description Codes de secours non utilisés (0 sans double authentification). */
+            readonly mfa_recovery_codes_left: number;
         };
         /**
          * @description * `declared` - Déclarée
@@ -9240,6 +10263,41 @@ export interface components {
          * @enum {string}
          */
         MethodEnum: "field_kit" | "laboratory" | "sensor";
+        MfaRecoveryCodes: {
+            /** @description Codes de secours, affichés une seule fois. */
+            recovery_codes: string[];
+        };
+        MfaSessionTokens: {
+            access: string;
+            refresh: string;
+            session_seconds: number;
+            /** @description À l'activation seulement : codes de secours, affichés une seule fois. */
+            recovery_codes: string[] | null;
+        };
+        MfaSetup: {
+            secret: string;
+            otpauth_url: string;
+        };
+        Milestone: {
+            /** Format: date */
+            due_date: string;
+            /** Format: decimal */
+            value: string;
+        };
+        MilestoneRequest: {
+            /** Format: date */
+            due_date: string;
+            /** Format: decimal */
+            value: string;
+        };
+        /**
+         * @description * `monthly` - Mensuelle
+         *     * `quarterly` - Trimestrielle
+         *     * `semiannual` - Semestrielle
+         *     * `annual` - Annuelle
+         * @enum {string}
+         */
+        MonitoringFrequencyEnum: "monthly" | "quarterly" | "semiannual" | "annual";
         MonthlyBudget: {
             /** Format: uuid */
             readonly id: string;
@@ -9677,6 +10735,45 @@ export interface components {
             already_active: boolean;
             granted: components["schemas"]["AdviceParcel"][];
             pending: components["schemas"]["AdviceParcel"][];
+        };
+        OpenManagerRequest: {
+            phone_number: string;
+            /** @default  */
+            first_name: string;
+            /** @default  */
+            last_name: string;
+            email?: string;
+        };
+        /** @description Lot 40 : tout l'assistant « Ouvrir un programme » en une requête. */
+        OpenProgramRequest: {
+            /**
+             * Format: uuid
+             * @description Porteuse : ONG, bailleur, institution.
+             */
+            organization: string;
+            name: string;
+            /** @default  */
+            description: string;
+            /** @default  */
+            zone: string;
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date?: string | null;
+            cooperatives?: string[];
+            /** @description Gestionnaire du programme (facultatif). */
+            manager?: components["schemas"]["OpenManagerRequest"] | null;
+            /** @description Lot 43B : cadre de résultats, indicateurs choisis dans le catalogue. */
+            indicators?: components["schemas"]["FrameworkItemRequest"][];
+        };
+        OpenProgramResult: {
+            program: components["schemas"]["Program"];
+            manager_name: string | null;
+            /** @description Code à remettre au gestionnaire, affiché une seule fois. */
+            activation_code: string | null;
+            invitation_email: string | null;
+            /** @description La personne était déjà membre : le rôle de gestionnaire lui est ajouté. */
+            role_added: boolean;
         };
         Operation: {
             /** Format: uuid */
@@ -11107,6 +12204,18 @@ export interface components {
             /** @description Liste, date. */
             source?: string;
         };
+        PatchedProgramIndicatorWriteRequest: {
+            label?: string;
+            frequency?: components["schemas"]["MonitoringFrequencyEnum"];
+            /** Format: decimal */
+            baseline_value?: string | null;
+            /** Format: date */
+            baseline_date?: string | null;
+            baseline_source?: string;
+            /** Format: decimal */
+            target_value?: string | null;
+            milestones?: components["schemas"]["MilestoneRequest"][];
+        };
         PatchedProgramWriteRequest: {
             /**
              * Format: uuid
@@ -11220,6 +12329,30 @@ export interface components {
             source?: string;
             notes?: string;
         };
+        PatchedReportWriteRequest: {
+            title?: string;
+            /**
+             * @description Création seulement.
+             *
+             *     * `periodic` - Rapport de période
+             *     * `final` - Rapport final
+             */
+            kind?: components["schemas"]["ReportKindEnum"];
+            donor?: string;
+            /** Format: date */
+            period_start?: string;
+            /** Format: date */
+            period_end?: string;
+            summary?: string;
+            context?: string;
+            activities?: string;
+            difficulties?: string;
+            next_steps?: string;
+            included?: string[];
+            indicator_comments?: {
+                [key: string]: string;
+            };
+        };
         PatchedSoilInputDoseWriteRequest: {
             step_code?: components["schemas"]["StepCodeEnum"];
             /** @description rice, onion, tomato, maize, chili… */
@@ -11254,6 +12387,11 @@ export interface components {
             alert_high?: string | null;
             source?: string;
             notes?: string;
+        };
+        PatchedTargetsWriteRequest: {
+            /** Format: decimal */
+            target_value?: string | null;
+            milestones?: components["schemas"]["MilestoneRequest"][];
         };
         PatchedTaskWriteRequest: {
             title?: string;
@@ -11313,6 +12451,23 @@ export interface components {
             local_name: string;
             /** Format: date */
             requested_at: string;
+        };
+        PendingValue: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            title: string;
+            unit: string;
+            /** Format: date */
+            period_start: string;
+            /** Format: date */
+            period_end: string;
+            /** Format: decimal */
+            value: string | null;
+            submitted_by_name: string | null;
+            /** Format: date-time */
+            submitted_at: string | null;
+            evidence: components["schemas"]["ValueEvidence"][];
         };
         /**
          * @description * `good` - Bonne
@@ -12101,9 +13256,83 @@ export interface components {
             readonly status: components["schemas"]["ProgramStatusEnum"];
             /** Format: date-time */
             readonly closed_at: string | null;
+            /** Format: date-time */
+            readonly monitoring_started_at: string | null;
+            /**
+             * Format: date-time
+             * @description Dernier calcul des indicateurs.
+             */
+            readonly indicators_computed_at: string | null;
             readonly participants: components["schemas"]["Participant"][];
             /** Format: date-time */
             readonly created_at: string;
+        };
+        ProgramIndicator: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            title: string;
+            label: string;
+            indicator: components["schemas"]["Indicator"];
+            crop: string | null;
+            crop_name: string | null;
+            frequency: components["schemas"]["MonitoringFrequencyEnum"];
+            /** Format: decimal */
+            baseline_value: string | null;
+            /** Format: date */
+            baseline_date: string | null;
+            baseline_source: string;
+            /** Format: decimal */
+            target_value: string | null;
+            milestones: components["schemas"]["Milestone"][];
+            last_value: components["schemas"]["IndicatorValue"] | null;
+            values_count: number;
+            suggested_baseline: components["schemas"]["ShownValue"] | null;
+        };
+        ProgramOverview: {
+            program: components["schemas"]["Program"];
+            totals: components["schemas"]["ProgramTotals"];
+            watch: components["schemas"]["ProgramWatch"][];
+            indicator_watch: components["schemas"]["IndicatorWatch"][];
+            participants: components["schemas"]["ProgramParticipantFigures"][];
+        };
+        ProgramParticipantFigures: {
+            producers: components["schemas"]["MaskedCount"];
+            women: components["schemas"]["MaskedCount"];
+            /** @description Part des femmes parmi les sexes renseignés (%). */
+            women_share: components["schemas"]["MaskedCount"];
+            /** @description Part des producteurs dont le sexe est renseigné (%). */
+            sex_known_share: number | null;
+            parcels: components["schemas"]["MaskedCount"];
+            agroid_parcels: components["schemas"]["MaskedCount"];
+            /** Format: double */
+            area_ha: number | null;
+            /** @description Visites de conseil des 30 derniers jours. */
+            visits_30d: components["schemas"]["MaskedCount"];
+            /**
+             * Format: uuid
+             * @description Participation.
+             */
+            id: string;
+            /** Format: uuid */
+            organization_id: string;
+            name: string;
+            short_name: string;
+            commune: string;
+            /** Format: date */
+            joined_on: string;
+            data_sharing_level: components["schemas"]["DataSharingLevelEnum"];
+            /** Format: date */
+            last_visit_on: string | null;
+            /**
+             * @description fresh : visite depuis moins de 14 jours ; stale : plus ancienne ; none : aucune visite ; masked : coopérative de moins de 5 producteurs.
+             *
+             *     * `fresh` - fresh
+             *     * `stale` - stale
+             *     * `none` - none
+             *     * `masked` - masked
+             */
+            freshness: components["schemas"]["FreshnessEnum"];
         };
         /**
          * @description * `active` - En cours
@@ -12111,6 +13340,33 @@ export interface components {
          * @enum {string}
          */
         ProgramStatusEnum: "active" | "closed";
+        ProgramTotals: {
+            producers: components["schemas"]["MaskedCount"];
+            women: components["schemas"]["MaskedCount"];
+            /** @description Part des femmes parmi les sexes renseignés (%). */
+            women_share: components["schemas"]["MaskedCount"];
+            /** @description Part des producteurs dont le sexe est renseigné (%). */
+            sex_known_share: number | null;
+            parcels: components["schemas"]["MaskedCount"];
+            agroid_parcels: components["schemas"]["MaskedCount"];
+            /** Format: double */
+            area_ha: number | null;
+            /** @description Visites de conseil des 30 derniers jours. */
+            visits_30d: components["schemas"]["MaskedCount"];
+            cooperatives: number;
+        };
+        ProgramWatch: {
+            kind: components["schemas"]["ProgramWatchKindEnum"];
+            organization: string;
+            /** Format: date */
+            since: string | null;
+        };
+        /**
+         * @description * `no_recent_visit` - no_recent_visit
+         *     * `no_visit` - no_visit
+         * @enum {string}
+         */
+        ProgramWatchKindEnum: "no_recent_visit" | "no_visit";
         ProgramWriteRequest: {
             /**
              * Format: uuid
@@ -12797,6 +14053,9 @@ export interface components {
         RefreshRequestRequest: {
             refresh: string;
         };
+        RejectRequest: {
+            reason: string;
+        };
         RejectedOperation: {
             /** Format: uuid */
             readonly id: string;
@@ -12896,6 +14155,38 @@ export interface components {
             /** Format: double */
             real_yield_t_ha: number | null;
         };
+        ReportDetail: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            kind: components["schemas"]["ReportKindEnum"];
+            donor: string;
+            /** Format: date */
+            period_start: string;
+            /** Format: date */
+            period_end: string;
+            status: components["schemas"]["ReportStatusEnum"];
+            /** Format: date-time */
+            frozen_at: string | null;
+            frozen_by_name: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            program_id: string;
+            program_name: string;
+            organization_name: string;
+            included: string[];
+            summary: string;
+            context: string;
+            activities: string;
+            difficulties: string;
+            next_steps: string;
+            can_manage: boolean;
+            /** @description Tous les indicateurs (brouillon). */
+            choices: components["schemas"]["ReportLine"][];
+            /** @description Lignes du rapport (photo si figé). */
+            lines: components["schemas"]["ReportLine"][];
+        };
         ReportField: {
             visits: number;
             observations: number;
@@ -12926,6 +14217,12 @@ export interface components {
             on_time_pct: number | null;
             cycles_key_late: components["schemas"]["ReportLateCycle"][];
         };
+        /**
+         * @description * `periodic` - Rapport de période
+         *     * `final` - Rapport final
+         * @enum {string}
+         */
+        ReportKindEnum: "periodic" | "final";
         ReportLateCycle: {
             agroid: string;
             local_name: string;
@@ -12933,9 +14230,62 @@ export interface components {
             crop: string;
             key_steps_late: number;
         };
+        ReportLine: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            title: string;
+            level: string;
+            kind: string;
+            unit: string;
+            cumulative: boolean;
+            method_status: string;
+            method: string;
+            source: string;
+            frequency: string;
+            baseline: string | null;
+            /** Format: date */
+            baseline_date: string | null;
+            target: string | null;
+            period_value: components["schemas"]["ReportNumber"];
+            to_date: components["schemas"]["ReportNumber"];
+            provisional: boolean;
+            status: string;
+            status_label: string;
+            progress: number | null;
+            comment: string;
+            periods: components["schemas"]["ReportPeriod"][];
+        };
+        ReportList: {
+            can_manage: boolean;
+            can_create: boolean;
+            /** @description Pas encore de rapport final. */
+            can_create_final: boolean;
+            closed: boolean;
+            /** Format: date-time */
+            closed_at: string | null;
+            /** Format: date */
+            program_start: string;
+            /** Format: date */
+            program_end: string | null;
+            reports: components["schemas"]["ReportSummary"][];
+        };
+        ReportNumber: {
+            value: string | null;
+            masked: boolean;
+        };
         ReportOrg: {
             id: string;
             name: string;
+        };
+        ReportPeriod: {
+            /** Format: date */
+            period_start: string;
+            /** Format: date */
+            period_end: string;
+            provisional: boolean;
+            value: string | null;
+            masked: boolean;
         };
         ReportProblem: {
             name: string;
@@ -12947,6 +14297,54 @@ export interface components {
             cycles: number;
             /** Format: double */
             area_ha: number;
+        };
+        /**
+         * @description * `draft` - Brouillon
+         *     * `frozen` - Figé
+         *     * `final` - Rapport final
+         * @enum {string}
+         */
+        ReportStatusEnum: "draft" | "frozen" | "final";
+        ReportSummary: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            kind: components["schemas"]["ReportKindEnum"];
+            donor: string;
+            /** Format: date */
+            period_start: string;
+            /** Format: date */
+            period_end: string;
+            status: components["schemas"]["ReportStatusEnum"];
+            /** Format: date-time */
+            frozen_at: string | null;
+            frozen_by_name: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ReportWriteRequest: {
+            title?: string;
+            /**
+             * @description Création seulement.
+             *
+             *     * `periodic` - Rapport de période
+             *     * `final` - Rapport final
+             */
+            kind?: components["schemas"]["ReportKindEnum"];
+            donor?: string;
+            /** Format: date */
+            period_start?: string;
+            /** Format: date */
+            period_end?: string;
+            summary?: string;
+            context?: string;
+            activities?: string;
+            difficulties?: string;
+            next_steps?: string;
+            included?: string[];
+            indicator_comments?: {
+                [key: string]: string;
+            };
         };
         /**
          * @description * `proposed` - Proposé
@@ -13048,6 +14446,17 @@ export interface components {
          * @enum {string}
          */
         SalinityEnum: "none" | "slight" | "strong" | "unknown";
+        SchedulePreview: {
+            kind: components["schemas"]["TaskKindEnum"];
+            label: string;
+            /** Format: date */
+            start_on: string;
+            /** Format: date */
+            due_on: string;
+            /** Format: decimal */
+            effort_days: string;
+            to: components["schemas"]["ToEnum"];
+        };
         /**
          * @description * `saed_large` - Grand aménagement (SAED)
          *     * `piv` - Périmètre irrigué villageois (PIV)
@@ -13136,6 +14545,23 @@ export interface components {
          * @enum {string}
          */
         SexEnum: "female" | "male" | "unspecified";
+        /** @description Une valeur telle qu'on la montre : masquée si elle porte sur moins de 5 personnes. */
+        ShownValue: {
+            /** Format: date */
+            period_start: string;
+            /** Format: date */
+            period_end: string;
+            /** Format: decimal */
+            value: string | null;
+            masked: boolean;
+            /** Format: decimal */
+            numerator: string | null;
+            /** Format: decimal */
+            denominator: string | null;
+            breakdowns: {
+                [key: string]: unknown;
+            };
+        };
         /**
          * @description * `a` - a
          *     * `b` - b
@@ -13773,6 +15199,8 @@ export interface components {
         /**
          * @description * `varieties` - Variétés
          *     * `knowledge` - Fiches maladies et ravageurs
+         *     * `products` - Produits homologués
+         *     * `soil` - Sol : seuils et doses
          *     * `itinerary` - Itinéraire technique
          *     * `calendar` - Calendrier cultural
          *     * `yield` - Rendement de référence
@@ -13782,7 +15210,7 @@ export interface components {
          *     * `other` - Autre
          * @enum {string}
          */
-        TaskKindEnum: "varieties" | "knowledge" | "itinerary" | "calendar" | "yield" | "reference_campaign" | "review" | "diagnostics" | "other";
+        TaskKindEnum: "varieties" | "knowledge" | "products" | "soil" | "itinerary" | "calendar" | "yield" | "reference_campaign" | "review" | "diagnostics" | "other";
         TaskPerson: {
             /** Format: uuid */
             id: string;
@@ -13903,6 +15331,12 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        /**
+         * @description * `owner` - owner
+         *     * `reviewer` - reviewer
+         * @enum {string}
+         */
+        ToEnum: "owner" | "reviewer";
         Todo: {
             items: components["schemas"]["TodoItem"][];
             /** @description Par niveau. */
@@ -13938,9 +15372,11 @@ export interface components {
          *     * `knowledge` - knowledge
          *     * `calendars_to_validate` - calendars_to_validate
          *     * `itineraries_to_validate` - itineraries_to_validate
+         *     * `late_tasks` - late_tasks
+         *     * `tasks` - tasks
          * @enum {string}
          */
-        TodoItemKindEnum: "escalated" | "urgent_diagnostics" | "prepare_campaign" | "my_requests" | "followups" | "late_cycles" | "missing_calendar" | "help_requests" | "shared_queue" | "knowledge" | "calendars_to_validate" | "itineraries_to_validate";
+        TodoItemKindEnum: "escalated" | "urgent_diagnostics" | "prepare_campaign" | "my_requests" | "followups" | "late_cycles" | "missing_calendar" | "help_requests" | "shared_queue" | "knowledge" | "calendars_to_validate" | "itineraries_to_validate" | "late_tasks" | "tasks";
         /**
          * @description * `urgent` - urgent
          *     * `week` - week
@@ -14057,6 +15493,13 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        ValueEvidence: {
+            /** Format: uuid */
+            id: string;
+            filename: string;
+            content_type: string;
+            size_bytes: number;
+        };
         Variety: {
             /** Format: uuid */
             id: string;
@@ -14113,6 +15556,12 @@ export interface components {
             source?: string;
             source_url?: string;
         };
+        VerifyRequest: {
+            /** @description Jeton d'étape reçu à la connexion (5 minutes). */
+            mfa_token: string;
+            /** @description Code à 6 chiffres de l'application, ou code de secours (XXXXX-XXXXX). */
+            code: string;
+        };
         VisitReferentials: {
             observation_types: components["schemas"]["Item"][];
             severities: components["schemas"]["Item"][];
@@ -14127,6 +15576,30 @@ export interface components {
             /** @description audio/webm, audio/ogg, audio/mp4… */
             mime: string;
             seconds?: number | null;
+        };
+        Volet: {
+            kind: components["schemas"]["TaskKindEnum"];
+            label: string;
+            /** @description Page du référentiel, filtrée. */
+            link: string;
+            task: components["schemas"]["VoletTask"] | null;
+            /** @description Ce que contient déjà le référentiel (fiche d'une culture). */
+            content: components["schemas"]["VoletContent"] | null;
+        };
+        VoletContent: {
+            validated: number;
+            to_validate: number;
+        };
+        VoletTask: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["TaskStatusEnum"];
+            /** Format: date */
+            start_on: string;
+            /** Format: date */
+            due_on: string;
+            late: boolean;
+            assignee: components["schemas"]["TaskPerson"];
         };
         /**
          * @description * `year_round` - Toute l'année
@@ -15237,6 +16710,104 @@ export interface operations {
             };
         };
     };
+    agronomy_crops_list: {
+        parameters: {
+            query?: {
+                mine?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CropsContext"];
+                };
+            };
+        };
+    };
+    agronomy_crop_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CropBoard"];
+                };
+            };
+        };
+    };
+    agronomy_crops_assign_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CropAssignWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CropAssignWriteRequest"];
+                "multipart/form-data": components["schemas"]["CropAssignWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CropAssignResult"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CropAssignResult"];
+                };
+            };
+        };
+    };
+    agronomy_crops_availability_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Availability"][];
+                };
+            };
+        };
+    };
     agronomy_tasks_list: {
         parameters: {
             query?: {
@@ -15510,6 +17081,91 @@ export interface operations {
             };
         };
     };
+    auth_mfa_setup_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChallengeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChallengeRequest"];
+                "multipart/form-data": components["schemas"]["ChallengeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaSetup"];
+                };
+            };
+            /** @description Étape expirée ou invalide : se reconnecter. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Double authentification déjà activée. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    auth_mfa_verify_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["VerifyRequest"];
+                "multipart/form-data": components["schemas"]["VerifyRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaSessionTokens"];
+                };
+            };
+            /** @description Code incorrect, expiré ou déjà utilisé. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Étape expirée ou invalide : se reconnecter. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Trop d'essais pour ce compte. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     auth_password_reset_create: {
         parameters: {
             query?: never;
@@ -15602,6 +17258,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Compte d'administration : connexion depuis le Web OS (double authentification), code `mfa_console`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Code bloqué après 5 essais : `retry_after_minutes`. */
             423: {
                 headers: {
@@ -15638,7 +17301,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SessionTokens"];
+                    "application/json": components["schemas"]["LoginResponse"];
                 };
             };
             /** @description Identifiants incorrects. */
@@ -15737,7 +17400,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Origine non autorisée. */
+            /** @description Origine non autorisée, ou compte d'administration (code `mfa_console`). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15829,7 +17492,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Origine non autorisée. */
+            /** @description Origine non autorisée, ou compte d'administration (code `mfa_console`). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -19583,6 +21246,38 @@ export interface operations {
             };
         };
     };
+    me_mfa_recovery_codes_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CodeRequest"];
+                "multipart/form-data": components["schemas"]["CodeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaRecoveryCodes"];
+                };
+            };
+            /** @description Code incorrect, ou double authentification inactive. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     me_observations_create: {
         parameters: {
             query?: never;
@@ -22522,6 +24217,25 @@ export interface operations {
             };
         };
     };
+    platform_indicators_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Indicator"][];
+                };
+            };
+        };
+    };
     platform_offers_list: {
         parameters: {
             query?: never;
@@ -23172,6 +24886,130 @@ export interface operations {
             };
         };
     };
+    platform_programs_closure_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Closure"];
+                };
+            };
+        };
+    };
+    platform_programs_closure_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClosureWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ClosureWriteRequest"];
+                "multipart/form-data": components["schemas"]["ClosureWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Closure"];
+                };
+            };
+        };
+    };
+    platform_programs_framework_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Framework"];
+                };
+            };
+        };
+    };
+    platform_programs_framework_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FrameworkWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["FrameworkWriteRequest"];
+                "multipart/form-data": components["schemas"]["FrameworkWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Framework"];
+                };
+            };
+        };
+    };
+    platform_programs_framework_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                indicator_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedProgramIndicatorWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedProgramIndicatorWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedProgramIndicatorWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Framework"];
+                };
+            };
+        };
+    };
     platform_programs_participants_create: {
         parameters: {
             query?: never;
@@ -23217,6 +25055,138 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Program"];
+                };
+            };
+        };
+    };
+    platform_programs_recompute_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Framework"];
+                };
+            };
+        };
+    };
+    "platform_programs_reports_export.pdf_retrieve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                report_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Document PDF. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    platform_programs_start_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Framework"];
+                };
+            };
+        };
+    };
+    platform_programs_values_evidence_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_pk: string;
+                id: string;
+                value_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contenu brut. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    platform_programs_values_validate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                value_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Framework"];
+                };
+            };
+        };
+    };
+    platform_programs_open_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenProgramRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["OpenProgramRequest"];
+                "multipart/form-data": components["schemas"]["OpenProgramRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenProgramResult"];
                 };
             };
         };
@@ -24173,6 +26143,427 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Program"][];
+                };
+            };
+        };
+    };
+    programs_indicators_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierFramework"];
+                };
+            };
+        };
+    };
+    programs_indicators_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+                indicator_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierIndicatorDetail"];
+                };
+            };
+        };
+    };
+    programs_indicators_partial_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+                indicator_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedTargetsWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedTargetsWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedTargetsWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierIndicatorDetail"];
+                };
+            };
+        };
+    };
+    programs_indicators_values_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+                indicator_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["DeclaredValueWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierIndicatorDetail"];
+                };
+            };
+        };
+    };
+    programs_overview_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramOverview"];
+                };
+            };
+        };
+    };
+    programs_participants_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramParticipantFigures"][];
+                };
+            };
+        };
+    };
+    programs_reports_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportList"];
+                };
+            };
+        };
+    };
+    programs_reports_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReportWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReportWriteRequest"];
+                "multipart/form-data": components["schemas"]["ReportWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDetail"];
+                };
+            };
+        };
+    };
+    programs_reports_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+                report_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDetail"];
+                };
+            };
+        };
+    };
+    programs_reports_partial_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+                report_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedReportWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedReportWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedReportWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDetail"];
+                };
+            };
+        };
+    };
+    "programs_reports_export.pdf_retrieve": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+                report_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Document PDF. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "programs_reports_export.xlsx_retrieve": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+                report_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Classeur Excel. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    programs_reports_freeze_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+                report_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDetail"];
+                };
+            };
+        };
+    };
+    programs_values_evidence_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                file_pk: string;
+                id: string;
+                value_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contenu brut. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    programs_values_reject_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+                value_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RejectRequest"];
+                "multipart/form-data": components["schemas"]["RejectRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierIndicatorDetail"];
+                };
+            };
+        };
+    };
+    programs_values_validate_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+                value_pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierIndicatorDetail"];
                 };
             };
         };

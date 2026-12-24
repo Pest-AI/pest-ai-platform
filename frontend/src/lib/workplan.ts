@@ -12,6 +12,8 @@ export type TaskStatus = components["schemas"]["TaskStatusEnum"];
 export const KIND_LABELS: Record<string, string> = {
   varieties: "Variétés",
   knowledge: "Fiches maladies et ravageurs",
+  products: "Produits homologués",
+  soil: "Sol : seuils et doses",
   itinerary: "Itinéraire technique",
   calendar: "Calendrier cultural",
   yield: "Rendement de référence",

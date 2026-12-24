@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/app-shell";
 import { getApi } from "@/lib/api/client";
-import { getKnowledgeAccess } from "@/lib/knowledge";
+import { canEdit, getKnowledgeAccess } from "@/lib/knowledge";
 
 import { KnowledgeShell } from "../shell";
 import { YieldButton, type YieldOptions } from "./yield-dialog";
@@ -12,7 +12,7 @@ const BASE = "/connaissances/rendements";
 /** Lot 34 : formulaire en page entière (création, ou modification si `id`). */
 export async function YieldFormPage({ id }: { id?: string }) {
   const access = await getKnowledgeAccess();
-  if (!access.can_manage) redirect(BASE);
+  if (!canEdit(access, "yield")) redirect(BASE); // lot 42 : une tâche sur ce volet
   const api = await getApi();
   const [opts, one] = await Promise.all([
     api.GET("/api/v1/knowledge/itinerary-options/"),

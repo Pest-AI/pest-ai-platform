@@ -56,6 +56,14 @@ class Program(BaseModel):
     closed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
+    # Lot 43B : suivi du cadre de résultats. Vide : le programme est « en préparation ».
+    monitoring_started_at = models.DateTimeField(null=True, blank=True)
+    monitoring_started_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    indicators_computed_at = models.DateTimeField(
+        null=True, blank=True, help_text="Dernier calcul des indicateurs."
+    )
 
     class Meta:
         db_table = "programs_program"

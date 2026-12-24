@@ -175,3 +175,8 @@ def test_preparation_du_cycle(agent, reviewer):
     lime = base.by_code(data["crop"]["preparation"])["lime"]
     assert lime["due_date"] == (planned - timedelta(days=30)).isoformat()
     assert lime["dose"]["product"] == "Chaux agricole"
+
+
+@pytest.fixture(autouse=True)
+def _avant_lot42(referential_without_tasks):
+    """Écrit avant le lot 42 : la règle « seulement sa tâche » est testée dans test_lot42."""

@@ -57,7 +57,23 @@ def _login(request) -> tuple[dict | None, Response | None]:
         )
     except DjangoValidationError as exc:
         return None, Response({"detail": exc.messages[0]}, status=status.HTTP_401_UNAUTHORIZED)
+    from apps.accounts import mfa
+
+    if mfa.required(user):
+        return None, console_only_response()
     return sessions.tokens_for(user, data.get("session") or "browser"), None
+
+
+def console_only_response() -> Response:
+    """Compte console (double authentification) : pas de connexion depuis l'app terrain."""
+    return Response(
+        {
+            "code": "mfa_console",
+            "detail": "Ce compte d'administration se connecte depuis le Web OS "
+            "(app.pestai.africa), avec la double authentification.",
+        },
+        status=status.HTTP_403_FORBIDDEN,
+    )
 
 
 class PinTokenView(APIView):
@@ -86,6 +102,10 @@ class PinTokenView(APIView):
                     "session_seconds": serializers.IntegerField(),
                 },
             ),
+            403: OpenApiResponse(
+                description="Compte d'administration : connexion depuis le Web OS (double "
+                "authentification), code `mfa_console`."
+            ),
             **LOGIN_RESPONSES,
         },
     )
@@ -107,7 +127,10 @@ class WebPinLoginView(_WebSessionView):
         request=PinLoginSerializer,
         responses={
             200: AccessOnly,
-            403: OpenApiResponse(description="Origine non autorisée."),
+            403: OpenApiResponse(
+                description="Origine non autorisée, ou compte d'administration (code "
+                "`mfa_console`)."
+            ),
             **LOGIN_RESPONSES,
         },
     )

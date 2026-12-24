@@ -56,9 +56,9 @@ Périmètre : API Django, Web OS Next.js, app mobile Expo. Revue faite le 24/11/
 |---|---|---|
 | CSP avec `'unsafe-inline'` pour les scripts | Réduit la protection contre l'injection de script | Passer aux nonces (Next.js `proxy`) avant l'ouverture au public |
 | Fournisseur des tuiles satellite (Esri World Imagery) | Conditions d'usage | Choisir et contractualiser le fournisseur avant la production |
-| OTP SMS (D-14) | Connexion par mot de passe seul | Second facteur par SMS au sprint dédié |
+| OTP SMS (D-14) | Connexion par mot de passe seul | Console PEST AI : double authentification par application livrée le 23/12/2026 ([détails](double-authentification.md)). Autres comptes : second facteur par SMS au sprint dédié |
 | Durées de conservation (D-27) | Données conservées sans limite | Fixer et automatiser la purge |
 | Dépendances de l'outillage Expo | 3 vulnérabilités modérées (`minimatch`, via `@expo/fingerprint`), outil de build seulement, absentes de l'app installée | Suivre la prochaine version d'Expo |
 | Compte de test E2E | Un compte réel sur staging | Compte dédié, rôle minimal, mot de passe en secret GitHub uniquement |
-| Compteurs de limitation en mémoire locale | Sans cache partagé, chaque processus du serveur compte de son côté : la limite réelle est multipliée par le nombre de processus | Brancher un cache partagé (Redis ou base de données) avant la production |
+| Compteurs de limitation en mémoire locale | Sans cache partagé, chaque processus du serveur compte de son côté : la limite réelle est multipliée par le nombre de processus | **Réglé le 23/12/2026** : cache partagé en base (`pestai_cache`) |
 | Inscription HSTS preload | — | Après stabilisation du domaine `pestai.africa` |

@@ -1,4 +1,4 @@
-import { BadgeCheck, Building2, KeyRound, Mail, Phone, ShieldCheck, Smartphone, UserRound } from "lucide-react";
+import { BadgeCheck, Building2, KeyRound, Mail, Phone, ShieldCheck, Smartphone, SmartphoneNfc, UserRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -10,7 +10,7 @@ import { getApi } from "@/lib/api/client";
 import { formatPhone } from "@/lib/phone";
 import { ORGANIZATION_TYPE_LABELS, ROLE_LABELS, formatDate } from "@/lib/spaces";
 
-import { PasswordForm, ProfileForm } from "./forms";
+import { PasswordForm, ProfileForm, RecoveryCodesForm } from "./forms";
 
 export const metadata: Metadata = { title: "Mon profil" };
 
@@ -102,6 +102,37 @@ export default async function ProfilePage() {
             <PasswordForm />
           </div>
         </Card>
+
+        {me.is_platform_admin ? (
+          <Card className="rounded-2xl p-5 sm:p-6">
+            <SectionTitle icon={SmartphoneNfc} title="Double authentification" />
+            <p className="mt-1 text-[13px] text-muted">
+              Votre compte a accès à la console : un code de votre application d&apos;authentification est demandé à chaque connexion.
+            </p>
+            <dl className="mt-4 grid gap-3 rounded-xl bg-surface p-4 text-[14px] sm:grid-cols-2">
+              <Info icon={ShieldCheck} label="État">
+                {me.mfa_enabled ? "Activée" : <span className="text-muted">À activer à la prochaine connexion</span>}
+              </Info>
+              <Info icon={KeyRound} label="Codes de secours restants">
+                <span className={me.mfa_enabled && me.mfa_recovery_codes_left <= 3 ? "text-warning" : undefined}>
+                  {me.mfa_enabled ? `${me.mfa_recovery_codes_left} sur 10` : "-"}
+                </span>
+              </Info>
+            </dl>
+            {me.mfa_enabled ? (
+              <div className="mt-4">
+                <RecoveryCodesForm />
+              </div>
+            ) : null}
+            <p className="mt-3 text-[12px] text-muted">
+              Téléphone perdu et plus de code de secours : écrivez à{" "}
+              <a href="mailto:contact@pestai.africa" className="font-semibold text-forest hover:underline">
+                contact@pestai.africa
+              </a>
+              . Un autre administrateur vérifie votre identité, puis réinitialise l&apos;accès.
+            </p>
+          </Card>
+        ) : null}
 
         <p className="flex items-center justify-center gap-2 text-[12px] text-muted">
           <ShieldCheck className="size-4" aria-hidden />

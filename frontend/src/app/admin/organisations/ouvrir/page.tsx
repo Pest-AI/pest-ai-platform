@@ -146,7 +146,8 @@ export default async function OpenOrganizationPage({
   const org = orgResult?.data ?? null;
   if (id && !org) redirect("/admin/organisations");
   // Lot 29 : ouverture depuis une fiche du répertoire, identité pré-remplie.
-  const prospectId = !id && sp.prospect && UUID.test(sp.prospect) ? sp.prospect : null;
+  const prospectId =
+    !id && sp.prospect && UUID.test(sp.prospect) ? sp.prospect : null;
   const prospect = prospectId
     ? ((
         await api.GET("/api/v1/platform/prospects/{id}/", {
@@ -327,8 +328,9 @@ export default async function OpenOrganizationPage({
                 <>
                   <input type="hidden" name="prospect" value={prospect.id} />
                   <p className="rounded-xl bg-brand-50 px-4 py-3 text-[13px] text-forest sm:col-span-2">
-                    Pré-rempli depuis le répertoire : <strong>{prospect.name}</strong>. Vérifiez la
-                    zone et les communes ; la fiche passera à « Ouverte sur PEST AI ».
+                    Pré-rempli depuis le répertoire :{" "}
+                    <strong>{prospect.name}</strong>. Vérifiez la zone et les
+                    communes ; la fiche passera à « Ouverte sur PEST AI ».
                   </p>
                 </>
               ) : null}

@@ -4,10 +4,14 @@
 - Modifier, valider, retirer : administration PEST AI et agronomes de PEST AI
   (adhésion active, rôle agronome, organisation de type « PEST AI »). Décision D-24 : la
   validation reste agronomique ; un agronome de coopérative consulte sans modifier.
+- Lot 42 (décision du 22/12/2026, Thierno) : créer ou modifier un élément du référentiel
+  demande une **tâche ouverte** sur ce volet et cette culture (ou la relecture de la
+  culture). Les principaux valident et retirent partout ; la console fait tout.
 """
 
 from dataclasses import dataclass
 
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import SAFE_METHODS, BasePermission
 
 from apps.core.audit import ACCESS_DENIED, security_event
@@ -94,6 +98,98 @@ def require_validator(user) -> None:
             "La validation est réservée aux agronomes principaux. "
             "Votre proposition reste à valider."
         )
+
+
+def _codes(crops) -> set[str]:
+    out = set()
+    for c in crops or ():
+        if c is None:
+            continue
+        out.add(c if isinstance(c, str) else c.code)
+    return out
+
+
+def edit_scope(user) -> dict[str, set[str]]:
+    """Volet → cultures que l'utilisateur peut modifier (tâches ouvertes). La relecture d'une
+    culture ouvre tous ses volets."""
+    from apps.workplan.models import OPEN_STATUSES, AgronomyTask, TaskKind
+
+    scope: dict[str, set[str]] = {}
+    tasks = AgronomyTask.objects.filter(
+        assignee=user, status__in=OPEN_STATUSES, crop__isnull=False
+    ).values_list("kind", "crop__code")
+    for kind, code in tasks:
+        kinds = EDIT_KINDS if kind == TaskKind.REVIEW else (kind,)
+        for k in kinds:
+            scope.setdefault(k, set()).add(code)
+    return scope
+
+
+EDIT_KINDS = (
+    "varieties",
+    "knowledge",
+    "products",
+    "soil",
+    "itinerary",
+    "calendar",
+    "yield",
+)
+EDIT_LABELS = {
+    "varieties": "Variétés",
+    "knowledge": "Fiches maladies et ravageurs",
+    "products": "Produits homologués",
+    "soil": "Sol : seuils et doses",
+    "itinerary": "Itinéraire technique",
+    "calendar": "Calendrier cultural",
+    "yield": "Rendement de référence",
+}
+
+
+def can_edit(user, kind: str, crops=None) -> bool:
+    """`crops` : cultures de l'élément ; vide = toutes les cultures (une tâche du volet sur
+    n'importe quelle culture suffit). La console peut toujours."""
+    if not knowledge_access(user).manage:
+        return False
+    if has_active_platform_role(user):
+        return True
+    mine = edit_scope(user).get(kind, set())
+    codes = _codes(crops)
+    return bool(mine & codes) if codes else bool(mine)
+
+
+def require_edit(user, kind: str, crops=None) -> None:
+    if can_edit(user, kind, crops):
+        return
+    codes = sorted(_codes(crops))
+    where = ""
+    if codes:
+        from apps.agriculture.models import Crop
+
+        names = list(
+            Crop.objects.filter(code__in=codes)
+            .order_by("name_fr")
+            .values_list("name_fr", flat=True)
+        )
+        where = " sur " + ", ".join(n.lower() for n in names) if names else ""
+    security_event(
+        ACCESS_DENIED,
+        user=user,
+        reason="knowledge_edit_without_task",
+        permission=f"knowledge.edit.{kind}",
+        crops=codes,
+    )
+    raise PermissionDenied(
+        f"Vous ne modifiez que le référentiel de vos tâches : aucune tâche "
+        f"« {EDIT_LABELS.get(kind, kind)} »{where} ne vous est confiée."
+    )
+
+
+def require_edit_change(user, kind: str, before=None, after=None) -> None:
+    """Modification d'un élément : il faut une tâche sur sa culture actuelle, et sur la
+    nouvelle si elle change. `None` = toutes les cultures."""
+    require_edit(user, kind, [before] if before is not None else None)
+    if after is not None and after != before:
+        require_edit(user, kind, [after])
 
 
 def diagnostic_scope(user):

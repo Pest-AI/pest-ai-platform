@@ -44,6 +44,7 @@ import {
   ADMIN_SETTINGS,
   AGRONOMY_NAV,
   COOPERATIVE_NAV,
+  ONG_NAV,
   KNOWLEDGE_ITEM,
   activeItem,
   activeTab,
@@ -408,14 +409,16 @@ export async function AppShell({
 }) {
   const label = spaceLabel ?? `Espace ${workspace.roleLabel}`;
   const console = nav === ADMIN_NAV;
+  // Lot 43A : l'espace d'une organisation porteuse n'a ni campagne ni référentiel.
+  const ong = nav === ONG_NAV;
   // Console d'administration : pas de campagne. Ailleurs : campagne choisie dans la barre latérale.
-  const campaign = console ? null : await getCampaignScope();
+  const campaign = console || ong ? null : await getCampaignScope();
   const coopTeam = nav === COOPERATIVE_NAV && !workspace.pestAi;
   // Espace PEST AI : navigation de l'agronome qui valide (pas de registre ni de campagnes).
   if (workspace.pestAi && nav === COOPERATIVE_NAV) nav = AGRONOMY_NAV;
   const agronomy = nav === AGRONOMY_NAV;
   // Agronome de coopérative : les référentiels PEST AI s'ajoutent à la barre.
-  if (!console && (await getKnowledgeAccess()).can_view)
+  if (!console && !ong && (await getKnowledgeAccess()).can_view)
     nav = withKnowledge(nav);
   const unread = await getUnreadCount();
   // Lot 26E : pastille des choses urgentes sur « À faire » de l'agronome.

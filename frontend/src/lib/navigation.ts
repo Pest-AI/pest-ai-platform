@@ -140,10 +140,12 @@ export const AGRONOMY_NAV: NavSection[] = [
         label: "À faire",
         icon: "check",
         href: "/agronome",
-        match: ["/agronome/programme"],
+        match: ["/agronome/programme", "/agronome/cultures"],
         tabs: [
           { label: "À faire", href: "/agronome" },
-          { label: "Mon programme", href: "/agronome/programme" },
+          // Lot 41 : l'agenda des tâches, et les cultures confiées (tout leur référentiel).
+          { label: "Mon agenda", href: "/agronome/programme" },
+          { label: "Mes cultures", href: "/agronome/cultures" },
         ],
       },
       // Lot 25C : carte de ses coopératives ; les foyers et alertes de zone restent dessous.
@@ -196,6 +198,37 @@ export const AGRONOMY_NAV: NavSection[] = [
   },
 ];
 
+/**
+ * Lot 43A : espace de l'organisation porteuse d'un programme (ONG, bailleur, institution).
+ * Chiffres agrégés seulement (D-04). Les rubriques sans adresse arrivent aux lots 43B à 43D.
+ */
+export const ONG_NAV: NavSection[] = [
+  {
+    items: [
+      { label: "Accueil", icon: "home", href: "/programme" },
+      {
+        label: "Cadre de résultats",
+        icon: "chart",
+        href: "/programme/cadre",
+        match: ["/programme/cadre"],
+      },
+      {
+        label: "Coopératives",
+        icon: "building",
+        href: "/programme/cooperatives",
+        match: ["/programme/cooperatives"],
+      },
+      { label: "Carte", icon: "map" },
+      {
+        label: "Rapports bailleurs",
+        icon: "scroll",
+        href: "/programme/rapports",
+        match: ["/programme/rapports"],
+      },
+    ],
+  },
+];
+
 /** Console d'administration PEST AI. */
 export const ADMIN_NAV: NavSection[] = [
   {
@@ -239,6 +272,7 @@ export const ADMIN_NAV: NavSection[] = [
           { label: "Agronomes et spécialités", href: "/admin/agronomes" },
           // Lot 31 : la console confie les tâches et tient le plan de démarrage.
           { label: "Programme de l'équipe", href: "/admin/programme" },
+          { label: "Cultures confiées", href: "/admin/programme/cultures" },
           { label: "Appareils", href: "/admin/appareils" },
         ],
       },
@@ -323,8 +357,16 @@ export function activeTab(tabs: NavTab[], path: string): NavTab | null {
  * (« /connaissances/… ») montrent les onglets des référentiels (Variétés, Itinéraires,
  * Calendriers…) au lieu de ceux de la rubrique Agronomie, sinon ces pages restent introuvables.
  */
-export function sectionTabs(item: NavItem | null | undefined, activeHref: string, console: boolean): NavTab[] | null {
-  if (console && (activeHref === "/connaissances" || activeHref.startsWith("/connaissances/")))
+export function sectionTabs(
+  item: NavItem | null | undefined,
+  activeHref: string,
+  console: boolean,
+): NavTab[] | null {
+  if (
+    console &&
+    (activeHref === "/connaissances" ||
+      activeHref.startsWith("/connaissances/"))
+  )
     return KNOWLEDGE_TABS;
   return item?.tabs && item.tabs.length > 1 ? item.tabs : null;
 }

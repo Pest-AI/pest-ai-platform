@@ -1,0 +1,181 @@
+import type { ReactNode } from "react";
+import { Check, X, type LucideIcon } from "lucide-react";
+import { Nav } from "@/components/landing/Nav";
+import { FinalCta, Footer } from "@/components/landing/FinalCta";
+import { Eyebrow, GhostLink, PillLink, Reveal } from "@/components/landing/shared";
+import { DEMO_URL } from "@/lib/contact";
+
+export type Benefit = { icon: LucideIcon; title: string; text: string };
+
+export type ClientPageProps = {
+  eyebrow: string;
+  title: ReactNode;
+  intro: string;
+  /** Ce que le client vit aujourd'hui, puis ce qu'il obtient (mêmes lignes, dans le même ordre). */
+  before: string[];
+  after: string[];
+  benefitsTitle: string;
+  benefits: Benefit[];
+  proof: { title: string; text: string; visual: ReactNode };
+  second?: { eyebrow: string; title: string; text: string; points: string[]; visual: ReactNode };
+  includedTitle: string;
+  included: string[];
+  ctaTitle: string;
+};
+
+/** Page d'un type de client (lot Site 3b) : un problème reconnu, le résultat obtenu, une preuve. */
+export function ClientPage(p: ClientPageProps) {
+  return (
+    <main className="overflow-x-clip">
+      <Nav />
+
+      <section id="top" className="relative isolate overflow-hidden bg-forest-deep text-on-dark">
+        <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-[40rem] bg-hero-glow" />
+        <div className="mx-auto max-w-[88rem] px-5 pt-36 pb-20 md:px-10 md:pt-44 md:pb-28">
+          <div className="max-w-4xl">
+            <p className="glass-dark inline-flex animate-rise items-center gap-2.5 rounded-full px-4 py-2 text-sm font-medium">
+              <span className="size-2 rounded-full bg-sun" aria-hidden />
+              {p.eyebrow}
+            </p>
+            <h1
+              className="mt-8 animate-rise text-[2.6rem] leading-[1.03] md:text-6xl lg:text-[4.4rem]"
+              style={{ animationDelay: "120ms" }}
+            >
+              {p.title}
+            </h1>
+            <p
+              className="mt-7 max-w-2xl animate-rise text-lg leading-relaxed text-on-dark-soft md:text-xl"
+              style={{ animationDelay: "240ms" }}
+            >
+              {p.intro}
+            </p>
+            <div
+              className="mt-10 flex animate-rise flex-col gap-3 sm:flex-row"
+              style={{ animationDelay: "360ms" }}
+            >
+              <PillLink href={DEMO_URL} tone="light">
+                Demander une démo
+              </PillLink>
+              <GhostLink href="#preuve" tone="light">
+                Voir ce que vous obtenez
+              </GhostLink>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Avant / avec PEST AI */}
+      <section className="bg-mist px-5 py-20 md:px-10 md:py-28">
+        <div className="mx-auto grid max-w-[88rem] gap-4 md:grid-cols-2">
+          <Reveal className="rounded-[1.75rem] bg-paper p-7 ring-1 ring-border md:p-10">
+            <p className="text-sm font-semibold text-ink-soft">Aujourd'hui</p>
+            <ul className="mt-6 space-y-5">
+              {p.before.map((line) => (
+                <li key={line} className="flex gap-3 text-lg leading-snug text-ink-soft">
+                  <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-mist text-ink-soft">
+                    <X className="size-3.5" aria-hidden />
+                  </span>
+                  {line}
+                </li>
+              ))}
+            </ul>
+          </Reveal>
+          <Reveal delay={120} className="rounded-[1.75rem] bg-forest p-7 text-on-dark md:p-10">
+            <p className="text-sm font-semibold text-sun">Avec PEST AI</p>
+            <ul className="mt-6 space-y-5">
+              {p.after.map((line) => (
+                <li key={line} className="flex gap-3 text-lg leading-snug">
+                  <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-sun text-sun-foreground">
+                    <Check className="size-3.5" aria-hidden />
+                  </span>
+                  {line}
+                </li>
+              ))}
+            </ul>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* Bénéfices */}
+      <section className="bg-paper px-5 py-20 md:px-10 md:py-28">
+        <div className="mx-auto max-w-[88rem]">
+          <Reveal className="max-w-3xl">
+            <Eyebrow>Ce que vous y gagnez</Eyebrow>
+            <h2 className="mt-5 text-4xl leading-[1.05] md:text-5xl">{p.benefitsTitle}</h2>
+          </Reveal>
+          <div className="mt-12 grid gap-4 md:grid-cols-3">
+            {p.benefits.map((b, i) => (
+              <Reveal
+                key={b.title}
+                delay={i * 100}
+                className="rounded-[1.5rem] bg-mist p-7 ring-1 ring-border"
+              >
+                <span className="grid size-12 place-items-center rounded-2xl bg-leaf-soft text-leaf">
+                  <b.icon className="size-6" aria-hidden />
+                </span>
+                <h3 className="mt-6 text-2xl leading-tight">{b.title}</h3>
+                <p className="mt-3 leading-relaxed text-ink-soft">{b.text}</p>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Preuve */}
+      <section id="preuve" className="scroll-mt-24 bg-mist px-5 py-20 md:px-10 md:py-28">
+        <div className="mx-auto grid max-w-[88rem] items-center gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)] lg:gap-16">
+          <Reveal>
+            <Eyebrow>La preuve, dans le produit</Eyebrow>
+            <h2 className="mt-5 text-4xl leading-[1.05] md:text-5xl">{p.proof.title}</h2>
+            <p className="mt-6 text-lg leading-relaxed text-ink-soft">{p.proof.text}</p>
+          </Reveal>
+          <Reveal delay={120}>{p.proof.visual}</Reveal>
+        </div>
+      </section>
+
+      {p.second ? (
+        <section className="bg-paper px-5 py-20 md:px-10 md:py-28">
+          <div className="mx-auto grid max-w-[88rem] items-center gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-16">
+            <Reveal className="lg:order-2">
+              <Eyebrow>{p.second.eyebrow}</Eyebrow>
+              <h2 className="mt-5 text-4xl leading-[1.05] md:text-5xl">{p.second.title}</h2>
+              <p className="mt-6 text-lg leading-relaxed text-ink-soft">{p.second.text}</p>
+              <ul className="mt-7 space-y-3">
+                {p.second.points.map((pt) => (
+                  <li key={pt} className="flex gap-3 leading-relaxed text-ink-soft">
+                    <Check className="mt-1 size-4 shrink-0 text-leaf" aria-hidden />
+                    {pt}
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
+            <Reveal delay={120} className="lg:order-1">
+              {p.second.visual}
+            </Reveal>
+          </div>
+        </section>
+      ) : null}
+
+      {/* Inclus */}
+      <section className="bg-forest-deep px-5 py-20 text-on-dark md:px-10 md:py-24">
+        <div className="mx-auto max-w-[88rem]">
+          <Reveal className="max-w-3xl">
+            <Eyebrow tone="light">Ce qui est inclus</Eyebrow>
+            <h2 className="mt-5 text-4xl leading-[1.05] md:text-5xl">{p.includedTitle}</h2>
+          </Reveal>
+          <ul className="mt-12 grid gap-x-10 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+            {p.included.map((item) => (
+              <li key={item} className="flex gap-3 text-lg leading-snug">
+                <Check className="mt-1 size-5 shrink-0 text-sun" aria-hidden />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <FinalCta title={p.ctaTitle} />
+      <Footer />
+    </main>
+  );
+}

@@ -7,6 +7,7 @@ import {
   ClipboardList,
   ListChecks,
   Plus,
+  Sprout,
   Timer,
 } from "lucide-react";
 import Link from "next/link";
@@ -99,7 +100,7 @@ export async function ProgrammeContent({
     <>
       <PageHeader
         context={dayLabel(today)}
-        title={who === "all" ? "Programme de l'équipe" : person ? `Programme de ${person.first_name}` : "Mon programme"}
+        title={who === "all" ? "Programme de l'équipe" : person ? `Programme de ${person.first_name}` : "Mon agenda"}
         description={headline(buckets, tasks.length, firstStart, today, who === "all")}
         actions={
           canManage ? (
@@ -112,10 +113,17 @@ export async function ProgrammeContent({
                 </Link>
               </Button>
               ) : null}
-              <Button asChild variant="gold">
+              <Button asChild variant="secondary">
                 <Link href={`${base}/nouvelle`}>
                   <Plus aria-hidden />
-                  Confier une tâche
+                  Autre tâche
+                </Link>
+              </Button>
+              {/* Lot 41 : on confie une culture entière ; une tâche isolée reste possible. */}
+              <Button asChild variant="gold">
+                <Link href={base === "/admin/programme" ? "/admin/programme/cultures" : "/agronome/cultures"}>
+                  <Sprout aria-hidden />
+                  Confier une culture
                 </Link>
               </Button>
             </>

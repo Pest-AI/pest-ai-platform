@@ -70,6 +70,46 @@ LINKS = {
     TaskKind.YIELD: "/connaissances/rendements",
 }
 
+# Lot 41 : volets d'une culture confiée, en jours après le début choisi. Le relecteur passe à
+# la fin, quand le reste est rendu.
+CROP_CODE = "culture"
+VOLETS = [
+    (TaskKind.VARIETIES, 0, 7, "1.5", "1"),
+    (TaskKind.KNOWLEDGE, 7, 14, "5", "3"),
+    (TaskKind.PRODUCTS, 14, 7, "1.5", "1"),
+    (TaskKind.SOIL, 14, 7, "1", "1"),
+    (TaskKind.ITINERARY, 21, 14, "3", "2"),
+    (TaskKind.CALENDAR, 28, 7, "2", "1.5"),
+    (TaskKind.YIELD, 35, 7, "1", "1"),
+    (TaskKind.REFERENCE_CAMPAIGN, 42, 7, "2.5", "1.5"),
+    (TaskKind.REVIEW, 49, 7, "1.5", "1"),
+]
+TITLES[TaskKind.PRODUCTS] = "Produits homologués — {crop} : vérifier les produits autorisés"
+TITLES[TaskKind.SOIL] = "Sol — {crop} : seuils d'analyse et doses d'amendement"
+DESCRIPTIONS[TaskKind.PRODUCTS] = (
+    "Produits phytosanitaires homologués autorisés sur la culture : matière active, dose, "
+    "délai avant récolte. Seuls ces produits peuvent être recommandés."
+)
+DESCRIPTIONS[TaskKind.SOIL] = (
+    "Seuils d'analyse de sol (pH, salinité, matière organique…) et doses d'amendement et de "
+    "fumure de fond propres à la culture."
+)
+CROP_LINKS = {
+    TaskKind.VARIETIES: "/connaissances/varietes",
+    TaskKind.KNOWLEDGE: "/connaissances",
+    TaskKind.PRODUCTS: "/connaissances/produits",
+    TaskKind.SOIL: "/connaissances/doses-sol",
+    TaskKind.ITINERARY: "/connaissances/itineraires",
+    TaskKind.CALENDAR: "/connaissances/calendriers",
+    TaskKind.YIELD: "/connaissances/rendements",
+}
+
+
+def crop_link(kind: str, crop_code: str) -> str:
+    base = CROP_LINKS.get(kind)
+    return f"{base}?culture={crop_code}" if base else ""
+
+
 # Estimations propres à une culture (le reste suit lourde / légère).
 OVERRIDES = {("chili", TaskKind.REFERENCE_CAMPAIGN): "2"}
 

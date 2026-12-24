@@ -66,6 +66,10 @@ export class DeviceRevokedError extends SessionExpiredError {
 const REVOKED_CODE = "device_revoked";
 const SERVICE_CLOSED_CODE = "producer_app_closed";
 
+/** Comptes console (Sécurité 2) : pas de connexion depuis l'app terrain. */
+export const CONSOLE_ONLY =
+  "Ce compte d'administration se connecte depuis le Web OS (app.pestai.africa), avec la double authentification.";
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -281,11 +285,13 @@ export function createApiClient({
     /** Connexion par numéro E.164 et mot de passe ; les jetons vont dans le stockage sécurisé. */
     async login(phoneNumber: string, password: string) {
       try {
-        const tokens = await request<{ access: string; refresh?: string }>(routes.login, {
+        const tokens = await request<{ access?: string; refresh?: string; mfa_required?: boolean }>(routes.login, {
           method: "POST",
           auth: false,
           body: { phone_number: phoneNumber, password, session: sessionKind() },
         });
+        // Compte console (double authentification) : il se connecte depuis le Web OS.
+        if (tokens.mfa_required || !tokens.access) throw new ApiError(403, { detail: CONSOLE_ONLY });
         await store.set(KEYS.access, tokens.access);
         if (tokens.refresh && !cookie) await store.set(KEYS.refresh, tokens.refresh);
       } catch (error) {
