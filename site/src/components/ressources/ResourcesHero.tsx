@@ -1,12 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowUpRight, Newspaper, PenLine } from "lucide-react";
 import aerial from "@/assets/aerial-plots.jpg";
-import { BLOG_CATEGORIES, formatDate, readingMinutes } from "@/content/resources";
+import { BLOG_CATEGORIES, formatDate, getNews, readingMinutes } from "@/content/resources";
 import { useArticles } from "@/hooks/use-articles";
 
 const ACCESS = [
   { href: "#blog", icon: PenLine, label: "Blog & Insights" },
-  { href: "#actualites", icon: Newspaper, label: "Actualités" },
+  // Le lien vers les actualités n'apparaît qu'une fois la première actualité publiée.
+  ...(getNews().length ? [{ href: "#actualites", icon: Newspaper, label: "Actualités" }] : []),
 ];
 
 export function ResourcesHero() {

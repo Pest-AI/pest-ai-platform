@@ -6,6 +6,8 @@ import { Meta, NewsCard, ProvisionalBadge } from "./cards";
 
 export function NewsSection() {
   const [featured, ...rest] = getNews();
+  // Pas d'actualité officielle validée : la section ne s'affiche pas (pas de bloc « Bientôt »).
+  if (!featured) return null;
   return (
     <section id="actualites" className="scroll-mt-24 bg-paper px-5 py-20 md:px-10 md:py-28">
       <div className="mx-auto max-w-[84rem]">
