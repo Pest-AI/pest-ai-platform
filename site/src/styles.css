@@ -13,7 +13,43 @@
  * Every neutral is a tint or shade of the leaf hue.
  */
 
+/* Police de la plateforme (TeX Gyre Adventor, version libre de la Century Gothic de la charte),
+   pour la visite guidée qui reproduit le Web OS. Licence : public/fonts/os/LICENCE.md. */
+@font-face {
+  font-family: "PEST OS";
+  src: url("/fonts/os/texgyreadventor-regular.otf") format("opentype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "PEST OS";
+  src: url("/fonts/os/texgyreadventor-bold.otf") format("opentype");
+  font-weight: 700;
+  font-display: swap;
+}
+
 @theme inline {
+  /* Jetons du Web OS (frontend/src/app/globals.css), pour la visite guidée. */
+  --font-os: "Century Gothic", "PEST OS", ui-sans-serif, sans-serif;
+  --color-os-900: #0f2e1b;
+  --color-os-800: #184429;
+  --color-os-forest: #184429;
+  --color-os-deep: #0d2a1b;
+  --color-os-leaf: #3a9442;
+  --color-os-brand-50: #eef7ef;
+  --color-os-brand-200: #b0dbb4;
+  --color-os-gold: #e8aa17;
+  --color-os-gold-soft: #fcf1d2;
+  --color-os-gold-deep: #b9830a;
+  --color-os-surface: #f1f5f0;
+  --color-os-subtle: #e8efe8;
+  --color-os-line: #dfe7df;
+  --color-os-ink: #10231a;
+  --color-os-muted: #5b6b62;
+  --color-os-danger: #b42318;
+  --color-os-danger-bg: #fde8e6;
+  --color-os-map: #16301f;
+
   --font-display: "Urbanist", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Urbanist", ui-sans-serif, system-ui, sans-serif;
   /* Brand typeface (Century Gothic), with Urbanist as the fallback where it isn't installed */

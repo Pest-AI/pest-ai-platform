@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { LiveDemo } from "@/components/demo/LiveDemo";
+import { ProductTour } from "@/components/tour/ProductTour";
 import { GhostLink, PillLink } from "./shared";
 import { DEMO_URL } from "@/lib/contact";
 
@@ -64,7 +64,7 @@ export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
           à partir des réalités du terrain ouest-africain.
         </p>
 
-        <div id="demo" className="relative mx-auto mt-14 max-w-6xl scroll-mt-24 md:mt-16">
+        <div id="demo" className="relative mx-auto mt-14 max-w-[80rem] scroll-mt-24 md:mt-16">
           <div aria-hidden className="absolute -inset-x-[50vw] bottom-0 -z-10 h-[38%] bg-mist" />
           <div className="relative animate-rise" style={{ animationDelay: "560ms" }}>
             <div
@@ -72,7 +72,7 @@ export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
               className="absolute inset-x-[10%] -top-8 -z-10 h-40 rounded-full bg-leaf/30 blur-3xl"
             />
             <div className="rounded-[2rem] border border-line-dark bg-on-dark/5 p-1.5 backdrop-blur-sm sm:p-2 lg:rounded-[2.6rem]">
-              <LiveDemo />
+              <ProductTour />
             </div>
           </div>
         </div>

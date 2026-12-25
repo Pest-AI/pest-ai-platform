@@ -53,10 +53,13 @@ remplacer : déposer le vrai fichier sous le même nom.
 
 ## Démo cliquable, finance et « Pourquoi PEST AI » (lot Site 3c)
 
-- Démo cliquable du hero (`components/demo/LiveDemo.tsx`) : téléphone et console côte à côte,
-  quatre parcours (diagnostic photo, enrôlement d'une parcelle, alerte météo, rapport
-  bailleur). Le visiteur touche le bouton jaune pour avancer. Fonctions réelles mises en scène,
-  noms et valeurs fictifs.
+- Visite guidée du hero (lot Site 3d, `components/tour/ProductTour.tsx`) : reproduction du Web OS
+  (barre latérale, jetons de couleur `os-*`, police de la plateforme dans `public/fonts/os/`) et
+  app de l'agent ou du producteur à côté. Sept étapes cliquables : carte satellite, registre et
+  AgroID, diagnostic, conseil et produits homologués, récolte, rapport, financement (SFA).
+  Carte : MapLibre et imagerie Esri comme le Web OS (`components/tour/SatMap.tsx`, parcelles
+  fictives dans `geo.ts`, secteur de Ross Béthio). Pour un site public commercial, Esri demande
+  un compte ArcGIS : mettre son jeton dans `VITE_ESRI_TOKEN`.
 - Page `/finance` (banques, IMF, assureurs) avec l'écran SFA interactif
   (`components/finance/SfaScreen.tsx`) : portefeuille, score expliqué, dossier de crédit,
   sinistre. Données fictives dans `src/content/sfa-demo.ts`, à reprendre pour le module SFA du
