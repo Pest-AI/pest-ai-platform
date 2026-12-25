@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ProductTour } from "@/components/tour/ProductTour";
+import { ProductMockup } from "@/components/tour/ProductMockup";
 import { GhostLink, PillLink } from "./shared";
 import { DEMO_URL } from "@/lib/contact";
 
@@ -72,7 +72,7 @@ export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
               className="absolute inset-x-[10%] -top-8 -z-10 h-40 rounded-full bg-leaf/30 blur-3xl"
             />
             <div className="rounded-[2rem] border border-line-dark bg-on-dark/5 p-1.5 backdrop-blur-sm sm:p-2 lg:rounded-[2.6rem]">
-              <ProductTour />
+              <ProductMockup />
             </div>
           </div>
         </div>

@@ -1,18 +1,31 @@
 /**
- * Géographie de la visite guidée : un périmètre rizicole de la vallée du fleuve Sénégal
- * (secteur de Ross Béthio). Les parcelles et leurs exploitants sont fictifs ; seul le fond
+ * Données de la maquette interactive de l'accueil : un périmètre rizicole de la vallée du fleuve
+ * Sénégal (secteur de Ross Béthio). Parcelles, exploitants et chiffres fictifs ; seul le fond
  * satellite est réel.
  */
 
 export type Crop = "riz" | "oignon" | "tomate";
+/** Couches de la carte, comme dans le Web OS. */
+export type Layer = "avancement" | "cultures" | "statut";
+export type Progress = "ok" | "late" | "diag" | "none";
 
 export type DemoParcel = {
   id: string;
   agroid: string;
+  casier: string;
   owner: string;
+  phone: string;
   crop: Crop;
+  variety: string;
   hectares: number;
-  /** Parcelle suivie par la visite. */
+  progress: Progress;
+  /** Statut de l'AgroID. */
+  verified: boolean;
+  stage: string;
+  lastVisit: string;
+  expectedYield: number;
+  completeness: number;
+  /** Parcelle d'Aminata, mise en avant. */
   featured?: boolean;
   /** Anneau du contour : [lon, lat], fermé. */
   ring: [number, number][];
@@ -20,14 +33,31 @@ export type DemoParcel = {
 
 export const CENTER: [number, number] = [-16.131, 16.2705];
 
-/** Couleurs par culture, reprises de la carte du Web OS. */
 export const CROP_COLOR: Record<Crop, string> = {
-  riz: "#7fc286",
+  riz: "#3a9442",
   oignon: "#e8aa17",
   tomate: "#e07a5f",
 };
-
 export const CROP_LABEL: Record<Crop, string> = { riz: "Riz", oignon: "Oignon", tomate: "Tomate" };
+
+/** Légende « Avancement » du Web OS. */
+export const PROGRESS: Record<Progress, { label: string; color: string }> = {
+  ok: { label: "À jour", color: "#3a9442" },
+  late: { label: "Étape en retard", color: "#e8aa17" },
+  diag: { label: "Diagnostic ouvert", color: "#dc2626" },
+  none: { label: "Sans cycle", color: "#9aa7a0" },
+};
+
+export const STATUS: Record<"yes" | "no", { label: string; color: string }> = {
+  yes: { label: "AgroID vérifié", color: "#3a9442" },
+  no: { label: "À vérifier", color: "#e8aa17" },
+};
+
+export function colorOf(p: DemoParcel, layer: Layer): string {
+  if (layer === "cultures") return CROP_COLOR[p.crop];
+  if (layer === "statut") return (p.verified ? STATUS.yes : STATUS.no).color;
+  return PROGRESS[p.progress].color;
+}
 
 // À cette latitude : 100 m ≈ 0,000936° de longitude et 0,000904° de latitude.
 const M_LON = 0.000936 / 100;
@@ -46,8 +76,7 @@ function rect(cx: number, cy: number, w: number, h: number): [number, number][] 
     const ry = x * Math.sin(ANGLE) + y * Math.cos(ANGLE);
     return [CENTER[0] + (cx + rx) * M_LON, CENTER[1] + (cy + ry) * M_LAT] as [number, number];
   });
-  const first = ring[0] ?? [0, 0];
-  return [...ring, first];
+  return [...ring, ring[0] ?? [0, 0]];
 }
 
 const OWNERS = [
@@ -66,38 +95,80 @@ const OWNERS = [
   "Pape Gueye",
   "Rokhaya Sy",
   "Babacar Mbaye",
+  "Aïssatou Diaw",
+  "Mamadou Sall",
+  "Coumba Ly",
+  "Alioune Ndao",
+  "Bineta Cissé",
+  "Samba Dia",
+  "Maimouna Niang",
+  "Ousseynou Ka",
 ];
+const CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const STAGES = ["Repiquage", "Entretien", "Montaison", "Épiaison"];
+const ROWS = 4;
+const COLS = 6;
 
-const CODES =
-  "3F8H2L6R 9C2D7T1M 5B6N8K4P 2H7Q4W9E 8L1R5Y3T 4J9S2D6F 6W3E8R1T 1Q5A7Z3X 7Y2U9I4O 2K8M3N6B 9P4L1K7J 5T6R2E8W 3D9F1G5H 8N2B6V4C 4X7Z1A9S".split(
-    " ",
-  );
+function code(seed: number) {
+  let s = "";
+  let x = seed * 9301 + 49297;
+  for (let i = 0; i < 8; i++) {
+    x = (x * 233280 + 12345) % 2147483647;
+    s += CHARS[x % CHARS.length];
+  }
+  return s;
+}
 
-/** Grille de casiers : 4 rangées de 4, avec un canal au milieu. */
 export const PARCELS: DemoParcel[] = (() => {
   const out: DemoParcel[] = [];
   let k = 0;
-  for (let row = 0; row < 4; row++) {
-    for (let col = 0; col < 4; col++) {
-      const featured = row === 1 && col === 2;
-      const w = 96 + ((row * 7 + col * 13) % 20);
-      const h = 104 + ((row * 11 + col * 5) % 16);
-      const cx = (col - 1.5) * 122 + (col >= 2 ? 18 : 0);
-      const cy = (1.5 - row) * 128;
+  for (let row = 0; row < ROWS; row++) {
+    for (let col = 0; col < COLS; col++) {
+      const featured = row === 1 && col === 3;
+      const n = row * COLS + col;
+      const w = 92 + ((row * 7 + col * 13) % 22);
+      const h = 100 + ((row * 11 + col * 5) % 18);
+      const cx = (col - (COLS - 1) / 2) * 120 + (col >= COLS / 2 ? 22 : -22);
+      const cy = ((ROWS - 1) / 2 - row) * 126;
       const crop: Crop = featured
         ? "riz"
-        : (row + col) % 5 === 3
+        : n % 7 === 3
           ? "oignon"
-          : (row * col) % 7 === 4
+          : n % 11 === 6
             ? "tomate"
             : "riz";
-      const code = featured ? "7K4M9X2Q" : (CODES[k] ?? "0A0A0A0A");
+      const progress: Progress = featured
+        ? "diag"
+        : n % 9 === 4
+          ? "late"
+          : n % 13 === 10
+            ? "diag"
+            : n % 8 === 7
+              ? "none"
+              : "ok";
       out.push({
-        id: `p${row}${col}`,
-        agroid: `PAI-SN-${code}`,
+        id: `p${n}`,
+        agroid: featured ? "PAI-SN-7K4M9X2Q" : `PAI-SN-${code(n + 3)}`,
+        casier: `${"ABCD"[row] ?? "A"}${col + 1}`,
         owner: featured ? "Aminata Ndiaye" : (OWNERS[k] ?? "Producteur"),
+        phone: `77 ${310 + n * 7} ${String(10 + n * 3).slice(-2)} ${String(40 + n).slice(-2)}`,
         crop,
+        variety:
+          crop === "riz"
+            ? n % 2
+              ? "Sahel 108"
+              : "Sahel 134"
+            : crop === "oignon"
+              ? "Violet de Galmi"
+              : "Mongal",
         hectares: featured ? 1.12 : Math.round(((w * h) / 10000) * 100) / 100,
+        progress,
+        verified: featured || n % 6 !== 5,
+        stage: progress === "none" ? "Aucun cycle" : (STAGES[n % STAGES.length] ?? "Entretien"),
+        lastVisit: `${(n % 9) + 2} déc.`,
+        expectedYield:
+          crop === "riz" ? 5.4 + (n % 6) / 10 : crop === "oignon" ? 22 + (n % 5) : 28 + (n % 4),
+        completeness: featured ? 86 : 43 + ((n * 17) % 50),
         featured,
         ring: rect(cx, cy, w, h),
       });
@@ -107,7 +178,9 @@ export const PARCELS: DemoParcel[] = (() => {
   return out;
 })();
 
-export const FEATURED = PARCELS.find((p) => p.featured) ?? PARCELS[0];
+export const FEATURED: DemoParcel = PARCELS.find((p) => p.featured) ?? (PARCELS[0] as DemoParcel);
+
+export const byId = (id: string | null) => PARCELS.find((p) => p.id === id) ?? null;
 
 export function centroid(ring: [number, number][]): [number, number] {
   const pts = ring.slice(0, -1);
@@ -115,3 +188,7 @@ export function centroid(ring: [number, number][]): [number, number] {
   const lat = pts.reduce((s, p) => s + p[1], 0) / pts.length;
   return [lon, lat];
 }
+
+export const TOTAL_HA = PARCELS.reduce((s, p) => s + p.hectares, 0);
+export const fmt = (n: number, d = 1) =>
+  n.toLocaleString("fr-FR", { maximumFractionDigits: d, minimumFractionDigits: d });
