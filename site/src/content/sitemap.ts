@@ -20,16 +20,20 @@ export const STATIC_PAGES = [
 
 const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-export function sitemapUrls(): string[] {
+/** `extra` : adresses des ressources publiées depuis la console (lot Ressources). */
+export function sitemapUrls(extra: string[] = []): string[] {
   return [
-    ...STATIC_PAGES,
-    ...ARTICLES.map((a) => `/ressources/blog/${a.slug}`),
-    ...NEWS.map((n) => `/ressources/actualites/${n.slug}`),
+    ...new Set([
+      ...STATIC_PAGES,
+      ...ARTICLES.map((a) => `/ressources/blog/${a.slug}`),
+      ...NEWS.map((n) => `/ressources/actualites/${n.slug}`),
+      ...extra,
+    ]),
   ];
 }
 
-export function buildSitemap(siteUrl: string): string {
-  const urls = sitemapUrls()
+export function buildSitemap(siteUrl: string, extra: string[] = []): string {
+  const urls = sitemapUrls(extra)
     .map((path) => `  <url><loc>${escape(siteUrl + (path === "/" ? "/" : path))}</loc></url>`)
     .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;

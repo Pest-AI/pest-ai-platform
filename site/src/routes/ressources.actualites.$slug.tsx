@@ -4,11 +4,13 @@ import { Nav } from "@/components/landing/Nav";
 import { Footer } from "@/components/landing/FinalCta";
 import { Meta, NewsCard, ProvisionalBadge } from "@/components/ressources/cards";
 import { Body, Breadcrumb, ReaderHeader, Share } from "@/components/ressources/Reader";
-import { formatDate, getArticleBySlug, getNews, getNewsBySlug } from "@/content/resources";
+import { fetchNewsBySlug, formatDate } from "@/content/resources";
+import { useArticles } from "@/hooks/use-articles";
+import { useNews } from "@/hooks/use-news";
 
 export const Route = createFileRoute("/ressources/actualites/$slug")({
-  loader: ({ params }) => {
-    const item = getNewsBySlug(params.slug);
+  loader: async ({ params }) => {
+    const item = await fetchNewsBySlug(params.slug);
     if (!item) throw notFound();
     return { item };
   },
@@ -69,8 +71,9 @@ export const Route = createFileRoute("/ressources/actualites/$slug")({
 
 function NewsPage() {
   const { item: n } = Route.useLoaderData();
-  const related = n.relatedArticle ? getArticleBySlug(n.relatedArticle) : undefined;
-  const others = getNews()
+  const articles = useArticles();
+  const related = n.relatedArticle ? articles.find((a) => a.slug === n.relatedArticle) : undefined;
+  const others = useNews()
     .filter((x) => x.slug !== n.slug)
     .slice(0, 3);
   return (

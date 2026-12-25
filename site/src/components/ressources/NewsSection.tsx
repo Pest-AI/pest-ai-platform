@@ -1,11 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import { Eyebrow, Reveal } from "@/components/landing/shared";
-import { formatDate, getNews } from "@/content/resources";
+import { formatDate } from "@/content/resources";
+import { useNews } from "@/hooks/use-news";
 import { Meta, NewsCard, ProvisionalBadge } from "./cards";
 
 export function NewsSection() {
-  const [featured, ...rest] = getNews();
+  const [featured, ...rest] = useNews();
   // Pas d'actualité officielle validée : la section ne s'affiche pas (pas de bloc « Bientôt »).
   if (!featured) return null;
   return (

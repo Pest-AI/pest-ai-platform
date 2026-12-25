@@ -333,8 +333,14 @@ export const ANNOUNCEMENTS: Announcement[] = [
   },
 ];
 
-/* ---------- Articles published from the team space (/admin) ---------- */
+/* ---------- Lot Ressources : ressources publiées depuis la console PEST AI ---------- */
 import cooperative from "@/assets/cooperative-clean.jpg";
+import {
+  fetchRemoteList,
+  fetchRemoteOne,
+  remoteCoverUrl,
+  type RemoteResource,
+} from "@/lib/remote-resources";
 
 /** Site photos the team can pick as a cover without uploading anything. */
 export const COVER_CHOICES: { key: string; label: string; src: string }[] = [
@@ -347,41 +353,66 @@ export const resolveCover = (value: string | null | undefined) =>
   COVER_CHOICES.find((c) => c.key === value)?.src ??
   (value && /^https:\/\//.test(value) ? value : aerialPlots);
 
-type ArticleRow = {
-  slug: string;
-  title: string;
-  category: string;
-  published_on: string;
-  author: string;
-  excerpt: string;
-  intro: string;
-  cover_url: string | null;
-  cover_alt: string;
-  sections: unknown;
-  sources: unknown;
-};
+const asBlogCategory = (c: string): BlogCategory =>
+  (BLOG_CATEGORIES as readonly string[]).includes(c) ? (c as BlogCategory) : BLOG_CATEGORIES[0];
+const asNewsCategory = (c: string): NewsCategory =>
+  (NEWS_CATEGORIES as readonly string[]).includes(c) ? (c as NewsCategory) : NEWS_CATEGORIES[0];
+const remoteCover = (r: RemoteResource) =>
+  r.has_cover_image ? remoteCoverUrl(r) : resolveCover(r.cover_choice);
 
-export const rowToArticle = (r: ArticleRow): Article => ({
+/** Ressource publiée dans la console PEST AI, au format des pages du site. */
+export const remoteToArticle = (r: RemoteResource): Article => ({
   slug: r.slug,
   title: r.title,
-  category: (BLOG_CATEGORIES as readonly string[]).includes(r.category)
-    ? (r.category as BlogCategory)
-    : BLOG_CATEGORIES[0],
-  date: r.published_on,
+  category: asBlogCategory(r.category),
+  date: r.published_at.slice(0, 10),
   author: r.author,
   excerpt: r.excerpt,
   intro: r.intro,
-  cover: resolveCover(r.cover_url),
+  cover: remoteCover(r),
   coverAlt: r.cover_alt,
-  sections: Array.isArray(r.sections) ? (r.sections as ContentSection[]) : [],
-  sources: Array.isArray(r.sources) ? (r.sources as Article["sources"]) : [],
+  sections: r.sections,
+  sources: r.sources,
 });
 
-/** Articles publiés. Lot Site 2 : ceux de l'équipe viendront de l'API PEST AI. */
+export const remoteToNews = (r: RemoteResource): NewsItem => ({
+  slug: r.slug,
+  title: r.title,
+  category: asNewsCategory(r.category),
+  date: r.published_at.slice(0, 10),
+  excerpt: r.excerpt,
+  cover: remoteCover(r),
+  coverAlt: r.cover_alt,
+  provisional: false,
+  context: r.intro,
+  sections: r.sections,
+  ...(r.related_slug ? { relatedArticle: r.related_slug } : {}),
+});
+
+/** Les ressources de la console remplacent les articles fondateurs de même adresse. */
+function merge<T extends { slug: string; date: string }>(remote: T[] | null, local: T[]): T[] {
+  if (!remote) return [...local].sort(byDateDesc);
+  const seen = new Set(remote.map((r) => r.slug));
+  return [...remote, ...local.filter((l) => !seen.has(l.slug))].sort(byDateDesc);
+}
+
+/** Articles publiés : ceux de la console PEST AI, puis les articles fondateurs. */
 export async function fetchAllArticles(): Promise<Article[]> {
-  return getArticles();
+  const remote = await fetchRemoteList("blog");
+  return merge(remote?.map(remoteToArticle) ?? null, ARTICLES);
 }
 
 export async function fetchArticleBySlug(slug: string): Promise<Article | undefined> {
-  return getArticleBySlug(slug);
+  const remote = await fetchRemoteOne("blog", slug);
+  return remote ? remoteToArticle(remote) : getArticleBySlug(slug);
+}
+
+export async function fetchAllNews(): Promise<NewsItem[]> {
+  const remote = await fetchRemoteList("news");
+  return merge(remote?.map(remoteToNews) ?? null, NEWS);
+}
+
+export async function fetchNewsBySlug(slug: string): Promise<NewsItem | undefined> {
+  const remote = await fetchRemoteOne("news", slug);
+  return remote ? remoteToNews(remote) : getNewsBySlug(slug);
 }

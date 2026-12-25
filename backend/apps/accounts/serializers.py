@@ -34,6 +34,9 @@ class MeSerializer(serializers.ModelSerializer):
 
     memberships = serializers.SerializerMethodField()
     is_platform_admin = serializers.SerializerMethodField()
+    is_content_editor = serializers.SerializerMethodField(
+        help_text="Lot Ressources : peut rédiger les ressources du site (super-admin ou rédacteur)."
+    )
     has_pin = serializers.SerializerMethodField(help_text="Lot 19G : un code PIN est choisi.")
     mfa_enabled = serializers.SerializerMethodField(
         help_text="Double authentification de la console activée."
@@ -55,6 +58,7 @@ class MeSerializer(serializers.ModelSerializer):
             "date_joined",
             "memberships",
             "is_platform_admin",
+            "is_content_editor",
             "has_pin",
             "mfa_enabled",
             "mfa_recovery_codes_left",
@@ -85,6 +89,11 @@ class MeSerializer(serializers.ModelSerializer):
         from apps.organizations.selectors import has_active_platform_role
 
         return has_active_platform_role(obj)
+
+    def get_is_content_editor(self, obj) -> bool:
+        from apps.site_content.permissions import is_editor
+
+        return is_editor(obj)
 
     def validate_email(self, value):
         if not value:

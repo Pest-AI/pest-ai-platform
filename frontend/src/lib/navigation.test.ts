@@ -5,6 +5,7 @@ import {
   ADMIN_SETTINGS,
   AGRONOMY_NAV,
   COOPERATIVE_NAV,
+  EDITORIAL_NAV,
   ONG_NAV,
   KNOWLEDGE_TABS,
   activeItem,
@@ -100,5 +101,13 @@ describe("onglets des référentiels dans la console (lot 33)", () => {
     expect(labelOf(ONG_NAV, "/programme/rapports/abc")).toBe(
       "Rapports bailleurs",
     );
+  });
+});
+
+describe("ressources du site (lot Ressources)", () => {
+  it("range la rédaction dans Organisations, et réduit la console d'un rédacteur à elle", () => {
+    const orgs = ADMIN_NAV.flatMap((s) => s.items).find((i) => i.label === "Organisations");
+    expect(activeTab(orgs?.tabs ?? [], "/admin/ressources/abc")?.label).toBe("Ressources du site");
+    expect(EDITORIAL_NAV.flatMap((s) => s.items).map((i) => i.href)).toEqual(["/admin/ressources"]);
   });
 });

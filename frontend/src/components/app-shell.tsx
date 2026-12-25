@@ -1,5 +1,6 @@
 import {
   Bell,
+  Newspaper,
   BookOpen,
   Building2,
   CalendarRange,
@@ -43,6 +44,7 @@ import {
   ADMIN_SETTINGS,
   AGRONOMY_NAV,
   COOPERATIVE_NAV,
+  EDITORIAL_NAV,
   ONG_NAV,
   KNOWLEDGE_ITEM,
   activeItem,
@@ -59,6 +61,7 @@ import { cn } from "@/lib/utils";
 
 const ICONS: Record<NavIcon, React.ComponentType<{ className?: string }>> = {
   home: LayoutGrid,
+  newspaper: Newspaper,
   fingerprint: Fingerprint,
   users: Users,
   layers: Layers,
@@ -345,7 +348,7 @@ function SidebarContent({
       </nav>
 
       <div className="space-y-1 border-t border-white/10 p-4">
-        {console ? (
+        {console && nav !== EDITORIAL_NAV ? (
           <NavLink
             item={ADMIN_SETTINGS}
             active={current === ADMIN_SETTINGS}
@@ -407,7 +410,9 @@ export async function AppShell({
   children: React.ReactNode;
 }) {
   const label = spaceLabel ?? `Espace ${workspace.roleLabel}`;
-  const console = nav === ADMIN_NAV;
+  // Lot Ressources : la rédaction du site (rédacteurs sans rôle de plateforme) garde l'habillage
+  // de la console, sans campagne, sans référentiels et sans paramètres.
+  const console = nav === ADMIN_NAV || nav === EDITORIAL_NAV;
   // Lot 43A : l'espace d'une organisation porteuse n'a ni campagne ni référentiel.
   const ong = nav === ONG_NAV;
   // Console d'administration : pas de campagne. Ailleurs : campagne choisie dans la barre latérale.

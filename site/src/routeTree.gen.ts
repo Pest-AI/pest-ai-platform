@@ -24,7 +24,9 @@ import { Route as ProduitRouteImport } from './routes/produit'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SolutionsRouteImport } from './routes/solutions'
 import { Route as ApiCandidatureRouteImport } from './routes/api/candidature'
+import { Route as ApiCouvertureRessourceRouteImport } from './routes/api/couverture-ressource'
 import { Route as ApiDemandeRouteImport } from './routes/api/demande'
+import { Route as ApiRessourcesRouteImport } from './routes/api/ressources'
 import { Route as RessourcesIndexRouteImport } from './routes/ressources.index'
 import { Route as PartenairesFournisseursIndexRouteImport } from './routes/partenaires.fournisseurs.index'
 import { Route as PartenairesFournisseursCandidatureRouteImport } from './routes/partenaires.fournisseurs.candidature'
@@ -106,9 +108,19 @@ const ApiCandidatureRoute = ApiCandidatureRouteImport.update({
   path: '/api/candidature',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCouvertureRessourceRoute = ApiCouvertureRessourceRouteImport.update({
+  id: '/api/couverture-ressource',
+  path: '/api/couverture-ressource',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiDemandeRoute = ApiDemandeRouteImport.update({
   id: '/api/demande',
   path: '/api/demande',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRessourcesRoute = ApiRessourcesRouteImport.update({
+  id: '/api/ressources',
+  path: '/api/ressources',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RessourcesIndexRoute = RessourcesIndexRouteImport.update({
@@ -156,7 +168,9 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solutions': typeof SolutionsRoute
   '/api/candidature': typeof ApiCandidatureRoute
+  '/api/couverture-ressource': typeof ApiCouvertureRessourceRoute
   '/api/demande': typeof ApiDemandeRoute
+  '/api/ressources': typeof ApiRessourcesRoute
   '/ressources/': typeof RessourcesIndexRoute
   '/partenaires/fournisseurs/candidature': typeof PartenairesFournisseursCandidatureRoute
   '/ressources/actualites/$slug': typeof RessourcesActualitesSlugRoute
@@ -179,7 +193,9 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solutions': typeof SolutionsRoute
   '/api/candidature': typeof ApiCandidatureRoute
+  '/api/couverture-ressource': typeof ApiCouvertureRessourceRoute
   '/api/demande': typeof ApiDemandeRoute
+  '/api/ressources': typeof ApiRessourcesRoute
   '/ressources': typeof RessourcesIndexRoute
   '/partenaires/fournisseurs/candidature': typeof PartenairesFournisseursCandidatureRoute
   '/ressources/actualites/$slug': typeof RessourcesActualitesSlugRoute
@@ -203,7 +219,9 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solutions': typeof SolutionsRoute
   '/api/candidature': typeof ApiCandidatureRoute
+  '/api/couverture-ressource': typeof ApiCouvertureRessourceRoute
   '/api/demande': typeof ApiDemandeRoute
+  '/api/ressources': typeof ApiRessourcesRoute
   '/ressources/': typeof RessourcesIndexRoute
   '/partenaires/fournisseurs/candidature': typeof PartenairesFournisseursCandidatureRoute
   '/ressources/actualites/$slug': typeof RessourcesActualitesSlugRoute
@@ -228,7 +246,9 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/solutions'
     | '/api/candidature'
+    | '/api/couverture-ressource'
     | '/api/demande'
+    | '/api/ressources'
     | '/ressources/'
     | '/partenaires/fournisseurs/candidature'
     | '/ressources/actualites/$slug'
@@ -251,7 +271,9 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/solutions'
     | '/api/candidature'
+    | '/api/couverture-ressource'
     | '/api/demande'
+    | '/api/ressources'
     | '/ressources'
     | '/partenaires/fournisseurs/candidature'
     | '/ressources/actualites/$slug'
@@ -274,7 +296,9 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/solutions'
     | '/api/candidature'
+    | '/api/couverture-ressource'
     | '/api/demande'
+    | '/api/ressources'
     | '/ressources/'
     | '/partenaires/fournisseurs/candidature'
     | '/ressources/actualites/$slug'
@@ -298,7 +322,9 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SolutionsRoute: typeof SolutionsRoute
   ApiCandidatureRoute: typeof ApiCandidatureRoute
+  ApiCouvertureRessourceRoute: typeof ApiCouvertureRessourceRoute
   ApiDemandeRoute: typeof ApiDemandeRoute
+  ApiRessourcesRoute: typeof ApiRessourcesRoute
   RessourcesIndexRoute: typeof RessourcesIndexRoute
   PartenairesFournisseursCandidatureRoute: typeof PartenairesFournisseursCandidatureRoute
   RessourcesActualitesSlugRoute: typeof RessourcesActualitesSlugRoute
@@ -413,11 +439,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCandidatureRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/couverture-ressource': {
+      id: '/api/couverture-ressource'
+      path: '/api/couverture-ressource'
+      fullPath: '/api/couverture-ressource'
+      preLoaderRoute: typeof ApiCouvertureRessourceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/demande': {
       id: '/api/demande'
       path: '/api/demande'
       fullPath: '/api/demande'
       preLoaderRoute: typeof ApiDemandeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/ressources': {
+      id: '/api/ressources'
+      path: '/api/ressources'
+      fullPath: '/api/ressources'
+      preLoaderRoute: typeof ApiRessourcesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ressources/': {
@@ -474,7 +514,9 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SolutionsRoute: SolutionsRoute,
   ApiCandidatureRoute: ApiCandidatureRoute,
+  ApiCouvertureRessourceRoute: ApiCouvertureRessourceRoute,
   ApiDemandeRoute: ApiDemandeRoute,
+  ApiRessourcesRoute: ApiRessourcesRoute,
   RessourcesIndexRoute: RessourcesIndexRoute,
   PartenairesFournisseursCandidatureRoute:
     PartenairesFournisseursCandidatureRoute,
