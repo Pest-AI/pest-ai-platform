@@ -25,7 +25,7 @@ import { DEMO_URL, offerUrl, type OfferId } from "@/lib/contact";
 
 const TITLE = "Offres PEST AI — Tool, Bennoo, Dimbali, Mbay, Kóolute";
 const DESCRIPTION =
-  "Les offres PEST AI : Tool (pilote), Bennoo (coopératives), Dimbali (ONG et programmes), Mbay (agro-industrie) et Kóolute (financement, score SFA). Fonctionnalités incluses, mise en place sur devis.";
+  "Les offres PEST AI : Tool (pilote), Bennoo (coopératives), Dimbali (ONG et programmes), Mbay (agro-industrie) et Kóolute (financement, score SFA). Fonctionnalités incluses et accompagnement à la mise en place.";
 
 export const Route = createFileRoute("/offres")({
   head: () => ({
@@ -43,10 +43,8 @@ export const Route = createFileRoute("/offres")({
 type Offer = {
   id: OfferId;
   icon: LucideIcon;
-  /** Nom commercial, en wolof. */
+  /** Nom commercial de l'offre. */
   brand: string;
-  /** Sens du nom, en français. */
-  meaning: string;
   name: string;
   who: string;
   pitch: string;
@@ -61,7 +59,6 @@ const OFFERS: Offer[] = [
   {
     id: "pilote",
     brand: "Tool",
-    meaning: "le champ",
     icon: Sparkles,
     name: "Pilote",
     who: "Toute organisation qui découvre PEST AI",
@@ -90,7 +87,6 @@ const OFFERS: Offer[] = [
   {
     id: "cooperative",
     brand: "Bennoo",
-    meaning: "l'union",
     icon: Users,
     name: "Coopérative",
     who: "Coopératives et unions de producteurs",
@@ -119,7 +115,6 @@ const OFFERS: Offer[] = [
   {
     id: "programme",
     brand: "Dimbali",
-    meaning: "aider, soutenir",
     icon: HandHeart,
     name: "Programme",
     who: "ONG, projets de développement et institutions",
@@ -148,7 +143,6 @@ const OFFERS: Offer[] = [
   {
     id: "agro-industrie",
     brand: "Mbay",
-    meaning: "la culture de la terre",
     icon: Factory,
     name: "Agro-industrie",
     who: "Rizeries, transformateurs, exportateurs, sociétés semencières",
@@ -177,7 +171,6 @@ const OFFERS: Offer[] = [
   {
     id: "financement",
     brand: "Kóolute",
-    meaning: "la confiance",
     icon: Banknote,
     name: "Financement (SFA)",
     who: "Banques, IMF et assureurs agricoles",
@@ -278,12 +271,13 @@ function OffersPage() {
             <Reveal className="max-w-3xl">
               <Eyebrow tone="light">Offres</Eyebrow>
               <h1 className="mt-5 text-4xl leading-[1.04] md:text-6xl">
-                Une offre pour chaque organisation agricole.
+                Des offres conçues pour chaque acteur de la filière agricole.
               </h1>
               <p className="mt-6 max-w-2xl text-lg leading-relaxed text-on-dark-soft">
-                Cinq offres aux noms wolof, pensées pour chaque organisation agricole. Choisissez la
-                vôtre : nous vous recontactons pour la mettre en place sur vos producteurs. Le
-                producteur, lui, ne paie jamais.
+                Coopératives, programmes de développement, agro-industriels et institutions
+                financières : chaque offre combine la plateforme PEST AI OS, l'application terrain
+                et l'accompagnement de nos équipes. Choisissez la vôtre, nous préparons avec vous sa
+                mise en place.
               </p>
             </Reveal>
             <nav aria-label="Offres" className="mt-10 flex flex-wrap gap-2">
@@ -338,7 +332,7 @@ function OffersPage() {
                           : "mt-2 text-sm text-ink-soft"
                       }
                     >
-                      Offre {o.name} · <em>« {o.meaning} »</em> en wolof
+                      Offre {o.name}
                     </p>
                     <p
                       className={

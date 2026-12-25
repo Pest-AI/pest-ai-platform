@@ -122,6 +122,8 @@ const SCENES: Scene[] = [
 ];
 
 const noop = () => {};
+/** Largeur à laquelle la scène est dessinée ; elle est réduite si l'écran est plus étroit. */
+const DESIGN_WIDTH = 1152;
 
 export function ProductMockup() {
   const [index, setIndex] = useState(0);
@@ -130,6 +132,28 @@ export function ProductMockup() {
   const [visible, setVisible] = useState(true);
   const root = useRef<HTMLDivElement>(null);
   const elapsedRef = useRef(0);
+  const frame = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+  const [natural, setNatural] = useState(0);
+
+  // Mise à l'échelle : la scène garde sa mise en page d'ordinateur sur tous les écrans.
+  useEffect(() => {
+    const outer = frame.current;
+    const inner = stage.current;
+    if (!outer || !inner || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      setScale(Math.min(1, outer.clientWidth / DESIGN_WIDTH));
+      setNatural(inner.offsetHeight);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(outer);
+    ro.observe(inner);
+    return () => ro.disconnect();
+  }, []);
+  // Hauteur réservée dès le premier affichage (rapport largeur / hauteur de la scène).
+  const ratio = `${DESIGN_WIDTH} / ${natural || 680}`;
 
   // Le film ne tourne que s'il est à l'écran et que l'onglet est actif.
   useEffect(() => {
@@ -222,67 +246,76 @@ export function ProductMockup() {
         <div className="mt-3 min-h-[2.75rem] sm:mt-4">{caption}</div>
       </div>
 
-      {/* Scène : un ordinateur portable (Web OS) et le téléphone posé devant (app terrain). */}
-      <div className="relative mx-auto mt-6 max-w-[72rem] lg:pr-[13.5rem]">
+      {/* Scène : un ordinateur portable (Web OS) et le téléphone posé devant (app terrain).
+          Dessinée à taille d'ordinateur, puis réduite pour tenir sur les petits écrans. */}
+      <div
+        ref={frame}
+        className="relative mx-auto mt-6 max-w-[72rem] overflow-hidden"
+        style={{ aspectRatio: ratio }}
+      >
         <div
+          ref={stage}
           inert
           aria-hidden
-          className={cn(
-            "select-none transition duration-700",
-            scene.focus === "web" ? "" : "hidden lg:block lg:brightness-[.85]",
-          )}
+          className="absolute top-0 left-0 select-none"
+          style={{ width: DESIGN_WIDTH, transform: `scale(${scale})`, transformOrigin: "top left" }}
         >
-          {/* Écran */}
-          <div className="relative rounded-t-[1.4rem] bg-[#101412] p-2 pt-6 shadow-2xl ring-1 ring-white/15 sm:p-3 sm:pt-7">
-            <span
-              aria-hidden
-              className="absolute top-2.5 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-white/25 sm:top-3"
-            />
-            <div className="h-[26rem] overflow-hidden rounded-md sm:h-[32rem] lg:h-[35rem]">
-              <WebOs
-                screen={f.screen}
-                setScreen={noop}
-                selected={f.selected}
-                setSelected={noop}
-                validated={f.validated}
-                validate={noop}
-              />
+          <div className="pr-[13.5rem] pb-8">
+            <div
+              className={cn(
+                "transition duration-700",
+                scene.focus === "web" ? "" : "brightness-[.85]",
+              )}
+            >
+              {/* Écran */}
+              <div className="relative rounded-t-[1.4rem] bg-[#101412] p-3 pt-7 shadow-2xl ring-1 ring-white/15">
+                <span
+                  aria-hidden
+                  className="absolute top-3 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-white/25"
+                />
+                <div className="h-[35rem] overflow-hidden rounded-md">
+                  <WebOs
+                    screen={f.screen}
+                    setScreen={noop}
+                    selected={f.selected}
+                    setSelected={noop}
+                    validated={f.validated}
+                    validate={noop}
+                  />
+                </div>
+              </div>
+              {/* Socle */}
+              <div className="relative -mx-[3%] h-4 rounded-b-[1rem] bg-gradient-to-b from-[#dfe5e1] to-[#9aa39e] shadow-[0_18px_30px_-12px_rgba(0,0,0,0.55)]">
+                <span
+                  aria-hidden
+                  className="absolute top-0 left-1/2 h-1.5 w-32 -translate-x-1/2 rounded-b-lg bg-[#8b948f]"
+                />
+              </div>
             </div>
           </div>
-          {/* Socle */}
-          <div className="relative -mx-[3%] h-3.5 rounded-b-[1rem] bg-gradient-to-b from-[#dfe5e1] to-[#9aa39e] shadow-[0_18px_30px_-12px_rgba(0,0,0,0.55)] sm:h-4">
-            <span
-              aria-hidden
-              className="absolute top-0 left-1/2 h-1.5 w-24 -translate-x-1/2 rounded-b-lg bg-[#8b948f] sm:w-32"
-            />
-          </div>
-        </div>
 
-        <div
-          inert
-          aria-hidden
-          className={cn(
-            "mx-auto w-full max-w-[15rem] select-none transition duration-700 lg:absolute lg:right-0 lg:bottom-[-1.5rem] lg:mx-0",
-            scene.focus === "phone"
-              ? "lg:scale-[1.04]"
-              : "hidden lg:block lg:scale-100 lg:brightness-[.85]",
-          )}
-        >
           <div
             className={cn(
-              "rounded-[2.3rem] bg-black p-2 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)] ring-2 transition duration-700",
-              scene.focus === "phone" ? "ring-os-gold/70" : "ring-white/15",
+              "absolute right-0 bottom-0 w-[15rem] origin-bottom-right transition duration-700",
+              scene.focus === "phone" ? "scale-[1.04]" : "brightness-[.85]",
             )}
           >
-            <div className="h-[30rem] overflow-hidden rounded-[1.9rem] lg:h-[31rem]">
-              <PhoneApp
-                mode={f.mode}
-                view={f.view}
-                photo={f.photo}
-                selected={f.selected}
-                setSelected={noop}
-                validated={f.validated}
-              />
+            <div
+              className={cn(
+                "rounded-[2.3rem] bg-black p-2 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)] ring-2 transition duration-700",
+                scene.focus === "phone" ? "ring-os-gold/70" : "ring-white/15",
+              )}
+            >
+              <div className="h-[31rem] overflow-hidden rounded-[1.9rem]">
+                <PhoneApp
+                  mode={f.mode}
+                  view={f.view}
+                  photo={f.photo}
+                  selected={f.selected}
+                  setSelected={noop}
+                  validated={f.validated}
+                />
+              </div>
             </div>
           </div>
         </div>
