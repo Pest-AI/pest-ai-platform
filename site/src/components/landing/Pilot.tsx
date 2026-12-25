@@ -1,5 +1,4 @@
 import { Eyebrow, PillLink, Reveal } from "./shared";
-import { DEMO_URL } from "@/lib/contact";
 
 const STEPS = [
   {
@@ -51,8 +50,8 @@ export function Pilot() {
           ))}
         </ol>
         <div className="mt-12">
-          <PillLink href={DEMO_URL} tone="light">
-            Préparer un pilote avec nous
+          <PillLink href="/offres" tone="light">
+            Voir les offres et le pilote
           </PillLink>
         </div>
       </div>

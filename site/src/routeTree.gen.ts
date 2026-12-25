@@ -18,6 +18,7 @@ import { Route as CooperativesRouteImport } from './routes/cooperatives'
 import { Route as FinanceRouteImport } from './routes/finance'
 import { Route as InstitutionsRouteImport } from './routes/institutions'
 import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
+import { Route as OffresRouteImport } from './routes/offres'
 import { Route as OngRouteImport } from './routes/ong'
 import { Route as ProduitRouteImport } from './routes/produit'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
@@ -73,6 +74,11 @@ const InstitutionsRoute = InstitutionsRouteImport.update({
 const MentionsLegalesRoute = MentionsLegalesRouteImport.update({
   id: '/mentions-legales',
   path: '/mentions-legales',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OffresRoute = OffresRouteImport.update({
+  id: '/offres',
+  path: '/offres',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OngRoute = OngRouteImport.update({
@@ -144,6 +150,7 @@ export interface FileRoutesByFullPath {
   '/finance': typeof FinanceRoute
   '/institutions': typeof InstitutionsRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/offres': typeof OffresRoute
   '/ong': typeof OngRoute
   '/produit': typeof ProduitRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -166,6 +173,7 @@ export interface FileRoutesByTo {
   '/finance': typeof FinanceRoute
   '/institutions': typeof InstitutionsRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/offres': typeof OffresRoute
   '/ong': typeof OngRoute
   '/produit': typeof ProduitRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -189,6 +197,7 @@ export interface FileRoutesById {
   '/finance': typeof FinanceRoute
   '/institutions': typeof InstitutionsRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/offres': typeof OffresRoute
   '/ong': typeof OngRoute
   '/produit': typeof ProduitRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -213,6 +222,7 @@ export interface FileRouteTypes {
     | '/finance'
     | '/institutions'
     | '/mentions-legales'
+    | '/offres'
     | '/ong'
     | '/produit'
     | '/sitemap.xml'
@@ -235,6 +245,7 @@ export interface FileRouteTypes {
     | '/finance'
     | '/institutions'
     | '/mentions-legales'
+    | '/offres'
     | '/ong'
     | '/produit'
     | '/sitemap.xml'
@@ -257,6 +268,7 @@ export interface FileRouteTypes {
     | '/finance'
     | '/institutions'
     | '/mentions-legales'
+    | '/offres'
     | '/ong'
     | '/produit'
     | '/sitemap.xml'
@@ -280,6 +292,7 @@ export interface RootRouteChildren {
   FinanceRoute: typeof FinanceRoute
   InstitutionsRoute: typeof InstitutionsRoute
   MentionsLegalesRoute: typeof MentionsLegalesRoute
+  OffresRoute: typeof OffresRoute
   OngRoute: typeof OngRoute
   ProduitRoute: typeof ProduitRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
@@ -356,6 +369,13 @@ declare module '@tanstack/react-router' {
       path: '/mentions-legales'
       fullPath: '/mentions-legales'
       preLoaderRoute: typeof MentionsLegalesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/offres': {
+      id: '/offres'
+      path: '/offres'
+      fullPath: '/offres'
+      preLoaderRoute: typeof OffresRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ong': {
@@ -448,6 +468,7 @@ const rootRouteChildren: RootRouteChildren = {
   FinanceRoute: FinanceRoute,
   InstitutionsRoute: InstitutionsRoute,
   MentionsLegalesRoute: MentionsLegalesRoute,
+  OffresRoute: OffresRoute,
   OngRoute: OngRoute,
   ProduitRoute: ProduitRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
