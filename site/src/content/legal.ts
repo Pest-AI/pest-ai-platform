@@ -1,6 +1,6 @@
 /**
  * Textes légaux du site (lot Site 4A). Les informations de la société marquées TODO sont à
- * compléter par Ecliptix SAS avant la mise en ligne publique ; elles s'affichent surlignées tant
+ * compléter par PEST AI SAS avant la mise en ligne publique ; elles s'affichent surlignées tant
  * qu'elles ne sont pas remplies. Textes à faire relire par un juriste.
  */
 
@@ -8,9 +8,8 @@
 export const TODO = "[à compléter]";
 
 export const COMPANY = {
-  name: "Ecliptix SAS",
+  name: "PEST AI SAS",
   form: "Société par actions simplifiée",
-  capital: TODO, // ex. « 1 000 000 FCFA »
   rccm: "SN.STL.2026.A.3114",
   ninea: "013503893",
   address: "Cité Vauvert, Saint-Louis, Sénégal",
@@ -28,7 +27,7 @@ export const MENTIONS: LegalSection[] = [
   {
     title: "Éditeur du site",
     paragraphs: [
-      `Le site pestai.africa est édité par ${COMPANY.name}, ${COMPANY.form.toLowerCase()} au capital de ${COMPANY.capital}, immatriculée au RCCM sous le numéro ${COMPANY.rccm}, NINEA ${COMPANY.ninea}.`,
+      `Le site pestai.africa est édité par ${COMPANY.name}, ${COMPANY.form.toLowerCase()} immatriculée au RCCM sous le numéro ${COMPANY.rccm}, NINEA ${COMPANY.ninea}.`,
       `Siège : ${COMPANY.address}. Téléphone : ${COMPANY.phone}. E-mail : ${COMPANY.email}.`,
       `Directeur ou directrice de la publication : ${COMPANY.director}.`,
     ],

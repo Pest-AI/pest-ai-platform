@@ -43,12 +43,13 @@ export function AboutStory() {
               </Reveal>
               <Reveal delay={100} className="rounded-[2rem] bg-forest p-8 text-on-dark md:p-12">
                 <p className="text-sm font-semibold uppercase tracking-[0.18em] text-sun">
-                  Ecliptix SAS
+                  Écosystème Ecliptix
                 </p>
                 <p className="mt-4 text-lg leading-relaxed text-on-dark-soft">
-                  Au sein d'Ecliptix SAS, PEST AI est le pôle AgriTech et d'intelligence agricole.
-                  Il s'appuie sur la rigueur d'ingénierie et l'expertise en données d'Ecliptix, tout
-                  en gardant sa propre identité et sa vocation : servir les producteurs.
+                  Au sein de l'écosystème Ecliptix, PEST AI est le pôle AgriTech et d'intelligence
+                  agricole. Il s'appuie sur la rigueur d'ingénierie et l'expertise en données
+                  d'Ecliptix, tout en gardant sa propre identité et sa vocation : servir les
+                  producteurs.
                 </p>
               </Reveal>
             </div>
