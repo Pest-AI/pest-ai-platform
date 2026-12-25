@@ -62,6 +62,8 @@ type FooterLink =
       label: string;
       page:
         | "/about"
+        | "/produit"
+        | "/finance"
         | "/cooperatives"
         | "/ong"
         | "/institutions"
@@ -75,11 +77,11 @@ const FOOTER_COLS: { title: string; links: FooterLink[] }[] = [
   {
     title: "Plateforme",
     links: [
-      { label: "PEST AI OS", hash: "os" },
-      { label: "AgroID", hash: "ecosysteme" },
-      { label: "PEST AI Cloud", hash: "ecosysteme" },
-      { label: "AgroShield", hash: "ecosysteme" },
-      { label: "Fary TTS", hash: "ecosysteme" },
+      { label: "Démo interactive", hash: "demo" },
+      { label: "Pourquoi PEST AI", hash: "pourquoi" },
+      { label: "Le produit", page: "/produit" },
+      { label: "AgroID, SFA, Fary", page: "/produit", pageHash: "composants" },
+      { label: "Données et sécurité", page: "/produit", pageHash: "donnees" },
     ],
   },
   {
@@ -88,6 +90,7 @@ const FOOTER_COLS: { title: string; links: FooterLink[] }[] = [
       { label: "Coopératives", page: "/cooperatives" },
       { label: "ONG et programmes", page: "/ong" },
       { label: "Institutions et bailleurs", page: "/institutions" },
+      { label: "Banques, IMF et assureurs", page: "/finance" },
       { label: "Fournisseurs partenaires", page: "/partenaires/fournisseurs" },
     ],
   },

@@ -16,7 +16,8 @@ export type ClientPageProps = {
   after: string[];
   benefitsTitle: string;
   benefits: Benefit[];
-  proof: { title: string; text: string; visual: ReactNode };
+  /** `wide` : visuel sur toute la largeur, sous le texte (écrans riches comme le SFA). */
+  proof: { title: string; text: string; visual: ReactNode; wide?: boolean };
   second?: { eyebrow: string; title: string; text: string; points: string[]; visual: ReactNode };
   includedTitle: string;
   included: string[];
@@ -123,13 +124,21 @@ export function ClientPage(p: ClientPageProps) {
 
       {/* Preuve */}
       <section id="preuve" className="scroll-mt-24 bg-mist px-5 py-20 md:px-10 md:py-28">
-        <div className="mx-auto grid max-w-[88rem] items-center gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)] lg:gap-16">
-          <Reveal>
+        <div
+          className={
+            p.proof.wide
+              ? "mx-auto grid max-w-[88rem] gap-10 lg:gap-12"
+              : "mx-auto grid max-w-[88rem] items-center gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)] lg:gap-16"
+          }
+        >
+          <Reveal className={p.proof.wide ? "max-w-3xl" : ""}>
             <Eyebrow>La preuve, dans le produit</Eyebrow>
             <h2 className="mt-5 text-4xl leading-[1.05] md:text-5xl">{p.proof.title}</h2>
             <p className="mt-6 text-lg leading-relaxed text-ink-soft">{p.proof.text}</p>
           </Reveal>
-          <Reveal delay={120}>{p.proof.visual}</Reveal>
+          <Reveal delay={120} className="min-w-0">
+            {p.proof.visual}
+          </Reveal>
         </div>
       </section>
 

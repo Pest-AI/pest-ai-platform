@@ -50,7 +50,7 @@ function InstitutionsPage() {
         {
           icon: Landmark,
           title: "Un socle pour décider",
-          text: "Des données structurées pour cibler les interventions et, demain, appuyer le financement et l'assurance agricoles.",
+          text: "Des données structurées pour cibler les interventions et appuyer le financement et l'assurance agricoles, avec le score SFA.",
         },
       ]}
       proof={{

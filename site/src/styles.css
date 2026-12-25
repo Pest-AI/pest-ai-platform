@@ -96,6 +96,7 @@
   --animate-travel: travel 5s cubic-bezier(0.6, 0, 0.4, 1) infinite;
   --animate-scan: scan 7s cubic-bezier(0.45, 0, 0.55, 1) infinite;
   --animate-sweep: sweep 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  --animate-halo: halo 1.6s ease-out infinite;
 }
 
 :root {
@@ -352,6 +353,16 @@
   to {
     left: calc(100% - 7rem);
     opacity: 0;
+  }
+}
+
+/* Démo cliquable : halo autour du bouton à toucher. */
+@keyframes halo {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--sun) 70%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 14px color-mix(in oklab, var(--sun) 0%, transparent);
   }
 }
 

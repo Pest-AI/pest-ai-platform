@@ -28,6 +28,10 @@ const FAQS: { q: string; a: string }[] = [
     a: "Chaque personne ne voit que ce que son rôle autorise. Les ONG et les institutions voient des chiffres agrégés par coopérative, et tout chiffre portant sur moins de 5 personnes est masqué. Aucune donnée agricole n'est vendue ni cédée à des tiers à des fins publicitaires.",
   },
   {
+    q: "Les banques et les assureurs voient-ils les données des producteurs ?",
+    a: "Seulement avec l'accord du producteur, pour une demande précise. Le score SFA leur explique, facteur par facteur, ce qui rend un producteur fiable ; la décision de crédit ou d'indemnisation reste la leur.",
+  },
+  {
     q: "Comment déployer PEST AI dans ma coopérative ou mon programme ?",
     a: "Par un pilote sur une campagne : cadrage, enrôlement des producteurs et de leurs parcelles, suivi de la campagne, puis bilan. Contactez-nous pour le préparer ensemble.",
   },

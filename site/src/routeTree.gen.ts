@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CooperativesRouteImport } from './routes/cooperatives'
+import { Route as FinanceRouteImport } from './routes/finance'
 import { Route as InstitutionsRouteImport } from './routes/institutions'
 import { Route as OngRouteImport } from './routes/ong'
 import { Route as ProduitRouteImport } from './routes/produit'
@@ -41,6 +42,11 @@ const ContactRoute = ContactRouteImport.update({
 const CooperativesRoute = CooperativesRouteImport.update({
   id: '/cooperatives',
   path: '/cooperatives',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FinanceRoute = FinanceRouteImport.update({
+  id: '/finance',
+  path: '/finance',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InstitutionsRoute = InstitutionsRouteImport.update({
@@ -97,6 +103,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
   '/cooperatives': typeof CooperativesRoute
+  '/finance': typeof FinanceRoute
   '/institutions': typeof InstitutionsRoute
   '/ong': typeof OngRoute
   '/produit': typeof ProduitRoute
@@ -112,6 +119,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
   '/cooperatives': typeof CooperativesRoute
+  '/finance': typeof FinanceRoute
   '/institutions': typeof InstitutionsRoute
   '/ong': typeof OngRoute
   '/produit': typeof ProduitRoute
@@ -128,6 +136,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
   '/cooperatives': typeof CooperativesRoute
+  '/finance': typeof FinanceRoute
   '/institutions': typeof InstitutionsRoute
   '/ong': typeof OngRoute
   '/produit': typeof ProduitRoute
@@ -145,6 +154,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/contact'
     | '/cooperatives'
+    | '/finance'
     | '/institutions'
     | '/ong'
     | '/produit'
@@ -160,6 +170,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/contact'
     | '/cooperatives'
+    | '/finance'
     | '/institutions'
     | '/ong'
     | '/produit'
@@ -175,6 +186,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/contact'
     | '/cooperatives'
+    | '/finance'
     | '/institutions'
     | '/ong'
     | '/produit'
@@ -191,6 +203,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   ContactRoute: typeof ContactRoute
   CooperativesRoute: typeof CooperativesRoute
+  FinanceRoute: typeof FinanceRoute
   InstitutionsRoute: typeof InstitutionsRoute
   OngRoute: typeof OngRoute
   ProduitRoute: typeof ProduitRoute
@@ -230,6 +243,13 @@ declare module '@tanstack/react-router' {
       path: '/cooperatives'
       fullPath: '/cooperatives'
       preLoaderRoute: typeof CooperativesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/finance': {
+      id: '/finance'
+      path: '/finance'
+      fullPath: '/finance'
+      preLoaderRoute: typeof FinanceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/institutions': {
@@ -303,6 +323,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   ContactRoute: ContactRoute,
   CooperativesRoute: CooperativesRoute,
+  FinanceRoute: FinanceRoute,
   InstitutionsRoute: InstitutionsRoute,
   OngRoute: OngRoute,
   ProduitRoute: ProduitRoute,
