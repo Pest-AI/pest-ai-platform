@@ -64,6 +64,7 @@ type FooterLink =
         | "/about"
         | "/produit"
         | "/finance"
+        | "/offres"
         | "/cooperatives"
         | "/ong"
         | "/institutions"
@@ -80,6 +81,7 @@ const FOOTER_COLS: { title: string; links: FooterLink[] }[] = [
       { label: "Démo interactive", hash: "demo" },
       { label: "Pourquoi PEST AI", hash: "pourquoi" },
       { label: "Le produit", page: "/produit" },
+      { label: "Offres et pilote", page: "/offres" },
       { label: "AgroID, SFA, Fary", page: "/produit", pageHash: "composants" },
       { label: "Données et sécurité", page: "/produit", pageHash: "donnees" },
     ],

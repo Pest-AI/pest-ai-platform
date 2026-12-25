@@ -38,6 +38,7 @@ type Page =
   | "/institutions"
   | "/finance"
   | "/partenaires/fournisseurs"
+  | "/offres"
   | "/ressources"
   | "/about"
   | "/contact";
@@ -92,6 +93,7 @@ type Top = { id: string; label: string; to?: Page };
 const TOP: Top[] = [
   { id: "produit", label: "Produit", to: "/produit" },
   { id: "solutions", label: "Solutions" },
+  { id: "offres", label: "Offres", to: "/offres" },
   { id: "ressources", label: "Ressources", to: "/ressources" },
   { id: "a-propos", label: "À propos", to: "/about" },
   { id: "contact", label: "Contact", to: "/contact" },
@@ -483,6 +485,9 @@ export function Nav() {
                 </Link>
               </div>
             )}
+            <MobileRow to="/offres" on={active === "offres"}>
+              Offres
+            </MobileRow>
             <MobileRow to="/ressources" on={active === "ressources"}>
               Ressources
             </MobileRow>

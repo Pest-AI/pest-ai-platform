@@ -9,6 +9,7 @@ export const STATIC_PAGES = [
   "/institutions",
   "/finance",
   "/partenaires/fournisseurs",
+  "/offres",
   "/ressources",
   "/about",
   "/contact",
