@@ -1,68 +1,108 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { ArrowUpRight, Mail, MapPin, Menu, Phone, X } from "lucide-react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { Link, useRouterState } from "@tanstack/react-router";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Banknote,
+  Camera,
+  ChevronDown,
+  FileText,
+  Fingerprint,
+  Gauge,
+  HandHeart,
+  Landmark,
+  Mail,
+  MapPin,
+  Menu,
+  MousePointerClick,
+  Phone,
+  Sprout,
+  Store,
+  Users,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import mark from "@/assets/pestai-mark.png";
 import { EMAIL, LOCATION, PHONE_DISPLAY, PHONE_TEL } from "./shared";
 
-type NavLink =
-  | { id: string; kind: "hash"; href: `#${string}`; label: string; sections: readonly string[] }
-  | {
-      id: string;
-      kind: "page";
-      to:
-        | "/about"
-        | "/produit"
-        | "/cooperatives"
-        | "/ong"
-        | "/institutions"
-        | "/finance"
-        | "/ressources"
-        | "/contact";
-      label: string;
-      sections: readonly string[];
-    };
+/* ------------------------------------------------------------------ */
+/* Contenu du menu                                                     */
+/* ------------------------------------------------------------------ */
 
-/** Header links, in the exact order requested. `sections` = landing sections that light the link up. */
-export const NAV_LINKS: readonly NavLink[] = [
-  { id: "produit", kind: "page", to: "/produit", label: "Produit", sections: [] },
-  { id: "cooperatives", kind: "page", to: "/cooperatives", label: "Coopératives", sections: [] },
-  { id: "ong", kind: "page", to: "/ong", label: "ONG", sections: [] },
-  { id: "institutions", kind: "page", to: "/institutions", label: "Institutions", sections: [] },
-  { id: "finance", kind: "page", to: "/finance", label: "Finance", sections: [] },
-  { id: "ressources", kind: "page", to: "/ressources", label: "Ressources", sections: [] },
-  { id: "a-propos", kind: "page", to: "/about", label: "À propos", sections: [] },
-  { id: "contact", kind: "page", to: "/contact", label: "Contact", sections: [] },
+type Page =
+  | "/"
+  | "/produit"
+  | "/cooperatives"
+  | "/ong"
+  | "/institutions"
+  | "/finance"
+  | "/partenaires/fournisseurs"
+  | "/ressources"
+  | "/about"
+  | "/contact";
+
+type Item = { to: Page; hash?: string; icon: LucideIcon; label: string; text: string };
+
+/** Méga menu « Solutions » : par acteur, puis par besoin. */
+const ACTORS: Item[] = [
+  {
+    to: "/cooperatives",
+    icon: Users,
+    label: "Coopératives",
+    text: "Registre des membres, campagne et récolte",
+  },
+  {
+    to: "/ong",
+    icon: HandHeart,
+    label: "ONG et programmes",
+    text: "Indicateurs du terrain, rapports bailleurs",
+  },
+  {
+    to: "/institutions",
+    icon: Landmark,
+    label: "Institutions et bailleurs",
+    text: "Un référentiel commun, des programmes suivis",
+  },
+  {
+    to: "/finance",
+    icon: Banknote,
+    label: "Banques, IMF et assureurs",
+    text: "Score SFA, dossiers de crédit, sinistres",
+  },
+  {
+    to: "/partenaires/fournisseurs",
+    icon: Store,
+    label: "Fournisseurs d'intrants",
+    text: "Vos produits recommandés aux producteurs",
+  },
 ];
 
-const HEADER_OFFSET = 88;
+const NEEDS: Item[] = [
+  { to: "/produit", hash: "parcours", icon: Fingerprint, label: "Registre et AgroID", text: "" },
+  { to: "/", hash: "demo", icon: Camera, label: "Diagnostic par photo", text: "" },
+  { to: "/cooperatives", icon: Sprout, label: "Suivi de campagne et récolte", text: "" },
+  { to: "/ong", icon: FileText, label: "Rapports pour les bailleurs", text: "" },
+  { to: "/finance", icon: Gauge, label: "Score de fiabilité (SFA)", text: "" },
+];
 
-/** Every landing section id the scroll-spy watches, mapped to the nav item it activates. */
-// Highlight only — scrolling never changes the page.
-const SPY = NAV_LINKS.flatMap((l) => l.sections.map((s) => ({ section: s, link: l.id })));
+const SOLUTION_PAGES = ["/cooperatives", "/ong", "/institutions", "/finance", "/partenaires"];
 
-/** Nav item for a standalone page (e.g. /solutions → "solutions"), or "" when none matches. */
-function pageLinkId(pathname: string) {
-  return NAV_LINKS.find((l) => l.kind === "page" && pathname.startsWith(l.to))?.id ?? "";
+type Top = { id: string; label: string; to?: Page };
+const TOP: Top[] = [
+  { id: "produit", label: "Produit", to: "/produit" },
+  { id: "solutions", label: "Solutions" },
+  { id: "ressources", label: "Ressources", to: "/ressources" },
+  { id: "a-propos", label: "À propos", to: "/about" },
+  { id: "contact", label: "Contact", to: "/contact" },
+];
+
+function activeId(pathname: string) {
+  if (SOLUTION_PAGES.some((p) => pathname.startsWith(p))) return "solutions";
+  return TOP.find((t) => t.to && t.to !== "/" && pathname.startsWith(t.to))?.id ?? "";
 }
 
-function scrollToHash(hash: string, instant = false) {
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const behavior: ScrollBehavior = reduce || instant ? "auto" : "smooth";
-  if (hash === "#top") {
-    window.scrollTo({ top: 0, behavior });
-  } else {
-    const el = document.querySelector<HTMLElement>(hash);
-    if (!el) return;
-    const top = el.getBoundingClientRect().top + window.scrollY - HEADER_OFFSET + 1;
-    window.scrollTo({ top: Math.max(0, top), behavior });
-  }
-  window.history.replaceState(
-    window.history.state,
-    "",
-    hash === "#top" ? window.location.pathname : hash,
-  );
-}
+/* ------------------------------------------------------------------ */
 
 export function Logo({
   className,
@@ -97,44 +137,26 @@ export function Nav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const routeHash = useRouterState({ select: (s) => s.location.hash });
   const onHome = pathname === "/";
-  const navigate = useNavigate();
+  const active = activeId(pathname);
 
   const [scrolled, setScrolled] = useState(false);
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState<string>(onHome ? "accueil" : pageLinkId(pathname));
-  const listRef = useRef<HTMLUListElement>(null);
+  const [open, setOpen] = useState(false); // menu mobile
+  const [mega, setMega] = useState(false); // méga menu (écran large)
+  const [mobileSolutions, setMobileSolutions] = useState(true);
   const progressRef = useRef<HTMLSpanElement>(null);
-  const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const closeTimer = useRef<number | undefined>(undefined);
 
-  // Sticky state, reading progress + scroll-spy
+  // En-tête collant et barre de lecture
   useEffect(() => {
     let raf = 0;
     const update = () => {
       raf = 0;
       const y = window.scrollY;
-      const doc = document.documentElement;
-      const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       setScrolled(y > 24);
       if (progressRef.current)
         progressRef.current.style.transform = `scaleX(${Math.min(1, y / max)})`;
-
-      if (!onHome) {
-        setActive(pageLinkId(pathname));
-        return;
-      }
-      const line = HEADER_OFFSET + window.innerHeight * 0.3;
-      let current = "accueil";
-      let best = -Infinity;
-      for (const { section, link } of SPY) {
-        const el = document.getElementById(section);
-        if (!el) continue;
-        const top = el.getBoundingClientRect().top;
-        if (top <= line && top > best) {
-          best = top;
-          current = link;
-        }
-      }
-      setActive(current);
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update);
@@ -147,30 +169,42 @@ export function Nav() {
       window.removeEventListener("resize", onScroll);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [onHome, pathname]);
+  }, []);
 
-  // Arriving on the landing page with a hash (e.g. from /about): land under the fixed header
+  // Arrivée sur l'accueil avec une ancre (ex. « Diagnostic par photo ») : sous l'en-tête fixe
   useEffect(() => {
-    if (!onHome || !routeHash || routeHash === "top") return;
-    const t = window.setTimeout(() => scrollToHash(`#${routeHash}`, true), 80);
+    if (!onHome || !routeHash) return;
+    const t = window.setTimeout(() => {
+      const el = document.getElementById(routeHash);
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY - 88;
+      window.scrollTo({ top: Math.max(0, top), behavior: "auto" });
+    }, 80);
     return () => window.clearTimeout(t);
   }, [onHome, routeHash]);
 
-  // Sliding pill behind the active desktop link
+  // Fermer les menus quand la page change
   useEffect(() => {
-    const measure = () => {
-      const list = listRef.current;
-      const el = list?.querySelector<HTMLElement>(`[data-link="${active}"]`);
-      if (!list || !el) return setIndicator(null);
-      setIndicator({ left: el.offsetLeft, width: el.offsetWidth });
-    };
-    measure();
-    document.fonts?.ready.then(measure).catch(() => {});
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [active, scrolled, open]);
+    setOpen(false);
+    setMega(false);
+  }, [pathname, routeHash]);
 
-  // Mobile menu: lock page scroll, close on Escape or when switching to desktop
+  // Méga menu : Échap, clic ailleurs
+  useEffect(() => {
+    if (!mega) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMega(false);
+    const onDown = (e: PointerEvent) => {
+      if (!headerRef.current?.contains(e.target as Node)) setMega(false);
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onDown);
+    };
+  }, [mega]);
+
+  // Menu mobile : bloque le défilement, se ferme avec Échap ou en passant en écran large
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
@@ -187,51 +221,44 @@ export function Nav() {
     };
   }, [open]);
 
-  const go = useCallback(
-    (e: MouseEvent<HTMLAnchorElement>, href: string) => {
-      e.preventDefault();
-      setOpen(false);
-      if (onHome) {
-        // Let the body unlock before scrolling when the mobile menu was open
-        requestAnimationFrame(() => scrollToHash(href));
-      } else {
-        const hash = href.slice(1);
-        if (hash === "top") navigate({ to: "/" });
-        else navigate({ to: "/", hash });
-      }
-    },
-    [onHome, navigate],
-  );
+  const openMega = () => {
+    window.clearTimeout(closeTimer.current);
+    setMega(true);
+  };
+  const closeMegaSoon = () => {
+    window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => setMega(false), 180);
+  };
 
-  const homeHref = (href: string) => (onHome ? href : `/${href}`);
-
-  const desktopLinkClass = (isActive: boolean) =>
+  const topLinkClass = (on: boolean) =>
     cn(
-      "relative z-10 flex h-10 items-center rounded-full px-3.5 text-[0.9rem] font-medium tracking-[0.01em] transition-colors duration-300 xl:px-4",
-      isActive ? "text-on-dark" : "text-on-dark-soft hover:text-on-dark",
-    );
-
-  const mobileLinkClass = (isActive: boolean) =>
-    cn(
-      "group flex items-center justify-between rounded-2xl px-5 py-4 font-display text-2xl font-semibold tracking-tight transition-colors",
-      isActive ? "bg-forest text-on-dark" : "text-forest hover:bg-mist",
+      "relative z-10 flex h-10 items-center gap-1 rounded-full px-4 text-[0.9rem] font-medium transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-sun focus-visible:outline-none",
+      on
+        ? "bg-leaf text-on-dark shadow-[0_6px_18px_-6px_var(--leaf)]"
+        : "text-on-dark-soft hover:text-on-dark",
     );
 
   return (
     <header
+      ref={headerRef}
       className={cn(
         "fixed inset-x-0 top-0 z-50 font-brand transition-[padding] duration-500",
         scrolled ? "px-3 pt-2.5 md:px-6 md:pt-3" : "px-3 pt-3 md:px-6 md:pt-5",
       )}
     >
-      {/* Dimmed page behind the mobile menu */}
-      {open && (
+      {(open || mega) && (
         <button
           type="button"
           aria-label="Fermer le menu"
           tabIndex={-1}
-          onClick={() => setOpen(false)}
-          className="fixed inset-0 -z-10 bg-forest-deep/50 backdrop-blur-sm animate-in fade-in lg:hidden"
+          onClick={() => {
+            setOpen(false);
+            setMega(false);
+          }}
+          className={cn(
+            "fixed inset-0 -z-10 bg-forest-deep/50 backdrop-blur-sm animate-in fade-in",
+            !open && "hidden lg:block",
+          )}
         />
       )}
 
@@ -242,12 +269,11 @@ export function Nav() {
           scrolled ? "h-16" : "h-[4.5rem]",
           open
             ? "border-border bg-paper"
-            : scrolled
+            : scrolled || mega
               ? "border-line-dark bg-forest-deep/95 shadow-[0_24px_50px_-24px_var(--forest-deep),inset_0_1px_0_var(--line-dark)] backdrop-blur-xl backdrop-saturate-150"
               : "border-line-dark bg-forest-deep/25 shadow-[inset_0_1px_0_var(--line-dark)] backdrop-blur-md",
         )}
       >
-        {/* Top hairline glow (over the dark hero) */}
         <span
           aria-hidden
           className={cn(
@@ -260,78 +286,56 @@ export function Nav() {
           <Logo
             tone={open ? "dark" : "light"}
             className="w-fit shrink-0"
-            onClick={(e) => (onHome ? go(e, "#top") : setOpen(false))}
+            onClick={() => {
+              if (onHome) window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
           />
-          <span aria-hidden className={"hidden h-6 w-px bg-line-dark xl:block"} />
-          <span
-            className={cn(
-              "hidden text-[0.68rem] leading-tight font-semibold tracking-[0.16em] uppercase transition-colors duration-500 xl:block",
-              "text-on-dark-soft",
-            )}
-          >
+          <span aria-hidden className="hidden h-6 w-px bg-line-dark xl:block" />
+          <span className="hidden text-[0.68rem] leading-tight font-semibold tracking-[0.16em] text-on-dark-soft uppercase xl:block">
             Intelligence
             <br />
             agricole
           </span>
         </div>
 
-        <ul
-          ref={listRef}
-          className={cn(
-            "relative hidden items-center rounded-full p-1 transition-colors duration-500 lg:flex",
-            "bg-on-dark/[0.06] ring-1 ring-line-dark",
-          )}
-        >
-          {indicator && (
-            <span
-              aria-hidden
-              className={cn(
-                "absolute top-1 bottom-1 rounded-full transition-[left,width,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
-                "bg-leaf shadow-[0_6px_18px_-6px_var(--leaf)]",
+        <ul className="hidden items-center gap-0.5 rounded-full bg-on-dark/[0.06] p-1 ring-1 ring-line-dark lg:flex">
+          {TOP.map((t) => (
+            <li key={t.id}>
+              {t.to ? (
+                <Link
+                  to={t.to}
+                  aria-current={active === t.id ? "page" : undefined}
+                  className={topLinkClass(active === t.id)}
+                >
+                  {t.label}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  aria-expanded={mega}
+                  aria-controls="mega-solutions"
+                  onClick={() => setMega((m) => !m)}
+                  onPointerEnter={(e) => e.pointerType === "mouse" && openMega()}
+                  onPointerLeave={(e) => e.pointerType === "mouse" && closeMegaSoon()}
+                  className={topLinkClass(active === t.id || mega)}
+                >
+                  {t.label}
+                  <ChevronDown
+                    className={cn("size-4 transition-transform duration-300", mega && "rotate-180")}
+                    aria-hidden
+                  />
+                </button>
               )}
-              style={{ left: indicator.left, width: indicator.width }}
-            >
-              <span className="absolute -bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-sun" />
-            </span>
-          )}
-          {NAV_LINKS.map((l) => {
-            const isActive = active === l.id;
-            return (
-              <li key={l.id} data-link={l.id} className="relative">
-                {l.kind === "page" ? (
-                  <Link
-                    to={l.to}
-                    aria-current={isActive ? "page" : undefined}
-                    className={desktopLinkClass(isActive)}
-                  >
-                    {l.label}
-                  </Link>
-                ) : (
-                  <a
-                    href={homeHref(l.href)}
-                    onClick={(e) => go(e, l.href)}
-                    aria-current={isActive ? "location" : undefined}
-                    className={desktopLinkClass(isActive)}
-                  >
-                    {l.label}
-                  </a>
-                )}
-              </li>
-            );
-          })}
+            </li>
+          ))}
         </ul>
 
         <div className="flex items-center justify-end gap-2">
           <Link
             to="/contact"
             search={{ motif: "demo" }}
-            onClick={() => setOpen(false)}
-            className={cn(
-              "group relative hidden h-12 items-center gap-2 overflow-hidden rounded-full bg-leaf pr-1.5 pl-5 text-sm font-semibold text-on-dark shadow-pill transition-colors duration-300 hover:bg-forest sm:inline-flex",
-              "hover:bg-sun hover:text-sun-foreground",
-            )}
+            className="group relative hidden h-12 items-center gap-2 overflow-hidden rounded-full bg-leaf pr-1.5 pl-5 text-sm font-semibold text-on-dark shadow-pill transition-colors duration-300 hover:bg-sun hover:text-sun-foreground sm:inline-flex"
           >
-            {/* Light sheen on hover */}
             <span
               aria-hidden
               className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-on-dark/30 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-[320%]"
@@ -358,7 +362,6 @@ export function Nav() {
           </button>
         </div>
 
-        {/* Reading progress */}
         <span
           aria-hidden
           className="pointer-events-none absolute inset-x-6 bottom-0 h-[2px] overflow-hidden rounded-full"
@@ -367,81 +370,205 @@ export function Nav() {
             ref={progressRef}
             className={cn(
               "block h-full origin-left scale-x-0 rounded-full bg-gradient-to-r from-leaf via-leaf-glow to-sun transition-opacity duration-500",
-              scrolled && !open ? "opacity-100" : "opacity-0",
+              scrolled && !open && !mega ? "opacity-100" : "opacity-0",
             )}
           />
         </span>
       </nav>
 
+      {/* Méga menu Solutions (écran large) */}
+      {mega && (
+        <div
+          id="mega-solutions"
+          onPointerEnter={(e) => e.pointerType === "mouse" && openMega()}
+          onPointerLeave={(e) => e.pointerType === "mouse" && closeMegaSoon()}
+          className="mx-auto mt-2 hidden max-w-[72rem] animate-in fade-in slide-in-from-top-2 grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,0.9fr)] gap-6 rounded-[1.75rem] border border-border bg-paper p-6 shadow-[0_30px_60px_-30px_var(--forest-deep)] duration-200 lg:grid"
+        >
+          <div>
+            <MenuTitle>Par acteur</MenuTitle>
+            <ul className="mt-3 grid gap-1">
+              {ACTORS.map((a) => (
+                <li key={a.label}>
+                  <MenuLink item={a} rich />
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="border-l border-border pl-6">
+            <MenuTitle>Par besoin</MenuTitle>
+            <ul className="mt-3 grid gap-1">
+              {NEEDS.map((n) => (
+                <li key={n.label}>
+                  <MenuLink item={n} />
+                </li>
+              ))}
+            </ul>
+          </div>
+          <Link
+            to="/"
+            hash="demo"
+            className="group flex flex-col justify-between rounded-[1.4rem] bg-forest p-6 text-on-dark transition hover:bg-forest-deep focus-visible:ring-2 focus-visible:ring-sun focus-visible:outline-none"
+          >
+            <span>
+              <MousePointerClick className="size-7 text-sun" aria-hidden />
+              <span className="mt-4 block font-display text-2xl leading-tight">
+                Essayez PEST AI sans compte
+              </span>
+              <span className="mt-2 block text-sm leading-relaxed text-on-dark-soft">
+                Une maquette interactive de la console et de l'app terrain, avec la carte satellite.
+              </span>
+            </span>
+            <span className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-sun">
+              Ouvrir la maquette
+              <ArrowRight
+                className="size-4 transition-transform group-hover:translate-x-1"
+                aria-hidden
+              />
+            </span>
+          </Link>
+        </div>
+      )}
+
+      {/* Menu mobile */}
       {open && (
         <div
           id="menu-mobile"
-          className="mx-auto mt-2 flex max-h-[calc(100dvh-6.5rem)] max-w-[84rem] flex-col overflow-y-auto rounded-[1.75rem] border border-border bg-paper p-2 shadow-[0_30px_60px_-30px_var(--forest-deep)] animate-in fade-in slide-in-from-top-2 lg:hidden"
+          className="mx-auto mt-2 flex max-h-[calc(100dvh-6.5rem)] max-w-[84rem] flex-col overflow-y-auto rounded-[1.75rem] border border-border bg-paper shadow-[0_30px_60px_-30px_var(--forest-deep)] animate-in fade-in slide-in-from-top-2 lg:hidden"
         >
-          <ul className="space-y-1">
-            {NAV_LINKS.map((l) => {
-              const isActive = active === l.id;
-              const arrow = (
-                <ArrowUpRight
-                  className={cn(
-                    "h-5 w-5 transition-transform duration-300 group-hover:rotate-45",
-                    isActive ? "text-sun" : "text-ink-soft",
-                  )}
-                />
-              );
-              return (
-                <li
-                  key={l.id}
-                  style={{ animationDelay: `${NAV_LINKS.indexOf(l) * 45}ms` }}
-                  className="animate-in fade-in slide-in-from-left-3 fill-mode-both duration-500"
+          <div className="p-2">
+            <MobileRow to="/produit" on={active === "produit"}>
+              Produit
+            </MobileRow>
+            <button
+              type="button"
+              onClick={() => setMobileSolutions((s) => !s)}
+              aria-expanded={mobileSolutions}
+              className={cn(
+                "flex w-full items-center justify-between rounded-2xl px-4 py-3.5 text-left text-[1.05rem] font-semibold transition-colors",
+                active === "solutions" ? "text-leaf" : "text-forest",
+                "hover:bg-mist",
+              )}
+            >
+              Solutions
+              <ChevronDown
+                className={cn(
+                  "size-5 text-ink-soft transition-transform",
+                  mobileSolutions && "rotate-180",
+                )}
+                aria-hidden
+              />
+            </button>
+            {mobileSolutions && (
+              <div className="mx-2 mb-2 rounded-2xl bg-mist p-2">
+                <ul className="grid gap-1">
+                  {ACTORS.map((a) => (
+                    <li key={a.label}>
+                      <MenuLink item={a} compact />
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  to="/"
+                  hash="demo"
+                  className="mt-1 flex items-center justify-between rounded-xl bg-forest px-3 py-3 text-sm font-semibold text-on-dark"
                 >
-                  {l.kind === "page" ? (
-                    <Link
-                      to={l.to}
-                      onClick={() => setOpen(false)}
-                      aria-current={isActive ? "page" : undefined}
-                      className={mobileLinkClass(isActive)}
-                    >
-                      {l.label}
-                      {arrow}
-                    </Link>
-                  ) : (
-                    <a
-                      href={homeHref(l.href)}
-                      onClick={(e) => go(e, l.href)}
-                      aria-current={isActive ? "location" : undefined}
-                      className={mobileLinkClass(isActive)}
-                    >
-                      {l.label}
-                      {arrow}
-                    </a>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-          <Link
-            to="/contact"
-            search={{ motif: "demo" }}
-            onClick={() => setOpen(false)}
-            className="mt-2 flex h-14 shrink-0 items-center justify-center gap-2 rounded-2xl bg-leaf font-semibold text-on-dark shadow-pill transition-colors hover:bg-forest"
-          >
-            Demander une démo
-            <ArrowUpRight className="h-5 w-5" />
-          </Link>
-          <div className="mt-2 grid gap-2 rounded-2xl bg-mist p-4 text-sm text-ink-soft">
-            <a href={PHONE_TEL} className="flex items-center gap-2.5 hover:text-forest">
-              <Phone className="h-4 w-4 text-leaf" /> {PHONE_DISPLAY}
-            </a>
-            <a href={`mailto:${EMAIL}`} className="flex items-center gap-2.5 hover:text-forest">
-              <Mail className="h-4 w-4 text-leaf" /> {EMAIL}
-            </a>
-            <p className="flex items-center gap-2.5">
-              <MapPin className="h-4 w-4 text-leaf" /> {LOCATION}
-            </p>
+                  <span className="flex items-center gap-2.5">
+                    <MousePointerClick className="size-4 text-sun" aria-hidden /> Essayer la
+                    maquette interactive
+                  </span>
+                  <ArrowRight className="size-4" aria-hidden />
+                </Link>
+              </div>
+            )}
+            <MobileRow to="/ressources" on={active === "ressources"}>
+              Ressources
+            </MobileRow>
+            <MobileRow to="/about" on={active === "a-propos"}>
+              À propos
+            </MobileRow>
+            <MobileRow to="/contact" on={active === "contact"}>
+              Contact
+            </MobileRow>
+          </div>
+          <div className="sticky bottom-0 mt-auto border-t border-border bg-paper p-3">
+            <Link
+              to="/contact"
+              search={{ motif: "demo" }}
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-leaf font-semibold text-on-dark shadow-pill transition-colors hover:bg-forest"
+            >
+              Demander une démo <ArrowUpRight className="h-5 w-5" />
+            </Link>
+            <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-xs text-ink-soft">
+              <a href={PHONE_TEL} className="flex items-center gap-1.5 hover:text-forest">
+                <Phone className="h-3.5 w-3.5 text-leaf" /> {PHONE_DISPLAY}
+              </a>
+              <a href={`mailto:${EMAIL}`} className="flex items-center gap-1.5 hover:text-forest">
+                <Mail className="h-3.5 w-3.5 text-leaf" /> {EMAIL}
+              </a>
+              <span className="flex items-center gap-1.5">
+                <MapPin className="h-3.5 w-3.5 text-leaf" /> {LOCATION}
+              </span>
+            </div>
           </div>
         </div>
       )}
     </header>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+function MenuTitle({ children }: { children: ReactNode }) {
+  return <p className="px-3 text-xs font-semibold text-ink-soft">{children}</p>;
+}
+
+function MenuLink({ item, rich, compact }: { item: Item; rich?: boolean; compact?: boolean }) {
+  return (
+    <Link
+      to={item.to}
+      {...(item.hash ? { hash: item.hash } : {})}
+      className={cn(
+        "group flex items-center gap-3 rounded-xl transition-colors focus-visible:ring-2 focus-visible:ring-leaf focus-visible:outline-none",
+        compact ? "px-2.5 py-2.5 hover:bg-paper" : "px-3 py-2.5 hover:bg-mist",
+      )}
+    >
+      <span
+        className={cn(
+          "grid shrink-0 place-items-center rounded-xl bg-leaf-soft text-leaf transition-colors group-hover:bg-leaf group-hover:text-on-dark",
+          rich ? "size-10" : "size-8",
+        )}
+      >
+        <item.icon className={rich ? "size-5" : "size-4"} aria-hidden />
+      </span>
+      <span className="min-w-0">
+        <span
+          className={cn(
+            "block font-semibold text-forest",
+            compact ? "text-[0.95rem]" : "text-[0.95rem]",
+          )}
+        >
+          {item.label}
+        </span>
+        {rich && item.text ? (
+          <span className="block text-sm text-ink-soft">{item.text}</span>
+        ) : null}
+      </span>
+    </Link>
+  );
+}
+
+function MobileRow({ to, on, children }: { to: Page; on: boolean; children: ReactNode }) {
+  return (
+    <Link
+      to={to}
+      aria-current={on ? "page" : undefined}
+      className={cn(
+        "flex items-center justify-between rounded-2xl px-4 py-3.5 text-[1.05rem] font-semibold transition-colors hover:bg-mist",
+        on ? "text-leaf" : "text-forest",
+      )}
+    >
+      {children}
+      <ArrowRight className={cn("size-4", on ? "text-leaf" : "text-ink-soft")} aria-hidden />
+    </Link>
   );
 }
