@@ -37,7 +37,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "Qui porte PEST AI et où êtes-vous basés ?",
-    a: `PEST AI est développé et opéré par Ecliptix SAS, société de technologies spécialisée dans les données et l'intelligence artificielle. Nos équipes sont basées à ${LOCATION}.`,
+    a: `PEST AI est développé et opéré par PEST AI SAS, société sénégalaise spécialisée dans les données et l'intelligence artificielle agricoles. Nos équipes sont basées à ${LOCATION}.`,
   },
 ];
 

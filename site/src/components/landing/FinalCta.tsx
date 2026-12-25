@@ -141,7 +141,7 @@ export function Footer() {
             <div className="max-w-sm">
               <p className="text-[0.95rem] leading-relaxed text-on-dark-soft">
                 L'infrastructure d'intelligence agricole qui donne à chaque parcelle une identité
-                numérique. Une initiative portée par Ecliptix SAS.
+                numérique. Une initiative de l'écosystème Ecliptix.
               </p>
               <ul className="mt-6 space-y-3 text-[0.95rem]">
                 <li>
@@ -202,7 +202,7 @@ export function Footer() {
         </p>
 
         <div className="flex flex-col justify-between gap-3 border-t border-line-dark px-6 py-6 text-sm text-on-dark-soft md:flex-row md:items-center md:px-16">
-          <p>© {new Date().getFullYear()} PEST AI · Ecliptix SAS. Tous droits réservés.</p>
+          <p>© {new Date().getFullYear()} PEST AI SAS. Tous droits réservés.</p>
           <nav aria-label="Informations légales" className="flex flex-wrap gap-x-5 gap-y-1">
             <Link to="/mentions-legales" className="hover:text-on-dark">
               Mentions légales

@@ -1,13 +1,14 @@
-import pnud from "@/assets/site/partner_pnud.png.asset.json";
 import heifer from "@/assets/site/partner_heifer.png.asset.json";
-import forcen from "@/assets/site/partner_forcen.png.asset.json";
-import unipod from "@/assets/site/partner_unipod.png.asset.json";
 import ayute from "@/assets/site/partner_ayute.png.asset.json";
 import afritech from "@/assets/site/partner_afritech.png.asset.json";
 import ignite from "@/assets/site/partner_ignite.png.asset.json";
 import hask from "@/assets/site/partner_hask.png.asset.json";
 import puzzle from "@/assets/site/partner_puzzle.png.asset.json";
 import cjhub from "@/assets/site/partner_cjhub.png.asset.json";
+import gggi from "@/assets/site/partner_gggi.png.asset.json";
+import pnud from "@/assets/site/partner_pnud.png.asset.json";
+import unipod from "@/assets/site/partner_unipod.png.asset.json";
+import kic from "@/assets/site/partner_kic.png.asset.json";
 import { Counter, Eyebrow, Reveal } from "./shared";
 import { FIGURES as F } from "@/content/figures";
 
@@ -24,15 +25,16 @@ const FIGURES = [
 
 const PARTNERS = [
   { name: "PNUD", src: pnud.url },
-  { name: "Heifer International", src: heifer.url },
-  { name: "Force N", src: forcen.url },
-  { name: "UniPod", src: unipod.url },
-  { name: "AYuTe", src: ayute.url },
+  { name: "Heifer International Sénégal", src: heifer.url },
+  { name: "GGGI", src: gggi.url },
+  { name: "AYuTe Africa Challenge", src: ayute.url },
   { name: "Afritech", src: afritech.url },
+  { name: "UniPod, powered by Timbuktoo", src: unipod.url },
+  { name: "Kosmos Innovation Center", src: kic.url },
   { name: "Ignite", src: ignite.url },
+  { name: "CJ Hub Sénégal", src: cjhub.url },
   { name: "HASK", src: hask.url },
   { name: "Puzzle", src: puzzle.url },
-  { name: "CJ Hub", src: cjhub.url },
 ];
 
 export function Traction() {
@@ -63,12 +65,11 @@ export function Traction() {
               </Reveal>
             ))}
           </div>
-          <p className="mt-5 text-center text-sm text-ink-soft">{F.source}</p>
         </div>
 
         <div className="mt-20">
           <p className="text-center text-sm font-medium text-ink-soft">
-            Accompagnés et soutenus par
+            Ils nous ont fait confiance
           </p>
           <div className="mask-fade-x mt-7 overflow-hidden">
             <div className="flex w-max animate-marquee items-center gap-14">

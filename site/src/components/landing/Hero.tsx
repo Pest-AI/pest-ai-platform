@@ -60,8 +60,8 @@ export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
           className="mt-8 animate-rise text-sm text-on-dark-soft"
           style={{ animationDelay: "520ms" }}
         >
-          Conçu à Saint-Louis par <span className="font-semibold text-on-dark">Ecliptix SAS</span>,
-          à partir des réalités du terrain ouest-africain.
+          Conçu à Saint-Louis par <span className="font-semibold text-on-dark">PEST AI SAS</span>, à
+          partir des réalités du terrain ouest-africain.
         </p>
 
         <div id="demo" className="relative mx-auto mt-14 max-w-[80rem] scroll-mt-24 md:mt-16">

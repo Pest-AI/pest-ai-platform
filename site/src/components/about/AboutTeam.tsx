@@ -243,7 +243,7 @@ export function AboutTeam() {
                 <span className="grid h-12 w-12 place-items-center rounded-2xl bg-forest text-on-dark">
                   <Building2 className="h-5 w-5" />
                 </span>
-                <h3 className="mt-8 text-[1.7rem] leading-tight">Porté par Ecliptix SAS</h3>
+                <h3 className="mt-8 text-[1.7rem] leading-tight">Dans l'écosystème Ecliptix</h3>
                 <p className="mt-3 leading-relaxed text-ink-soft">
                   Ecliptix conçoit et développe des activités de recherche et d'ingénierie autour de
                   l'architecture logicielle, des données et de l'intelligence artificielle
