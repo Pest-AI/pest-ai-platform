@@ -3,7 +3,10 @@ rédacteurs. Les auteurs (`created_by`, `updated_by`) sont renseignés ici."""
 
 from __future__ import annotations
 
+import json
 import re
+from functools import cache
+from pathlib import Path
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -17,6 +20,15 @@ from apps.site_content.models import (
     Kind,
     Resource,
 )
+
+FOUNDING_DATA = Path(__file__).resolve().parent / "data" / "articles_fondateurs.json"
+
+
+@cache
+def founding_slugs() -> frozenset[str]:
+    """Adresses des articles fondateurs, réimportés au démarrage s'ils manquent."""
+    return frozenset(a["slug"] for a in json.loads(FOUNDING_DATA.read_text(encoding="utf-8")))
+
 
 MAX_COVER_BYTES = 5 * 1024 * 1024
 COVER_MAGIC = {

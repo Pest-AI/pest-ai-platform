@@ -259,6 +259,7 @@ immédiate ou programmée ; couverture choisie parmi les photos du site ou impor
 - **Le site** lit les ressources publiées par `API_BASE_URL` (déjà réglée pour les formulaires) :
   `/api/ressources` et `/api/couverture-ressource` sur le site, mises en cache une minute. Si
   l'API ne répond pas, le site garde ses deux articles fondateurs.
-- **Après le premier déploiement** (une fois, sur chaque environnement) :
-  `python manage.py import_site_articles` copie les deux articles fondateurs dans la base pour
-  qu'ils deviennent modifiables. La commande n'écrase rien et peut être relancée.
+- **Articles fondateurs** : importés automatiquement à chaque démarrage du serveur
+  (`entrypoint.sh`, commande `import_site_articles`), sans terminal à ouvrir. Seuls les articles
+  absents sont ajoutés ; un article déjà en base n'est jamais modifié. Pour masquer un article
+  fondateur, le laisser en brouillon : il ne peut pas être supprimé (il reviendrait au démarrage).

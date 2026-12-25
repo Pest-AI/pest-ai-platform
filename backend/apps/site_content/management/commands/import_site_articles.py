@@ -4,13 +4,13 @@
 
 Sans risque à relancer : un article dont le slug existe déjà n'est pas modifié. Les articles
 importés sont publiés à leur date d'origine et deviennent modifiables dans la console.
+Lancée à chaque démarrage du serveur (entrypoint.sh) : aucun accès au terminal n'est requis.
 """
 
 from __future__ import annotations
 
 import json
 from datetime import datetime, time
-from pathlib import Path
 
 from django.core.management.base import BaseCommand
 from django.db import transaction
@@ -19,7 +19,7 @@ from django.utils import timezone
 from apps.site_content import services
 from apps.site_content.models import Resource
 
-DATA = Path(__file__).resolve().parents[2] / "data" / "articles_fondateurs.json"
+DATA = services.FOUNDING_DATA
 
 
 class Command(BaseCommand):

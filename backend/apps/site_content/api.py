@@ -189,6 +189,11 @@ class EditorResourceView(EditorMixin, APIView):
             raise ValidationError(
                 {"detail": "Seul un brouillon peut être supprimé. Dépubliez-le d'abord."}
             )
+        if resource.slug in services.founding_slugs():
+            # Il serait réimporté au prochain démarrage : on le garde en brouillon.
+            raise ValidationError(
+                {"detail": "Article fondateur du site : laissez-le en brouillon pour le masquer."}
+            )
         if resource.cover_image:
             resource.cover_image.delete(save=False)
         resource.delete()
