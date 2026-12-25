@@ -14,7 +14,7 @@ describe("plan du site", () => {
 
   it("n'oublie aucune page de premier niveau", () => {
     const dir = join(__dirname, "..", "routes");
-    const ignored = new Set(["__root", "index", "solutions", "sitemap[.]xml"]);
+    const ignored = new Set(["__root", "index", "solutions", "sitemap[.]xml", "api"]);
     const top = readdirSync(dir)
       .map((f) => f.replace(/\.tsx?$/, ""))
       .filter((f) => !f.includes(".") && !f.startsWith("$") && !ignored.has(f));

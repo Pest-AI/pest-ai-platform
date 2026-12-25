@@ -82,6 +82,7 @@ LOCAL_APPS = [
     "apps.programs",
     "apps.monitoring",
     "apps.prospects",
+    "apps.leads",
     "apps.workplan",
 ]
 
@@ -179,6 +180,8 @@ REST_FRAMEWORK = {
         "auth_pin": env.str("THROTTLE_AUTH_PIN", default="10/min"),
         # Double authentification de la console : codes à 6 chiffres, par compte.
         "auth_mfa": env.str("THROTTLE_AUTH_MFA", default="5/min"),
+        # Formulaires du site public (demandes, candidatures), par adresse.
+        "public_form": env.str("THROTTLE_PUBLIC_FORM", default="10/hour"),
     },
 }
 
@@ -263,6 +266,8 @@ SPECTACULAR_SETTINGS = {
         "ReportStatusEnum": "apps.monitoring.models.ReportStatus",
         "ReportKindEnum": "apps.monitoring.models.ReportKind",
         "ProspectSectorEnum": "apps.prospects.models.Sector",
+        "WebsiteRequestKindEnum": "apps.leads.models.Kind",
+        "WebsiteRequestStatusEnum": "apps.leads.models.Status",
         "TaskKindEnum": "apps.workplan.models.TaskKind",
         "TaskStatusEnum": "apps.workplan.models.TaskStatus",
         "TaskPriorityEnum": "apps.workplan.models.Priority",
@@ -449,6 +454,8 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="PEST AI <no-reply@pestai
 WEB_APP_URL = env("WEB_APP_URL", default="http://localhost:3000").rstrip("/")
 # Lot 28C : adresse d'aide affichée dans les e-mails et sur « Mot de passe oublié ».
 SUPPORT_EMAIL = env("SUPPORT_EMAIL", default="contact@pestai.africa")
+# Lot Site 4B : qui reçoit les demandes du site (par défaut, l'adresse d'aide).
+LEADS_NOTIFY_EMAIL = env("LEADS_NOTIFY_EMAIL", default="")
 # Lot 28C : un lien « mot de passe oublié » est valable 1 heure (et une seule fois).
 PASSWORD_RESET_TIMEOUT = env.int("PASSWORD_RESET_TIMEOUT", default=3600)
 PUSH_MODE = env("PUSH_MODE", default="thread")

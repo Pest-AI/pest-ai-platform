@@ -11701,6 +11701,145 @@ paths:
               schema:
                 $ref: '#/components/schemas/SmsSummary'
           description: ''
+  /api/v1/platform/website-requests/:
+    get:
+      operationId: platform_website_requests_list
+      summary: Demandes reçues par le site (console)
+      parameters:
+      - in: query
+        name: kind
+        schema:
+          type: string
+          enum:
+          - contact
+          - demo
+          - supplier
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Nom, e-mail ou organisation.
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - answered
+          - closed
+          - in_progress
+          - new
+          - spam
+      tags:
+      - Demandes du site
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RequestList'
+          description: ''
+  /api/v1/platform/website-requests/{id}/:
+    get:
+      operationId: platform_website_requests_retrieve
+      summary: Fiche d'une demande du site (console)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Demandes du site
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestDetail'
+          description: ''
+    patch:
+      operationId: platform_website_requests_partial_update
+      summary: 'Suivre une demande du site : statut, note interne (console)'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Demandes du site
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRequestUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedRequestUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedRequestUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestDetail'
+          description: ''
+  /api/v1/platform/website-requests/{id}/files/{file_id}/:
+    get:
+      operationId: platform_website_requests_files_retrieve
+      summary: Télécharger un document joint à une candidature (console)
+      parameters:
+      - in: path
+        name: file_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Demandes du site
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/platform/website-requests/summary/:
+    get:
+      operationId: platform_website_requests_summary_retrieve
+      summary: Chiffres des demandes du site (console)
+      tags:
+      - Demandes du site
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Summary'
+          description: ''
   /api/v1/priorities/:
     get:
       operationId: priorities_list
@@ -13056,6 +13195,47 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CarrierIndicatorDetail'
+          description: ''
+  /api/v1/public/supplier-applications/:
+    post:
+      operationId: public_supplier_applications_create
+      description: 'Formulaire multipart : `payload` (réponses en JSON) et les documents
+        dans les rubriques `catalogue` (1 PDF), `fiches` et `reglementaire` (3 fichiers
+        chacune, PDF, JPG ou PNG, 10 Mo maximum).'
+      summary: Envoyer une candidature fournisseur (site public)
+      tags:
+      - Demandes du site
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Created'
+          description: ''
+  /api/v1/public/website-requests/:
+    post:
+      operationId: public_website_requests_create
+      summary: Envoyer une demande de démonstration ou un message (site public)
+      tags:
+      - Demandes du site
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicRequestRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Created'
           description: ''
   /api/v1/push/key/:
     get:
@@ -17186,6 +17366,14 @@ components:
       - now
       - skipped
       - total
+    Created:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+      required:
+      - id
     Crop:
       type: object
       properties:
@@ -26724,6 +26912,14 @@ components:
           additionalProperties:
             type: string
             maxLength: 2000
+    PatchedRequestUpdateRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/WebsiteRequestStatusEnum'
+        internal_note:
+          type: string
+          maxLength: 4000
     PatchedSoilInputDoseWriteRequest:
       type: object
       properties:
@@ -29990,6 +30186,69 @@ components:
       required:
       - advice
       - issue
+    PublicRequestKindEnum:
+      enum:
+      - demo
+      - contact
+      type: string
+      description: |-
+        * `demo` - demo
+        * `contact` - contact
+    PublicRequestRequest:
+      type: object
+      description: Demande de démonstration ou message de contact, envoyé par le site.
+      properties:
+        kind:
+          $ref: '#/components/schemas/PublicRequestKindEnum'
+        full_name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 255
+        phone:
+          type: string
+          default: ''
+          maxLength: 40
+        organization:
+          type: string
+          default: ''
+          maxLength: 200
+        role:
+          type: string
+          default: ''
+          maxLength: 120
+        profile:
+          type: string
+          default: ''
+          maxLength: 60
+        subject:
+          type: string
+          default: ''
+          maxLength: 80
+        message:
+          type: string
+          minLength: 10
+          maxLength: 3000
+        source:
+          type: string
+          default: ''
+          maxLength: 40
+        consent:
+          type: boolean
+        website:
+          type: string
+          default: ''
+          maxLength: 200
+      required:
+      - consent
+      - email
+      - full_name
+      - kind
+      - message
     PumpAccessEnum:
       enum:
       - individual
@@ -31612,6 +31871,177 @@ components:
           additionalProperties:
             type: string
             maxLength: 2000
+    RequestDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/WebsiteRequestKindEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/WebsiteRequestStatusEnum'
+          readOnly: true
+        full_name:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        organization:
+          type: string
+          readOnly: true
+        role:
+          type: string
+          readOnly: true
+          description: Fonction.
+        profile:
+          type: string
+          readOnly: true
+          description: Profil choisi.
+        subject:
+          type: string
+          readOnly: true
+        message:
+          type: string
+          readOnly: true
+        details:
+          readOnly: true
+          description: Réponses complètes (candidature fournisseur).
+        source:
+          type: string
+          readOnly: true
+          description: Page du site d'où vient la demande.
+        consent_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: Accord avec la politique de confidentialité.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        handled_by_name:
+          type: string
+          readOnly: true
+        handled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        internal_note:
+          type: string
+          readOnly: true
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequestFile'
+          readOnly: true
+      required:
+      - consent_at
+      - created_at
+      - details
+      - email
+      - files
+      - full_name
+      - handled_at
+      - handled_by_name
+      - id
+      - internal_note
+      - kind
+      - message
+      - organization
+      - phone
+      - profile
+      - role
+      - source
+      - status
+      - subject
+    RequestFile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        group:
+          type: string
+          readOnly: true
+          description: Rubrique du formulaire (catalogue…).
+        original_name:
+          type: string
+          readOnly: true
+        content_type:
+          type: string
+          readOnly: true
+        size:
+          type: integer
+          readOnly: true
+      required:
+      - content_type
+      - group
+      - id
+      - original_name
+      - size
+    RequestList:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/WebsiteRequestKindEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/WebsiteRequestStatusEnum'
+          readOnly: true
+        full_name:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        organization:
+          type: string
+          readOnly: true
+        subject:
+          type: string
+          readOnly: true
+        source:
+          type: string
+          readOnly: true
+          description: Page du site d'où vient la demande.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - email
+      - full_name
+      - id
+      - kind
+      - organization
+      - phone
+      - source
+      - status
+      - subject
     ResearchCaseStatusEnum:
       enum:
       - proposed
@@ -33421,6 +33851,21 @@ components:
         * `conditional` - conditional
         * `unsuitable` - unsuitable
         * `unknown` - unknown
+    Summary:
+      type: object
+      properties:
+        new:
+          type: integer
+        in_progress:
+          type: integer
+        by_kind:
+          type: object
+          additionalProperties:
+            type: integer
+      required:
+      - by_kind
+      - in_progress
+      - new
     SyncConflict:
       type: object
       properties:
@@ -34716,6 +35161,30 @@ components:
       description: |-
         * `browser` - browser
         * `device` - device
+    WebsiteRequestKindEnum:
+      enum:
+      - demo
+      - contact
+      - supplier
+      type: string
+      description: |-
+        * `demo` - Demande de démonstration
+        * `contact` - Message de contact
+        * `supplier` - Candidature fournisseur
+    WebsiteRequestStatusEnum:
+      enum:
+      - new
+      - in_progress
+      - answered
+      - closed
+      - spam
+      type: string
+      description: |-
+        * `new` - Nouvelle
+        * `in_progress` - En cours
+        * `answered` - Répondu
+        * `closed` - Close
+        * `spam` - Indésirable
     Window:
       type: object
       properties:

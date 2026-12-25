@@ -243,6 +243,7 @@ export const ADMIN_NAV: NavSection[] = [
         match: [
           "/admin/organisations",
           "/admin/repertoire",
+          "/admin/demandes-site",
           "/admin/producteurs",
           "/admin/campagnes-types",
         ],
@@ -250,6 +251,8 @@ export const ADMIN_NAV: NavSection[] = [
           { label: "Organisations", href: "/admin/organisations" },
           // Lot 29 : coopératives du registre (DRDR) à rencontrer, suivi de la prospection.
           { label: "Répertoire", href: "/admin/repertoire" },
+          // Lot Site 4B : demandes de démo, messages et candidatures reçus par le site public.
+          { label: "Demandes du site", href: "/admin/demandes-site" },
           { label: "Producteurs", href: "/admin/producteurs" },
           // Lot 24E : campagnes de référence préparées par PEST AI, par zone et spéculation.
           { label: "Campagnes types", href: "/admin/campagnes-types" },

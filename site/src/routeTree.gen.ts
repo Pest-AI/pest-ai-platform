@@ -22,6 +22,8 @@ import { Route as OngRouteImport } from './routes/ong'
 import { Route as ProduitRouteImport } from './routes/produit'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SolutionsRouteImport } from './routes/solutions'
+import { Route as ApiCandidatureRouteImport } from './routes/api/candidature'
+import { Route as ApiDemandeRouteImport } from './routes/api/demande'
 import { Route as RessourcesIndexRouteImport } from './routes/ressources.index'
 import { Route as PartenairesFournisseursIndexRouteImport } from './routes/partenaires.fournisseurs.index'
 import { Route as PartenairesFournisseursCandidatureRouteImport } from './routes/partenaires.fournisseurs.candidature'
@@ -93,6 +95,16 @@ const SolutionsRoute = SolutionsRouteImport.update({
   path: '/solutions',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCandidatureRoute = ApiCandidatureRouteImport.update({
+  id: '/api/candidature',
+  path: '/api/candidature',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDemandeRoute = ApiDemandeRouteImport.update({
+  id: '/api/demande',
+  path: '/api/demande',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RessourcesIndexRoute = RessourcesIndexRouteImport.update({
   id: '/ressources/',
   path: '/ressources/',
@@ -136,6 +148,8 @@ export interface FileRoutesByFullPath {
   '/produit': typeof ProduitRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solutions': typeof SolutionsRoute
+  '/api/candidature': typeof ApiCandidatureRoute
+  '/api/demande': typeof ApiDemandeRoute
   '/ressources/': typeof RessourcesIndexRoute
   '/partenaires/fournisseurs/candidature': typeof PartenairesFournisseursCandidatureRoute
   '/ressources/actualites/$slug': typeof RessourcesActualitesSlugRoute
@@ -156,6 +170,8 @@ export interface FileRoutesByTo {
   '/produit': typeof ProduitRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solutions': typeof SolutionsRoute
+  '/api/candidature': typeof ApiCandidatureRoute
+  '/api/demande': typeof ApiDemandeRoute
   '/ressources': typeof RessourcesIndexRoute
   '/partenaires/fournisseurs/candidature': typeof PartenairesFournisseursCandidatureRoute
   '/ressources/actualites/$slug': typeof RessourcesActualitesSlugRoute
@@ -177,6 +193,8 @@ export interface FileRoutesById {
   '/produit': typeof ProduitRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solutions': typeof SolutionsRoute
+  '/api/candidature': typeof ApiCandidatureRoute
+  '/api/demande': typeof ApiDemandeRoute
   '/ressources/': typeof RessourcesIndexRoute
   '/partenaires/fournisseurs/candidature': typeof PartenairesFournisseursCandidatureRoute
   '/ressources/actualites/$slug': typeof RessourcesActualitesSlugRoute
@@ -199,6 +217,8 @@ export interface FileRouteTypes {
     | '/produit'
     | '/sitemap.xml'
     | '/solutions'
+    | '/api/candidature'
+    | '/api/demande'
     | '/ressources/'
     | '/partenaires/fournisseurs/candidature'
     | '/ressources/actualites/$slug'
@@ -219,6 +239,8 @@ export interface FileRouteTypes {
     | '/produit'
     | '/sitemap.xml'
     | '/solutions'
+    | '/api/candidature'
+    | '/api/demande'
     | '/ressources'
     | '/partenaires/fournisseurs/candidature'
     | '/ressources/actualites/$slug'
@@ -239,6 +261,8 @@ export interface FileRouteTypes {
     | '/produit'
     | '/sitemap.xml'
     | '/solutions'
+    | '/api/candidature'
+    | '/api/demande'
     | '/ressources/'
     | '/partenaires/fournisseurs/candidature'
     | '/ressources/actualites/$slug'
@@ -260,6 +284,8 @@ export interface RootRouteChildren {
   ProduitRoute: typeof ProduitRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SolutionsRoute: typeof SolutionsRoute
+  ApiCandidatureRoute: typeof ApiCandidatureRoute
+  ApiDemandeRoute: typeof ApiDemandeRoute
   RessourcesIndexRoute: typeof RessourcesIndexRoute
   PartenairesFournisseursCandidatureRoute: typeof PartenairesFournisseursCandidatureRoute
   RessourcesActualitesSlugRoute: typeof RessourcesActualitesSlugRoute
@@ -360,6 +386,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SolutionsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/candidature': {
+      id: '/api/candidature'
+      path: '/api/candidature'
+      fullPath: '/api/candidature'
+      preLoaderRoute: typeof ApiCandidatureRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/demande': {
+      id: '/api/demande'
+      path: '/api/demande'
+      fullPath: '/api/demande'
+      preLoaderRoute: typeof ApiDemandeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ressources/': {
       id: '/ressources/'
       path: '/ressources'
@@ -412,6 +452,8 @@ const rootRouteChildren: RootRouteChildren = {
   ProduitRoute: ProduitRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SolutionsRoute: SolutionsRoute,
+  ApiCandidatureRoute: ApiCandidatureRoute,
+  ApiDemandeRoute: ApiDemandeRoute,
   RessourcesIndexRoute: RessourcesIndexRoute,
   PartenairesFournisseursCandidatureRoute:
     PartenairesFournisseursCandidatureRoute,

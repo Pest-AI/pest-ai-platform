@@ -2,7 +2,8 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { contactSchema, DEMO_SUBJECT, PROFILES, SUBJECTS } from "@/lib/contact";
-import { OFFLINE_MESSAGE, submitContact } from "@/lib/submissions";
+import { Link } from "@tanstack/react-router";
+import { submitContact } from "@/lib/submissions";
 
 type Errors = Partial<
   Record<"fullName" | "email" | "organization" | "profile" | "subject" | "message", string>
@@ -56,6 +57,7 @@ export function ContactForm({
   const [subject, setSubject] = useState(defaultSubject ?? "");
   const [errors, setErrors] = useState<Errors>({});
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [serverError, setServerError] = useState("");
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -85,10 +87,12 @@ export function ContactForm({
     }
     setErrors({});
     setStatus("sending");
+    setServerError("");
     try {
-      await submitContact({ data: parsed.data });
+      await submitContact({ data: parsed.data, trap: String(fd.get("website") ?? "") });
       setStatus("sent");
-    } catch {
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : "Envoi impossible pour le moment.");
       setStatus("error");
     }
   }
@@ -124,7 +128,7 @@ export function ContactForm({
   });
 
   return (
-    <form noValidate onSubmit={onSubmit} className="grid gap-5">
+    <form noValidate onSubmit={onSubmit} className="relative grid gap-5">
       <div className="grid gap-5 sm:grid-cols-2">
         <Field id={id("fullName")} label="Nom et prénom" error={errors.fullName}>
           <input
@@ -216,9 +220,27 @@ export function ContactForm({
         />
       </Field>
 
+      {/* Champ piège : invisible pour un humain, rempli par les robots. */}
+      <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+        <label htmlFor={id("website")}>Ne pas remplir</label>
+        <input id={id("website")} name="website" tabIndex={-1} autoComplete="off" />
+      </div>
+
+      <p className="text-xs leading-relaxed text-ink-soft">
+        En envoyant ce formulaire, vous acceptez que PEST AI utilise ces informations pour vous
+        répondre, comme décrit dans notre{" "}
+        <Link
+          to="/confidentialite"
+          className="font-semibold text-forest underline-offset-2 hover:underline"
+        >
+          politique de confidentialité
+        </Link>
+        .
+      </p>
+
       {status === "error" && (
         <p role="alert" className="text-sm text-destructive">
-          {OFFLINE_MESSAGE}
+          {serverError}
         </p>
       )}
 
