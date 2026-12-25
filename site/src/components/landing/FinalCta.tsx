@@ -79,7 +79,7 @@ const FOOTER_COLS: { title: string; links: FooterLink[] }[] = [
   {
     title: "Plateforme",
     links: [
-      { label: "Démo interactive", hash: "demo" },
+      { label: "Démo en vidéo", hash: "demo" },
       { label: "Pourquoi PEST AI", hash: "pourquoi" },
       { label: "Le produit", page: "/produit" },
       { label: "Offres et pilote", page: "/offres" },
