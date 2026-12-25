@@ -203,7 +203,17 @@ export function Footer() {
 
         <div className="flex flex-col justify-between gap-3 border-t border-line-dark px-6 py-6 text-sm text-on-dark-soft md:flex-row md:items-center md:px-16">
           <p>© {new Date().getFullYear()} PEST AI · Ecliptix SAS. Tous droits réservés.</p>
-          <p>Fait à Saint-Louis, au Sénégal, pour l'Afrique</p>
+          <nav aria-label="Informations légales" className="flex flex-wrap gap-x-5 gap-y-1">
+            <Link to="/mentions-legales" className="hover:text-on-dark">
+              Mentions légales
+            </Link>
+            <Link to="/confidentialite" className="hover:text-on-dark">
+              Confidentialité
+            </Link>
+            <Link to="/conditions" className="hover:text-on-dark">
+              Conditions d'utilisation
+            </Link>
+          </nav>
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}

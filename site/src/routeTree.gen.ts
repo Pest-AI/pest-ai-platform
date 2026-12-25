@@ -11,12 +11,16 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as ConditionsRouteImport } from './routes/conditions'
+import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CooperativesRouteImport } from './routes/cooperatives'
 import { Route as FinanceRouteImport } from './routes/finance'
 import { Route as InstitutionsRouteImport } from './routes/institutions'
+import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
 import { Route as OngRouteImport } from './routes/ong'
 import { Route as ProduitRouteImport } from './routes/produit'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SolutionsRouteImport } from './routes/solutions'
 import { Route as RessourcesIndexRouteImport } from './routes/ressources.index'
 import { Route as PartenairesFournisseursIndexRouteImport } from './routes/partenaires.fournisseurs.index'
@@ -32,6 +36,16 @@ const IndexRoute = IndexRouteImport.update({
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConditionsRoute = ConditionsRouteImport.update({
+  id: '/conditions',
+  path: '/conditions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfidentialiteRoute = ConfidentialiteRouteImport.update({
+  id: '/confidentialite',
+  path: '/confidentialite',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactRoute = ContactRouteImport.update({
@@ -54,6 +68,11 @@ const InstitutionsRoute = InstitutionsRouteImport.update({
   path: '/institutions',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MentionsLegalesRoute = MentionsLegalesRouteImport.update({
+  id: '/mentions-legales',
+  path: '/mentions-legales',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OngRoute = OngRouteImport.update({
   id: '/ong',
   path: '/ong',
@@ -62,6 +81,11 @@ const OngRoute = OngRouteImport.update({
 const ProduitRoute = ProduitRouteImport.update({
   id: '/produit',
   path: '/produit',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SolutionsRoute = SolutionsRouteImport.update({
@@ -101,12 +125,16 @@ const RessourcesBlogSlugRoute = RessourcesBlogSlugRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/conditions': typeof ConditionsRoute
+  '/confidentialite': typeof ConfidentialiteRoute
   '/contact': typeof ContactRoute
   '/cooperatives': typeof CooperativesRoute
   '/finance': typeof FinanceRoute
   '/institutions': typeof InstitutionsRoute
+  '/mentions-legales': typeof MentionsLegalesRoute
   '/ong': typeof OngRoute
   '/produit': typeof ProduitRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solutions': typeof SolutionsRoute
   '/ressources/': typeof RessourcesIndexRoute
   '/partenaires/fournisseurs/candidature': typeof PartenairesFournisseursCandidatureRoute
@@ -117,12 +145,16 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/conditions': typeof ConditionsRoute
+  '/confidentialite': typeof ConfidentialiteRoute
   '/contact': typeof ContactRoute
   '/cooperatives': typeof CooperativesRoute
   '/finance': typeof FinanceRoute
   '/institutions': typeof InstitutionsRoute
+  '/mentions-legales': typeof MentionsLegalesRoute
   '/ong': typeof OngRoute
   '/produit': typeof ProduitRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solutions': typeof SolutionsRoute
   '/ressources': typeof RessourcesIndexRoute
   '/partenaires/fournisseurs/candidature': typeof PartenairesFournisseursCandidatureRoute
@@ -134,12 +166,16 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/conditions': typeof ConditionsRoute
+  '/confidentialite': typeof ConfidentialiteRoute
   '/contact': typeof ContactRoute
   '/cooperatives': typeof CooperativesRoute
   '/finance': typeof FinanceRoute
   '/institutions': typeof InstitutionsRoute
+  '/mentions-legales': typeof MentionsLegalesRoute
   '/ong': typeof OngRoute
   '/produit': typeof ProduitRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solutions': typeof SolutionsRoute
   '/ressources/': typeof RessourcesIndexRoute
   '/partenaires/fournisseurs/candidature': typeof PartenairesFournisseursCandidatureRoute
@@ -152,12 +188,16 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
+    | '/conditions'
+    | '/confidentialite'
     | '/contact'
     | '/cooperatives'
     | '/finance'
     | '/institutions'
+    | '/mentions-legales'
     | '/ong'
     | '/produit'
+    | '/sitemap.xml'
     | '/solutions'
     | '/ressources/'
     | '/partenaires/fournisseurs/candidature'
@@ -168,12 +208,16 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
+    | '/conditions'
+    | '/confidentialite'
     | '/contact'
     | '/cooperatives'
     | '/finance'
     | '/institutions'
+    | '/mentions-legales'
     | '/ong'
     | '/produit'
+    | '/sitemap.xml'
     | '/solutions'
     | '/ressources'
     | '/partenaires/fournisseurs/candidature'
@@ -184,12 +228,16 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/about'
+    | '/conditions'
+    | '/confidentialite'
     | '/contact'
     | '/cooperatives'
     | '/finance'
     | '/institutions'
+    | '/mentions-legales'
     | '/ong'
     | '/produit'
+    | '/sitemap.xml'
     | '/solutions'
     | '/ressources/'
     | '/partenaires/fournisseurs/candidature'
@@ -201,12 +249,16 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
+  ConditionsRoute: typeof ConditionsRoute
+  ConfidentialiteRoute: typeof ConfidentialiteRoute
   ContactRoute: typeof ContactRoute
   CooperativesRoute: typeof CooperativesRoute
   FinanceRoute: typeof FinanceRoute
   InstitutionsRoute: typeof InstitutionsRoute
+  MentionsLegalesRoute: typeof MentionsLegalesRoute
   OngRoute: typeof OngRoute
   ProduitRoute: typeof ProduitRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SolutionsRoute: typeof SolutionsRoute
   RessourcesIndexRoute: typeof RessourcesIndexRoute
   PartenairesFournisseursCandidatureRoute: typeof PartenairesFournisseursCandidatureRoute
@@ -229,6 +281,20 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/conditions': {
+      id: '/conditions'
+      path: '/conditions'
+      fullPath: '/conditions'
+      preLoaderRoute: typeof ConditionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/confidentialite': {
+      id: '/confidentialite'
+      path: '/confidentialite'
+      fullPath: '/confidentialite'
+      preLoaderRoute: typeof ConfidentialiteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contact': {
@@ -259,6 +325,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InstitutionsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mentions-legales': {
+      id: '/mentions-legales'
+      path: '/mentions-legales'
+      fullPath: '/mentions-legales'
+      preLoaderRoute: typeof MentionsLegalesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ong': {
       id: '/ong'
       path: '/ong'
@@ -271,6 +344,13 @@ declare module '@tanstack/react-router' {
       path: '/produit'
       fullPath: '/produit'
       preLoaderRoute: typeof ProduitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/solutions': {
@@ -321,12 +401,16 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
+  ConditionsRoute: ConditionsRoute,
+  ConfidentialiteRoute: ConfidentialiteRoute,
   ContactRoute: ContactRoute,
   CooperativesRoute: CooperativesRoute,
   FinanceRoute: FinanceRoute,
   InstitutionsRoute: InstitutionsRoute,
+  MentionsLegalesRoute: MentionsLegalesRoute,
   OngRoute: OngRoute,
   ProduitRoute: ProduitRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   SolutionsRoute: SolutionsRoute,
   RessourcesIndexRoute: RessourcesIndexRoute,
   PartenairesFournisseursCandidatureRoute:

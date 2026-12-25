@@ -11,6 +11,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import { SITE_URL } from "@/lib/site";
 
 function NotFoundComponent() {
   return (
@@ -77,29 +78,30 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "PEST AI — L'IA qui protège vos récoltes" },
+      { title: "PEST AI — L'intelligence agricole des coopératives, ONG et financeurs" },
       {
         name: "description",
         content:
-          "PEST AI détecte maladies et ravageurs et conseille les producteurs dans leur langue.",
+          "PEST AI OS : registre des parcelles (AgroID), diagnostic par photo validé par des agronomes, suivi de campagne, rapports bailleurs et score de fiabilité pour le financement agricole.",
       },
+      { property: "og:site_name", content: "PEST AI" },
+      { property: "og:locale", content: "fr_SN" },
+      { property: "og:image", content: `${SITE_URL}/og.png` },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { name: "twitter:image", content: `${SITE_URL}/og.png` },
       { name: "author", content: "PEST AI · Ecliptix SAS" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "theme-color", content: "#10A251" },
+      { name: "theme-color", content: "#0d2a1b" },
     ],
     links: [
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Urbanist:ital,wght@0,300..700;1,300..600&display=swap",
-      },
       {
         rel: "stylesheet",
         href: appCss,
       },
       { rel: "icon", type: "image/png", href: "/favicon.png" },
+      { rel: "sitemap", type: "application/xml", href: "/sitemap.xml" },
     ],
   }),
   shellComponent: RootShell,
