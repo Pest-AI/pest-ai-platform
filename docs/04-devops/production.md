@@ -263,3 +263,11 @@ immédiate ou programmée ; couverture choisie parmi les photos du site ou impor
   (`entrypoint.sh`, commande `import_site_articles`), sans terminal à ouvrir. Seuls les articles
   absents sont ajoutés ; un article déjà en base n'est jamais modifié. Pour masquer un article
   fondateur, le laisser en brouillon : il ne peut pas être supprimé (il reviendrait au démarrage).
+
+## 17. Builds Vercel ciblés
+
+Les quatre projets Vercel (site, Web OS, app terrain, documentation) se construisent à partir du
+même dépôt. Chaque `vercel.json` porte `"ignoreCommand": "git diff --quiet HEAD^ HEAD -- ."` :
+Vercel ne reconstruit un projet que si un fichier de son dossier a changé dans le dernier commit.
+Cela évite d'atteindre la limite quotidienne de déploiements du plan gratuit. Pour forcer un
+déploiement sans changement, utiliser **Redeploy** dans le tableau de bord Vercel.
