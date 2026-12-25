@@ -39,7 +39,7 @@ describe("offre choisie sur /offres", () => {
       source: "contact",
       offer: "agro-industrie",
     });
-    expect(body.subject).toBe("Souscrire à une offre : Agro-industrie");
+    expect(body.subject).toBe("Souscrire à une offre : Mbay (agro-industrie)");
     expect(body.kind).toBe("contact");
     expect(body.subject.length).toBeLessThanOrEqual(80);
   });
