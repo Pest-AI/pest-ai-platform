@@ -13,6 +13,7 @@ export const PROFILES = [
 
 export const SUBJECTS = [
   "Demander une démonstration",
+  "Souscrire à une offre",
   "Partenariat",
   "Informations sur PEST AI OS",
   "Presse et communication",
@@ -20,6 +21,20 @@ export const SUBJECTS = [
 ] as const;
 
 export const DEMO_SUBJECT = SUBJECTS[0];
+export const OFFER_SUBJECT = SUBJECTS[1];
+
+/** Offres de la page /offres : le bouton « Choisir » ouvre le contact avec l'offre choisie. */
+export const OFFER_CHOICES = [
+  { id: "pilote", label: "Pilote", profile: "Coopérative" },
+  { id: "cooperative", label: "Coopérative", profile: "Coopérative" },
+  { id: "programme", label: "Programme", profile: "Institution / ONG" },
+  { id: "agro-industrie", label: "Agro-industrie", profile: "Agro-industriel / agrobusiness" },
+  { id: "financement", label: "Financement (SFA)", profile: "Banque / Assurance" },
+] as const;
+
+export type OfferId = (typeof OFFER_CHOICES)[number]["id"];
+export const offerById = (id: string | undefined) => OFFER_CHOICES.find((o) => o.id === id);
+export const offerUrl = (id: OfferId) => `/contact?offre=${id}`;
 /** Every "Demander une démo" button on the site points here. */
 export const DEMO_URL = "/contact?motif=demo";
 
@@ -39,6 +54,7 @@ export const contactSchema = z.object({
     .min(10, "Votre message est un peu court (10 caractères minimum).")
     .max(3000, "3000 caractères maximum."),
   source: z.enum(["contact", "accueil"]),
+  offer: z.enum(OFFER_CHOICES.map((o) => o.id) as [OfferId, ...OfferId[]]).optional(),
 });
 
 export type ContactInput = z.infer<typeof contactSchema>;

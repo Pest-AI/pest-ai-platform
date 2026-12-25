@@ -3,7 +3,7 @@
  * (`/api/demande`, `/api/candidature`), qui transmet à l'API PEST AI : pas d'adresse d'API ni
  * de règle CORS côté navigateur. Sans API configurée, le formulaire invite à écrire par e-mail.
  */
-import { DEMO_SUBJECT, type ContactInput } from "@/lib/contact";
+import { DEMO_SUBJECT, offerById, type ContactInput } from "@/lib/contact";
 
 export const CONTACT_EMAIL = "contact@pestai.africa";
 export const OFFLINE_MESSAGE = `L'envoi en ligne est momentanément indisponible. Écrivez-nous à ${CONTACT_EMAIL}.`;
@@ -42,7 +42,10 @@ export function contactBody(data: ContactInput, trap = "") {
     email: data.email,
     organization: data.organization ?? "",
     profile: data.profile ?? "",
-    subject: data.subject,
+    // Offre choisie sur /offres : visible dans l'objet, dans la console « Demandes du site ».
+    subject: data.offer
+      ? `${data.subject} : ${offerById(data.offer)?.label ?? data.offer}`
+      : data.subject,
     message: data.message,
     source: data.source,
     consent: true,
