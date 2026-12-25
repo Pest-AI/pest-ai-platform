@@ -224,3 +224,24 @@ l'ancienne démonstration est archivée et ses parcelles retirées ; rien n'est 
 seules les organisations marquées « démonstration » sont touchées. La commande refuse de
 tourner en production. Les parcelles de démonstration ne sont jamais comparées aux vraies
 (contrôle des chevauchements). Les producteurs fictifs n'ont pas de téléphone : aucun SMS.
+
+## 15. Formulaires du site public (lot Site 4B)
+
+Les formulaires de pestai.africa (demande de démo, contact, candidature fournisseur) passent par
+le serveur du site, qui les transmet à l'API (`/api/v1/public/website-requests/` et
+`/api/v1/public/supplier-applications/`). Les demandes arrivent dans la console :
+**Organisations › Demandes du site**.
+
+À régler une fois :
+
+| Où | Variable | Valeur |
+|---|---|---|
+| Vercel (projet du site) | `API_BASE_URL` | adresse de l'API, ex. `https://api.pestai.africa` (staging : l'API de staging) |
+| Render (API) | `LEADS_NOTIFY_EMAIL` | adresse qui reçoit les nouvelles demandes (par défaut : `SUPPORT_EMAIL`) |
+| Render (API) | `THROTTLE_PUBLIC_FORM` | facultatif, `10/hour` par défaut (par adresse) |
+| Vercel (projet du site) | `VITE_SITE_URL` | facultatif, `https://pestai.africa` par défaut (plan du site, images de partage) |
+
+Sans `API_BASE_URL`, les formulaires affichent un message invitant à écrire à
+contact@pestai.africa. Les e-mails (équipe et accusé de réception) partent seulement si l'envoi
+d'e-mails est configuré (`EMAIL_DELIVERY`). Les documents des fournisseurs sont rangés dans le
+stockage de fichiers de l'API (R2 si configuré).

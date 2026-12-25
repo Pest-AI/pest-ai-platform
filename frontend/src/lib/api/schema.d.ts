@@ -5896,6 +5896,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/website-requests/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Demandes reçues par le site (console) */
+        get: operations["platform_website_requests_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/website-requests/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fiche d'une demande du site (console) */
+        get: operations["platform_website_requests_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Suivre une demande du site : statut, note interne (console) */
+        patch: operations["platform_website_requests_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/platform/website-requests/{id}/files/{file_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Télécharger un document joint à une candidature (console) */
+        get: operations["platform_website_requests_files_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/website-requests/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chiffres des demandes du site (console) */
+        get: operations["platform_website_requests_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/priorities/": {
         parameters: {
             query?: never;
@@ -6474,6 +6543,43 @@ export interface paths {
          * @description Par une autre personne de l'organisation que celle qui l'a saisie.
          */
         post: operations["programs_values_validate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/supplier-applications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envoyer une candidature fournisseur (site public)
+         * @description Formulaire multipart : `payload` (réponses en JSON) et les documents dans les rubriques `catalogue` (1 PDF), `fiches` et `reglementaire` (3 fichiers chacune, PDF, JPG ou PNG, 10 Mo maximum).
+         */
+        post: operations["public_supplier_applications_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/website-requests/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Envoyer une demande de démonstration ou un message (site public) */
+        post: operations["public_website_requests_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8296,6 +8402,10 @@ export interface components {
             late: number;
             key_late: number;
             now: number;
+        };
+        Created: {
+            /** Format: uuid */
+            id: string;
         };
         Crop: {
             /** Format: uuid */
@@ -12353,6 +12463,10 @@ export interface components {
                 [key: string]: string;
             };
         };
+        PatchedRequestUpdateRequest: {
+            status?: components["schemas"]["WebsiteRequestStatusEnum"];
+            internal_note?: string;
+        };
         PatchedSoilInputDoseWriteRequest: {
             step_code?: components["schemas"]["StepCodeEnum"];
             /** @description rice, onion, tomato, maize, chili… */
@@ -13717,6 +13831,35 @@ export interface components {
             advice: string;
         };
         /**
+         * @description * `demo` - demo
+         *     * `contact` - contact
+         * @enum {string}
+         */
+        PublicRequestKindEnum: "demo" | "contact";
+        /** @description Demande de démonstration ou message de contact, envoyé par le site. */
+        PublicRequestRequest: {
+            kind: components["schemas"]["PublicRequestKindEnum"];
+            full_name: string;
+            /** Format: email */
+            email: string;
+            /** @default  */
+            phone: string;
+            /** @default  */
+            organization: string;
+            /** @default  */
+            role: string;
+            /** @default  */
+            profile: string;
+            /** @default  */
+            subject: string;
+            message: string;
+            /** @default  */
+            source: string;
+            consent: boolean;
+            /** @default  */
+            website: string;
+        };
+        /**
          * @description * `individual` - Individuelle
          *     * `collective` - Collective (GIE, groupement)
          *     * `rented` - Louée
@@ -14345,6 +14488,64 @@ export interface components {
             indicator_comments?: {
                 [key: string]: string;
             };
+        };
+        RequestDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: components["schemas"]["WebsiteRequestKindEnum"];
+            readonly status: components["schemas"]["WebsiteRequestStatusEnum"];
+            readonly full_name: string;
+            /** Format: email */
+            readonly email: string;
+            readonly phone: string;
+            readonly organization: string;
+            /** @description Fonction. */
+            readonly role: string;
+            /** @description Profil choisi. */
+            readonly profile: string;
+            readonly subject: string;
+            readonly message: string;
+            /** @description Réponses complètes (candidature fournisseur). */
+            readonly details: unknown;
+            /** @description Page du site d'où vient la demande. */
+            readonly source: string;
+            /**
+             * Format: date-time
+             * @description Accord avec la politique de confidentialité.
+             */
+            readonly consent_at: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly handled_by_name: string;
+            /** Format: date-time */
+            readonly handled_at: string | null;
+            readonly internal_note: string;
+            readonly files: components["schemas"]["RequestFile"][];
+        };
+        RequestFile: {
+            /** Format: uuid */
+            readonly id: string;
+            /** @description Rubrique du formulaire (catalogue…). */
+            readonly group: string;
+            readonly original_name: string;
+            readonly content_type: string;
+            readonly size: number;
+        };
+        RequestList: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: components["schemas"]["WebsiteRequestKindEnum"];
+            readonly status: components["schemas"]["WebsiteRequestStatusEnum"];
+            readonly full_name: string;
+            /** Format: email */
+            readonly email: string;
+            readonly phone: string;
+            readonly organization: string;
+            readonly subject: string;
+            /** @description Page du site d'où vient la demande. */
+            readonly source: string;
+            /** Format: date-time */
+            readonly created_at: string;
         };
         /**
          * @description * `proposed` - Proposé
@@ -15126,6 +15327,13 @@ export interface components {
          * @enum {string}
          */
         SuitabilityEnum: "suitable" | "conditional" | "unsuitable" | "unknown";
+        Summary: {
+            new: number;
+            in_progress: number;
+            by_kind: {
+                [key: string]: number;
+            };
+        };
         SyncConflict: {
             /** Format: uuid */
             readonly id: string;
@@ -15708,6 +15916,22 @@ export interface components {
          * @enum {string}
          */
         WebSessionKindEnum: "browser" | "device";
+        /**
+         * @description * `demo` - Demande de démonstration
+         *     * `contact` - Message de contact
+         *     * `supplier` - Candidature fournisseur
+         * @enum {string}
+         */
+        WebsiteRequestKindEnum: "demo" | "contact" | "supplier";
+        /**
+         * @description * `new` - Nouvelle
+         *     * `in_progress` - En cours
+         *     * `answered` - Répondu
+         *     * `closed` - Close
+         *     * `spam` - Indésirable
+         * @enum {string}
+         */
+        WebsiteRequestStatusEnum: "new" | "in_progress" | "answered" | "closed" | "spam";
         Window: {
             state: components["schemas"]["WindowStateEnum"];
             /** @description « Enrôlement ouvert », « En retard de 12 jours »… */
@@ -25622,6 +25846,119 @@ export interface operations {
             };
         };
     };
+    platform_website_requests_list: {
+        parameters: {
+            query?: {
+                kind?: "contact" | "demo" | "supplier";
+                /** @description Nom, e-mail ou organisation. */
+                q?: string;
+                status?: "answered" | "closed" | "in_progress" | "new" | "spam";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestList"][];
+                };
+            };
+        };
+    };
+    platform_website_requests_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestDetail"];
+                };
+            };
+        };
+    };
+    platform_website_requests_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedRequestUpdateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedRequestUpdateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedRequestUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestDetail"];
+                };
+            };
+        };
+    };
+    platform_website_requests_files_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+        };
+    };
+    platform_website_requests_summary_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Summary"];
+                };
+            };
+        };
+    };
     priorities_list: {
         parameters: {
             query?: never;
@@ -26564,6 +26901,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CarrierIndicatorDetail"];
+                };
+            };
+        };
+    };
+    public_supplier_applications_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+        };
+    };
+    public_website_requests_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicRequestRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
                 };
             };
         };

@@ -1,6 +1,9 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+/* Urbanist hébergée sur le site (plus de Google Fonts). */
+@import "@fontsource-variable/urbanist/wght.css";
+@import "@fontsource-variable/urbanist/wght-italic.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -50,11 +53,11 @@
   --color-os-danger-bg: #fde8e6;
   --color-os-map: #16301f;
 
-  --font-display: "Urbanist", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Urbanist", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Urbanist Variable", "Urbanist", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Urbanist Variable", "Urbanist", ui-sans-serif, system-ui, sans-serif;
   /* Brand typeface (Century Gothic), with Urbanist as the fallback where it isn't installed */
   --font-brand:
-    "Century Gothic", "CenturyGothic", "URW Gothic", "Urbanist", ui-sans-serif, system-ui,
+    "Century Gothic", "CenturyGothic", "URW Gothic", "Urbanist Variable", ui-sans-serif, system-ui,
     sans-serif;
 
   --radius-sm: calc(var(--radius) - 4px);

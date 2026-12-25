@@ -72,3 +72,14 @@ remplacer : déposer le vrai fichier sous le même nom.
 - Accueil : « Pourquoi PEST AI » (`Why.tsx`, comparaison avec les outils actuels, sans nommer
   de concurrent) et « Ce que chacun y gagne » (`Audiences.tsx`, quatre acteurs et le producteur).
 - Logos des partenaires : fichiers à fournir (les originaux étaient hébergés chez Lovable).
+
+## Pages légales, plan du site et formulaires (lot Site 4)
+
+- Pages `/mentions-legales`, `/confidentialite`, `/conditions` : textes dans
+  `src/content/legal.ts` ; les informations de la société encore inconnues sont surlignées
+  « [à compléter] ». À faire relire par un juriste avant la mise en ligne.
+- Plan du site `/sitemap.xml` (`src/routes/sitemap[.]xml.ts`, `src/content/sitemap.ts`), déclaré
+  dans `robots.txt` ; image de partage `public/og.png` ; police Urbanist hébergée sur le site.
+- Formulaires : le navigateur écrit à `/api/demande` et `/api/candidature` (serveur du site,
+  `src/server/forward.ts`), qui transmettent à l'API PEST AI (variable `API_BASE_URL`). Les
+  demandes arrivent dans la console, Organisations › Demandes du site.
