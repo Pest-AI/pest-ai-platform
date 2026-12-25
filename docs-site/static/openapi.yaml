@@ -3215,6 +3215,194 @@ paths:
               schema:
                 $ref: '#/components/schemas/Diagnostic'
           description: ''
+  /api/v1/editorial/resources/:
+    get:
+      operationId: editorial_resources_list
+      summary: Ressources à rédiger (console)
+      parameters:
+      - in: query
+        name: kind
+        schema:
+          type: string
+          enum:
+          - blog
+          - news
+      - in: query
+        name: q
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - draft
+          - published
+          - scheduled
+      tags:
+      - Ressources du site
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ResourceList'
+          description: ''
+    post:
+      operationId: editorial_resources_create
+      summary: Créer une ressource (brouillon par défaut)
+      tags:
+      - Ressources du site
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResourceWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceDetail'
+          description: ''
+  /api/v1/editorial/resources/{id}/:
+    get:
+      operationId: editorial_resources_retrieve
+      summary: Fiche d'une ressource
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Ressources du site
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceDetail'
+          description: ''
+    patch:
+      operationId: editorial_resources_partial_update
+      summary: Modifier, publier, programmer ou dépublier une ressource
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Ressources du site
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedResourceWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceDetail'
+          description: ''
+    delete:
+      operationId: editorial_resources_destroy
+      summary: Supprimer un brouillon
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Ressources du site
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/editorial/resources/{id}/cover/:
+    get:
+      operationId: editorial_resources_cover_retrieve
+      summary: Couverture importée (aperçu console)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Ressources du site
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+          description: ''
+    post:
+      operationId: editorial_resources_cover_create
+      summary: Importer la couverture (JPG, PNG ou WebP, 5 Mo maximum)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Ressources du site
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CoverUploadRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceDetail'
+          description: ''
+    delete:
+      operationId: editorial_resources_cover_destroy
+      summary: Retirer la couverture importée
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Ressources du site
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/field-guide/:
     get:
       operationId: field_guide_retrieve
@@ -9499,6 +9687,61 @@ paths:
                 items:
                   $ref: '#/components/schemas/CalendarProposal'
           description: ''
+  /api/v1/platform/content-editors/:
+    get:
+      operationId: platform_content_editors_list
+      summary: Rédacteurs des ressources
+      tags:
+      - Ressources du site
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Editor'
+          description: ''
+    post:
+      operationId: platform_content_editors_create
+      summary: Désigner un rédacteur (compte existant, par numéro de téléphone)
+      tags:
+      - Ressources du site
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditorCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Editor'
+          description: ''
+  /api/v1/platform/content-editors/{id}/:
+    delete:
+      operationId: platform_content_editors_destroy
+      summary: Retirer un rédacteur
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Ressources du site
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/platform/contracts/:
     get:
       operationId: platform_contracts_list
@@ -13195,6 +13438,68 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CarrierIndicatorDetail'
+          description: ''
+  /api/v1/public/resources/:
+    get:
+      operationId: public_resources_list
+      summary: Ressources publiées (site public)
+      parameters:
+      - in: query
+        name: kind
+        schema:
+          type: string
+          enum:
+          - blog
+          - news
+      tags:
+      - Ressources du site
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ResourcePublic'
+          description: ''
+  /api/v1/public/resources/{slug}/:
+    get:
+      operationId: public_resources_retrieve
+      summary: Ressource publiée (site public)
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - Ressources du site
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourcePublic'
+          description: ''
+  /api/v1/public/resources/{slug}/cover/:
+    get:
+      operationId: public_resources_cover_retrieve
+      summary: Couverture importée d'une ressource publiée
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - Ressources du site
+      responses:
+        '200':
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
           description: ''
   /api/v1/public/supplier-applications/:
     post:
@@ -17366,6 +17671,14 @@ components:
       - now
       - skipped
       - total
+    CoverUploadRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+      required:
+      - file
     Created:
       type: object
       properties:
@@ -19272,6 +19585,46 @@ components:
       required:
       - candidates
       - detail
+    Editor:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        user_id:
+          type: string
+          format: uuid
+          readOnly: true
+        full_name:
+          type: string
+          readOnly: true
+        phone_number:
+          type: string
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - full_name
+      - id
+      - is_active
+      - phone_number
+      - user_id
+    EditorCreateRequest:
+      type: object
+      properties:
+        phone_number:
+          type: string
+          minLength: 1
+          maxLength: 20
+      required:
+      - phone_number
     Eligibility:
       type: object
       properties:
@@ -22063,6 +22416,11 @@ components:
           description: Vrai si l'utilisateur a un rôle super_admin actif (accès à
             la Console Admin).
           readOnly: true
+        is_content_editor:
+          type: boolean
+          readOnly: true
+          description: 'Lot Ressources : peut rédiger les ressources du site (super-admin
+            ou rédacteur).'
         has_pin:
           type: boolean
           readOnly: true
@@ -22080,6 +22438,7 @@ components:
       - first_name
       - has_pin
       - id
+      - is_content_editor
       - is_platform_admin
       - last_name
       - memberships
@@ -26920,6 +27279,55 @@ components:
         internal_note:
           type: string
           maxLength: 4000
+    PatchedResourceWriteRequest:
+      type: object
+      description: Création (kind et title obligatoires) ou modification (tout est
+        facultatif).
+      properties:
+        kind:
+          $ref: '#/components/schemas/ResourceKindEnum'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        slug:
+          type: string
+          maxLength: 120
+        category:
+          type: string
+          minLength: 1
+          maxLength: 60
+        author:
+          type: string
+          minLength: 1
+          maxLength: 120
+        excerpt:
+          type: string
+          maxLength: 400
+        intro:
+          type: string
+          maxLength: 6000
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/SectionRequest'
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/SourceRequest'
+        cover_choice:
+          type: string
+          maxLength: 40
+        cover_alt:
+          type: string
+          maxLength: 200
+        related_slug:
+          type: string
+          maxLength: 120
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
     PatchedSoilInputDoseWriteRequest:
       type: object
       properties:
@@ -32066,6 +32474,280 @@ components:
         * `applied_client` - Saisie terrain appliquée
         * `merged` - Fusionnée
         * `discarded` - Écartée
+    ResourceDetail:
+      type: object
+      description: Ressource publiée, telle que le site l'affiche.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ResourceKindEnum'
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        title:
+          type: string
+          readOnly: true
+        category:
+          type: string
+          readOnly: true
+        author:
+          type: string
+          readOnly: true
+        excerpt:
+          type: string
+          readOnly: true
+          description: Résumé affiché sur les cartes.
+        intro:
+          type: string
+          readOnly: true
+          description: Chapô (contexte pour une actualité).
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/Section'
+          readOnly: true
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source'
+          readOnly: true
+        cover_choice:
+          type: string
+          readOnly: true
+        has_cover_image:
+          type: boolean
+          readOnly: true
+        cover_version:
+          type: string
+          readOnly: true
+        cover_alt:
+          type: string
+          readOnly: true
+        related_slug:
+          type: string
+          readOnly: true
+          description: Article lié (actualités).
+          pattern: ^[-a-zA-Z0-9_]+$
+        published_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: 'Vide : brouillon. Date à venir : programmée.'
+      required:
+      - author
+      - category
+      - cover_alt
+      - cover_choice
+      - cover_version
+      - excerpt
+      - has_cover_image
+      - id
+      - intro
+      - kind
+      - published_at
+      - related_slug
+      - sections
+      - slug
+      - sources
+      - status
+      - title
+      - updated_at
+    ResourceKindEnum:
+      enum:
+      - blog
+      - news
+      type: string
+      description: |-
+        * `blog` - Article du blog
+        * `news` - Actualité
+    ResourceList:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ResourceKindEnum'
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        title:
+          type: string
+          readOnly: true
+        category:
+          type: string
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+        published_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: 'Vide : brouillon. Date à venir : programmée.'
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_by_name:
+          type: string
+          readOnly: true
+      required:
+      - category
+      - id
+      - kind
+      - published_at
+      - slug
+      - status
+      - title
+      - updated_at
+      - updated_by_name
+    ResourcePublic:
+      type: object
+      description: Ressource publiée, telle que le site l'affiche.
+      properties:
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ResourceKindEnum'
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        title:
+          type: string
+          readOnly: true
+        category:
+          type: string
+          readOnly: true
+        author:
+          type: string
+          readOnly: true
+        excerpt:
+          type: string
+          readOnly: true
+          description: Résumé affiché sur les cartes.
+        intro:
+          type: string
+          readOnly: true
+          description: Chapô (contexte pour une actualité).
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/Section'
+          readOnly: true
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source'
+          readOnly: true
+        cover_choice:
+          type: string
+          readOnly: true
+        has_cover_image:
+          type: boolean
+          readOnly: true
+        cover_version:
+          type: string
+          readOnly: true
+        cover_alt:
+          type: string
+          readOnly: true
+        related_slug:
+          type: string
+          readOnly: true
+          description: Article lié (actualités).
+          pattern: ^[-a-zA-Z0-9_]+$
+        published_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: 'Vide : brouillon. Date à venir : programmée.'
+      required:
+      - author
+      - category
+      - cover_alt
+      - cover_choice
+      - cover_version
+      - excerpt
+      - has_cover_image
+      - intro
+      - kind
+      - published_at
+      - related_slug
+      - sections
+      - slug
+      - sources
+      - title
+    ResourceWriteRequest:
+      type: object
+      description: Création (kind et title obligatoires) ou modification (tout est
+        facultatif).
+      properties:
+        kind:
+          $ref: '#/components/schemas/ResourceKindEnum'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        slug:
+          type: string
+          maxLength: 120
+        category:
+          type: string
+          minLength: 1
+          maxLength: 60
+        author:
+          type: string
+          minLength: 1
+          maxLength: 120
+        excerpt:
+          type: string
+          maxLength: 400
+        intro:
+          type: string
+          maxLength: 6000
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/SectionRequest'
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/SourceRequest'
+        cover_choice:
+          type: string
+          maxLength: 40
+        cover_alt:
+          type: string
+          maxLength: 200
+        related_slug:
+          type: string
+          maxLength: 120
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
     Review:
       type: object
       properties:
@@ -32281,6 +32963,42 @@ components:
         * `cold_dry` - Contre-saison froide
         * `hot_dry` - Contre-saison chaude
         * `other` - Autre
+    Section:
+      type: object
+      properties:
+        id:
+          type: string
+          readOnly: true
+        heading:
+          type: string
+        paragraphs:
+          type: array
+          items:
+            type: string
+        keyPoints:
+          type: array
+          items:
+            type: string
+      required:
+      - heading
+      - id
+      - paragraphs
+    SectionRequest:
+      type: object
+      properties:
+        heading:
+          type: string
+        paragraphs:
+          type: array
+          items:
+            type: string
+        keyPoints:
+          type: array
+          items:
+            type: string
+      required:
+      - heading
+      - paragraphs
     SeedSourceEnum:
       enum:
       - certified_purchased
@@ -33701,6 +34419,24 @@ components:
       required:
       - code
       - name
+    Source:
+      type: object
+      properties:
+        label:
+          type: string
+        url:
+          type: string
+      required:
+      - label
+    SourceRequest:
+      type: object
+      properties:
+        label:
+          type: string
+        url:
+          type: string
+      required:
+      - label
     Speculation:
       type: object
       properties:

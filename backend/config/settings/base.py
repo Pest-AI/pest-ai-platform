@@ -83,6 +83,7 @@ LOCAL_APPS = [
     "apps.monitoring",
     "apps.prospects",
     "apps.leads",
+    "apps.site_content",
     "apps.workplan",
 ]
 
@@ -268,6 +269,7 @@ SPECTACULAR_SETTINGS = {
         "ProspectSectorEnum": "apps.prospects.models.Sector",
         "WebsiteRequestKindEnum": "apps.leads.models.Kind",
         "WebsiteRequestStatusEnum": "apps.leads.models.Status",
+        "ResourceKindEnum": "apps.site_content.models.Kind",
         "TaskKindEnum": "apps.workplan.models.TaskKind",
         "TaskStatusEnum": "apps.workplan.models.TaskStatus",
         "TaskPriorityEnum": "apps.workplan.models.Priority",

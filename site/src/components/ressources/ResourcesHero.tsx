@@ -1,17 +1,18 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowUpRight, Newspaper, PenLine } from "lucide-react";
 import aerial from "@/assets/aerial-plots.jpg";
-import { BLOG_CATEGORIES, formatDate, getNews, readingMinutes } from "@/content/resources";
+import { BLOG_CATEGORIES, formatDate, readingMinutes } from "@/content/resources";
 import { useArticles } from "@/hooks/use-articles";
-
-const ACCESS = [
-  { href: "#blog", icon: PenLine, label: "Blog & Insights" },
-  // Le lien vers les actualités n'apparaît qu'une fois la première actualité publiée.
-  ...(getNews().length ? [{ href: "#actualites", icon: Newspaper, label: "Actualités" }] : []),
-];
+import { useNews } from "@/hooks/use-news";
 
 export function ResourcesHero() {
   const latest = useArticles()[0];
+  const hasNews = useNews().length > 0;
+  const ACCESS = [
+    { href: "#blog", icon: PenLine, label: "Blog & Insights" },
+    // Le lien vers les actualités n'apparaît qu'une fois la première actualité publiée.
+    ...(hasNews ? [{ href: "#actualites", icon: Newspaper, label: "Actualités" }] : []),
+  ];
   return (
     <section id="top" className="relative isolate overflow-hidden bg-forest-deep text-on-dark">
       <img

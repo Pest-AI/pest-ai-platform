@@ -245,3 +245,20 @@ Sans `API_BASE_URL`, les formulaires affichent un message invitant à écrire à
 contact@pestai.africa. Les e-mails (équipe et accusé de réception) partent seulement si l'envoi
 d'e-mails est configuré (`EMAIL_DELIVERY`). Les documents des fournisseurs sont rangés dans le
 stockage de fichiers de l'API (R2 si configuré).
+
+## 16. Ressources du site public (lot Ressources)
+
+Les articles du blog et les actualités de pestai.africa se rédigent dans la console
+(**Ressources du site**), par blocs, avec un aperçu dans le style du site. Brouillon, publication
+immédiate ou programmée ; couverture choisie parmi les photos du site ou importée (JPG, PNG, WebP,
+5 Mo au plus, enregistrée comme les autres fichiers, sur R2 quand il est configuré).
+
+- **Qui rédige** : les super-admins, et les **rédacteurs** qu'ils désignent (onglet *Rédacteurs*,
+  par numéro de téléphone d'un compte existant). Ce n'est pas un rôle : un rédacteur n'a accès à
+  aucune donnée des organisations. La double authentification lui est demandée comme à la console.
+- **Le site** lit les ressources publiées par `API_BASE_URL` (déjà réglée pour les formulaires) :
+  `/api/ressources` et `/api/couverture-ressource` sur le site, mises en cache une minute. Si
+  l'API ne répond pas, le site garde ses deux articles fondateurs.
+- **Après le premier déploiement** (une fois, sur chaque environnement) :
+  `python manage.py import_site_articles` copie les deux articles fondateurs dans la base pour
+  qu'ils deviennent modifiables. La commande n'écrase rien et peut être relancée.

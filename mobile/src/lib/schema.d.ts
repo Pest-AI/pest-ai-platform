@@ -1699,6 +1699,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/editorial/resources/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ressources à rédiger (console) */
+        get: operations["editorial_resources_list"];
+        put?: never;
+        /** Créer une ressource (brouillon par défaut) */
+        post: operations["editorial_resources_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/editorial/resources/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fiche d'une ressource */
+        get: operations["editorial_resources_retrieve"];
+        put?: never;
+        post?: never;
+        /** Supprimer un brouillon */
+        delete: operations["editorial_resources_destroy"];
+        options?: never;
+        head?: never;
+        /** Modifier, publier, programmer ou dépublier une ressource */
+        patch: operations["editorial_resources_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/editorial/resources/{id}/cover/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Couverture importée (aperçu console) */
+        get: operations["editorial_resources_cover_retrieve"];
+        put?: never;
+        /** Importer la couverture (JPG, PNG ou WebP, 5 Mo maximum) */
+        post: operations["editorial_resources_cover_create"];
+        /** Retirer la couverture importée */
+        delete: operations["editorial_resources_cover_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/field-guide/": {
         parameters: {
             query?: never;
@@ -4764,6 +4820,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/content-editors/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rédacteurs des ressources */
+        get: operations["platform_content_editors_list"];
+        put?: never;
+        /** Désigner un rédacteur (compte existant, par numéro de téléphone) */
+        post: operations["platform_content_editors_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/content-editors/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer un rédacteur */
+        delete: operations["platform_content_editors_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/contracts/": {
         parameters: {
             query?: never;
@@ -6543,6 +6634,57 @@ export interface paths {
          * @description Par une autre personne de l'organisation que celle qui l'a saisie.
          */
         post: operations["programs_values_validate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/resources/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ressources publiées (site public) */
+        get: operations["public_resources_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/resources/{slug}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ressource publiée (site public) */
+        get: operations["public_resources_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/resources/{slug}/cover/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Couverture importée d'une ressource publiée */
+        get: operations["public_resources_cover_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8403,6 +8545,10 @@ export interface components {
             key_late: number;
             now: number;
         };
+        CoverUploadRequest: {
+            /** Format: binary */
+            file: string;
+        };
         Created: {
             /** Format: uuid */
             id: string;
@@ -9148,6 +9294,20 @@ export interface components {
         DuplicateResponse: {
             detail: string;
             candidates: components["schemas"]["DuplicateCandidate"][];
+        };
+        Editor: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly user_id: string;
+            readonly full_name: string;
+            readonly phone_number: string;
+            readonly is_active: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        EditorCreateRequest: {
+            phone_number: string;
         };
         Eligibility: {
             /** @description Diagnostics par parcelle et par mois. */
@@ -10309,6 +10469,8 @@ export interface components {
             readonly memberships: components["schemas"]["MyMembership"][];
             /** @description Vrai si l'utilisateur a un rôle super_admin actif (accès à la Console Admin). */
             readonly is_platform_admin: boolean;
+            /** @description Lot Ressources : peut rédiger les ressources du site (super-admin ou rédacteur). */
+            readonly is_content_editor: boolean;
             /** @description Lot 19G : un code PIN est choisi. */
             readonly has_pin: boolean;
             /** @description Double authentification de la console activée. */
@@ -12467,6 +12629,23 @@ export interface components {
             status?: components["schemas"]["WebsiteRequestStatusEnum"];
             internal_note?: string;
         };
+        /** @description Création (kind et title obligatoires) ou modification (tout est facultatif). */
+        PatchedResourceWriteRequest: {
+            kind?: components["schemas"]["ResourceKindEnum"];
+            title?: string;
+            slug?: string;
+            category?: string;
+            author?: string;
+            excerpt?: string;
+            intro?: string;
+            sections?: components["schemas"]["SectionRequest"][];
+            sources?: components["schemas"]["SourceRequest"][];
+            cover_choice?: string;
+            cover_alt?: string;
+            related_slug?: string;
+            /** Format: date-time */
+            published_at?: string | null;
+        };
         PatchedSoilInputDoseWriteRequest: {
             step_code?: components["schemas"]["StepCodeEnum"];
             /** @description rice, onion, tomato, maize, chili… */
@@ -14563,6 +14742,101 @@ export interface components {
          * @enum {string}
          */
         ResolutionStatusEnum: "open" | "kept_server" | "applied_client" | "merged" | "discarded";
+        /** @description Ressource publiée, telle que le site l'affiche. */
+        ResourceDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly status: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+            readonly kind: components["schemas"]["ResourceKindEnum"];
+            readonly slug: string;
+            readonly title: string;
+            readonly category: string;
+            readonly author: string;
+            /** @description Résumé affiché sur les cartes. */
+            readonly excerpt: string;
+            /** @description Chapô (contexte pour une actualité). */
+            readonly intro: string;
+            readonly sections: components["schemas"]["Section"][];
+            readonly sources: components["schemas"]["Source"][];
+            readonly cover_choice: string;
+            readonly has_cover_image: boolean;
+            readonly cover_version: string;
+            readonly cover_alt: string;
+            /** @description Article lié (actualités). */
+            readonly related_slug: string;
+            /**
+             * Format: date-time
+             * @description Vide : brouillon. Date à venir : programmée.
+             */
+            readonly published_at: string | null;
+        };
+        /**
+         * @description * `blog` - Article du blog
+         *     * `news` - Actualité
+         * @enum {string}
+         */
+        ResourceKindEnum: "blog" | "news";
+        ResourceList: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: components["schemas"]["ResourceKindEnum"];
+            readonly slug: string;
+            readonly title: string;
+            readonly category: string;
+            readonly status: string;
+            /**
+             * Format: date-time
+             * @description Vide : brouillon. Date à venir : programmée.
+             */
+            readonly published_at: string | null;
+            /** Format: date-time */
+            readonly updated_at: string;
+            readonly updated_by_name: string;
+        };
+        /** @description Ressource publiée, telle que le site l'affiche. */
+        ResourcePublic: {
+            readonly kind: components["schemas"]["ResourceKindEnum"];
+            readonly slug: string;
+            readonly title: string;
+            readonly category: string;
+            readonly author: string;
+            /** @description Résumé affiché sur les cartes. */
+            readonly excerpt: string;
+            /** @description Chapô (contexte pour une actualité). */
+            readonly intro: string;
+            readonly sections: components["schemas"]["Section"][];
+            readonly sources: components["schemas"]["Source"][];
+            readonly cover_choice: string;
+            readonly has_cover_image: boolean;
+            readonly cover_version: string;
+            readonly cover_alt: string;
+            /** @description Article lié (actualités). */
+            readonly related_slug: string;
+            /**
+             * Format: date-time
+             * @description Vide : brouillon. Date à venir : programmée.
+             */
+            readonly published_at: string | null;
+        };
+        /** @description Création (kind et title obligatoires) ou modification (tout est facultatif). */
+        ResourceWriteRequest: {
+            kind?: components["schemas"]["ResourceKindEnum"];
+            title?: string;
+            slug?: string;
+            category?: string;
+            author?: string;
+            excerpt?: string;
+            intro?: string;
+            sections?: components["schemas"]["SectionRequest"][];
+            sources?: components["schemas"]["SourceRequest"][];
+            cover_choice?: string;
+            cover_alt?: string;
+            related_slug?: string;
+            /** Format: date-time */
+            published_at?: string | null;
+        };
         Review: {
             /** Format: uuid */
             readonly id: string;
@@ -14675,6 +14949,17 @@ export interface components {
          * @enum {string}
          */
         SeasonTypeEnum: "rainy" | "cold_dry" | "hot_dry" | "other";
+        Section: {
+            readonly id: string;
+            heading: string;
+            paragraphs: string[];
+            keyPoints?: string[];
+        };
+        SectionRequest: {
+            heading: string;
+            paragraphs: string[];
+            keyPoints?: string[];
+        };
         /**
          * @description * `certified_purchased` - Certifiée, achetée
          *     * `farm_saved` - Ressemée (récolte précédente)
@@ -15246,6 +15531,14 @@ export interface components {
         SoilZoneRef: {
             code: string;
             name: string;
+        };
+        Source: {
+            label: string;
+            url?: string;
+        };
+        SourceRequest: {
+            label: string;
+            url?: string;
         };
         Speculation: {
             code: string;
@@ -19166,6 +19459,184 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Diagnostic"];
                 };
+            };
+        };
+    };
+    editorial_resources_list: {
+        parameters: {
+            query?: {
+                kind?: "blog" | "news";
+                q?: string;
+                status?: "draft" | "published" | "scheduled";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceList"][];
+                };
+            };
+        };
+    };
+    editorial_resources_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ResourceWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceDetail"];
+                };
+            };
+        };
+    };
+    editorial_resources_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceDetail"];
+                };
+            };
+        };
+    };
+    editorial_resources_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    editorial_resources_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedResourceWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceDetail"];
+                };
+            };
+        };
+    };
+    editorial_resources_cover_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": string;
+                };
+            };
+        };
+    };
+    editorial_resources_cover_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["CoverUploadRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceDetail"];
+                };
+            };
+        };
+    };
+    editorial_resources_cover_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -24072,6 +24543,68 @@ export interface operations {
             };
         };
     };
+    platform_content_editors_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Editor"][];
+                };
+            };
+        };
+    };
+    platform_content_editors_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditorCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Editor"];
+                };
+            };
+        };
+    };
+    platform_content_editors_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     platform_contracts_list: {
         parameters: {
             query?: {
@@ -26901,6 +27434,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CarrierIndicatorDetail"];
+                };
+            };
+        };
+    };
+    public_resources_list: {
+        parameters: {
+            query?: {
+                kind?: "blog" | "news";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourcePublic"][];
+                };
+            };
+        };
+    };
+    public_resources_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourcePublic"];
+                };
+            };
+        };
+    };
+    public_resources_cover_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": string;
                 };
             };
         };

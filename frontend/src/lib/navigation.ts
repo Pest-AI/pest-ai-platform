@@ -25,6 +25,7 @@ export type NavIcon =
   | "map"
   | "team"
   | "book"
+  | "newspaper"
   | "radio"
   | "check"
   | "key"
@@ -244,6 +245,7 @@ export const ADMIN_NAV: NavSection[] = [
           "/admin/organisations",
           "/admin/repertoire",
           "/admin/demandes-site",
+          "/admin/ressources",
           "/admin/producteurs",
           "/admin/campagnes-types",
         ],
@@ -253,6 +255,8 @@ export const ADMIN_NAV: NavSection[] = [
           { label: "Répertoire", href: "/admin/repertoire" },
           // Lot Site 4B : demandes de démo, messages et candidatures reçus par le site public.
           { label: "Demandes du site", href: "/admin/demandes-site" },
+          // Lot Ressources : articles et actualités du site public (rédacteurs dans la page).
+          { label: "Ressources du site", href: "/admin/ressources" },
           { label: "Producteurs", href: "/admin/producteurs" },
           // Lot 24E : campagnes de référence préparées par PEST AI, par zone et spéculation.
           { label: "Campagnes types", href: "/admin/campagnes-types" },
@@ -305,6 +309,23 @@ export const ADMIN_NAV: NavSection[] = [
           { label: "Recherche", href: "/recherche/dossiers" },
           { label: "Surveillance", href: "/surveillance" },
         ],
+      },
+    ],
+  },
+];
+
+/**
+ * Lot Ressources : console réduite d'un rédacteur du site (désigné par un super-admin, sans
+ * rôle de plateforme). Il n'a accès qu'aux ressources du site public.
+ */
+export const EDITORIAL_NAV: NavSection[] = [
+  {
+    items: [
+      {
+        label: "Ressources du site",
+        icon: "newspaper",
+        href: "/admin/ressources",
+        match: ["/admin/ressources"],
       },
     ],
   },

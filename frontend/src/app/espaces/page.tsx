@@ -1,4 +1,5 @@
-import { ChevronRight, Clock3, Globe2, Inbox, Info, MailOpen, ShieldCheck, Sprout } from "lucide-react";
+import { ChevronRight, Clock3, Globe2, Inbox, Info, MailOpen, Newspaper,
+  ShieldCheck, Sprout } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -90,7 +91,8 @@ export default async function WorkspacesPage({
   const allowed = webMemberships(me.memberships);
   const memberships = allowed.filter((m) => m.status === "active");
   const invitations = allowed.filter((m) => m.status === "invited");
-  const total = memberships.length + (me.is_platform_admin ? 1 : 0);
+  const total =
+    memberships.length + (me.is_platform_admin || me.is_content_editor ? 1 : 0);
 
   return (
     <div className="relative min-h-dvh overflow-hidden bg-surface">
@@ -219,6 +221,19 @@ export default async function WorkspacesPage({
                     iconClass="bg-night text-gold"
                     name="Console d'administration"
                     meta="Plateforme PEST AI · Super-admin"
+                  />
+                </Link>
+              </li>
+            ) : null}
+            {me.is_content_editor && !me.is_platform_admin ? (
+              <li>
+                {/* Lot Ressources : rédacteur du site public, sans rôle de plateforme. */}
+                <Link href="/admin/ressources" className={CARD}>
+                  <WorkspaceCard
+                    icon={<Newspaper className="size-7" />}
+                    iconClass="bg-night text-gold"
+                    name="Rédaction du site"
+                    meta="pestai.africa · Rédacteur"
                   />
                 </Link>
               </li>

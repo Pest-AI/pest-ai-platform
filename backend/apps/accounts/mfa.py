@@ -1,7 +1,8 @@
 """Double authentification de la console PEST AI (Sécurité 2, décision du 23/12/2026).
 
 Qui : les comptes qui ont accès à la console, c'est-à-dire un rôle de plateforme actif
-(super_admin) ou le statut de superutilisateur technique. Les autres comptes (coopératives,
+(super_admin), le statut de rédacteur des ressources du site (lot Ressources) ou le
+statut de superutilisateur technique. Les autres comptes (coopératives,
 ONG, agents, producteurs) ne changent pas.
 
 Comment :
@@ -76,7 +77,12 @@ def required(user) -> bool:
         return True
     from apps.organizations.selectors import has_active_platform_role
 
-    return has_active_platform_role(user)
+    if has_active_platform_role(user):
+        return True
+    # Lot Ressources : les rédacteurs du site public entrent aussi dans la console.
+    from apps.site_content.models import ContentEditor
+
+    return ContentEditor.objects.filter(user=user, is_active=True).exists()
 
 
 def enabled(user) -> bool:
