@@ -53,13 +53,17 @@ remplacer : déposer le vrai fichier sous le même nom.
 
 ## Démo cliquable, finance et « Pourquoi PEST AI » (lot Site 3c)
 
-- Visite guidée du hero (lot Site 3d, `components/tour/ProductTour.tsx`) : reproduction du Web OS
-  (barre latérale, jetons de couleur `os-*`, police de la plateforme dans `public/fonts/os/`) et
-  app de l'agent ou du producteur à côté. Sept étapes cliquables : carte satellite, registre et
-  AgroID, diagnostic, conseil et produits homologués, récolte, rapport, financement (SFA).
-  Carte : MapLibre et imagerie Esri comme le Web OS (`components/tour/SatMap.tsx`, parcelles
-  fictives dans `geo.ts`, secteur de Ross Béthio). Pour un site public commercial, Esri demande
-  un compte ArcGIS : mettre son jeton dans `VITE_ESRI_TOKEN`.
+- Maquette interactive du hero (lot Site 3d, `components/tour/ProductMockup.tsx`) : le Web OS
+  (`WebOs.tsx`, espace coopérative : accueil, carte, campagne, producteurs et fiche parcelle,
+  suivi terrain, rapports, financement) et l'app terrain (`PhoneApp.tsx`, producteur ou agent)
+  côte à côte, navigables librement, sans parcours imposé. Jetons de couleur `os-*` et police de
+  la plateforme (`public/fonts/os/`), mascotte Fary de l'app (`public/images/fary.png`).
+  Carte : MapLibre et imagerie Esri ou plan CARTO comme le Web OS (`SatMap.tsx`) ; cliquer une
+  parcelle montre son AgroID, et le téléphone passe au producteur de cette parcelle ; valider le
+  diagnostic dans « Suivi terrain » fait arriver la réponse dans l'app producteur. Parcelles et
+  exploitants fictifs (`geo.ts`, secteur de Ross Béthio). Licences : un site public commercial
+  demande un compte ArcGIS (jeton dans `VITE_ESRI_TOKEN`) ; vérifier aussi les conditions du plan
+  CARTO avant la mise en ligne.
 - Page `/finance` (banques, IMF, assureurs) avec l'écran SFA interactif
   (`components/finance/SfaScreen.tsx`) : portefeuille, score expliqué, dossier de crédit,
   sinistre. Données fictives dans `src/content/sfa-demo.ts`, à reprendre pour le module SFA du

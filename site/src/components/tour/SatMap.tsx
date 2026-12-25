@@ -1,52 +1,57 @@
 import { useEffect, useRef, useState } from "react";
 import type { Map as MapLibreMap, MapMouseEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { CENTER, CROP_COLOR, FEATURED, PARCELS, centroid } from "./geo";
+import { CENTER, PARCELS, byId, centroid, colorOf, type Layer } from "./geo";
 
 /**
- * Carte satellite de la visite guidée, comme celle du Web OS : imagerie Esri, contours colorés
- * par culture, parcelle choisie cernée de blanc. Chargée seulement dans le navigateur.
- * Licence : un site public commercial demande un compte ArcGIS ; mettre son jeton dans
- * VITE_ESRI_TOKEN (il est ajouté aux adresses des tuiles).
+ * Carte de la maquette, comme celle du Web OS : imagerie Esri (ou plan CARTO), contours colorés
+ * selon la couche choisie, parcelle sélectionnée cernée de blanc. Chargée seulement dans le
+ * navigateur. Licences : un site public commercial demande un compte ArcGIS (jeton dans
+ * VITE_ESRI_TOKEN, ajouté aux adresses des tuiles) ; le plan CARTO a ses propres conditions.
  */
 
 const TOKEN = (import.meta.env["VITE_ESRI_TOKEN"] as string | undefined) ?? "";
 const SATELLITE =
   "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" +
   (TOKEN ? `?token=${encodeURIComponent(TOKEN)}` : "");
+const PLAN = "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png";
 
-type View = "zone" | "parcel" | "contour";
+export type Base = "satellite" | "plan";
 
-const FEATURES = {
+const DATA = {
   type: "FeatureCollection" as const,
   features: PARCELS.map((p) => ({
     type: "Feature" as const,
     id: p.id,
-    properties: { id: p.id, color: CROP_COLOR[p.crop], featured: p.featured ? 1 : 0 },
+    properties: {
+      id: p.id,
+      avancement: colorOf(p, "avancement"),
+      cultures: colorOf(p, "cultures"),
+      statut: colorOf(p, "statut"),
+    },
     geometry: { type: "Polygon" as const, coordinates: [p.ring] },
   })),
 };
 
-const FEATURED_CENTER = centroid(FEATURED?.ring ?? [[...CENTER], [...CENTER]]);
-
-const CAMERA: Record<View, { center: [number, number]; zoom: number }> = {
-  zone: { center: CENTER, zoom: 15.6 },
-  parcel: { center: FEATURED_CENTER, zoom: 16.9 },
-  contour: { center: FEATURED_CENTER, zoom: 16.4 },
-};
-
 export function SatMap({
-  view,
+  layer = "avancement",
+  base = "satellite",
   selected,
-  highlight = false,
   onSelect,
+  focus = false,
+  only = false,
+  zoom = 15.7,
   className = "",
 }: {
-  view: View;
+  layer?: Layer;
+  base?: Base;
   selected: string | null;
-  /** Cercle d'or autour de la parcelle suivie, pour inviter à cliquer. */
-  highlight?: boolean;
   onSelect?: (id: string) => void;
+  /** Centrer et rapprocher la carte sur la parcelle choisie. */
+  focus?: boolean;
+  /** N'afficher que la parcelle choisie (fiche, téléphone). */
+  only?: boolean;
+  zoom?: number;
   className?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -54,12 +59,14 @@ export function SatMap({
   const [ready, setReady] = useState(false);
   const select = useRef(onSelect);
   select.current = onSelect;
+  const start = byId(selected);
+  const near = focus || only;
+  const startCenter = near && start ? centroid(start.ring) : CENTER;
 
   useEffect(() => {
     let alive = true;
     void import("maplibre-gl").then(({ default: maplibre }) => {
       if (!alive || !box.current) return;
-      const onlyFeatured = view === "contour";
       const m = new maplibre.Map({
         container: box.current,
         attributionControl: false,
@@ -72,52 +79,30 @@ export function SatMap({
         doubleClickZoom: false,
         touchZoomRotate: false,
         touchPitch: false,
-        center: CAMERA[view].center,
-        zoom: CAMERA[view].zoom,
+        center: startCenter,
+        zoom: only ? zoom + 0.7 : near ? zoom + 1.4 : zoom,
         style: {
           version: 8,
           sources: {
-            sat: {
-              type: "raster",
-              tiles: [SATELLITE],
-              tileSize: 256,
-              maxzoom: 19,
-              attribution: "Imagerie © Esri, Maxar, Earthstar Geographics",
-            },
-            parcels: { type: "geojson", data: FEATURES, promoteId: "id" },
+            sat: { type: "raster", tiles: [SATELLITE], tileSize: 256, maxzoom: 19 },
+            plan: { type: "raster", tiles: [PLAN], tileSize: 256, maxzoom: 19 },
+            parcels: { type: "geojson", data: DATA, promoteId: "id" },
           },
           layers: [
             { id: "fond", type: "background", paint: { "background-color": "#16301f" } },
             { id: "sat", type: "raster", source: "sat" },
+            { id: "plan", type: "raster", source: "plan", layout: { visibility: "none" } },
             {
               id: "surface",
               type: "fill",
               source: "parcels",
-              ...(onlyFeatured ? { filter: ["==", ["get", "featured"], 1] } : {}),
-              paint: {
-                "fill-color": ["get", "color"],
-                "fill-opacity": [
-                  "case",
-                  ["boolean", ["feature-state", "selected"], false],
-                  0.18,
-                  0.38,
-                ],
-              },
+              paint: { "fill-color": ["get", layer], "fill-opacity": 0.35 },
             },
             {
               id: "contour",
               type: "line",
               source: "parcels",
-              ...(onlyFeatured ? { filter: ["==", ["get", "featured"], 1] } : {}),
-              paint: { "line-color": ["get", "color"], "line-width": 2 },
-            },
-            {
-              id: "vedette",
-              type: "line",
-              source: "parcels",
-              filter: ["==", ["get", "featured"], 1],
-              layout: { visibility: "none" },
-              paint: { "line-color": "#e8aa17", "line-width": 4 },
+              paint: { "line-color": ["get", layer], "line-width": 2 },
             },
             {
               id: "choisie",
@@ -130,8 +115,7 @@ export function SatMap({
         },
       });
       m.on("load", () => {
-        if (!alive) return;
-        setReady(true);
+        if (alive) setReady(true);
       });
       m.on(
         "click",
@@ -141,7 +125,7 @@ export function SatMap({
           if (id) select.current?.(id);
         },
       );
-      m.on("mouseenter", "surface", () => {
+      m.on("mousemove", "surface", () => {
         if (select.current) m.getCanvas().style.cursor = "pointer";
       });
       m.on("mouseleave", "surface", () => {
@@ -154,21 +138,27 @@ export function SatMap({
       map.current?.remove();
       map.current = null;
     };
-    // La carte est créée une fois ; les changements de vue passent par l'effet suivant.
+    // La carte est créée une fois ; les changements passent par l'effet suivant.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     const m = map.current;
     if (!m || !ready) return;
-    m.setLayoutProperty("vedette", "visibility", highlight ? "visible" : "none");
+    m.setLayoutProperty("sat", "visibility", base === "satellite" ? "visible" : "none");
+    m.setLayoutProperty("plan", "visibility", base === "plan" ? "visible" : "none");
+    m.setPaintProperty("surface", "fill-color", ["get", layer]);
+    m.setPaintProperty("contour", "line-color", ["get", layer]);
+    const filter = only && selected ? ["==", ["get", "id"], selected] : null;
+    m.setFilter("surface", filter as never);
+    m.setFilter("contour", filter as never);
     m.setFilter("choisie", ["==", ["get", "id"], selected ?? "__aucune__"]);
-    PARCELS.forEach((p) =>
-      m.setFeatureState({ source: "parcels", id: p.id }, { selected: p.id === selected }),
-    );
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    m.easeTo({ ...CAMERA[view], duration: reduce ? 0 : 1400 });
-  }, [ready, selected, view, highlight]);
+    const p = byId(selected);
+    const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 900;
+    if (near && p)
+      m.easeTo({ center: centroid(p.ring), zoom: only ? zoom + 0.7 : zoom + 1.4, duration });
+    else m.easeTo({ center: CENTER, zoom, duration });
+  }, [ready, selected, layer, base, near, only, zoom]);
 
   return (
     <div
@@ -178,8 +168,8 @@ export function SatMap({
       <div className="absolute inset-0">
         <div ref={box} className="h-full w-full" />
       </div>
-      <span className="pointer-events-none absolute right-1.5 bottom-1 text-[9px] text-white/70">
-        Imagerie © Esri, Maxar
+      <span className="pointer-events-none absolute right-1.5 bottom-1 rounded bg-white/80 px-1 text-[9px] text-os-ink">
+        {base === "satellite" ? "Imagerie © Esri, Maxar" : "© OpenStreetMap, © CARTO"}
       </span>
     </div>
   );
