@@ -25,11 +25,15 @@ export const OFFER_SUBJECT = SUBJECTS[1];
 
 /** Offres de la page /offres : le bouton « Choisir » ouvre le contact avec l'offre choisie. */
 export const OFFER_CHOICES = [
-  { id: "pilote", label: "Pilote", profile: "Coopérative" },
-  { id: "cooperative", label: "Coopérative", profile: "Coopérative" },
-  { id: "programme", label: "Programme", profile: "Institution / ONG" },
-  { id: "agro-industrie", label: "Agro-industrie", profile: "Agro-industriel / agrobusiness" },
-  { id: "financement", label: "Financement (SFA)", profile: "Banque / Assurance" },
+  { id: "pilote", label: "Tool (pilote)", profile: "Coopérative" },
+  { id: "cooperative", label: "Bennoo (coopératives)", profile: "Coopérative" },
+  { id: "programme", label: "Dimbali (programmes)", profile: "Institution / ONG" },
+  {
+    id: "agro-industrie",
+    label: "Mbay (agro-industrie)",
+    profile: "Agro-industriel / agrobusiness",
+  },
+  { id: "financement", label: "Kóolute (financement)", profile: "Banque / Assurance" },
 ] as const;
 
 export type OfferId = (typeof OFFER_CHOICES)[number]["id"];

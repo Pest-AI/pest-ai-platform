@@ -23,9 +23,9 @@ import { FinalCta, Footer } from "@/components/landing/FinalCta";
 import { Eyebrow, Reveal } from "@/components/landing/shared";
 import { DEMO_URL, offerUrl, type OfferId } from "@/lib/contact";
 
-const TITLE = "Offres PEST AI — Pilote, Coopérative, Programme, Agro-industrie, Financement";
+const TITLE = "Offres PEST AI — Tool, Bennoo, Dimbali, Mbay, Kóolute";
 const DESCRIPTION =
-  "Les offres PEST AI : pilote sur une campagne, coopérative, programme pour les ONG et institutions, agro-industrie, financement avec le score SFA. Fonctionnalités incluses et mise en place sur devis.";
+  "Les offres PEST AI : Tool (pilote), Bennoo (coopératives), Dimbali (ONG et programmes), Mbay (agro-industrie) et Kóolute (financement, score SFA). Fonctionnalités incluses, mise en place sur devis.";
 
 export const Route = createFileRoute("/offres")({
   head: () => ({
@@ -43,6 +43,10 @@ export const Route = createFileRoute("/offres")({
 type Offer = {
   id: OfferId;
   icon: LucideIcon;
+  /** Nom commercial, en wolof. */
+  brand: string;
+  /** Sens du nom, en français. */
+  meaning: string;
   name: string;
   who: string;
   pitch: string;
@@ -56,6 +60,8 @@ type Offer = {
 const OFFERS: Offer[] = [
   {
     id: "pilote",
+    brand: "Tool",
+    meaning: "le champ",
     icon: Sparkles,
     name: "Pilote",
     who: "Toute organisation qui découvre PEST AI",
@@ -77,12 +83,14 @@ const OFFERS: Offer[] = [
     terms: [
       ["Durée", "Une campagne"],
       ["Mise en place", "Formation des agents incluse"],
-      ["Ensuite", "Passage à l'offre de votre choix"],
+      ["Ensuite", "Passage à Bennoo, Dimbali ou Mbay"],
     ],
     highlight: "Recommandé pour commencer",
   },
   {
     id: "cooperative",
+    brand: "Bennoo",
+    meaning: "l'union",
     icon: Users,
     name: "Coopérative",
     who: "Coopératives et unions de producteurs",
@@ -110,6 +118,8 @@ const OFFERS: Offer[] = [
   },
   {
     id: "programme",
+    brand: "Dimbali",
+    meaning: "aider, soutenir",
     icon: HandHeart,
     name: "Programme",
     who: "ONG, projets de développement et institutions",
@@ -137,6 +147,8 @@ const OFFERS: Offer[] = [
   },
   {
     id: "agro-industrie",
+    brand: "Mbay",
+    meaning: "la culture de la terre",
     icon: Factory,
     name: "Agro-industrie",
     who: "Rizeries, transformateurs, exportateurs, sociétés semencières",
@@ -164,6 +176,8 @@ const OFFERS: Offer[] = [
   },
   {
     id: "financement",
+    brand: "Kóolute",
+    meaning: "la confiance",
     icon: Banknote,
     name: "Financement (SFA)",
     who: "Banques, IMF et assureurs agricoles",
@@ -267,8 +281,9 @@ function OffersPage() {
                 Une offre pour chaque organisation agricole.
               </h1>
               <p className="mt-6 max-w-2xl text-lg leading-relaxed text-on-dark-soft">
-                Choisissez celle qui correspond à votre organisation : nous vous recontactons pour
-                la mettre en place sur vos producteurs. Le producteur, lui, ne paie jamais.
+                Cinq offres aux noms wolof, pensées pour chaque organisation agricole. Choisissez la
+                vôtre : nous vous recontactons pour la mettre en place sur vos producteurs. Le
+                producteur, lui, ne paie jamais.
               </p>
             </Reveal>
             <nav aria-label="Offres" className="mt-10 flex flex-wrap gap-2">
@@ -278,7 +293,8 @@ function OffersPage() {
                   href={`#${o.id}`}
                   className="inline-flex items-center gap-2 rounded-full bg-on-dark/10 px-4 py-2 text-sm font-semibold ring-1 ring-line-dark transition hover:bg-on-dark/15"
                 >
-                  <o.icon className="size-4 text-sun" aria-hidden /> {o.name}
+                  <o.icon className="size-4 text-sun" aria-hidden /> {o.brand}
+                  <span className="font-normal text-on-dark-soft">· {o.name}</span>
                 </a>
               ))}
             </nav>
@@ -314,7 +330,16 @@ function OffersPage() {
                         </span>
                       ) : null}
                     </div>
-                    <h2 className="mt-6 text-3xl md:text-4xl">Offre {o.name}</h2>
+                    <h2 className="mt-6 text-4xl md:text-5xl">{o.brand}</h2>
+                    <p
+                      className={
+                        o.highlight
+                          ? "mt-2 text-sm text-on-dark-soft"
+                          : "mt-2 text-sm text-ink-soft"
+                      }
+                    >
+                      Offre {o.name} · <em>« {o.meaning} »</em> en wolof
+                    </p>
                     <p
                       className={
                         o.highlight
