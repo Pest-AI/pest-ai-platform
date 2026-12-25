@@ -38,7 +38,7 @@ import { LeafArt } from "./WebOs";
 const SatMap = lazy(() => import("./SatMap").then((m) => ({ default: m.SatMap })));
 
 export type Mode = "producteur" | "agent";
-type View =
+export type View =
   "home" | "maladie" | "diagnostic" | "carte" | "conseils" | "recolte" | "parcelles" | "parcelle";
 
 /**
@@ -50,14 +50,21 @@ export function PhoneApp({
   selected,
   setSelected,
   validated,
+  view: forcedView,
+  photo: forcedPhoto,
 }: {
   mode: Mode;
   selected: string | null;
   setSelected: (id: string) => void;
   validated: boolean;
+  /** Maquette animée de l'accueil : écran et photo imposés par le film. */
+  view?: View;
+  photo?: boolean;
 }) {
-  const [view, setView] = useState<View>("home");
-  const [photo, setPhoto] = useState(false);
+  const [ownView, setView] = useState<View>("home");
+  const [ownPhoto, setPhoto] = useState(false);
+  const view = forcedView ?? ownView;
+  const photo = forcedPhoto ?? ownPhoto;
   const parcel = byId(selected) ?? FEATURED;
   const isAminata = parcel.id === FEATURED.id;
   const go = (v: View) => () => setView(v);
