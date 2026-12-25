@@ -155,7 +155,8 @@ export function SatMap({
     m.setFilter("choisie", ["==", ["get", "id"], selected ?? "__aucune__"]);
     const p = byId(selected);
     const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 900;
-    if (near && p) m.easeTo({ center: centroid(p.ring), zoom: only ? zoom + 0.7 : zoom + 1.4, duration });
+    if (near && p)
+      m.easeTo({ center: centroid(p.ring), zoom: only ? zoom + 0.7 : zoom + 1.4, duration });
     else m.easeTo({ center: CENTER, zoom, duration });
   }, [ready, selected, layer, base, near, only, zoom]);
 
