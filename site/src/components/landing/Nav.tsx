@@ -14,7 +14,7 @@ import {
   Mail,
   MapPin,
   Menu,
-  MousePointerClick,
+  CalendarCheck,
   Phone,
   Sprout,
   Store,
@@ -404,28 +404,33 @@ export function Nav() {
               ))}
             </ul>
           </div>
-          <Link
-            to="/"
-            hash="demo"
-            className="group flex flex-col justify-between rounded-[1.4rem] bg-forest p-6 text-on-dark transition hover:bg-forest-deep focus-visible:ring-2 focus-visible:ring-sun focus-visible:outline-none"
-          >
+          <div className="flex flex-col justify-between rounded-[1.4rem] bg-forest p-6 text-on-dark">
             <span>
-              <MousePointerClick className="size-7 text-sun" aria-hidden />
+              <CalendarCheck className="size-7 text-sun" aria-hidden />
               <span className="mt-4 block font-display text-2xl leading-tight">
-                Essayez PEST AI sans compte
+                Parlons de votre projet
               </span>
               <span className="mt-2 block text-sm leading-relaxed text-on-dark-soft">
-                Une maquette interactive de la console et de l'app terrain, avec la carte satellite.
+                Présentez-nous votre organisation : nous vous montrons ce que PEST AI peut faire
+                pour elle.
               </span>
             </span>
-            <span className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-sun">
-              Ouvrir la maquette
-              <ArrowRight
-                className="size-4 transition-transform group-hover:translate-x-1"
-                aria-hidden
-              />
+            <span className="mt-6 grid gap-2">
+              <Link
+                to="/contact"
+                search={{ motif: "demo" }}
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-sun px-4 py-2.5 text-sm font-semibold text-sun-foreground transition hover:brightness-105 focus-visible:ring-2 focus-visible:ring-on-dark focus-visible:outline-none"
+              >
+                Demander une démo <ArrowUpRight className="size-4" aria-hidden />
+              </Link>
+              <Link
+                to="/contact"
+                className="inline-flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold text-on-dark ring-1 ring-line-dark transition hover:bg-on-dark/10 focus-visible:ring-2 focus-visible:ring-sun focus-visible:outline-none"
+              >
+                Nous contacter
+              </Link>
             </span>
-          </Link>
+          </div>
         </div>
       )}
 
@@ -468,13 +473,11 @@ export function Nav() {
                   ))}
                 </ul>
                 <Link
-                  to="/"
-                  hash="demo"
+                  to="/contact"
                   className="mt-1 flex items-center justify-between rounded-xl bg-forest px-3 py-3 text-sm font-semibold text-on-dark"
                 >
                   <span className="flex items-center gap-2.5">
-                    <MousePointerClick className="size-4 text-sun" aria-hidden /> Essayer la
-                    maquette interactive
+                    <Mail className="size-4 text-sun" aria-hidden /> Nous contacter
                   </span>
                   <ArrowRight className="size-4" aria-hidden />
                 </Link>
