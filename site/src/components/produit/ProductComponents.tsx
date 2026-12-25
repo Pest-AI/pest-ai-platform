@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { Eyebrow, Reveal } from "@/components/landing/shared";
 
 /** Modules de la feuille de route, pas encore livrés (lot Site 3b). */
-const UPCOMING = new Set(["AgroShield", "SFA", "Fary"]);
+const UPCOMING = new Set(["AgroShield", "Fary"]);
 
 type Item = { icon: LucideIcon; name: string; role: string; text: string; core?: boolean };
 

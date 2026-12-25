@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { HeroDemo } from "./HeroDemo";
+import { LiveDemo } from "@/components/demo/LiveDemo";
 import { GhostLink, PillLink } from "./shared";
 import { DEMO_URL } from "@/lib/contact";
 
@@ -23,7 +23,7 @@ export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sun opacity-60" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-sun" />
           </span>
-          Registre et suivi agricoles · Coopératives et ONG
+          L'intelligence agricole des coopératives, ONG, institutions et financeurs
         </p>
 
         <h1
@@ -48,8 +48,8 @@ export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
           className="mt-10 flex animate-rise flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center"
           style={{ animationDelay: "400ms" }}
         >
-          <PillLink href="#os" tone="light">
-            Voir ce que PEST AI change
+          <PillLink href="#demo" tone="light">
+            Essayer la démo
           </PillLink>
           <GhostLink href={DEMO_URL} tone="light">
             Demander une démo
@@ -64,7 +64,7 @@ export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
           à partir des réalités du terrain ouest-africain.
         </p>
 
-        <div className="relative mx-auto mt-14 max-w-6xl md:mt-16">
+        <div id="demo" className="relative mx-auto mt-14 max-w-6xl scroll-mt-24 md:mt-16">
           <div aria-hidden className="absolute -inset-x-[50vw] bottom-0 -z-10 h-[38%] bg-mist" />
           <div className="relative animate-rise" style={{ animationDelay: "560ms" }}>
             <div
@@ -72,7 +72,7 @@ export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
               className="absolute inset-x-[10%] -top-8 -z-10 h-40 rounded-full bg-leaf/30 blur-3xl"
             />
             <div className="rounded-[2rem] border border-line-dark bg-on-dark/5 p-1.5 backdrop-blur-sm sm:p-2 lg:rounded-[2.6rem]">
-              <HeroDemo />
+              <LiveDemo />
             </div>
           </div>
         </div>

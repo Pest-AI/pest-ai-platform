@@ -48,7 +48,20 @@ remplacer : déposer le vrai fichier sous le même nom.
   fictives), affichés par `ProofShot` (`components/produit/Proof.tsx`) avec des repères
   numérotés et leur légende. Un visuel n'entre que s'il prouve le bénéfice écrit à côté.
 - Chiffres publics : un seul fichier, `src/content/figures.ts` (avec leur origine).
-- Démonstration animée de l'accueil (`components/landing/HeroDemo.tsx`) : une parcelle en cinq
-  temps (identifier, diagnostiquer, analyser le sol, alerter, rendre compte), fonctions
-  réelles mises en scène, valeurs fictives ; section « L'innovation » (`Innovation.tsx`).
-- Modules pas encore livrés (AgroShield, SFA, Fary) : marqués « En préparation ».
+- Section « L'innovation » (`Innovation.tsx`). Modules pas encore livrés (AgroShield, Fary) :
+  marqués « En préparation ».
+
+## Démo cliquable, finance et « Pourquoi PEST AI » (lot Site 3c)
+
+- Démo cliquable du hero (`components/demo/LiveDemo.tsx`) : téléphone et console côte à côte,
+  quatre parcours (diagnostic photo, enrôlement d'une parcelle, alerte météo, rapport
+  bailleur). Le visiteur touche le bouton jaune pour avancer. Fonctions réelles mises en scène,
+  noms et valeurs fictifs.
+- Page `/finance` (banques, IMF, assureurs) avec l'écran SFA interactif
+  (`components/finance/SfaScreen.tsx`) : portefeuille, score expliqué, dossier de crédit,
+  sinistre. Données fictives dans `src/content/sfa-demo.ts`, à reprendre pour le module SFA du
+  Web OS. Principe affiché : PEST AI informe, l'institution décide ; partage avec le
+  consentement du producteur.
+- Accueil : « Pourquoi PEST AI » (`Why.tsx`, comparaison avec les outils actuels, sans nommer
+  de concurrent) et « Ce que chacun y gagne » (`Audiences.tsx`, quatre acteurs et le producteur).
+- Logos des partenaires : fichiers à fournir (les originaux étaient hébergés chez Lovable).
