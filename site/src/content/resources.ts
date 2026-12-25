@@ -166,16 +166,16 @@ export const ARTICLES: Article[] = [
     ],
     sources: [
       {
-        label: "ESA — Copernicus Sentinel-2 mission",
-        url: "https://sentinels.copernicus.eu/web/sentinel/missions/sentinel-2",
+        label: "ESA — Copernicus Sentinel-2 (SentiWiki)",
+        url: "https://sentiwiki.copernicus.eu/web/sentinel-2",
       },
       {
-        label: "FAO — The State of Food and Agriculture (série de rapports annuels)",
-        url: "https://www.fao.org/publications/sofa",
+        label: "FAO — The State of Food and Agriculture 2025",
+        url: "https://www.fao.org/publications/sofa/2025",
       },
       {
         label: "AGRA — Africa Agriculture Status Report (série de rapports)",
-        url: "https://agra.org/africa-agriculture-status-report/",
+        url: "https://agra.org/archive/resource-library",
       },
     ],
   },
@@ -188,7 +188,7 @@ export const ARTICLES: Article[] = [
     excerpt:
       "Données locales, zones agroécologiques, langues, rôle des agronomes : les conditions pour bâtir une IA agricole qui comprend vraiment les réalités africaines.",
     intro:
-      "L'intelligence artificielle promet de transformer l'agriculture : diagnostics de maladies, prévisions de rendement, conseils personnalisés. Mais une question précède toutes les autres. Une IA conçue ailleurs, entraînée sur d'autres sols, d'autres climats et d'autres pratiques, peut-elle réellement comprendre une parcelle de mil dans le Ferlo ou une rizière de la vallée du fleuve Sénégal ?",
+      "L'intelligence artificielle promet de transformer l'agriculture : diagnostics de maladies, prévisions de rendement, conseils personnalisés. Mais une question précède toutes les autres. Une IA conçue ailleurs, entraînée sur d'autres sols, d'autres climats et d'autres pratiques, peut-elle réellement comprendre une parcelle de mil du bassin arachidier ou une rizière de la vallée du fleuve Sénégal ?",
     cover: valley,
     coverAlt: "Vue aérienne d'une vallée agricole",
     sections: [
@@ -275,10 +275,13 @@ export const ARTICLES: Article[] = [
     ],
     sources: [
       {
-        label: "ESA — Copernicus Sentinel-2 mission",
-        url: "https://sentinels.copernicus.eu/web/sentinel/missions/sentinel-2",
+        label: "ESA — Copernicus Sentinel-2 (SentiWiki)",
+        url: "https://sentiwiki.copernicus.eu/web/sentinel-2",
       },
-      { label: "FAO — Digital agriculture", url: "https://www.fao.org/digital-agriculture/en/" },
+      {
+        label: "FAO — Digital agriculture",
+        url: "https://www.fao.org/digital-agriculture/home/en",
+      },
     ],
   },
 ];
