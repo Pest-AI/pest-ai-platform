@@ -12,4 +12,5 @@ API : `public/resources/` (site, sans compte), `editorial/resources/` (super-adm
 rédacteurs), `platform/content-editors/` (super-admins). Les catégories et les clés de photos
 doivent rester alignées avec `site/src/content/resources.ts`.
 
-Import des articles fondateurs : `python manage.py import_site_articles` (sans écrasement).
+Import des articles fondateurs : `python manage.py import_site_articles` (sans écrasement), lancé
+à chaque démarrage par `entrypoint.sh`. Un article fondateur se masque (brouillon), il ne se supprime pas.

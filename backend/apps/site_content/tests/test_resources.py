@@ -182,3 +182,14 @@ def test_import_des_articles_fondateurs():
         "intelligence-artificielle-agricole-afrique",
     ]
     assert items[0]["sections"] and items[0]["sources"]
+
+
+def test_article_fondateur_masque_mais_pas_supprime(editor):
+    call_command("import_site_articles")
+    founder = Resource.objects.get(slug="identite-numerique-parcelles")
+    c = client_for(editor)
+    c.patch(f"{EDIT}{founder.pk}/", {"published_at": None}, format="json")
+    assert c.delete(f"{EDIT}{founder.pk}/").status_code == 400
+    call_command("import_site_articles")  # le brouillon n'est pas republié
+    founder.refresh_from_db()
+    assert founder.published_at is None
