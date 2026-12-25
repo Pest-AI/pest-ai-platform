@@ -1,7 +1,15 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { contactSchema, DEMO_SUBJECT, PROFILES, SUBJECTS } from "@/lib/contact";
+import {
+  contactSchema,
+  DEMO_SUBJECT,
+  OFFER_SUBJECT,
+  offerById,
+  PROFILES,
+  SUBJECTS,
+  type OfferId,
+} from "@/lib/contact";
 import { Link } from "@tanstack/react-router";
 import { submitContact } from "@/lib/submissions";
 
@@ -47,14 +55,18 @@ function Field({
 export function ContactForm({
   variant = "full",
   defaultSubject,
+  offer,
   idPrefix = "contact",
 }: {
   variant?: "full" | "compact";
   defaultSubject?: string;
+  /** Offre choisie sur la page /offres. */
+  offer?: OfferId;
   idPrefix?: string;
 }) {
   const full = variant === "full";
-  const [subject, setSubject] = useState(defaultSubject ?? "");
+  const chosen = offerById(offer);
+  const [subject, setSubject] = useState(chosen ? OFFER_SUBJECT : (defaultSubject ?? ""));
   const [errors, setErrors] = useState<Errors>({});
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [serverError, setServerError] = useState("");
@@ -75,6 +87,7 @@ export function ContactForm({
       subject: get("subject"),
       message: get("message") ?? "",
       source: full ? "contact" : "accueil",
+      ...(chosen && subject === OFFER_SUBJECT ? { offer: chosen.id } : {}),
     });
     if (!parsed.success) {
       const next: Errors = {};
@@ -169,7 +182,7 @@ export function ContactForm({
             <select
               id={id("profile")}
               name="profile"
-              defaultValue=""
+              defaultValue={chosen?.profile ?? ""}
               className={fieldClass}
               {...aria("profile")}
             >
@@ -202,6 +215,18 @@ export function ContactForm({
         </select>
       </Field>
 
+      {chosen && subject === OFFER_SUBJECT && (
+        <p className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-l-4 border-leaf bg-leaf/10 px-4 py-3 text-[0.95rem] leading-relaxed text-forest">
+          <span>
+            Offre choisie : <strong>{chosen.label}</strong>. Indiquez votre organisation et le
+            nombre de producteurs concernés ; nous vous recontactons pour la mise en place.
+          </span>
+          <Link to="/offres" className="text-sm font-semibold underline-offset-2 hover:underline">
+            Changer d'offre
+          </Link>
+        </p>
+      )}
+
       {subject === DEMO_SUBJECT && (
         <p className="rounded-2xl border-l-4 border-sun bg-sun/10 px-4 py-3 text-[0.95rem] leading-relaxed text-forest">
           Présentez-nous votre organisation et vos besoins. Notre équipe vous recontactera pour
@@ -214,7 +239,11 @@ export function ContactForm({
           id={id("message")}
           name="message"
           rows={full ? 6 : 4}
-          placeholder="Décrivez brièvement votre besoin ou votre projet..."
+          placeholder={
+            chosen && subject === OFFER_SUBJECT
+              ? "Votre organisation, la zone, les cultures et le nombre de producteurs concernés…"
+              : "Décrivez brièvement votre besoin ou votre projet..."
+          }
           className={cn(fieldClass, "resize-y")}
           {...aria("message")}
         />

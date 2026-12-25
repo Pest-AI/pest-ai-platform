@@ -19,15 +19,18 @@ import {
   PHONE_TEL,
   WHATSAPP_URL,
 } from "@/components/landing/shared";
-import { DEMO_SUBJECT } from "@/lib/contact";
+import { DEMO_SUBJECT, offerById, type OfferId } from "@/lib/contact";
 
 const TITLE = "Contact — PEST AI";
 const DESCRIPTION =
   "Découvrez PEST AI OS, explorez une collaboration ou demandez une démonstration : l'équipe PEST AI, à Saint-Louis au Sénégal, est à votre écoute.";
 
 export const Route = createFileRoute("/contact")({
-  validateSearch: (search: Record<string, unknown>): { motif?: "demo" } =>
-    search["motif"] === "demo" ? { motif: "demo" } : {},
+  validateSearch: (search: Record<string, unknown>): { motif?: "demo"; offre?: OfferId } => {
+    const offer = offerById(typeof search["offre"] === "string" ? search["offre"] : undefined);
+    if (offer) return { offre: offer.id };
+    return search["motif"] === "demo" ? { motif: "demo" } : {};
+  },
   head: () => ({
     meta: [
       { title: TITLE },
@@ -71,7 +74,7 @@ const NEXT_STEPS = [
 ];
 
 function ContactPage() {
-  const { motif } = Route.useSearch();
+  const { motif, offre } = Route.useSearch();
   const items = [
     { icon: Mail, label: "E-mail", value: EMAIL, href: `mailto:${EMAIL}` },
     { icon: Phone, label: "Téléphone", value: PHONE_DISPLAY, href: PHONE_TEL },
@@ -122,6 +125,7 @@ function ContactPage() {
             <ContactForm
               variant="full"
               {...(motif === "demo" ? { defaultSubject: DEMO_SUBJECT } : {})}
+              {...(offre ? { offer: offre } : {})}
             />
           </div>
           <aside className="flex flex-col gap-6 rounded-[2rem] bg-forest p-6 text-on-dark sm:p-8 md:p-10 lg:sticky lg:top-28 lg:self-start">

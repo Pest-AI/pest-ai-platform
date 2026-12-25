@@ -28,3 +28,19 @@ describe("envoi des formulaires", () => {
     );
   });
 });
+
+describe("offre choisie sur /offres", () => {
+  it("ajoute l'offre à l'objet de la demande", () => {
+    const body = contactBody({
+      fullName: "Awa Test",
+      email: "awa@example.org",
+      subject: "Souscrire à une offre",
+      message: "Nous voulons suivre nos producteurs sous contrat.",
+      source: "contact",
+      offer: "agro-industrie",
+    });
+    expect(body.subject).toBe("Souscrire à une offre : Agro-industrie");
+    expect(body.kind).toBe("contact");
+    expect(body.subject.length).toBeLessThanOrEqual(80);
+  });
+});
