@@ -11,8 +11,8 @@ export const COMPANY = {
   name: "Ecliptix SAS",
   form: "Société par actions simplifiée",
   capital: TODO, // ex. « 1 000 000 FCFA »
-  rccm: TODO,
-  ninea: TODO,
+  rccm: "SN.STL.2026.A.3114",
+  ninea: "013503893",
   address: "Cité Vauvert, Saint-Louis, Sénégal",
   email: "contact@pestai.africa",
   phone: "+221 70 666 94 38",
