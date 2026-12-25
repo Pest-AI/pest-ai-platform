@@ -75,7 +75,7 @@ const ACTORS: Item[] = [
     to: "/partenaires/fournisseurs",
     icon: Store,
     label: "Fournisseurs d'intrants",
-    text: "Vos produits recommandés aux producteurs",
+    text: "Appel à partenariat : candidatures ouvertes",
   },
 ];
 

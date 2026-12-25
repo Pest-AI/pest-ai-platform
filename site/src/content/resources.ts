@@ -324,11 +324,11 @@ export type Announcement = {
 export const ANNOUNCEMENTS: Announcement[] = [
   {
     id: "programme-fournisseurs",
-    category: "Programme Partenaires",
-    title: "Fournisseurs agricoles : rejoignez l'écosystème PEST AI OS.",
+    category: "Appel à partenariat",
+    title: "Fournisseurs d'intrants homologués : candidatures ouvertes.",
     description:
-      "Vous êtes fournisseur d'engrais, de semences ou de produits phytosanitaires ? Rejoignez notre réseau de partenaires et valorisez votre catalogue auprès des producteurs et des coopératives.",
-    cta: "Découvrir le programme",
+      "Vous fabriquez, importez ou distribuez des produits phytosanitaires, engrais, semences ou solutions de biocontrôle ? Proposez vos produits aux coopératives et aux producteurs suivis par PEST AI.",
+    cta: "Voir l'appel",
     href: "/partenaires/fournisseurs",
   },
 ];
