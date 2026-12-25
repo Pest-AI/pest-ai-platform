@@ -49,7 +49,7 @@ export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
           style={{ animationDelay: "400ms" }}
         >
           <PillLink href="#demo" tone="light">
-            Essayer la démo
+            Voir la démo
           </PillLink>
           <GhostLink href={DEMO_URL} tone="light">
             Demander une démo
@@ -71,9 +71,7 @@ export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
               aria-hidden
               className="absolute inset-x-[10%] -top-8 -z-10 h-40 rounded-full bg-leaf/30 blur-3xl"
             />
-            <div className="rounded-[2rem] border border-line-dark bg-on-dark/5 p-1.5 backdrop-blur-sm sm:p-2 lg:rounded-[2.6rem]">
-              <ProductMockup />
-            </div>
+            <ProductMockup />
           </div>
         </div>
       </div>
