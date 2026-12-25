@@ -68,6 +68,7 @@ type FooterLink =
         | "/cooperatives"
         | "/ong"
         | "/institutions"
+        | "/agro-industriels"
         | "/partenaires/fournisseurs"
         | "/ressources"
         | "/contact";
@@ -90,6 +91,7 @@ const FOOTER_COLS: { title: string; links: FooterLink[] }[] = [
     title: "Solutions",
     links: [
       { label: "Coopératives", page: "/cooperatives" },
+      { label: "Agro-industriels", page: "/agro-industriels" },
       { label: "ONG et programmes", page: "/ong" },
       { label: "Institutions et bailleurs", page: "/institutions" },
       { label: "Banques, IMF et assureurs", page: "/finance" },

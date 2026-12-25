@@ -4,8 +4,10 @@ import {
   ArrowRight,
   ArrowUpRight,
   Banknote,
+  CalendarCheck,
   Camera,
   ChevronDown,
+  Factory,
   FileText,
   Fingerprint,
   Gauge,
@@ -14,8 +16,8 @@ import {
   Mail,
   MapPin,
   Menu,
-  CalendarCheck,
   Phone,
+  ScanLine,
   Sprout,
   Store,
   Users,
@@ -34,6 +36,7 @@ type Page =
   | "/"
   | "/produit"
   | "/cooperatives"
+  | "/agro-industriels"
   | "/ong"
   | "/institutions"
   | "/finance"
@@ -52,6 +55,12 @@ const ACTORS: Item[] = [
     icon: Users,
     label: "Coopératives",
     text: "Registre des membres, campagne et récolte",
+  },
+  {
+    to: "/agro-industriels",
+    icon: Factory,
+    label: "Agro-industriels",
+    text: "Producteurs sous contrat, volumes, traçabilité",
   },
   {
     to: "/ong",
@@ -84,10 +93,18 @@ const NEEDS: Item[] = [
   { to: "/", hash: "demo", icon: Camera, label: "Diagnostic par photo", text: "" },
   { to: "/cooperatives", icon: Sprout, label: "Suivi de campagne et récolte", text: "" },
   { to: "/ong", icon: FileText, label: "Rapports pour les bailleurs", text: "" },
+  { to: "/agro-industriels", icon: ScanLine, label: "Traçabilité de l'origine", text: "" },
   { to: "/finance", icon: Gauge, label: "Score de fiabilité (SFA)", text: "" },
 ];
 
-const SOLUTION_PAGES = ["/cooperatives", "/ong", "/institutions", "/finance", "/partenaires"];
+const SOLUTION_PAGES = [
+  "/cooperatives",
+  "/agro-industriels",
+  "/ong",
+  "/institutions",
+  "/finance",
+  "/partenaires",
+];
 
 type Top = { id: string; label: string; to?: Page };
 const TOP: Top[] = [

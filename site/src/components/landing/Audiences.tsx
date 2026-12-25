@@ -5,6 +5,7 @@ import {
   Camera,
   Check,
   CloudRain,
+  Factory,
   HandHeart,
   IdCard,
   Landmark,
@@ -22,6 +23,17 @@ const CARDS = [
       "Un registre à jour des membres et des parcelles",
       "La campagne suivie jusqu'à la récolte pesée",
       "Une production à montrer aux acheteurs et à la banque",
+    ],
+  },
+  {
+    to: "/agro-industriels" as const,
+    icon: Factory,
+    who: "Agro-industriels",
+    promise: "Sécurisez votre approvisionnement.",
+    gains: [
+      "Les producteurs sous contrat suivis sur le terrain",
+      "Une production estimée avant la récolte",
+      "L'origine des achats rattachée aux parcelles",
     ],
   },
   {
@@ -76,7 +88,7 @@ export function Audiences() {
             Une même donnée de terrain, utile à chaque organisation.
           </h2>
         </Reveal>
-        <div className="mt-12 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {CARDS.map((c, i) => (
             <Reveal key={c.to} delay={i * 80}>
               <Link
