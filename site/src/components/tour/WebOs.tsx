@@ -90,8 +90,8 @@ export type WebOsProps = {
 export function WebOs(p: WebOsProps) {
   const active = ACTIVE_NAV[p.screen];
   return (
-    <div className="flex h-full min-w-0 overflow-hidden rounded-[18px] bg-os-surface font-os text-os-ink">
-      <aside className="hidden w-[13.5rem] shrink-0 flex-col bg-os-900 md:flex">
+    <div className="@container flex h-full min-w-0 overflow-hidden rounded-[18px] bg-os-surface font-os text-os-ink">
+      <aside className="hidden w-[13.5rem] shrink-0 flex-col bg-os-900 @3xl:flex">
         <div className="flex h-[60px] items-center gap-2.5 px-4">
           <span className="grid size-9 place-items-center rounded-xl bg-white p-1.5">
             <img src="/images/pest-ai-mark.png" alt="" className="h-6 w-auto" />
@@ -136,25 +136,25 @@ export function WebOs(p: WebOsProps) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-[52px] shrink-0 items-center gap-3 bg-os-800 px-3 sm:px-4">
-          <PanelLeftClose className="hidden size-4 text-white/70 sm:block" aria-hidden />
+        <header className="flex h-[52px] shrink-0 items-center gap-3 bg-os-800 px-3 @2xl:px-4">
+          <PanelLeftClose className="hidden size-4 text-white/70 @2xl:block" aria-hidden />
           <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[11px] text-white/60">
             <Search className="size-3.5 shrink-0" aria-hidden />
             <span className="truncate">Rechercher un producteur, un village, un téléphone…</span>
           </div>
-          <span className="hidden size-8 place-items-center rounded-full bg-white/10 sm:grid">
+          <span className="hidden size-8 place-items-center rounded-full bg-white/10 @2xl:grid">
             <Bell className="size-4 text-white" aria-hidden />
           </span>
           <span className="flex items-center gap-1.5 rounded-full bg-white py-1 pr-2.5 pl-1 text-[11px] font-bold">
             <span className="grid size-6 place-items-center rounded-full bg-os-gold text-[9px] text-os-ink">
               FD
             </span>
-            <span className="hidden sm:inline">Fatou Diop</span>
+            <span className="hidden @2xl:inline">Fatou Diop</span>
             <ChevronDown className="size-3" aria-hidden />
           </span>
         </header>
         {/* Menu des petits écrans */}
-        <div className="flex gap-1 overflow-x-auto bg-os-800 px-3 pb-2 md:hidden">
+        <div className="flex gap-1 overflow-x-auto bg-os-800 px-3 pb-2 @3xl:hidden">
           {NAV.map((n) => (
             <button
               key={n.id}
@@ -216,7 +216,7 @@ function Hero({
   children?: ReactNode;
 }) {
   return (
-    <div className="rounded-br-[28px] bg-os-800 px-4 pt-3 pb-6 text-white sm:px-6">
+    <div className="rounded-br-[28px] bg-os-800 px-4 pt-3 pb-6 text-white @2xl:px-6">
       {tabs}
       {eyebrow ? <p className="mt-3 text-[11px] text-os-brand-200">{eyebrow}</p> : null}
       <p className="mt-1 text-[22px] leading-tight font-bold">{title}</p>
@@ -303,8 +303,8 @@ function Home(p: WebOsProps) {
         title="Bonjour Fatou"
         sub={`${PARCELS.length} producteurs, ${PARCELS.length} parcelles AgroID, ${fmt(TOTAL_HA)} ha suivis`}
       />
-      <div className="space-y-3 p-3 sm:p-5">
-        <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+      <div className="space-y-3 p-3 @2xl:p-5">
+        <div className="grid grid-cols-2 gap-2.5 @7xl:grid-cols-4">
           {cards.map((c) => (
             <button
               key={c.title}
@@ -327,7 +327,7 @@ function Home(p: WebOsProps) {
         </div>
         <div className="rounded-[16px] bg-white p-4 shadow-sm">
           <p className="text-[14px] font-bold">Hivernage 2026 : où en est la campagne</p>
-          <ol className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-7">
+          <ol className="mt-3 grid grid-cols-4 gap-2 @2xl:grid-cols-7">
             {stages.map((s, i) => (
               <li key={s} className={cn("rounded-lg p-1.5", i === 4 && "bg-os-brand-50")}>
                 <span
@@ -413,7 +413,7 @@ function MapView(p: WebOsProps) {
         />
       </Suspense>
       <div className="absolute inset-x-2 top-2 flex flex-wrap items-center gap-1.5 rounded-2xl bg-os-900/90 p-1.5 backdrop-blur">
-        <label className="flex min-w-0 flex-1 items-center gap-1.5 rounded-xl bg-white/10 px-2.5 py-1.5 text-white sm:max-w-[13rem]">
+        <label className="flex min-w-0 flex-1 items-center gap-1.5 rounded-xl bg-white/10 px-2.5 py-1.5 text-white @2xl:max-w-[13rem]">
           <Search className="size-3.5 shrink-0 text-white/60" aria-hidden />
           <span className="sr-only">Localiser un AgroID ou un producteur</span>
           <input
@@ -431,7 +431,7 @@ function MapView(p: WebOsProps) {
           value={base}
           onChange={(v) => setBase(v as Base)}
         />
-        <span className="hidden items-center sm:flex">
+        <span className="hidden items-center @2xl:flex">
           <Layers className="mx-1 size-3.5 text-white/60" aria-hidden />
         </span>
         <Seg
@@ -444,7 +444,7 @@ function MapView(p: WebOsProps) {
           onChange={(v) => setLayer(v as Layer)}
           gold
         />
-        <span className="ml-auto hidden items-center gap-1 rounded-lg px-2 text-[10.5px] text-white/60 lg:flex">
+        <span className="ml-auto hidden items-center gap-1 rounded-lg px-2 text-[10.5px] text-white/60 @5xl:flex">
           <Ruler className="size-3.5" aria-hidden /> Distance
         </span>
         <span className="rounded-lg bg-white/10 px-2 py-1 text-[10.5px] font-bold text-white">
@@ -460,7 +460,7 @@ function MapView(p: WebOsProps) {
         ))}
       </div>
       {!parcel ? (
-        <p className="pointer-events-none absolute top-16 right-3 hidden rounded-xl bg-white/95 px-3 py-2 text-[11px] font-bold text-os-forest shadow-lg sm:block">
+        <p className="pointer-events-none absolute top-16 right-3 hidden rounded-xl bg-white/95 px-3 py-2 text-[11px] font-bold text-os-forest shadow-lg @2xl:block">
           Cliquez sur une parcelle pour voir son AgroID
         </p>
       ) : (
@@ -570,8 +570,8 @@ function ParcelPage(p: WebOsProps) {
           <ChevronLeft className="size-3.5" aria-hidden /> Retour à la carte
         </button>
       </Hero>
-      <div className="space-y-3 p-3 sm:p-5">
-        <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+      <div className="space-y-3 p-3 @2xl:p-5">
+        <div className="grid grid-cols-2 gap-2.5 @7xl:grid-cols-4">
           <Stat icon={Fingerprint} label="AgroID" value={parcel.agroid} />
           <Stat icon={Ruler} label="Surface" value={`${fmt(parcel.hectares, 2)} ha`} />
           <Stat
@@ -581,7 +581,7 @@ function ParcelPage(p: WebOsProps) {
           />
           <Stat icon={Gauge} label="Fiche complète à" value={`${parcel.completeness} %`} />
         </div>
-        <div className="grid gap-3 lg:grid-cols-[1.2fr_1fr]">
+        <div className="grid gap-3 @5xl:grid-cols-[1.2fr_1fr]">
           <Suspense fallback={<div className="h-52 rounded-[18px] bg-os-map" />}>
             <SatMap selected={parcel.id} only className="h-52 rounded-[18px]" />
           </Suspense>
@@ -615,7 +615,7 @@ function ParcelPage(p: WebOsProps) {
         </div>
         <div className="rounded-[18px] bg-white p-4 shadow-sm">
           <p className="text-[13px] font-bold">Cycle de culture · Hivernage 2026</p>
-          <div className="mt-2 grid gap-2 text-[11px] sm:grid-cols-4">
+          <div className="mt-2 grid gap-2 text-[11px] @2xl:grid-cols-4">
             <Row label="Culture" value={`${CROP_LABEL[parcel.crop]} · ${parcel.variety}`} />
             <Row label="Stade" value={parcel.stage} />
             <Row label="Rendement attendu" value={`${fmt(parcel.expectedYield)} t/ha`} />
@@ -640,7 +640,7 @@ function Campaign() {
         title="Cycles de culture"
         sub="Hivernage 2026 · un cycle par parcelle cultivée"
       />
-      <div className="p-3 sm:p-5">
+      <div className="p-3 @2xl:p-5">
         <Table
           head={["Parcelle", "Exploitant", "Culture", "Stade", "Rendement attendu"]}
           rows={PARCELS.slice(0, 9).map((x) => [
@@ -669,16 +669,16 @@ function Producers(p: WebOsProps) {
         title="Parcelles et AgroID"
         sub={`${PARCELS.length} parcelles · ${fmt(TOTAL_HA)} ha · cliquez sur une ligne pour ouvrir la fiche`}
       />
-      <div className="p-3 sm:p-5">
+      <div className="p-3 @2xl:p-5">
         <div className="overflow-hidden rounded-[16px] bg-white shadow-sm">
           <table className="w-full text-left text-[11px]">
             <thead className="bg-os-subtle text-os-muted">
               <tr>
                 <th className="px-3 py-2 font-bold">AgroID</th>
                 <th className="px-3 py-2 font-bold">Exploitant</th>
-                <th className="hidden px-3 py-2 font-bold sm:table-cell">Culture</th>
+                <th className="hidden px-3 py-2 font-bold @2xl:table-cell">Culture</th>
                 <th className="px-3 py-2 text-right font-bold">Surface</th>
-                <th className="hidden px-3 py-2 font-bold lg:table-cell">Suivi</th>
+                <th className="hidden px-3 py-2 font-bold @5xl:table-cell">Suivi</th>
               </tr>
             </thead>
             <tbody>
@@ -693,9 +693,9 @@ function Producers(p: WebOsProps) {
                 >
                   <td className="px-3 py-2 font-bold text-os-forest">{x.agroid}</td>
                   <td className="px-3 py-2">{x.owner}</td>
-                  <td className="hidden px-3 py-2 sm:table-cell">{CROP_LABEL[x.crop]}</td>
+                  <td className="hidden px-3 py-2 @2xl:table-cell">{CROP_LABEL[x.crop]}</td>
                   <td className="px-3 py-2 text-right">{fmt(x.hectares, 2)} ha</td>
-                  <td className="hidden px-3 py-2 lg:table-cell">
+                  <td className="hidden px-3 py-2 @5xl:table-cell">
                     <span className="inline-flex items-center gap-1.5">
                       <span
                         className="size-2 rounded-full"
@@ -733,9 +733,9 @@ function FieldFollowUp(p: WebOsProps) {
         title="Diagnostics"
         sub="Demandés depuis une photo. L'équipe agronomique PEST AI examine chaque demande ; la réponse part au producteur une fois validée."
       />
-      <div className="space-y-2.5 p-3 sm:p-5">
+      <div className="space-y-2.5 p-3 @2xl:p-5">
         <div className="rounded-[16px] bg-white p-3.5 shadow-sm">
-          <div className="grid gap-3 sm:grid-cols-[8.5rem_1fr]">
+          <div className="grid gap-3 @2xl:grid-cols-[8.5rem_1fr]">
             <div className="rounded-xl bg-os-map p-2">
               <LeafArt />
               <p className="mt-1 text-[9.5px] text-white/70">Photo · il y a 12 min</p>
@@ -760,7 +760,7 @@ function FieldFollowUp(p: WebOsProps) {
                 Analyse de l'IA · confiance 82 % · zone, culture et 3 jours humides pris en compte
               </p>
               {p.validated ? (
-                <div className="mt-2 grid gap-2 text-[11px] lg:grid-cols-2">
+                <div className="mt-2 grid gap-2 text-[11px] @5xl:grid-cols-2">
                   <div className="rounded-xl bg-os-surface p-2.5">
                     <p className="font-bold">Conseil envoyé</p>
                     <p className="mt-1 text-os-muted">
@@ -828,8 +828,8 @@ function Reports() {
         title="Production attendue"
         sub="Calculée parcelle par parcelle depuis les cycles et les pesées"
       />
-      <div className="space-y-3 p-3 sm:p-5">
-        <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+      <div className="space-y-3 p-3 @2xl:p-5">
+        <div className="grid grid-cols-2 gap-2.5 @7xl:grid-cols-4">
           <Stat icon={BarChart3} label="Riz attendu" value="112 t" />
           <Stat icon={BarChart3} label="Oignon attendu" value="58 t" />
           <Stat icon={Check} label="Pesées faites" value="9 / 24" />
@@ -893,7 +893,7 @@ function Finance(p: WebOsProps) {
         title={`Score de fiabilité · ${parcel.owner}`}
         sub="Le SFA explique ce qui rend un producteur fiable. Il n'est partagé qu'avec son accord ; la décision reste celle de la banque ou de l'assureur."
       />
-      <div className="grid gap-3 p-3 sm:p-5 lg:grid-cols-[11rem_1fr]">
+      <div className="grid gap-3 p-3 @2xl:p-5 @5xl:grid-cols-[11rem_1fr]">
         <div className="rounded-[16px] bg-os-deep p-4 text-white">
           <p className="text-[10.5px] text-white/65">Score SFA</p>
           <p className="text-[44px] leading-none font-bold text-os-gold">74</p>
@@ -914,7 +914,7 @@ function Finance(p: WebOsProps) {
             ))}
           </ul>
         </div>
-        <div className="rounded-[16px] bg-white p-3.5 text-[11.5px] text-os-forest shadow-sm lg:col-span-2">
+        <div className="rounded-[16px] bg-white p-3.5 text-[11.5px] text-os-forest shadow-sm @5xl:col-span-2">
           <p className="flex items-center gap-1.5 font-bold">
             <ShieldCheck className="size-4" aria-hidden /> Dossier de crédit prêt
           </p>
