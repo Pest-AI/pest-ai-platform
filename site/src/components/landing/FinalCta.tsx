@@ -93,7 +93,7 @@ const FOOTER_COLS: { title: string; links: FooterLink[] }[] = [
       { label: "ONG et programmes", page: "/ong" },
       { label: "Institutions et bailleurs", page: "/institutions" },
       { label: "Banques, IMF et assureurs", page: "/finance" },
-      { label: "Fournisseurs partenaires", page: "/partenaires/fournisseurs" },
+      { label: "Appel à partenariat fournisseurs", page: "/partenaires/fournisseurs" },
     ],
   },
   {

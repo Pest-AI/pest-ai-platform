@@ -8,12 +8,11 @@ import {
   ProgramRules,
   ProgramWho,
   ProgramWhy,
-  ProgramZones,
 } from "@/components/partenaires/Program";
 
-const TITLE = "Programme Partenaires Fournisseurs — PEST AI";
+const TITLE = "Appel à partenariat : fournisseurs d'intrants agricoles — PEST AI";
 const DESCRIPTION =
-  "Fournisseurs d'engrais, de semences ou de produits phytosanitaires : présentez votre entreprise et votre catalogue pour rejoindre l'écosystème PEST AI OS.";
+  "PEST AI lance un appel à partenariat auprès des fournisseurs de produits phytosanitaires, engrais, semences et biocontrôle homologués au Sénégal. Candidature en ligne.";
 
 export const Route = createFileRoute("/partenaires/fournisseurs/")({
   head: () => ({
@@ -32,7 +31,6 @@ export const Route = createFileRoute("/partenaires/fournisseurs/")({
       <ProgramHero />
       <ProgramWhy />
       <ProgramWho />
-      <ProgramZones />
       <ProgramBenefits />
       <ProgramRules />
       <ProgramCta />

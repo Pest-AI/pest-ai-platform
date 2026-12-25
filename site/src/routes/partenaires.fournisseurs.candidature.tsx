@@ -6,7 +6,7 @@ import { SupplierForm } from "@/components/partenaires/SupplierForm";
 
 const TITLE = "Candidature fournisseur — PEST AI";
 const DESCRIPTION =
-  "Déposez votre candidature au Programme Partenaires Fournisseurs de PEST AI OS en quatre étapes simples.";
+  "Déposez votre candidature à l'appel à partenariat fournisseurs de PEST AI en quatre étapes simples.";
 
 export const Route = createFileRoute("/partenaires/fournisseurs/candidature")({
   head: () => ({
@@ -29,7 +29,7 @@ export const Route = createFileRoute("/partenaires/fournisseurs/candidature")({
             to="/partenaires/fournisseurs"
             className="inline-flex items-center gap-2 text-sm font-medium text-on-dark-soft hover:text-sun"
           >
-            <ArrowLeft className="h-4 w-4" /> Programme Partenaires Fournisseurs
+            <ArrowLeft className="h-4 w-4" /> Appel à partenariat fournisseurs
           </Link>
           <h1 className="mt-6 animate-rise text-[2.3rem] leading-[1.05] md:text-6xl">
             Devenir fournisseur partenaire
