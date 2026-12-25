@@ -3,7 +3,7 @@ import { z } from "zod";
 export const PROFILES = [
   "Producteur agricole",
   "Coopérative",
-  "Entreprise agricole",
+  "Agro-industriel / agrobusiness",
   "Institution / ONG",
   "Banque / Assurance",
   "Partenaire technique",

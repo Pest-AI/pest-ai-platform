@@ -5,6 +5,7 @@ export const STATIC_PAGES = [
   "/",
   "/produit",
   "/cooperatives",
+  "/agro-industriels",
   "/ong",
   "/institutions",
   "/finance",
