@@ -6,6 +6,8 @@ import { useId, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+import { clearListCache } from "@/lib/client-list-cache";
+
 /**
  * Bouton de déconnexion avec confirmation.
  * La fenêtre utilise l'élément natif <dialog> : focus piégé, touche Échap et
@@ -60,6 +62,7 @@ export function LogoutButton({ variant = "icon", onDark = false }: { variant?: "
         <form
           action="/api/session/logout"
           method="post"
+          onSubmit={() => clearListCache()}
           className="flex justify-end gap-2 border-t border-line bg-surface px-6 py-4"
         >
           <Button type="button" variant="secondary" onClick={() => dialogRef.current?.close()} autoFocus>
