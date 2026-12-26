@@ -412,7 +412,14 @@ const VOICE_BARS = [8, 14, 22, 12, 16, 18, 10, 14, 16, 12, 9, 14, 16, 11, 8, 13]
 const DESIGN_WIDTH = 1280;
 const PHONE_SCALE = 0.74;
 
-export function HeroFilm({ scenes = HERO_SCENES }: { scenes?: Scene[] } = {}) {
+export function HeroFilm({
+  scenes = HERO_SCENES,
+  onLight = false,
+}: {
+  scenes?: Scene[];
+  /** La barre de chapitres sous le film est posée sur un fond clair. */
+  onLight?: boolean;
+} = {}) {
   const SCENES = scenes;
   const ACTS = actsOf(SCENES);
   const phoneless = SCENES.every((x) => !x.frame(0).phone);
@@ -518,62 +525,9 @@ export function HeroFilm({ scenes = HERO_SCENES }: { scenes?: Scene[] } = {}) {
   return (
     <div ref={root} className="font-os text-left">
       <div className="mx-auto max-w-[72rem]">
-        <div className="flex items-center gap-3">
-          <ol
-            className="grid flex-1 gap-1.5"
-            style={{ gridTemplateColumns: `repeat(${ACTS.length}, minmax(0, 1fr))` }}
-            aria-label="Chapitres de l'histoire"
-          >
-            {ACTS.map((a) => {
-              const total = a.scenes.reduce((n, i) => n + (SCENES[i]?.ms ?? 0), 0);
-              const done = a.scenes.reduce(
-                (n, i) => n + (i < index ? (SCENES[i]?.ms ?? 0) : i === index ? elapsed : 0),
-                0,
-              );
-              const on = a.scenes.includes(index);
-              return (
-                <li key={a.name} aria-current={on ? "step" : undefined}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      elapsedRef.current = 0;
-                      setElapsed(0);
-                      setIndex(a.first);
-                    }}
-                    className="block w-full text-left focus-visible:outline-none"
-                    aria-label={`Aller au chapitre ${a.name}`}
-                  >
-                    <span className="block h-1 overflow-hidden rounded-full bg-white/15">
-                      <span
-                        className="block h-full rounded-full bg-os-gold"
-                        style={{ width: `${Math.min(100, (done / total) * 100)}%` }}
-                      />
-                    </span>
-                    <span
-                      className={cn(
-                        "mt-1.5 hidden truncate text-[11.5px] font-semibold sm:block",
-                        on ? "text-white" : "text-white/45 hover:text-white/75",
-                      )}
-                    >
-                      {a.name}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-          <button
-            type="button"
-            onClick={() => setPaused((p) => !p)}
-            aria-label={paused ? "Reprendre l'animation" : "Mettre l'animation en pause"}
-            className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-os-gold focus-visible:outline-none"
-          >
-            {paused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
-          </button>
-        </div>
         <p
           key={index}
-          className="mt-3 min-h-[2.75rem] animate-rise text-center text-[14px] text-white sm:mt-4 sm:text-[16px]"
+          className="min-h-[2.75rem] animate-rise text-center text-[14px] text-white sm:mt-4 sm:text-[16px]"
           aria-live="polite"
         >
           <span className="font-bold text-os-gold">
@@ -758,7 +712,83 @@ export function HeroFilm({ scenes = HERO_SCENES }: { scenes?: Scene[] } = {}) {
         </div>
       </div>
 
-      <p className="mx-auto mt-8 max-w-[64rem] text-center text-[11.5px] text-on-dark-soft/70">
+      <div className="mx-auto mt-5 flex max-w-[64rem] items-center gap-3 px-2">
+        <ol
+          className="grid flex-1 gap-1.5"
+          style={{ gridTemplateColumns: `repeat(${ACTS.length}, minmax(0, 1fr))` }}
+          aria-label="Chapitres de l'histoire"
+        >
+          {ACTS.map((a) => {
+            const total = a.scenes.reduce((n, i) => n + (SCENES[i]?.ms ?? 0), 0);
+            const done = a.scenes.reduce(
+              (n, i) => n + (i < index ? (SCENES[i]?.ms ?? 0) : i === index ? elapsed : 0),
+              0,
+            );
+            const on = a.scenes.includes(index);
+            return (
+              <li key={a.name} aria-current={on ? "step" : undefined}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    elapsedRef.current = 0;
+                    setElapsed(0);
+                    setIndex(a.first);
+                  }}
+                  className="block w-full text-left focus-visible:outline-none"
+                  aria-label={`Aller au chapitre ${a.name}`}
+                >
+                  <span
+                    className={cn(
+                      "block h-1 overflow-hidden rounded-full",
+                      onLight ? "bg-forest/15" : "bg-white/15",
+                    )}
+                  >
+                    <span
+                      className="block h-full rounded-full bg-os-gold"
+                      style={{ width: `${Math.min(100, (done / total) * 100)}%` }}
+                    />
+                  </span>
+                  <span
+                    className={cn(
+                      "mt-1.5 hidden truncate text-[11.5px] font-semibold sm:block",
+                      onLight
+                        ? on
+                          ? "text-forest"
+                          : "text-forest/50 hover:text-forest/80"
+                        : on
+                          ? "text-white"
+                          : "text-white/45 hover:text-white/75",
+                    )}
+                  >
+                    {a.name}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+        <button
+          type="button"
+          onClick={() => setPaused((p) => !p)}
+          aria-label={paused ? "Reprendre l'animation" : "Mettre l'animation en pause"}
+          className={cn(
+            "grid size-8 shrink-0 place-items-center rounded-full transition",
+            onLight
+              ? "bg-forest/10 text-forest hover:bg-forest/20"
+              : "bg-white/10 text-white hover:bg-white/20",
+            " focus-visible:ring-2 focus-visible:ring-os-gold focus-visible:outline-none",
+          )}
+        >
+          {paused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
+        </button>
+      </div>
+
+      <p
+        className={cn(
+          "mx-auto mt-6 max-w-[64rem] text-center text-[11.5px]",
+          onLight ? "text-forest/60" : "text-on-dark-soft/70",
+        )}
+      >
         Fond satellite réel ; personnes, parcelles et chiffres fictifs. Photo de terrain PEST AI.
       </p>
     </div>

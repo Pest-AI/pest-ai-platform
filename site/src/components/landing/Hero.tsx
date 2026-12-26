@@ -61,7 +61,7 @@ export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
               aria-hidden
               className="absolute inset-x-[10%] -top-8 -z-10 h-40 rounded-full bg-leaf/30 blur-3xl"
             />
-            <HeroFilm />
+            <HeroFilm onLight />
           </div>
         </div>
       </div>
