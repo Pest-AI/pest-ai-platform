@@ -54,14 +54,6 @@ export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
           </GhostLink>
         </div>
 
-        <p
-          className="mt-8 animate-rise text-sm text-on-dark-soft"
-          style={{ animationDelay: "520ms" }}
-        >
-          Conçu à Saint-Louis par <span className="font-semibold text-on-dark">PEST AI SAS</span>, à
-          partir des réalités du terrain ouest-africain.
-        </p>
-
         <div id="demo" className="relative mx-auto mt-14 max-w-[84rem] scroll-mt-24 md:mt-16">
           <div aria-hidden className="absolute -inset-x-[50vw] bottom-0 -z-10 h-[38%] bg-mist" />
           <div className="relative animate-rise" style={{ animationDelay: "560ms" }}>

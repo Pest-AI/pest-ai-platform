@@ -433,6 +433,15 @@
   }
 }
 
+@keyframes voicebar {
+  from {
+    transform: scaleY(0.35);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
 @keyframes click {
   from {
     opacity: 0.85;

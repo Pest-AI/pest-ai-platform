@@ -13,6 +13,7 @@ import {
   Satellite,
   Search,
   ShieldCheck,
+  Send,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -28,7 +29,7 @@ const FilmMap = lazy(() => import("./FilmMap").then((m) => ({ default: m.FilmMap
  * satellite, lot 44). Les autres écrans du film sont des captures du vrai Web OS.
  */
 
-export type DeskScreen = "trace" | "map";
+export type DeskScreen = "trace" | "map" | "fiche";
 
 export type DeskState = {
   screen: DeskScreen;
@@ -38,6 +39,9 @@ export type DeskState = {
   mode: FilmMapMode;
   /** Observations de terrain sur la carte. */
   pins: boolean;
+  /** Fiche producteur : défilement (0 en haut, 1 en bas) et dossier partagé. */
+  scroll?: number;
+  shared?: boolean;
 };
 
 // Menu réel du Web OS (espace coopérative).
@@ -50,7 +54,11 @@ const NAV: { id: string; label: string; icon: LucideIcon }[] = [
   { id: "rapports", label: "Rapports", icon: BarChart3 },
 ];
 
-const ACTIVE: Record<DeskScreen, string> = { trace: "carte", map: "carte" };
+const ACTIVE: Record<DeskScreen, string> = {
+  trace: "carte",
+  map: "carte",
+  fiche: "producteurs",
+};
 
 export function FilmDesktop(s: DeskState) {
   const active = ACTIVE[s.screen];
@@ -112,7 +120,11 @@ export function FilmDesktop(s: DeskState) {
           </span>
         </header>
         <div data-demo="contenu" className="relative min-h-0 flex-1">
-          <MapScreen {...s} />
+          {s.screen === "fiche" ? (
+            <Fiche scroll={s.scroll ?? 0} shared={Boolean(s.shared)} />
+          ) : (
+            <MapScreen {...s} />
+          )}
         </div>
       </div>
     </div>
@@ -286,5 +298,192 @@ function Row({ label, value }: { label: string; value: string }) {
       <span className="text-os-muted">{label}</span>
       <span className="text-right font-bold">{value}</span>
     </p>
+  );
+}
+
+/* Fiche globale du producteur, du profil jusqu'au score de fiabilité agricole (SFA) */
+function Fiche({ scroll, shared }: { scroll: number; shared: boolean }) {
+  const factors: [string, number][] = [
+    ["Parcelle identifiée et vérifiée (AgroID)", 12],
+    ["Récoltes pesées sur 2 campagnes", 14],
+    ["Diagnostics traités à temps", 8],
+    ["Visites régulières de l'agent", 6],
+    ["Itinéraire suivi (1 étape en retard)", 4],
+    ["Zone exposée aux inondations", -3],
+  ];
+  const score = 72;
+  const dash = (score / 100) * 2 * Math.PI * 52;
+  return (
+    <div className="absolute inset-0 overflow-hidden bg-os-surface">
+      <div
+        className="transition-transform duration-[2200ms] ease-[cubic-bezier(0.45,0,0.2,1)] motion-reduce:transition-none"
+        style={{ transform: `translateY(-${Math.round(scroll * 300)}px)` }}
+      >
+        <div className="bg-os-forest px-5 pt-3 pb-14">
+          <div className="flex gap-1.5 text-[11px] font-bold text-white">
+            <span className="rounded-full bg-white px-3 py-1 text-os-forest">Producteurs</span>
+            <span className="rounded-full px-3 py-1 text-white/80">Parcelles et AgroID</span>
+            <span className="rounded-full px-3 py-1 text-white/80">SMS aux producteurs</span>
+          </div>
+        </div>
+        <div className="-mt-10 space-y-3 px-5 pb-6">
+          <div className="flex items-center gap-4 rounded-[16px] bg-white p-4 shadow-sm">
+            <span className="grid size-12 place-items-center rounded-2xl bg-os-surface text-[15px] font-bold text-os-forest">
+              AT
+            </span>
+            <div className="flex-1">
+              <p className="text-[19px] font-bold">Aminata Tall</p>
+              <p className="text-[10.5px] text-os-muted">PRD-SN-TPX558K7</p>
+              <div className="mt-1 flex gap-1.5 text-[10px] font-bold">
+                <span className="rounded-full bg-os-surface px-2 py-0.5">Membre</span>
+                <span className="rounded-full bg-os-surface px-2 py-0.5">N° DML-000021</span>
+                <span className="rounded-full bg-os-surface px-2 py-0.5">Diattar</span>
+                <span className="rounded-full bg-[#d3ead7] px-2 py-0.5 text-os-forest">
+                  Compte PEST AI
+                </span>
+              </div>
+            </div>
+            <span className="rounded-xl bg-os-forest px-3 py-2 text-[11px] font-bold text-white">
+              Fiche globale
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-[16px] bg-white p-4 shadow-sm">
+              <p className="text-[12.5px] font-bold">Parcelles AgroID</p>
+              <div className="mt-2 flex items-center gap-3 rounded-xl bg-os-surface p-2.5 text-[11px]">
+                <span className="rounded-md bg-os-deep px-1.5 py-0.5 text-[10px] font-bold text-os-gold">
+                  PAI-SN-CYDQW5EZ
+                </span>
+                <span className="flex-1">Casier C5 · 1,4 ha · contour GPS</span>
+                <span className="font-bold text-os-leaf">Vérifiée</span>
+              </div>
+              <p className="mt-2 text-[10.5px] text-os-muted">
+                Fiche complète à 57 % · sol mesuré au kit
+              </p>
+            </div>
+            <div className="rounded-[16px] bg-white p-4 shadow-sm">
+              <p className="text-[12.5px] font-bold">Campagnes et récoltes</p>
+              <ul className="mt-2 space-y-1.5 text-[11px]">
+                <li className="flex justify-between">
+                  <span>Hivernage 2026 · Riz</span>
+                  <b>10,2 t pesées</b>
+                </li>
+                <li className="flex justify-between">
+                  <span>Contre-saison froide 2026 · Tomate</span>
+                  <b className="text-[#8a5a00]">600 kg à confirmer</b>
+                </li>
+              </ul>
+            </div>
+            <div className="rounded-[16px] bg-white p-4 shadow-sm">
+              <p className="text-[12.5px] font-bold">Suivi terrain</p>
+              <ul className="mt-2 space-y-1.5 text-[11px] text-os-muted">
+                <li>3 visites de l'agent cette campagne</li>
+                <li>1 observation, gravité forte, traitée</li>
+                <li>Itinéraire tomate : 3 étapes sur 7, 1 en retard</li>
+              </ul>
+            </div>
+            <div className="rounded-[16px] bg-white p-4 shadow-sm">
+              <p className="text-[12.5px] font-bold">Diagnostics et conseils</p>
+              <ul className="mt-2 space-y-1.5 text-[11px] text-os-muted">
+                <li>Mildiou de la tomate · validé par l'agronome</li>
+                <li>Conseils écoutés en wolof : 12</li>
+                <li>Demandes d'aide : 2, réponses vocales de l'agent</li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-[12rem_1fr] gap-3">
+            <div className="flex flex-col items-center rounded-[16px] bg-os-deep p-4 text-white">
+              <p className="self-start text-[10.5px] font-bold text-os-gold">
+                Score de fiabilité agricole
+              </p>
+              <svg viewBox="0 0 120 120" className="mt-2 size-28 -rotate-90" aria-hidden>
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="52"
+                  fill="none"
+                  stroke="rgba(255,255,255,0.12)"
+                  strokeWidth="10"
+                />
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="52"
+                  fill="none"
+                  stroke="#e8aa17"
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                  strokeDasharray={`${dash} 400`}
+                />
+              </svg>
+              <p className="-mt-[76px] text-[34px] leading-none font-bold text-os-gold">{score}</p>
+              <p className="mt-1 text-[10px] text-white/65">sur 100 · fiable</p>
+              <p className="mt-10 text-center text-[9.5px] text-white/50">
+                Fondé sur des données vérifiées sur le terrain
+              </p>
+            </div>
+            <div className="space-y-2.5">
+              <div className="rounded-[16px] bg-white p-4 shadow-sm">
+                <p className="text-[12.5px] font-bold">Ce qui fait le score</p>
+                <ul className="mt-2 space-y-1.5 text-[11px]">
+                  {factors.map(([l, v]) => (
+                    <li key={l} className="flex items-center gap-3">
+                      <span className="flex-1 text-os-muted">{l}</span>
+                      <span className="h-1.5 w-20 overflow-hidden rounded-full bg-os-surface">
+                        <span
+                          className={cn(
+                            "block h-full rounded-full",
+                            v > 0 ? "bg-os-leaf" : "bg-os-gold",
+                          )}
+                          style={{ width: `${Math.abs(v) * 6}%` }}
+                        />
+                      </span>
+                      <span
+                        className={cn(
+                          "w-7 text-right font-bold",
+                          v > 0 ? "text-os-leaf" : "text-os-gold-deep",
+                        )}
+                      >
+                        {v > 0 ? "+" : "−"}
+                        {Math.abs(v)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-[10.5px]">
+                {[
+                  ["Risque inondation", "Moyen", "#e8aa17"],
+                  ["Risque maladies", "Faible · traitées", "#3a9442"],
+                  ["Risque sécheresse", "Faible · canal", "#3a9442"],
+                ].map(([r, v, c]) => (
+                  <div key={r} className="rounded-[14px] bg-white p-2.5 shadow-sm">
+                    <p className="text-os-muted">{r}</p>
+                    <p className="mt-0.5 flex items-center gap-1.5 font-bold">
+                      <span className="size-2 rounded-full" style={{ background: c }} /> {v}
+                    </p>
+                  </div>
+                ))}
+              </div>
+              {shared ? (
+                <p className="flex animate-rise items-center gap-2 rounded-[14px] bg-[#d3ead7] p-3 text-[11.5px] font-bold text-os-forest">
+                  <ShieldCheck className="size-4" /> Dossier partagé avec l'institution financière,
+                  avec l'accord d'Aminata
+                </p>
+              ) : (
+                <span
+                  data-demo="partager"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-os-forest px-3.5 py-2 text-[11.5px] font-bold text-white"
+                >
+                  <Send className="size-4" /> Partager le dossier de crédit
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }

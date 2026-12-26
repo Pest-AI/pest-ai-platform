@@ -31,6 +31,8 @@ type Scene = {
   frame: (t: number) => Frame;
   cursor: Move[];
   taps?: Tap[];
+  /** Fary lit un message à voix haute à partir de `from` ms. */
+  voice?: { from: number; title: string; sub: string };
 };
 
 const MAP: DeskState = {
@@ -40,6 +42,8 @@ const MAP: DeskState = {
   selected: null,
   mode: "cultures",
   pins: false,
+  scroll: 0,
+  shared: false,
 };
 const TOMATE: Crop[] = ["tomate"];
 const ease = (x: number) => Math.max(0, Math.min(1, x));
@@ -58,26 +62,75 @@ function pick<T>(t: number, steps: [number, T][]): T {
 
 const SCENES: Scene[] = [
   {
+    act: "L'essentiel",
+    title: "Carte satellite",
+    text: "Toutes les parcelles de la coopérative sur l'image satellite, filtrées par spéculation, avec leur végétation.",
+    focus: "web",
+    ms: 8000,
+    frame: (t) => ({
+      desk: {
+        map: {
+          ...MAP,
+          crops: t > 1300 ? TOMATE : null,
+          selected: t > 3300 ? FEATURED.id : null,
+          mode: t > 5300 ? "vegetation" : "cultures",
+        },
+      },
+      phone: app("carte-agroid"),
+      end: false,
+    }),
+    cursor: [
+      { at: 150, to: { el: "filtre-tomate" }, click: 1150 },
+      { at: 1900, to: PARCEL, click: 3150 },
+      { at: 4000, to: { el: "couche-vegetation" }, click: 5150 },
+      { at: 6300, to: { el: "ouvrir-fiche" }, click: 7500 },
+    ],
+  },
+  {
+    act: "L'essentiel",
+    title: "Fiche et score",
+    text: "La fiche globale de la productrice : parcelles, récoltes pesées, suivi, diagnostics, et son score de fiabilité.",
+    focus: "web",
+    ms: 12000,
+    frame: (t) => ({
+      desk: {
+        map: {
+          ...MAP,
+          screen: "fiche",
+          scroll: t > 2600 ? 1 : t > 900 ? 0.45 : 0,
+          shared: t > 8400,
+        },
+      },
+      phone: app("carte-agroid"),
+      end: false,
+    }),
+    cursor: [
+      { at: 400, to: at(0.55, 0.45) },
+      { at: 3600, to: at(0.62, 0.62) },
+      { at: 6000, to: { el: "partager" }, click: 8250 },
+    ],
+  },
+  {
     act: "Terrain",
     title: "Enrôler",
     text: "L'agent enrôle une productrice en deux minutes : identité, accords, et sa carte avec QR code.",
     focus: "phone",
-    ms: 9000,
+    ms: 8000,
     frame: (t) => ({
       desk: web("accueil"),
       phone: pick(t, [
         [0, app("agent-accueil")],
-        [1500, app("enrol-identite")],
-        [4300, app("enrol-accords")],
-        [6700, app("enrol-carte")],
+        [1300, app("enrol-identite")],
+        [3700, app("enrol-accords")],
+        [5900, app("enrol-carte")],
       ]),
       end: false,
     }),
     cursor: [],
     taps: [
-      { at: 1100, x: 0.5, y: 0.346 },
-      { at: 3900, x: 0.5, y: 0.943 },
-      { at: 6300, x: 0.5, y: 0.943 },
+      { at: 950, x: 0.5, y: 0.346 },
+      { at: 3350, x: 0.5, y: 0.943 },
+      { at: 5550, x: 0.5, y: 0.943 },
     ],
   },
   {
@@ -85,17 +138,17 @@ const SCENES: Scene[] = [
     title: "Tracer",
     text: "Il marche autour du champ : le contour se dessine sur le téléphone et, en direct, sur l'image satellite.",
     focus: "both",
-    ms: 9500,
+    ms: 8500,
     frame: (t) => {
-      const trace = ease((t - 900) / 7000);
+      const trace = ease((t - 700) / 6300);
       return {
         desk: {
           map: { ...MAP, screen: "trace", trace, selected: trace >= 1 ? FEATURED.id : null },
         },
         phone: pick(t, [
           [0, app("trace-debut")],
-          [2200, app("trace-milieu")],
-          [6200, app("trace-fin")],
+          [1900, app("trace-milieu")],
+          [5600, app("trace-fin")],
         ]),
         end: false,
       };
@@ -105,134 +158,125 @@ const SCENES: Scene[] = [
   {
     act: "Terrain",
     title: "Kit sol",
-    text: "Avec le kit sol, il mesure la parcelle. PEST AI dit quelles cultures conviennent et quoi apporter avant de semer.",
+    text: "Avec le kit sol, il mesure la parcelle : PEST AI dit quelles cultures conviennent et quoi apporter avant de semer.",
     focus: "phone",
-    ms: 8500,
+    ms: 7500,
     frame: (t) => ({
       desk: web("parcelle"),
-      phone: t > 4300 ? app("sol-resultat") : app("sol-saisie"),
+      phone: t > 3700 ? app("sol-resultat") : app("sol-saisie"),
       end: false,
     }),
     cursor: [],
-    taps: [{ at: 3900, x: 0.5, y: 0.943 }],
+    taps: [{ at: 3300, x: 0.5, y: 0.943 }],
   },
   {
     act: "Terrain",
     title: "Visite",
     text: "À chaque visite, il note ce qu'il voit, avec photo. L'observation arrive aussitôt dans la console.",
     focus: "both",
-    ms: 8500,
+    ms: 7500,
     frame: (t) => ({
-      desk: t > 4800 ? web("observations") : web("parcelle"),
-      phone: t > 4300 ? app("visite-ok") : app("visite-observation"),
+      desk: t > 4300 ? web("observations") : web("parcelle"),
+      phone: t > 3800 ? app("visite-ok") : app("visite-observation"),
       end: false,
     }),
-    cursor: [{ at: 5600, to: at(0.63, 0.85) }],
-  },
-  {
-    act: "Coopérative",
-    title: "Carte",
-    text: "La carte satellite de la coopérative, filtrée par spéculation, avec la végétation de chaque parcelle.",
-    focus: "web",
-    ms: 9500,
-    frame: (t) => ({
-      desk: {
-        map: {
-          ...MAP,
-          pins: t < 1600,
-          crops: t > 1700 ? TOMATE : null,
-          selected: t > 3900 ? FEATURED.id : null,
-          mode: t > 6100 ? "vegetation" : "cultures",
-        },
-      },
-      phone: app("agent-accueil"),
-      end: false,
-    }),
-    cursor: [
-      { at: 300, to: { el: "filtre-tomate" }, click: 1550 },
-      { at: 2400, to: PARCEL, click: 3750 },
-      { at: 4700, to: { el: "couche-vegetation" }, click: 5950 },
-    ],
+    cursor: [{ at: 5000, to: at(0.63, 0.85) }],
   },
   {
     act: "Coopérative",
     title: "Itinéraire",
     text: "Chaque culture suit son itinéraire technique validé par l'agronome. Les retards se voient tout de suite.",
     focus: "both",
-    ms: 8500,
+    ms: 7000,
     frame: () => ({ desk: web("itineraires"), phone: app("travaux"), end: false }),
-    cursor: [{ at: 900, to: at(0.7, 0.83) }],
+    cursor: [{ at: 800, to: at(0.7, 0.83) }],
   },
   {
     act: "Producteur",
     title: "Photo",
     text: "Dans son application, Aminata photographie ses tomates malades et l'envoie à l'agronome.",
     focus: "phone",
-    ms: 7500,
+    ms: 6500,
     frame: (t) => ({
-      desk: t > 5200 ? web("diag-avant") : web("itineraires"),
-      phone: t > 3900 ? app("diag-envoye") : app("photo"),
+      desk: t > 4600 ? web("ia") : web("itineraires"),
+      phone: t > 3400 ? app("diag-envoye") : app("photo"),
       end: false,
     }),
     cursor: [],
-    taps: [{ at: 3500, x: 0.5, y: 0.81 }],
+    taps: [{ at: 3000, x: 0.5, y: 0.81 }],
   },
   {
     act: "Producteur",
     title: "Agronome",
-    text: "L'agronome de PEST AI examine la photo, retient le problème et envoie sa réponse.",
-    focus: "both",
-    ms: 9000,
+    text: "L'IA propose « Mildiou de la tomate » à 91 %. L'agronome de PEST AI vérifie, complète la recommandation et valide.",
+    focus: "web",
+    ms: 10000,
     frame: (t) => ({
       desk: pick(t, [
-        [0, web("diag-avant")],
-        [2500, web("diag-reponse")],
-        [5300, web("diag-valide")],
+        [0, web("ia")],
+        [2600, web("ia-decision")],
+        [5000, web("ia-reponse")],
+        [7600, web("ia-valide")],
       ]),
-      phone: t > 5800 ? app("diag-reponse") : app("diag-envoye"),
+      phone: app("diag-envoye"),
       end: false,
     }),
     cursor: [
-      { at: 400, to: at(0.694, 0.85), click: 2200 },
-      { at: 2900, to: at(0.819, 0.848), click: 4900 },
+      { at: 500, to: at(0.86, 0.43) },
+      { at: 3000, to: at(0.693, 0.65), click: 4300 },
+      { at: 5400, to: at(0.819, 0.851), click: 7200 },
     ],
   },
   {
     act: "Producteur",
-    title: "Conseils et météo",
-    text: "Chaque jour : la météo de son champ et ses conseils, que Fary lit à voix haute, en wolof ou en français.",
+    title: "Réponse en wolof",
+    text: "Aminata reçoit la réponse validée. Fary la lui lit à voix haute, en wolof : pas besoin de savoir lire.",
     focus: "phone",
     ms: 8000,
+    frame: () => ({ desk: web("ia-valide"), phone: app("diag-reponse"), end: false }),
+    cursor: [],
+    taps: [{ at: 900, x: 0.5, y: 0.84 }],
+    voice: { from: 1100, title: "Fary lit la réponse", sub: "Wolof · 0:38" },
+  },
+  {
+    act: "Producteur",
+    title: "Conseils et météo",
+    text: "Chaque jour : la météo de son champ et ses conseils, que Fary lit dans sa langue.",
+    focus: "phone",
+    ms: 7500,
     frame: (t) => ({
-      desk: web("diag-valide"),
-      phone: t > 2900 ? app("conseils") : app("accueil"),
+      desk: web("ia-valide"),
+      phone: t > 2400 ? app("conseils") : app("accueil"),
       end: false,
     }),
     cursor: [],
-    taps: [{ at: 2500, x: 0.865, y: 0.295 }],
+    taps: [{ at: 2000, x: 0.865, y: 0.295 }],
+    voice: { from: 2700, title: "Fary lit vos conseils du jour", sub: "Wolof · 0:24" },
   },
   {
     act: "Producteur",
     title: "Aide vocale",
-    text: "Un problème ? Elle parle à son agent. Il répond par un message vocal, depuis son téléphone.",
+    text: "Un problème ? Elle parle à son agent. Il lui répond par un message vocal, depuis son téléphone.",
     focus: "phone",
     ms: 11000,
     frame: (t) => ({
       desk: web("producteur"),
       phone: pick(t, [
-        [0, app("aide")],
-        [3000, app("aide-envoyee")],
-        [4700, app("agent-vocal")],
-        [7200, app("agent-repondu")],
+        [0, app("aide-enreg")],
+        [2200, app("aide-pret")],
+        [3500, app("aide-envoyee")],
+        [5000, app("agent-vocal")],
+        [7300, app("agent-repondu")],
         [8900, app("conversation")],
       ]),
       end: false,
     }),
     cursor: [],
     taps: [
-      { at: 1300, x: 0.5, y: 0.617 },
-      { at: 2600, x: 0.5, y: 0.943 },
-      { at: 6800, x: 0.74, y: 0.947 },
+      { at: 1900, x: 0.5, y: 0.645 },
+      { at: 3150, x: 0.5, y: 0.943 },
+      { at: 6900, x: 0.74, y: 0.947 },
+      { at: 9600, x: 0.25, y: 0.28 },
     ],
   },
   {
@@ -240,28 +284,16 @@ const SCENES: Scene[] = [
     title: "Récolte",
     text: "Elle déclare sa récolte en quelques touches. L'agent confirme la quantité dans la console.",
     focus: "both",
-    ms: 8500,
+    ms: 7500,
     frame: (t) => ({
-      desk: t > 4300 ? web("suivi") : web("producteur"),
-      phone: t > 3700 ? app("recolte-ok") : app("recolte"),
+      desk: t > 3900 ? web("suivi") : web("producteur"),
+      phone: t > 3300 ? app("recolte-ok") : app("recolte"),
       end: false,
     }),
-    cursor: [{ at: 4900, to: at(0.51, 0.361), click: 6900 }],
+    cursor: [{ at: 4400, to: at(0.51, 0.361), click: 6300 }],
     taps: [
-      { at: 1200, x: 0.82, y: 0.26 },
-      { at: 3300, x: 0.5, y: 0.467 },
-    ],
-  },
-  {
-    act: "Preuve",
-    title: "Dossier AgroID",
-    text: "Le dossier AgroID de la parcelle : QR code à poser au champ, contour mesuré, cycles, itinéraire et fiche complète.",
-    focus: "both",
-    ms: 9000,
-    frame: () => ({ desk: web("parcelle"), phone: app("carte-agroid"), end: false }),
-    cursor: [
-      { at: 700, to: at(0.906, 0.291) },
-      { at: 4200, to: at(0.904, 0.607) },
+      { at: 1000, x: 0.82, y: 0.26 },
+      { at: 2900, x: 0.5, y: 0.467 },
     ],
   },
   {
@@ -269,11 +301,11 @@ const SCENES: Scene[] = [
     title: "Programme",
     text: "Pour les ONG et les bailleurs : les chiffres du programme, agrégés, sans aucun nom de producteur.",
     focus: "web",
-    ms: 8500,
+    ms: 7500,
     frame: () => ({ desk: web("programme"), phone: app("carte-agroid"), end: false }),
     cursor: [
-      { at: 900, to: at(0.377, 0.871) },
-      { at: 4600, to: at(0.1, 0.243), click: 7100 },
+      { at: 800, to: at(0.377, 0.871) },
+      { at: 4000, to: at(0.1, 0.243), click: 6200 },
     ],
   },
   {
@@ -281,11 +313,11 @@ const SCENES: Scene[] = [
     title: "Cadre de résultats",
     text: "Le cadre de résultats se remplit à partir du terrain : départ, cible, valeur actuelle de chaque indicateur.",
     focus: "web",
-    ms: 8000,
+    ms: 7000,
     frame: () => ({ desk: web("cadre"), phone: app("carte-agroid"), end: false }),
     cursor: [
-      { at: 700, to: at(0.366, 0.614) },
-      { at: 4200, to: at(0.1, 0.423), click: 6600 },
+      { at: 600, to: at(0.366, 0.614) },
+      { at: 3600, to: at(0.1, 0.423), click: 5800 },
     ],
   },
   {
@@ -293,9 +325,9 @@ const SCENES: Scene[] = [
     title: "Rapport",
     text: "Le rapport du bailleur est figé et prêt à télécharger. Chaque chiffre renvoie au travail vérifié du terrain.",
     focus: "web",
-    ms: 11000,
-    frame: (t) => ({ desk: web("rapport"), phone: app("carte-agroid"), end: t > 6000 }),
-    cursor: [{ at: 900, to: at(0.904, 0.256) }],
+    ms: 10000,
+    frame: (t) => ({ desk: web("rapport"), phone: app("carte-agroid"), end: t > 5200 }),
+    cursor: [{ at: 800, to: at(0.904, 0.256) }],
   },
 ];
 
@@ -306,6 +338,9 @@ const ACTS = SCENES.reduce<{ name: string; first: number; scenes: number[] }[]>(
   else acc.push({ name: s.act, first: i, scenes: [i] });
   return acc;
 }, []);
+
+/** Onde du lecteur vocal, comme dans l'application (voice-bubble). */
+const VOICE_BARS = [8, 14, 22, 12, 16, 18, 10, 14, 16, 12, 9, 14, 16, 11, 8, 13];
 
 /** Largeur à laquelle la scène est dessinée ; elle est réduite si l'écran est plus étroit. */
 const DESIGN_WIDTH = 1280;
@@ -379,6 +414,7 @@ export function HeroFilm() {
   const clicking = move?.click !== undefined && elapsed >= move.click && elapsed < move.click + 500;
   const showCursor = scene.cursor.length > 0 && !f.end;
   const tap = scene.taps?.find((x) => elapsed >= x.at && elapsed < x.at + 600);
+  const voice = scene.voice && elapsed >= scene.voice.from && !f.end ? scene.voice : null;
 
   // Précharge les captures de la scène suivante pour que rien ne clignote.
   useEffect(() => {
@@ -414,7 +450,11 @@ export function HeroFilm() {
     <div ref={root} className="font-os text-left">
       <div className="mx-auto max-w-[72rem]">
         <div className="flex items-center gap-3">
-          <ol className="grid flex-1 grid-cols-6 gap-1.5" aria-label="Chapitres de l'histoire">
+          <ol
+            className="grid flex-1 gap-1.5"
+            style={{ gridTemplateColumns: `repeat(${ACTS.length}, minmax(0, 1fr))` }}
+            aria-label="Chapitres de l'histoire"
+          >
             {ACTS.map((a) => {
               const total = a.scenes.reduce((n, i) => n + (SCENES[i]?.ms ?? 0), 0);
               const done = a.scenes.reduce(
@@ -537,6 +577,50 @@ export function HeroFilm() {
                   alt=""
                   className="h-full w-full animate-rise object-cover object-top [animation-duration:0.35s]"
                 />
+                {voice && (
+                  <>
+                    <span className="absolute inset-0 animate-rise bg-[#0b1929]/35 [animation-duration:0.4s]" />
+                    <div className="absolute inset-x-2.5 bottom-3 animate-rise rounded-[24px] bg-white p-3.5 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.6)]">
+                      <div className="flex items-center gap-3">
+                        <img
+                          src="/images/fary.png"
+                          alt=""
+                          className="size-16 shrink-0 object-contain"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[13px] leading-tight font-bold text-[#0b1929]">
+                            {voice.title}
+                          </p>
+                          <p className="mt-0.5 text-[10.5px] font-bold text-[#4a5b69]">
+                            {voice.sub}
+                          </p>
+                          <div className="mt-1.5 flex gap-1">
+                            <span className="rounded-full bg-os-forest px-2 py-0.5 text-[9.5px] font-bold text-white">
+                              Wolof
+                            </span>
+                            <span className="rounded-full bg-os-surface px-2 py-0.5 text-[9.5px] font-bold text-[#4a5b69]">
+                              Français
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="mt-3 flex items-center gap-2.5">
+                        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-os-gold text-[#0b1929]">
+                          <Pause className="size-4 fill-current" />
+                        </span>
+                        <div className="flex h-7 flex-1 items-center justify-between">
+                          {VOICE_BARS.concat(VOICE_BARS.slice(0, 6)).map((h, i) => (
+                            <span
+                              key={i}
+                              className="w-[3px] origin-center animate-[voicebar_0.8s_ease-in-out_infinite_alternate] rounded-full bg-os-forest motion-reduce:animate-none"
+                              style={{ height: h + 6, animationDelay: `${(i % 6) * 100}ms` }}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
                 {tap && (
                   <span
                     key={`${index}-${tap.at}`}
