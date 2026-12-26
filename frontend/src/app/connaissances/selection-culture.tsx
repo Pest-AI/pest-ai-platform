@@ -5,35 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { CropIcon } from "@/components/crop-icon";
 import { cn } from "@/lib/utils";
-
-const CROP_ICONS: Record<string, string> = {
-  mais: "🌽",
-  oignon: "🧅",
-  piment: "🌶️",
-  riz: "🌾",
-  sorgho: "🌿",
-  tomate: "🍅",
-};
-
-const FALLBACK_CROP_ICON = "🌱";
-
-function normalizeKey(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .trim();
-}
-
-function getCropIcon(code: string, name: string, apiIcon?: string | null): string {
-  if (apiIcon) return apiIcon;
-  return (
-    CROP_ICONS[normalizeKey(code)] ??
-    CROP_ICONS[normalizeKey(name)] ??
-    FALLBACK_CROP_ICON
-  );
-}
 
 export type CropOption = {
   code: string;
@@ -58,7 +31,11 @@ export function CultureSelect({
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [coords, setCoords] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [coords, setCoords] = useState<{
+    top: number;
+    left: number;
+    width: number;
+  } | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -109,9 +86,6 @@ export function CultureSelect({
   if (!crops.length) return null;
 
   const selected = crops.find((c) => String(c.code) === value);
-  const activeIcon = selected
-    ? getCropIcon(String(selected.code), String(selected.name), selected.icon)
-    : FALLBACK_CROP_ICON;
 
   function selectCrop(code?: string) {
     setOpen(false);
@@ -138,12 +112,15 @@ export function CultureSelect({
           aria-label="Filtrer par culture"
           className="flex h-9 w-full min-w-0 items-center gap-2 rounded-xl bg-canvas px-2.5 text-left shadow-card transition-all focus:outline-none focus:ring-2 focus:ring-forest/50"
         >
-          <span
-            className="grid size-6 shrink-0 place-items-center rounded-full bg-forest/10 text-[13px] leading-none"
-            aria-hidden
-          >
-            {activeIcon}
-          </span>
+          {selected ? (
+            <CropIcon
+              code={String(selected.code)}
+              name={String(selected.name)}
+              size={24}
+            />
+          ) : (
+            <CropIcon code="" size={24} />
+          )}
 
           <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink">
             {selected ? String(selected.name) : `Cultures (${crops.length})`}
@@ -170,7 +147,11 @@ export function CultureSelect({
                 ref={menuRef}
                 role="listbox"
                 aria-label="Cultures"
-                style={{ top: coords.top, left: coords.left, width: coords.width }}
+                style={{
+                  top: coords.top,
+                  left: coords.left,
+                  width: coords.width,
+                }}
                 className="fixed z-50 max-h-72 overflow-y-auto rounded-xl bg-canvas p-1.5 shadow-pop"
               >
                 <li>
@@ -186,14 +167,21 @@ export function CultureSelect({
                         : "font-medium text-ink hover:bg-surface",
                     )}
                   >
-                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-forest/10 text-[14px]">
-                      {FALLBACK_CROP_ICON}
-                    </span>
+                    <CropIcon
+                      code=""
+                      size={28}
+                      className={
+                        !selected ? "bg-white/15 text-gold" : undefined
+                      }
+                    />
                     <span className="min-w-0 flex-1 truncate">
                       Toutes les cultures ({crops.length})
                     </span>
                     {!selected ? (
-                      <Check className="size-4 shrink-0 text-gold" aria-hidden />
+                      <Check
+                        className="size-4 shrink-0 text-gold"
+                        aria-hidden
+                      />
                     ) : null}
                   </button>
                 </li>
@@ -201,7 +189,6 @@ export function CultureSelect({
                 {crops.map((c) => {
                   const code = String(c.code);
                   const active = value === code;
-                  const icon = getCropIcon(code, String(c.name), c.icon);
                   return (
                     <li key={code}>
                       <button
@@ -216,10 +203,17 @@ export function CultureSelect({
                             : "font-medium text-ink hover:bg-surface",
                         )}
                       >
-                        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-forest/10 text-[15px]">
-                          {icon}
+                        <CropIcon
+                          code={code}
+                          name={String(c.name)}
+                          size={28}
+                          className={
+                            active ? "ring-2 ring-white/80" : undefined
+                          }
+                        />
+                        <span className="min-w-0 flex-1 truncate">
+                          {String(c.name)}
                         </span>
-                        <span className="min-w-0 flex-1 truncate">{String(c.name)}</span>
                         <span
                           className={cn(
                             "tabular shrink-0 font-mono text-[12px]",
@@ -239,7 +233,10 @@ export function CultureSelect({
                           </span>
                         ) : null}
                         {active ? (
-                          <Check className="size-4 shrink-0 text-gold" aria-hidden />
+                          <Check
+                            className="size-4 shrink-0 text-gold"
+                            aria-hidden
+                          />
                         ) : null}
                       </button>
                     </li>

@@ -757,7 +757,7 @@ export function Stat({
         {hint ? (
           <span
             className={cn(
-              "mt-0.5 line-champ-2 text-[11.5px] leading-4 break-words sm:line-clamp-1 sm:truncate sm:text-[12px]",
+              "mt-0.5 line-clamp-2 text-[11.5px] leading-4 break-words sm:line-clamp-1 sm:truncate sm:text-[12px]",
               hintTone === "success" && "font-medium text-leaf",
               hintTone === "warning" && "font-semibold text-[#9a6b00]",
               hintTone === "muted" && "text-muted/80",
