@@ -24,6 +24,7 @@ import {
 import { cn } from "@/lib/utils";
 import { CROP_COLOR, CROP_LABEL, PARCELS, type Crop } from "@/components/tour/geo";
 import { NDMI, NDVI, PASSES, type FilmMapMode } from "./FilmMap";
+import { CropIcon } from "./CropIcon";
 
 const FilmMap = lazy(() => import("./FilmMap").then((m) => ({ default: m.FilmMap })));
 
@@ -189,9 +190,7 @@ function MapScreen(s: DeskState) {
                 on ? "bg-os-gold text-os-ink" : "bg-white/10 text-white",
               )}
             >
-              {crop && (
-                <span className="size-2 rounded-full" style={{ background: CROP_COLOR[crop] }} />
-              )}
+              {crop && <CropIcon crop={crop} size={16} />}
               {label}
             </span>
           );

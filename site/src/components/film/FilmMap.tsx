@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
+import type { GeoJSONSource, Map as MapLibreMap, Marker } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { CENTER, CROP_COLOR, FEATURED, PARCELS, centroid, type Crop } from "@/components/tour/geo";
+import { cropIconHtml } from "./CropIcon";
 
 /**
  * Carte satellite du film de l'accueil : vraie imagerie Esri, parcelles fictives. Elle sait
@@ -120,6 +121,7 @@ export function FilmMap({
   pins = false,
   closeZoom = 16.9,
   pass = PASSES - 1,
+  icons = true,
   className = "",
 }: {
   /** Spéculations affichées (toutes si `null`). */
@@ -136,9 +138,12 @@ export function FilmMap({
   closeZoom?: number;
   /** Passage satellite affiché (0 le plus ancien). */
   pass?: number;
+  /** Icône de la culture au centre de chaque parcelle. */
+  icons?: boolean;
   className?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  const markers = useRef<{ id: string; crop: Crop; marker: Marker }[]>([]);
   const map = useRef<MapLibreMap | null>(null);
   const [ready, setReady] = useState(false);
 
@@ -221,6 +226,13 @@ export function FilmMap({
           ],
         },
       });
+      markers.current = PARCELS.map((p) => {
+        const el = document.createElement("div");
+        el.innerHTML = cropIconHtml(p.crop, 20);
+        el.style.pointerEvents = "none";
+        const marker = new maplibre.Marker({ element: el }).setLngLat(centroid(p.ring)).addTo(m);
+        return { id: p.id, crop: p.crop, marker };
+      });
       m.on("load", () => alive && setReady(true));
       map.current = m;
     });
@@ -262,7 +274,15 @@ export function FilmMap({
       type: "FeatureCollection",
       features: pins ? PINS : [],
     });
-  }, [ready, crops, selected, trace, mode, pins, pass]);
+    for (const { id, crop, marker } of markers.current) {
+      const shown =
+        icons &&
+        mode === "cultures" &&
+        (!crops || crops.includes(crop)) &&
+        !(tracing && trace < 1 && id === FEATURED.id);
+      marker.getElement().style.display = shown ? "block" : "none";
+    }
+  }, [ready, crops, selected, trace, mode, pins, pass, icons]);
 
   useEffect(() => {
     const m = map.current;

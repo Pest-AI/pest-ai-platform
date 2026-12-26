@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { FEATURED, type Crop } from "@/components/tour/geo";
 import { FilmDesktop, type DeskState } from "./FilmDesktop";
+import { FilmOng, type OngState } from "./FilmOng";
 
 /**
  * Film de l'accueil : « Une saison d'Aminata, de la parcelle au crédit ». Le Web OS et
@@ -11,7 +12,7 @@ import { FilmDesktop, type DeskState } from "./FilmDesktop";
  */
 
 /** Ce que montre l'ordinateur : une capture du vrai Web OS, ou la carte satellite animée. */
-type Desk = { img: string } | { map: DeskState };
+type Desk = { img: string } | { map: DeskState } | { ong: OngState };
 /** Ce que montre le téléphone : une capture de la vraie application. */
 type Frame = { desk: Desk; phone: string; end: boolean };
 
@@ -31,8 +32,6 @@ type Scene = {
   frame: (t: number) => Frame;
   cursor: Move[];
   taps?: Tap[];
-  /** Module encore en développement : petite mention « bientôt » dans la légende. */
-  soon?: boolean;
   /** Fary lit un message à voix haute à partir de `from` ms. */
   voice?: { from: number; title: string; sub: string };
 };
@@ -96,7 +95,6 @@ const HERO_SCENES: Scene[] = [
     title: "NDVI et stress hydrique",
     text: "Tous les 5 jours, Sentinel-2 mesure chaque parcelle : vigueur de la végétation (NDVI), puis stress hydrique (NDMI).",
     focus: "web",
-    soon: true,
     ms: 11000,
     frame: (t) => ({
       desk: {
@@ -123,7 +121,6 @@ const HERO_SCENES: Scene[] = [
     title: "Recommandation",
     text: "PEST AI croise le satellite, la météo et l'historique : « Irriguer sous 48 h ». L'agronome valide, Fary le dit à Aminata.",
     focus: "web",
-    soon: true,
     ms: 10000,
     frame: (t) => ({
       desk: {
@@ -149,7 +146,6 @@ const HERO_SCENES: Scene[] = [
   {
     act: "Fiche et score",
     title: "Fiche globale et score",
-    soon: true,
     text: "La fiche globale de la productrice : parcelles, récoltes pesées, suivi, diagnostics, et son score de fiabilité.",
     focus: "web",
     ms: 12000,
@@ -359,40 +355,144 @@ const HERO_SCENES: Scene[] = [
   },
 ];
 
-/** Film de la page ONG : programme, cadre de résultats, rapport bailleur (écrans réels). */
+/** Film de la page ONG : l'espace programme du Web OS, de la carte au rapport du bailleur. */
+const ong = (o: OngState, end = false): Frame => ({ desk: { ong: o }, phone: "", end });
+
 export const ONG_SCENES: Scene[] = [
   {
-    act: "ONG",
-    title: "Programme",
-    text: "Pour les ONG et les bailleurs : les chiffres du programme, agrégés, sans aucun nom de producteur.",
+    act: "Programme",
+    title: "Vue d'ensemble",
+    text: "Tout le programme en un coup d'œil : 4 coopératives, 1 064 producteurs, ce qui demande votre attention. Chiffres agrégés, sans aucun nom.",
     focus: "web",
     ms: 7500,
-    frame: () => ({ desk: web("programme"), phone: "", end: false }),
+    frame: () => ong({ screen: "accueil" }),
     cursor: [
-      { at: 800, to: at(0.377, 0.871) },
-      { at: 4000, to: at(0.1, 0.243), click: 6200 },
+      { at: 600, to: at(0.42, 0.43) },
+      { at: 2600, to: at(0.55, 0.82) },
+      { at: 4600, to: { el: "ong-carte" }, click: 6300 },
     ],
   },
   {
-    act: "ONG",
-    title: "Cadre de résultats",
-    text: "Le cadre de résultats se remplit à partir du terrain : départ, cible, valeur actuelle de chaque indicateur.",
+    act: "Carte",
+    title: "Les coopératives sur la carte",
+    text: "Chaque coopérative accompagnée, avec ses cultures et ses chiffres par commune. Un clic ouvre son résumé.",
     focus: "web",
-    ms: 7000,
-    frame: () => ({ desk: web("cadre"), phone: "", end: false }),
+    ms: 9500,
+    frame: (t) => ong({ screen: "carte", panel: t > 3500 }),
     cursor: [
-      { at: 600, to: at(0.366, 0.614) },
-      { at: 3600, to: at(0.1, 0.423), click: 5800 },
+      { at: 500, to: { el: "couche-coops" } },
+      { at: 1700, to: { el: "coop-diamel" }, click: 3350 },
+      { at: 6000, to: { el: "ouvrir-fiche-coop" }, click: 8300 },
     ],
   },
   {
-    act: "ONG",
-    title: "Rapport",
-    text: "Le rapport du bailleur est figé et prêt à télécharger. Chaque chiffre renvoie au travail vérifié du terrain.",
+    act: "Coopératives",
+    title: "Fiche de la coopérative",
+    text: "Progrès vers les cibles, alertes, production par culture, activité des agents, comparaison avec le programme.",
     focus: "web",
     ms: 10000,
-    frame: (t) => ({ desk: web("rapport"), phone: "", end: t > 5200 }),
-    cursor: [{ at: 800, to: at(0.904, 0.256) }],
+    frame: (t) => ong({ screen: "fiche", scroll: t > 4200 ? 1 : 0 }),
+    cursor: [
+      { at: 600, to: at(0.42, 0.62) },
+      { at: 3000, to: at(0.78, 0.66) },
+      { at: 6500, to: at(0.5, 0.7) },
+    ],
+  },
+  {
+    act: "Alertes",
+    title: "Risques et satellite",
+    text: "Sécheresse, maladies, stress hydrique vu par satellite : les risques remontent par zone, et l'équipe est prévenue par e-mail.",
+    focus: "web",
+    ms: 10000,
+    frame: (t) => ong({ screen: "carte", risques: t > 2100, satellite: t > 4900, toast: t > 6800 }),
+    cursor: [
+      { at: 500, to: { el: "couche-risques" }, click: 1950 },
+      { at: 3300, to: { el: "couche-satellite" }, click: 4750 },
+      { at: 5800, to: { el: "coop-diamel" } },
+    ],
+  },
+  {
+    act: "Partage détaillé",
+    title: "Parcelles, avec l'accord de la coopérative",
+    text: "Si la coopérative l'autorise, l'ONG voit ses parcelles et leurs cultures, en lecture seule. Chaque consultation est enregistrée.",
+    focus: "web",
+    ms: 9000,
+    frame: (t) => ong({ screen: "parcelles", agroid: t > 4300 }),
+    cursor: [
+      { at: 500, to: { el: "couche-parcelles" } },
+      { at: 2300, to: PARCEL, click: 4150 },
+    ],
+  },
+  {
+    act: "Suivi-évaluation",
+    title: "Cadre de résultats",
+    text: "Le cadre de résultats se calcule chaque nuit à partir du terrain : départ, cible et valeur actuelle de chaque indicateur.",
+    focus: "web",
+    ms: 7500,
+    frame: () => ong({ screen: "cadre" }),
+    cursor: [
+      { at: 500, to: { el: "ong-cadre" } },
+      { at: 2200, to: { el: "ind-P.3" } },
+      { at: 4400, to: { el: "ind-I.1" }, click: 6300 },
+    ],
+  },
+  {
+    act: "Suivi-évaluation",
+    title: "Fiche indicateur",
+    text: "Chaque indicateur suit sa trajectoire, campagne après campagne, avec le détail par coopérative et par sexe.",
+    focus: "web",
+    ms: 8000,
+    frame: () => ong({ screen: "indicateur" }),
+    cursor: [
+      { at: 600, to: at(0.42, 0.5) },
+      { at: 3200, to: at(0.62, 0.36) },
+      { at: 5400, to: at(0.86, 0.62) },
+    ],
+  },
+  {
+    act: "Suivi-évaluation",
+    title: "Valeur déclarée",
+    text: "Une valeur saisie par l'ONG exige une pièce justificative, et c'est un collègue qui la valide.",
+    focus: "web",
+    ms: 10000,
+    frame: (t) =>
+      ong({
+        screen: "valeur",
+        step: pick(t, [
+          [0, 0],
+          [1900, 1],
+          [4400, 2],
+          [7200, 3],
+        ]),
+      }),
+    cursor: [
+      { at: 400, to: { el: "joindre" }, click: 1750 },
+      { at: 2800, to: { el: "envoyer-valeur" }, click: 4250 },
+      { at: 5400, to: at(0.82, 0.5) },
+    ],
+  },
+  {
+    act: "Rapport",
+    title: "Rapport du bailleur",
+    text: "Le rapport est figé à sa date, puis exporté en PDF. Chaque chiffre renvoie au travail vérifié du terrain.",
+    focus: "web",
+    ms: 12000,
+    frame: (t) =>
+      ong(
+        {
+          screen: "rapport",
+          step: pick(t, [
+            [0, 0],
+            [2500, 1],
+            [4900, 2],
+          ]),
+        },
+        t > 7600,
+      ),
+    cursor: [
+      { at: 500, to: { el: "figer" }, click: 2350 },
+      { at: 3300, to: { el: "exporter" }, click: 4750 },
+    ],
   },
 ];
 
@@ -415,7 +515,14 @@ const PHONE_SCALE = 0.74;
 export function HeroFilm({
   scenes = HERO_SCENES,
   onLight = false,
+  ending = [
+    "Chaque parcelle suivie.",
+    "Chaque producteur finançable.",
+    "De la parcelle au crédit, avec des preuves.",
+  ],
 }: {
+  /** Carte de fin : deux lignes de titre et une phrase. */
+  ending?: [string, string, string];
   scenes?: Scene[];
   /** La barre de chapitres sous le film est posée sur un fond clair. */
   onLight?: boolean;
@@ -533,11 +640,6 @@ export function HeroFilm({
           <span className="font-bold text-os-gold">
             {scene.act} · {scene.title}
           </span>{" "}
-          {scene.soon && (
-            <span className="mr-1 inline-block rounded-full bg-white/10 px-2 py-0.5 align-middle text-[11px] font-semibold text-white/75">
-              bientôt
-            </span>
-          )}
           — {scene.text}
         </p>
       </div>
@@ -571,6 +673,8 @@ export function HeroFilm({
                       className="h-full w-full animate-rise object-cover object-top [animation-duration:0.45s]"
                       key={f.desk.img}
                     />
+                  ) : "ong" in f.desk ? (
+                    <FilmOng {...f.desk.ong} />
                   ) : (
                     <FilmDesktop {...f.desk.map} />
                   )}
@@ -700,12 +804,10 @@ export function HeroFilm({
               <div className="text-center">
                 <img src="/images/pest-ai-mark.png" alt="" className="mx-auto h-16 w-auto" />
                 <p className="mt-6 text-[56px] leading-[1.05] font-bold text-white">
-                  Chaque parcelle suivie.
-                  <span className="block text-os-gold">Chaque producteur finançable.</span>
+                  {ending[0]}
+                  <span className="block text-os-gold">{ending[1]}</span>
                 </p>
-                <p className="mt-5 text-[20px] text-white/75">
-                  De la parcelle au crédit, avec des preuves.
-                </p>
+                <p className="mt-5 text-[20px] text-white/75">{ending[2]}</p>
               </div>
             </div>
           )}
@@ -789,7 +891,9 @@ export function HeroFilm({
           onLight ? "text-forest/60" : "text-on-dark-soft/70",
         )}
       >
-        Fond satellite réel ; personnes, parcelles et chiffres fictifs. Photo de terrain PEST AI.
+        {phoneless
+          ? "Fond satellite réel ; coopératives, personnes et chiffres fictifs."
+          : "Fond satellite réel ; personnes, parcelles et chiffres fictifs. Photo de terrain PEST AI."}
       </p>
     </div>
   );
