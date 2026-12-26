@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ProductMockup } from "@/components/tour/ProductMockup";
+import { HeroFilm } from "@/components/film/HeroFilm";
 import { GhostLink, PillLink } from "./shared";
 import { DEMO_URL } from "@/lib/contact";
 
@@ -27,21 +27,19 @@ export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
         </p>
 
         <h1
-          className="mx-auto mt-7 animate-rise text-[2.6rem] leading-[1.02] text-on-dark sm:text-6xl lg:text-[4.5rem] xl:text-[5rem]"
+          className="mx-auto mt-7 animate-rise text-[2.6rem] leading-[1.02] text-on-dark sm:text-6xl lg:text-[4.25rem] xl:text-[4.75rem]"
           style={{ animationDelay: "120ms" }}
         >
-          <span className="block">Chaque parcelle a une histoire.</span>{" "}
-          <span className="block text-sun">
-            <span className="whitespace-nowrap">Donnons-lui</span> une identité.
-          </span>
+          <span className="block">Chaque parcelle suivie.</span>{" "}
+          <span className="block text-sun">Chaque producteur finançable.</span>
         </h1>
 
         <p
           className="mx-auto mt-7 max-w-[42rem] animate-rise text-lg leading-relaxed text-on-dark-soft md:text-xl"
           style={{ animationDelay: "260ms" }}
         >
-          PEST AI OS est le registre et le suivi numériques des organisations agricoles : chaque
-          producteur, chaque parcelle, chaque récolte, du champ jusqu'au rapport du bailleur.
+          PEST AI OS relie le terrain, les agronomes et les financeurs : chaque campagne suivie
+          devient une preuve, de la parcelle jusqu'au crédit.
         </p>
 
         <div
@@ -49,10 +47,10 @@ export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
           style={{ animationDelay: "400ms" }}
         >
           <PillLink href="#demo" tone="light">
-            Voir la démo
+            Accéder à la démo
           </PillLink>
           <GhostLink href={DEMO_URL} tone="light">
-            Demander une démo
+            Réserver un appel
           </GhostLink>
         </div>
 
@@ -64,14 +62,14 @@ export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
           partir des réalités du terrain ouest-africain.
         </p>
 
-        <div id="demo" className="relative mx-auto mt-14 max-w-[80rem] scroll-mt-24 md:mt-16">
+        <div id="demo" className="relative mx-auto mt-14 max-w-[84rem] scroll-mt-24 md:mt-16">
           <div aria-hidden className="absolute -inset-x-[50vw] bottom-0 -z-10 h-[38%] bg-mist" />
           <div className="relative animate-rise" style={{ animationDelay: "560ms" }}>
             <div
               aria-hidden
               className="absolute inset-x-[10%] -top-8 -z-10 h-40 rounded-full bg-leaf/30 blur-3xl"
             />
-            <ProductMockup />
+            <HeroFilm />
           </div>
         </div>
       </div>

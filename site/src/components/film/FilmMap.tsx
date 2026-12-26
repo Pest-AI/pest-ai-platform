@@ -1,0 +1,237 @@
+import { useEffect, useRef, useState } from "react";
+import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
+import { CENTER, CROP_COLOR, FEATURED, PARCELS, centroid, type Crop } from "@/components/tour/geo";
+
+/**
+ * Carte satellite du film de l'accueil : vraie imagerie Esri, parcelles fictives. Elle sait
+ * dessiner le contour d'une parcelle pendant que l'agent marche (`trace`), filtrer par
+ * spéculation (`crops`), et colorer la végétation vue par satellite (`mode="vegetation"`).
+ * Pilotée uniquement par ses propriétés : rien à cliquer.
+ */
+
+const TOKEN = (import.meta.env["VITE_ESRI_TOKEN"] as string | undefined) ?? "";
+const SATELLITE =
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" +
+  (TOKEN ? `?token=${encodeURIComponent(TOKEN)}` : "");
+
+export type FilmMapMode = "cultures" | "vegetation";
+
+/** Couleur de végétation fictive : la parcelle d'Aminata décroche, les voisines vont bien. */
+const VEGETATION = (id: string, n: number) =>
+  id === FEATURED.id ? "#e8aa17" : ["#2f9e44", "#3a9442", "#4caf50", "#5cb85c"][n % 4]!;
+
+const ALL = {
+  type: "FeatureCollection" as const,
+  features: PARCELS.map((p, n) => ({
+    type: "Feature" as const,
+    id: p.id,
+    properties: {
+      id: p.id,
+      crop: p.crop,
+      cultures: CROP_COLOR[p.crop],
+      vegetation: VEGETATION(p.id, n),
+    },
+    geometry: { type: "Polygon" as const, coordinates: [p.ring] },
+  })),
+};
+
+/** Portion du contour parcourue par l'agent (0 à 1), en suivant les côtés. */
+function partial(ring: [number, number][], t: number): [number, number][] {
+  const seg = ring.slice(1).map((p, i) => Math.hypot(p[0] - ring[i]![0], p[1] - ring[i]![1]));
+  const total = seg.reduce((a, b) => a + b, 0);
+  let left = Math.max(0, Math.min(1, t)) * total;
+  const out: [number, number][] = [ring[0]!];
+  for (let i = 0; i < seg.length; i++) {
+    const a = ring[i]!;
+    const b = ring[i + 1]!;
+    const len = seg[i]!;
+    if (left >= len) {
+      out.push(b);
+      left -= len;
+    } else {
+      const k = len ? left / len : 0;
+      out.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]);
+      break;
+    }
+  }
+  return out;
+}
+
+const line = (coords: [number, number][]) => ({
+  type: "FeatureCollection" as const,
+  features:
+    coords.length > 1
+      ? [
+          {
+            type: "Feature" as const,
+            properties: {},
+            geometry: { type: "LineString" as const, coordinates: coords },
+          },
+        ]
+      : [],
+});
+
+const point = (c: [number, number] | undefined) => ({
+  type: "FeatureCollection" as const,
+  features: c
+    ? [
+        {
+          type: "Feature" as const,
+          properties: {},
+          geometry: { type: "Point" as const, coordinates: c },
+        },
+      ]
+    : [],
+});
+
+export function FilmMap({
+  crops = null,
+  selected = null,
+  trace = null,
+  mode = "cultures",
+  near = false,
+  className = "",
+}: {
+  /** Spéculations affichées (toutes si `null`). */
+  crops?: Crop[] | null;
+  selected?: string | null;
+  /** Avancement du tracé de la parcelle d'Aminata (0 à 1), ou `null` hors tracé. */
+  trace?: number | null;
+  mode?: FilmMapMode;
+  /** Rapprocher la carte de la parcelle d'Aminata. */
+  near?: boolean;
+  className?: string;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const map = useRef<MapLibreMap | null>(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    void import("maplibre-gl").then(({ default: maplibre }) => {
+      if (!alive || !box.current) return;
+      const m = new maplibre.Map({
+        container: box.current,
+        attributionControl: false,
+        interactive: false,
+        center: near ? centroid(FEATURED.ring) : CENTER,
+        zoom: near ? 16.9 : 15.7,
+        style: {
+          version: 8,
+          sources: {
+            sat: { type: "raster", tiles: [SATELLITE], tileSize: 256, maxzoom: 19 },
+            parcels: { type: "geojson", data: ALL, promoteId: "id" },
+            trace: { type: "geojson", data: line([]) },
+            agent: { type: "geojson", data: point(undefined) },
+          },
+          layers: [
+            { id: "fond", type: "background", paint: { "background-color": "#1d3324" } },
+            { id: "sat", type: "raster", source: "sat" },
+            {
+              id: "surface",
+              type: "fill",
+              source: "parcels",
+              paint: { "fill-color": ["get", "cultures"], "fill-opacity": 0.38 },
+            },
+            {
+              id: "contour",
+              type: "line",
+              source: "parcels",
+              paint: { "line-color": ["get", "cultures"], "line-width": 2 },
+            },
+            {
+              id: "choisie",
+              type: "line",
+              source: "parcels",
+              filter: ["==", ["get", "id"], "__aucune__"],
+              paint: { "line-color": "#ffffff", "line-width": 4 },
+            },
+            {
+              id: "trace",
+              type: "line",
+              source: "trace",
+              layout: { "line-cap": "round", "line-join": "round" },
+              paint: { "line-color": "#e8aa17", "line-width": 4.5 },
+            },
+            {
+              id: "agent-halo",
+              type: "circle",
+              source: "agent",
+              paint: { "circle-radius": 16, "circle-color": "#2f7ed8", "circle-opacity": 0.25 },
+            },
+            {
+              id: "agent",
+              type: "circle",
+              source: "agent",
+              paint: {
+                "circle-radius": 7,
+                "circle-color": "#2f7ed8",
+                "circle-stroke-color": "#ffffff",
+                "circle-stroke-width": 3,
+              },
+            },
+          ],
+        },
+      });
+      m.on("load", () => alive && setReady(true));
+      map.current = m;
+    });
+    return () => {
+      alive = false;
+      map.current?.remove();
+      map.current = null;
+    };
+    // Créée une fois ; la suite passe par l'effet suivant.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !ready) return;
+    const color = ["get", mode];
+    m.setPaintProperty("surface", "fill-color", color);
+    m.setPaintProperty("contour", "line-color", color);
+    m.setPaintProperty("surface", "fill-opacity", mode === "vegetation" ? 0.55 : 0.38);
+
+    const tracing = trace !== null;
+    const parts: unknown[] = ["all"];
+    if (crops) parts.push(["in", ["get", "crop"], ["literal", crops]]);
+    // Pendant le tracé, la parcelle d'Aminata n'existe pas encore : seul le trait se dessine.
+    if (tracing && trace < 1) parts.push(["!=", ["get", "id"], FEATURED.id]);
+    const filter = parts.length > 1 ? parts : null;
+    m.setFilter("surface", filter as never);
+    m.setFilter("contour", filter as never);
+    m.setFilter("choisie", ["==", ["get", "id"], selected ?? "__aucune__"]);
+
+    const done = tracing ? partial(FEATURED.ring, trace) : [];
+    (m.getSource("trace") as GeoJSONSource | undefined)?.setData(
+      line(tracing && trace < 1 ? done : []),
+    );
+    (m.getSource("agent") as GeoJSONSource | undefined)?.setData(
+      point(tracing && trace < 1 ? done[done.length - 1] : undefined),
+    );
+  }, [ready, crops, selected, trace, mode]);
+
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !ready) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    m.easeTo({
+      center: near ? centroid(FEATURED.ring) : CENTER,
+      zoom: near ? 16.9 : 15.7,
+      duration: reduce ? 0 : 1400,
+    });
+  }, [ready, near]);
+
+  return (
+    <div className={`overflow-hidden bg-[#1d3324] ${className}`}>
+      <div className="absolute inset-0">
+        <div ref={box} className="h-full w-full" />
+      </div>
+      <span className="pointer-events-none absolute right-1.5 bottom-1 rounded bg-white/80 px-1 text-[9px] text-os-ink">
+        Imagerie © Esri, Maxar
+      </span>
+    </div>
+  );
+}

@@ -1,6 +1,6 @@
 /**
- * Données de la maquette interactive de l'accueil : un périmètre rizicole de la vallée du fleuve
- * Sénégal (secteur de Ross Béthio). Parcelles, exploitants et chiffres fictifs ; seul le fond
+ * Données de la démonstration de l'accueil : un périmètre irrigué de la vallée du fleuve
+ * Sénégal (secteur de Ross Béthio), en riz, tomate et oignon. Parcelles, exploitants et chiffres fictifs ; seul le fond
  * satellite est réel.
  */
 
@@ -131,10 +131,10 @@ export const PARCELS: DemoParcel[] = (() => {
       const cx = (col - (COLS - 1) / 2) * 120 + (col >= COLS / 2 ? 22 : -22);
       const cy = ((ROWS - 1) / 2 - row) * 126;
       const crop: Crop = featured
-        ? "riz"
+        ? "tomate"
         : n % 7 === 3
           ? "oignon"
-          : n % 11 === 6
+          : n % 5 === 2
             ? "tomate"
             : "riz";
       const progress: Progress = featured
@@ -164,7 +164,11 @@ export const PARCELS: DemoParcel[] = (() => {
         hectares: featured ? 1.12 : Math.round(((w * h) / 10000) * 100) / 100,
         progress,
         verified: featured || n % 6 !== 5,
-        stage: progress === "none" ? "Aucun cycle" : (STAGES[n % STAGES.length] ?? "Entretien"),
+        stage: featured
+          ? "Floraison"
+          : progress === "none"
+            ? "Aucun cycle"
+            : (STAGES[n % STAGES.length] ?? "Entretien"),
         lastVisit: `${(n % 9) + 2} déc.`,
         expectedYield:
           crop === "riz" ? 5.4 + (n % 6) / 10 : crop === "oignon" ? 22 + (n % 5) : 28 + (n % 4),
