@@ -31,6 +31,8 @@ type Scene = {
   frame: (t: number) => Frame;
   cursor: Move[];
   taps?: Tap[];
+  /** Module encore en développement : petite mention « bientôt » dans la légende. */
+  soon?: boolean;
   /** Fary lit un message à voix haute à partir de `from` ms. */
   voice?: { from: number; title: string; sub: string };
 };
@@ -44,6 +46,10 @@ const MAP: DeskState = {
   pins: false,
   scroll: 0,
   shared: false,
+  pass: 5,
+  analysis: false,
+  why: false,
+  validated: false,
 };
 const TOMATE: Crop[] = ["tomate"];
 const ease = (x: number) => Math.max(0, Math.min(1, x));
@@ -60,10 +66,10 @@ function pick<T>(t: number, steps: [number, T][]): T {
   return out;
 }
 
-const SCENES: Scene[] = [
+const HERO_SCENES: Scene[] = [
   {
-    act: "L'essentiel",
-    title: "Carte satellite",
+    act: "Satellite",
+    title: "Carte de la coopérative",
     text: "Toutes les parcelles de la coopérative sur l'image satellite, filtrées par spéculation, avec leur végétation.",
     focus: "web",
     ms: 8000,
@@ -83,12 +89,67 @@ const SCENES: Scene[] = [
       { at: 150, to: { el: "filtre-tomate" }, click: 1150 },
       { at: 1900, to: PARCEL, click: 3150 },
       { at: 4000, to: { el: "couche-vegetation" }, click: 5150 },
-      { at: 6300, to: { el: "ouvrir-fiche" }, click: 7500 },
     ],
   },
   {
-    act: "L'essentiel",
-    title: "Fiche et score",
+    act: "Satellite",
+    title: "NDVI et stress hydrique",
+    text: "Tous les 5 jours, Sentinel-2 mesure chaque parcelle : vigueur de la végétation (NDVI), puis stress hydrique (NDMI).",
+    focus: "web",
+    soon: true,
+    ms: 11000,
+    frame: (t) => ({
+      desk: {
+        map: {
+          ...MAP,
+          screen: "satellite",
+          mode: t > 6100 ? "ndmi" : "vegetation",
+          pass: Math.min(5, Math.floor(Math.max(0, t - 500) / 750)),
+          selected: t > 8400 ? FEATURED.id : null,
+          analysis: t > 8500,
+        },
+      },
+      phone: app("carte-agroid"),
+      end: false,
+    }),
+    cursor: [
+      { at: 300, to: { el: "passage-dernier" } },
+      { at: 4800, to: { el: "indice-ndmi" }, click: 5950 },
+      { at: 7000, to: PARCEL, click: 8250 },
+    ],
+  },
+  {
+    act: "Satellite",
+    title: "Recommandation",
+    text: "PEST AI croise le satellite, la météo et l'historique : « Irriguer sous 48 h ». L'agronome valide, Fary le dit à Aminata.",
+    focus: "web",
+    soon: true,
+    ms: 10000,
+    frame: (t) => ({
+      desk: {
+        map: {
+          ...MAP,
+          screen: "satellite",
+          mode: "ndmi",
+          selected: FEATURED.id,
+          analysis: true,
+          why: t > 1900,
+          validated: t > 5300,
+        },
+      },
+      phone: t > 5800 ? app("accueil") : app("carte-agroid"),
+      end: false,
+    }),
+    cursor: [
+      { at: 300, to: { el: "recommander" }, click: 1750 },
+      { at: 3300, to: { el: "valider-reco" }, click: 5150 },
+    ],
+    voice: { from: 6300, title: "Fary : irriguez votre champ sous 48 h", sub: "Wolof · 0:21" },
+  },
+  {
+    act: "Fiche et score",
+    title: "Fiche globale et score",
+    soon: true,
     text: "La fiche globale de la productrice : parcelles, récoltes pesées, suivi, diagnostics, et son score de fiabilité.",
     focus: "web",
     ms: 12000,
@@ -284,11 +345,11 @@ const SCENES: Scene[] = [
     title: "Récolte",
     text: "Elle déclare sa récolte en quelques touches. L'agent confirme la quantité dans la console.",
     focus: "both",
-    ms: 7500,
+    ms: 11500,
     frame: (t) => ({
       desk: t > 3900 ? web("suivi") : web("producteur"),
       phone: t > 3300 ? app("recolte-ok") : app("recolte"),
-      end: false,
+      end: t > 7600,
     }),
     cursor: [{ at: 4400, to: at(0.51, 0.361), click: 6300 }],
     taps: [
@@ -296,13 +357,17 @@ const SCENES: Scene[] = [
       { at: 2900, x: 0.5, y: 0.467 },
     ],
   },
+];
+
+/** Film de la page ONG : programme, cadre de résultats, rapport bailleur (écrans réels). */
+export const ONG_SCENES: Scene[] = [
   {
     act: "ONG",
     title: "Programme",
     text: "Pour les ONG et les bailleurs : les chiffres du programme, agrégés, sans aucun nom de producteur.",
     focus: "web",
     ms: 7500,
-    frame: () => ({ desk: web("programme"), phone: app("carte-agroid"), end: false }),
+    frame: () => ({ desk: web("programme"), phone: "", end: false }),
     cursor: [
       { at: 800, to: at(0.377, 0.871) },
       { at: 4000, to: at(0.1, 0.243), click: 6200 },
@@ -314,7 +379,7 @@ const SCENES: Scene[] = [
     text: "Le cadre de résultats se remplit à partir du terrain : départ, cible, valeur actuelle de chaque indicateur.",
     focus: "web",
     ms: 7000,
-    frame: () => ({ desk: web("cadre"), phone: app("carte-agroid"), end: false }),
+    frame: () => ({ desk: web("cadre"), phone: "", end: false }),
     cursor: [
       { at: 600, to: at(0.366, 0.614) },
       { at: 3600, to: at(0.1, 0.423), click: 5800 },
@@ -326,18 +391,19 @@ const SCENES: Scene[] = [
     text: "Le rapport du bailleur est figé et prêt à télécharger. Chaque chiffre renvoie au travail vérifié du terrain.",
     focus: "web",
     ms: 10000,
-    frame: (t) => ({ desk: web("rapport"), phone: app("carte-agroid"), end: t > 5200 }),
+    frame: (t) => ({ desk: web("rapport"), phone: "", end: t > 5200 }),
     cursor: [{ at: 800, to: at(0.904, 0.256) }],
   },
 ];
 
 /** Grands chapitres, dans l'ordre, avec la première scène de chacun. */
-const ACTS = SCENES.reduce<{ name: string; first: number; scenes: number[] }[]>((acc, s, i) => {
-  const last = acc[acc.length - 1];
-  if (last && last.name === s.act) last.scenes.push(i);
-  else acc.push({ name: s.act, first: i, scenes: [i] });
-  return acc;
-}, []);
+const actsOf = (SCENES: Scene[]) =>
+  SCENES.reduce<{ name: string; first: number; scenes: number[] }[]>((acc, s, i) => {
+    const last = acc[acc.length - 1];
+    if (last && last.name === s.act) last.scenes.push(i);
+    else acc.push({ name: s.act, first: i, scenes: [i] });
+    return acc;
+  }, []);
 
 /** Onde du lecteur vocal, comme dans l'application (voice-bubble). */
 const VOICE_BARS = [8, 14, 22, 12, 16, 18, 10, 14, 16, 12, 9, 14, 16, 11, 8, 13];
@@ -346,7 +412,10 @@ const VOICE_BARS = [8, 14, 22, 12, 16, 18, 10, 14, 16, 12, 9, 14, 16, 11, 8, 13]
 const DESIGN_WIDTH = 1280;
 const PHONE_SCALE = 0.74;
 
-export function HeroFilm() {
+export function HeroFilm({ scenes = HERO_SCENES }: { scenes?: Scene[] } = {}) {
+  const SCENES = scenes;
+  const ACTS = actsOf(SCENES);
+  const phoneless = SCENES.every((x) => !x.frame(0).phone);
   const [index, setIndex] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -423,7 +492,7 @@ export function HeroFilm() {
     const urls = new Set<string>();
     for (let k = 0; k <= 8; k++) {
       const fr = next.frame((next.ms * k) / 8);
-      urls.add(fr.phone);
+      if (fr.phone) urls.add(fr.phone);
       if ("img" in fr.desk) urls.add(fr.desk.img);
     }
     for (const u of urls) {
@@ -510,6 +579,11 @@ export function HeroFilm() {
           <span className="font-bold text-os-gold">
             {scene.act} · {scene.title}
           </span>{" "}
+          {scene.soon && (
+            <span className="mr-1 inline-block rounded-full bg-white/10 px-2 py-0.5 align-middle text-[11px] font-semibold text-white/75">
+              bientôt
+            </span>
+          )}
           — {scene.text}
         </p>
       </div>
@@ -526,7 +600,7 @@ export function HeroFilm() {
           className="absolute top-0 left-0 select-none"
           style={{ width: DESIGN_WIDTH, transform: `scale(${scale})`, transformOrigin: "top left" }}
         >
-          <div className="pt-2 pr-[17.5rem] pb-10 pl-4">
+          <div className={cn("pt-2 pb-10 pl-4", phoneless ? "pr-4" : "pr-[17.5rem]")}>
             <div
               className={cn(
                 "transition duration-700",
@@ -555,82 +629,84 @@ export function HeroFilm() {
           </div>
 
           {/* Téléphone posé devant, à droite */}
-          <div
-            className={cn(
-              "absolute right-0 bottom-0 origin-bottom-right transition duration-700",
-              scene.focus === "web" && !f.end ? "brightness-[.8]" : "scale-[1.04]",
-            )}
-          >
+          {!phoneless && (
             <div
               className={cn(
-                "rounded-[2.6rem] bg-black p-2.5 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)] ring-2 transition duration-700",
-                scene.focus !== "web" ? "ring-os-gold/70" : "ring-white/15",
+                "absolute right-0 bottom-0 origin-bottom-right transition duration-700",
+                scene.focus === "web" && !f.end ? "brightness-[.8]" : "scale-[1.04]",
               )}
             >
               <div
-                className="relative overflow-hidden rounded-[2.1rem] bg-[#f4f8f5]"
-                style={{ width: 360 * PHONE_SCALE, height: 780 * PHONE_SCALE }}
+                className={cn(
+                  "rounded-[2.6rem] bg-black p-2.5 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)] ring-2 transition duration-700",
+                  scene.focus !== "web" ? "ring-os-gold/70" : "ring-white/15",
+                )}
               >
-                <img
-                  key={f.phone}
-                  src={f.phone}
-                  alt=""
-                  className="h-full w-full animate-rise object-cover object-top [animation-duration:0.35s]"
-                />
-                {voice && (
-                  <>
-                    <span className="absolute inset-0 animate-rise bg-[#0b1929]/35 [animation-duration:0.4s]" />
-                    <div className="absolute inset-x-2.5 bottom-3 animate-rise rounded-[24px] bg-white p-3.5 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.6)]">
-                      <div className="flex items-center gap-3">
-                        <img
-                          src="/images/fary.png"
-                          alt=""
-                          className="size-16 shrink-0 object-contain"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-[13px] leading-tight font-bold text-[#0b1929]">
-                            {voice.title}
-                          </p>
-                          <p className="mt-0.5 text-[10.5px] font-bold text-[#4a5b69]">
-                            {voice.sub}
-                          </p>
-                          <div className="mt-1.5 flex gap-1">
-                            <span className="rounded-full bg-os-forest px-2 py-0.5 text-[9.5px] font-bold text-white">
-                              Wolof
-                            </span>
-                            <span className="rounded-full bg-os-surface px-2 py-0.5 text-[9.5px] font-bold text-[#4a5b69]">
-                              Français
-                            </span>
+                <div
+                  className="relative overflow-hidden rounded-[2.1rem] bg-[#f4f8f5]"
+                  style={{ width: 360 * PHONE_SCALE, height: 780 * PHONE_SCALE }}
+                >
+                  <img
+                    key={f.phone}
+                    src={f.phone}
+                    alt=""
+                    className="h-full w-full animate-rise object-cover object-top [animation-duration:0.35s]"
+                  />
+                  {voice && (
+                    <>
+                      <span className="absolute inset-0 animate-rise bg-[#0b1929]/35 [animation-duration:0.4s]" />
+                      <div className="absolute inset-x-2.5 bottom-3 animate-rise rounded-[24px] bg-white p-3.5 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.6)]">
+                        <div className="flex items-center gap-3">
+                          <img
+                            src="/images/fary.png"
+                            alt=""
+                            className="size-16 shrink-0 object-contain"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[13px] leading-tight font-bold text-[#0b1929]">
+                              {voice.title}
+                            </p>
+                            <p className="mt-0.5 text-[10.5px] font-bold text-[#4a5b69]">
+                              {voice.sub}
+                            </p>
+                            <div className="mt-1.5 flex gap-1">
+                              <span className="rounded-full bg-os-forest px-2 py-0.5 text-[9.5px] font-bold text-white">
+                                Wolof
+                              </span>
+                              <span className="rounded-full bg-os-surface px-2 py-0.5 text-[9.5px] font-bold text-[#4a5b69]">
+                                Français
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="mt-3 flex items-center gap-2.5">
+                          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-os-gold text-[#0b1929]">
+                            <Pause className="size-4 fill-current" />
+                          </span>
+                          <div className="flex h-7 flex-1 items-center justify-between">
+                            {VOICE_BARS.concat(VOICE_BARS.slice(0, 6)).map((h, i) => (
+                              <span
+                                key={i}
+                                className="w-[3px] origin-center animate-[voicebar_0.8s_ease-in-out_infinite_alternate] rounded-full bg-os-forest motion-reduce:animate-none"
+                                style={{ height: h + 6, animationDelay: `${(i % 6) * 100}ms` }}
+                              />
+                            ))}
                           </div>
                         </div>
                       </div>
-                      <div className="mt-3 flex items-center gap-2.5">
-                        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-os-gold text-[#0b1929]">
-                          <Pause className="size-4 fill-current" />
-                        </span>
-                        <div className="flex h-7 flex-1 items-center justify-between">
-                          {VOICE_BARS.concat(VOICE_BARS.slice(0, 6)).map((h, i) => (
-                            <span
-                              key={i}
-                              className="w-[3px] origin-center animate-[voicebar_0.8s_ease-in-out_infinite_alternate] rounded-full bg-os-forest motion-reduce:animate-none"
-                              style={{ height: h + 6, animationDelay: `${(i % 6) * 100}ms` }}
-                            />
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </>
-                )}
-                {tap && (
-                  <span
-                    key={`${index}-${tap.at}`}
-                    className="absolute size-14 -translate-x-1/2 -translate-y-1/2 animate-click rounded-full bg-os-gold/70 ring-4 ring-white/70"
-                    style={{ left: `${tap.x * 100}%`, top: `${tap.y * 100}%` }}
-                  />
-                )}
+                    </>
+                  )}
+                  {tap && (
+                    <span
+                      key={`${index}-${tap.at}`}
+                      className="absolute size-14 -translate-x-1/2 -translate-y-1/2 animate-click rounded-full bg-os-gold/70 ring-4 ring-white/70"
+                      style={{ left: `${tap.x * 100}%`, top: `${tap.y * 100}%` }}
+                    />
+                  )}
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           {/* Souris de démonstration */}
           {showCursor && (

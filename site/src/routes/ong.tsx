@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { FileCheck2, LineChart, ShieldCheck } from "lucide-react";
 import { ClientPage } from "@/components/clients/ClientPage";
 import { CadreProof, RapportProof } from "@/components/clients/visuals";
+import { HeroFilm, ONG_SCENES } from "@/components/film/HeroFilm";
 
 const TITLE =
   "PEST AI pour les ONG et les programmes — Des rapports bailleurs que vous pouvez défendre";
@@ -36,6 +37,7 @@ function OngPage() {
         "Chaque chiffre relié à sa source, avec les pièces justificatives.",
         "Des chiffres agrégés, masqués sous 5 personnes : aucun nom ne sort.",
       ]}
+      demo={<HeroFilm scenes={ONG_SCENES} />}
       benefitsTitle="Du temps gagné sur le suivi-évaluation, et des chiffres solides."
       benefits={[
         {

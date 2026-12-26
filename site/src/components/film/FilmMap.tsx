@@ -15,25 +15,25 @@ const SATELLITE =
   "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" +
   (TOKEN ? `?token=${encodeURIComponent(TOKEN)}` : "");
 
-export type FilmMapMode = "cultures" | "vegetation";
+export type FilmMapMode = "cultures" | "vegetation" | "ndmi";
 
 /**
- * Indice de végétation fictif, en cinq classes (vert dense à orange) : la parcelle d'Aminata
- * décroche, quelques autres aussi, la plupart vont bien.
+ * Indices satellite fictifs, en cinq classes, pour six passages Sentinel-2 (du plus ancien au
+ * plus récent) : la parcelle d'Aminata décroche passage après passage, quelques autres aussi.
+ * NDVI : vigueur de la végétation (vert dense à orange). NDMI : humidité de la végétation,
+ * donc stress hydrique (bleu humide à rouge sec).
  */
 export const NDVI = ["#1b7a2f", "#3a9442", "#8cc43f", "#e8c517", "#e8771a"] as const;
-const VEGETATION = (id: string, n: number) =>
-  id === FEATURED.id
-    ? NDVI[3]
-    : n % 11 === 4
-      ? NDVI[4]
-      : n % 7 === 5
-        ? NDVI[3]
-        : n % 3 === 0
-          ? NDVI[2]
-          : n % 2
-            ? NDVI[0]
-            : NDVI[1];
+export const NDMI = ["#1e5fbf", "#5b9be6", "#c9d6cf", "#f0a03c", "#d64545"] as const;
+export const PASSES = 6;
+
+/** Classe de 0 (meilleure) à 4 (plus faible) d'une parcelle à un passage. */
+function grade(id: string, n: number, pass: number): number {
+  if (id === FEATURED.id) return [1, 1, 1, 2, 3, 4][pass] ?? 3;
+  const base = n % 11 === 4 ? 3 : n % 7 === 5 ? 2 : n % 3 === 0 ? 1 : n % 2 ? 0 : 1;
+  const drift = n % 11 === 4 && pass >= 4 ? 1 : (n + pass) % 9 === 0 ? 1 : 0;
+  return Math.min(4, base + drift);
+}
 
 /** Observations de terrain fictives (centres de quelques parcelles). */
 const PINS = PARCELS.filter((p, n) => p.featured || n % 6 === 1).map((p, n) => ({
@@ -51,7 +51,12 @@ const ALL = {
       id: p.id,
       crop: p.crop,
       cultures: CROP_COLOR[p.crop],
-      vegetation: VEGETATION(p.id, n),
+      ...Object.fromEntries(
+        Array.from({ length: PASSES }, (_, k) => [
+          [`vegetation_${k}`, NDVI[grade(p.id, n, k)]],
+          [`ndmi_${k}`, NDMI[grade(p.id, (n * 5) % 23, k)]],
+        ]).flat(),
+      ),
     },
     geometry: { type: "Polygon" as const, coordinates: [p.ring] },
   })),
@@ -114,6 +119,7 @@ export function FilmMap({
   near = false,
   pins = false,
   closeZoom = 16.9,
+  pass = PASSES - 1,
   className = "",
 }: {
   /** Spéculations affichées (toutes si `null`). */
@@ -128,6 +134,8 @@ export function FilmMap({
   pins?: boolean;
   /** Zoom quand la carte est rapprochée de la parcelle. */
   closeZoom?: number;
+  /** Passage satellite affiché (0 le plus ancien). */
+  pass?: number;
   className?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -228,10 +236,10 @@ export function FilmMap({
   useEffect(() => {
     const m = map.current;
     if (!m || !ready) return;
-    const color = ["get", mode];
+    const color = ["get", mode === "cultures" ? "cultures" : `${mode}_${pass}`];
     m.setPaintProperty("surface", "fill-color", color);
     m.setPaintProperty("contour", "line-color", color);
-    m.setPaintProperty("surface", "fill-opacity", mode === "vegetation" ? 0.62 : 0.38);
+    m.setPaintProperty("surface", "fill-opacity", mode === "cultures" ? 0.38 : 0.62);
 
     const tracing = trace !== null;
     const parts: unknown[] = ["all"];
@@ -254,7 +262,7 @@ export function FilmMap({
       type: "FeatureCollection",
       features: pins ? PINS : [],
     });
-  }, [ready, crops, selected, trace, mode, pins]);
+  }, [ready, crops, selected, trace, mode, pins, pass]);
 
   useEffect(() => {
     const m = map.current;

@@ -14,12 +14,16 @@ import {
   Search,
   ShieldCheck,
   Send,
+  CloudSun,
+  Droplets,
+  Layers,
+  Volume2,
   Users,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CROP_COLOR, CROP_LABEL, PARCELS, type Crop } from "@/components/tour/geo";
-import { NDVI, type FilmMapMode } from "./FilmMap";
+import { NDMI, NDVI, PASSES, type FilmMapMode } from "./FilmMap";
 
 const FilmMap = lazy(() => import("./FilmMap").then((m) => ({ default: m.FilmMap })));
 
@@ -29,7 +33,7 @@ const FilmMap = lazy(() => import("./FilmMap").then((m) => ({ default: m.FilmMap
  * satellite, lot 44). Les autres écrans du film sont des captures du vrai Web OS.
  */
 
-export type DeskScreen = "trace" | "map" | "fiche";
+export type DeskScreen = "trace" | "map" | "fiche" | "satellite";
 
 export type DeskState = {
   screen: DeskScreen;
@@ -42,6 +46,11 @@ export type DeskState = {
   /** Fiche producteur : défilement (0 en haut, 1 en bas) et dossier partagé. */
   scroll?: number;
   shared?: boolean;
+  /** Satellite : passage affiché, panneau d'analyse, explication, recommandation validée. */
+  pass?: number;
+  analysis?: boolean;
+  why?: boolean;
+  validated?: boolean;
 };
 
 // Menu réel du Web OS (espace coopérative).
@@ -58,6 +67,7 @@ const ACTIVE: Record<DeskScreen, string> = {
   trace: "carte",
   map: "carte",
   fiche: "producteurs",
+  satellite: "carte",
 };
 
 export function FilmDesktop(s: DeskState) {
@@ -120,7 +130,9 @@ export function FilmDesktop(s: DeskState) {
           </span>
         </header>
         <div data-demo="contenu" className="relative min-h-0 flex-1">
-          {s.screen === "fiche" ? (
+          {s.screen === "satellite" ? (
+            <SatelliteScreen {...s} />
+          ) : s.screen === "fiche" ? (
             <Fiche scroll={s.scroll ?? 0} shared={Boolean(s.shared)} />
           ) : (
             <MapScreen {...s} />
@@ -484,6 +496,214 @@ function Fiche({ scroll, shared }: { scroll: number; shared: boolean }) {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+const PASS_DATES = ["13 nov.", "18 nov.", "28 nov.", "3 déc.", "13 déc.", "18 déc."];
+const CLOUDS = [8, 64, 12, 5, 21, 3];
+
+/* Module satellite : couches, passages Sentinel-2, filtres, légende, analyse de la parcelle */
+function SatelliteScreen(s: DeskState) {
+  const pass = s.pass ?? PASSES - 1;
+  const ndmi = s.mode === "ndmi";
+  const ramp = ndmi ? NDMI : NDVI;
+  const hist = ndmi ? [3, 8, 6, 4, 3] : [6, 9, 4, 3, 2];
+  const max = Math.max(...hist);
+  return (
+    <div data-demo="carte" className="absolute inset-0">
+      <Suspense fallback={<div className="absolute inset-0 bg-[#1d3324]" />}>
+        <FilmMap className="absolute inset-0" selected={s.selected} mode={s.mode} pass={pass} />
+      </Suspense>
+
+      {/* Couches et filtres */}
+      <div className="absolute top-2 bottom-2 left-2 w-[12.5rem] space-y-2.5 overflow-hidden rounded-2xl bg-os-900/92 p-3 text-[10.5px] text-white backdrop-blur">
+        <p className="flex items-center gap-1.5 text-[11.5px] font-bold">
+          <Layers className="size-3.5 text-os-gold" /> Couches
+        </p>
+        <div className="grid grid-cols-3 gap-1 rounded-lg bg-white/10 p-0.5 text-center font-bold">
+          <span className="rounded-md bg-white py-1 text-os-forest">Satellite</span>
+          <span className="py-1 text-white/70">Plan</span>
+          <span className="py-1 text-white/70">Relief</span>
+        </div>
+        <div className="space-y-1">
+          <p className="text-white/60">Indice</p>
+          {[
+            ["vegetation", "NDVI · vigueur de la végétation"],
+            ["ndmi", "NDMI · stress hydrique"],
+            ["ndwi", "NDWI · eau en surface"],
+          ].map(([k, l]) => (
+            <span
+              key={k}
+              data-demo={`indice-${k}`}
+              className={cn(
+                "flex items-center gap-2 rounded-lg px-2 py-1.5",
+                s.mode === k ? "bg-os-leaf font-bold" : "bg-white/5 text-white/80",
+              )}
+            >
+              <span
+                className={cn(
+                  "size-2.5 rounded-full border-2",
+                  s.mode === k ? "border-white bg-white" : "border-white/50",
+                )}
+              />
+              {l}
+            </span>
+          ))}
+        </div>
+        <div className="space-y-1">
+          <p className="text-white/60">Opacité · 70 %</p>
+          <span className="block h-1.5 rounded-full bg-white/15">
+            <span className="block h-full w-[70%] rounded-full bg-os-gold" />
+          </span>
+        </div>
+        <div className="space-y-1.5">
+          <p className="text-white/60">Filtres</p>
+          <div className="flex flex-wrap gap-1">
+            {["Riz", "Tomate", "Oignon"].map((c) => (
+              <span key={c} className="rounded-md bg-white/10 px-1.5 py-0.5 font-bold">
+                {c}
+              </span>
+            ))}
+          </div>
+          <p className="flex justify-between rounded-md bg-white/5 px-2 py-1">
+            <span>Stade</span>
+            <b>Tous</b>
+          </p>
+          <p className="flex justify-between rounded-md bg-white/5 px-2 py-1">
+            <span>Village</span>
+            <b>Diattar</b>
+          </p>
+          <p className="flex items-center justify-between rounded-md bg-white/5 px-2 py-1">
+            <span>Parcelles en alerte</span>
+            <span className="h-3.5 w-6 rounded-full bg-os-gold p-0.5">
+              <span className="ml-auto block size-2.5 rounded-full bg-white" />
+            </span>
+          </p>
+        </div>
+      </div>
+
+      {/* Passages Sentinel-2 */}
+      <div className="absolute top-2 left-[13.5rem] right-2 flex items-center gap-1 rounded-2xl bg-os-900/92 p-1.5 text-[10px] text-white backdrop-blur">
+        <span className="flex items-center gap-1 px-1.5 font-bold text-white/80">
+          <CloudSun className="size-3.5 text-os-gold" /> Sentinel-2
+        </span>
+        {PASS_DATES.map((d, i) => (
+          <span
+            key={d}
+            data-demo={i === PASSES - 1 ? "passage-dernier" : undefined}
+            className={cn(
+              "flex-1 rounded-lg px-1 py-1 text-center",
+              i === pass
+                ? "bg-os-gold font-bold text-os-ink"
+                : CLOUDS[i]! > 50
+                  ? "text-white/35"
+                  : "bg-white/5",
+            )}
+          >
+            {d}
+            <span className="block text-[8.5px] opacity-75">nuages {CLOUDS[i]} %</span>
+          </span>
+        ))}
+      </div>
+
+      {/* Légende et histogramme */}
+      <div className="absolute bottom-2 left-[13.5rem] w-[13rem] rounded-2xl bg-os-900/92 p-2.5 text-[10px] text-white backdrop-blur">
+        <p className="font-bold">{ndmi ? "NDMI · humidité de la végétation" : "NDVI · vigueur"}</p>
+        <div className="mt-1.5 flex h-10 items-end gap-1">
+          {hist.map((h, i) => (
+            <span
+              key={i}
+              className="flex-1 rounded-t"
+              style={{ height: `${(h / max) * 100}%`, background: ramp[i] }}
+            />
+          ))}
+        </div>
+        <div className="mt-1 flex justify-between text-white/60">
+          <span>{ndmi ? "humide" : "0,8 dense"}</span>
+          <span>{ndmi ? "stress" : "0,2 faible"}</span>
+        </div>
+        <p className="mt-1 font-bold text-os-gold">
+          {ndmi ? "7 parcelles en stress hydrique" : "5 parcelles sous la normale"}
+        </p>
+      </div>
+
+      {/* Analyse de la parcelle */}
+      {s.analysis && (
+        <div className="absolute top-[3.6rem] right-2 bottom-2 w-[15.5rem] animate-rise space-y-2 overflow-hidden rounded-2xl bg-white p-3 text-[10.5px] shadow-2xl">
+          <div>
+            <p className="text-[9.5px] font-bold text-os-muted">
+              Analyse satellite · 18 déc. · nuages 3 %
+            </p>
+            <p className="text-[13px] font-bold">PAI-SN-CYDQW5EZ · Casier C5</p>
+            <p className="text-os-muted">Aminata Tall · Tomate · floraison</p>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            <div className="rounded-xl bg-os-surface p-2">
+              <p className="text-os-muted">NDVI</p>
+              <p className="text-[17px] leading-tight font-bold">0,42</p>
+              <p className="font-bold text-[#c2410c]">−31 % / normale 0,61</p>
+            </div>
+            <div className="rounded-xl bg-[#fde8e6] p-2">
+              <p className="text-os-muted">NDMI</p>
+              <p className="text-[17px] leading-tight font-bold">−0,08</p>
+              <p className="font-bold text-[#b42318]">Stress hydrique élevé</p>
+            </div>
+          </div>
+          <div className="rounded-xl bg-os-surface p-2">
+            <p className="text-os-muted">6 derniers passages</p>
+            <svg viewBox="0 0 200 46" className="mt-1 h-11 w-full" aria-hidden>
+              <path
+                d="M0 30 C 40 22, 80 12, 120 10 S 180 8, 200 9 L 200 20 C 160 20, 120 22, 80 26 S 30 38, 0 40 Z"
+                fill="#dcebdd"
+              />
+              <polyline
+                points="0,36 40,28 80,22 120,24 160,31 200,37"
+                fill="none"
+                stroke="#b9830a"
+                strokeWidth="2.5"
+              />
+              <circle cx="200" cy="37" r="3.5" fill="#b9830a" />
+            </svg>
+            <p className="text-os-muted">Stress sur 60 % de la surface · voisines normales</p>
+          </div>
+          {s.why ? (
+            <div className="animate-rise space-y-1.5 rounded-xl border border-os-gold/50 bg-[#fdf1d4] p-2">
+              <p className="font-bold text-[#8a5a00]">Recommandation</p>
+              <p className="text-[13px] leading-tight font-bold">Irriguer sous 48 h</p>
+              <ul className="space-y-0.5 text-os-muted">
+                <li className="flex gap-1">
+                  <Droplets className="size-3 shrink-0 text-os-forest" /> 12 jours sans pluie, forte
+                  évaporation
+                </li>
+                <li className="flex gap-1">
+                  <Droplets className="size-3 shrink-0 text-os-forest" /> Dernier tour d'eau il y a
+                  9 jours
+                </li>
+              </ul>
+              {s.validated ? (
+                <p className="flex animate-rise items-center gap-1 rounded-lg bg-[#d3ead7] px-2 py-1 font-bold text-os-forest">
+                  <Volume2 className="size-3.5" /> Validée · envoyée à Aminata, lue par Fary
+                </p>
+              ) : (
+                <span
+                  data-demo="valider-reco"
+                  className="inline-flex rounded-lg bg-os-forest px-2.5 py-1 font-bold text-white"
+                >
+                  Valider et envoyer
+                </span>
+              )}
+            </div>
+          ) : (
+            <span
+              data-demo="recommander"
+              className="inline-flex rounded-lg bg-os-forest px-2.5 py-1.5 font-bold text-white"
+            >
+              Voir la recommandation
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
