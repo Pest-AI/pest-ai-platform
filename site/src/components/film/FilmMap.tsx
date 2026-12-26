@@ -17,9 +17,30 @@ const SATELLITE =
 
 export type FilmMapMode = "cultures" | "vegetation";
 
-/** Couleur de végétation fictive : la parcelle d'Aminata décroche, les voisines vont bien. */
+/**
+ * Indice de végétation fictif, en cinq classes (vert dense à orange) : la parcelle d'Aminata
+ * décroche, quelques autres aussi, la plupart vont bien.
+ */
+export const NDVI = ["#1b7a2f", "#3a9442", "#8cc43f", "#e8c517", "#e8771a"] as const;
 const VEGETATION = (id: string, n: number) =>
-  id === FEATURED.id ? "#e8aa17" : ["#2f9e44", "#3a9442", "#4caf50", "#5cb85c"][n % 4]!;
+  id === FEATURED.id
+    ? NDVI[3]
+    : n % 11 === 4
+      ? NDVI[4]
+      : n % 7 === 5
+        ? NDVI[3]
+        : n % 3 === 0
+          ? NDVI[2]
+          : n % 2
+            ? NDVI[0]
+            : NDVI[1];
+
+/** Observations de terrain fictives (centres de quelques parcelles). */
+const PINS = PARCELS.filter((p, n) => p.featured || n % 6 === 1).map((p, n) => ({
+  type: "Feature" as const,
+  properties: { strong: p.featured || n % 2 === 0 },
+  geometry: { type: "Point" as const, coordinates: centroid(p.ring) },
+}));
 
 const ALL = {
   type: "FeatureCollection" as const,
@@ -91,6 +112,8 @@ export function FilmMap({
   trace = null,
   mode = "cultures",
   near = false,
+  pins = false,
+  closeZoom = 16.9,
   className = "",
 }: {
   /** Spéculations affichées (toutes si `null`). */
@@ -101,6 +124,10 @@ export function FilmMap({
   mode?: FilmMapMode;
   /** Rapprocher la carte de la parcelle d'Aminata. */
   near?: boolean;
+  /** Afficher les observations de terrain. */
+  pins?: boolean;
+  /** Zoom quand la carte est rapprochée de la parcelle. */
+  closeZoom?: number;
   className?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -116,7 +143,7 @@ export function FilmMap({
         attributionControl: false,
         interactive: false,
         center: near ? centroid(FEATURED.ring) : CENTER,
-        zoom: near ? 16.9 : 15.7,
+        zoom: near ? closeZoom : 15.7,
         style: {
           version: 8,
           sources: {
@@ -124,6 +151,7 @@ export function FilmMap({
             parcels: { type: "geojson", data: ALL, promoteId: "id" },
             trace: { type: "geojson", data: line([]) },
             agent: { type: "geojson", data: point(undefined) },
+            pins: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
           },
           layers: [
             { id: "fond", type: "background", paint: { "background-color": "#1d3324" } },
@@ -153,6 +181,17 @@ export function FilmMap({
               source: "trace",
               layout: { "line-cap": "round", "line-join": "round" },
               paint: { "line-color": "#e8aa17", "line-width": 4.5 },
+            },
+            {
+              id: "pins",
+              type: "circle",
+              source: "pins",
+              paint: {
+                "circle-radius": 9,
+                "circle-color": ["case", ["get", "strong"], "#dc2626", "#e8aa17"],
+                "circle-stroke-color": "#ffffff",
+                "circle-stroke-width": 3,
+              },
             },
             {
               id: "agent-halo",
@@ -192,7 +231,7 @@ export function FilmMap({
     const color = ["get", mode];
     m.setPaintProperty("surface", "fill-color", color);
     m.setPaintProperty("contour", "line-color", color);
-    m.setPaintProperty("surface", "fill-opacity", mode === "vegetation" ? 0.55 : 0.38);
+    m.setPaintProperty("surface", "fill-opacity", mode === "vegetation" ? 0.62 : 0.38);
 
     const tracing = trace !== null;
     const parts: unknown[] = ["all"];
@@ -211,18 +250,19 @@ export function FilmMap({
     (m.getSource("agent") as GeoJSONSource | undefined)?.setData(
       point(tracing && trace < 1 ? done[done.length - 1] : undefined),
     );
-  }, [ready, crops, selected, trace, mode]);
+    (m.getSource("pins") as GeoJSONSource | undefined)?.setData({
+      type: "FeatureCollection",
+      features: pins ? PINS : [],
+    });
+  }, [ready, crops, selected, trace, mode, pins]);
 
   useEffect(() => {
     const m = map.current;
     if (!m || !ready) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    m.easeTo({
-      center: near ? centroid(FEATURED.ring) : CENTER,
-      zoom: near ? 16.9 : 15.7,
-      duration: reduce ? 0 : 1400,
-    });
-  }, [ready, near]);
+    // Changement de cadrage instantané : le film change d'écran au même moment.
+    m.jumpTo({ center: near ? centroid(FEATURED.ring) : CENTER, zoom: near ? closeZoom : 15.7 });
+    m.triggerRepaint();
+  }, [ready, near, closeZoom]);
 
   return (
     <div className={`overflow-hidden bg-[#1d3324] ${className}`}>

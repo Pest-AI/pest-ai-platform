@@ -31,6 +31,7 @@ import {
   Wind,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { QR } from "./qr";
 
 /**
  * Écrans de l'application mobile PEST AI reproduits pour le film de l'accueil, à partir des
@@ -38,7 +39,8 @@ import { cn } from "@/lib/utils";
  * l'agronome, et tracé du contour par l'agent. Dessinés à 360 px de large, comme un téléphone.
  */
 
-export type PhoneScreen = "trace" | "home" | "photo" | "waiting" | "answer";
+export type PhoneScreen =
+  "trace" | "observation" | "home" | "travaux" | "photo" | "waiting" | "answer" | "agroid";
 
 const C = {
   forest: "#184429",
@@ -80,6 +82,9 @@ export function FilmPhone({
       {screen === "photo" && <Photo taken={photo} />}
       {screen === "waiting" && <Waiting />}
       {screen === "answer" && <Answer />}
+      {screen === "observation" && <Observation saved={photo} />}
+      {screen === "travaux" && <Works reminded={playing} />}
+      {screen === "agroid" && <AgroCard />}
     </div>
   );
 }
@@ -195,6 +200,17 @@ function Home({ playing, wolof }: { playing: boolean; wolof: boolean }) {
             )}
           </span>
         </div>
+        {playing && (
+          <div
+            className={cn("flex animate-rise items-center gap-3 rounded-[24px] bg-white p-3", card)}
+          >
+            <img src="/images/fary.png" alt="" className="size-14 object-contain" />
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-bold text-[#184429]">Fary lit votre conseil</p>
+              <p className="text-[12px] font-bold text-[#4A5B69]">en wolof · 0:42</p>
+            </div>
+          </div>
+        )}
         {playing && (
           <div className="flex h-7 items-end justify-center gap-1" aria-hidden>
             {Array.from({ length: 22 }, (_, i) => (
@@ -577,5 +593,226 @@ function Trace({ t }: { t: number }) {
         )}
       </div>
     </>
+  );
+}
+
+/* Visite de l'agent : observation (app/visites/nouvelle.tsx) */
+function Observation({ saved }: { saved: boolean }) {
+  const chip = (label: string, on = false, danger = false) => (
+    <span
+      className={cn(
+        "rounded-full px-3 py-1.5 text-[13px] font-bold",
+        on
+          ? danger
+            ? "bg-[#B42318] text-white"
+            : "bg-[#184429] text-white"
+          : "bg-white text-[#0B1929]",
+        !on && card,
+      )}
+    >
+      {label}
+    </span>
+  );
+  return (
+    <>
+      <Band bottom={28}>
+        <Header title="Nouvelle visite" />
+        <p className="mt-1 pl-[60px] text-[13px] font-bold text-[#CFE3D4]">
+          Aminata Ndiaye · Casier B4
+        </p>
+        <div className="mt-4 grid grid-cols-4 gap-1.5">
+          {["Contexte", "Observations", "Photos", "Récapitulatif"].map((st, i) => (
+            <span key={st} className="space-y-1">
+              <span
+                className={cn("block h-1.5 rounded-full", i <= 1 ? "bg-[#E8AA17]" : "bg-white/20")}
+              />
+              <span
+                className={cn(
+                  "block text-[10px] font-bold",
+                  i === 1 ? "text-white" : "text-[#CFE3D4]",
+                )}
+              >
+                {st}
+              </span>
+            </span>
+          ))}
+        </div>
+      </Band>
+      <div className="space-y-4 px-[18px] pt-4">
+        <div className="space-y-2">
+          <p className="text-[14px] font-bold">Type d'observation</p>
+          <div className="flex flex-wrap gap-2">
+            {[chip("Maladie", true), chip("Ravageur"), chip("Carence"), chip("Eau")]}
+          </div>
+        </div>
+        <div className="space-y-2">
+          <p className="text-[14px] font-bold">Symptômes</p>
+          <div className="flex flex-wrap gap-2">
+            {[
+              chip("Taches sur fruits", true),
+              chip("Feuilles brunies", true),
+              chip("Flétrissement"),
+            ]}
+          </div>
+        </div>
+        <div className="space-y-2">
+          <p className="text-[14px] font-bold">Gravité</p>
+          <div className="flex gap-2">
+            {[chip("Faible"), chip("Moyenne"), chip("Forte", true, true)]}
+          </div>
+        </div>
+        <div className={cn("flex items-center gap-3 rounded-[22px] bg-white p-3", card)}>
+          <img
+            src="/images/film/tomate-mildiou.jpg"
+            alt=""
+            className="size-16 rounded-2xl object-cover"
+          />
+          <div className="text-[13px] font-bold">
+            <p>1 photo · 3 parcelles voisines à surveiller</p>
+            <p className="text-[#4A5B69]">GPS ± 4 m · 16:42</p>
+          </div>
+        </div>
+        <div
+          className={cn(
+            "flex h-[62px] items-center justify-center gap-2.5 rounded-[22px] text-[17px] font-bold text-white",
+            saved ? "bg-[#3A9442]" : "bg-[#184429]",
+          )}
+        >
+          <Check className="size-6" /> {saved ? "Visite enregistrée" : "Enregistrer la visite"}
+        </div>
+      </div>
+    </>
+  );
+}
+
+/* Mes travaux (app/travaux.tsx) */
+function Works({ reminded }: { reminded: boolean }) {
+  const rows: [string, string, "late" | "todo" | "done"][] = [
+    ["Désherbage et buttage", "En retard de 5 jours", "late"],
+    ["Arrosage au pied", "Mardi et vendredi", "todo"],
+    ["Fumure de fond", "Fait le 8 déc.", "done"],
+    ["Repiquage", "Fait le 6 déc.", "done"],
+  ];
+  return (
+    <>
+      <Band bottom={46}>
+        <Header title="Mes travaux" />
+        <div className="mt-4 flex items-center gap-3 font-bold text-white">
+          Cette semaine
+          <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/20">
+            <span className="block h-full w-1/2 rounded-full bg-[#E8AA17]" />
+          </span>
+          <span className="text-[#E8AA17]">2/4</span>
+        </div>
+      </Band>
+      <div className="-mt-6 space-y-2.5 px-[18px]">
+        {reminded && (
+          <div className="flex animate-rise items-center gap-2.5 rounded-[20px] bg-[#FDF1D4] p-3.5 text-[13px] font-bold text-[#8A5A00]">
+            <Bell className="size-5" /> Rappel de votre coopérative : désherbage à faire
+          </div>
+        )}
+        {rows.map(([t, sub, st]) => (
+          <div
+            key={t}
+            className={cn("flex items-center gap-3 rounded-[22px] bg-white p-3.5", card)}
+          >
+            <span
+              className={cn(
+                "grid size-11 shrink-0 place-items-center rounded-2xl",
+                st === "done" ? "bg-[#E8F4EA]" : st === "late" ? "bg-[#FDE8E6]" : "bg-[#F4F8F5]",
+              )}
+            >
+              {st === "done" ? (
+                <Check className="size-6 text-[#2F7D37]" />
+              ) : (
+                <ListChecks
+                  className={cn("size-6", st === "late" ? "text-[#B42318]" : "text-[#184429]")}
+                />
+              )}
+            </span>
+            <div className="min-w-0">
+              <p
+                className={cn(
+                  "text-[16px] font-bold",
+                  st === "done" && "text-[#4A5B69] line-through",
+                )}
+              >
+                {t}
+              </p>
+              <p
+                className={cn(
+                  "text-[13px] font-bold",
+                  st === "late" ? "text-[#B42318]" : "text-[#4A5B69]",
+                )}
+              >
+                {sub}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/* Ma carte AgroID (app/ma-carte.tsx) */
+function AgroCard() {
+  return (
+    <div className="relative h-full">
+      <div className="absolute inset-x-0 top-0 h-[260px] rounded-b-[36px] bg-[#184429]" />
+      <div className="relative space-y-4 px-5 pt-12">
+        <div className="flex items-center gap-3">
+          <Round>
+            <ChevronLeft className="size-6" />
+          </Round>
+          <p className="text-[22px] font-bold text-white">Ma carte AgroID</p>
+        </div>
+        <div className={cn("flex flex-col items-center gap-3 rounded-[30px] bg-white p-5", card)}>
+          <div className="flex w-full items-center justify-between">
+            <span className="text-[15px] font-bold text-[#184429]">AgroID</span>
+            <span className="grid size-[30px] place-items-center rounded-full bg-[#E8F4EA]">
+              <Check className="size-4 text-[#2F7D37]" strokeWidth={2.8} />
+            </span>
+          </div>
+          <svg
+            viewBox={`0 0 ${QR.size} ${QR.size}`}
+            className="size-[200px]"
+            role="img"
+            aria-label="QR code AgroID"
+          >
+            <rect width={QR.size} height={QR.size} fill="#fff" />
+            <path d={QR.d} fill="#000" />
+          </svg>
+          <p className="text-[20px] font-bold tracking-[1.5px]">PAI-SN-7K4M9X2Q</p>
+          <div className="flex w-full items-center gap-3 border-t border-[#E2E8E4] pt-3">
+            <span className="grid size-11 place-items-center rounded-full bg-[#184429] font-bold text-white">
+              AN
+            </span>
+            <div className="min-w-0">
+              <p className="text-[16px] font-bold">Aminata Ndiaye</p>
+              <p className="text-[13px] text-[#4A5B69]">Casier B4 · 1,12 ha · Tomate</p>
+            </div>
+          </div>
+        </div>
+        <div className="flex gap-2.5">
+          <span
+            className={cn(
+              "flex h-[60px] flex-1 items-center justify-center rounded-[22px] bg-[#184429] text-[16px] font-bold text-white",
+              card,
+            )}
+          >
+            Montrer
+          </span>
+          <span
+            className={cn(
+              "flex h-[60px] flex-1 items-center justify-center rounded-[22px] bg-white text-[16px] font-bold text-[#184429]",
+              card,
+            )}
+          >
+            Partager
+          </span>
+        </div>
+      </div>
+    </div>
   );
 }

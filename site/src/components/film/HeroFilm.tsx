@@ -25,6 +25,8 @@ type Target = { el: string; x?: number; y?: number; dx?: number; dy?: number };
 type Move = { at: number; to: Target; click?: number };
 
 type Scene = {
+  /** Grand chapitre affiché dans la barre de progression. */
+  act: string;
   title: string;
   text: string;
   focus: "web" | "phone" | "both";
@@ -42,15 +44,23 @@ const DESK: DeskState = {
   why: false,
   validated: false,
   shared: false,
+  pins: false,
+  reminded: false,
 };
 const PHONE: PhoneState = { screen: "home", trace: 0, photo: false, playing: false, wolof: false };
 const TOMATE: Crop[] = ["tomate"];
 const ease = (x: number) => Math.max(0, Math.min(1, x));
 /** Parcelle d'Aminata sur la carte de la coopérative (décalage depuis le centre, en px). */
-const PARCEL: Target = { el: "carte", dx: 29, dy: -22 };
+const PARCEL: Target = { el: "carte", dx: 58, dy: -45 };
+const at = (screen: DeskState["screen"], extra: Partial<DeskState> = {}): DeskState => ({
+  ...DESK,
+  screen,
+  ...extra,
+});
 
 const SCENES: Scene[] = [
   {
+    act: "Terrain",
     title: "Tracer",
     text: "L'agent marche autour du champ d'Aminata : le contour se dessine en direct sur l'image satellite.",
     focus: "both",
@@ -58,7 +68,7 @@ const SCENES: Scene[] = [
     frame: (t) => {
       const trace = ease((t - 700) / 6600);
       return {
-        desk: { ...DESK, screen: "trace", trace, selected: trace >= 1 ? FEATURED.id : null },
+        desk: at("trace", { trace, selected: trace >= 1 ? FEATURED.id : null }),
         phone: { ...PHONE, screen: "trace", trace },
         end: false,
       };
@@ -66,40 +76,90 @@ const SCENES: Scene[] = [
     cursor: [],
   },
   {
-    title: "Filtrer",
-    text: "La carte de la coopérative, filtrée par spéculation. Un clic sur une parcelle : son AgroID.",
-    focus: "web",
-    ms: 8500,
+    act: "Terrain",
+    title: "Observer",
+    text: "À chaque visite, l'agent note ce qu'il voit. L'observation arrive aussitôt sur la carte de la coopérative.",
+    focus: "both",
+    ms: 8000,
     frame: (t) => ({
-      desk: {
-        ...DESK,
+      desk: at("map", { pins: t > 4600 }),
+      phone: { ...PHONE, screen: "observation", photo: t > 4000 },
+      end: false,
+    }),
+    cursor: [],
+  },
+  {
+    act: "Coopérative",
+    title: "Filtrer",
+    text: "La carte de toute la coopérative, filtrée par spéculation. Un clic sur une parcelle : son AgroID.",
+    focus: "web",
+    ms: 7500,
+    frame: (t) => ({
+      desk: at("map", {
         crops: t > 1700 ? TOMATE : null,
         selected: t > 3900 ? FEATURED.id : null,
-        mode: t > 6100 ? "vegetation" : "cultures",
-      },
+      }),
       phone: PHONE,
       end: false,
     }),
     cursor: [
       { at: 300, to: { el: "filtre-tomate" }, click: 1550 },
       { at: 2400, to: PARCEL, click: 3750 },
-      { at: 4700, to: { el: "couche-vegetation" }, click: 5950 },
     ],
   },
   {
-    title: "Satellite",
-    text: "La végétation décroche. PEST AI explique pourquoi et recommande quoi faire.",
+    act: "Coopérative",
+    title: "Itinéraire",
+    text: "Chaque producteur suit son itinéraire technique. Une étape en retard ? La coopérative relance en un clic.",
+    focus: "both",
+    ms: 9000,
+    frame: (t) => ({
+      desk:
+        t > 1400
+          ? at("itineraire", { reminded: t > 4500 })
+          : at("map", { crops: TOMATE, selected: FEATURED.id }),
+      phone: { ...PHONE, screen: t > 1400 ? "travaux" : "home", playing: t > 4900 },
+      end: false,
+    }),
+    cursor: [
+      { at: 200, to: { el: "nav-campagne" }, click: 1250 },
+      { at: 2700, to: { el: "etape-retard" }, click: 4350 },
+    ],
+  },
+  {
+    act: "Satellite",
+    title: "Végétation",
+    text: "Tous les cinq jours, le satellite mesure la végétation de chaque parcelle, sur la vraie image.",
+    focus: "web",
+    ms: 8500,
+    frame: (t) => ({
+      desk:
+        t > 1400
+          ? at("map", {
+              mode: t > 3400 ? "vegetation" : "cultures",
+              selected: t > 5900 ? FEATURED.id : null,
+            })
+          : at("itineraire", { reminded: true }),
+      phone: PHONE,
+      end: false,
+    }),
+    cursor: [
+      { at: 200, to: { el: "nav-carte" }, click: 1250 },
+      { at: 2100, to: { el: "couche-vegetation" }, click: 3250 },
+      { at: 4500, to: PARCEL, click: 5750 },
+    ],
+  },
+  {
+    act: "Satellite",
+    title: "Recommandation",
+    text: "La parcelle d'Aminata décroche. PEST AI explique pourquoi et recommande quoi faire.",
     focus: "web",
     ms: 8000,
     frame: (t) => ({
-      desk: {
-        ...DESK,
-        screen: t > 1300 ? "vegetation" : "map",
-        crops: TOMATE,
-        selected: FEATURED.id,
-        mode: "vegetation",
-        why: t > 4300,
-      },
+      desk:
+        t > 1300
+          ? at("vegetation", { why: t > 4300 })
+          : at("map", { mode: "vegetation", selected: FEATURED.id }),
       phone: PHONE,
       end: false,
     }),
@@ -109,74 +169,128 @@ const SCENES: Scene[] = [
     ],
   },
   {
+    act: "Producteur",
     title: "Photo",
     text: "Dans l'application, Aminata photographie ses tomates malades et l'envoie à l'agronome.",
     focus: "phone",
     ms: 6000,
     frame: (t) => ({
-      desk: {
-        ...DESK,
-        screen: t > 5000 ? "diagnostic" : "vegetation",
-        selected: FEATURED.id,
-        why: true,
-      },
+      desk: t > 5000 ? at("diagnostic") : at("vegetation", { why: true }),
       phone: { ...PHONE, screen: t > 4300 ? "waiting" : "photo", photo: t > 1600 },
       end: false,
     }),
     cursor: [{ at: 3000, to: { el: "nav-suivi" }, click: 4850 }],
   },
   {
+    act: "Producteur",
     title: "Agronome",
     text: "L'IA propose un diagnostic ; l'agronome le vérifie et valide la réponse.",
     focus: "both",
     ms: 6500,
     frame: (t) => ({
-      desk: { ...DESK, screen: "diagnostic", validated: t > 2900 },
+      desk: at("diagnostic", { validated: t > 2900 }),
       phone: { ...PHONE, screen: t > 3400 ? "answer" : "waiting" },
       end: false,
     }),
     cursor: [{ at: 500, to: { el: "valider" }, click: 2750 }],
   },
   {
-    title: "Conseil",
-    text: "Le conseil du jour arrive aussi en wolof, à écouter.",
+    act: "Producteur",
+    title: "Fary",
+    text: "Fary lit le conseil à voix haute, en wolof : même sans savoir lire, le producteur comprend.",
     focus: "phone",
-    ms: 5500,
+    ms: 7000,
     frame: (t) => ({
-      desk: { ...DESK, screen: t > 4700 ? "memoire" : "diagnostic", validated: true },
-      phone: { ...PHONE, screen: "home", wolof: true, playing: t > 900 },
+      desk: t > 6200 ? at("memoire") : at("diagnostic", { validated: true }),
+      phone: { ...PHONE, screen: "home", wolof: true, playing: t > 800 },
       end: false,
     }),
-    cursor: [{ at: 2800, to: { el: "nav-producteurs" }, click: 4550 }],
+    cursor: [{ at: 4300, to: { el: "nav-producteurs" }, click: 6050 }],
   },
   {
+    act: "Preuve",
     title: "Mémoire",
     text: "Chaque campagne reste attachée à l'AgroID : visites, pesées, conseils suivis. La preuve s'accumule.",
     focus: "web",
     ms: 6500,
     frame: () => ({
-      desk: { ...DESK, screen: "memoire" },
+      desk: at("memoire"),
       phone: { ...PHONE, screen: "home", wolof: true },
       end: false,
     }),
-    cursor: [{ at: 800, to: { el: "contenu", x: 0.55, y: 0.62 } }],
+    cursor: [{ at: 1200, to: { el: "contenu", x: 0.55, y: 0.5 } }],
   },
   {
-    title: "Crédit",
-    text: "Son score de fiabilité, expliqué, devient un dossier de crédit partagé avec son accord.",
-    focus: "web",
-    ms: 10500,
+    act: "Preuve",
+    title: "Dossier AgroID",
+    text: "Le dossier AgroID : QR code, contour mesuré, exploitante, sol, eau, et tout ce qui a été vérifié.",
+    focus: "both",
+    ms: 8500,
     frame: (t) => ({
-      desk: { ...DESK, screen: t > 1500 ? "credit" : "memoire", shared: t > 4600 },
-      phone: { ...PHONE, screen: "home", wolof: true },
-      end: t > 7000,
+      desk: t > 1400 ? at("dossier") : at("memoire"),
+      phone: { ...PHONE, screen: t > 1400 ? "agroid" : "home", wolof: true },
+      end: false,
     }),
     cursor: [
-      { at: 200, to: { el: "nav-financement" }, click: 1350 },
-      { at: 2600, to: { el: "partager" }, click: 4450 },
+      { at: 200, to: { el: "voir-dossier" }, click: 1250 },
+      { at: 3400, to: { el: "contenu", x: 0.25, y: 0.55 } },
     ],
   },
+  {
+    act: "Preuve",
+    title: "Score et risques",
+    text: "Le score de fiabilité agricole, expliqué facteur par facteur, avec les risques de la parcelle.",
+    focus: "web",
+    ms: 9500,
+    frame: (t) => ({
+      desk: t > 1400 ? at("credit", { shared: t > 6300 }) : at("dossier"),
+      phone: { ...PHONE, screen: "agroid" },
+      end: false,
+    }),
+    cursor: [
+      { at: 200, to: { el: "nav-financement" }, click: 1250 },
+      { at: 4300, to: { el: "partager" }, click: 6150 },
+    ],
+  },
+  {
+    act: "ONG",
+    title: "Programme",
+    text: "Pour les ONG et les bailleurs, les indicateurs du programme se remplissent seuls, à partir du terrain vérifié.",
+    focus: "web",
+    ms: 9000,
+    frame: (t) => ({
+      desk: t > 1400 ? at("programme") : at("credit", { shared: true }),
+      phone: PHONE,
+      end: false,
+    }),
+    cursor: [
+      { at: 200, to: { el: "nav-accueil" }, click: 1250 },
+      { at: 3800, to: { el: "contenu", x: 0.45, y: 0.4 } },
+      { at: 6200, to: { el: "generer-rapport" }, click: 7900 },
+    ],
+  },
+  {
+    act: "ONG",
+    title: "Rapport",
+    text: "Le rapport du bailleur est prêt : chaque chiffre renvoie aux visites, pesées et AgroID vérifiés.",
+    focus: "web",
+    ms: 11000,
+    frame: (t) => ({
+      desk: at("rapport"),
+      phone: PHONE,
+      end: t > 6000,
+    }),
+    cursor: [{ at: 1500, to: { el: "contenu", x: 0.6, y: 0.7 } }],
+  },
 ];
+
+/** Grands chapitres, dans l'ordre, avec la première scène de chacun. */
+const ACTS = SCENES.reduce<{ name: string; first: number; scenes: number[] }[]>((acc, s, i) => {
+  const last = acc[acc.length - 1];
+  if (last && last.name === s.act) last.scenes.push(i);
+  else acc.push({ name: s.act, first: i, scenes: [i] });
+  return acc;
+}, []);
 
 /** Largeur à laquelle la scène est dessinée ; elle est réduite si l'écran est plus étroit. */
 const DESIGN_WIDTH = 1280;
@@ -268,27 +382,44 @@ export function HeroFilm() {
     <div ref={root} className="font-os text-left">
       <div className="mx-auto max-w-[72rem]">
         <div className="flex items-center gap-3">
-          <ol className="grid flex-1 grid-cols-8 gap-1.5" aria-label="Étapes de l'histoire">
-            {SCENES.map((s, i) => (
-              <li key={s.title} aria-current={i === index ? "step" : undefined}>
-                <span className="block h-1 overflow-hidden rounded-full bg-white/15">
-                  <span
-                    className="block h-full rounded-full bg-os-gold"
-                    style={{
-                      width: i < index ? "100%" : i === index ? `${(elapsed / s.ms) * 100}%` : "0%",
+          <ol className="grid flex-1 grid-cols-6 gap-1.5" aria-label="Chapitres de l'histoire">
+            {ACTS.map((a) => {
+              const total = a.scenes.reduce((n, i) => n + (SCENES[i]?.ms ?? 0), 0);
+              const done = a.scenes.reduce(
+                (n, i) => n + (i < index ? (SCENES[i]?.ms ?? 0) : i === index ? elapsed : 0),
+                0,
+              );
+              const on = a.scenes.includes(index);
+              return (
+                <li key={a.name} aria-current={on ? "step" : undefined}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      elapsedRef.current = 0;
+                      setElapsed(0);
+                      setIndex(a.first);
                     }}
-                  />
-                </span>
-                <span
-                  className={cn(
-                    "mt-1.5 hidden truncate text-[11px] font-semibold sm:block",
-                    i === index ? "text-white" : "text-white/45",
-                  )}
-                >
-                  {s.title}
-                </span>
-              </li>
-            ))}
+                    className="block w-full text-left focus-visible:outline-none"
+                    aria-label={`Aller au chapitre ${a.name}`}
+                  >
+                    <span className="block h-1 overflow-hidden rounded-full bg-white/15">
+                      <span
+                        className="block h-full rounded-full bg-os-gold"
+                        style={{ width: `${Math.min(100, (done / total) * 100)}%` }}
+                      />
+                    </span>
+                    <span
+                      className={cn(
+                        "mt-1.5 hidden truncate text-[11.5px] font-semibold sm:block",
+                        on ? "text-white" : "text-white/45 hover:text-white/75",
+                      )}
+                    >
+                      {a.name}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
           </ol>
           <button
             type="button"
@@ -305,7 +436,7 @@ export function HeroFilm() {
           aria-live="polite"
         >
           <span className="font-bold text-os-gold">
-            {index + 1}. {scene.title}
+            {scene.act} · {scene.title}
           </span>{" "}
           — {scene.text}
         </p>

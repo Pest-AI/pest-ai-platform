@@ -26,7 +26,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CROP_COLOR, CROP_LABEL, FEATURED, PARCELS, type Crop } from "@/components/tour/geo";
-import type { FilmMapMode } from "./FilmMap";
+import { NDVI, type FilmMapMode } from "./FilmMap";
+import { QR } from "./qr";
 
 const FilmMap = lazy(() => import("./FilmMap").then((m) => ({ default: m.FilmMap })));
 
@@ -36,7 +37,17 @@ const FilmMap = lazy(() => import("./FilmMap").then((m) => ({ default: m.FilmMap
  * Parcelles, personnes et chiffres fictifs ; le fond satellite est réel.
  */
 
-export type DeskScreen = "trace" | "map" | "vegetation" | "diagnostic" | "memoire" | "credit";
+export type DeskScreen =
+  | "trace"
+  | "map"
+  | "itineraire"
+  | "vegetation"
+  | "diagnostic"
+  | "memoire"
+  | "dossier"
+  | "credit"
+  | "programme"
+  | "rapport";
 
 export type DeskState = {
   screen: DeskScreen;
@@ -47,6 +58,10 @@ export type DeskState = {
   why: boolean;
   validated: boolean;
   shared: boolean;
+  /** Observations de terrain sur la carte. */
+  pins: boolean;
+  /** Rappel envoyé pour l'étape en retard de l'itinéraire. */
+  reminded: boolean;
 };
 
 const NAV: { id: string; label: string; icon: LucideIcon }[] = [
@@ -65,7 +80,11 @@ const ACTIVE: Record<DeskScreen, string> = {
   vegetation: "producteurs",
   diagnostic: "suivi",
   memoire: "producteurs",
+  itineraire: "campagne",
+  dossier: "producteurs",
   credit: "financement",
+  programme: "accueil",
+  rapport: "rapports",
 };
 
 export function FilmDesktop(s: DeskState) {
@@ -136,7 +155,11 @@ export function FilmDesktop(s: DeskState) {
           {s.screen === "vegetation" && <Vegetation why={s.why} />}
           {s.screen === "diagnostic" && <Diagnostic validated={s.validated} />}
           {s.screen === "memoire" && <Memory />}
+          {s.screen === "itineraire" && <Itinerary reminded={s.reminded} />}
+          {s.screen === "dossier" && <Dossier />}
           {s.screen === "credit" && <Credit shared={s.shared} />}
+          {s.screen === "programme" && <Programme />}
+          {s.screen === "rapport" && <Report />}
         </div>
       </div>
     </div>
@@ -182,6 +205,7 @@ function MapScreen(s: DeskState) {
           trace={tracing ? s.trace : null}
           mode={s.mode}
           near={tracing}
+          pins={s.pins}
         />
       </Suspense>
       <div className="absolute inset-x-2 top-2 flex items-center gap-1.5 rounded-2xl bg-os-900/90 p-1.5 backdrop-blur">
@@ -219,6 +243,34 @@ function MapScreen(s: DeskState) {
           {shown} / {PARCELS.length} parcelles
         </span>
       </div>
+
+      {s.pins && !tracing && !sel && (
+        <div className="absolute top-16 right-2 w-[16rem] animate-rise space-y-2 rounded-2xl bg-white/95 p-3 shadow-xl">
+          <p className="text-[12px] font-bold">Observations terrain · cette semaine</p>
+          {[
+            [
+              "Gravité forte",
+              "Taches sur fruits · Casier B4",
+              "Moussa Diop · il y a 2 h",
+              "#dc2626",
+            ],
+            ["Gravité moyenne", "Chenilles sur feuilles · Casier A2", "Awa Sarr · hier", "#e8aa17"],
+            ["Gravité forte", "Plants flétris · Casier D2", "Moussa Diop · hier", "#dc2626"],
+          ].map(([g, t, w, c], i) => (
+            <div
+              key={t}
+              className="animate-rise rounded-xl bg-os-surface p-2 text-[10.5px]"
+              style={{ animationDelay: `${i * 250}ms` }}
+            >
+              <p className="flex items-center gap-1.5 font-bold" style={{ color: c }}>
+                <span className="size-2 rounded-full" style={{ background: c }} /> {g}
+              </p>
+              <p className="font-bold text-os-ink">{t}</p>
+              <p className="text-os-muted">{w}</p>
+            </div>
+          ))}
+        </div>
+      )}
 
       {tracing && (
         <div className="absolute bottom-3 left-3 w-[17rem] rounded-2xl bg-white/95 p-3.5 shadow-xl">
@@ -553,6 +605,12 @@ function Memory() {
             </div>
           </div>
         ))}
+        <span
+          data-demo="voir-dossier"
+          className="ml-1 inline-flex items-center gap-1.5 rounded-xl bg-os-forest px-3.5 py-2 text-[12px] font-bold text-white"
+        >
+          <ShieldCheck className="size-4" /> Ouvrir le dossier AgroID
+        </span>
       </div>
     </div>
   );
@@ -635,6 +693,20 @@ function Credit({ shared }: { shared: boolean }) {
               ))}
             </ul>
           </div>
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              ["Inondation", "Moyen", "#e8aa17"],
+              ["Ravageurs et maladies", "Faible · traités à temps", "#3a9442"],
+              ["Sécheresse", "Faible · canal permanent", "#3a9442"],
+            ].map(([r = "", v, c]) => (
+              <div key={r} className="rounded-[14px] bg-white p-2.5 text-[10.5px] shadow-sm">
+                <p className="text-os-muted">Risque {r.toLowerCase()}</p>
+                <p className="mt-0.5 flex items-center gap-1.5 font-bold">
+                  <span className="size-2 rounded-full" style={{ background: c }} /> {v}
+                </p>
+              </div>
+            ))}
+          </div>
           {shared ? (
             <div className="flex animate-rise items-center gap-2 rounded-[16px] bg-[#d3ead7] p-3.5 text-[12px] font-bold text-os-forest">
               <ShieldCheck className="size-5" /> Dossier partagé avec l'institution financière, avec
@@ -649,6 +721,301 @@ function Credit({ shared }: { shared: boolean }) {
             </span>
           )}
         </div>
+      </div>
+    </div>
+  );
+}
+
+/* Itinéraire technique de la tomate, suivi étape par étape */
+function Itinerary({ reminded }: { reminded: boolean }) {
+  const steps: [string, string, "done" | "late" | "next", boolean?][] = [
+    ["Pépinière", "15 nov.", "done"],
+    ["Repiquage", "6 déc.", "done", true],
+    ["Fumure de fond", "8 déc.", "done"],
+    ["Désherbage et buttage", "20 déc.", "late", true],
+    ["Traitement préventif", "27 déc.", "next"],
+    ["Fumure d'entretien", "3 janv.", "next"],
+    ["Récolte et pesée", "février", "next", true],
+  ];
+  return (
+    <div className="absolute inset-0 overflow-hidden">
+      <Title
+        kicker="Campagne · Suivi des itinéraires"
+        title="Tomate Mongal · itinéraire validé par l'agronome"
+        sub="Chaque producteur suit les étapes de son itinéraire ; l'agent confirme sur le terrain, la coopérative voit les retards."
+      />
+      <div className="grid grid-cols-[1fr_15rem] gap-3 p-4">
+        <div className="rounded-[16px] bg-white p-4 shadow-sm">
+          <p className="mb-3 text-[13px] font-bold">Aminata Ndiaye · Casier B4</p>
+          <div className="relative grid grid-cols-7 gap-1">
+            <span className="absolute top-[13px] right-[7%] left-[7%] h-0.5 bg-os-line" />
+            {steps.map(([label, date, state, key]) => (
+              <div key={label} className="relative flex flex-col items-center gap-1.5 text-center">
+                <span
+                  data-demo={state === "late" ? "etape-retard" : undefined}
+                  className={cn(
+                    "grid size-7 place-items-center rounded-full ring-4 ring-white",
+                    state === "done" && "bg-os-leaf text-white",
+                    state === "late" && "bg-[#dc2626] text-white",
+                    state === "next" && "bg-os-surface text-os-muted",
+                  )}
+                >
+                  {state === "done" ? (
+                    <Check className="size-4" strokeWidth={3} />
+                  ) : state === "late" ? (
+                    "!"
+                  ) : (
+                    ""
+                  )}
+                </span>
+                <span className="text-[10.5px] leading-tight font-bold">{label}</span>
+                <span
+                  className={cn(
+                    "text-[10px]",
+                    state === "late" ? "font-bold text-[#dc2626]" : "text-os-muted",
+                  )}
+                >
+                  {state === "late" ? "5 jours de retard" : date}
+                </span>
+                {key && (
+                  <span className="rounded-full bg-[#fdf1d4] px-1.5 text-[9px] font-bold text-[#8a5a00]">
+                    Étape clé
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+          {reminded ? (
+            <p className="mt-4 flex animate-rise items-center gap-2 rounded-xl bg-[#d3ead7] px-3 py-2 text-[11.5px] font-bold text-os-forest">
+              <Send className="size-4" /> Rappel envoyé à Aminata (application et SMS) · visite de
+              l'agent prévue jeudi
+            </p>
+          ) : (
+            <p className="mt-4 rounded-xl bg-os-surface px-3 py-2 text-[11.5px] text-os-muted">
+              Désherbage non confirmé : la coopérative peut relancer la productrice en un clic.
+            </p>
+          )}
+        </div>
+        <div className="space-y-2">
+          {[
+            ["Producteurs avec itinéraire", "214 / 248"],
+            ["Étapes faites à temps", "81 %"],
+            ["Étapes en retard", "23"],
+          ].map(([l, v]) => (
+            <div key={l} className="rounded-[16px] bg-white p-3 shadow-sm">
+              <p className="text-[10.5px] text-os-muted">{l}</p>
+              <p className="text-[20px] font-bold">{v}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* Dossier AgroID : QR code, identité de la parcelle, preuves */
+function Dossier() {
+  return (
+    <div className="absolute inset-0 overflow-hidden">
+      <Title
+        kicker="Producteurs · Dossier AgroID"
+        title="PAI-SN-7K4M9X2Q"
+        sub="L'identité numérique de la parcelle : qui, où, quoi, et tout ce qui a été vérifié depuis son enregistrement."
+      />
+      <div className="grid grid-cols-[11rem_1fr_14rem] gap-3 p-4">
+        <div className="flex flex-col items-center rounded-[16px] bg-white p-3 shadow-sm">
+          <svg
+            viewBox={`0 0 ${QR.size} ${QR.size}`}
+            className="size-36"
+            role="img"
+            aria-label="QR code de l'AgroID"
+          >
+            <rect width={QR.size} height={QR.size} fill="#fff" />
+            <path d={QR.d} fill="#0b1929" />
+          </svg>
+          <p className="mt-1 text-[11px] font-bold tracking-wider">PAI-SN-7K4M9X2Q</p>
+          <p className="mt-1 flex items-center gap-1 rounded-full bg-[#d3ead7] px-2 py-0.5 text-[10px] font-bold text-os-forest">
+            <ShieldCheck className="size-3" /> Vérifié par l'agent
+          </p>
+          <p className="mt-2 text-center text-[9.5px] text-os-muted">
+            Scanné sur la fiche plastifiée ou dans l'app
+          </p>
+        </div>
+        <div className="space-y-2 rounded-[16px] bg-white p-4 text-[11.5px] shadow-sm">
+          <Row label="Exploitante" value="Aminata Ndiaye · 77 ••• •• 41" />
+          <Row label="Organisation" value="CR Diamel · Ross Béthio" />
+          <Row label="Surface mesurée" value="1,12 ha · GPS ± 3,5 m" />
+          <Row label="Culture en cours" value="Tomate Mongal · floraison" />
+          <Row label="Eau" value="Irrigation gravitaire · canal secondaire" />
+          <Row label="Sol" value="Sablo-limoneux · bilan du 2 déc." />
+          <Row label="Campagnes suivies" value="3 · toutes pesées" />
+        </div>
+        <div className="space-y-2">
+          <div className="relative h-32 overflow-hidden rounded-[16px] shadow-sm">
+            <Suspense fallback={<div className="absolute inset-0 bg-[#1d3324]" />}>
+              <FilmMap
+                className="absolute inset-0"
+                selected={FEATURED.id}
+                near
+                closeZoom={16.1}
+                mode="cultures"
+              />
+            </Suspense>
+          </div>
+          {[
+            ["Contour relevé", true],
+            ["Exploitante vérifiée", true],
+            ["Itinéraire validé", true],
+            ["Photo de la parcelle", true],
+          ].map(([l]) => (
+            <p
+              key={l as string}
+              className="flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-bold shadow-sm"
+            >
+              <Check className="size-3.5 text-os-leaf" strokeWidth={3} /> {l as string}
+            </p>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* Espace programme (ONG, bailleur) */
+function Programme() {
+  const kpis: [string, string, string][] = [
+    ["Producteurs accompagnés", "1 248", "dont 41 % de femmes"],
+    ["Parcelles AgroID", "1 610", "93 % vérifiées"],
+    ["Itinéraires suivis", "86 %", "objectif 80 %"],
+    ["Diagnostics traités", "312", "réponse en 19 h en moyenne"],
+  ];
+  const coops: [string, number, string][] = [
+    ["CR Diamel", 92, "Dans la trajectoire"],
+    ["GIE Ndiaye Mbéress", 78, "Dans la trajectoire"],
+    ["Union de Ronkh", 54, "En retard sur la trajectoire"],
+  ];
+  return (
+    <div className="absolute inset-0 overflow-hidden">
+      <Title
+        kicker="Espace programme · ONG et bailleurs"
+        title="Programme Résilience Vallée · Accueil du programme"
+        sub="Les indicateurs du cadre de résultats se remplissent seuls, à partir du travail de terrain vérifié."
+      />
+      <div className="space-y-3 p-4">
+        <div className="grid grid-cols-4 gap-3">
+          {kpis.map(([l, v, sub], i) => (
+            <div
+              key={l}
+              className="animate-rise rounded-[16px] bg-white p-3.5 shadow-sm"
+              style={{ animationDelay: `${i * 150}ms` }}
+            >
+              <p className="text-[10.5px] text-os-muted">{l}</p>
+              <p className="text-[24px] font-bold">{v}</p>
+              <p className="text-[10px] font-bold text-os-leaf">{sub}</p>
+            </div>
+          ))}
+        </div>
+        <div className="grid grid-cols-[1fr_15rem] gap-3">
+          <div className="rounded-[16px] bg-white p-4 shadow-sm">
+            <p className="text-[12.5px] font-bold">Coopératives du programme</p>
+            <div className="mt-2 space-y-2">
+              {coops.map(([n, v, st]) => (
+                <div key={n} className="flex items-center gap-3 text-[11.5px]">
+                  <span className="w-36 font-bold">{n}</span>
+                  <span className="h-2 flex-1 overflow-hidden rounded-full bg-os-surface">
+                    <span
+                      className={cn(
+                        "block h-full rounded-full",
+                        v > 70 ? "bg-os-leaf" : "bg-os-gold",
+                      )}
+                      style={{ width: `${v}%` }}
+                    />
+                  </span>
+                  <span
+                    className={cn(
+                      "w-44 text-right text-[10.5px] font-bold",
+                      v > 70 ? "text-os-leaf" : "text-[#8a5a00]",
+                    )}
+                  >
+                    {st}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-col justify-between rounded-[16px] bg-os-deep p-4 text-white">
+            <p className="text-[12px] font-bold">Rapport trimestriel</p>
+            <p className="text-[10.5px] text-white/70">
+              Indicateurs, carte et preuves, prêts pour le bailleur.
+            </p>
+            <span
+              data-demo="generer-rapport"
+              className="mt-2 inline-flex justify-center rounded-xl bg-os-gold px-3 py-2 text-[11.5px] font-bold text-os-ink"
+            >
+              Générer le rapport
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* Rapport du bailleur, généré à partir des données vérifiées */
+function Report() {
+  return (
+    <div className="absolute inset-0 overflow-hidden bg-[#e9eee9] p-4">
+      <div className="mx-auto h-full max-w-[40rem] animate-rise overflow-hidden rounded-lg bg-white p-6 shadow-xl">
+        <div className="flex items-center justify-between border-b border-os-line pb-3">
+          <div>
+            <p className="text-[10px] font-bold text-os-leaf">
+              Rapport trimestriel · oct. à déc. 2026
+            </p>
+            <p className="text-[17px] font-bold">Programme Résilience Vallée</p>
+          </div>
+          <img src="/images/pest-ai-mark.png" alt="" className="h-8" />
+        </div>
+        <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+          {[
+            ["1 248", "producteurs"],
+            ["86 %", "itinéraires suivis"],
+            ["+18 %", "rendement tomate pesé"],
+          ].map(([v, l]) => (
+            <div key={l} className="rounded-lg bg-os-surface p-2">
+              <p className="text-[18px] font-bold text-os-forest">{v}</p>
+              <p className="text-[10px] text-os-muted">{l}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-[11px] font-bold">Indicateurs du cadre de résultats</p>
+        <table className="mt-1 w-full text-[10.5px]">
+          <tbody>
+            {[
+              ["Producteurs formés aux bonnes pratiques", "1 080", "1 000", "Atteint"],
+              ["Parcelles géoréférencées (AgroID)", "1 610", "1 500", "Atteint"],
+              ["Femmes productrices accompagnées", "512", "600", "En cours"],
+              ["Producteurs avec dossier de crédit", "236", "300", "En cours"],
+            ].map((r) => (
+              <tr key={r[0]} className="border-b border-os-line">
+                <td className="py-1.5">{r[0]}</td>
+                <td className="font-bold">{r[1]}</td>
+                <td className="text-os-muted">cible {r[2]}</td>
+                <td
+                  className={cn(
+                    "text-right font-bold",
+                    r[3] === "Atteint" ? "text-os-leaf" : "text-[#8a5a00]",
+                  )}
+                >
+                  {r[3]}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-3 text-[9.5px] text-os-muted">
+          Chaque chiffre renvoie aux visites, pesées et AgroID vérifiés. Groupes de moins de 5
+          personnes masqués.
+        </p>
       </div>
     </div>
   );
