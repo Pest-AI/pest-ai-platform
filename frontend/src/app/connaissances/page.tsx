@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 
 import { EntryDialog, ImportInitialButton } from "./entry-dialogs";
 import { KnowledgeGuide } from "./guide";
+import { CultureSelect } from "./selection-culture";
 import { KnowledgeShell } from "./shell";
 
 export const metadata: Metadata = { title: "Base de connaissances" };
@@ -140,32 +141,6 @@ export default async function KnowledgePage({ searchParams }: { searchParams: Pr
         </StatRow>
       ) : null}
 
-      {s?.by_crop.length ? (
-        <nav aria-label="Cultures" className="mt-5 flex flex-wrap gap-2">
-          {s.by_crop.map((c) => {
-            const code = String(c.code);
-            const active = crop === code;
-            return (
-              <Link
-                key={code}
-                href={href({ culture: active ? undefined : code, page: undefined })}
-                aria-current={active ? "true" : undefined}
-                className={cn(
-                  "inline-flex h-9 items-center gap-2 rounded-xl px-3 text-[13.5px] font-semibold transition-colors",
-                  active ? "bg-deep text-white" : "bg-canvas shadow-card hover:shadow-pop",
-                )}
-              >
-                {String(c.name)}
-                <span className={cn("tabular font-mono text-[12px]", active ? "text-gold" : "text-muted")}>
-                  {String(c.validated)}/{String(c.issues)}
-                </span>
-                {c.ai_supported ? null : <span className={cn("text-[11.5px] font-medium", active ? "text-white/70" : "text-muted")}>hors IA</span>}
-              </Link>
-            );
-          })}
-        </nav>
-      ) : null}
-
       <section aria-label="Problèmes" className="mt-5">
         <ListToolbar
           action="/connaissances"
@@ -177,6 +152,25 @@ export default async function KnowledgePage({ searchParams }: { searchParams: Pr
           hidden={Object.fromEntries(Object.entries({ culture: crop, mes: mine ? "1" : "" }).filter(([, v]) => v))}
           filters={
             <>
+              {s?.by_crop.length ? (
+                <CultureSelect
+                  crops={s.by_crop.map((c) => ({
+                    code: String(c.code),
+                    name: String(c.name),
+                    validated: c.validated,
+                    issues: c.issues,
+                    ai_supported: c.ai_supported,
+                  }))}
+                  value={crop}
+                  currentQuery={{
+                    q: q || undefined,
+                    zone: zone || undefined,
+                    type: type || undefined,
+                    statut: status || undefined,
+                    mes: mine ? "1" : undefined,
+                  }}
+                />
+              ) : null}
               <AutoSubmitSelect
                 name="zone"
                 label="Zone"
