@@ -127,7 +127,7 @@ function NodeCard({
 function Core({ size = "lg" }: { size?: "lg" | "sm" }) {
   const big = size === "lg";
   return (
-    <div className={cn("relative grid place-items-center", big ? "size-[15rem]" : "size-[15rem]")}>
+    <div className={cn("relative grid place-items-center", big ? "size-[15rem]" : "size-[11rem]")}>
       <span
         aria-hidden
         className="absolute inset-0 animate-[spin_40s_linear_infinite] rounded-full border border-dashed border-sun/40"
@@ -138,12 +138,24 @@ function Core({ size = "lg" }: { size?: "lg" | "sm" }) {
       />
       <span aria-hidden className="absolute inset-[24%] rounded-full bg-sun/10 blur-xl" />
       <div className="relative flex flex-col items-center text-center">
-        <span className="relative grid size-16 place-items-center rounded-2xl bg-sun text-sun-foreground shadow-pill">
+        <span
+          className={cn(
+            "relative grid place-items-center rounded-2xl bg-sun text-sun-foreground shadow-pill",
+            big ? "size-16" : "size-12",
+          )}
+        >
           <span className="absolute inset-0 animate-ping rounded-2xl bg-sun/35 [animation-duration:2.6s]" />
-          <Fingerprint className="relative size-8" aria-hidden />
+          <Fingerprint className={cn("relative", big ? "size-8" : "size-6")} aria-hidden />
         </span>
-        <span className="mt-3 text-lg font-semibold">PEST AI OS</span>
-        <span className="text-[0.78rem] leading-snug text-on-dark-soft">
+        <span className={cn("font-semibold", big ? "mt-3 text-lg" : "mt-2 text-base")}>
+          PEST AI OS
+        </span>
+        <span
+          className={cn(
+            "leading-snug text-on-dark-soft",
+            big ? "text-[0.78rem]" : "text-[0.66rem]",
+          )}
+        >
           Une seule base
           <br />
           chaque parcelle a son AgroID
@@ -289,38 +301,168 @@ export function Ecosystem() {
         </span>
       </div>
 
-      {/* Petits écrans : le même schéma, empilé */}
-      <div className="relative lg:hidden">
-        <div className="flex justify-center">
-          <Core size="sm" />
-        </div>
-        <div className="mx-auto mt-2 flex max-w-md flex-wrap justify-center gap-2">
-          {SOURCES.map((s) => (
-            <span
-              key={s.label}
-              className="flex items-center gap-1.5 rounded-full border border-line-dark px-3 py-1.5 text-xs font-medium"
-            >
-              <s.icon className="size-3.5 text-leaf-glow" aria-hidden /> {s.label}
-            </span>
-          ))}
-        </div>
-        <p className="mt-8 text-center">
-          <Caption gold>Sur le terrain</Caption>
-        </p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {NODES.slice(0, 2).map((n) => (
-            <NodeCard key={n.id} space={spaceOf(n.id)} role={n.role} />
-          ))}
-        </div>
-        <p className="mt-6 text-center">
-          <Caption gold>Pilotage et preuve</Caption>
-        </p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
-          {NODES.slice(2).map((n) => (
-            <NodeCard key={n.id} space={spaceOf(n.id)} role={n.role} />
-          ))}
-        </div>
+      {/* Petits écrans : le même schéma, en vertical */}
+      <MobileSchema />
+    </div>
+  );
+}
+
+/* ---------- Petits écrans : même logique, du terrain (haut) vers le pilotage (bas) ---------- */
+
+const MW = 360;
+const MH = 880;
+const MHUB: [number, number] = [180, 430];
+const mat = (x: number, y: number): CSSProperties => ({
+  left: `${(x / MW) * 100}%`,
+  top: `${(y / MH) * 100}%`,
+});
+
+const M_NODES: { id: string; at: [number, number]; path: string; flow: Node["flow"] }[] = [
+  { id: "espace-agent", at: [92, 90], path: "M92 138 C 92 240, 160 250, 166 334", flow: "in" },
+  {
+    id: "espace-producteur",
+    at: [268, 90],
+    path: "M194 334 C 200 250, 268 240, 268 138",
+    flow: "both",
+  },
+  {
+    id: "espace-cooperative",
+    at: [62, 776],
+    path: "M164 527 C 158 630, 62 640, 62 728",
+    flow: "both",
+  },
+  { id: "espace-agronome", at: [180, 776], path: "M180 531 L 180 728", flow: "both" },
+  { id: "espace-ong", at: [298, 776], path: "M196 527 C 202 630, 298 640, 298 728", flow: "out" },
+];
+
+const M_SOURCES: [number, number][] = [
+  [34, 372],
+  [34, 488],
+  [326, 372],
+  [326, 488],
+];
+
+/** Seul le chemin de l'agent part de l'outil ; les autres partent du centre. */
+const REVERSE = { keyPoints: "1;0", keyTimes: "0;1", calcMode: "linear" as const };
+
+function MiniNode({ space, style }: { space: Space; style: CSSProperties }) {
+  return (
+    <a
+      href={`#${space.id}`}
+      style={style}
+      className="group absolute flex w-[30%] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5 min-h-[5.4rem] justify-center rounded-2xl border border-line-dark bg-forest-deep/85 px-1.5 py-2.5 text-center shadow-pill backdrop-blur"
+    >
+      <span className="grid size-9 place-items-center rounded-xl bg-on-dark/10 text-sun transition-colors group-hover:bg-sun group-hover:text-sun-foreground">
+        <space.icon className="size-[1.1rem]" aria-hidden />
+      </span>
+      <span className="text-[0.72rem] leading-tight font-semibold">{space.tab}</span>
+    </a>
+  );
+}
+
+function MobileSchema() {
+  return (
+    <div className="relative mx-auto aspect-[360/880] max-w-sm lg:hidden">
+      <svg aria-hidden viewBox={`0 0 ${MW} ${MH}`} className="absolute inset-0 h-full w-full">
+        <defs>
+          <linearGradient
+            id="eco-line-m"
+            gradientUnits="userSpaceOnUse"
+            x1="0"
+            y1="120"
+            x2="0"
+            y2="740"
+          >
+            <stop offset="0" stopColor="#8fd694" stopOpacity="0.25" />
+            <stop offset="0.5" stopColor="#f5b82e" stopOpacity="0.8" />
+            <stop offset="1" stopColor="#8fd694" stopOpacity="0.25" />
+          </linearGradient>
+        </defs>
+        {M_NODES.map((n, i) => (
+          <g key={n.id}>
+            <path d={n.path} fill="none" stroke="url(#eco-line-m)" strokeWidth="1.6" />
+            {(n.flow === "in" || n.flow === "both") && (
+              <circle r="3.5" fill="#f5b82e">
+                <animateMotion
+                  dur="3s"
+                  begin={`-${i * 0.5}s`}
+                  repeatCount="indefinite"
+                  path={n.path}
+                  {...(n.id === "espace-agent" ? {} : REVERSE)}
+                />
+              </circle>
+            )}
+            {(n.flow === "out" || n.flow === "both") && (
+              <circle r="3.5" fill="#8fd694">
+                <animateMotion
+                  dur="3s"
+                  begin={`-${i * 0.5 + 1.5}s`}
+                  repeatCount="indefinite"
+                  path={n.path}
+                  {...(n.id === "espace-agent" ? REVERSE : {})}
+                />
+              </circle>
+            )}
+          </g>
+        ))}
+        {M_SOURCES.map(([x, y], i) => {
+          const left = x < MHUB[0];
+          const d = `M${left ? x + 20 : x - 20} ${y} C ${left ? 70 : 290} ${y}, ${left ? 76 : 284} ${(y + MHUB[1]) / 2}, ${left ? 88 : 272} ${(y + MHUB[1]) / 2}`;
+          return (
+            <g key={i}>
+              <path
+                d={d}
+                fill="none"
+                stroke="#8fd694"
+                strokeOpacity="0.4"
+                strokeWidth="1.2"
+                strokeDasharray="3 5"
+              />
+              <circle r="2.5" fill="#8fd694">
+                <animateMotion
+                  dur="2.4s"
+                  begin={`-${i * 0.4}s`}
+                  repeatCount="indefinite"
+                  path={d}
+                />
+              </circle>
+            </g>
+          );
+        })}
+      </svg>
+
+      <span className="absolute -translate-x-1/2 -translate-y-1/2" style={mat(180, 18)}>
+        <Caption gold>Sur le terrain</Caption>
+      </span>
+      <div className="absolute -translate-x-1/2 -translate-y-1/2" style={mat(MHUB[0], MHUB[1])}>
+        <Core size="sm" />
       </div>
+      {M_NODES.map((n) => (
+        <MiniNode key={n.id} space={spaceOf(n.id)} style={mat(n.at[0], n.at[1])} />
+      ))}
+      {SOURCES.map((s, i) => {
+        const [x, y] = M_SOURCES[i] ?? [0, 0];
+        return (
+          <span
+            key={s.label}
+            className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1"
+            style={mat(x, y + 14)}
+          >
+            <span className="grid size-9 place-items-center rounded-full border border-line-dark bg-forest-deep/85">
+              <s.icon className="size-4 text-leaf-glow" aria-hidden />
+            </span>
+            <span className="text-[0.62rem] font-medium whitespace-nowrap text-on-dark-soft">
+              {s.label}
+            </span>
+          </span>
+        );
+      })}
+      <span
+        className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap"
+        style={mat(180, 862)}
+      >
+        <Caption gold>Pilotage et preuve</Caption>
+      </span>
     </div>
   );
 }
