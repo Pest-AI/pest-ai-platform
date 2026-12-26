@@ -1,13 +1,14 @@
-import { Database, EyeOff, KeyRound, ShieldCheck, Smartphone, UserCheck } from "lucide-react";
-import { FieldPhones } from "@/components/clients/visuals";
+import {
+  Database,
+  EyeOff,
+  FileCheck2,
+  History,
+  KeyRound,
+  ShieldCheck,
+  Share2,
+  UserCheck,
+} from "lucide-react";
 import { Eyebrow, Reveal } from "@/components/landing/shared";
-
-const FIELD = [
-  "Fonctionne sans réseau : les saisies partent à la synchronisation.",
-  "Connexion rapide par code PIN sur le téléphone de l'agent.",
-  "Diagnostic photo des maladies et ravageurs, revu par les agronomes.",
-  "SMS de conseil aux producteurs qui l'ont accepté.",
-];
 
 const TRUST = [
   {
@@ -28,46 +29,43 @@ const TRUST = [
   {
     icon: Database,
     title: "Données sauvegardées",
-    text: "La base de données est sauvegardée automatiquement chaque jour.",
+    text: "La base de données est sauvegardée automatiquement chaque jour, en dehors du serveur principal.",
+  },
+  {
+    icon: Share2,
+    title: "Partage décidé par la coopérative",
+    text: "Une ONG ne voit les parcelles d'une coopérative que si celle-ci l'autorise ; elle peut retirer cet accord à tout moment.",
+  },
+  {
+    icon: History,
+    title: "Consultations enregistrées",
+    text: "Chaque consultation détaillée et chaque changement important sont inscrits dans un journal.",
+  },
+  {
+    icon: FileCheck2,
+    title: "Valeurs vérifiées",
+    text: "Une valeur déclarée exige une pièce justificative et la validation d'une seconde personne ; une valeur calculée ne se modifie pas à la main.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Validation agronomique",
+    text: "Aucun diagnostic ni conseil phytosanitaire ne part vers un producteur sans la validation d'un agronome.",
   },
 ];
 
-/** Page Produit : l'application terrain, puis la sécurité et la protection des données. */
+/** Page Produit : la sécurité, la protection et la gouvernance des données. */
 export function Trust() {
   return (
     <>
-      <section className="bg-mist px-5 py-20 md:px-10 md:py-28">
-        <div className="mx-auto grid max-w-[88rem] items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
-          <Reveal>
-            <Eyebrow>
-              <Smartphone className="size-4" aria-hidden /> L'application terrain
-            </Eyebrow>
-            <h2 className="mt-5 text-4xl leading-[1.05] md:text-5xl">
-              Pensée pour les agents, là où le réseau ne passe pas.
-            </h2>
-            <ul className="mt-8 space-y-4">
-              {FIELD.map((f) => (
-                <li key={f} className="flex gap-3 text-lg leading-snug text-ink-soft">
-                  <ShieldCheck className="mt-1 size-5 shrink-0 text-leaf" aria-hidden />
-                  {f}
-                </li>
-              ))}
-            </ul>
-          </Reveal>
-          <Reveal delay={120}>
-            <FieldPhones />
-          </Reveal>
-        </div>
-      </section>
       <section
         id="donnees"
         className="scroll-mt-24 bg-forest-deep px-5 py-20 text-on-dark md:px-10 md:py-28"
       >
         <div className="mx-auto max-w-[88rem]">
           <Reveal className="max-w-3xl">
-            <Eyebrow tone="light">Sécurité et données</Eyebrow>
+            <Eyebrow tone="light">Sécurité et gouvernance des données</Eyebrow>
             <h2 className="mt-5 text-4xl leading-[1.05] md:text-5xl">
-              Les données des producteurs restent protégées.
+              Les données restent protégées, leur partage reste maîtrisé.
             </h2>
           </Reveal>
           <div className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-4">

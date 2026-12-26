@@ -488,3 +488,18 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+@keyframes progress {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+@keyframes dash {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
