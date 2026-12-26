@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { Eyebrow, Reveal } from "@/components/landing/shared";
 
 /** Modules de la feuille de route, pas encore livrés (lot Site 3b). */
-const UPCOMING = new Set(["AgroShield", "Fary"]);
+const STATUS: Record<string, string> = { AgroShield: "En préparation", SFA: "En déploiement" };
 
 type Item = { icon: LucideIcon; name: string; role: string; text: string; core?: boolean };
 
@@ -69,7 +69,7 @@ const LAYERS: { title: string; subtitle: string; items: Item[] }[] = [
         icon: MessageCircle,
         name: "Fary",
         role: "Restituer",
-        text: "Une interface vocale et conversationnelle, dans les langues des producteurs.",
+        text: "La voix de PEST AI : les conseils lus en wolof dans l'application du producteur,.",
       },
     ],
   },
@@ -120,9 +120,9 @@ function Card({ it }: { it: Item }) {
       </div>
       <h3 className="mt-8 flex flex-wrap items-center gap-3 text-2xl leading-tight">
         {it.name}
-        {UPCOMING.has(it.name) ? (
+        {STATUS[it.name] ? (
           <span className="rounded-full border border-current/30 px-2.5 py-0.5 text-xs font-semibold normal-case opacity-80">
-            En préparation
+            {STATUS[it.name]}
           </span>
         ) : null}
       </h3>
