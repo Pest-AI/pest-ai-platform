@@ -136,6 +136,7 @@
   --animate-scan: scan 7s cubic-bezier(0.45, 0, 0.55, 1) infinite;
   --animate-sweep: sweep 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
   --animate-halo: halo 1.6s ease-out infinite;
+  --animate-click: click 0.5s ease-out both;
 }
 
 :root {
@@ -432,6 +433,26 @@
   }
 }
 
+@keyframes voicebar {
+  from {
+    transform: scaleY(0.35);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes click {
+  from {
+    opacity: 0.85;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
 @keyframes rise {
   from {
     opacity: 0;
@@ -465,5 +486,20 @@
   * {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+}
+
+@keyframes progress {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+@keyframes dash {
+  to {
+    stroke-dashoffset: -28;
   }
 }

@@ -9,15 +9,15 @@ import { PageHeader, Stat, StatRow } from "@/components/app-shell";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
 import { canEdit, getKnowledgeAccess } from "@/lib/knowledge";
-import { ISSUE_TYPES, STATUS } from "@/lib/knowledge-labels";
+import { ISSUE_TYPES } from "@/lib/knowledge-labels";
 import { WORKSPACE_COOKIE  } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 import { EntryDialog, ImportInitialButton } from "./entry-dialogs";
-import { QueryFilterSelect } from "@/components/query-filter-select";
 import { KnowledgeIssuesClient } from "./knowledge-issues-client";
 import { CultureFilter, cultureParam } from "./culture-filter";
 import { KnowledgeGuide } from "./guide";
+import { CultureSelect } from "./selection-culture";
 import { KnowledgeShell } from "./shell";
 
 export const metadata: Metadata = { title: "Base de connaissances" };

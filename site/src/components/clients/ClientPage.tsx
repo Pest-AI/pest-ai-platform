@@ -19,6 +19,8 @@ export type ClientPageProps = {
   /** `wide` : visuel sur toute la largeur, sous le texte (écrans riches comme le SFA). */
   proof: { title: string; text: string; visual: ReactNode; wide?: boolean };
   second?: { eyebrow: string; title: string; text: string; points: string[]; visual: ReactNode };
+  /** Démonstration animée sous le titre (film de la plateforme). */
+  demo?: ReactNode;
   includedTitle: string;
   included: string[];
   ctaTitle: string;
@@ -62,6 +64,7 @@ export function ClientPage(p: ClientPageProps) {
               </GhostLink>
             </div>
           </div>
+          {p.demo ? <div className="mt-16 md:mt-20">{p.demo}</div> : null}
         </div>
       </section>
 

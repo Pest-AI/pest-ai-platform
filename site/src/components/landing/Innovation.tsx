@@ -8,6 +8,7 @@ import {
   Fingerprint,
   MessageSquareText,
   Radar,
+  Satellite,
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
@@ -36,7 +37,7 @@ const DIAGNOSTIC: { icon: LucideIcon; title: string; text: string }[] = [
   },
 ];
 
-const CAPABILITIES: { icon: LucideIcon; title: string; text: string; upcoming?: boolean }[] = [
+const CAPABILITIES: { icon: LucideIcon; title: string; text: string; status?: string }[] = [
   {
     icon: FlaskConical,
     title: "Analyse du sol",
@@ -53,16 +54,21 @@ const CAPABILITIES: { icon: LucideIcon; title: string; text: string; upcoming?: 
     text: "Prévisions météo locales et alertes du jour envoyées aux producteurs, dans l'app ou par SMS ; alertes de zone émises par les agronomes.",
   },
   {
-    icon: Radar,
-    title: "AgroShield",
-    text: "Stations de mesure au champ pour donner l'alerte avant que les dégâts ne soient visibles.",
-    upcoming: true,
+    icon: Satellite,
+    title: "Suivi satellite",
+    text: "Vigueur de la végétation et stress hydrique de chaque parcelle, à chaque passage Sentinel-2 ; les recommandations sont validées par un agronome.",
+    status: "En déploiement",
   },
   {
     icon: AudioLines,
     title: "Fary, la voix",
-    text: "Des conseils vocaux en wolof et en pulaar, pour les producteurs qui ne lisent pas.",
-    upcoming: true,
+    text: "Les conseils lus à voix haute en wolof dans l'application du producteur, pour ceux qui ne lisent pas.",
+  },
+  {
+    icon: Radar,
+    title: "AgroShield",
+    text: "Stations de mesure au champ pour donner l'alerte avant que les dégâts ne soient visibles.",
+    status: "En préparation",
   },
 ];
 
@@ -81,7 +87,7 @@ export function Innovation() {
           </h2>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-on-dark-soft">
             Une base de connaissances sur les maladies, les ravageurs et les sols de la Vallée du
-            fleuve et des Niayes, tenue par l'équipe agronomique de PEST AI. L'IA s'en sert ; les
+            fleuve Sénégal, tenue par l'équipe agronomique de PEST AI. L'IA s'en sert ; les
             agronomes décident.
           </p>
         </Reveal>
@@ -108,7 +114,7 @@ export function Innovation() {
           </ol>
         </Reveal>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {CAPABILITIES.map((c, i) => (
             <Reveal
               key={c.title}
@@ -119,9 +125,9 @@ export function Innovation() {
                 <c.icon className="size-5" aria-hidden />
               </span>
               <h3 className="mt-6 text-lg leading-snug">{c.title}</h3>
-              {c.upcoming ? (
+              {c.status ? (
                 <span className="mt-2 inline-block rounded-full border border-line-dark px-2.5 py-0.5 text-xs font-semibold text-on-dark-soft">
-                  En préparation
+                  {c.status}
                 </span>
               ) : null}
               <p className="mt-3 text-[0.95rem] leading-relaxed text-on-dark-soft">{c.text}</p>
