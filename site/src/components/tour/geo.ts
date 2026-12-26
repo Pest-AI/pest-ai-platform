@@ -35,8 +35,8 @@ export const CENTER: [number, number] = [-16.131, 16.2705];
 
 export const CROP_COLOR: Record<Crop, string> = {
   riz: "#3a9442",
-  oignon: "#e8aa17",
-  tomate: "#e07a5f",
+  oignon: "#8b5cf6",
+  tomate: "#d64545",
 };
 export const CROP_LABEL: Record<Crop, string> = { riz: "Riz", oignon: "Oignon", tomate: "Tomate" };
 

@@ -37,7 +37,16 @@ function OngPage() {
         "Chaque chiffre relié à sa source, avec les pièces justificatives.",
         "Des chiffres agrégés, masqués sous 5 personnes : aucun nom ne sort.",
       ]}
-      demo={<HeroFilm scenes={ONG_SCENES} />}
+      demo={
+        <HeroFilm
+          scenes={ONG_SCENES}
+          ending={[
+            "Chaque programme suivi.",
+            "Chaque résultat prouvé.",
+            "Du terrain au rapport du bailleur, sans aucun nom de producteur.",
+          ]}
+        />
+      }
       benefitsTitle="Du temps gagné sur le suivi-évaluation, et des chiffres solides."
       benefits={[
         {
