@@ -1,4 +1,4 @@
-import { Check, KeyRound, ShieldCheck } from "lucide-react";
+import { Check } from "lucide-react";
 import { Eyebrow, Reveal } from "@/components/landing/shared";
 import { cn } from "@/lib/utils";
 import { Laptop, PhoneGroup } from "./Devices";
@@ -73,25 +73,6 @@ export function Spaces() {
             );
           })}
         </div>
-
-        <Reveal className="mt-6 flex flex-col gap-5 rounded-[2rem] bg-forest-deep p-6 text-on-dark md:flex-row md:items-center md:p-10">
-          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-sun text-sun-foreground">
-            <KeyRound className="size-5" aria-hidden />
-          </span>
-          <div className="flex-1">
-            <h3 className="text-2xl">
-              Et la console PEST AI, pour l'équipe qui opère la plateforme
-            </h3>
-            <p className="mt-2 leading-relaxed text-on-dark-soft">
-              Ouverture des coopératives et des programmes en pages guidées, affectation des agents
-              et des agronomes, contrats et offres, consommation et coûts, journal d'audit. Accès
-              protégé par une double authentification.
-            </p>
-          </div>
-          <span className="flex items-center gap-2 text-sm font-semibold text-sun">
-            <ShieldCheck className="size-4" aria-hidden /> Réservée à l'équipe PEST AI
-          </span>
-        </Reveal>
       </div>
     </section>
   );

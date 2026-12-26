@@ -45,7 +45,7 @@ const STEPS = [
   },
   {
     title: "Ouverture",
-    text: "PEST AI ouvre l'espace et affecte l'équipe : gérant, agronome référent, agents terrain.",
+    text: "Depuis sa console, PEST AI ouvre l'espace et affecte l'équipe : gérant, agronome référent, agents terrain.",
   },
   {
     title: "Enrôlement",
