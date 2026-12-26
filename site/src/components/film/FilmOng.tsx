@@ -282,6 +282,163 @@ function Crops({ crops, size = 18 }: { crops: CropKey[]; size?: number }) {
   );
 }
 
+/* ---------- Graphiques ---------- */
+
+type Part = { label: string; value: number; color: string; crop?: CropKey };
+
+/** Anneau : une part par segment, 2 px de surface entre les segments. */
+function Donut({
+  parts,
+  size = 92,
+  thick = 15,
+  center,
+  sub,
+}: {
+  parts: Part[];
+  size?: number;
+  thick?: number;
+  center: string;
+  sub: string;
+}) {
+  const total = parts.reduce((a, p) => a + p.value, 0);
+  const r = (size - thick) / 2;
+  const c = 2 * Math.PI * r;
+  let acc = 0;
+  return (
+    <span
+      className="relative inline-grid shrink-0 place-items-center"
+      style={{ width: size, height: size }}
+    >
+      <svg
+        viewBox={`0 0 ${size} ${size}`}
+        width={size}
+        height={size}
+        className="-rotate-90"
+        aria-hidden
+      >
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke="#e8efe8"
+          strokeWidth={thick}
+        />
+        {parts.map((p) => {
+          const len = (p.value / total) * c;
+          const el = (
+            <circle
+              key={p.label}
+              cx={size / 2}
+              cy={size / 2}
+              r={r}
+              fill="none"
+              stroke={p.color}
+              strokeWidth={thick}
+              strokeDasharray={`${Math.max(0, len - 2)} ${c}`}
+              strokeDashoffset={-acc}
+            />
+          );
+          acc += len;
+          return el;
+        })}
+      </svg>
+      <span className="absolute text-center leading-tight">
+        <b className="block text-[14px]">{center}</b>
+        <span className="block text-[8.5px] text-os-muted">{sub}</span>
+      </span>
+    </span>
+  );
+}
+
+function Legend({ parts, unit = "" }: { parts: Part[]; unit?: string }) {
+  const total = parts.reduce((a, p) => a + p.value, 0);
+  return (
+    <div className="min-w-0 flex-1 space-y-1">
+      {parts.map((p) => (
+        <p key={p.label} className="flex items-center gap-1.5 text-[10.5px]">
+          {p.crop ? (
+            <CropIcon crop={p.crop} size={16} />
+          ) : (
+            <span className="size-2.5 shrink-0 rounded-full" style={{ background: p.color }} />
+          )}
+          <span className="flex-1 truncate">{p.label}</span>
+          <b>
+            {p.value.toLocaleString("fr-FR")}
+            {unit}
+          </b>
+          <span className="w-8 text-right text-os-muted">
+            {Math.round((p.value / total) * 100)} %
+          </span>
+        </p>
+      ))}
+    </div>
+  );
+}
+
+const cropParts = (rows: [CropKey, number][]): Part[] =>
+  rows.map(([k, v]) => ({
+    label: CROP_META[k].label,
+    value: v,
+    color: CROP_META[k].color,
+    crop: k,
+  }));
+
+/** Colonnes groupées : une couleur par série, légende au-dessus. */
+function Columns({
+  labels,
+  series,
+  height = 92,
+}: {
+  labels: string[];
+  series: { name: string; color: string; values: number[] }[];
+  height?: number;
+}) {
+  const max = Math.max(...series.flatMap((s) => s.values));
+  return (
+    <div>
+      <div className="mb-1 flex gap-3 text-[9.5px] text-os-muted">
+        {series.map((s) => (
+          <span key={s.name} className="flex items-center gap-1">
+            <span className="size-2 rounded-sm" style={{ background: s.color }} /> {s.name}
+          </span>
+        ))}
+      </div>
+      <div className="flex items-end gap-2" style={{ height }}>
+        {labels.map((l, i) => (
+          <span key={l} className="flex h-full flex-1 flex-col items-center justify-end gap-0.5">
+            <span
+              className="flex w-full items-end justify-center gap-[2px]"
+              style={{ height: height - 14 }}
+            >
+              {series.map((s) => (
+                <span
+                  key={s.name}
+                  className="w-full max-w-[12px] rounded-t-[3px]"
+                  style={{ height: `${((s.values[i] ?? 0) / max) * 100}%`, background: s.color }}
+                />
+              ))}
+            </span>
+            <span className="text-[8.5px] text-os-muted">{l}</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Barre empilée à 100 % (une ligne). */
+function Stack({ parts }: { parts: Part[] }) {
+  const total = parts.reduce((a, p) => a + p.value, 0);
+  return (
+    <span className="flex h-3 w-full gap-[2px] overflow-hidden rounded-full">
+      {parts.map((p) => (
+        <span key={p.label} style={{ width: `${(p.value / total) * 100}%`, background: p.color }} />
+      ))}
+    </span>
+  );
+}
+
 /* ---------- 1. Accueil du programme ---------- */
 
 function Accueil() {
@@ -308,7 +465,7 @@ function Accueil() {
             </Card>
           ))}
         </div>
-        <div className="grid grid-cols-[1.4fr_1fr] gap-3">
+        <div className="grid grid-cols-[1.15fr_1fr_0.95fr] gap-3">
           <Card className="space-y-2 py-3">
             <p className="flex justify-between text-[13px] font-bold">
               À surveiller <span className="text-os-muted">3</span>
@@ -340,23 +497,66 @@ function Accueil() {
               </div>
             ))}
           </Card>
-          <Card className="space-y-1.5 py-3 text-[11px]">
-            <p className="text-[13px] font-bold">Le programme</p>
-            {[
-              ["Bailleur", "Fonds Agri-Climat"],
-              ["Période", "01/07/2026 – 30/06/2028"],
-              ["Indicateurs", "7 · 5 calculés, 2 déclarés"],
-              ["Prochain rapport", "31/12/2026"],
-            ].map(([k, v]) => (
-              <p key={k} className="flex justify-between">
-                <span className="text-os-muted">{k}</span>
-                <b>{v}</b>
+          <Card className="space-y-2 py-3">
+            <p className="text-[13px] font-bold">Surfaces par culture</p>
+            <div className="flex items-center gap-3">
+              <Donut
+                parts={cropParts([
+                  ["riz", 388],
+                  ["oignon", 121],
+                  ["tomate", 64],
+                  ["mais", 27],
+                  ["piment", 12],
+                ])}
+                center="612 ha"
+                sub="suivis"
+              />
+              <Legend
+                parts={cropParts([
+                  ["riz", 388],
+                  ["oignon", 121],
+                  ["tomate", 64],
+                  ["mais", 27],
+                  ["piment", 12],
+                ])}
+                unit=" ha"
+              />
+            </div>
+          </Card>
+          <Card className="space-y-2 py-3">
+            <p className="text-[13px] font-bold">Indicateurs</p>
+            <div className="flex items-center gap-3">
+              <Donut
+                parts={[
+                  { label: "Atteints", value: 1, color: "#184429" },
+                  { label: "En bonne voie", value: 4, color: "#3a9442" },
+                  { label: "À surveiller", value: 2, color: "#e8aa17" },
+                ]}
+                size={80}
+                thick={13}
+                center="7"
+                sub="indicateurs"
+              />
+              <Legend
+                parts={[
+                  { label: "Atteints", value: 1, color: "#184429" },
+                  { label: "En bonne voie", value: 4, color: "#3a9442" },
+                  { label: "À surveiller", value: 2, color: "#e8aa17" },
+                ]}
+              />
+            </div>
+            <div className="space-y-1 pt-0.5">
+              <p className="flex justify-between text-[10px] text-os-muted">
+                <span>Femmes 46 %</span>
+                <span>Hommes 54 %</span>
               </p>
-            ))}
-            <p className="flex justify-between">
-              <span className="text-os-muted">Statut</span>
-              <span className="font-bold text-os-leaf">● En cours</span>
-            </p>
+              <Stack
+                parts={[
+                  { label: "Femmes", value: 46, color: "#e8aa17" },
+                  { label: "Hommes", value: 54, color: "#184429" },
+                ]}
+              />
+            </div>
           </Card>
         </div>
         <Card className="p-0">
@@ -804,37 +1004,59 @@ function FicheCoop({ scroll }: { scroll: number }) {
           <div className="grid grid-cols-3 gap-2.5">
             <Card className="space-y-2 py-3">
               <p className="text-[12.5px] font-bold">Production par culture</p>
+              <div className="flex items-center gap-2.5">
+                <Donut
+                  parts={cropParts([
+                    ["riz", 121],
+                    ["tomate", 38],
+                    ["oignon", 25],
+                  ])}
+                  size={80}
+                  thick={13}
+                  center="184 ha"
+                  sub="cultivés"
+                />
+                <Legend
+                  parts={cropParts([
+                    ["riz", 121],
+                    ["tomate", 38],
+                    ["oignon", 25],
+                  ])}
+                  unit=" ha"
+                />
+              </div>
               {(
                 [
-                  ["riz", "Riz · 121 ha", "6,2 t/ha", 92, "Référence Vallée 5,4 t/ha"],
-                  ["tomate", "Tomate · 38 ha", "18 t/ha", 72, "Référence 20 t/ha"],
-                  ["oignon", "Oignon · 25 ha", "masqué", 0, "Moins de 5 récoltes déclarées"],
+                  ["riz", "Riz", "6,2 t/ha", 92, "réf. 5,4"],
+                  ["tomate", "Tomate", "18 t/ha", 72, "réf. 20"],
                 ] as [CropKey, string, string, number, string][]
               ).map(([c, n, v, pct, x]) => (
                 <div key={c} className="flex items-center gap-2">
-                  <CropIcon crop={c} size={24} />
+                  <CropIcon crop={c} size={18} />
                   <div className="flex-1 space-y-0.5">
-                    <p className="flex justify-between text-[10.5px] font-bold">
-                      {n} <span>{v}</span>
+                    <p className="flex justify-between text-[10px] font-bold">
+                      {n} · rendement{" "}
+                      <span>
+                        {v} <span className="font-normal text-os-muted">{x}</span>
+                      </span>
                     </p>
                     <Bar pct={pct} color="#e8aa17" />
-                    <p className="text-[9px] text-os-muted">{x}</p>
                   </div>
                 </div>
               ))}
             </Card>
-            <Card className="py-3">
+            <Card className="space-y-1 py-3">
               <p className="text-[12.5px] font-bold">Activité terrain</p>
-              <p className="text-[9.5px] text-os-muted">visites par semaine</p>
-              <div className="mt-2 flex h-[96px] items-end gap-1.5">
-                {weeks.map((w, i) => (
-                  <span key={i} className="flex flex-1 flex-col items-center gap-0.5">
-                    <span className="text-[8.5px] font-bold">{w}</span>
-                    <span className="w-full rounded-t bg-os-leaf" style={{ height: w * 1.9 }} />
-                    <span className="text-[8.5px] text-os-muted">S{i + 1}</span>
-                  </span>
-                ))}
-              </div>
+              <p className="text-[9.5px] text-os-muted">par semaine, 8 dernières semaines</p>
+              <Columns
+                labels={["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8"]}
+                series={[
+                  { name: "Visites", color: "#184429", values: weeks },
+                  { name: "Diagnostics", color: "#e8aa17", values: [2, 4, 3, 1, 3, 2, 4, 2] },
+                  { name: "Demandes d'aide", color: "#8cc43f", values: [5, 6, 4, 7, 3, 5, 6, 8] },
+                ]}
+                height={118}
+              />
             </Card>
             <Card className="space-y-2 py-3">
               <p className="text-[12.5px] font-bold">Comparaison avec le programme</p>
@@ -924,7 +1146,7 @@ function Parcelles({ agroid }: { agroid: boolean }) {
 
 type Ind = [string, string, "Calculé" | "Déclaré", string, string, string, number, string];
 const INDS: Ind[] = [
-  ["I.1", "Rendement moyen · Riz (t/ha)", "Calculé", "4,6", "6", "6,1", 93, "En bonne voie"],
+  ["I.1", "Rendement moyen · Riz (t/ha)", "Calculé", "4,6", "6", "6,1", 100, "Atteint"],
   [
     "I.2",
     "Production des producteurs accompagnés (t)",
@@ -969,12 +1191,60 @@ function Cadre() {
         sub="7 indicateurs : la valeur de départ, la cible fin 2028 et où vous en êtes."
       />
       <div className="-mt-9 space-y-2.5 px-6">
-        <Card className="flex gap-4 py-2.5 text-[11px]">
-          <b>Tous · 7</b>
-          <span className="text-os-muted">Calculés par PEST AI · 5</span>
-          <span className="text-os-muted">Déclarés · 2</span>
-          <span className="text-[#8a5a00]">● À regarder · 2</span>
-        </Card>
+        <div className="grid grid-cols-[1fr_1fr_1.3fr] gap-2.5">
+          <Card className="flex items-center gap-3 py-2">
+            <Donut
+              parts={[
+                { label: "Atteint", value: 1, color: "#184429" },
+                { label: "En bonne voie", value: 4, color: "#3a9442" },
+                { label: "À surveiller", value: 2, color: "#e8aa17" },
+              ]}
+              size={58}
+              thick={10}
+              center="7"
+              sub=""
+            />
+            <Legend
+              parts={[
+                { label: "En bonne voie", value: 4, color: "#3a9442" },
+                { label: "À surveiller", value: 2, color: "#e8aa17" },
+                { label: "Atteint", value: 1, color: "#184429" },
+              ]}
+            />
+          </Card>
+          <Card className="flex items-center gap-3 py-2">
+            <Donut
+              parts={[
+                { label: "Calculés par PEST AI", value: 5, color: "#184429" },
+                { label: "Déclarés par l'ONG", value: 2, color: "#b0dbb4" },
+              ]}
+              size={58}
+              thick={10}
+              center="5/7"
+              sub=""
+            />
+            <Legend
+              parts={[
+                { label: "Calculés", value: 5, color: "#184429" },
+                { label: "Déclarés", value: 2, color: "#b0dbb4" },
+              ]}
+            />
+          </Card>
+          <Card className="space-y-1.5 py-2.5">
+            <p className="flex justify-between text-[11px] font-bold">
+              Avancement moyen du programme <span>77 %</span>
+            </p>
+            <Stack
+              parts={[
+                { label: "Fait", value: 77, color: "#3a9442" },
+                { label: "Reste", value: 23, color: "#e8efe8" },
+              ]}
+            />
+            <p className="text-[9.5px] text-os-muted">
+              Mi-parcours : 6 mois écoulés sur 24 · prochain rapport le 31/12/2026
+            </p>
+          </Card>
+        </div>
         <Card className="p-0">
           <div className="grid grid-cols-[0.4fr_2.4fr_0.8fr_0.6fr_0.6fr_0.7fr_1.3fr_1fr] gap-2 border-b border-os-line px-4 py-2 text-[10.5px] font-bold text-os-muted">
             <span>Code</span>
@@ -1002,10 +1272,18 @@ function Cadre() {
               <b>{a}</b>
               <span className="flex items-center gap-1.5">
                 <Bar pct={pct} color={pct < 60 ? "#e8aa17" : "#3a9442"} />
-                <span className="text-[9.5px] text-os-muted">{pct} %</span>
+                <span className="text-[9.5px] whitespace-nowrap text-os-muted">{pct} %</span>
               </span>
               <span className="text-right">
-                <Pill tone={st === "En bonne voie" ? "ok" : st === "À saisir" ? "warn" : "warn"}>
+                <Pill
+                  tone={
+                    st === "En bonne voie" || st === "Atteint"
+                      ? "ok"
+                      : st === "À saisir"
+                        ? "warn"
+                        : "warn"
+                  }
+                >
                   {st}
                 </Pill>
               </span>
@@ -1110,20 +1388,28 @@ function Indicateur() {
           </Card>
           <Card className="space-y-1.5 py-3">
             <p className="text-[12.5px] font-bold">Par sexe</p>
-            {(
-              [
-                ["Femmes", "6,0", 88],
-                ["Hommes", "6,2", 92],
-              ] as [string, string, number][]
-            ).map(([n, v, p]) => (
-              <div key={n} className="space-y-0.5">
-                <p className="flex justify-between text-[10.5px]">
-                  <span>{n}</span>
-                  <b>{v} t/ha</b>
+            <div className="flex items-center gap-3">
+              <Donut
+                parts={[
+                  { label: "Femmes", value: 189, color: "#e8aa17" },
+                  { label: "Hommes", value: 223, color: "#184429" },
+                ]}
+                size={74}
+                thick={12}
+                center="412"
+                sub="récoltes"
+              />
+              <div className="flex-1 space-y-1.5 text-[10.5px]">
+                <p className="flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-full bg-os-gold" />
+                  <span className="flex-1">Femmes · 189</span> <b>6,0 t/ha</b>
                 </p>
-                <Bar pct={p} color="#e8aa17" />
+                <p className="flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-full bg-os-forest" />
+                  <span className="flex-1">Hommes · 223</span> <b>6,2 t/ha</b>
+                </p>
               </div>
-            ))}
+            </div>
             <p className="pt-1 text-[9.5px] text-os-muted">
               Source : 412 récoltes de riz confirmées par les agents, campagne hivernage 2027.
             </p>
@@ -1252,120 +1538,405 @@ function Valeur({ step }: { step: number }) {
   );
 }
 
-/* ---------- 8. Rapport bailleur ---------- */
+/* ---------- 8. Rapport bailleur : l'aperçu du PDF (même mise en page que l'export) ---------- */
 
-function Rapport({ step }: { step: number }) {
-  const rows: [string, string, string, string, string][] = [
-    ["I.1", "Rendement moyen · Riz", "4,6", "6", "6,1 t/ha"],
-    ["P.1", "Producteurs accompagnés", "0", "1 100", "1 064"],
-    ["P.2", "Parcelles avec AgroID", "0", "1 050", "1 012"],
-    ["P.3", "Visites de conseil", "0", "2 400", "1 380"],
-    ["P.4", "Sessions de formation", "0", "48", "18"],
+const PDF_INK = "#10231a";
+const PDF_GREEN = "#2b7334";
+
+function PdfPage({
+  n,
+  children,
+  cover = false,
+}: {
+  n: number;
+  children: ReactNode;
+  cover?: boolean;
+}) {
+  return (
+    <div
+      className="relative h-[424px] w-[300px] shrink-0 overflow-hidden bg-white shadow-[0_10px_30px_-12px_rgba(0,0,0,0.35)] ring-1 ring-black/5"
+      style={{ color: PDF_INK }}
+    >
+      {children}
+      {!cover && (
+        <div className="absolute inset-x-[20px] bottom-[12px] flex justify-between text-[5.5px] text-os-muted">
+          <span>
+            Rapport trimestriel T4 2026 · Riz résilient Vallée du fleuve · ONG Sahel Résilience
+          </span>
+          <b className="text-os-gold-deep">{n} / 6</b>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Eyebrow({ children, gold = false }: { children: ReactNode; gold?: boolean }) {
+  return (
+    <p
+      className="text-[6px] font-bold tracking-[0.2em] uppercase"
+      style={{ color: gold ? "#e8aa17" : PDF_GREEN }}
+    >
+      {children}
+    </p>
+  );
+}
+
+function Chip({ tone, children }: { tone: "ok" | "way" | "late"; children: ReactNode }) {
+  const c = {
+    ok: "border-[#3a9442] text-[#215c2b]",
+    way: "border-[#c5d2c6] text-[#215c2b]",
+    late: "border-os-gold text-[#8a6200]",
+  }[tone];
+  return (
+    <span
+      className={cn(
+        "rounded-full border px-1.5 py-[1px] text-[5.5px] font-bold whitespace-nowrap",
+        c,
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+function Cover({ frozen }: { frozen: boolean }) {
+  return (
+    <PdfPage n={1} cover>
+      <div className="h-[188px] bg-[#0f2e1b] px-[20px] pt-[20px] text-white">
+        <div className="flex items-center gap-2">
+          <span className="grid size-[16px] place-items-center rounded-[4px] bg-white">
+            <img src="/images/pest-ai-mark.png" alt="" className="h-[11px]" />
+          </span>
+          <span className="leading-none">
+            <b className="block text-[9px]">
+              PEST AI <span className="text-os-gold">OS</span>
+            </b>
+            <span className="text-[5px] text-os-brand-200">Données agrégées du programme</span>
+          </span>
+        </div>
+        <div className="mt-[26px]">
+          <Eyebrow gold>Rapport au bailleur</Eyebrow>
+        </div>
+        <p className="mt-1.5 text-[19px] leading-[1.1] font-bold">Rapport trimestriel T4 2026</p>
+        <p className="mt-2 text-[7.5px] text-os-brand-200">{PROGRAM} · ONG Sahel Résilience</p>
+        <p className="mt-0.5 text-[6px]">
+          Période du 1er octobre au 31 décembre 2026 · pour Fonds Agri-Climat
+        </p>
+      </div>
+      <div className="px-[20px] pt-[14px]">
+        <Eyebrow>Le programme</Eyebrow>
+        <div className="mt-1.5">
+          {[
+            ["Organisation porteuse", "ONG Sahel Résilience"],
+            ["Zone", "Département de Podor"],
+            ["Durée du programme", "1er juillet 2026 – 30 juin 2028"],
+            ["Coopératives", "CR Diamel, Coop. Guédé, GIE Démette, Union Dodel"],
+            ["Indicateurs suivis", "7"],
+            ["Rapport", frozen ? "figé le 26 décembre 2026" : "brouillon, chiffres non figés"],
+          ].map(([k, v]) => (
+            <p key={k} className="flex gap-2 border-b border-[#dfe7df] py-[3px] text-[6px]">
+              <span className="w-[62px] shrink-0 text-os-muted">{k}</span>
+              <b className="flex-1">{v}</b>
+            </p>
+          ))}
+        </div>
+        <p className="mt-2.5 border-t border-[#dfe7df] pt-1.5 text-[5.2px] leading-[1.5] text-os-muted">
+          Chiffres agrégés tirés de PEST AI OS : aucun nom, AgroID ni coordonnée ; un chiffre qui
+          porte sur moins de 5 personnes est masqué. Les valeurs déclarées sont saisies avec une
+          pièce justificative et validées par une autre personne.
+        </p>
+      </div>
+      <div className="absolute inset-x-[20px] bottom-[12px] flex justify-between text-[5px] tracking-[0.08em] text-os-muted">
+        <span>PEST AI OS · ECLIPTIX</span>
+        <span>Édité le 26/12/2026</span>
+      </div>
+    </PdfPage>
+  );
+}
+
+function CadrePage({ frozen }: { frozen: boolean }) {
+  const rows: [string, string, string, string, string, number, "ok" | "way" | "late", string][] = [
+    ["I.1", "Rendement moyen · Riz (t/ha)", "4,6", "6", "6,1", 100, "ok", "Atteint"],
+    ["I.2", "Production accompagnée (t)", "0", "4 200", "2 940", 70, "way", "En bonne voie"],
+    ["P.1", "Producteurs accompagnés", "0", "1 100", "1 064", 97, "way", "En bonne voie"],
+    ["P.2", "Parcelles avec AgroID", "0", "1 050", "1 012", 96, "way", "En bonne voie"],
+    ["P.3", "Visites de conseil", "0", "2 400", "1 380", 58, "late", "À surveiller"],
+    ["P.4", "Sessions de formation", "0", "48", "18", 38, "late", "À surveiller"],
+    ["P.5", "Femmes conseillées (%)", "0", "50", "44", 88, "way", "En bonne voie"],
   ];
   return (
-    <div className="absolute inset-0 overflow-hidden">
-      <Band
-        over="Rapports bailleurs › Nouveau rapport"
-        title="Rapport trimestriel T4 2026"
-        sub="Fonds Agri-Climat · période du 01/10/2026 au 31/12/2026"
-      />
-      <div className="-mt-9 space-y-3 px-6">
-        <Card className="flex items-center gap-3 py-2.5">
+    <PdfPage n={2}>
+      {!frozen && (
+        <span className="absolute top-[8px] right-[20px] text-[5.5px] font-bold text-[#8a6200]">
+          Brouillon : chiffres non figés
+        </span>
+      )}
+      <div className="px-[20px] pt-[20px]">
+        <Eyebrow>Résumé</Eyebrow>
+        <div className="my-1.5 border-t-[1.2px] border-[#10231a]" />
+        <p className="text-[6px] leading-[1.55] text-[#3b4a42]">
+          Au 31 décembre 2026, 1 064 producteurs sont accompagnés dans 4 coopératives, dont 46 % de
+          femmes. Le rendement moyen du riz atteint 6,1 t/ha, au-dessus de la cible de fin de
+          programme. Les visites de conseil et les formations restent en dessous de leur trajectoire
+          : un plan de rattrapage est prévu à Dodel au premier trimestre.
+        </p>
+        <div className="mt-3">
+          <Eyebrow>Cadre de résultats</Eyebrow>
+        </div>
+        <div className="my-1.5 border-t-[1.2px] border-[#10231a]" />
+        <div className="grid grid-cols-[14px_1fr_18px_22px_22px_30px_44px] gap-x-1 border-b-[1.2px] border-[#10231a] pb-0.5 text-[5px] font-bold text-os-muted">
+          <span>Code</span>
+          <span>Indicateur</span>
+          <span className="text-right">Départ</span>
+          <span className="text-right">Cible</span>
+          <span className="text-right">Résultat</span>
+          <span>Vers la cible</span>
+          <span className="text-right">État</span>
+        </div>
+        {rows.map(([c, n, d, t, r, pct, tone, st], i) => (
+          <div key={c}>
+            {(i === 0 || i === 2) && (
+              <p
+                className="pt-1.5 text-[5px] font-bold tracking-[0.15em] uppercase"
+                style={{ color: PDF_GREEN }}
+              >
+                {i === 0 ? "Impact" : "Produit"}
+              </p>
+            )}
+            <div className="grid grid-cols-[14px_1fr_18px_22px_22px_30px_44px] items-center gap-x-1 border-b border-[#dfe7df] py-[3px] text-[5.6px]">
+              <b className="text-[#215c2b]">{c}</b>
+              <span>{n}</span>
+              <span className="text-right text-os-muted">{d}</span>
+              <span className="text-right">{t}</span>
+              <b className="text-right">{r}</b>
+              <span className="block h-[3px] rounded bg-[#dfe7df]">
+                <span
+                  className="block h-full rounded"
+                  style={{ width: `${pct}%`, background: tone === "late" ? "#e8aa17" : "#184429" }}
+                />
+              </span>
+              <span className="text-right">
+                <Chip tone={tone}>{st}</Chip>
+              </span>
+            </div>
+          </div>
+        ))}
+        <p className="mt-1.5 text-[5px] text-os-muted">
+          État calculé à partir des jalons : départ, jalons annuels, cible à la fin du programme.
+        </p>
+      </div>
+    </PdfPage>
+  );
+}
+
+function IndicatorPage() {
+  const vals = [4.6, 5.4, 6.1];
+  const x = (i: number) => 18 + i * 62;
+  const y = (v: number) => 70 - ((v - 4) / 2.4) * 58;
+  return (
+    <PdfPage n={3}>
+      <div className="px-[20px] pt-[20px]">
+        <Eyebrow>Indicateurs, un par un</Eyebrow>
+        <div className="mt-2 border-t-[1.2px] border-[#10231a] pt-2">
+          <div className="flex items-start justify-between">
+            <span>
+              <p
+                className="text-[5.2px] font-bold tracking-[0.15em] uppercase"
+                style={{ color: PDF_GREEN }}
+              >
+                I.1 · calculé par PEST AI · fréquence par campagne
+              </p>
+              <p className="text-[10px] font-bold">Rendement moyen · Riz</p>
+            </span>
+            <Chip tone="ok">Atteint</Chip>
+          </div>
+          <div className="mt-2 flex border-y border-[#dfe7df]">
+            {[
+              ["Départ", "4,6", "t/ha"],
+              ["Résultat", "6,1", "t/ha"],
+              ["Cible", "6", "t/ha"],
+              ["Vers la cible", "100", "%"],
+            ].map(([k, v, u], i) => (
+              <span
+                key={k}
+                className={cn("flex-1 py-1.5", i > 0 && "border-l border-[#dfe7df] pl-1.5")}
+              >
+                <span className="block text-[5px] font-bold text-os-muted">{k}</span>
+                <b className="text-[10px]">
+                  {v} <span className="text-[5.5px] font-normal text-os-muted">{u}</span>
+                </b>
+              </span>
+            ))}
+          </div>
+          <svg viewBox="0 0 260 82" className="mt-1.5 w-full" aria-hidden>
+            {[4, 5, 6].map((v) => (
+              <g key={v}>
+                <line x1="14" x2="256" y1={y(v)} y2={y(v)} stroke="#e8efe8" strokeWidth="0.8" />
+                <text x="0" y={y(v) + 2} fontSize="5" fill="#5b6b62">
+                  {v}
+                </text>
+              </g>
+            ))}
+            <line
+              x1={x(0)}
+              y1={y(4.6)}
+              x2={x(4) - 6}
+              y2={y(6)}
+              stroke="#e8aa17"
+              strokeWidth="1"
+              strokeDasharray="3 2"
+            />
+            {vals.map((v, i) => (
+              <rect
+                key={i}
+                x={x(i) - 7}
+                y={y(v)}
+                width="14"
+                height={70 - y(v)}
+                rx="1.5"
+                fill="#184429"
+                opacity={0.18}
+              />
+            ))}
+            <polyline
+              points={vals.map((v, i) => `${x(i)},${y(v)}`).join(" ")}
+              fill="none"
+              stroke="#184429"
+              strokeWidth="1.6"
+            />
+            {vals.map((v, i) => (
+              <circle key={i} cx={x(i)} cy={y(v)} r="2.2" fill="#184429" />
+            ))}
+            {["Hiv. 2026", "CSF 2026", "Hiv. 2027", "CSF 2027", "Hiv. 2028"].map((l, i) => (
+              <text key={l} x={x(i)} y="80" fontSize="5" fill="#5b6b62" textAnchor="middle">
+                {l}
+              </text>
+            ))}
+          </svg>
+          <p className="text-[5.3px] text-os-muted">
+            Hivernage 2026 : <b className="text-os-ink">4,6</b> · Contre-saison froide 2026 :{" "}
+            <b className="text-os-ink">5,4</b> · Hivernage 2027 : <b className="text-os-ink">6,1</b>
+          </p>
+          <p className="mt-1.5 border-l-[2px] border-os-gold pl-1.5 text-[5.6px] leading-[1.5] text-[#3b4a42]">
+            La hausse suit l'adoption de l'itinéraire validé et des tours d'eau conseillés après les
+            alertes de stress hydrique.
+          </p>
+          <p className="mt-1.5 text-[5.2px] leading-[1.5] text-os-muted">
+            <b>Méthode.</b> Moyenne des rendements des cycles de riz récoltés, pondérée par la
+            surface. <b>Source.</b> 412 récoltes confirmées par les agents terrain.
+          </p>
+        </div>
+        <div className="mt-3 border-t-[1.2px] border-[#10231a] pt-2">
+          <p
+            className="text-[5.2px] font-bold tracking-[0.15em] uppercase"
+            style={{ color: PDF_GREEN }}
+          >
+            P.1 · calculé par PEST AI · fréquence trimestrielle
+          </p>
+          <div className="flex items-center justify-between">
+            <p className="text-[10px] font-bold">Producteurs accompagnés</p>
+            <Chip tone="way">En bonne voie</Chip>
+          </div>
+          <div className="mt-1.5 flex items-center gap-3">
+            <Donut
+              parts={[
+                { label: "Femmes", value: 489, color: "#e8aa17" },
+                { label: "Hommes", value: 575, color: "#184429" },
+              ]}
+              size={46}
+              thick={8}
+              center="1 064"
+              sub=""
+            />
+            <div className="flex-1 space-y-0.5 text-[5.6px]">
+              {[
+                ["CR Diamel", 312],
+                ["Coop. Guédé", 418],
+                ["GIE Démette", 287],
+                ["Union Dodel", 47],
+              ].map(([n, v]) => (
+                <p key={n as string} className="flex items-center gap-1">
+                  <span className="w-[42px]">{n}</span>
+                  <span className="block h-[3px] flex-1 rounded bg-[#dfe7df]">
+                    <span
+                      className="block h-full rounded bg-[#184429]"
+                      style={{ width: `${((v as number) / 418) * 100}%` }}
+                    />
+                  </span>
+                  <b className="w-[16px] text-right">{v}</b>
+                </p>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </PdfPage>
+  );
+}
+
+function Rapport({ step }: { step: number }) {
+  return (
+    <div className="absolute inset-0 overflow-hidden bg-[#e6ece6]">
+      <div className="flex items-center gap-3 bg-white px-5 py-2.5 shadow-sm">
+        <span>
+          <span className="block text-[10px] text-os-muted">
+            Rapports bailleurs › Fonds Agri-Climat
+          </span>
+          <b className="text-[15px]">Rapport trimestriel T4 2026</b>
+        </span>
+        <span className="ml-4 flex items-center gap-2">
           {["Période", "Indicateurs", "Commentaires", "Aperçu"].map((n, i) => (
-            <span key={n} className="flex items-center gap-2 text-[11px]">
+            <span key={n} className="flex items-center gap-1.5 text-[10.5px]">
               <span
                 className={cn(
-                  "grid size-5 place-items-center rounded-full text-[9.5px] font-bold",
-                  i < 3 ? "bg-os-leaf text-white" : "bg-os-forest text-white",
+                  "grid size-[18px] place-items-center rounded-full text-[9px] font-bold text-white",
+                  i < 3 ? "bg-os-leaf" : "bg-os-forest",
                 )}
               >
                 {i < 3 ? <Check className="size-3" /> : 4}
               </span>
               <b className={i === 3 ? "text-os-forest" : "text-os-muted"}>{n}</b>
-              {i < 3 && <span className="h-px w-8 bg-os-line" />}
             </span>
           ))}
-          <span className="ml-auto flex gap-2">
-            {step >= 1 ? (
-              <span className="flex animate-rise items-center gap-1 rounded-full bg-os-surface px-3 py-1.5 text-[11px] font-bold text-os-forest">
-                <Lock className="size-3.5" /> Figé le 26/12/2026
-              </span>
-            ) : (
-              <span
-                data-demo="figer"
-                className="rounded-full border border-os-forest px-3 py-1.5 text-[11px] font-bold text-os-forest"
-              >
-                Figer le rapport
-              </span>
-            )}
-            <span
-              data-demo="exporter"
-              className={cn(
-                "flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold",
-                step >= 1 ? "bg-os-forest text-white" : "bg-os-subtle text-os-muted",
-              )}
-            >
-              <Download className="size-3.5" /> Exporter en PDF
+        </span>
+        <span className="ml-auto flex gap-2">
+          {step >= 1 ? (
+            <span className="flex animate-rise items-center gap-1 rounded-full bg-os-surface px-3 py-1.5 text-[11px] font-bold text-os-forest">
+              <Lock className="size-3.5" /> Figé le 26/12/2026
             </span>
+          ) : (
+            <span
+              data-demo="figer"
+              className="rounded-full border border-os-forest px-3 py-1.5 text-[11px] font-bold text-os-forest"
+            >
+              Figer le rapport
+            </span>
+          )}
+          <span
+            data-demo="exporter"
+            className={cn(
+              "flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold",
+              step >= 1 ? "bg-os-forest text-white" : "bg-os-subtle text-os-muted",
+            )}
+          >
+            <Download className="size-3.5" /> Exporter en PDF
           </span>
-        </Card>
-        <div className="mx-auto w-[34rem] rounded-md bg-white p-5 shadow-lg ring-1 ring-os-line">
-          <div className="flex items-start justify-between border-b border-os-line pb-2.5">
-            <div>
-              <p className="text-[9px] font-bold text-os-leaf">RAPPORT AU BAILLEUR · T4 2026</p>
-              <p className="text-[14px] font-bold">{PROGRAM}</p>
-              <p className="text-[9px] text-os-muted">
-                ONG Sahel Résilience · 4 coopératives · département de Podor
-              </p>
-            </div>
-            <img src="/images/pest-ai-mark.png" alt="" className="h-7" />
-          </div>
-          <div className="mt-2.5 grid grid-cols-3 gap-2 text-[9px]">
-            {[
-              ["Producteurs", "1 064", "46 % de femmes"],
-              ["Surface suivie", "612 ha", "1 012 AgroID"],
-              ["Rendement riz", "6,1 t/ha", "+33 % depuis le départ"],
-            ].map(([k, v, x]) => (
-              <div key={k} className="rounded bg-os-surface px-2 py-1.5">
-                <p className="text-os-muted">{k}</p>
-                <b className="text-[12px]">{v}</b>
-                <p className="text-os-muted">{x}</p>
-              </div>
-            ))}
-          </div>
-          <div className="mt-2.5 text-[9px]">
-            <div className="grid grid-cols-[0.4fr_2fr_0.6fr_0.6fr_0.8fr] gap-1 border-b border-os-line pb-1 font-bold text-os-muted">
-              <span>Code</span>
-              <span>Indicateur</span>
-              <span>Départ</span>
-              <span>Cible</span>
-              <span>Réalisé</span>
-            </div>
-            {rows.map((r) => (
-              <div
-                key={r[0]}
-                className="grid grid-cols-[0.4fr_2fr_0.6fr_0.6fr_0.8fr] gap-1 border-b border-os-line/50 py-0.5"
-              >
-                <b>{r[0]}</b>
-                <span>{r[1]}</span>
-                <span>{r[2]}</span>
-                <span>{r[3]}</span>
-                <b>{r[4]}</b>
-              </div>
-            ))}
-          </div>
-          <p className="mt-2 text-[8.5px] text-os-muted">
-            Valeurs calculées à partir des données de terrain vérifiées ; valeurs déclarées validées
-            par une seconde personne. Aucune donnée individuelle.
-          </p>
-        </div>
-        {step >= 2 && (
-          <div className="absolute right-6 bottom-4 flex animate-rise items-center gap-2 rounded-2xl bg-os-900 px-4 py-2.5 text-[11.5px] font-bold text-white shadow-2xl">
-            <FileText className="size-4 text-os-gold" /> Rapport-T4-2026-Riz-resilient.pdf
-            téléchargé
-          </div>
-        )}
+        </span>
       </div>
+      <div className="relative flex justify-center gap-5 pt-4">
+        <Cover frozen={step >= 1} />
+        <CadrePage frozen={step >= 1} />
+        <IndicatorPage />
+      </div>
+      <p className="mt-2 text-center text-[10px] text-os-muted">
+        Aperçu du PDF · 6 pages · couverture, cadre de résultats, un indicateur par fiche, méthode
+        et limites
+      </p>
+      {step >= 2 && (
+        <div className="absolute right-6 bottom-4 flex animate-rise items-center gap-2 rounded-2xl bg-os-900 px-4 py-2.5 text-[11.5px] font-bold text-white shadow-2xl">
+          <FileText className="size-4 text-os-gold" /> Rapport-T4-2026-Riz-resilient.pdf téléchargé
+        </div>
+      )}
     </div>
   );
 }
