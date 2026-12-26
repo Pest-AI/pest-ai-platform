@@ -148,9 +148,9 @@ export const PARCELS: DemoParcel[] = (() => {
               : "ok";
       out.push({
         id: `p${n}`,
-        agroid: featured ? "PAI-SN-7K4M9X2Q" : `PAI-SN-${code(n + 3)}`,
-        casier: `${"ABCD"[row] ?? "A"}${col + 1}`,
-        owner: featured ? "Aminata Ndiaye" : (OWNERS[k] ?? "Producteur"),
+        agroid: featured ? "PAI-SN-CYDQW5EZ" : `PAI-SN-${code(n + 3)}`,
+        casier: featured ? "C5" : `${"ABCD"[row] ?? "A"}${col + 1}`,
+        owner: featured ? "Aminata Tall" : (OWNERS[k] ?? "Producteur"),
         phone: `77 ${310 + n * 7} ${String(10 + n * 3).slice(-2)} ${String(40 + n).slice(-2)}`,
         crop,
         variety:
@@ -161,7 +161,7 @@ export const PARCELS: DemoParcel[] = (() => {
             : crop === "oignon"
               ? "Violet de Galmi"
               : "Mongal",
-        hectares: featured ? 1.12 : Math.round(((w * h) / 10000) * 100) / 100,
+        hectares: featured ? 1.4 : Math.round(((w * h) / 10000) * 100) / 100,
         progress,
         verified: featured || n % 6 !== 5,
         stage: featured

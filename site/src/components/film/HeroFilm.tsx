@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { FEATURED, type Crop } from "@/components/tour/geo";
 import { FilmDesktop, type DeskState } from "./FilmDesktop";
-import { FilmPhone, type PhoneScreen } from "./FilmPhone";
 
 /**
  * Film de l'accueil : « Une saison d'Aminata, de la parcelle au crédit ». Le Web OS et
@@ -11,18 +10,16 @@ import { FilmPhone, type PhoneScreen } from "./FilmPhone";
  * cliquer ; un bouton met en pause. Fond satellite réel ; personnes et chiffres fictifs.
  */
 
-type PhoneState = {
-  screen: PhoneScreen;
-  trace: number;
-  photo: boolean;
-  playing: boolean;
-  wolof: boolean;
-};
-type Frame = { desk: DeskState; phone: PhoneState; end: boolean };
+/** Ce que montre l'ordinateur : une capture du vrai Web OS, ou la carte satellite animée. */
+type Desk = { img: string } | { map: DeskState };
+/** Ce que montre le téléphone : une capture de la vraie application. */
+type Frame = { desk: Desk; phone: string; end: boolean };
 
 /** Cible de la souris : un élément `data-demo`, un point dans cet élément, un décalage en px. */
 type Target = { el: string; x?: number; y?: number; dx?: number; dy?: number };
 type Move = { at: number; to: Target; click?: number };
+/** Toucher sur le téléphone : point de l'écran (fractions) et moment. */
+type Tap = { at: number; x: number; y: number };
 
 type Scene = {
   /** Grand chapitre affiché dans la barre de progression. */
@@ -33,43 +30,73 @@ type Scene = {
   ms: number;
   frame: (t: number) => Frame;
   cursor: Move[];
+  taps?: Tap[];
 };
 
-const DESK: DeskState = {
+const MAP: DeskState = {
   screen: "map",
   trace: 0,
   crops: null,
   selected: null,
   mode: "cultures",
-  why: false,
-  validated: false,
-  shared: false,
   pins: false,
-  reminded: false,
 };
-const PHONE: PhoneState = { screen: "home", trace: 0, photo: false, playing: false, wolof: false };
 const TOMATE: Crop[] = ["tomate"];
 const ease = (x: number) => Math.max(0, Math.min(1, x));
 /** Parcelle d'Aminata sur la carte de la coopérative (décalage depuis le centre, en px). */
 const PARCEL: Target = { el: "carte", dx: 58, dy: -45 };
-const at = (screen: DeskState["screen"], extra: Partial<DeskState> = {}): DeskState => ({
-  ...DESK,
-  screen,
-  ...extra,
-});
+const web = (name: string): Desk => ({ img: `/images/film/app/web-${name}.webp` });
+const app = (name: string) => `/images/film/app/app-${name}.webp`;
+/** Point d'une capture du Web OS (fractions de l'écran). */
+const at = (x: number, y: number): Target => ({ el: "ecran", x, y });
+/** Écran choisi selon le temps : [début en ms, valeur], du plus ancien au plus récent. */
+function pick<T>(t: number, steps: [number, T][]): T {
+  let out = steps[0]![1];
+  for (const [from, v] of steps) if (t >= from) out = v;
+  return out;
+}
 
 const SCENES: Scene[] = [
   {
     act: "Terrain",
-    title: "Tracer",
-    text: "L'agent marche autour du champ d'Aminata : le contour se dessine en direct sur l'image satellite.",
-    focus: "both",
+    title: "Enrôler",
+    text: "L'agent enrôle une productrice en deux minutes : identité, accords, et sa carte avec QR code.",
+    focus: "phone",
     ms: 9000,
+    frame: (t) => ({
+      desk: web("accueil"),
+      phone: pick(t, [
+        [0, app("agent-accueil")],
+        [1500, app("enrol-identite")],
+        [4300, app("enrol-accords")],
+        [6700, app("enrol-carte")],
+      ]),
+      end: false,
+    }),
+    cursor: [],
+    taps: [
+      { at: 1100, x: 0.5, y: 0.346 },
+      { at: 3900, x: 0.5, y: 0.943 },
+      { at: 6300, x: 0.5, y: 0.943 },
+    ],
+  },
+  {
+    act: "Terrain",
+    title: "Tracer",
+    text: "Il marche autour du champ : le contour se dessine sur le téléphone et, en direct, sur l'image satellite.",
+    focus: "both",
+    ms: 9500,
     frame: (t) => {
-      const trace = ease((t - 700) / 6600);
+      const trace = ease((t - 900) / 7000);
       return {
-        desk: at("trace", { trace, selected: trace >= 1 ? FEATURED.id : null }),
-        phone: { ...PHONE, screen: "trace", trace },
+        desk: {
+          map: { ...MAP, screen: "trace", trace, selected: trace >= 1 ? FEATURED.id : null },
+        },
+        phone: pick(t, [
+          [0, app("trace-debut")],
+          [2200, app("trace-milieu")],
+          [6200, app("trace-fin")],
+        ]),
         end: false,
       };
     },
@@ -77,210 +104,198 @@ const SCENES: Scene[] = [
   },
   {
     act: "Terrain",
-    title: "Observer",
-    text: "À chaque visite, l'agent note ce qu'il voit. L'observation arrive aussitôt sur la carte de la coopérative.",
-    focus: "both",
-    ms: 8000,
+    title: "Kit sol",
+    text: "Avec le kit sol, il mesure la parcelle. PEST AI dit quelles cultures conviennent et quoi apporter avant de semer.",
+    focus: "phone",
+    ms: 8500,
     frame: (t) => ({
-      desk: at("map", { pins: t > 4600 }),
-      phone: { ...PHONE, screen: "observation", photo: t > 4000 },
+      desk: web("parcelle"),
+      phone: t > 4300 ? app("sol-resultat") : app("sol-saisie"),
       end: false,
     }),
     cursor: [],
+    taps: [{ at: 3900, x: 0.5, y: 0.943 }],
+  },
+  {
+    act: "Terrain",
+    title: "Visite",
+    text: "À chaque visite, il note ce qu'il voit, avec photo. L'observation arrive aussitôt dans la console.",
+    focus: "both",
+    ms: 8500,
+    frame: (t) => ({
+      desk: t > 4800 ? web("observations") : web("parcelle"),
+      phone: t > 4300 ? app("visite-ok") : app("visite-observation"),
+      end: false,
+    }),
+    cursor: [{ at: 5600, to: at(0.63, 0.85) }],
   },
   {
     act: "Coopérative",
-    title: "Filtrer",
-    text: "La carte de toute la coopérative, filtrée par spéculation. Un clic sur une parcelle : son AgroID.",
+    title: "Carte",
+    text: "La carte satellite de la coopérative, filtrée par spéculation, avec la végétation de chaque parcelle.",
     focus: "web",
-    ms: 7500,
+    ms: 9500,
     frame: (t) => ({
-      desk: at("map", {
-        crops: t > 1700 ? TOMATE : null,
-        selected: t > 3900 ? FEATURED.id : null,
-      }),
-      phone: PHONE,
+      desk: {
+        map: {
+          ...MAP,
+          pins: t < 1600,
+          crops: t > 1700 ? TOMATE : null,
+          selected: t > 3900 ? FEATURED.id : null,
+          mode: t > 6100 ? "vegetation" : "cultures",
+        },
+      },
+      phone: app("agent-accueil"),
       end: false,
     }),
     cursor: [
       { at: 300, to: { el: "filtre-tomate" }, click: 1550 },
       { at: 2400, to: PARCEL, click: 3750 },
+      { at: 4700, to: { el: "couche-vegetation" }, click: 5950 },
     ],
   },
   {
     act: "Coopérative",
     title: "Itinéraire",
-    text: "Chaque producteur suit son itinéraire technique. Une étape en retard ? La coopérative relance en un clic.",
+    text: "Chaque culture suit son itinéraire technique validé par l'agronome. Les retards se voient tout de suite.",
     focus: "both",
-    ms: 9000,
-    frame: (t) => ({
-      desk:
-        t > 1400
-          ? at("itineraire", { reminded: t > 4500 })
-          : at("map", { crops: TOMATE, selected: FEATURED.id }),
-      phone: { ...PHONE, screen: t > 1400 ? "travaux" : "home", playing: t > 4900 },
-      end: false,
-    }),
-    cursor: [
-      { at: 200, to: { el: "nav-campagne" }, click: 1250 },
-      { at: 2700, to: { el: "etape-retard" }, click: 4350 },
-    ],
-  },
-  {
-    act: "Satellite",
-    title: "Végétation",
-    text: "Tous les cinq jours, le satellite mesure la végétation de chaque parcelle, sur la vraie image.",
-    focus: "web",
     ms: 8500,
-    frame: (t) => ({
-      desk:
-        t > 1400
-          ? at("map", {
-              mode: t > 3400 ? "vegetation" : "cultures",
-              selected: t > 5900 ? FEATURED.id : null,
-            })
-          : at("itineraire", { reminded: true }),
-      phone: PHONE,
-      end: false,
-    }),
-    cursor: [
-      { at: 200, to: { el: "nav-carte" }, click: 1250 },
-      { at: 2100, to: { el: "couche-vegetation" }, click: 3250 },
-      { at: 4500, to: PARCEL, click: 5750 },
-    ],
-  },
-  {
-    act: "Satellite",
-    title: "Recommandation",
-    text: "La parcelle d'Aminata décroche. PEST AI explique pourquoi et recommande quoi faire.",
-    focus: "web",
-    ms: 8000,
-    frame: (t) => ({
-      desk:
-        t > 1300
-          ? at("vegetation", { why: t > 4300 })
-          : at("map", { mode: "vegetation", selected: FEATURED.id }),
-      phone: PHONE,
-      end: false,
-    }),
-    cursor: [
-      { at: 100, to: { el: "ouvrir-fiche" }, click: 1150 },
-      { at: 2600, to: { el: "pourquoi" }, click: 4150 },
-    ],
+    frame: () => ({ desk: web("itineraires"), phone: app("travaux"), end: false }),
+    cursor: [{ at: 900, to: at(0.7, 0.83) }],
   },
   {
     act: "Producteur",
     title: "Photo",
-    text: "Dans l'application, Aminata photographie ses tomates malades et l'envoie à l'agronome.",
+    text: "Dans son application, Aminata photographie ses tomates malades et l'envoie à l'agronome.",
     focus: "phone",
-    ms: 6000,
+    ms: 7500,
     frame: (t) => ({
-      desk: t > 5000 ? at("diagnostic") : at("vegetation", { why: true }),
-      phone: { ...PHONE, screen: t > 4300 ? "waiting" : "photo", photo: t > 1600 },
+      desk: t > 5200 ? web("diag-avant") : web("itineraires"),
+      phone: t > 3900 ? app("diag-envoye") : app("photo"),
       end: false,
     }),
-    cursor: [{ at: 3000, to: { el: "nav-suivi" }, click: 4850 }],
+    cursor: [],
+    taps: [{ at: 3500, x: 0.5, y: 0.81 }],
   },
   {
     act: "Producteur",
     title: "Agronome",
-    text: "L'IA propose un diagnostic ; l'agronome le vérifie et valide la réponse.",
+    text: "L'agronome de PEST AI examine la photo, retient le problème et envoie sa réponse.",
     focus: "both",
-    ms: 6500,
+    ms: 9000,
     frame: (t) => ({
-      desk: at("diagnostic", { validated: t > 2900 }),
-      phone: { ...PHONE, screen: t > 3400 ? "answer" : "waiting" },
-      end: false,
-    }),
-    cursor: [{ at: 500, to: { el: "valider" }, click: 2750 }],
-  },
-  {
-    act: "Producteur",
-    title: "Fary",
-    text: "Fary lit le conseil à voix haute, en wolof : même sans savoir lire, le producteur comprend.",
-    focus: "phone",
-    ms: 7000,
-    frame: (t) => ({
-      desk: t > 6200 ? at("memoire") : at("diagnostic", { validated: true }),
-      phone: { ...PHONE, screen: "home", wolof: true, playing: t > 800 },
-      end: false,
-    }),
-    cursor: [{ at: 4300, to: { el: "nav-producteurs" }, click: 6050 }],
-  },
-  {
-    act: "Preuve",
-    title: "Mémoire",
-    text: "Chaque campagne reste attachée à l'AgroID : visites, pesées, conseils suivis. La preuve s'accumule.",
-    focus: "web",
-    ms: 6500,
-    frame: () => ({
-      desk: at("memoire"),
-      phone: { ...PHONE, screen: "home", wolof: true },
-      end: false,
-    }),
-    cursor: [{ at: 1200, to: { el: "contenu", x: 0.55, y: 0.5 } }],
-  },
-  {
-    act: "Preuve",
-    title: "Dossier AgroID",
-    text: "Le dossier AgroID : QR code, contour mesuré, exploitante, sol, eau, et tout ce qui a été vérifié.",
-    focus: "both",
-    ms: 8500,
-    frame: (t) => ({
-      desk: t > 1400 ? at("dossier") : at("memoire"),
-      phone: { ...PHONE, screen: t > 1400 ? "agroid" : "home", wolof: true },
+      desk: pick(t, [
+        [0, web("diag-avant")],
+        [2500, web("diag-reponse")],
+        [5300, web("diag-valide")],
+      ]),
+      phone: t > 5800 ? app("diag-reponse") : app("diag-envoye"),
       end: false,
     }),
     cursor: [
-      { at: 200, to: { el: "voir-dossier" }, click: 1250 },
-      { at: 3400, to: { el: "contenu", x: 0.25, y: 0.55 } },
+      { at: 400, to: at(0.694, 0.85), click: 2200 },
+      { at: 2900, to: at(0.819, 0.848), click: 4900 },
+    ],
+  },
+  {
+    act: "Producteur",
+    title: "Conseils et météo",
+    text: "Chaque jour : la météo de son champ et ses conseils, que Fary lit à voix haute, en wolof ou en français.",
+    focus: "phone",
+    ms: 8000,
+    frame: (t) => ({
+      desk: web("diag-valide"),
+      phone: t > 2900 ? app("conseils") : app("accueil"),
+      end: false,
+    }),
+    cursor: [],
+    taps: [{ at: 2500, x: 0.865, y: 0.295 }],
+  },
+  {
+    act: "Producteur",
+    title: "Aide vocale",
+    text: "Un problème ? Elle parle à son agent. Il répond par un message vocal, depuis son téléphone.",
+    focus: "phone",
+    ms: 11000,
+    frame: (t) => ({
+      desk: web("producteur"),
+      phone: pick(t, [
+        [0, app("aide")],
+        [3000, app("aide-envoyee")],
+        [4700, app("agent-vocal")],
+        [7200, app("agent-repondu")],
+        [8900, app("conversation")],
+      ]),
+      end: false,
+    }),
+    cursor: [],
+    taps: [
+      { at: 1300, x: 0.5, y: 0.617 },
+      { at: 2600, x: 0.5, y: 0.943 },
+      { at: 6800, x: 0.74, y: 0.947 },
+    ],
+  },
+  {
+    act: "Producteur",
+    title: "Récolte",
+    text: "Elle déclare sa récolte en quelques touches. L'agent confirme la quantité dans la console.",
+    focus: "both",
+    ms: 8500,
+    frame: (t) => ({
+      desk: t > 4300 ? web("suivi") : web("producteur"),
+      phone: t > 3700 ? app("recolte-ok") : app("recolte"),
+      end: false,
+    }),
+    cursor: [{ at: 4900, to: at(0.51, 0.361), click: 6900 }],
+    taps: [
+      { at: 1200, x: 0.82, y: 0.26 },
+      { at: 3300, x: 0.5, y: 0.467 },
     ],
   },
   {
     act: "Preuve",
-    title: "Score et risques",
-    text: "Le score de fiabilité agricole, expliqué facteur par facteur, avec les risques de la parcelle.",
-    focus: "web",
-    ms: 9500,
-    frame: (t) => ({
-      desk: t > 1400 ? at("credit", { shared: t > 6300 }) : at("dossier"),
-      phone: { ...PHONE, screen: "agroid" },
-      end: false,
-    }),
+    title: "Dossier AgroID",
+    text: "Le dossier AgroID de la parcelle : QR code à poser au champ, contour mesuré, cycles, itinéraire et fiche complète.",
+    focus: "both",
+    ms: 9000,
+    frame: () => ({ desk: web("parcelle"), phone: app("carte-agroid"), end: false }),
     cursor: [
-      { at: 200, to: { el: "nav-financement" }, click: 1250 },
-      { at: 4300, to: { el: "partager" }, click: 6150 },
+      { at: 700, to: at(0.906, 0.291) },
+      { at: 4200, to: at(0.904, 0.607) },
     ],
   },
   {
     act: "ONG",
     title: "Programme",
-    text: "Pour les ONG et les bailleurs, les indicateurs du programme se remplissent seuls, à partir du terrain vérifié.",
+    text: "Pour les ONG et les bailleurs : les chiffres du programme, agrégés, sans aucun nom de producteur.",
     focus: "web",
-    ms: 9000,
-    frame: (t) => ({
-      desk: t > 1400 ? at("programme") : at("credit", { shared: true }),
-      phone: PHONE,
-      end: false,
-    }),
+    ms: 8500,
+    frame: () => ({ desk: web("programme"), phone: app("carte-agroid"), end: false }),
     cursor: [
-      { at: 200, to: { el: "nav-accueil" }, click: 1250 },
-      { at: 3800, to: { el: "contenu", x: 0.45, y: 0.4 } },
-      { at: 6200, to: { el: "generer-rapport" }, click: 7900 },
+      { at: 900, to: at(0.377, 0.871) },
+      { at: 4600, to: at(0.1, 0.243), click: 7100 },
+    ],
+  },
+  {
+    act: "ONG",
+    title: "Cadre de résultats",
+    text: "Le cadre de résultats se remplit à partir du terrain : départ, cible, valeur actuelle de chaque indicateur.",
+    focus: "web",
+    ms: 8000,
+    frame: () => ({ desk: web("cadre"), phone: app("carte-agroid"), end: false }),
+    cursor: [
+      { at: 700, to: at(0.366, 0.614) },
+      { at: 4200, to: at(0.1, 0.423), click: 6600 },
     ],
   },
   {
     act: "ONG",
     title: "Rapport",
-    text: "Le rapport du bailleur est prêt : chaque chiffre renvoie aux visites, pesées et AgroID vérifiés.",
+    text: "Le rapport du bailleur est figé et prêt à télécharger. Chaque chiffre renvoie au travail vérifié du terrain.",
     focus: "web",
     ms: 11000,
-    frame: (t) => ({
-      desk: at("rapport"),
-      phone: PHONE,
-      end: t > 6000,
-    }),
-    cursor: [{ at: 1500, to: { el: "contenu", x: 0.6, y: 0.7 } }],
+    frame: (t) => ({ desk: web("rapport"), phone: app("carte-agroid"), end: t > 6000 }),
+    cursor: [{ at: 900, to: at(0.904, 0.256) }],
   },
 ];
 
@@ -363,6 +378,23 @@ export function HeroFilm() {
   const move = [...scene.cursor].reverse().find((m) => m.at <= elapsed);
   const clicking = move?.click !== undefined && elapsed >= move.click && elapsed < move.click + 500;
   const showCursor = scene.cursor.length > 0 && !f.end;
+  const tap = scene.taps?.find((x) => elapsed >= x.at && elapsed < x.at + 600);
+
+  // Précharge les captures de la scène suivante pour que rien ne clignote.
+  useEffect(() => {
+    const next = SCENES[(index + 1) % SCENES.length];
+    if (!next || typeof Image === "undefined") return;
+    const urls = new Set<string>();
+    for (let k = 0; k <= 8; k++) {
+      const fr = next.frame((next.ms * k) / 8);
+      urls.add(fr.phone);
+      if ("img" in fr.desk) urls.add(fr.desk.img);
+    }
+    for (const u of urls) {
+      const im = new Image();
+      im.src = u;
+    }
+  }, [index]);
 
   // La souris rejoint l'élément visé, dans les coordonnées de la scène non réduite.
   useEffect(() => {
@@ -464,7 +496,16 @@ export function HeroFilm() {
               <div className="relative rounded-t-[1.4rem] bg-[#101412] p-3 pt-7 shadow-2xl ring-1 ring-white/15">
                 <span className="absolute top-3 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-white/25" />
                 <div data-demo="ecran" className="h-[37rem] overflow-hidden rounded-md">
-                  <FilmDesktop {...f.desk} />
+                  {"img" in f.desk ? (
+                    <img
+                      src={f.desk.img}
+                      alt=""
+                      className="h-full w-full animate-rise object-cover object-top [animation-duration:0.45s]"
+                      key={f.desk.img}
+                    />
+                  ) : (
+                    <FilmDesktop {...f.desk.map} />
+                  )}
                 </div>
               </div>
               <div className="relative -mx-[3%] h-4 rounded-b-[1rem] bg-gradient-to-b from-[#dfe5e1] to-[#9aa39e] shadow-[0_18px_30px_-12px_rgba(0,0,0,0.55)]">
@@ -487,12 +528,22 @@ export function HeroFilm() {
               )}
             >
               <div
-                className="overflow-hidden rounded-[2.1rem]"
-                style={{ width: 360 * PHONE_SCALE, height: 760 * PHONE_SCALE }}
+                className="relative overflow-hidden rounded-[2.1rem] bg-[#f4f8f5]"
+                style={{ width: 360 * PHONE_SCALE, height: 780 * PHONE_SCALE }}
               >
-                <div style={{ transform: `scale(${PHONE_SCALE})`, transformOrigin: "top left" }}>
-                  <FilmPhone {...f.phone} />
-                </div>
+                <img
+                  key={f.phone}
+                  src={f.phone}
+                  alt=""
+                  className="h-full w-full animate-rise object-cover object-top [animation-duration:0.35s]"
+                />
+                {tap && (
+                  <span
+                    key={`${index}-${tap.at}`}
+                    className="absolute size-14 -translate-x-1/2 -translate-y-1/2 animate-click rounded-full bg-os-gold/70 ring-4 ring-white/70"
+                    style={{ left: `${tap.x * 100}%`, top: `${tap.y * 100}%` }}
+                  />
+                )}
               </div>
             </div>
           </div>
