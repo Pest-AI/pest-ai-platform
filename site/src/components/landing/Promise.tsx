@@ -70,9 +70,6 @@ export function Promise() {
             </div>
           ))}
         </div>
-        <p className="mt-16 text-center text-sm text-ink-soft">
-          Écrans réels de PEST AI OS, espace de démonstration : noms et chiffres fictifs.
-        </p>
       </div>
     </section>
   );

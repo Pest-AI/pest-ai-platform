@@ -884,17 +884,6 @@ export function HeroFilm({
           {paused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
         </button>
       </div>
-
-      <p
-        className={cn(
-          "mx-auto mt-6 max-w-[64rem] text-center text-[11.5px]",
-          onLight ? "text-forest/60" : "text-on-dark-soft/70",
-        )}
-      >
-        {phoneless
-          ? "Fond satellite réel ; coopératives, personnes et chiffres fictifs."
-          : "Fond satellite réel ; personnes, parcelles et chiffres fictifs. Photo de terrain PEST AI."}
-      </p>
     </div>
   );
 }

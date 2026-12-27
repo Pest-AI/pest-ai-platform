@@ -127,12 +127,6 @@ export function Audiences() {
             <p className="mt-2 font-display text-3xl leading-tight">
               Un agronome dans la poche, même sans smartphone.
             </p>
-            <a
-              href="#demo"
-              className="mt-5 inline-flex items-center gap-2 rounded-full bg-sun px-5 py-2.5 text-sm font-semibold text-sun-foreground transition hover:brightness-105 focus-visible:ring-2 focus-visible:ring-on-dark focus-visible:outline-none"
-            >
-              Voir le diagnostic photo en action
-            </a>
           </div>
           <ul className="grid gap-3 sm:grid-cols-3">
             {PRODUCER.map((p) => (
