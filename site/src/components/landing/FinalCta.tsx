@@ -13,26 +13,32 @@ import {
   Reveal,
   WHATSAPP_URL,
 } from "./shared";
+import { bi, useI18n, type Tx } from "@/i18n";
 
 export function FinalCta({
-  title = "Donner une nouvelle dimension à l'intelligence agricole commence ici.",
+  title = bi(
+    "Donner une nouvelle dimension à l'intelligence agricole commence ici.",
+    "A new dimension for agricultural intelligence starts here.",
+  ),
 }: {
-  title?: string;
+  title?: Tx;
 }) {
+  const { tr, t, lp } = useI18n();
   return (
     <section id="contact" className="scroll-mt-16 bg-paper px-3 py-3 md:px-6 md:py-6">
       <Reveal className="mx-auto max-w-[90rem] rounded-[2.5rem] bg-sun px-6 py-16 text-sun-foreground md:px-16 md:py-24">
         <div className="mx-auto max-w-5xl text-center">
           <div>
-            <h2 className="text-[2.4rem] leading-[1.02] md:text-6xl lg:text-7xl">{title}</h2>
+            <h2 className="text-[2.4rem] leading-[1.02] md:text-6xl lg:text-7xl">{t(title)}</h2>
             <p className="mx-auto mt-7 max-w-2xl text-lg leading-relaxed md:text-xl">
-              Vous êtes une coopérative, une institution, une organisation agricole, un partenaire
-              technologique ou un acteur du financement agricole ? Découvrez comment PEST AI peut
-              accompagner vos ambitions.
+              {tr(
+                "Vous êtes une coopérative, une institution, une organisation agricole, un partenaire technologique ou un acteur du financement agricole ? Découvrez comment PEST AI peut accompagner vos ambitions.",
+                "Are you a cooperative, an institution, a farming organisation, a technology partner or an agricultural lender? Find out how PEST AI can support your goals.",
+              )}
             </p>
             <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
-              <PillLink href={DEMO_URL}>Demander une démo</PillLink>
-              <GhostLink href="/produit">Comment ça marche</GhostLink>
+              <PillLink href={lp(DEMO_URL)}>{tr("Demander une démo", "Book a demo")}</PillLink>
+              <GhostLink href={lp("/produit")}>{tr("Comment ça marche", "How it works")}</GhostLink>
             </div>
           </div>
           <ul className="mx-auto mt-12 flex max-w-4xl flex-col items-center gap-4 border-t border-sun-foreground/20 pt-8 text-[0.95rem] font-medium md:flex-row md:justify-center md:gap-10">
@@ -57,9 +63,9 @@ export function FinalCta({
 }
 
 type FooterLink =
-  | { label: string; hash: string }
+  | { label: Tx; hash: string }
   | {
-      label: string;
+      label: Tx;
       page:
         | "/about"
         | "/produit"
@@ -75,38 +81,45 @@ type FooterLink =
       pageHash?: string;
     };
 
-const FOOTER_COLS: { title: string; links: FooterLink[] }[] = [
+const FOOTER_COLS: { title: Tx; links: FooterLink[] }[] = [
   {
-    title: "Plateforme",
+    title: bi("Plateforme", "Platform"),
     links: [
-      { label: "Démo en vidéo", hash: "demo" },
-      { label: "Pourquoi PEST AI", hash: "pourquoi" },
-      { label: "Le produit", page: "/produit" },
-      { label: "Offres et pilote", page: "/offres" },
+      { label: bi("Démo en vidéo", "Video demo"), hash: "demo" },
+      { label: bi("Pourquoi PEST AI", "Why PEST AI"), hash: "pourquoi" },
+      { label: bi("Le produit", "The product"), page: "/produit" },
+      { label: bi("Offres et pilote", "Plans and pilot"), page: "/offres" },
       { label: "AgroID, SFA, Fary", page: "/produit", pageHash: "composants" },
-      { label: "Données et sécurité", page: "/produit", pageHash: "donnees" },
+      {
+        label: bi("Données et sécurité", "Data and security"),
+        page: "/produit",
+        pageHash: "donnees",
+      },
     ],
   },
   {
     title: "Solutions",
     links: [
-      { label: "Coopératives", page: "/cooperatives" },
-      { label: "Agro-industriels", page: "/agro-industriels" },
-      { label: "ONG et programmes", page: "/ong" },
-      { label: "Institutions et bailleurs", page: "/institutions" },
-      { label: "Banques, IMF et assureurs", page: "/finance" },
-      { label: "Appel à partenariat fournisseurs", page: "/partenaires/fournisseurs" },
+      { label: bi("Coopératives", "Cooperatives"), page: "/cooperatives" },
+      { label: bi("Agro-industriels", "Agribusinesses"), page: "/agro-industriels" },
+      { label: bi("ONG et programmes", "NGOs and programmes"), page: "/ong" },
+      { label: bi("Institutions et bailleurs", "Institutions and donors"), page: "/institutions" },
+      { label: bi("Banques, IMF et assureurs", "Banks, MFIs and insurers"), page: "/finance" },
+      {
+        label: bi("Appel à partenariat fournisseurs", "Call for input suppliers"),
+        page: "/partenaires/fournisseurs",
+      },
     ],
   },
   {
-    title: "Ressources",
+    title: bi("Ressources", "Resources"),
     links: [
-      { label: "À propos", page: "/about" },
+      { label: bi("À propos", "About"), page: "/about" },
       { label: "Contact", page: "/contact" },
-      { label: "Blog & Insights", page: "/ressources", pageHash: "blog" },
-      { label: "Questions fréquentes", hash: "faq" },
-      { label: "Sur le terrain", hash: "traction" },
-      { label: "Comment démarrer", hash: "demarrer" },
+      { label: bi("Blog & Insights", "Blog & insights"), page: "/ressources", pageHash: "blog" },
+      { label: bi("Questions fréquentes", "FAQ"), hash: "faq" },
+      { label: bi("Sur le terrain", "In the field"), hash: "traction" },
+      { label: bi("Comment démarrer", "How to get started"), hash: "demarrer" },
     ],
   },
 ];
@@ -115,6 +128,7 @@ const footerLinkClass =
   "block w-fit text-on-dark-soft transition-all duration-300 hover:translate-x-1 hover:text-on-dark";
 
 export function Footer() {
+  const { tr, t, lp } = useI18n();
   return (
     <footer id="ressources" className="bg-paper px-3 pb-3 md:px-6 md:pb-6">
       <div className="relative isolate mx-auto max-w-[90rem] overflow-hidden rounded-[2.5rem] bg-forest text-on-dark">
@@ -127,13 +141,13 @@ export function Footer() {
             <div className="max-w-2xl">
               <Logo tone="light" />
               <p className="mt-6 text-[1.7rem] leading-[1.15] md:text-4xl">
-                L'intelligence agricole africaine,{" "}
-                <span className="text-sun">parcelle après parcelle.</span>
+                {tr("L'intelligence agricole africaine,", "African agricultural intelligence,")}{" "}
+                <span className="text-sun">{tr("parcelle après parcelle.", "plot by plot.")}</span>
               </p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <PillLink href={DEMO_URL} tone="light">
-                Demander une démo
+              <PillLink href={lp(DEMO_URL)} tone="light">
+                {tr("Demander une démo", "Book a demo")}
               </PillLink>
               <GhostLink href={WHATSAPP_URL} tone="light" external>
                 WhatsApp
@@ -144,8 +158,10 @@ export function Footer() {
           <div className="grid gap-12 py-12 lg:grid-cols-[1fr_2fr]">
             <div className="max-w-sm">
               <p className="text-[0.95rem] leading-relaxed text-on-dark-soft">
-                L'infrastructure d'intelligence agricole qui donne à chaque parcelle une identité
-                numérique. Une initiative de l'écosystème Ecliptix.
+                {tr(
+                  "L'infrastructure d'intelligence agricole qui donne à chaque parcelle une identité numérique. Une initiative de l'écosystème Ecliptix.",
+                  "The agricultural intelligence infrastructure that gives every plot a digital identity. An initiative of the Ecliptix ecosystem.",
+                )}
               </p>
               <ul className="mt-6 space-y-3 text-[0.95rem]">
                 <li>
@@ -172,23 +188,23 @@ export function Footer() {
             </div>
             <div className="grid grid-cols-2 gap-10 text-[0.95rem] md:grid-cols-3">
               {FOOTER_COLS.map((col) => (
-                <div key={col.title} className="space-y-3">
+                <div key={t(col.title)} className="space-y-3">
                   <p className="text-xs font-semibold tracking-[0.18em] text-sun uppercase">
-                    {col.title}
+                    {t(col.title)}
                   </p>
                   {col.links.map((l) =>
                     "page" in l ? (
                       <Link
-                        key={l.label}
-                        to={l.page}
+                        key={t(l.label)}
+                        to={lp(l.page)}
                         {...(l.pageHash ? { hash: l.pageHash } : {})}
                         className={footerLinkClass}
                       >
-                        {l.label}
+                        {t(l.label)}
                       </Link>
                     ) : (
-                      <Link key={l.label} to="/" hash={l.hash} className={footerLinkClass}>
-                        {l.label}
+                      <Link key={t(l.label)} to={lp("/")} hash={l.hash} className={footerLinkClass}>
+                        {t(l.label)}
                       </Link>
                     ),
                   )}
@@ -206,16 +222,22 @@ export function Footer() {
         </p>
 
         <div className="flex flex-col justify-between gap-3 border-t border-line-dark px-6 py-6 text-sm text-on-dark-soft md:flex-row md:items-center md:px-16">
-          <p>© {new Date().getFullYear()} PEST AI SAS. Tous droits réservés.</p>
-          <nav aria-label="Informations légales" className="flex flex-wrap gap-x-5 gap-y-1">
+          <p>
+            © {new Date().getFullYear()} PEST AI SAS.{" "}
+            {tr("Tous droits réservés.", "All rights reserved.")}
+          </p>
+          <nav
+            aria-label={tr("Informations légales", "Legal information")}
+            className="flex flex-wrap gap-x-5 gap-y-1"
+          >
             <Link to="/mentions-legales" className="hover:text-on-dark">
-              Mentions légales
+              {tr("Mentions légales", "Legal notice")}
             </Link>
             <Link to="/confidentialite" className="hover:text-on-dark">
-              Confidentialité
+              {tr("Confidentialité", "Privacy")}
             </Link>
             <Link to="/conditions" className="hover:text-on-dark">
-              Conditions d'utilisation
+              {tr("Conditions d'utilisation", "Terms of use")}
             </Link>
           </nav>
           <button
@@ -223,7 +245,7 @@ export function Footer() {
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             className="inline-flex items-center gap-2 self-start font-semibold text-on-dark transition-colors hover:text-sun md:self-auto"
           >
-            Haut de page <ArrowUp className="h-4 w-4" />
+            {tr("Haut de page", "Back to top")} <ArrowUp className="h-4 w-4" />
           </button>
         </div>
       </div>

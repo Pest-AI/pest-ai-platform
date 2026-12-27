@@ -2,8 +2,10 @@ import type { ReactNode } from "react";
 import { HeroFilm } from "@/components/film/HeroFilm";
 import { GhostLink, PillLink } from "./shared";
 import { DEMO_URL } from "@/lib/contact";
+import { useI18n } from "@/i18n";
 
 export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
+  const { tr, lp } = useI18n();
   return (
     <section id="top" className="relative isolate overflow-hidden bg-forest-deep">
       {/* Atmosphere */}
@@ -22,8 +24,10 @@ export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
           className="mx-auto animate-rise text-[2.6rem] leading-[1.02] text-on-dark sm:text-6xl lg:text-[4.25rem] xl:text-[4.75rem]"
           style={{ animationDelay: "120ms" }}
         >
-          <span className="block">Chaque parcelle suivie.</span>{" "}
-          <span className="block text-sun">Chaque producteur finançable.</span>
+          <span className="block">{tr("Chaque parcelle suivie.", "Every plot tracked.")}</span>{" "}
+          <span className="block text-sun">
+            {tr("Chaque producteur finançable.", "Every farmer bankable.")}
+          </span>
         </h1>
 
         <div
@@ -31,10 +35,10 @@ export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
           style={{ animationDelay: "400ms" }}
         >
           <PillLink href="#demo" tone="light">
-            Accéder à la démo
+            {tr("Accéder à la démo", "Watch the demo")}
           </PillLink>
-          <GhostLink href={DEMO_URL} tone="light">
-            Réserver un appel
+          <GhostLink href={lp(DEMO_URL)} tone="light">
+            {tr("Réserver un appel", "Book a call")}
           </GhostLink>
         </div>
 

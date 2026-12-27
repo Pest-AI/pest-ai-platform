@@ -12,10 +12,36 @@ import {
 } from "@/lib/contact";
 import { Link } from "@tanstack/react-router";
 import { submitContact } from "@/lib/submissions";
+import { useI18n } from "@/i18n";
 
 type Errors = Partial<
   Record<"fullName" | "email" | "organization" | "profile" | "subject" | "message", string>
 >;
+
+/** Libellés anglais des choix du formulaire : les valeurs envoyées restent en français. */
+const EN_LABELS: Record<string, string> = {
+  "Producteur agricole": "Farmer",
+  Coopérative: "Cooperative",
+  "Agro-industriel / agrobusiness": "Agribusiness",
+  "Institution / ONG": "Institution / NGO",
+  "Banque / Assurance": "Bank / Insurance",
+  "Partenaire technique": "Technical partner",
+  Investisseur: "Investor",
+  Autre: "Other",
+  "Demander une démonstration": "Request a demo",
+  "Souscrire à une offre": "Subscribe to a plan",
+  Partenariat: "Partnership",
+  "Informations sur PEST AI OS": "Information about PEST AI OS",
+  "Presse et communication": "Press and media",
+  "Indiquez votre nom et prénom.": "Please enter your full name.",
+  "120 caractères maximum.": "120 characters maximum.",
+  "Cette adresse e-mail ne semble pas valide.": "This email address does not look valid.",
+  "160 caractères maximum.": "160 characters maximum.",
+  "Choisissez l'objet de votre demande.": "Please choose a subject.",
+  "Votre message est un peu court (10 caractères minimum).":
+    "Your message is a little short (10 characters minimum).",
+  "3000 caractères maximum.": "3,000 characters maximum.",
+};
 
 const fieldClass =
   "block w-full rounded-2xl border border-border bg-paper px-4 py-3.5 text-base text-ink outline-none transition-colors placeholder:text-ink-soft/60 focus:border-leaf focus:ring-2 focus:ring-leaf/25 aria-[invalid=true]:border-destructive";
@@ -33,6 +59,7 @@ function Field({
   error?: string | undefined;
   children: ReactNode;
 }) {
+  const { tr } = useI18n();
   return (
     <div className="min-w-0">
       <label
@@ -40,7 +67,9 @@ function Field({
         className="mb-2 flex items-baseline justify-between gap-2 text-sm font-semibold text-forest"
       >
         {label}
-        {optional && <span className="text-xs font-normal text-ink-soft">Facultatif</span>}
+        {optional && (
+          <span className="text-xs font-normal text-ink-soft">{tr("Facultatif", "Optional")}</span>
+        )}
       </label>
       {children}
       {error && (
@@ -64,6 +93,8 @@ export function ContactForm({
   offer?: OfferId;
   idPrefix?: string;
 }) {
+  const { tr, lp, locale } = useI18n();
+  const label = (s: string) => (locale === "en" ? (EN_LABELS[s] ?? s) : s);
   const full = variant === "full";
   const chosen = offerById(offer);
   const [subject, setSubject] = useState(chosen ? OFFER_SUBJECT : (defaultSubject ?? ""));
@@ -93,7 +124,7 @@ export function ContactForm({
       const next: Errors = {};
       for (const issue of parsed.error.issues) {
         const key = issue.path[0] as keyof Errors;
-        if (key && !next[key]) next[key] = issue.message;
+        if (key && !next[key]) next[key] = label(issue.message);
       }
       setErrors(next);
       return;
@@ -105,7 +136,11 @@ export function ContactForm({
       await submitContact({ data: parsed.data, trap: String(fd.get("website") ?? "") });
       setStatus("sent");
     } catch (err) {
-      setServerError(err instanceof Error ? err.message : "Envoi impossible pour le moment.");
+      setServerError(
+        err instanceof Error
+          ? label(err.message)
+          : tr("Envoi impossible pour le moment.", "Unable to send right now."),
+      );
       setStatus("error");
     }
   }
@@ -118,17 +153,20 @@ export function ContactForm({
       >
         <CheckCircle2 className="h-12 w-12 text-leaf" />
         <p className="mt-5 text-2xl font-semibold text-forest">
-          Merci, votre demande est bien reçue.
+          {tr("Merci, votre demande est bien reçue.", "Thank you, your request has been received.")}
         </p>
         <p className="mt-3 max-w-md text-ink-soft">
-          Notre équipe revient vers vous très vite à l'adresse indiquée.
+          {tr(
+            "Notre équipe revient vers vous très vite à l'adresse indiquée.",
+            "Our team will get back to you shortly at the address you provided.",
+          )}
         </p>
         <button
           type="button"
           onClick={() => setStatus("idle")}
           className="mt-7 text-sm font-semibold text-leaf underline-offset-4 hover:underline"
         >
-          Envoyer une autre demande
+          {tr("Envoyer une autre demande", "Send another request")}
         </button>
       </div>
     );
@@ -143,7 +181,7 @@ export function ContactForm({
   return (
     <form noValidate onSubmit={onSubmit} className="relative grid gap-5">
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field id={id("fullName")} label="Nom et prénom" error={errors.fullName}>
+        <Field id={id("fullName")} label={tr("Nom et prénom", "Full name")} error={errors.fullName}>
           <input
             id={id("fullName")}
             name="fullName"
@@ -153,7 +191,7 @@ export function ContactForm({
             {...aria("fullName")}
           />
         </Field>
-        <Field id={id("email")} label="Adresse e-mail" error={errors.email}>
+        <Field id={id("email")} label={tr("Adresse e-mail", "Email address")} error={errors.email}>
           <input
             id={id("email")}
             name="email"
@@ -169,7 +207,12 @@ export function ContactForm({
 
       {full && (
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field id={id("organization")} label="Organisation" optional error={errors.organization}>
+          <Field
+            id={id("organization")}
+            label={tr("Organisation", "Organisation")}
+            optional
+            error={errors.organization}
+          >
             <input
               id={id("organization")}
               name="organization"
@@ -178,7 +221,7 @@ export function ContactForm({
               {...aria("organization")}
             />
           </Field>
-          <Field id={id("profile")} label="Profil" optional error={errors.profile}>
+          <Field id={id("profile")} label={tr("Profil", "Profile")} optional error={errors.profile}>
             <select
               id={id("profile")}
               name="profile"
@@ -186,10 +229,10 @@ export function ContactForm({
               className={fieldClass}
               {...aria("profile")}
             >
-              <option value="">Sélectionnez votre profil</option>
+              <option value="">{tr("Sélectionnez votre profil", "Select your profile")}</option>
               {PROFILES.map((p) => (
                 <option key={p} value={p}>
-                  {p}
+                  {label(p)}
                 </option>
               ))}
             </select>
@@ -197,7 +240,7 @@ export function ContactForm({
         </div>
       )}
 
-      <Field id={id("subject")} label="Objet de la demande" error={errors.subject}>
+      <Field id={id("subject")} label={tr("Objet de la demande", "Subject")} error={errors.subject}>
         <select
           id={id("subject")}
           name="subject"
@@ -206,10 +249,10 @@ export function ContactForm({
           className={fieldClass}
           {...aria("subject")}
         >
-          <option value="">Sélectionnez un objet</option>
+          <option value="">{tr("Sélectionnez un objet", "Select a subject")}</option>
           {SUBJECTS.map((s) => (
             <option key={s} value={s}>
-              {s}
+              {label(s)}
             </option>
           ))}
         </select>
@@ -218,31 +261,45 @@ export function ContactForm({
       {chosen && subject === OFFER_SUBJECT && (
         <p className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-l-4 border-leaf bg-leaf/10 px-4 py-3 text-[0.95rem] leading-relaxed text-forest">
           <span>
-            Offre choisie : <strong>{chosen.label}</strong>. Indiquez votre organisation et le
-            nombre de producteurs concernés ; nous vous recontactons pour la mise en place.
+            {tr("Offre choisie :", "Chosen plan:")} <strong>{chosen.label}</strong>.{" "}
+            {tr(
+              "Indiquez votre organisation et le nombre de producteurs concernés ; nous vous recontactons pour la mise en place.",
+              "Tell us your organisation and the number of farmers involved; we will contact you to set it up.",
+            )}
           </span>
-          <Link to="/offres" className="text-sm font-semibold underline-offset-2 hover:underline">
-            Changer d'offre
+          <Link
+            to={lp("/offres")}
+            className="text-sm font-semibold underline-offset-2 hover:underline"
+          >
+            {tr("Changer d'offre", "Change plan")}
           </Link>
         </p>
       )}
 
       {subject === DEMO_SUBJECT && (
         <p className="rounded-2xl border-l-4 border-sun bg-sun/10 px-4 py-3 text-[0.95rem] leading-relaxed text-forest">
-          Présentez-nous votre organisation et vos besoins. Notre équipe vous recontactera pour
-          organiser une démonstration de PEST AI OS.
+          {tr(
+            "Présentez-nous votre organisation et vos besoins. Notre équipe vous recontactera pour organiser une démonstration de PEST AI OS.",
+            "Tell us about your organisation and your needs. Our team will contact you to arrange a demonstration of PEST AI OS.",
+          )}
         </p>
       )}
 
-      <Field id={id("message")} label="Message" error={errors.message}>
+      <Field id={id("message")} label={tr("Message", "Message")} error={errors.message}>
         <textarea
           id={id("message")}
           name="message"
           rows={full ? 6 : 4}
           placeholder={
             chosen && subject === OFFER_SUBJECT
-              ? "Votre organisation, la zone, les cultures et le nombre de producteurs concernés…"
-              : "Décrivez brièvement votre besoin ou votre projet..."
+              ? tr(
+                  "Votre organisation, la zone, les cultures et le nombre de producteurs concernés…",
+                  "Your organisation, area, crops and number of farmers involved…",
+                )
+              : tr(
+                  "Décrivez brièvement votre besoin ou votre projet...",
+                  "Briefly describe your need or project...",
+                )
           }
           className={cn(fieldClass, "resize-y")}
           {...aria("message")}
@@ -256,13 +313,15 @@ export function ContactForm({
       </div>
 
       <p className="text-xs leading-relaxed text-ink-soft">
-        En envoyant ce formulaire, vous acceptez que PEST AI utilise ces informations pour vous
-        répondre, comme décrit dans notre{" "}
+        {tr(
+          "En envoyant ce formulaire, vous acceptez que PEST AI utilise ces informations pour vous répondre, comme décrit dans notre",
+          "By sending this form, you agree that PEST AI may use this information to reply to you, as described in our",
+        )}{" "}
         <Link
           to="/confidentialite"
           className="font-semibold text-forest underline-offset-2 hover:underline"
         >
-          politique de confidentialité
+          {tr("politique de confidentialité", "privacy policy (in French)")}
         </Link>
         .
       </p>
@@ -278,7 +337,11 @@ export function ContactForm({
         disabled={status === "sending"}
         className="group inline-flex h-[3.6rem] w-full items-center justify-between gap-5 rounded-full bg-forest py-1.5 pr-1.5 pl-6 text-[0.95rem] font-semibold text-on-dark shadow-pill transition-transform duration-300 hover:-translate-y-0.5 disabled:cursor-wait disabled:opacity-80 sm:w-auto sm:self-start"
       >
-        <span>{status === "sending" ? "Envoi en cours…" : "Envoyer ma demande"}</span>
+        <span>
+          {status === "sending"
+            ? tr("Envoi en cours…", "Sending…")
+            : tr("Envoyer ma demande", "Send my request")}
+        </span>
         <span className="grid h-11 w-11 place-items-center rounded-full bg-leaf">
           {status === "sending" ? (
             <Loader2 className="h-4 w-4 animate-spin" />
