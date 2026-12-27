@@ -1,4 +1,5 @@
 import { ARTICLES, NEWS } from "./resources";
+import { EN_PAGES, enPath } from "@/i18n";
 
 /** Pages publiques du site, pour le plan du site (sitemap.xml). */
 export const STATIC_PAGES = [
@@ -26,6 +27,7 @@ export function sitemapUrls(extra: string[] = []): string[] {
   return [
     ...new Set([
       ...STATIC_PAGES,
+      ...STATIC_PAGES.filter((p) => EN_PAGES.has(p)).map(enPath),
       ...ARTICLES.map((a) => `/ressources/blog/${a.slug}`),
       ...NEWS.map((n) => `/ressources/actualites/${n.slug}`),
       ...extra,

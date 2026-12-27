@@ -1,4 +1,5 @@
 import { SITE_URL } from "./site";
+import { basePath, enPath, hasEnglish, localeOf } from "@/i18n";
 
 /**
  * Référencement (SEO) : une seule fonction pour l'en-tête de chaque page.
@@ -42,6 +43,16 @@ export type PageSeo = {
 
 export function pageHead(p: PageSeo) {
   const url = absoluteUrl(p.path);
+  const locale = localeOf(p.path);
+  const base = basePath(p.path);
+  // Les deux versions d'une page traduite se désignent l'une l'autre (hreflang).
+  const alternates = hasEnglish(base)
+    ? [
+        { rel: "alternate", hrefLang: "fr", href: absoluteUrl(base) },
+        { rel: "alternate", hrefLang: "en", href: absoluteUrl(enPath(base)) },
+        { rel: "alternate", hrefLang: "x-default", href: absoluteUrl(base) },
+      ]
+    : [];
   const image = p.image ? absoluteUrl(p.image) : OG_IMAGE;
   const ld = p.jsonLd ? (Array.isArray(p.jsonLd) ? p.jsonLd : [p.jsonLd]) : [];
   return {
@@ -53,6 +64,10 @@ export function pageHead(p: PageSeo) {
       { property: "og:description", content: p.description },
       { property: "og:url", content: url },
       { property: "og:type", content: p.type ?? "website" },
+      { property: "og:locale", content: locale === "en" ? "en_US" : "fr_SN" },
+      ...(alternates.length
+        ? [{ property: "og:locale:alternate", content: locale === "en" ? "fr_SN" : "en_US" }]
+        : []),
       { property: "og:image", content: image },
       ...(p.imageAlt ? [{ property: "og:image:alt", content: p.imageAlt }] : []),
       { name: "twitter:card", content: "summary_large_image" },
@@ -61,7 +76,7 @@ export function pageHead(p: PageSeo) {
       { name: "twitter:image", content: image },
       ...(p.extraMeta ?? []),
     ],
-    links: [{ rel: "canonical", href: url }],
+    links: [{ rel: "canonical", href: url }, ...alternates],
     scripts: ld.map((data) => ({
       type: "application/ld+json",
       children: JSON.stringify({ "@context": "https://schema.org", ...data }),

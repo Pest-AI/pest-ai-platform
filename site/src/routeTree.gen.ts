@@ -28,6 +28,7 @@ import { Route as ApiCandidatureRouteImport } from './routes/api/candidature'
 import { Route as ApiCouvertureRessourceRouteImport } from './routes/api/couverture-ressource'
 import { Route as ApiDemandeRouteImport } from './routes/api/demande'
 import { Route as ApiRessourcesRouteImport } from './routes/api/ressources'
+import { Route as EnIndexRouteImport } from './routes/en/index'
 import { Route as RessourcesIndexRouteImport } from './routes/ressources.index'
 import { Route as PartenairesFournisseursIndexRouteImport } from './routes/partenaires.fournisseurs.index'
 import { Route as PartenairesFournisseursCandidatureRouteImport } from './routes/partenaires.fournisseurs.candidature'
@@ -129,6 +130,11 @@ const ApiRessourcesRoute = ApiRessourcesRouteImport.update({
   path: '/api/ressources',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnIndexRoute = EnIndexRouteImport.update({
+  id: '/en/',
+  path: '/en/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RessourcesIndexRoute = RessourcesIndexRouteImport.update({
   id: '/ressources/',
   path: '/ressources/',
@@ -178,6 +184,7 @@ export interface FileRoutesByFullPath {
   '/api/couverture-ressource': typeof ApiCouvertureRessourceRoute
   '/api/demande': typeof ApiDemandeRoute
   '/api/ressources': typeof ApiRessourcesRoute
+  '/en/': typeof EnIndexRoute
   '/ressources/': typeof RessourcesIndexRoute
   '/partenaires/fournisseurs/candidature': typeof PartenairesFournisseursCandidatureRoute
   '/ressources/actualites/$slug': typeof RessourcesActualitesSlugRoute
@@ -204,6 +211,7 @@ export interface FileRoutesByTo {
   '/api/couverture-ressource': typeof ApiCouvertureRessourceRoute
   '/api/demande': typeof ApiDemandeRoute
   '/api/ressources': typeof ApiRessourcesRoute
+  '/en': typeof EnIndexRoute
   '/ressources': typeof RessourcesIndexRoute
   '/partenaires/fournisseurs/candidature': typeof PartenairesFournisseursCandidatureRoute
   '/ressources/actualites/$slug': typeof RessourcesActualitesSlugRoute
@@ -231,6 +239,7 @@ export interface FileRoutesById {
   '/api/couverture-ressource': typeof ApiCouvertureRessourceRoute
   '/api/demande': typeof ApiDemandeRoute
   '/api/ressources': typeof ApiRessourcesRoute
+  '/en/': typeof EnIndexRoute
   '/ressources/': typeof RessourcesIndexRoute
   '/partenaires/fournisseurs/candidature': typeof PartenairesFournisseursCandidatureRoute
   '/ressources/actualites/$slug': typeof RessourcesActualitesSlugRoute
@@ -259,6 +268,7 @@ export interface FileRouteTypes {
     | '/api/couverture-ressource'
     | '/api/demande'
     | '/api/ressources'
+    | '/en/'
     | '/ressources/'
     | '/partenaires/fournisseurs/candidature'
     | '/ressources/actualites/$slug'
@@ -285,6 +295,7 @@ export interface FileRouteTypes {
     | '/api/couverture-ressource'
     | '/api/demande'
     | '/api/ressources'
+    | '/en'
     | '/ressources'
     | '/partenaires/fournisseurs/candidature'
     | '/ressources/actualites/$slug'
@@ -311,6 +322,7 @@ export interface FileRouteTypes {
     | '/api/couverture-ressource'
     | '/api/demande'
     | '/api/ressources'
+    | '/en/'
     | '/ressources/'
     | '/partenaires/fournisseurs/candidature'
     | '/ressources/actualites/$slug'
@@ -338,6 +350,7 @@ export interface RootRouteChildren {
   ApiCouvertureRessourceRoute: typeof ApiCouvertureRessourceRoute
   ApiDemandeRoute: typeof ApiDemandeRoute
   ApiRessourcesRoute: typeof ApiRessourcesRoute
+  EnIndexRoute: typeof EnIndexRoute
   RessourcesIndexRoute: typeof RessourcesIndexRoute
   PartenairesFournisseursCandidatureRoute: typeof PartenairesFournisseursCandidatureRoute
   RessourcesActualitesSlugRoute: typeof RessourcesActualitesSlugRoute
@@ -480,6 +493,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiRessourcesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/en/': {
+      id: '/en/'
+      path: '/en'
+      fullPath: '/en/'
+      preLoaderRoute: typeof EnIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ressources/': {
       id: '/ressources/'
       path: '/ressources'
@@ -538,6 +558,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCouvertureRessourceRoute: ApiCouvertureRessourceRoute,
   ApiDemandeRoute: ApiDemandeRoute,
   ApiRessourcesRoute: ApiRessourcesRoute,
+  EnIndexRoute: EnIndexRoute,
   RessourcesIndexRoute: RessourcesIndexRoute,
   PartenairesFournisseursCandidatureRoute:
     PartenairesFournisseursCandidatureRoute,

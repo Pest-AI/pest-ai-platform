@@ -1,20 +1,27 @@
 import * as AccordionPrimitive from "@radix-ui/react-accordion";
 import { ArrowUpRight, Mail, Phone, Plus } from "lucide-react";
-import { FAQS } from "@/content/faq";
+import { faqsFor } from "@/content/faq";
 import { EMAIL, Eyebrow, LOCATION, PHONE_DISPLAY, PHONE_TEL, Reveal, WHATSAPP_URL } from "./shared";
+import { useI18n } from "@/i18n";
 
 export function Faq() {
+  const { tr, locale } = useI18n();
   return (
     <section id="faq" className="scroll-mt-16 bg-paper px-5 py-24 md:px-10 md:py-32">
       <div className="mx-auto max-w-[88rem]">
         <Reveal className="mx-auto max-w-3xl text-center">
-          <Eyebrow className="justify-center">Questions fréquentes</Eyebrow>
+          <Eyebrow className="justify-center">
+            {tr("Questions fréquentes", "Frequently asked questions")}
+          </Eyebrow>
           <h2 className="mt-6 text-[2.4rem] leading-[1.05] md:text-6xl">
-            Tout ce qu'il faut savoir sur <span className="text-leaf">PEST AI.</span>
+            {tr("Tout ce qu'il faut savoir sur", "Everything you need to know about")}{" "}
+            <span className="text-leaf">PEST AI.</span>
           </h2>
           <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-ink-soft">
-            Nos produits, nos solutions, nos données et notre accompagnement : les réponses aux
-            questions que l'on nous pose le plus souvent.
+            {tr(
+              "Nos produits, nos solutions, nos données et notre accompagnement : les réponses aux questions que l'on nous pose le plus souvent.",
+              "Our products, solutions, data and support: answers to the questions we are asked most often.",
+            )}
           </p>
         </Reveal>
 
@@ -25,7 +32,7 @@ export function Faq() {
             defaultValue="faq-0"
             className="space-y-3"
           >
-            {FAQS.map((f, i) => (
+            {faqsFor(locale).map((f, i) => (
               <AccordionPrimitive.Item
                 key={f.q}
                 value={`faq-${i}`}
@@ -53,10 +60,13 @@ export function Faq() {
           <div className="mt-8 flex flex-col items-start justify-between gap-6 rounded-[1.75rem] bg-forest px-6 py-6 text-on-dark md:flex-row md:items-center md:px-8">
             <div>
               <p className="font-display text-xl font-semibold tracking-tight">
-                Une autre question ?
+                {tr("Une autre question ?", "Another question?")}
               </p>
               <p className="mt-1 text-[0.95rem] text-on-dark-soft">
-                Notre équipe vous répond rapidement.
+                {tr(
+                  "Notre équipe vous répond rapidement.",
+                  "Our team will get back to you quickly.",
+                )}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 text-sm font-medium">

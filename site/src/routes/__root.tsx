@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -12,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { SITE_URL } from "@/lib/site";
+import { localeOf } from "@/i18n";
 
 function NotFoundComponent() {
   return (
@@ -85,7 +87,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "Logiciel de gestion et de traçabilité agricole pour coopératives, ONG, agro-industriels et banques : parcelles AgroID, suivi satellite, conseils d'agronomes.",
       },
       { property: "og:site_name", content: "PEST AI" },
-      { property: "og:locale", content: "fr_SN" },
       { property: "og:image", content: `${SITE_URL}/og.png` },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
@@ -112,8 +113,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const lang = useRouterState({ select: (st) => localeOf(st.location.pathname) });
   return (
-    <html lang="fr">
+    <html lang={lang}>
       <head>
         <HeadContent />
       </head>
