@@ -9,6 +9,9 @@ import {
   Sprout,
 } from "lucide-react";
 import terrain from "@/assets/site/apropos_terrain.jpg.asset.json";
+import thierno from "@/assets/site/team_thierno.jpg.asset.json";
+import dethie from "@/assets/site/team_dethie.jpg.asset.json";
+import ibrahima from "@/assets/site/team_ibrahima.jpg.asset.json";
 import { COMPANY } from "@/content/legal";
 import { PARTNERS } from "@/content/partners";
 import { Eyebrow, Reveal } from "@/components/landing/shared";
@@ -215,21 +218,21 @@ export function AboutActivities() {
 const TEAM = [
   {
     name: "Thierno Bocar DIENG",
-    initials: "TD",
+    photo: thierno.url,
     role: "Cofondateur, directeur général",
     bio: "Ingénieur en intelligence artificielle. Conduit la stratégie de PEST AI et le développement de la plateforme.",
     linkedin: "https://www.linkedin.com/in/thiernobocardieng",
   },
   {
     name: "Déthié GUEYE",
-    initials: "DG",
+    photo: dethie.url,
     role: "Cofondateur, agronome en chef",
     bio: "Agronome. Responsable de la validation scientifique des diagnostics, des conseils et des itinéraires techniques.",
     linkedin: "https://www.linkedin.com/in/d%C3%A9thi%C3%A9-gueye123",
   },
   {
     name: "Ibrahima Babacar FALL",
-    initials: "IF",
+    photo: ibrahima.url,
     role: "Cofondateur, responsable des opérations terrain",
     bio: "Pilote le déploiement auprès des coopératives et l'accompagnement des agents et des producteurs.",
     linkedin: "https://www.linkedin.com/in/ibrahima-babacar-fall-4094b5181",
@@ -251,28 +254,32 @@ export function AboutTeam() {
             <Reveal
               key={m.name}
               delay={i * 90}
-              className="flex flex-col rounded-[1.5rem] bg-paper p-7 ring-1 ring-border"
+              className="flex flex-col rounded-[1.5rem] bg-paper p-4 pb-7 ring-1 ring-border md:p-5 md:pb-8"
             >
-              <div className="flex items-center justify-between">
-                <span
-                  aria-hidden
-                  className="grid size-16 place-items-center rounded-full bg-forest font-display text-xl text-sun"
-                >
-                  {m.initials}
-                </span>
+              <img
+                src={m.photo}
+                alt={`Portrait de ${m.name}`}
+                loading="lazy"
+                width={800}
+                height={1000}
+                className="aspect-[4/5] w-full rounded-[1.1rem] object-cover object-top"
+              />
+              <div className="mt-6 flex items-start justify-between gap-4 px-1">
+                <div>
+                  <h3 className="text-xl font-semibold">{m.name}</h3>
+                  <p className="mt-1 text-sm font-medium text-leaf">{m.role}</p>
+                </div>
                 <a
                   href={m.linkedin}
                   target="_blank"
                   rel="noreferrer"
                   aria-label={`${m.name} sur LinkedIn`}
-                  className="grid size-10 place-items-center rounded-full ring-1 ring-border transition hover:bg-mist"
+                  className="grid size-10 shrink-0 place-items-center rounded-full ring-1 ring-border transition hover:bg-mist"
                 >
                   <LinkedinIcon className="size-4 text-forest" />
                 </a>
               </div>
-              <h3 className="mt-6 text-xl font-semibold">{m.name}</h3>
-              <p className="mt-1 text-sm font-medium text-leaf">{m.role}</p>
-              <p className="mt-4 leading-relaxed text-ink-soft">{m.bio}</p>
+              <p className="mt-4 px-1 leading-relaxed text-ink-soft">{m.bio}</p>
             </Reveal>
           ))}
         </div>
