@@ -1,21 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { pageHead, breadcrumbLd } from "@/lib/seo";
 import { Fingerprint, Landmark, Map } from "lucide-react";
 import { ClientPage } from "@/components/clients/ClientPage";
 import { ProgrammeProof, RegistreProof } from "@/components/clients/visuals";
 
-const TITLE = "PEST AI pour les institutions et les bailleurs — Voyez ce que vous financez";
+const TITLE = "Suivi des investissements agricoles | PEST AI";
 const DESCRIPTION =
-  "Des parcelles identifiées par un AgroID, des programmes suivis à partir du terrain, des résultats vérifiables, coopérative par coopérative.";
+  "Bailleurs et institutions : parcelles identifiées par un AgroID, programmes suivis depuis le terrain et résultats vérifiables, coopérative par coopérative.";
 
 export const Route = createFileRoute("/institutions")({
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      path: "/institutions",
+      title: TITLE,
+      description: DESCRIPTION,
+      jsonLd: breadcrumbLd([{ name: "Institutions", path: "/institutions" }]),
+    }),
   component: InstitutionsPage,
 });
 

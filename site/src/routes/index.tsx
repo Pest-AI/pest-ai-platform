@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { pageHead, ORGANIZATION_LD, WEBSITE_LD, faqLd } from "@/lib/seo";
+import { FAQS } from "@/content/faq";
 import { Nav } from "@/components/landing/Nav";
 import { Hero } from "@/components/landing/Hero";
 import { Traction } from "@/components/landing/Traction";
@@ -12,23 +14,18 @@ import { Faq } from "@/components/landing/Faq";
 import { HomeContact } from "@/components/landing/HomeContact";
 import { NewsCarousel } from "@/components/landing/NewsCarousel";
 
-const TITLE = "PEST AI — Chaque parcelle a une histoire. Donnons-lui une identité.";
+const TITLE = "PEST AI : plateforme d'intelligence agricole au Sénégal";
 const DESCRIPTION =
-  "PEST AI OS est le registre et le suivi numériques des organisations agricoles : chaque producteur, chaque parcelle, chaque récolte, du diagnostic par photo jusqu'au rapport du bailleur et au dossier de crédit.";
+  "Logiciel de gestion et de traçabilité agricole pour coopératives, ONG, agro-industriels et banques : parcelles AgroID, suivi satellite, conseils d'agronomes.";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: TITLE },
-      { name: "twitter:description", content: DESCRIPTION },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      path: "/",
+      title: TITLE,
+      description: DESCRIPTION,
+      jsonLd: [ORGANIZATION_LD, WEBSITE_LD, faqLd(FAQS)],
+    }),
   component: Index,
 });
 

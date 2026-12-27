@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { pageHead, SOFTWARE_LD, breadcrumbLd } from "@/lib/seo";
 import { Nav } from "@/components/landing/Nav";
 import { KeyFacts } from "@/components/landing/KeyFacts";
 import { FIGURES, fmt } from "@/content/figures";
@@ -12,23 +13,18 @@ import { Spaces } from "@/components/produit/Spaces";
 import { AgroIdValue } from "@/components/produit/AgroIdValue";
 import { Deployment } from "@/components/produit/Deployment";
 
-const TITLE = "PEST AI OS — Le système d'exploitation de l'intelligence agricole";
+const TITLE = "PEST AI OS : logiciel de gestion et de traçabilité agricole";
 const DESCRIPTION =
-  "PEST AI OS connecte parcelles, données agricoles, imagerie satellitaire et intelligence artificielle pour une agriculture plus traçable, productive et finançable.";
+  "Registre des producteurs et des parcelles (AgroID), application terrain hors ligne, suivi satellite NDVI, diagnostic validé par un agronome, rapports bailleurs.";
 
 export const Route = createFileRoute("/produit")({
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: TITLE },
-      { name: "twitter:description", content: DESCRIPTION },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      path: "/produit",
+      title: TITLE,
+      description: DESCRIPTION,
+      jsonLd: [SOFTWARE_LD, breadcrumbLd([{ name: "Produit", path: "/produit" }])],
+    }),
   component: ProduitPage,
 });
 

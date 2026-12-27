@@ -1,21 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { pageHead, breadcrumbLd } from "@/lib/seo";
 import { BadgeCheck, ClipboardList, Scale } from "lucide-react";
 import { ClientPage } from "@/components/clients/ClientPage";
 import { FieldPhones, ProductionProof, RegistreProof } from "@/components/clients/visuals";
 
-const TITLE = "PEST AI pour les coopératives — Sachez ce que vos membres vont produire";
+const TITLE = "Logiciel de gestion de coopérative agricole | PEST AI";
 const DESCRIPTION =
-  "Un registre fiable de vos membres et de leurs parcelles, la campagne suivie jusqu'à la récolte, et une production que vous pouvez prouver à vos acheteurs et à votre banque.";
+  "Gérez les membres et les parcelles de votre coopérative, suivez la campagne jusqu'à la récolte et prouvez votre production aux acheteurs et aux banques.";
 
 export const Route = createFileRoute("/cooperatives")({
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      path: "/cooperatives",
+      title: TITLE,
+      description: DESCRIPTION,
+      jsonLd: breadcrumbLd([{ name: "Coopératives", path: "/cooperatives" }]),
+    }),
   component: CooperativesPage,
 });
 

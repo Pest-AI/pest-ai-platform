@@ -1,22 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { pageHead, breadcrumbLd } from "@/lib/seo";
 import { Gauge, HandCoins, ShieldCheck, Umbrella, Scale, Eye } from "lucide-react";
 import { ClientPage } from "@/components/clients/ClientPage";
 import { SfaScreen } from "@/components/finance/SfaScreen";
 
-const TITLE =
-  "PEST AI pour les banques, IMF et assureurs — Financer l'agriculture sur des données vérifiables";
+const TITLE = "Financement agricole sur données vérifiées | PEST AI";
 const DESCRIPTION =
-  "Le SFA, score de fiabilité agricole de PEST AI : un score expliqué et historisé pour chaque producteur, des dossiers de crédit documentés depuis le terrain et des sinistres appuyés par la météo et les constats des agents.";
+  "Banques, IMF et assureurs : le score de fiabilité agricole (SFA), des dossiers documentés depuis le terrain et des sinistres appuyés par la météo.";
 
 export const Route = createFileRoute("/finance")({
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      path: "/finance",
+      title: TITLE,
+      description: DESCRIPTION,
+      jsonLd: breadcrumbLd([{ name: "Financeurs", path: "/finance" }]),
+    }),
   component: FinancePage,
 });
 

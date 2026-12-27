@@ -9,6 +9,7 @@ import gggi from "@/assets/site/partner_gggi.png.asset.json";
 import pnud from "@/assets/site/partner_pnud.png.asset.json";
 import unipod from "@/assets/site/partner_unipod.png.asset.json";
 import kic from "@/assets/site/partner_kic.png.asset.json";
+import hec from "@/assets/site/partner_hec.png.asset.json";
 import { Counter, Eyebrow, Reveal } from "./shared";
 import { FIGURES as F } from "@/content/figures";
 
@@ -23,7 +24,7 @@ const FIGURES = [
   },
 ];
 
-const PARTNERS = [
+const PARTNERS: { name: string; src: string; wide?: boolean }[] = [
   { name: "PNUD", src: pnud.url },
   { name: "Heifer International Sénégal", src: heifer.url },
   { name: "GGGI", src: gggi.url },
@@ -35,6 +36,7 @@ const PARTNERS = [
   { name: "CJ Hub Sénégal", src: cjhub.url },
   { name: "HASK", src: hask.url },
   { name: "Puzzle", src: puzzle.url },
+  { name: "HEC Challenge+ Afrique", src: hec.url, wide: true },
 ];
 
 export function Traction() {
@@ -80,7 +82,7 @@ export function Traction() {
                   alt={i < PARTNERS.length ? p.name : ""}
                   aria-hidden={i >= PARTNERS.length}
                   loading="lazy"
-                  className="h-10 w-auto max-w-[9rem] object-contain mix-blend-multiply opacity-75 grayscale transition hover:opacity-100 hover:grayscale-0 md:h-12"
+                  className={`h-10 w-auto object-contain ${p.wide ? "max-w-[13rem]" : "max-w-[9rem]"} mix-blend-multiply opacity-75 grayscale transition hover:opacity-100 hover:grayscale-0 md:h-12`}
                 />
               ))}
             </div>
