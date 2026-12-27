@@ -128,7 +128,10 @@ export const SPACES: Space[] = [
     lead: "Là où l'expertise humaine garde la main : chaque diagnostic et chaque référence passent par un agronome.",
     device: "laptop",
     screens: [
-      { src: shot("web-ia"), alt: "Diagnostic photo avec la proposition de l'IA, en attente de l'agronome" },
+      {
+        src: shot("web-ia"),
+        alt: "Diagnostic photo avec la proposition de l'IA, en attente de l'agronome",
+      },
       { src: shot("web-ia-valide"), alt: "Diagnostic validé, prêt à partir vers le producteur" },
     ],
     highlights: [
