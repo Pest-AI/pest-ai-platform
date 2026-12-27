@@ -12,5 +12,6 @@ Allow: /
 
 User-agent: *
 Allow: /
+Disallow: /api/
 
 Sitemap: https://pestai.africa/sitemap.xml

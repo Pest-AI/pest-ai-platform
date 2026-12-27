@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { pageHead } from "@/lib/seo";
 import { LegalPage } from "@/components/legal/LegalPage";
 import { PRIVACY } from "@/content/legal";
 
@@ -7,15 +8,7 @@ const DESCRIPTION =
   "Ce que nous faisons des informations que vous nous confiez sur ce site, et vos droits.";
 
 export const Route = createFileRoute("/confidentialite")({
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-    ],
-    links: [{ rel: "canonical", href: "/confidentialite" }],
-  }),
+  head: () => pageHead({ path: "/confidentialite", title: TITLE, description: DESCRIPTION }),
   component: () => (
     <LegalPage
       title="Politique de confidentialité"

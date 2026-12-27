@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { pageHead, breadcrumbLd } from "@/lib/seo";
 import { Nav } from "@/components/landing/Nav";
 import { Footer } from "@/components/landing/FinalCta";
 import {
@@ -10,21 +11,18 @@ import {
   ProgramWhy,
 } from "@/components/partenaires/Program";
 
-const TITLE = "Appel à partenariat : fournisseurs d'intrants agricoles — PEST AI";
+const TITLE = "Appel à partenariat : fournisseurs d'intrants agricoles | PEST AI";
 const DESCRIPTION =
-  "PEST AI lance un appel à partenariat auprès des fournisseurs de produits phytosanitaires, engrais, semences et biocontrôle homologués au Sénégal. Candidature en ligne.";
+  "PEST AI lance un appel à partenariat auprès des fournisseurs de produits phytosanitaires, engrais, semences et biocontrôle homologués au Sénégal.";
 
 export const Route = createFileRoute("/partenaires/fournisseurs/")({
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      path: "/partenaires/fournisseurs",
+      title: TITLE,
+      description: DESCRIPTION,
+      jsonLd: breadcrumbLd([{ name: "Fournisseurs", path: "/partenaires/fournisseurs" }]),
+    }),
   component: () => (
     <main className="overflow-x-clip">
       <Nav />

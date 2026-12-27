@@ -78,11 +78,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "PEST AI — L'intelligence agricole des coopératives, ONG et financeurs" },
+      { title: "PEST AI : plateforme d'intelligence agricole au Sénégal" },
       {
         name: "description",
         content:
-          "PEST AI OS : registre des parcelles (AgroID), diagnostic par photo validé par des agronomes, suivi de campagne, rapports bailleurs et score de fiabilité pour le financement agricole.",
+          "Logiciel de gestion et de traçabilité agricole pour coopératives, ONG, agro-industriels et banques : parcelles AgroID, suivi satellite, conseils d'agronomes.",
       },
       { property: "og:site_name", content: "PEST AI" },
       { property: "og:locale", content: "fr_SN" },
@@ -101,6 +101,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", type: "image/png", href: "/favicon.png" },
+      { rel: "apple-touch-icon", href: "/favicon.png" },
       { rel: "sitemap", type: "application/xml", href: "/sitemap.xml" },
     ],
   }),
