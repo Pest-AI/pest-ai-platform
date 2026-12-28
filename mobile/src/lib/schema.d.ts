@@ -1890,6 +1890,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/internal/satellite/refresh/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Calcul satellite quotidien (tâche programmée)
+         * @description Cherche les passages Sentinel-2 des derniers jours pour les parcelles en culture et enregistre les nouvelles observations. Sûr à relancer. Réservé à la tâche programmée : en-tête `X-Satellite-Secret` obligatoire.
+         */
+        post: operations["internal_satellite_refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/itineraries/field-pack/": {
         parameters: {
             query?: never;
@@ -9400,6 +9420,9 @@ export interface components {
          * @enum {string}
          */
         EntityTypeEnum: "attachment" | "campaign_enrolment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "diagnostic_crop" | "diagnostic_treated" | "harvest" | "help_request" | "itinerary_check" | "my_harvest" | "my_observation" | "my_photo" | "my_step" | "parcel" | "parcel_commune" | "parcel_crop_intent" | "parcel_site" | "producer" | "producer_consent" | "soil_test" | "visit";
+        Error: {
+            detail: string;
+        };
         Escalation: {
             escalated: boolean;
             hours: number;
@@ -14371,8 +14394,29 @@ export interface components {
             value: string;
             label: string;
         };
+        RefreshInputRequest: {
+            /**
+             * @description Jours de passages à chercher.
+             * @default 5
+             */
+            days: number;
+        };
         RefreshRequestRequest: {
             refresh: string;
+        };
+        RefreshRun: {
+            /** Format: uuid */
+            id: string;
+            status: string;
+            provider: string;
+            /** @description Parcelles ou unités avec un cycle en cours. */
+            targets: number;
+            requests: number;
+            observations_created: number;
+            /** @description Nouvelles observations non nuageuses. */
+            usable: number;
+            cloudy: number;
+            errors: number;
         };
         RejectRequest: {
             reason: string;
@@ -19843,6 +19887,49 @@ export interface operations {
                 };
                 content: {
                     "audio/*": string;
+                };
+            };
+        };
+    };
+    internal_satellite_refresh: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Satellite-Secret": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RefreshInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RefreshInputRequest"];
+                "multipart/form-data": components["schemas"]["RefreshInputRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefreshRun"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
         };
