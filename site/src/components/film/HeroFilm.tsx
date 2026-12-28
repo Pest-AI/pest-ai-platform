@@ -6,6 +6,7 @@ import { FilmDesktop, type DeskState } from "./FilmDesktop";
 import { FilmOng, type OngState } from "./FilmOng";
 import { FilmAgro, type AgroState } from "./FilmAgro";
 import { FilmFinance, type FinState } from "./FilmFinance";
+import { FilmInstitutions, type InstState } from "./FilmInstitutions";
 import { useI18n } from "@/i18n";
 import { FILM_EN } from "./filmText";
 
@@ -21,7 +22,8 @@ type Desk =
   | { map: DeskState }
   | { ong: OngState }
   | { agro: AgroState }
-  | { fin: FinState };
+  | { fin: FinState }
+  | { inst: InstState };
 /** Ce que montre le téléphone : une capture de la vraie application. */
 type Frame = { desk: Desk; phone: string; end: boolean };
 
@@ -863,6 +865,110 @@ export const FIN_SCENES: Scene[] = [
   },
 ];
 
+/** Film de la page Institutions et bailleurs : foyers, surveillance, riposte, programmes, rapport. */
+const inst = (i: InstState, end = false): Frame => ({ desk: { inst: i }, phone: "", end });
+
+export const INST_SCENES: Scene[] = [
+  {
+    act: "Foyers",
+    title: "La carte des foyers, semaine après semaine",
+    text: "Chaque cas vient d'une photo prise au champ et d'un diagnostic validé par un agronome. On voit les foyers apparaître, on filtre par organisme, on ouvre le plus actif.",
+    focus: "web",
+    ms: 12000,
+    frame: (t) =>
+      inst({
+        screen: "foyers",
+        week: pick(t, [
+          [0, 0],
+          [1000, 1],
+          [2000, 2],
+          [3000, 3],
+          [4000, 4],
+        ]),
+        organism: t > 6000 ? "tuta" : null,
+        open: t > 8500,
+      }),
+    cursor: [
+      { at: 400, to: at(0.3, 0.9) },
+      { at: 4600, to: { el: "org-tuta" }, click: 5850 },
+      { at: 7000, to: { el: "foyer-principal" }, click: 8350 },
+      { at: 9800, to: { el: "lancer-riposte" } },
+    ],
+  },
+  {
+    act: "Surveillance",
+    title: "Les zones à risque, avant les premiers cas",
+    text: "Météo à 10 jours, foyers actifs à proximité et stade des cultures : la carte montre où le risque monte, et combien de producteurs sont concernés. Module en préparation.",
+    focus: "web",
+    ms: 8500,
+    frame: () => inst({ screen: "risques" }),
+    cursor: [
+      { at: 600, to: at(0.45, 0.5) },
+      { at: 3400, to: at(0.82, 0.3) },
+    ],
+  },
+  {
+    act: "Riposte",
+    title: "Prévenir, traiter, suivre",
+    text: "Une zone d'alerte autour du foyer, un message en wolof aux 312 producteurs concernés, les brigades affectées, et les surfaces traitées qui se mettent à jour. Module en préparation.",
+    focus: "web",
+    ms: 11000,
+    frame: (t) =>
+      inst({
+        screen: "riposte",
+        step: pick(t, [
+          [0, 0],
+          [1400, 1],
+          [4900, 2],
+          [8000, 3],
+        ]),
+        toast: t > 4900,
+      }),
+    cursor: [
+      { at: 500, to: at(0.45, 0.5) },
+      { at: 3300, to: { el: "envoyer-alerte" }, click: 4750 },
+      { at: 6500, to: at(0.84, 0.85) },
+    ],
+  },
+  {
+    act: "Programmes",
+    title: "Les aides arrivent-elles aux bons producteurs ?",
+    text: "Chaque bénéficiaire d'un programme est rapproché de sa parcelle mesurée. Doublons et surfaces gonflées remontent ; l'agent vérifie, l'institution décide. Module en préparation.",
+    focus: "web",
+    ms: 9500,
+    frame: (t) => inst({ screen: "programmes", step: t > 5400 ? 1 : 0, toast: t > 5400 }),
+    cursor: [
+      { at: 500, to: at(0.3, 0.5) },
+      { at: 2600, to: at(0.75, 0.4) },
+      { at: 4000, to: { el: "envoyer-controle" }, click: 5250 },
+    ],
+  },
+  {
+    act: "Production",
+    title: "La production attendue, face aux objectifs",
+    text: "Riz, tomate, oignon : la production prévue, commune par commune, face aux objectifs de la campagne, et ce qu'elle devient si la riposte est menée à terme. Module en préparation.",
+    focus: "web",
+    ms: 8500,
+    frame: (t) => inst({ screen: "production", scenario: t > 4100 }),
+    cursor: [
+      { at: 500, to: at(0.4, 0.5) },
+      { at: 2700, to: { el: "scenario" }, click: 3950 },
+    ],
+  },
+  {
+    act: "Rapports",
+    title: "Le rapport au bailleur, prêt à envoyer",
+    text: "Les indicateurs du cadre de résultats se calculent depuis le terrain, avec la part des femmes et des jeunes. Le rapport se télécharge en PDF, sans aucune donnée personnelle.",
+    focus: "web",
+    ms: 9500,
+    frame: (t) => inst({ screen: "rapports", step: t > 4300 ? 1 : 0 }, t > 7000),
+    cursor: [
+      { at: 500, to: at(0.3, 0.45) },
+      { at: 2900, to: { el: "exporter-rapport" }, click: 4150 },
+    ],
+  },
+];
+
 /** Onde du lecteur vocal, comme dans l'application (voice-bubble). */
 const VOICE_BARS = [8, 14, 22, 12, 16, 18, 10, 14, 16, 12, 9, 14, 16, 11, 8, 13];
 
@@ -1039,6 +1145,8 @@ export function HeroFilm({
                     <FilmAgro {...f.desk.agro} />
                   ) : "fin" in f.desk ? (
                     <FilmFinance {...f.desk.fin} />
+                  ) : "inst" in f.desk ? (
+                    <FilmInstitutions {...f.desk.inst} />
                   ) : (
                     <FilmDesktop {...f.desk.map} />
                   )}

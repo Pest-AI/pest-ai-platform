@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Fingerprint, Landmark, Map } from "lucide-react";
 import { pageHead, breadcrumbLd } from "@/lib/seo";
 import { ClientPage } from "@/components/clients/ClientPage";
+import { HeroFilm, INST_SCENES } from "@/components/film/HeroFilm";
 import { ProgrammeProof, RegistreProof } from "@/components/clients/visuals";
 
 const TITLE = "Monitoring agricultural investment | PEST AI";
@@ -35,6 +36,16 @@ function InstitutionsPageEn() {
         "Plots identified by an AgroID and measured by GPS.",
         "One reference shared by all partners, with controlled access.",
       ]}
+      demo={
+        <HeroFilm
+          scenes={INST_SCENES}
+          ending={[
+            "Chaque foyer localisé.",
+            "Chaque aide vérifiée.",
+            "Des décisions publiques fondées sur le terrain.",
+          ]}
+        />
+      }
       benefitsTitle="Shared information that is reliable and verifiable."
       benefits={[
         {
@@ -76,6 +87,8 @@ function InstitutionsPageEn() {
         "Indicators calculated from field data",
         "Reports exportable to PDF and Excel",
         "Controlled access and aggregated data",
+        "Pest and disease outbreak map, built from validated diagnoses",
+        "Risk monitoring, response and beneficiary checks (in preparation)",
       ]}
       ctaTitle="Let's see how to track your programmes with PEST AI."
     />
