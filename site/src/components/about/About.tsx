@@ -104,8 +104,8 @@ const ABOUT_EN: Record<string, string> = {
   "Les programmes d'accompagnement, les partenaires et les prix qui soutiennent notre travail.":
     "The support programmes, partners and awards behind our work.",
   "Informations légales": "Legal information",
-  "Société par actions simplifiée immatriculée au RCCM sous le numéro":
-    "Simplified joint-stock company registered under RCCM number",
+  "société par actions simplifiée immatriculée au RCCM sous le numéro":
+    "simplified joint-stock company registered under RCCM number",
   siège: "registered office",
 };
 
