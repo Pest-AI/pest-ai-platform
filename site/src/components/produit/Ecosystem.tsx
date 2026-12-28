@@ -8,7 +8,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { SPACES, type Space } from "./spaces";
+import { SPACES, SPACES_EN, type Space } from "./spaces";
+import { useDict } from "@/i18n";
 
 /**
  * Haut de la page Produit : schéma de l'écosystème, sans capture (les captures sont dans les
@@ -87,6 +88,29 @@ const SOURCES: { icon: LucideIcon; label: string; x: number }[] = [
   { icon: Brain, label: "IA validée", x: 1040 },
 ];
 
+const ECO_EN: Record<string, string> = {
+  ...SPACES_EN,
+  "Collecte au champ, même sans réseau": "Field data collection, even offline",
+  "Enrôlements, contours, visites": "Enrolments, boundaries, visits",
+  "Conseils, diagnostic, récolte": "Advice, diagnosis, harvest",
+  "Conseils lus en wolof": "Advice read in Wolof",
+  "Pilotage de la campagne": "Season management",
+  "Suivi de campagne": "Season tracking",
+  "Validation et référentiels": "Validation and references",
+  "Diagnostics à valider": "Diagnoses to validate",
+  "Suivi-évaluation et rapports": "Monitoring, evaluation and reports",
+  "Indicateurs, rapports": "Indicators, reports",
+  Satellite: "Satellite",
+  Météo: "Weather",
+  Sol: "Soil",
+  "IA validée": "Validated AI",
+  "Une seule base": "One database",
+  "chaque parcelle a son AgroID": "every plot has its AgroID",
+  "Sources qui enrichissent chaque parcelle": "Sources that enrich every plot",
+  "Sur le terrain": "In the field",
+  "Pilotage et preuve": "Management and proof",
+};
+
 const at = (x: number, y: number): CSSProperties => ({
   left: `${(x / W) * 100}%`,
   top: `${(y / H) * 100}%`,
@@ -104,6 +128,7 @@ function NodeCard({
   className?: string;
   style?: CSSProperties;
 }) {
+  const L = useDict(ECO_EN);
   return (
     <a
       href={`#${space.id}`}
@@ -117,14 +142,15 @@ function NodeCard({
         <space.icon className="size-5" aria-hidden />
       </span>
       <span className="min-w-0 leading-tight">
-        <span className="block font-semibold">{space.tab}</span>
-        <span className="mt-0.5 block text-[0.78rem] text-on-dark-soft">{role}</span>
+        <span className="block font-semibold">{L(space.tab)}</span>
+        <span className="mt-0.5 block text-[0.78rem] text-on-dark-soft">{L(role)}</span>
       </span>
     </a>
   );
 }
 
 function Core({ size = "lg" }: { size?: "lg" | "sm" }) {
+  const L = useDict(ECO_EN);
   const big = size === "lg";
   return (
     <div className={cn("relative grid place-items-center", big ? "size-[15rem]" : "size-[11rem]")}>
@@ -156,9 +182,9 @@ function Core({ size = "lg" }: { size?: "lg" | "sm" }) {
             big ? "text-[0.78rem]" : "text-[0.66rem]",
           )}
         >
-          Une seule base
+          {L("Une seule base")}
           <br />
-          chaque parcelle a son AgroID
+          {L("chaque parcelle a son AgroID")}
         </span>
       </div>
     </div>
@@ -166,6 +192,7 @@ function Core({ size = "lg" }: { size?: "lg" | "sm" }) {
 }
 
 function Caption({ children, gold = false }: { children: string; gold?: boolean }) {
+  const L = useDict(ECO_EN);
   return (
     <span
       className={cn(
@@ -173,12 +200,13 @@ function Caption({ children, gold = false }: { children: string; gold?: boolean 
         gold ? "text-sun" : "text-on-dark-soft",
       )}
     >
-      {children}
+      {L(children)}
     </span>
   );
 }
 
 export function Ecosystem() {
+  const L = useDict(ECO_EN);
   return (
     <div className="relative overflow-hidden rounded-[2rem] border border-line-dark bg-on-dark/[0.03] p-5 md:p-8">
       <div
@@ -277,7 +305,7 @@ export function Ecosystem() {
             className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-forest-deep/70 px-2.5 py-1 text-[0.7rem] whitespace-nowrap text-on-dark-soft ring-1 ring-line-dark"
             style={at(n.labelAt[0], n.labelAt[1])}
           >
-            {n.label}
+            {L(n.label)}
           </span>
         ))}
 
@@ -287,7 +315,7 @@ export function Ecosystem() {
             className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full border border-line-dark bg-forest-deep/80 px-3.5 py-2 text-sm font-medium"
             style={at(s.x, 715)}
           >
-            <s.icon className="size-4 text-leaf-glow" aria-hidden /> {s.label}
+            <s.icon className="size-4 text-leaf-glow" aria-hidden /> {L(s.label)}
           </span>
         ))}
         <span className="absolute -translate-x-1/2" style={at(HUB[0], 770)}>
@@ -346,6 +374,7 @@ const M_SOURCES: [number, number][] = [
 const REVERSE = { keyPoints: "1;0", keyTimes: "0;1", calcMode: "linear" as const };
 
 function MiniNode({ space, style }: { space: Space; style: CSSProperties }) {
+  const L = useDict(ECO_EN);
   return (
     <a
       href={`#${space.id}`}
@@ -355,12 +384,13 @@ function MiniNode({ space, style }: { space: Space; style: CSSProperties }) {
       <span className="grid size-9 place-items-center rounded-xl bg-on-dark/10 text-sun transition-colors group-hover:bg-sun group-hover:text-sun-foreground">
         <space.icon className="size-[1.1rem]" aria-hidden />
       </span>
-      <span className="text-[0.72rem] leading-tight font-semibold">{space.tab}</span>
+      <span className="text-[0.72rem] leading-tight font-semibold">{L(space.tab)}</span>
     </a>
   );
 }
 
 function MobileSchema() {
+  const L = useDict(ECO_EN);
   return (
     <div className="relative mx-auto aspect-[360/880] max-w-sm lg:hidden">
       <svg aria-hidden viewBox={`0 0 ${MW} ${MH}`} className="absolute inset-0 h-full w-full">
@@ -452,7 +482,7 @@ function MobileSchema() {
               <s.icon className="size-4 text-leaf-glow" aria-hidden />
             </span>
             <span className="text-[0.62rem] font-medium whitespace-nowrap text-on-dark-soft">
-              {s.label}
+              {L(s.label)}
             </span>
           </span>
         );

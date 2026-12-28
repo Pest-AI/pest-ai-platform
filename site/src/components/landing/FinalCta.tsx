@@ -53,7 +53,7 @@ export function FinalCta({
               </a>
             </li>
             <li className="flex items-center gap-3">
-              <MapPin className="h-4 w-4" /> {LOCATION}
+              <MapPin className="h-4 w-4" /> {tr(LOCATION, "Cité Vauvert, Saint-Louis, Senegal")}
             </li>
           </ul>
         </div>
@@ -181,7 +181,8 @@ export function Footer() {
                   </a>
                 </li>
                 <li className="flex items-center gap-3 text-on-dark-soft">
-                  <MapPin className="h-4 w-4 shrink-0 text-sun" /> {LOCATION}
+                  <MapPin className="h-4 w-4 shrink-0 text-sun" />{" "}
+                  {tr(LOCATION, "Cité Vauvert, Saint-Louis, Senegal")}
                 </li>
               </ul>
               <SocialLinks className="mt-7" />

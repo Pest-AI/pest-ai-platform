@@ -29,11 +29,22 @@ import { Route as ApiCouvertureRessourceRouteImport } from './routes/api/couvert
 import { Route as ApiDemandeRouteImport } from './routes/api/demande'
 import { Route as ApiRessourcesRouteImport } from './routes/api/ressources'
 import { Route as EnIndexRouteImport } from './routes/en/index'
+import { Route as EnAboutRouteImport } from './routes/en/about'
+import { Route as EnAgroIndustrielsRouteImport } from './routes/en/agro-industriels'
+import { Route as EnContactRouteImport } from './routes/en/contact'
+import { Route as EnCooperativesRouteImport } from './routes/en/cooperatives'
+import { Route as EnFinanceRouteImport } from './routes/en/finance'
+import { Route as EnInstitutionsRouteImport } from './routes/en/institutions'
+import { Route as EnOffresRouteImport } from './routes/en/offres'
+import { Route as EnOngRouteImport } from './routes/en/ong'
+import { Route as EnProduitRouteImport } from './routes/en/produit'
 import { Route as RessourcesIndexRouteImport } from './routes/ressources.index'
 import { Route as PartenairesFournisseursIndexRouteImport } from './routes/partenaires.fournisseurs.index'
 import { Route as PartenairesFournisseursCandidatureRouteImport } from './routes/partenaires.fournisseurs.candidature'
 import { Route as RessourcesActualitesSlugRouteImport } from './routes/ressources.actualites.$slug'
 import { Route as RessourcesBlogSlugRouteImport } from './routes/ressources.blog.$slug'
+import { Route as EnPartenairesFournisseursIndexRouteImport } from './routes/en/partenaires.fournisseurs.index'
+import { Route as EnPartenairesFournisseursCandidatureRouteImport } from './routes/en/partenaires.fournisseurs.candidature'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -135,6 +146,51 @@ const EnIndexRoute = EnIndexRouteImport.update({
   path: '/en/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnAboutRoute = EnAboutRouteImport.update({
+  id: '/en/about',
+  path: '/en/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnAgroIndustrielsRoute = EnAgroIndustrielsRouteImport.update({
+  id: '/en/agro-industriels',
+  path: '/en/agro-industriels',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnContactRoute = EnContactRouteImport.update({
+  id: '/en/contact',
+  path: '/en/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnCooperativesRoute = EnCooperativesRouteImport.update({
+  id: '/en/cooperatives',
+  path: '/en/cooperatives',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnFinanceRoute = EnFinanceRouteImport.update({
+  id: '/en/finance',
+  path: '/en/finance',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnInstitutionsRoute = EnInstitutionsRouteImport.update({
+  id: '/en/institutions',
+  path: '/en/institutions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnOffresRoute = EnOffresRouteImport.update({
+  id: '/en/offres',
+  path: '/en/offres',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnOngRoute = EnOngRouteImport.update({
+  id: '/en/ong',
+  path: '/en/ong',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnProduitRoute = EnProduitRouteImport.update({
+  id: '/en/produit',
+  path: '/en/produit',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RessourcesIndexRoute = RessourcesIndexRouteImport.update({
   id: '/ressources/',
   path: '/ressources/',
@@ -163,6 +219,18 @@ const RessourcesBlogSlugRoute = RessourcesBlogSlugRouteImport.update({
   path: '/ressources/blog/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnPartenairesFournisseursIndexRoute =
+  EnPartenairesFournisseursIndexRouteImport.update({
+    id: '/en/partenaires/fournisseurs/',
+    path: '/en/partenaires/fournisseurs/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const EnPartenairesFournisseursCandidatureRoute =
+  EnPartenairesFournisseursCandidatureRouteImport.update({
+    id: '/en/partenaires/fournisseurs/candidature',
+    path: '/en/partenaires/fournisseurs/candidature',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -184,12 +252,23 @@ export interface FileRoutesByFullPath {
   '/api/couverture-ressource': typeof ApiCouvertureRessourceRoute
   '/api/demande': typeof ApiDemandeRoute
   '/api/ressources': typeof ApiRessourcesRoute
+  '/en/about': typeof EnAboutRoute
+  '/en/agro-industriels': typeof EnAgroIndustrielsRoute
+  '/en/contact': typeof EnContactRoute
+  '/en/cooperatives': typeof EnCooperativesRoute
+  '/en/finance': typeof EnFinanceRoute
+  '/en/institutions': typeof EnInstitutionsRoute
+  '/en/offres': typeof EnOffresRoute
+  '/en/ong': typeof EnOngRoute
+  '/en/produit': typeof EnProduitRoute
   '/en/': typeof EnIndexRoute
   '/ressources/': typeof RessourcesIndexRoute
   '/partenaires/fournisseurs/candidature': typeof PartenairesFournisseursCandidatureRoute
   '/ressources/actualites/$slug': typeof RessourcesActualitesSlugRoute
   '/ressources/blog/$slug': typeof RessourcesBlogSlugRoute
   '/partenaires/fournisseurs/': typeof PartenairesFournisseursIndexRoute
+  '/en/partenaires/fournisseurs/candidature': typeof EnPartenairesFournisseursCandidatureRoute
+  '/en/partenaires/fournisseurs/': typeof EnPartenairesFournisseursIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -211,12 +290,23 @@ export interface FileRoutesByTo {
   '/api/couverture-ressource': typeof ApiCouvertureRessourceRoute
   '/api/demande': typeof ApiDemandeRoute
   '/api/ressources': typeof ApiRessourcesRoute
+  '/en/about': typeof EnAboutRoute
+  '/en/agro-industriels': typeof EnAgroIndustrielsRoute
+  '/en/contact': typeof EnContactRoute
+  '/en/cooperatives': typeof EnCooperativesRoute
+  '/en/finance': typeof EnFinanceRoute
+  '/en/institutions': typeof EnInstitutionsRoute
+  '/en/offres': typeof EnOffresRoute
+  '/en/ong': typeof EnOngRoute
+  '/en/produit': typeof EnProduitRoute
   '/en': typeof EnIndexRoute
   '/ressources': typeof RessourcesIndexRoute
   '/partenaires/fournisseurs/candidature': typeof PartenairesFournisseursCandidatureRoute
   '/ressources/actualites/$slug': typeof RessourcesActualitesSlugRoute
   '/ressources/blog/$slug': typeof RessourcesBlogSlugRoute
   '/partenaires/fournisseurs': typeof PartenairesFournisseursIndexRoute
+  '/en/partenaires/fournisseurs/candidature': typeof EnPartenairesFournisseursCandidatureRoute
+  '/en/partenaires/fournisseurs': typeof EnPartenairesFournisseursIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -239,12 +329,23 @@ export interface FileRoutesById {
   '/api/couverture-ressource': typeof ApiCouvertureRessourceRoute
   '/api/demande': typeof ApiDemandeRoute
   '/api/ressources': typeof ApiRessourcesRoute
+  '/en/about': typeof EnAboutRoute
+  '/en/agro-industriels': typeof EnAgroIndustrielsRoute
+  '/en/contact': typeof EnContactRoute
+  '/en/cooperatives': typeof EnCooperativesRoute
+  '/en/finance': typeof EnFinanceRoute
+  '/en/institutions': typeof EnInstitutionsRoute
+  '/en/offres': typeof EnOffresRoute
+  '/en/ong': typeof EnOngRoute
+  '/en/produit': typeof EnProduitRoute
   '/en/': typeof EnIndexRoute
   '/ressources/': typeof RessourcesIndexRoute
   '/partenaires/fournisseurs/candidature': typeof PartenairesFournisseursCandidatureRoute
   '/ressources/actualites/$slug': typeof RessourcesActualitesSlugRoute
   '/ressources/blog/$slug': typeof RessourcesBlogSlugRoute
   '/partenaires/fournisseurs/': typeof PartenairesFournisseursIndexRoute
+  '/en/partenaires/fournisseurs/candidature': typeof EnPartenairesFournisseursCandidatureRoute
+  '/en/partenaires/fournisseurs/': typeof EnPartenairesFournisseursIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -268,12 +369,23 @@ export interface FileRouteTypes {
     | '/api/couverture-ressource'
     | '/api/demande'
     | '/api/ressources'
+    | '/en/about'
+    | '/en/agro-industriels'
+    | '/en/contact'
+    | '/en/cooperatives'
+    | '/en/finance'
+    | '/en/institutions'
+    | '/en/offres'
+    | '/en/ong'
+    | '/en/produit'
     | '/en/'
     | '/ressources/'
     | '/partenaires/fournisseurs/candidature'
     | '/ressources/actualites/$slug'
     | '/ressources/blog/$slug'
     | '/partenaires/fournisseurs/'
+    | '/en/partenaires/fournisseurs/candidature'
+    | '/en/partenaires/fournisseurs/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -295,12 +407,23 @@ export interface FileRouteTypes {
     | '/api/couverture-ressource'
     | '/api/demande'
     | '/api/ressources'
+    | '/en/about'
+    | '/en/agro-industriels'
+    | '/en/contact'
+    | '/en/cooperatives'
+    | '/en/finance'
+    | '/en/institutions'
+    | '/en/offres'
+    | '/en/ong'
+    | '/en/produit'
     | '/en'
     | '/ressources'
     | '/partenaires/fournisseurs/candidature'
     | '/ressources/actualites/$slug'
     | '/ressources/blog/$slug'
     | '/partenaires/fournisseurs'
+    | '/en/partenaires/fournisseurs/candidature'
+    | '/en/partenaires/fournisseurs'
   id:
     | '__root__'
     | '/'
@@ -322,12 +445,23 @@ export interface FileRouteTypes {
     | '/api/couverture-ressource'
     | '/api/demande'
     | '/api/ressources'
+    | '/en/about'
+    | '/en/agro-industriels'
+    | '/en/contact'
+    | '/en/cooperatives'
+    | '/en/finance'
+    | '/en/institutions'
+    | '/en/offres'
+    | '/en/ong'
+    | '/en/produit'
     | '/en/'
     | '/ressources/'
     | '/partenaires/fournisseurs/candidature'
     | '/ressources/actualites/$slug'
     | '/ressources/blog/$slug'
     | '/partenaires/fournisseurs/'
+    | '/en/partenaires/fournisseurs/candidature'
+    | '/en/partenaires/fournisseurs/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -350,12 +484,23 @@ export interface RootRouteChildren {
   ApiCouvertureRessourceRoute: typeof ApiCouvertureRessourceRoute
   ApiDemandeRoute: typeof ApiDemandeRoute
   ApiRessourcesRoute: typeof ApiRessourcesRoute
+  EnAboutRoute: typeof EnAboutRoute
+  EnAgroIndustrielsRoute: typeof EnAgroIndustrielsRoute
+  EnContactRoute: typeof EnContactRoute
+  EnCooperativesRoute: typeof EnCooperativesRoute
+  EnFinanceRoute: typeof EnFinanceRoute
+  EnInstitutionsRoute: typeof EnInstitutionsRoute
+  EnOffresRoute: typeof EnOffresRoute
+  EnOngRoute: typeof EnOngRoute
+  EnProduitRoute: typeof EnProduitRoute
   EnIndexRoute: typeof EnIndexRoute
   RessourcesIndexRoute: typeof RessourcesIndexRoute
   PartenairesFournisseursCandidatureRoute: typeof PartenairesFournisseursCandidatureRoute
   RessourcesActualitesSlugRoute: typeof RessourcesActualitesSlugRoute
   RessourcesBlogSlugRoute: typeof RessourcesBlogSlugRoute
   PartenairesFournisseursIndexRoute: typeof PartenairesFournisseursIndexRoute
+  EnPartenairesFournisseursCandidatureRoute: typeof EnPartenairesFournisseursCandidatureRoute
+  EnPartenairesFournisseursIndexRoute: typeof EnPartenairesFournisseursIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -500,6 +645,69 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/en/about': {
+      id: '/en/about'
+      path: '/en/about'
+      fullPath: '/en/about'
+      preLoaderRoute: typeof EnAboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/agro-industriels': {
+      id: '/en/agro-industriels'
+      path: '/en/agro-industriels'
+      fullPath: '/en/agro-industriels'
+      preLoaderRoute: typeof EnAgroIndustrielsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/contact': {
+      id: '/en/contact'
+      path: '/en/contact'
+      fullPath: '/en/contact'
+      preLoaderRoute: typeof EnContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/cooperatives': {
+      id: '/en/cooperatives'
+      path: '/en/cooperatives'
+      fullPath: '/en/cooperatives'
+      preLoaderRoute: typeof EnCooperativesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/finance': {
+      id: '/en/finance'
+      path: '/en/finance'
+      fullPath: '/en/finance'
+      preLoaderRoute: typeof EnFinanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/institutions': {
+      id: '/en/institutions'
+      path: '/en/institutions'
+      fullPath: '/en/institutions'
+      preLoaderRoute: typeof EnInstitutionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/offres': {
+      id: '/en/offres'
+      path: '/en/offres'
+      fullPath: '/en/offres'
+      preLoaderRoute: typeof EnOffresRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/ong': {
+      id: '/en/ong'
+      path: '/en/ong'
+      fullPath: '/en/ong'
+      preLoaderRoute: typeof EnOngRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/produit': {
+      id: '/en/produit'
+      path: '/en/produit'
+      fullPath: '/en/produit'
+      preLoaderRoute: typeof EnProduitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ressources/': {
       id: '/ressources/'
       path: '/ressources'
@@ -535,6 +743,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RessourcesBlogSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/en/partenaires/fournisseurs/': {
+      id: '/en/partenaires/fournisseurs/'
+      path: '/en/partenaires/fournisseurs'
+      fullPath: '/en/partenaires/fournisseurs/'
+      preLoaderRoute: typeof EnPartenairesFournisseursIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/partenaires/fournisseurs/candidature': {
+      id: '/en/partenaires/fournisseurs/candidature'
+      path: '/en/partenaires/fournisseurs/candidature'
+      fullPath: '/en/partenaires/fournisseurs/candidature'
+      preLoaderRoute: typeof EnPartenairesFournisseursCandidatureRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -558,6 +780,15 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCouvertureRessourceRoute: ApiCouvertureRessourceRoute,
   ApiDemandeRoute: ApiDemandeRoute,
   ApiRessourcesRoute: ApiRessourcesRoute,
+  EnAboutRoute: EnAboutRoute,
+  EnAgroIndustrielsRoute: EnAgroIndustrielsRoute,
+  EnContactRoute: EnContactRoute,
+  EnCooperativesRoute: EnCooperativesRoute,
+  EnFinanceRoute: EnFinanceRoute,
+  EnInstitutionsRoute: EnInstitutionsRoute,
+  EnOffresRoute: EnOffresRoute,
+  EnOngRoute: EnOngRoute,
+  EnProduitRoute: EnProduitRoute,
   EnIndexRoute: EnIndexRoute,
   RessourcesIndexRoute: RessourcesIndexRoute,
   PartenairesFournisseursCandidatureRoute:
@@ -565,6 +796,9 @@ const rootRouteChildren: RootRouteChildren = {
   RessourcesActualitesSlugRoute: RessourcesActualitesSlugRoute,
   RessourcesBlogSlugRoute: RessourcesBlogSlugRoute,
   PartenairesFournisseursIndexRoute: PartenairesFournisseursIndexRoute,
+  EnPartenairesFournisseursCandidatureRoute:
+    EnPartenairesFournisseursCandidatureRoute,
+  EnPartenairesFournisseursIndexRoute: EnPartenairesFournisseursIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

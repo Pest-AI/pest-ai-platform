@@ -167,10 +167,14 @@ export const SOFTWARE_LD: JsonLd = {
 };
 
 /** Fil d'Ariane (Accueil > page) affiché par Google sous le titre. */
-export function breadcrumbLd(items: Array<{ name: string; path: string }>): JsonLd {
+export function breadcrumbLd(
+  items: Array<{ name: string; path: string }>,
+  locale: "fr" | "en" = "fr",
+): JsonLd {
+  const home = locale === "en" ? { name: "Home", path: "/en" } : { name: "Accueil", path: "/" };
   return {
     "@type": "BreadcrumbList",
-    itemListElement: [{ name: "Accueil", path: "/" }, ...items].map((it, i) => ({
+    itemListElement: [home, ...items].map((it, i) => ({
       "@type": "ListItem",
       position: i + 1,
       name: it.name,

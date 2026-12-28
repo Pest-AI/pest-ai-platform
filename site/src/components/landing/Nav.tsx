@@ -587,7 +587,8 @@ export function Nav() {
                 <Mail className="h-3.5 w-3.5 text-leaf" /> {EMAIL}
               </a>
               <span className="flex items-center gap-1.5">
-                <MapPin className="h-3.5 w-3.5 text-leaf" /> {LOCATION}
+                <MapPin className="h-3.5 w-3.5 text-leaf" />{" "}
+                {tr(LOCATION, "Cité Vauvert, Saint-Louis, Senegal")}
               </span>
             </div>
           </div>

@@ -4,6 +4,7 @@ import { Nav } from "@/components/landing/Nav";
 import { FinalCta, Footer } from "@/components/landing/FinalCta";
 import { Eyebrow, GhostLink, PillLink, Reveal } from "@/components/landing/shared";
 import { DEMO_URL } from "@/lib/contact";
+import { useI18n } from "@/i18n";
 
 export type Benefit = { icon: LucideIcon; title: string; text: string };
 
@@ -28,6 +29,7 @@ export type ClientPageProps = {
 
 /** Page d'un type de client (lot Site 3b) : un problème reconnu, le résultat obtenu, une preuve. */
 export function ClientPage(p: ClientPageProps) {
+  const { tr, lp } = useI18n();
   return (
     <main className="overflow-x-clip">
       <Nav />
@@ -56,11 +58,11 @@ export function ClientPage(p: ClientPageProps) {
               className="mt-10 flex animate-rise flex-col gap-3 sm:flex-row"
               style={{ animationDelay: "360ms" }}
             >
-              <PillLink href={DEMO_URL} tone="light">
-                Demander une démo
+              <PillLink href={lp(DEMO_URL)} tone="light">
+                {tr("Demander une démo", "Book a demo")}
               </PillLink>
               <GhostLink href="#preuve" tone="light">
-                Voir ce que vous obtenez
+                {tr("Voir ce que vous obtenez", "See what you get")}
               </GhostLink>
             </div>
           </div>
@@ -72,7 +74,7 @@ export function ClientPage(p: ClientPageProps) {
       <section className="bg-mist px-5 py-20 md:px-10 md:py-28">
         <div className="mx-auto grid max-w-[88rem] gap-4 md:grid-cols-2">
           <Reveal className="rounded-[1.75rem] bg-paper p-7 ring-1 ring-border md:p-10">
-            <p className="text-sm font-semibold text-ink-soft">Aujourd'hui</p>
+            <p className="text-sm font-semibold text-ink-soft">{tr("Aujourd'hui", "Today")}</p>
             <ul className="mt-6 space-y-5">
               {p.before.map((line) => (
                 <li key={line} className="flex gap-3 text-lg leading-snug text-ink-soft">
@@ -85,7 +87,7 @@ export function ClientPage(p: ClientPageProps) {
             </ul>
           </Reveal>
           <Reveal delay={120} className="rounded-[1.75rem] bg-forest p-7 text-on-dark md:p-10">
-            <p className="text-sm font-semibold text-sun">Avec PEST AI</p>
+            <p className="text-sm font-semibold text-sun">{tr("Avec PEST AI", "With PEST AI")}</p>
             <ul className="mt-6 space-y-5">
               {p.after.map((line) => (
                 <li key={line} className="flex gap-3 text-lg leading-snug">
@@ -104,7 +106,7 @@ export function ClientPage(p: ClientPageProps) {
       <section className="bg-paper px-5 py-20 md:px-10 md:py-28">
         <div className="mx-auto max-w-[88rem]">
           <Reveal className="max-w-3xl">
-            <Eyebrow>Ce que vous y gagnez</Eyebrow>
+            <Eyebrow>{tr("Ce que vous y gagnez", "What you gain")}</Eyebrow>
             <h2 className="mt-5 text-4xl leading-[1.05] md:text-5xl">{p.benefitsTitle}</h2>
           </Reveal>
           <div className="mt-12 grid gap-4 md:grid-cols-3">
@@ -135,7 +137,7 @@ export function ClientPage(p: ClientPageProps) {
           }
         >
           <Reveal className={p.proof.wide ? "max-w-3xl" : ""}>
-            <Eyebrow>La preuve, dans le produit</Eyebrow>
+            <Eyebrow>{tr("La preuve, dans le produit", "The proof, in the product")}</Eyebrow>
             <h2 className="mt-5 text-4xl leading-[1.05] md:text-5xl">{p.proof.title}</h2>
             <p className="mt-6 text-lg leading-relaxed text-ink-soft">{p.proof.text}</p>
           </Reveal>
@@ -172,7 +174,7 @@ export function ClientPage(p: ClientPageProps) {
       <section className="bg-forest-deep px-5 py-20 text-on-dark md:px-10 md:py-24">
         <div className="mx-auto max-w-[88rem]">
           <Reveal className="max-w-3xl">
-            <Eyebrow tone="light">Ce qui est inclus</Eyebrow>
+            <Eyebrow tone="light">{tr("Ce qui est inclus", "What's included")}</Eyebrow>
             <h2 className="mt-5 text-4xl leading-[1.05] md:text-5xl">{p.includedTitle}</h2>
           </Reveal>
           <ul className="mt-12 grid gap-x-10 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
