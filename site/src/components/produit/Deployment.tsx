@@ -101,8 +101,8 @@ export function Deployment() {
   return (
     <section id="deploiement" className="scroll-mt-24 bg-paper px-5 py-20 md:px-10 md:py-28">
       <div className="mx-auto max-w-[88rem]">
-        <Reveal className="max-w-3xl">
-          <Eyebrow>{L("Intégration et déploiement")}</Eyebrow>
+        <Reveal className="mx-auto max-w-3xl text-center">
+          <Eyebrow className="justify-center">{L("Intégration et déploiement")}</Eyebrow>
           <h2 className="mt-5 text-4xl leading-[1.05] md:text-5xl">
             {L("S'intègre à vos outils, démarre en quatre étapes.")}
           </h2>

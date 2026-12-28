@@ -341,8 +341,10 @@ export function ProgramBenefits() {
   return (
     <section className="bg-forest px-5 py-16 text-on-dark md:px-10 md:py-24">
       <div className="mx-auto max-w-[80rem]">
-        <Reveal className="max-w-3xl">
-          <Eyebrow tone="light">{L("Ce que le partenariat apporte")}</Eyebrow>
+        <Reveal className="mx-auto max-w-3xl text-center">
+          <Eyebrow tone="light" className="justify-center">
+            {L("Ce que le partenariat apporte")}
+          </Eyebrow>
           <h2 className="mt-5 text-[2.2rem] leading-[1.05] md:text-5xl">
             {L("Vos produits, là où les producteurs en ont besoin.")}
           </h2>

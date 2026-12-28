@@ -77,9 +77,9 @@ export function Why() {
   return (
     <section id="pourquoi" className="scroll-mt-24 bg-paper px-5 py-20 md:px-10 md:py-28">
       <div className="mx-auto max-w-[88rem]">
-        <Reveal className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-end">
+        <Reveal className="mx-auto max-w-3xl text-center">
           <div>
-            <Eyebrow>{tr("Pourquoi PEST AI", "Why PEST AI")}</Eyebrow>
+            <Eyebrow className="justify-center">{tr("Pourquoi PEST AI", "Why PEST AI")}</Eyebrow>
             <h2 className="mt-5 text-4xl leading-[1.05] md:text-5xl">
               {tr(
                 "Les outils actuels traitent un morceau du problème. PEST AI relie tout.",
@@ -87,7 +87,7 @@ export function Why() {
               )}
             </h2>
           </div>
-          <p className="text-lg leading-relaxed text-ink-soft">
+          <p className="mt-6 text-lg leading-relaxed text-ink-soft">
             {tr(
               "Un seul système, du champ jusqu'à la décision : la même donnée sert le producteur, la coopérative, l'ONG, l'institution et le financeur. Elle est saisie une fois, vérifiée, et chacun n'en voit que ce qu'il est autorisé à voir.",
               "One system, from the field to the decision: the same data serves the farmer, the cooperative, the NGO, the institution and the funder. It is entered once, checked, and everyone only sees what they are allowed to see.",

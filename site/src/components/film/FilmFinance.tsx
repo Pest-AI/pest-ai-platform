@@ -1,7 +1,5 @@
 import {
   AlertTriangle,
-  Briefcase,
-  CalendarClock,
   Check,
   CloudRain,
   Download,
@@ -9,7 +7,6 @@ import {
   Gauge,
   Map as MapIcon,
   Target,
-  Satellite,
   Inbox,
   Send,
   Umbrella,
@@ -17,7 +14,7 @@ import {
   Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { FinCarte, FinObjectifs, FinSinistreMap, FinVerification } from "./FilmSatScreens";
+import { FinCarte, FinObjectifs, FinVerification } from "./FilmSatScreens";
 import {
   Band,
   Bar,
@@ -72,17 +69,27 @@ export type FinState = {
   scenario?: boolean;
 };
 
+// Menu court, comme le film de l'accueil : chaque entrée regroupe plusieurs écrans.
 const NAV: NavItem[] = [
-  { id: "carte", label: "Carte du portefeuille", icon: MapIcon },
-  { id: "objectifs", label: "Prévision et objectifs", icon: Target },
-  { id: "portefeuille", label: "Tableau de bord", icon: Briefcase },
-  { id: "demandes", label: "Demandes de crédit", icon: Inbox },
-  { id: "dossier", label: "Dossiers et score", icon: Gauge },
-  { id: "verification", label: "Vérification satellite", icon: Satellite },
-  { id: "echeancier", label: "Échéanciers", icon: CalendarClock },
+  { id: "carte", label: "Portefeuille", icon: MapIcon },
+  { id: "objectifs", label: "Prévisions", icon: Target },
+  { id: "demandes", label: "Demandes", icon: Inbox },
+  { id: "dossier", label: "Dossiers", icon: Gauge },
   { id: "sinistre", label: "Sinistres", icon: Umbrella },
   { id: "automatisations", label: "Automatisations", icon: Workflow },
 ];
+
+const ACTIVE: Record<FinScreen, string> = {
+  carte: "carte",
+  portefeuille: "carte",
+  objectifs: "objectifs",
+  echeancier: "objectifs",
+  demandes: "demandes",
+  dossier: "dossier",
+  verification: "dossier",
+  sinistre: "sinistre",
+  automatisations: "automatisations",
+};
 
 const ORG = "IMF Sahel Crédit";
 const GREEN = "#3a9442";
@@ -97,7 +104,7 @@ export function FilmFinance(s: FinState) {
       space="Espace financement"
       org={ORG}
       nav={NAV}
-      active={s.screen}
+      active={ACTIVE[s.screen]}
       search="Rechercher un producteur, un dossier, une coopérative…"
       user="Mariama Fall"
       initials="MF"
@@ -112,8 +119,7 @@ export function FilmFinance(s: FinState) {
       {s.screen === "dossier" && <Dossier step={s.step ?? 0} />}
       {s.screen === "echeancier" && <Echeancier />}
       {s.screen === "verification" && <FinVerification step={s.step ?? 0} />}
-      {s.screen === "sinistre" &&
-        (s.step ? <Sinistre step={s.step} /> : <FinSinistreMap pass={s.pass ?? 0} />)}
+      {s.screen === "sinistre" && <Sinistre step={s.step ?? 0} />}
       {s.screen === "automatisations" && <Automatisations rules={s.rules ?? 0} />}
     </Shell>
   );

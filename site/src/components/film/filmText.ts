@@ -116,6 +116,9 @@ export const FILM_EN: Record<string, string> = {
   "Le recouvrement, prévu par la récolte": "Collections, forecast from the harvest",
   "Les encaissements attendus, mois par mois, face à vos objectifs. Recalez les échéances sur les dates de récolte : le remboursement prévu passe de 94 % à 97 %. Module en préparation.":
     "Expected repayments, month by month, against your targets. Align due dates with harvest dates: forecast repayment rises from 94% to 97%. Module in preparation.",
+  "Une parcelle qui décroche, repérée tôt": "A plot falling behind, spotted early",
+  "Les images satellite montrent le casier C5 qui faiblit avant que ça se voie au champ. L'analyse chiffre le rendement en jeu ; un clic envoie la mission. Module en préparation.":
+    "Satellite images show block C5 weakening before it shows in the field. The analysis sizes the yield at stake; one click sends the task. Module in preparation.",
   "Votre bassin, vu du ciel": "Your sourcing area, seen from above",
   "Régie et producteurs sous contrat sur une même carte : surfaces mesurées, volumes prévus, et ce qui demande votre attention aujourd'hui.":
     "Your own estates and contract farmers on one map: measured areas, forecast volumes, and what needs your attention today.",

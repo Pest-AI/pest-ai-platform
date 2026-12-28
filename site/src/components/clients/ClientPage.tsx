@@ -37,7 +37,7 @@ export function ClientPage(p: ClientPageProps) {
       <section id="top" className="relative isolate overflow-hidden bg-forest-deep text-on-dark">
         <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-[40rem] bg-hero-glow" />
         <div className="mx-auto max-w-[88rem] px-5 pt-36 pb-20 md:px-10 md:pt-44 md:pb-28">
-          <div className="max-w-4xl">
+          <div className="mx-auto max-w-4xl text-center">
             <p className="glass-dark inline-flex animate-rise items-center gap-2.5 rounded-full px-4 py-2 text-sm font-medium">
               <span className="size-2 rounded-full bg-sun" aria-hidden />
               {p.eyebrow}
@@ -49,13 +49,13 @@ export function ClientPage(p: ClientPageProps) {
               {p.title}
             </h1>
             <p
-              className="mt-7 max-w-2xl animate-rise text-lg leading-relaxed text-on-dark-soft md:text-xl"
+              className="mx-auto mt-7 max-w-2xl animate-rise text-lg leading-relaxed text-on-dark-soft md:text-xl"
               style={{ animationDelay: "240ms" }}
             >
               {p.intro}
             </p>
             <div
-              className="mt-10 flex animate-rise flex-col gap-3 sm:flex-row"
+              className="mt-10 flex animate-rise flex-col items-center justify-center gap-3 sm:flex-row"
               style={{ animationDelay: "360ms" }}
             >
               <PillLink href={lp(DEMO_URL)} tone="light">
@@ -105,8 +105,10 @@ export function ClientPage(p: ClientPageProps) {
       {/* Bénéfices */}
       <section className="bg-paper px-5 py-20 md:px-10 md:py-28">
         <div className="mx-auto max-w-[88rem]">
-          <Reveal className="max-w-3xl">
-            <Eyebrow>{tr("Ce que vous y gagnez", "What you gain")}</Eyebrow>
+          <Reveal className="mx-auto max-w-3xl text-center">
+            <Eyebrow className="justify-center">
+              {tr("Ce que vous y gagnez", "What you gain")}
+            </Eyebrow>
             <h2 className="mt-5 text-4xl leading-[1.05] md:text-5xl">{p.benefitsTitle}</h2>
           </Reveal>
           <div className="mt-12 grid gap-4 md:grid-cols-3">
@@ -136,8 +138,10 @@ export function ClientPage(p: ClientPageProps) {
               : "mx-auto grid max-w-[88rem] items-center gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)] lg:gap-16"
           }
         >
-          <Reveal className={p.proof.wide ? "max-w-3xl" : ""}>
-            <Eyebrow>{tr("La preuve, dans le produit", "The proof, in the product")}</Eyebrow>
+          <Reveal className={p.proof.wide ? "mx-auto max-w-3xl text-center" : ""}>
+            <Eyebrow className={p.proof.wide ? "justify-center" : ""}>
+              {tr("La preuve, dans le produit", "The proof, in the product")}
+            </Eyebrow>
             <h2 className="mt-5 text-4xl leading-[1.05] md:text-5xl">{p.proof.title}</h2>
             <p className="mt-6 text-lg leading-relaxed text-ink-soft">{p.proof.text}</p>
           </Reveal>
@@ -173,8 +177,10 @@ export function ClientPage(p: ClientPageProps) {
       {/* Inclus */}
       <section className="bg-forest-deep px-5 py-20 text-on-dark md:px-10 md:py-24">
         <div className="mx-auto max-w-[88rem]">
-          <Reveal className="max-w-3xl">
-            <Eyebrow tone="light">{tr("Ce qui est inclus", "What's included")}</Eyebrow>
+          <Reveal className="mx-auto max-w-3xl text-center">
+            <Eyebrow tone="light" className="justify-center">
+              {tr("Ce qui est inclus", "What's included")}
+            </Eyebrow>
             <h2 className="mt-5 text-4xl leading-[1.05] md:text-5xl">{p.includedTitle}</h2>
           </Reveal>
           <ul className="mt-12 grid gap-x-10 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">

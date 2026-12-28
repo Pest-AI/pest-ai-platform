@@ -7,8 +7,6 @@ import {
   FileText,
   Fingerprint,
   Map as MapIcon,
-  CalendarRange,
-  ShieldAlert,
   Target,
   QrCode,
   Satellite,
@@ -85,18 +83,28 @@ export type AgroState = {
   week?: number;
 };
 
+// Menu court, comme le film de l'accueil : chaque entrée regroupe plusieurs écrans.
 const NAV: NavItem[] = [
-  { id: "bassin", label: "Bassin", icon: MapIcon },
-  { id: "satellite", label: "Imagerie satellite", icon: Satellite },
-  { id: "risques", label: "Risques et conseils", icon: ShieldAlert },
-  { id: "objectifs", label: "Prévision et objectifs", icon: Target },
-  { id: "recolte", label: "Planning de récolte", icon: CalendarRange },
-  { id: "contrats", label: "Contrats producteurs", icon: ScrollText },
-  { id: "collecte", label: "Réception et pesée", icon: Scale },
-  { id: "lot", label: "Traçabilité", icon: Fingerprint },
-  { id: "automatisations", label: "Automatisations", icon: Workflow },
+  { id: "carte", label: "Carte", icon: MapIcon },
+  { id: "previsions", label: "Prévisions", icon: Target },
+  { id: "producteurs", label: "Producteurs", icon: ScrollText },
+  { id: "reception", label: "Réception", icon: Scale },
   { id: "paiements", label: "Paiements", icon: Banknote },
+  { id: "automatisations", label: "Automatisations", icon: Workflow },
 ];
+
+const ACTIVE: Record<AgroScreen, string> = {
+  bassin: "carte",
+  satellite: "carte",
+  risques: "carte",
+  objectifs: "previsions",
+  recolte: "previsions",
+  contrats: "producteurs",
+  collecte: "reception",
+  lot: "reception",
+  automatisations: "automatisations",
+  paiements: "paiements",
+};
 
 const ORG = "Delta Agro-Industries";
 const SEASON = "Hivernage 2026";
@@ -111,7 +119,7 @@ export function FilmAgro(s: AgroState) {
       space="Espace agro-industrie"
       org={ORG}
       nav={NAV}
-      active={s.screen}
+      active={ACTIVE[s.screen]}
       search="Rechercher un producteur, un contrat, un lot…"
       user="Ibou Sarr"
       initials="IS"

@@ -422,18 +422,20 @@ export function OffersPage() {
       <main>
         <section className="bg-forest-deep px-5 pt-36 pb-16 text-on-dark md:px-10 md:pt-44 md:pb-20">
           <div className="mx-auto max-w-[88rem]">
-            <Reveal className="max-w-3xl">
-              <Eyebrow tone="light">{L("Offres")}</Eyebrow>
+            <Reveal className="mx-auto max-w-3xl text-center">
+              <Eyebrow tone="light" className="justify-center">
+                {L("Offres")}
+              </Eyebrow>
               <h1 className="mt-5 text-4xl leading-[1.04] md:text-6xl">
                 {L("Des offres conçues pour chaque acteur de la filière agricole.")}
               </h1>
-              <p className="mt-6 max-w-2xl text-lg leading-relaxed text-on-dark-soft">
+              <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-on-dark-soft">
                 {L(
                   "Coopératives, programmes de développement, agro-industriels et institutions financières : chaque offre combine la plateforme PEST AI OS, l'application terrain et l'accompagnement de nos équipes. Choisissez la vôtre, nous préparons avec vous sa mise en place.",
                 )}
               </p>
             </Reveal>
-            <nav aria-label={L("Offres")} className="mt-10 flex flex-wrap gap-2">
+            <nav aria-label={L("Offres")} className="mt-10 flex flex-wrap justify-center gap-2">
               {OFFERS.map((o) => (
                 <a
                   key={o.id}
@@ -616,8 +618,8 @@ export function OffersPage() {
 
         <section className="bg-mist px-5 py-16 md:px-10 md:py-24">
           <div className="mx-auto max-w-[88rem]">
-            <Reveal className="max-w-3xl">
-              <Eyebrow>{L("Services et options")}</Eyebrow>
+            <Reveal className="mx-auto max-w-3xl text-center">
+              <Eyebrow className="justify-center">{L("Services et options")}</Eyebrow>
               <h2 className="mt-5 text-4xl leading-[1.05] md:text-5xl">
                 {L("Complétez votre offre selon vos besoins.")}
               </h2>
@@ -658,8 +660,8 @@ export function OffersPage() {
 
         <section className="bg-paper px-5 py-16 md:px-10 md:py-24">
           <div className="mx-auto max-w-[88rem]">
-            <Reveal className="max-w-3xl">
-              <Eyebrow>{L("Après votre choix")}</Eyebrow>
+            <Reveal className="mx-auto max-w-3xl text-center">
+              <Eyebrow className="justify-center">{L("Après votre choix")}</Eyebrow>
               <h2 className="mt-5 text-4xl leading-[1.05] md:text-5xl">
                 {L("Comment se passe la mise en place.")}
               </h2>

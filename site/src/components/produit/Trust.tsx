@@ -94,8 +94,10 @@ export function Trust() {
         className="scroll-mt-24 bg-forest-deep px-5 py-20 text-on-dark md:px-10 md:py-28"
       >
         <div className="mx-auto max-w-[88rem]">
-          <Reveal className="max-w-3xl">
-            <Eyebrow tone="light">{L("Sécurité et gouvernance des données")}</Eyebrow>
+          <Reveal className="mx-auto max-w-3xl text-center">
+            <Eyebrow tone="light" className="justify-center">
+              {L("Sécurité et gouvernance des données")}
+            </Eyebrow>
             <h2 className="mt-5 text-4xl leading-[1.05] md:text-5xl">
               {L("Les données restent protégées, leur partage reste maîtrisé.")}
             </h2>

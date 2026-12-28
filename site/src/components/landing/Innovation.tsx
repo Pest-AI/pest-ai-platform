@@ -112,15 +112,17 @@ export function Innovation() {
       className="scroll-mt-24 bg-ink-corner px-5 py-20 text-on-dark md:px-10 md:py-28"
     >
       <div className="mx-auto max-w-[88rem]">
-        <Reveal className="max-w-3xl">
-          <Eyebrow tone="light">{tr("L'innovation", "Innovation")}</Eyebrow>
+        <Reveal className="mx-auto max-w-3xl text-center">
+          <Eyebrow tone="light" className="justify-center">
+            {tr("L'innovation", "Innovation")}
+          </Eyebrow>
           <h2 className="mt-5 text-4xl leading-[1.05] md:text-6xl">
             {tr(
               "L'intelligence artificielle, sous le contrôle de nos agronomes.",
               "Artificial intelligence, under the control of our agronomists.",
             )}
           </h2>
-          <p className="mt-6 max-w-2xl text-lg leading-relaxed text-on-dark-soft">
+          <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-on-dark-soft">
             {tr(
               "Une base de connaissances sur les maladies, les ravageurs et les sols de la Vallée du fleuve Sénégal, tenue par l'équipe agronomique de PEST AI. L'IA s'en sert ; les agronomes décident.",
               "A knowledge base on the diseases, pests and soils of the Senegal River Valley, maintained by PEST AI's agronomy team. The AI uses it; the agronomists decide.",

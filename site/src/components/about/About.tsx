@@ -98,7 +98,7 @@ export function AboutHero() {
         className="absolute inset-x-0 top-0 -z-10 h-[40rem] bg-hero-glow md:h-[46rem]"
       />
       <div className="mx-auto max-w-[88rem] px-5 pt-36 pb-16 md:px-10 md:pt-44 md:pb-20">
-        <div className="max-w-4xl">
+        <div className="mx-auto max-w-4xl text-center">
           <p className="animate-rise text-sm font-medium text-sun">{L("À propos de PEST AI")}</p>
           <h1
             className="mt-6 animate-rise text-[2.5rem] leading-[1.04] md:text-6xl lg:text-[4.2rem]"
@@ -107,7 +107,7 @@ export function AboutHero() {
             {L("Une entreprise sénégalaise d'intelligence agricole.")}
           </h1>
           <p
-            className="mt-7 max-w-2xl animate-rise text-lg leading-relaxed text-on-dark-soft md:text-xl"
+            className="mx-auto mt-7 max-w-2xl animate-rise text-lg leading-relaxed text-on-dark-soft md:text-xl"
             style={{ animationDelay: "200ms" }}
           >
             {L(
@@ -201,8 +201,8 @@ export function AboutMission() {
   return (
     <section id="mission" className="scroll-mt-16 bg-mist px-5 py-20 md:px-10 md:py-28">
       <div className="mx-auto max-w-[88rem]">
-        <Reveal className="max-w-4xl">
-          <Eyebrow>{L("Notre mission")}</Eyebrow>
+        <Reveal className="mx-auto max-w-4xl text-center">
+          <Eyebrow className="justify-center">{L("Notre mission")}</Eyebrow>
           <p className="mt-6 font-display text-3xl leading-[1.2] text-forest md:text-[2.75rem]">
             {L(
               "Donner aux producteurs, et aux organisations qui les accompagnent, une information agricole fiable et vérifiée sur le terrain.",
@@ -256,9 +256,9 @@ export function AboutActivities() {
   return (
     <section id="activites" className="scroll-mt-16 bg-paper px-5 py-20 md:px-10 md:py-28">
       <div className="mx-auto max-w-[88rem]">
-        <Reveal className="flex flex-wrap items-end justify-between gap-6">
-          <div className="max-w-3xl">
-            <Eyebrow>{L("Ce que nous faisons")}</Eyebrow>
+        <Reveal className="flex flex-col items-center gap-6 text-center">
+          <div className="mx-auto max-w-3xl">
+            <Eyebrow className="justify-center">{L("Ce que nous faisons")}</Eyebrow>
             <h2 className="mt-5 text-4xl leading-[1.08] md:text-5xl">
               {L("Une plateforme, quatre métiers.")}
             </h2>
@@ -319,8 +319,8 @@ export function AboutTeam() {
   return (
     <section id="equipe" className="scroll-mt-16 bg-mist px-5 py-20 md:px-10 md:py-28">
       <div className="mx-auto max-w-[88rem]">
-        <Reveal className="max-w-3xl">
-          <Eyebrow>{L("L'équipe")}</Eyebrow>
+        <Reveal className="mx-auto max-w-3xl text-center">
+          <Eyebrow className="justify-center">{L("L'équipe")}</Eyebrow>
           <h2 className="mt-5 text-4xl leading-[1.08] md:text-5xl">
             {L("Des ingénieurs et des agronomes sénégalais.")}
           </h2>
@@ -369,8 +369,8 @@ export function AboutPartners() {
   return (
     <section id="partenaires" className="scroll-mt-16 bg-paper px-5 py-20 md:px-10 md:py-24">
       <div className="mx-auto max-w-[88rem]">
-        <Reveal className="max-w-3xl">
-          <Eyebrow>{L("Ils nous accompagnent")}</Eyebrow>
+        <Reveal className="mx-auto max-w-3xl text-center">
+          <Eyebrow className="justify-center">{L("Ils nous accompagnent")}</Eyebrow>
           <h2 className="mt-5 text-3xl leading-[1.1] md:text-4xl">
             {L("Partenaires, programmes d'accompagnement et prix.")}
           </h2>
