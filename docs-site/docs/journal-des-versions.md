@@ -8,6 +8,17 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 44C — décembre 2026
+
+**Courbes de référence et moteur d'alertes satellite (R1 à R7), en mode observation.**
+
+- Référentiel « Satellite » : courbes de végétation proposées puis validées par un agronome
+  principal ; seuils des règles réglables sans nouvelle version du code.
+- Moteur : après chaque calcul, constats expliqués (gravité, confiance, éléments croisés).
+- Espace agronome › À faire › « Alertes satellite » : valider ou rejeter avec un motif.
+- Fiche AgroID : fourchette normale (courbe validée) sur la courbe et « Constats de la campagne ».
+- Nouvelles routes : `satellite/signals/`, `satellite/curves/`, `satellite/rules/`.
+
 ## Lot 44B — décembre 2026
 
 **Écrans de l'imagerie satellite : fiche AgroID, carte, accueil, console.**

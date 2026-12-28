@@ -22,12 +22,14 @@ from apps.agriculture.models import CropCycle
 from apps.core.permissions import PlatformPermission, WorkspacePermission
 from apps.core.workspace import PERSONAL
 from apps.parcels import selectors as parcel_selectors
-from apps.satellite import providers, selectors, services
+from apps.satellite import engine, providers, selectors, services
 from apps.satellite.models import (
     ObservationStatus,
     RunTrigger,
     SatelliteRun,
     SatelliteUsage,
+    VegetationRule,
+    VegetationSignal,
 )
 
 HEADER = "X-Satellite-Secret"
@@ -124,6 +126,22 @@ class VegetationCycleSerializer(serializers.Serializer):
     days_since_sowing = serializers.IntegerField(allow_null=True)
 
 
+class ReferencePointSerializer(serializers.Serializer):
+    day = serializers.IntegerField()
+    low = serializers.FloatField()
+    high = serializers.FloatField()
+
+
+class ParcelSignalSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    rule_code = serializers.CharField()
+    rule_name = serializers.CharField()
+    severity = serializers.CharField()
+    finding = serializers.CharField()
+    observed_on = serializers.DateField()
+    review_status = serializers.CharField()
+
+
 class ParcelVegetationSerializer(serializers.Serializer):
     enabled = serializers.BooleanField(help_text="Service satellite configuré sur le serveur.")
     tracked = serializers.BooleanField(help_text="Cycle de culture en cours : parcelle suivie.")
@@ -139,6 +157,12 @@ class ParcelVegetationSerializer(serializers.Serializer):
     passes = serializers.IntegerField()
     reference_available = serializers.BooleanField(
         help_text="Fourchette normale de la culture (référentiel validé, lot 44C)."
+    )
+    reference = ReferencePointSerializer(
+        many=True, help_text="Fourchette normale du NDVI par jour depuis le semis."
+    )
+    signals = ParcelSignalSerializer(
+        many=True, help_text="Constats du moteur sur la campagne (hors alertes rejetées)."
     )
     source = serializers.CharField()
 
@@ -200,6 +224,26 @@ class ParcelVegetationView(APIView):
             obs = obs.filter(crop_cycle=cycle)
         points = [_point(o, sowing) for o in obs.order_by("observed_on")]
         summary = selectors.latest_by_parcel([parcel.pk], today)[parcel.pk]
+        curve = engine.curve_for(cycle, parcel) if cycle is not None else None
+        names = dict(VegetationRule.objects.values_list("code", "name"))
+        signals = (
+            [
+                {
+                    "id": sg.id,
+                    "rule_code": sg.rule_code,
+                    "rule_name": names.get(sg.rule_code, sg.rule_code),
+                    "severity": sg.severity,
+                    "finding": sg.finding,
+                    "observed_on": sg.observed_on,
+                    "review_status": sg.review_status,
+                }
+                for sg in VegetationSignal.objects.filter(crop_cycle=cycle)
+                .exclude(review_status="rejected")
+                .order_by("-observed_on", "rule_code")
+            ]
+            if cycle is not None
+            else []
+        )
         last = summary["last"]
         latest = next(
             (p for p in reversed(points) if last and p["observed_on"] == last["observed_on"]),
@@ -225,7 +269,9 @@ class ParcelVegetationView(APIView):
                 "state": summary["state"],
                 "reliable_passes": summary["reliable_passes"],
                 "passes": summary["passes"],
-                "reference_available": False,
+                "reference_available": curve is not None,
+                "reference": curve.points if curve is not None else [],
+                "signals": signals,
                 "source": SOURCE,
             }
         )

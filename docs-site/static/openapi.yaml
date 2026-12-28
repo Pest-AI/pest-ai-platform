@@ -13974,6 +13974,133 @@ paths:
               schema:
                 $ref: '#/components/schemas/Report'
           description: ''
+  /api/v1/satellite/curves/:
+    get:
+      operationId: satellite_curves_list
+      description: Fourchette normale du NDVI par culture, zone et saison. Seule une
+        courbe validée sert au moteur et aux fiches.
+      summary: Courbes de végétation
+      tags:
+      - satellite
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Curve'
+          description: ''
+    post:
+      operationId: satellite_curves_create
+      summary: Proposer une courbe
+      tags:
+      - satellite
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CurveRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CurveRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CurveRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Curve'
+          description: ''
+  /api/v1/satellite/curves/{id}/:
+    patch:
+      operationId: satellite_curves_partial_update
+      description: 'Une courbe validée ne se modifie plus : proposez-en une nouvelle.'
+      summary: Corriger une courbe proposée
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - satellite
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCurveRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCurveRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCurveRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Curve'
+          description: ''
+  /api/v1/satellite/curves/{id}/retire/:
+    post:
+      operationId: satellite_curves_retire_create
+      description: Valider remplace la courbe validée de même culture, zone et saison
+        (qui passe « retirée »).
+      summary: Valider ou retirer une courbe (agronome principal)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - satellite
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Curve'
+          description: ''
+  /api/v1/satellite/curves/{id}/validate/:
+    post:
+      operationId: satellite_curves_validate_create
+      description: Valider remplace la courbe validée de même culture, zone et saison
+        (qui passe « retirée »).
+      summary: Valider ou retirer une courbe (agronome principal)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - satellite
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Curve'
+          description: ''
   /api/v1/satellite/parcels/:
     get:
       operationId: satellite_parcels_retrieve
@@ -14001,6 +14128,123 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OrganizationVegetation'
+          description: ''
+  /api/v1/satellite/rules/:
+    get:
+      operationId: satellite_rules_list
+      summary: Règles satellite (R1 à R7)
+      tags:
+      - satellite
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Rule'
+          description: ''
+  /api/v1/satellite/rules/{code}/:
+    patch:
+      operationId: satellite_rules_partial_update
+      description: Seuils, activation, et « seuils validés ».
+      summary: Régler une règle (agronome principal)
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      tags:
+      - satellite
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRuleRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedRuleRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedRuleRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rule'
+          description: ''
+  /api/v1/satellite/signals/:
+    get:
+      operationId: satellite_signals_retrieve
+      description: Constats du moteur (règles R1 à R7) sur les coopératives de l'agronome
+        (toutes pour un principal). Par défaut, celles en attente, les plus graves
+        d'abord.
+      summary: Alertes satellite à valider
+      parameters:
+      - in: query
+        name: organization
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - pending
+          - rejected
+          - validated
+      tags:
+      - satellite
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignalList'
+          description: ''
+  /api/v1/satellite/signals/{id}/review/:
+    post:
+      operationId: satellite_signals_review_create
+      description: Réservé aux agronomes PEST AI dans leur périmètre. Une alerte déjà
+        tranchée ne change plus (409). Le motif du rejet est obligatoire.
+      summary: Valider ou rejeter une alerte satellite
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - satellite
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignalDecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SignalDecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SignalDecisionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Signal'
           description: ''
   /api/v1/sms/:
     get:
@@ -17069,6 +17313,16 @@ components:
       - done
       - key
       - label
+    ConfidenceEnum:
+      enum:
+      - high
+      - medium
+      - low
+      type: string
+      description: |-
+        * `high` - Élevée
+        * `medium` - Moyenne
+        * `low` - Faible
     ConfirmCropRequest:
       type: object
       properties:
@@ -18642,6 +18896,152 @@ components:
       - temperature_c
       - weather_code
       - wind_kmh
+    Curve:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        crop:
+          type: string
+          description: rice, onion, tomato, maize, chili…
+        crop_name:
+          type: string
+          readOnly: true
+        agro_zone:
+          type: string
+          description: vfs, niayes…
+          nullable: true
+        agro_zone_name:
+          type: string
+          readOnly: true
+        season_type:
+          default: ''
+          oneOf:
+          - $ref: '#/components/schemas/SeasonTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/CurvePoint'
+        status:
+          allOf:
+          - $ref: '#/components/schemas/CurveStatusEnum'
+          readOnly: true
+        source:
+          type: string
+          maxLength: 300
+        note:
+          type: string
+        validated_by_name:
+          type: string
+          readOnly: true
+        validated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - agro_zone_name
+      - created_at
+      - crop
+      - crop_name
+      - id
+      - points
+      - status
+      - updated_at
+      - validated_at
+      - validated_by_name
+    CurvePoint:
+      type: object
+      properties:
+        day:
+          type: integer
+          maximum: 365
+          minimum: 0
+        low:
+          type: number
+          format: double
+          maximum: 1
+          minimum: -1
+        high:
+          type: number
+          format: double
+          maximum: 1
+          minimum: -1
+      required:
+      - day
+      - high
+      - low
+    CurvePointRequest:
+      type: object
+      properties:
+        day:
+          type: integer
+          maximum: 365
+          minimum: 0
+        low:
+          type: number
+          format: double
+          maximum: 1
+          minimum: -1
+        high:
+          type: number
+          format: double
+          maximum: 1
+          minimum: -1
+      required:
+      - day
+      - high
+      - low
+    CurveRequest:
+      type: object
+      properties:
+        crop:
+          type: string
+          minLength: 1
+          description: rice, onion, tomato, maize, chili…
+        agro_zone:
+          type: string
+          minLength: 1
+          description: vfs, niayes…
+          nullable: true
+        season_type:
+          default: ''
+          oneOf:
+          - $ref: '#/components/schemas/SeasonTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/CurvePointRequest'
+        source:
+          type: string
+          maxLength: 300
+        note:
+          type: string
+      required:
+      - crop
+      - points
+    CurveStatusEnum:
+      enum:
+      - proposed
+      - validated
+      - retired
+      type: string
+      description: |-
+        * `proposed` - Proposée
+        * `validated` - Validée
+        * `retired` - Retirée
     CycleCalendar:
       type: object
       properties:
@@ -26294,6 +26694,33 @@ components:
       description: |-
         * `organization` - Enregistrée par une organisation
         * `producer_self` - Déclarée par le producteur
+    ParcelSignal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        rule_code:
+          type: string
+        rule_name:
+          type: string
+        severity:
+          type: string
+        finding:
+          type: string
+        observed_on:
+          type: string
+          format: date
+        review_status:
+          type: string
+      required:
+      - finding
+      - id
+      - observed_on
+      - review_status
+      - rule_code
+      - rule_name
+      - severity
     ParcelStatusEnum:
       enum:
       - draft
@@ -26382,6 +26809,16 @@ components:
         reference_available:
           type: boolean
           description: Fourchette normale de la culture (référentiel validé, lot 44C).
+        reference:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReferencePoint'
+          description: Fourchette normale du NDVI par jour depuis le semis.
+        signals:
+          type: array
+          items:
+            $ref: '#/components/schemas/ParcelSignal'
+          description: Constats du moteur sur la campagne (hors alertes rejetées).
         source:
           type: string
       required:
@@ -26392,8 +26829,10 @@ components:
       - neighbors
       - observations
       - passes
+      - reference
       - reference_available
       - reliable_passes
+      - signals
       - source
       - state
       - tracked
@@ -26760,6 +27199,32 @@ components:
           nullable: true
         status:
           $ref: '#/components/schemas/CropCycleStatusEnum'
+    PatchedCurveRequest:
+      type: object
+      properties:
+        crop:
+          type: string
+          minLength: 1
+          description: rice, onion, tomato, maize, chili…
+        agro_zone:
+          type: string
+          minLength: 1
+          description: vfs, niayes…
+          nullable: true
+        season_type:
+          default: ''
+          oneOf:
+          - $ref: '#/components/schemas/SeasonTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/CurvePointRequest'
+        source:
+          type: string
+          maxLength: 300
+        note:
+          type: string
     PatchedDossierWriteRequest:
       type: object
       properties:
@@ -27569,6 +28034,15 @@ components:
           type: string
           format: date-time
           nullable: true
+    PatchedRuleRequest:
+      type: object
+      properties:
+        params: {}
+        enabled:
+          type: boolean
+        params_validated:
+          type: boolean
+          description: Seuils relus et validés par un agronome principal.
     PatchedSoilInputDoseWriteRequest:
       type: object
       properties:
@@ -31687,6 +32161,21 @@ components:
         * `draft` - Brouillon
         * `published` - Publiée
         * `retired` - Retirée
+    ReferencePoint:
+      type: object
+      properties:
+        day:
+          type: integer
+        low:
+          type: number
+          format: double
+        high:
+          type: number
+          format: double
+      required:
+      - day
+      - high
+      - low
     ReferenceYield:
       type: object
       properties:
@@ -31906,6 +32395,20 @@ components:
       - status
       - targets
       - usable
+    RejectReasonEnum:
+      enum:
+      - clouds
+      - outline
+      - variety
+      - already_handled
+      - other
+      type: string
+      description: |-
+        * `clouds` - Nuage ou ombre mal masqués
+        * `outline` - Contour de parcelle faux
+        * `variety` - Normal pour cette variété
+        * `already_handled` - Déjà traité sur le terrain
+        * `other` - Autre
     RejectRequest:
       type: object
       properties:
@@ -33178,6 +33681,16 @@ components:
           maxLength: 1000
       required:
       - decision
+    ReviewStatusEnum:
+      enum:
+      - pending
+      - validated
+      - rejected
+      type: string
+      description: |-
+        * `pending` - À valider
+        * `validated` - Validée
+        * `rejected` - Rejetée
     Revision:
       type: object
       properties:
@@ -33275,6 +33788,48 @@ components:
         * `agronomist` - agronomist
         * `producer` - producer
         * `program_manager` - program_manager
+    Rule:
+      type: object
+      properties:
+        code:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        action:
+          type: string
+          readOnly: true
+          description: Ce qui est proposé de faire.
+        recipients:
+          type: string
+          readOnly: true
+          description: À qui la recommandation irait.
+        params: {}
+        default_params:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        enabled:
+          type: boolean
+        params_validated:
+          type: boolean
+          description: Seuils relus et validés par un agronome principal.
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - action
+      - code
+      - default_params
+      - description
+      - name
+      - recipients
+      - updated_at
     SalinityEnum:
       enum:
       - none
@@ -33550,6 +34105,204 @@ components:
       description: |-
         * `a` - a
         * `b` - b
+    Signal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        rule_code:
+          type: string
+        rule_name:
+          type: string
+        severity:
+          $ref: '#/components/schemas/SignalSeverityEnum'
+        confidence:
+          $ref: '#/components/schemas/ConfidenceEnum'
+        finding:
+          type: string
+        context:
+          type: array
+          items:
+            type: string
+        action:
+          type: string
+        recipients:
+          type: string
+        evidence:
+          type: object
+          additionalProperties: {}
+        observed_on:
+          type: string
+          format: date
+        days_since_sowing:
+          type: integer
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        review_status:
+          $ref: '#/components/schemas/ReviewStatusEnum'
+        reject_reason:
+          type: string
+        review_note:
+          type: string
+        recommendation:
+          type: string
+        reviewed_by:
+          type: string
+          nullable: true
+        reviewed_at:
+          type: string
+          format: date-time
+          nullable: true
+        parcel:
+          $ref: '#/components/schemas/SignalParcel'
+        organization:
+          type: object
+          additionalProperties: {}
+          nullable: true
+        crop:
+          type: string
+        observation:
+          $ref: '#/components/schemas/SignalObservation'
+      required:
+      - action
+      - confidence
+      - context
+      - created_at
+      - crop
+      - days_since_sowing
+      - evidence
+      - finding
+      - id
+      - observation
+      - observed_on
+      - organization
+      - parcel
+      - recipients
+      - recommendation
+      - reject_reason
+      - review_note
+      - review_status
+      - reviewed_at
+      - reviewed_by
+      - rule_code
+      - rule_name
+      - severity
+    SignalDecisionDecisionEnum:
+      enum:
+      - validated
+      - rejected
+      type: string
+      description: |-
+        * `validated` - validated
+        * `rejected` - rejected
+    SignalDecisionRequest:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/SignalDecisionDecisionEnum'
+        reject_reason:
+          oneOf:
+          - $ref: '#/components/schemas/RejectReasonEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        note:
+          type: string
+          maxLength: 500
+        recommendation:
+          type: string
+          maxLength: 1000
+      required:
+      - decision
+    SignalList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Signal'
+        stats:
+          $ref: '#/components/schemas/SignalStats'
+        can_review:
+          type: boolean
+        reject_reasons:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - can_review
+      - reject_reasons
+      - results
+      - stats
+    SignalObservation:
+      type: object
+      properties:
+        status:
+          type: string
+        valid_pixel_pct:
+          type: number
+          format: double
+        ndvi_mean:
+          type: number
+          format: double
+          nullable: true
+        ndmi_mean:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - ndmi_mean
+      - ndvi_mean
+      - status
+      - valid_pixel_pct
+    SignalParcel:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        agroid:
+          type: string
+          nullable: true
+        local_name:
+          type: string
+        area_m2:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - agroid
+      - area_m2
+      - id
+      - local_name
+    SignalSeverityEnum:
+      enum:
+      - watch
+      - important
+      - urgent
+      type: string
+      description: |-
+        * `watch` - À surveiller
+        * `important` - Important
+        * `urgent` - Urgent
+    SignalStats:
+      type: object
+      properties:
+        pending:
+          type: integer
+        validated_30d:
+          type: integer
+        rejected_30d:
+          type: integer
+        created_30d:
+          type: integer
+      required:
+      - created_30d
+      - pending
+      - rejected_30d
+      - validated_30d
     SiteHistory:
       type: object
       properties:
@@ -35562,6 +36315,7 @@ components:
       - itineraries_to_validate
       - late_tasks
       - tasks
+      - satellite_signals
       type: string
       description: |-
         * `escalated` - escalated
@@ -35578,6 +36332,7 @@ components:
         * `itineraries_to_validate` - itineraries_to_validate
         * `late_tasks` - late_tasks
         * `tasks` - tasks
+        * `satellite_signals` - satellite_signals
     TodoItemLevelEnum:
       enum:
       - urgent

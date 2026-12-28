@@ -14,6 +14,7 @@ import {
   UserPlus,
   Users,
   AlarmClock,
+  Layers,
   ListChecks,
 } from "lucide-react";
 import type { Metadata } from "next";
@@ -268,6 +269,8 @@ const ICONS: Record<
   // Lot 41 : ses tâches du programme (cultures confiées).
   late_tasks: AlarmClock,
   tasks: ListChecks,
+  // Lot 44C : alertes du moteur satellite à valider.
+  satellite_signals: Layers,
 };
 
 const ROW = {
