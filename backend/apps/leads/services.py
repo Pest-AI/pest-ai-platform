@@ -123,8 +123,9 @@ def update_request(
 def _notify(request: WebsiteRequest) -> None:
     to_team = getattr(settings, "LEADS_NOTIFY_EMAIL", "") or settings.SUPPORT_EMAIL
     label = request.get_kind_display()
-    facts = [("Nom", request.full_name), ("E-mail", request.email)]
+    facts = [("Nom", request.full_name)]
     for name, value in (
+        ("E-mail", request.email),
         ("Téléphone", request.phone),
         ("Organisation", request.organization),
         ("Profil", request.profile),
@@ -158,6 +159,9 @@ def _notify(request: WebsiteRequest) -> None:
         else "Nous avons bien reçu votre demande. "
         "Un membre de l'équipe PEST AI vous répond rapidement."
     )
+    # Sans adresse e-mail (contact par téléphone), pas d'accusé de réception.
+    if not request.email:
+        return
     emails.send(
         to=request.email,
         subject="PEST AI : nous avons bien reçu votre demande",

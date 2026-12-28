@@ -94,10 +94,12 @@ export function ContactPage({
   motif,
   offre,
   email,
+  tel,
 }: {
   motif?: "demo" | undefined;
   offre?: OfferId | undefined;
   email?: string | undefined;
+  tel?: string | undefined;
 }) {
   const L = useDict(CONTACT_EN);
   const items = [
@@ -153,6 +155,7 @@ export function ContactPage({
               {...(motif === "demo" ? { defaultSubject: DEMO_SUBJECT } : {})}
               {...(offre ? { offer: offre } : {})}
               {...(email ? { defaultEmail: email } : {})}
+              {...(tel ? { defaultPhone: tel } : {})}
             />
           </div>
           <aside className="flex flex-col gap-6 rounded-[2rem] bg-forest p-6 text-on-dark sm:p-8 md:p-10 lg:sticky lg:top-28 lg:self-start">

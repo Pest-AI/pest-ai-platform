@@ -14019,8 +14019,7 @@ export interface components {
         PublicRequestRequest: {
             kind: components["schemas"]["PublicRequestKindEnum"];
             full_name: string;
-            /** Format: email */
-            email: string;
+            email?: string;
             /** @default  */
             phone: string;
             /** @default  */
