@@ -30613,10 +30613,13 @@ components:
           minLength: 2
           maxLength: 120
         email:
-          type: string
-          format: email
-          minLength: 1
-          maxLength: 255
+          oneOf:
+          - type: string
+            format: email
+            default: ''
+            maxLength: 255
+          - type: string
+            maxLength: 0
         phone:
           type: string
           default: ''
@@ -30653,7 +30656,6 @@ components:
           maxLength: 200
       required:
       - consent
-      - email
       - full_name
       - kind
       - message

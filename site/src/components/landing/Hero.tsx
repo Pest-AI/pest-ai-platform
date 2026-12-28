@@ -1,8 +1,9 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Mail } from "lucide-react";
+import { ArrowRight, AtSign } from "lucide-react";
 import { HeroFilm } from "@/components/film/HeroFilm";
 import { useI18n } from "@/i18n";
+import { contactKind } from "@/lib/contact";
 
 export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
   const { tr, lp } = useI18n();
@@ -10,17 +11,18 @@ export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
   const [email, setEmail] = useState("");
   const [invalid, setInvalid] = useState(false);
 
-  // L'adresse saisie ici est reprise dans le formulaire de demande de démo.
+  // L'e-mail ou le numéro saisi ici est repris dans le formulaire de demande de démo.
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const value = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+    const kind = contactKind(value);
+    if (!kind) {
       setInvalid(true);
       return;
     }
     void navigate({
       to: lp("/contact") as "/contact",
-      search: { motif: "demo", email: value },
+      search: { motif: "demo", ...(kind === "email" ? { email: value } : { tel: value }) },
     });
   }
 
@@ -56,13 +58,13 @@ export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
         >
           <div className="flex flex-col gap-2 rounded-[1.75rem] bg-on-dark/[0.08] p-2 ring-1 ring-line-dark backdrop-blur-md sm:flex-row sm:items-center sm:rounded-full">
             <label htmlFor="hero-email" className="sr-only">
-              {tr("Adresse e-mail professionnelle", "Work email address")}
+              {tr("E-mail ou téléphone avec indicatif", "Email or phone number with country code")}
             </label>
             <span className="flex min-w-0 flex-1 items-center gap-3 pl-4">
-              <Mail className="size-5 shrink-0 text-on-dark-soft" aria-hidden />
+              <AtSign className="size-5 shrink-0 text-on-dark-soft" aria-hidden />
               <input
                 id="hero-email"
-                type="email"
+                type="text"
                 inputMode="email"
                 autoComplete="email"
                 value={email}
@@ -70,7 +72,7 @@ export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
                   setEmail(e.target.value);
                   if (invalid) setInvalid(false);
                 }}
-                placeholder={tr("Votre e-mail professionnel", "Your work email")}
+                placeholder={tr("E-mail ou téléphone (+221 …)", "Email or phone (+221 …)")}
                 aria-invalid={invalid || undefined}
                 aria-describedby={invalid ? "hero-email-error" : undefined}
                 className="h-12 w-full min-w-0 bg-transparent text-base text-on-dark outline-none placeholder:text-on-dark-soft/80"
@@ -92,7 +94,10 @@ export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
             className={invalid ? "mt-3 text-sm text-sun" : "mt-3 text-sm text-on-dark-soft"}
           >
             {invalid
-              ? tr("Indiquez une adresse e-mail valide.", "Please enter a valid email address.")
+              ? tr(
+                  "Indiquez un e-mail, ou un numéro avec son indicatif (ex. +221 77 000 00 00).",
+                  "Enter an email, or a phone number with its country code (e.g. +221 77 000 00 00).",
+                )
               : tr(
                   "Notre équipe vous recontacte pour organiser une démonstration.",
                   "Our team will contact you to arrange a demonstration.",

@@ -15,7 +15,10 @@ import { submitContact } from "@/lib/submissions";
 import { useI18n } from "@/i18n";
 
 type Errors = Partial<
-  Record<"fullName" | "email" | "organization" | "profile" | "subject" | "message", string>
+  Record<
+    "fullName" | "email" | "phone" | "organization" | "profile" | "subject" | "message",
+    string
+  >
 >;
 
 /** Libellés anglais des choix du formulaire : les valeurs envoyées restent en français. */
@@ -41,6 +44,10 @@ const EN_LABELS: Record<string, string> = {
   "Votre message est un peu court (10 caractères minimum).":
     "Your message is a little short (10 characters minimum).",
   "3000 caractères maximum.": "3,000 characters maximum.",
+  "Indiquez le numéro avec son indicatif, par exemple +221 77 000 00 00.":
+    "Enter the number with its country code, e.g. +221 77 000 00 00.",
+  "Indiquez une adresse e-mail ou un numéro de téléphone.":
+    "Please enter an email address or a phone number.",
 };
 
 const fieldClass =
@@ -85,6 +92,7 @@ export function ContactForm({
   variant = "full",
   defaultSubject,
   defaultEmail,
+  defaultPhone,
   offer,
   idPrefix = "contact",
 }: {
@@ -92,6 +100,8 @@ export function ContactForm({
   defaultSubject?: string;
   /** Adresse déjà saisie dans le haut de l'accueil. */
   defaultEmail?: string;
+  /** Numéro déjà saisi dans le haut de l'accueil. */
+  defaultPhone?: string;
   /** Offre choisie sur la page /offres. */
   offer?: OfferId;
   idPrefix?: string;
@@ -116,6 +126,7 @@ export function ContactForm({
     const parsed = contactSchema.safeParse({
       fullName: get("fullName") ?? "",
       email: get("email") ?? "",
+      phone: get("phone") ?? "",
       organization: get("organization"),
       profile: get("profile"),
       subject: get("subject"),
@@ -202,11 +213,36 @@ export function ContactForm({
             type="email"
             inputMode="email"
             autoComplete="email"
-            required
             className={fieldClass}
             {...aria("email")}
           />
         </Field>
+      </div>
+
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field
+          id={id("phone")}
+          label={tr("Téléphone / WhatsApp", "Phone / WhatsApp")}
+          error={errors.phone}
+        >
+          <input
+            id={id("phone")}
+            name="phone"
+            defaultValue={defaultPhone}
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="+221 77 000 00 00"
+            className={fieldClass}
+            {...aria("phone")}
+          />
+        </Field>
+        <p className="self-end pb-3 text-sm leading-relaxed text-ink-soft">
+          {tr(
+            "Un e-mail ou un numéro avec son indicatif suffit pour que nous vous recontactions.",
+            "An email or a phone number with its country code is enough for us to get back to you.",
+          )}
+        </p>
       </div>
 
       {full && (
