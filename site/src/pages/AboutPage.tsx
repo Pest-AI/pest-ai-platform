@@ -1,12 +1,12 @@
 import { Nav } from "@/components/landing/Nav";
 import { FinalCta, Footer } from "@/components/landing/FinalCta";
 import {
-  AboutActivities,
   AboutHero,
   AboutMission,
   AboutPartners,
+  AboutStory,
   AboutTeam,
-  AboutWho,
+  AboutWork,
 } from "@/components/about/About";
 import { bi } from "@/i18n";
 
@@ -16,9 +16,9 @@ export function AboutPage() {
     <main className="overflow-x-clip">
       <Nav />
       <AboutHero />
-      <AboutWho />
+      <AboutStory />
       <AboutMission />
-      <AboutActivities />
+      <AboutWork />
       <AboutTeam />
       <AboutPartners />
       <FinalCta title={bi("Parlons de votre projet.", "Let's talk about your project.")} />
