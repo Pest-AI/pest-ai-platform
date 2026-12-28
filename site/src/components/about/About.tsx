@@ -12,10 +12,10 @@ import { useDict, useI18n } from "@/i18n";
 
 const ABOUT_EN: Record<string, string> = {
   "À propos de PEST AI": "About PEST AI",
-  "Une entreprise sénégalaise d'intelligence agricole.":
-    "A Senegalese agricultural intelligence company.",
-  "Basée à Saint-Louis, PEST AI développe PEST AI OS, la plateforme qui permet aux organisations agricoles de suivre leurs producteurs et leurs parcelles, de la campagne jusqu'à la récolte.":
-    "Based in Saint-Louis, PEST AI develops PEST AI OS, the platform that lets agricultural organisations track their farmers and plots, from the start of the season to the harvest.",
+  "Une identité numérique pour chaque parcelle agricole africaine.":
+    "A digital identity for every farm plot in Africa.",
+  "PEST AI construit une infrastructure de données agricoles bâtie sur nos données, nos langues et nos réalités. Chaque parcelle y devient une identité unique, traçable et finançable, et la donnée du terrain, une valeur pour les producteurs et pour ceux qui les accompagnent.":
+    "PEST AI is building an agricultural data infrastructure grounded in our data, our languages and our realities. Every plot becomes a unique, traceable and financeable identity, and field data becomes value for farmers and for those who support them.",
   "Un producteur et un membre de l'équipe PEST AI au champ, dans la vallée du fleuve Sénégal":
     "A farmer and a member of the PEST AI team in the field, in the Senegal River Valley",
   "Raison sociale": "Company name",
@@ -130,14 +130,14 @@ export function AboutHero() {
             className="mt-6 animate-rise text-[2.5rem] leading-[1.04] md:text-6xl lg:text-[4.2rem]"
             style={{ animationDelay: "100ms" }}
           >
-            {L("Une entreprise sénégalaise d'intelligence agricole.")}
+            {L("Une identité numérique pour chaque parcelle agricole africaine.")}
           </h1>
           <p
             className="mx-auto mt-7 max-w-2xl animate-rise text-lg leading-relaxed text-on-dark-soft md:text-xl"
             style={{ animationDelay: "200ms" }}
           >
             {L(
-              "Basée à Saint-Louis, PEST AI développe PEST AI OS, la plateforme qui permet aux organisations agricoles de suivre leurs producteurs et leurs parcelles, de la campagne jusqu'à la récolte.",
+              "PEST AI construit une infrastructure de données agricoles bâtie sur nos données, nos langues et nos réalités. Chaque parcelle y devient une identité unique, traçable et finançable, et la donnée du terrain, une valeur pour les producteurs et pour ceux qui les accompagnent.",
             )}
           </p>
         </div>

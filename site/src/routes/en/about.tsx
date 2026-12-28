@@ -4,7 +4,7 @@ import { AboutPage } from "@/pages/AboutPage";
 
 const TITLE = "About PEST AI: agritech company in Saint-Louis, Senegal";
 const DESCRIPTION =
-  "PEST AI SAS, a Senegalese agricultural intelligence company based in Saint-Louis: who we are, our mission, what we do, our team and our partners.";
+  "From Saint-Louis, Senegal, PEST AI is building an agricultural data infrastructure that gives every farm plot in Africa a unique, traceable and financeable digital identity. Vision, mission, team and partners.";
 
 export const Route = createFileRoute("/en/about")({
   head: () =>
