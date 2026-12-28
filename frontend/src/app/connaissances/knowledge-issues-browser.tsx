@@ -8,9 +8,12 @@ import { StatusPill } from "@/components/list-toolbar";
 import type { components } from "@/lib/api/schema";
 import { ISSUE_TYPES, STATUS } from "@/lib/knowledge-labels";
 
+
+// Réponse paginée de l'API : les résultats visibles, le total et les liens de pagination.
 type IssuePage = components["schemas"]["PaginatedIssueListList"];
 type Issue = components["schemas"]["IssueList"];
 
+// Critères transmis à l'API, qui filtre la liste complète avant de renvoyer une page.
 type Filters = {
   q: string;
   crop: string;
@@ -21,32 +24,41 @@ type Filters = {
 };
 
 type Props = {
+  // Données initiales préparées côté serveur.
   initialPage: IssuePage;
   initialFilters: Filters;
-  zones: { code: string; name: string }[];
-  crops: { code: string; name: string }[];
+
+  // Référentiels reçus en propriétés et conservés tant que ce composant reste monté.
+  zones: { code: string; name: string }[];  crops: { code: string; name: string }[];
 };
 
+// Gère les filtres et la pagination de la liste sans recharger toute la page serveur.
 export function KnowledgeIssuesBrowser({
   initialPage,
   initialFilters,
   zones,
   crops,
 }: Props) {
+  // La page initiale reste affichée jusqu'à la réception d'une nouvelle réponse.
   const [data, setData] = useState(initialPage);
+
+  // Contient les filtres appliqués à la liste affichée.
   const [filters, setFilters] = useState(initialFilters);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  // Permet d'annuler une requête si l'utilisateur en lance une autre avant sa réponse.
   const requestRef = useRef<AbortController | null>(null);
 
+  // Demande à l'API une page correspondant aux filtres choisis.
   async function load(nextFilters: Filters, nextPage: number) {
-    // Annule la requête précédente si l'utilisateur change rapidement de filtre.
+    // Évite qu'une réponse d'une ancienne recherche remplace les résultats récents.
     requestRef.current?.abort();
     const controller = new AbortController();
     requestRef.current = controller;
 
-    // Construit les paramètres envoyés au proxy Next.js.
+    // N'envoie que les critères renseignés et la page demandée.
     const params = new URLSearchParams();
     if (nextFilters.q) params.set("q", nextFilters.q);
     if (nextFilters.crop) params.set("crop", nextFilters.crop);
@@ -56,50 +68,53 @@ export function KnowledgeIssuesBrowser({
     if (nextFilters.mine) params.set("mine", "1");
     if (nextPage > 1) params.set("page", String(nextPage));
 
-    // Garde l'URL synchronisée sans recharger le composant serveur de la page.
+    // Met à jour l'adresse sans déclencher une navigation du composant serveur.
     const pageUrl = new URLSearchParams(params);
     window.history.replaceState(
-        null,
-        "",
-        `/connaissances${pageUrl.size ? `?${pageUrl}` : ""}`,
+      null,
+      "",
+      `/connaissances${pageUrl.size ? `?${pageUrl}` : ""}`,
     );
 
     setLoading(true);
     setError("");
 
     try {
-        // Seule la liste filtrée est demandée ; summary et zones restent en mémoire.
-        const response = await fetch(`/api/connaissances/issues?${params}`, {
+      // La route Next.js relaie la demande à l'API ; seuls les résultats de la liste sont rechargés.
+      const response = await fetch(`/api/connaissances/issues?${params}`, {
         signal: controller.signal,
         cache: "no-store",
-        });
+      });
 
-        if (!response.ok) {
+      // Une réponse HTTP en erreur ne doit pas être traitée comme une liste valide.
+      if (!response.ok) {
         throw new Error("Impossible de charger les problèmes.");
-        }
+      }
 
-        // L'API applique les filtres à toute la base, puis renvoie la page demandée.
-        const result = (await response.json()) as IssuePage;
-        setData(result);
-        setFilters(nextFilters);
-        setPage(nextPage);
+      // L'API filtre tous les problèmes, puis renvoie uniquement la page demandée.
+      const result = (await response.json()) as IssuePage;
+      setData(result);
+      setFilters(nextFilters);
+      setPage(nextPage);
     } catch (cause) {
-        // Une annulation est normale lors de changements rapides : on ne l'affiche pas comme erreur.
-        if (cause instanceof DOMException && cause.name === "AbortError") return;
+      // L'annulation est attendue si une recherche plus récente a déjà été lancée.
+      if (cause instanceof DOMException && cause.name === "AbortError") return;
 
-        // Conserve la page déjà affichée et indique explicitement l'échec.
-        setError(cause instanceof Error ? cause.message : "Erreur inattendue.");
+      // En cas d'échec, la page déjà affichée reste en place et l'erreur est signalée.
+      setError(cause instanceof Error ? cause.message : "Erreur inattendue.");
     } finally {
-        // Une requête annulée ne doit pas effacer l'indicateur de chargement de la requête récente.
-        if (!controller.signal.aborted) setLoading(false);
+      // Seule la requête active peut retirer l'indicateur de chargement.
+      if (!controller.signal.aborted) setLoading(false);
     }
-}
+  }
 
+  // Tout changement de filtre ramène à la première page des résultats correspondants.
   function updateFilter(key: keyof Filters, value: string | boolean) {
     const next = { ...filters, [key]: value } as Filters;
     void load(next, 1);
   }
 
+  // Associe chaque code de zone à son libellé pour l'affichage dans le tableau.
   const zoneNames = Object.fromEntries(zones.map((zone) => [zone.code, zone.name]));
 
   return (
