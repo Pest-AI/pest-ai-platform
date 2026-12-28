@@ -9,9 +9,28 @@ PEST AI OS mesure la végétation des parcelles **en culture** à chaque passage
 Sentinel-2 (environ tous les 5 jours, résolution 10 m), avec les services gratuits du programme
 Copernicus. Décision : [ADR-0010](https://github.com/Pest-AI/pest-ai-platform/blob/main/docs/01-architecture/adr/0010-imagerie-satellite.md).
 
-Ce lot (44A) pose le socle, sans écran : les observations s'enregistrent, les écrans
-(couche de la carte, onglet « Végétation » de la fiche AgroID, alertes de l'agronome, console)
-arrivent au lot 44B.
+Le lot 44A pose le socle (calcul, quota, tâche du matin). Le lot 44B ajoute les écrans de la
+coopérative et de la console ; les alertes à valider par l'agronome et les recommandations
+viennent avec le moteur de règles (lots 44C et 44D).
+
+## Écrans (lot 44B)
+
+| Écran | Ce qu'il montre | Route |
+|---|---|---|
+| Fiche AgroID, bloc « Végétation » | Courbe NDVI, NDMI ou NDWI de la campagne, médiane des voisines, passages nuageux, dernière image fiable | `GET /api/v1/parcels/{id}/vegetation/` |
+| Carte, couche « Végétation » | Vigueur de la dernière image fiable (5 classes), sans image fiable, non suivie | `GET /api/v1/satellite/parcels/` |
+| Accueil, « Parcelles à surveiller » | Vigueur en baisse d'au moins 15 % depuis le passage précédent, stable, sans image fiable depuis plus de 15 jours | `GET /api/v1/satellite/parcels/` |
+| Console › Consommation et coûts | Quota du mois, projection, requêtes par jour, état des calculs, fournisseurs | `GET /api/v1/platform/satellite/` |
+
+**Voisines** : parcelles de même culture, semées à 10 jours près, à moins de 5 km, toutes
+organisations confondues. Seule la médiane est montrée, et seulement quand au moins 3 parcelles
+ont une image fiable le même jour : aucune parcelle d'une autre organisation n'est identifiable.
+
+**Rattrapage à l'ouverture** : ouvrir la fiche relance la recherche si la dernière date de plus
+de 24 h (toute la campagne, 60 jours au plus, à la première ouverture).
+
+La fourchette normale de chaque culture s'affichera quand les agronomes auront validé le
+référentiel des courbes (lot 44C) ; d'ici là, aucun écran ne dit « normal » ou « anormal ».
 
 ## Ce qui est mesuré
 

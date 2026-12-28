@@ -209,16 +209,26 @@ def refresh(
     return run
 
 
-def refresh_parcel_if_stale(parcel, *, provider=None, today=None) -> SatelliteRun | None:
+def refresh_parcel_if_stale(
+    parcel, *, provider=None, today=None, first_open_days: int = 5
+) -> SatelliteRun | None:
     """Rattrapage à l'ouverture d'une fiche : relance si la dernière recherche réussie de la
     parcelle date de plus de `SATELLITE_STALE_HOURS` heures. Ne lève jamais d'erreur."""
+    if provider is None and providers.get_provider() is None:
+        return None  # service désactivé : aucune exécution enregistrée
     limit = timezone.now() - timedelta(hours=settings.SATELLITE_STALE_HOURS)
     fetches = SatelliteFetch.objects.filter(parcel=parcel)
     if fetches.exists() and not fetches.filter(attempted_at__lt=limit).exists():
         return None
+    # Première ouverture : toute la campagne (60 jours au plus) ; ensuite, les 5 derniers jours.
+    days = 5 if fetches.exists() else first_open_days
     try:
         return refresh(
-            trigger=RunTrigger.ON_OPEN, parcel_ids=[parcel.pk], provider=provider, today=today
+            trigger=RunTrigger.ON_OPEN,
+            days=days,
+            parcel_ids=[parcel.pk],
+            provider=provider,
+            today=today,
         )
     except Exception:  # la fiche s'ouvre toujours, même si le calcul échoue
         logger.exception("satellite: rattrapage impossible pour %s", parcel.pk)

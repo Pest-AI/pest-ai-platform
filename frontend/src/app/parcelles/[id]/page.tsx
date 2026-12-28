@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { QrCode } from "@/components/qr-code";
 import { SoilAssessmentCard } from "@/components/soil-assessment-card";
+import { VegetationCard } from "@/components/vegetation-card";
 import { WeatherCard } from "@/components/weather-card";
 import { AppShell, PageHeader } from "@/components/app-shell";
 import { StatusPill } from "@/components/list-toolbar";
@@ -138,7 +139,7 @@ export default async function ParcelPage({
   if (!workspace) redirect("/espaces");
   const api = await getApi();
   const header = { "X-Workspace": workspace };
-  const [{ data: me }, orgResult, parcelResult, historyResult, contextResult, cyclesResult, refsResult, soilResult, visitsResult, filesResult, visitRefsResult, communesResult, weatherResult, assessmentResult] = await Promise.all([
+  const [{ data: me }, orgResult, parcelResult, historyResult, contextResult, cyclesResult, refsResult, soilResult, visitsResult, filesResult, visitRefsResult, communesResult, weatherResult, assessmentResult, vegetationResult] = await Promise.all([
     api.GET("/api/v1/me/"),
     api.GET("/api/v1/organization/", { params: { header } }),
     api.GET("/api/v1/parcels/{id}/", { params: { header, path: { id } } }),
@@ -153,6 +154,7 @@ export default async function ParcelPage({
     api.GET("/api/v1/communes/"),
     api.GET("/api/v1/parcels/{id}/weather/", { params: { header, path: { id } } }),
     api.GET("/api/v1/parcels/{id}/soil-assessment/", { params: { header, path: { id } } }),
+    api.GET("/api/v1/parcels/{id}/vegetation/", { params: { header, path: { id } } }),
   ]);
   if (!me) redirect("/connexion?erreur=session");
   if (!orgResult.data) redirect("/espaces?erreur=acces");
@@ -275,6 +277,12 @@ export default async function ParcelPage({
       </section>
 
       {season ? <SeasonCard info={season} cycleId={seasonCycle} campaign={campaignName} /> : null}
+
+      {vegetationResult.data ? (
+        <section aria-label="Végétation" className="mt-5">
+          <VegetationCard data={vegetationResult.data} />
+        </section>
+      ) : null}
 
       <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-5">
         <div className="space-y-4">

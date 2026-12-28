@@ -8,6 +8,7 @@ import { OPEN_DIAGNOSTIC, followByParcel } from "@/lib/field-map";
 import { COOPERATIVE_NAV } from "@/lib/navigation";
 import { loadOrgContext } from "@/lib/org-context";
 import { type Bbox, padBbox } from "@/lib/parcels";
+import { vegetationByParcel } from "@/lib/vegetation";
 
 export const metadata: Metadata = { title: "Carte" };
 
@@ -23,14 +24,21 @@ export default async function MapPage() {
   if (ctx.shell.workspace.pestAi) redirect("/agronome/carte");
   const scope = await getCampaignScope();
   const campaign = scope?.selected ?? null;
-  const [summaryResult, followResult, diagnosticsResult] = await Promise.all([
-    ctx.api.GET("/api/v1/parcels/summary/", { params: { header: ctx.header } }),
-    ctx.api.GET("/api/v1/itineraries/follow-up/", {
-      params: { header: ctx.header, query: { campaign: campaign?.id } },
-    }),
-    // Première page (50 plus récents) : les diagnostics ouverts sont les derniers demandés.
-    ctx.api.GET("/api/v1/diagnostics/", { params: { header: ctx.header } }),
-  ]);
+  const [summaryResult, followResult, diagnosticsResult, vegetationResult] =
+    await Promise.all([
+      ctx.api.GET("/api/v1/parcels/summary/", {
+        params: { header: ctx.header },
+      }),
+      ctx.api.GET("/api/v1/itineraries/follow-up/", {
+        params: { header: ctx.header, query: { campaign: campaign?.id } },
+      }),
+      // Première page (50 plus récents) : les diagnostics ouverts sont les derniers demandés.
+      ctx.api.GET("/api/v1/diagnostics/", { params: { header: ctx.header } }),
+      // Lot 44B : dernière image satellite fiable des parcelles suivies (couche « Végétation »).
+      ctx.api.GET("/api/v1/satellite/parcels/", {
+        params: { header: ctx.header },
+      }),
+    ]);
   const summary = summaryResult.data;
   const open: Record<string, number> = {};
   for (const d of diagnosticsResult.data?.results ?? []) {
@@ -66,6 +74,14 @@ export default async function MapPage() {
             : "Parcelles non accessibles avec votre rôle"
         }
         follow={follow}
+        vegetation={
+          vegetationResult.data
+            ? {
+                byParcel: vegetationByParcel(vegetationResult.data.parcels),
+                lastPass: vegetationResult.data.summary.last_pass,
+              }
+            : undefined
+        }
         variant="full"
       />
     </AppShell>

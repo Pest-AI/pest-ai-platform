@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, ArrowRight, CalendarClock, Eye, Loader2, Printer, TriangleAlert, UserRound, X } from "lucide-react";
+import { Activity, ArrowRight, CalendarClock, Eye, Layers, Loader2, Printer, TriangleAlert, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -8,6 +8,7 @@ import { AgroIdBadge } from "@/components/agroid-badge";
 import { FOLLOW_STATES, type FollowInfo } from "@/lib/field-map";
 import { formatArea } from "@/lib/parcels";
 import { cn } from "@/lib/utils";
+import { type VegetationInfo, formatIndex, shortDate as vegDate } from "@/lib/vegetation";
 
 /**
  * Panneau AgroID de la carte (lot 23B, maquette « Carte · panneau AgroID ») : la parcelle
@@ -39,11 +40,14 @@ function dueLabel(due: string | null, state: string) {
 export function AgroIdPanel({
   parcel,
   follow,
+  vegetation,
   onClose,
   className,
 }: {
   parcel: PanelParcel;
   follow: FollowInfo | null;
+  /** Lot 44B : dernière image satellite fiable (undefined : couche non proposée). */
+  vegetation?: VegetationInfo | null;
   onClose: () => void;
   className?: string;
 }) {
@@ -155,6 +159,33 @@ export function AgroIdPanel({
               </li>
             ))}
           </ul>
+        ) : null}
+
+        {vegetation !== undefined ? (
+          <div className={cn("rounded-[20px] px-4 py-3", vegetation?.state === "drop" ? "bg-danger-bg" : "bg-surface")}>
+            <p className="flex items-center gap-2 text-[14px] font-semibold">
+              <Layers className="size-4 text-forest" aria-hidden />
+              Végétation (satellite)
+            </p>
+            {!vegetation ? (
+              <p className="mt-1 text-[13px] text-muted">Suivie pendant un cycle de culture en cours.</p>
+            ) : vegetation.ndvi === null ? (
+              <p className="mt-1 text-[13px] text-muted">Pas d&apos;image fiable depuis plus de 15 jours.</p>
+            ) : (
+              <p className="mt-1 text-[13px] text-muted">
+                NDVI <span className="tabular font-mono font-semibold text-ink">{formatIndex(vegetation.ndvi)}</span>
+                {vegetation.changePct !== null ? (
+                  <span className={cn("tabular font-mono font-semibold", vegetation.state === "drop" ? "text-danger" : "text-ink")}>
+                    {" "}
+                    ({vegetation.changePct > 0 ? "+" : ""}
+                    {vegetation.changePct.toLocaleString("fr-FR")} %)
+                  </span>
+                ) : null}
+                {vegetation.observedOn ? ` · image du ${vegDate(vegetation.observedOn)}` : ""}
+                {vegetation.validPct !== null ? ` · ${Math.round(vegetation.validPct)} % de pixels valides` : ""}
+              </p>
+            )}
+          </div>
         ) : null}
 
         <dl className="grid grid-cols-3 gap-2">
