@@ -21,7 +21,7 @@ import { formatArea } from "@/lib/parcels";
 import { cn } from "@/lib/utils";
 import { formatIndex, shortDate } from "@/lib/vegetation";
 
-import { reviewSignal } from "./actions";
+import { recordOutcome, reviewSignal, sendSignal } from "./actions";
 
 export const metadata: Metadata = { title: "Alertes satellite · Agronome" };
 
@@ -72,9 +72,16 @@ export default async function SatelliteAlertsPage({
   const api = await getApi();
   const { data } = await api.GET("/api/v1/satellite/signals/", {
     params: {
-      query: { status: status as "pending" | "validated" | "rejected" },
+      query: {
+        status: status as "pending" | "validated" | "rejected",
+        selected: sp.id && /^[0-9a-f-]{36}$/i.test(sp.id) ? sp.id : undefined,
+      },
     },
   });
+  // Lendemain : date proposée pour la visite de l'agent.
+  const tomorrow = new Date(Date.parse(new Date().toISOString()) + 86_400_000)
+    .toISOString()
+    .slice(0, 10);
   const signals = data?.results ?? [];
   const selected = signals.find((s) => s.id === sp.id) ?? signals[0] ?? null;
   const stats = data?.stats;
@@ -119,7 +126,14 @@ export default async function SatelliteAlertsPage({
 
       {sp.fait ? (
         <p className="mt-3 rounded-xl bg-success-bg px-4 py-2.5 text-[13.5px] text-success">
-          Alerte {sp.fait === "validee" ? "validée" : "rejetée"}.
+          {{
+            validee: "Alerte validée, rien n'est envoyé.",
+            rejetee: "Alerte rejetée.",
+            envoyee: "Alerte validée et conseil envoyé.",
+            visite:
+              "Visite demandée à l'agent : le conseil partira après sa visite.",
+            resultat: "Résultat noté.",
+          }[sp.fait] ?? "Enregistré."}
         </p>
       ) : null}
       {sp.erreur ? (
@@ -128,7 +142,11 @@ export default async function SatelliteAlertsPage({
             ? "Choisissez le motif du rejet : il sert à régler la règle."
             : sp.erreur === "409"
               ? "Cette alerte a déjà été tranchée par un collègue."
-              : "La décision n'a pas pu être enregistrée : réessayez."}
+              : sp.erreur === "agent"
+                ? "Choisissez l'agent qui fera la visite."
+                : sp.erreur === "envoi"
+                  ? "Envoi refusé : déjà fait, cycle terminé ou alerte rejetée."
+                  : "La décision n'a pas pu être enregistrée : réessayez."}
         </p>
       ) : null}
 
@@ -214,6 +232,7 @@ export default async function SatelliteAlertsPage({
               s={selected}
               reasons={reasons}
               canReview={data.can_review}
+              tomorrow={tomorrow}
             />
           ) : null}
         </div>
@@ -226,10 +245,12 @@ function Detail({
   s,
   reasons,
   canReview,
+  tomorrow,
 }: {
   s: Signal;
   reasons: { code: string; label: string }[];
   canReview: boolean;
+  tomorrow: string;
 }) {
   const sev = SEVERITY[s.severity] ?? { label: s.severity, tone: "bg-surface" };
   const orgId = s.organization?.id ? String(s.organization.id) : null;
@@ -333,82 +354,20 @@ function Detail({
         {s.action} <span className="text-muted">({s.recipients})</span>
       </p>
 
-      {s.review_status === "pending" ? (
-        canReview ? (
-          <form
-            action={reviewSignal}
-            className="mt-5 rounded-2xl border border-gold bg-gold-soft/40 p-4"
-          >
-            <input type="hidden" name="id" value={s.id} />
-            <label
-              htmlFor="recommendation"
-              className="text-[14px] font-semibold"
-            >
-              Conseil au producteur (gardé pour le lot d&apos;envoi, rien ne
-              part maintenant)
-            </label>
-            <textarea
-              id="recommendation"
-              name="recommendation"
-              rows={3}
-              maxLength={1000}
-              defaultValue={s.action}
-              className="mt-2 w-full rounded-xl border border-line bg-canvas px-3 py-2 text-[13.5px]"
-            />
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <button
-                type="submit"
-                name="decision"
-                value="validated"
-                className="inline-flex h-10 items-center rounded-full bg-forest px-5 text-[14px] font-bold text-white hover:bg-brand-700"
-              >
-                Valider l&apos;alerte
-              </button>
-            </div>
-            <fieldset className="mt-4 border-t border-line pt-3">
-              <legend className="text-[13px] font-semibold">
-                Rejeter, avec le motif (sert à régler la règle)
-              </legend>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {reasons.map((r) => (
-                  <label
-                    key={r.code}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-[12.5px] has-[:checked]:border-danger has-[:checked]:text-danger"
-                  >
-                    <input
-                      type="radio"
-                      name="reject_reason"
-                      value={r.code}
-                      className="sr-only"
-                    />
-                    {r.label}
-                  </label>
-                ))}
-              </div>
-              <input
-                name="note"
-                maxLength={500}
-                placeholder="Précision (facultatif)"
-                aria-label="Précision sur la décision"
-                className="mt-2 h-9 w-full rounded-xl border border-line bg-canvas px-3 text-[13px]"
-              />
-              <button
-                type="submit"
-                name="decision"
-                value="rejected"
-                className="mt-2 inline-flex h-9 items-center rounded-full border border-danger px-4 text-[13px] font-semibold text-danger hover:bg-danger-bg"
-              >
-                Rejeter l&apos;alerte
-              </button>
-            </fieldset>
-          </form>
-        ) : (
-          <p className="mt-5 text-[13px] text-muted">
-            La validation est réservée aux agronomes PEST AI.
-          </p>
-        )
-      ) : (
-        <p className="mt-5 rounded-xl bg-surface px-3 py-2.5 text-[13px]">
+      {canReview && s.review_status !== "rejected" && needsSending(s) ? (
+        <SendForm s={s} tomorrow={tomorrow} />
+      ) : null}
+      {s.delivery ? <DeliveryState s={s} canReview={canReview} /> : null}
+      {s.review_status === "pending" && canReview ? (
+        <RejectForm s={s} reasons={reasons} />
+      ) : null}
+      {s.review_status === "pending" && !canReview ? (
+        <p className="mt-5 text-[13px] text-muted">
+          La validation est réservée aux agronomes PEST AI.
+        </p>
+      ) : null}
+      {s.review_status !== "pending" ? (
+        <p className="mt-4 rounded-xl bg-surface px-3 py-2.5 text-[13px]">
           {s.review_status === "validated" ? "Validée" : "Rejetée"}
           {s.reviewed_by ? ` par ${s.reviewed_by}` : ""}
           {s.reviewed_at ? ` le ${shortDate(s.reviewed_at)}` : ""}
@@ -416,13 +375,253 @@ function Detail({
             ? ` · motif : ${reasons.find((r) => r.code === s.reject_reason)?.label ?? s.reject_reason}`
             : ""}
           {s.review_note ? ` · ${s.review_note}` : ""}
-          {s.recommendation ? (
-            <span className="mt-1 block text-muted">
-              Conseil gardé : {s.recommendation}
-            </span>
-          ) : null}
         </p>
-      )}
+      ) : null}
     </Card>
+  );
+}
+
+/** Reste-t-il quelque chose à envoyer (producteur ou visite) ? */
+function needsSending(s: Signal) {
+  return !s.delivery || !s.delivery.producer_sent_at || !s.delivery.visit_on;
+}
+
+function SendForm({ s, tomorrow }: { s: Signal; tomorrow: string }) {
+  const d = s.delivery;
+  const producerDone = Boolean(d?.producer_sent_at);
+  const visitDone = Boolean(d?.visit_on);
+  const a = s.audience;
+  const reach = a
+    ? a.producers === 0
+      ? "aucun exploitant enregistré sur la parcelle"
+      : `${a.producers} exploitant${a.producers > 1 ? "s" : ""} : ${a.with_app} avec l'app, ${a.sms_only} par SMS`
+    : "";
+  return (
+    <form
+      action={sendSignal}
+      className="mt-5 rounded-2xl border border-gold bg-gold-soft/40 p-4"
+    >
+      <input type="hidden" name="id" value={s.id} />
+      {d ? (
+        <p className="text-[14px] font-semibold">Compléter l&apos;envoi</p>
+      ) : (
+        <>
+          <label htmlFor="text" className="text-[14px] font-semibold">
+            Conseil au producteur (modifiable)
+          </label>
+          <textarea
+            id="text"
+            name="text"
+            rows={3}
+            maxLength={600}
+            defaultValue={s.recommendation || s.action}
+            className="mt-2 w-full rounded-xl border border-line bg-canvas px-3 py-2 text-[13.5px]"
+          />
+        </>
+      )}
+      <fieldset className="mt-3 space-y-2 text-[13px]">
+        <legend className="sr-only">Envoyer à</legend>
+        {!producerDone ? (
+          <label className="flex items-start gap-2">
+            <input
+              type="checkbox"
+              name="to_producer"
+              defaultChecked
+              className="mt-0.5"
+            />
+            <span>
+              <span className="font-semibold">Producteur</span> : app et «
+              Conseils du jour », SMS s&apos;il n&apos;a pas l&apos;app
+              {reach ? <span className="block text-muted">{reach}</span> : null}
+              {a && a.with_app + a.sms_only === 0 ? (
+                <span className="block text-warning">
+                  Personne ne recevra ce conseil directement : demandez aussi la
+                  visite de l&apos;agent.
+                </span>
+              ) : null}
+            </span>
+          </label>
+        ) : null}
+        {!visitDone ? (
+          s.agents.length ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex items-center gap-2">
+                <input type="checkbox" name="with_visit" defaultChecked={!d} />
+                <span className="font-semibold">Visite de l&apos;agent</span>
+              </label>
+              <select
+                name="agent"
+                aria-label="Agent"
+                defaultValue={s.default_agent ?? s.agents[0]?.id}
+                className="h-9 rounded-lg border border-line bg-canvas px-2"
+              >
+                {s.agents.map((ag) => (
+                  <option key={ag.id} value={ag.id}>
+                    {ag.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="date"
+                name="visit_on"
+                aria-label="Date de la visite"
+                defaultValue={tomorrow}
+                min={tomorrow.slice(0, 10)}
+                className="h-9 rounded-lg border border-line bg-canvas px-2"
+              />
+            </div>
+          ) : (
+            <p className="text-muted">
+              Aucun agent terrain actif dans cette coopérative.
+            </p>
+          )
+        ) : null}
+      </fieldset>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <button
+          type="submit"
+          name="mode"
+          value="send"
+          className="inline-flex h-10 items-center rounded-full bg-forest px-5 text-[14px] font-bold text-white hover:bg-brand-700"
+        >
+          {s.review_status === "pending" ? "Valider et envoyer" : "Envoyer"}
+        </button>
+        {!visitDone && !producerDone && s.agents.length ? (
+          <button
+            type="submit"
+            name="mode"
+            value="visit"
+            className="inline-flex h-10 items-center rounded-full border border-line-strong bg-canvas px-5 text-[14px] font-semibold hover:bg-surface"
+          >
+            Demander une visite d&apos;abord
+          </button>
+        ) : null}
+      </div>
+    </form>
+  );
+}
+
+function DeliveryState({ s, canReview }: { s: Signal; canReview: boolean }) {
+  const d = s.delivery;
+  if (!d) return null;
+  return (
+    <div className="mt-4 rounded-2xl border border-line p-4 text-[13px]">
+      <p className="font-semibold">Ce qui a été fait</p>
+      <ul className="mt-2 space-y-1">
+        <li>
+          Conseil : « {d.text} »
+          {d.producer_sent_at
+            ? ` · envoyé le ${shortDate(d.producer_sent_at)} (${d.app_recipients} dans l'app, ${d.sms_queued} par SMS)`
+            : " · pas encore envoyé au producteur"}
+        </li>
+        {d.visit_on ? (
+          <li>
+            Visite de {d.agent} le {shortDate(d.visit_on)} ·{" "}
+            {d.visit_status?.toLowerCase()}
+          </li>
+        ) : null}
+        {d.outcome ? (
+          <li className="font-semibold">
+            Résultat :{" "}
+            {d.outcome === "confirmed"
+              ? "confirmée sur le terrain"
+              : "fausse alerte"}
+            {d.outcome_note ? ` · ${d.outcome_note}` : ""}
+          </li>
+        ) : null}
+      </ul>
+      {!d.outcome && canReview ? (
+        <form
+          action={recordOutcome}
+          className="mt-3 flex flex-wrap items-center gap-2"
+        >
+          <input type="hidden" name="id" value={s.id} />
+          <input
+            name="note"
+            maxLength={500}
+            placeholder="Ce qui a été vu sur le terrain (facultatif)"
+            aria-label="Ce qui a été vu sur le terrain"
+            className="h-9 min-w-0 flex-1 rounded-xl border border-line bg-canvas px-3"
+          />
+          <button
+            type="submit"
+            name="outcome"
+            value="confirmed"
+            className="inline-flex h-9 items-center rounded-full bg-forest px-4 font-semibold text-white"
+          >
+            Confirmée
+          </button>
+          <button
+            type="submit"
+            name="outcome"
+            value="false_alarm"
+            className="inline-flex h-9 items-center rounded-full border border-line-strong px-4 font-semibold"
+          >
+            Fausse alerte
+          </button>
+        </form>
+      ) : null}
+    </div>
+  );
+}
+
+function RejectForm({
+  s,
+  reasons,
+}: {
+  s: Signal;
+  reasons: { code: string; label: string }[];
+}) {
+  return (
+    <form
+      action={reviewSignal}
+      className="mt-4 rounded-2xl border border-line p-4"
+    >
+      <input type="hidden" name="id" value={s.id} />
+      <p className="text-[13px] font-semibold">
+        Rejeter, avec le motif (sert à régler la règle)
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {reasons.map((r) => (
+          <label
+            key={r.code}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-[12.5px] has-[:checked]:border-danger has-[:checked]:text-danger"
+          >
+            <input
+              type="radio"
+              name="reject_reason"
+              value={r.code}
+              className="sr-only"
+            />
+            {r.label}
+          </label>
+        ))}
+      </div>
+      <input
+        name="note"
+        maxLength={500}
+        placeholder="Précision (facultatif)"
+        aria-label="Précision sur la décision"
+        className="mt-2 h-9 w-full rounded-xl border border-line bg-canvas px-3 text-[13px]"
+      />
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button
+          type="submit"
+          name="decision"
+          value="rejected"
+          className="inline-flex h-9 items-center rounded-full border border-danger px-4 text-[13px] font-semibold text-danger hover:bg-danger-bg"
+        >
+          Rejeter l&apos;alerte
+        </button>
+        <button
+          type="submit"
+          name="decision"
+          value="validated"
+          className="inline-flex h-9 items-center rounded-full border border-line-strong px-4 text-[13px] font-semibold hover:bg-surface"
+        >
+          Valider sans rien envoyer
+        </button>
+      </div>
+    </form>
   );
 }

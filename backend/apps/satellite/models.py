@@ -490,3 +490,68 @@ class VegetationSignal(ImmutableFieldsMixin, BaseModel):
 
     def delete(self, *args, **kwargs):
         raise ValidationError("Un constat satellite ne se supprime pas.")
+
+
+# ── Lot 44D : envoi des conseils validés et suivi du résultat ─────────────────────
+
+
+class RecommendationOutcome(models.TextChoices):
+    UNKNOWN = "", "Pas encore connu"
+    CONFIRMED = "confirmed", "Confirmée sur le terrain"
+    FALSE_ALARM = "false_alarm", "Fausse alerte"
+
+
+class SatelliteRecommendation(BaseModel):
+    """Ce qu'un agronome a fait d'une alerte validée : conseil au producteur (app, SMS si pas
+    d'application), visite demandée à un agent (agenda), puis résultat constaté. Le texte envoyé
+    ne change plus ; on peut seulement ajouter l'envoi au producteur après une visite, et noter
+    le résultat."""
+
+    signal = models.OneToOneField(
+        VegetationSignal, on_delete=models.PROTECT, related_name="delivery"
+    )
+    text = models.TextField(max_length=600, help_text="Conseil au producteur, en français.")
+    producer_sent_at = models.DateTimeField(null=True, blank=True)
+    producer_sent_by = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    app_recipients = models.PositiveSmallIntegerField(default=0)
+    sms_queued = models.PositiveSmallIntegerField(default=0)
+    agent = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    visit = models.ForeignKey(
+        "agenda.AgendaItem", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    visible_until = models.DateField(null=True, blank=True)
+    outcome = models.CharField(
+        max_length=12, blank=True, default="", choices=RecommendationOutcome.choices
+    )
+    outcome_note = models.CharField(max_length=500, blank=True, default="")
+    outcome_by = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    outcome_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "satellite_recommendation"
+        ordering = ["-created_at"]
+        verbose_name = "conseil satellite envoyé"
+        verbose_name_plural = "conseils satellite envoyés"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(outcome__in=RecommendationOutcome.values),
+                name="satellite_rec_outcome",
+            ),
+            models.CheckConstraint(
+                condition=Q(outcome="") | Q(outcome_by__isnull=False, outcome_at__isnull=False),
+                name="satellite_rec_outcome_signed",
+            ),
+            models.CheckConstraint(
+                condition=Q(producer_sent_at__isnull=False) | Q(visit__isnull=False),
+                name="satellite_rec_did_something",
+            ),
+        ]
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Un conseil envoyé ne se supprime pas.")

@@ -415,6 +415,18 @@ export function VegetationCard({ data }: { data: ParcelVegetation }) {
   );
 }
 
+function signalStatus(s: ParcelVegetation["signals"][number]) {
+  if (s.outcome === "confirmed") return "Confirmé sur le terrain";
+  if (s.outcome === "false_alarm") return "Fausse alerte";
+  const parts = [];
+  if (s.sent_at) parts.push(`Conseil envoyé le ${shortDate(s.sent_at)}`);
+  if (s.visit_on) parts.push(`Visite prévue le ${shortDate(s.visit_on)}`);
+  if (parts.length) return parts.join(" · ");
+  return s.review_status === "validated"
+    ? "Validé par l'agronome"
+    : "À valider par l'agronome";
+}
+
 const SIGNAL_TONE: Record<string, string> = {
   urgent: "border-danger/40 bg-danger-bg",
   important: "border-gold bg-gold-soft/50",
@@ -449,10 +461,8 @@ function Signals({ signals }: { signals: ParcelVegetation["signals"] }) {
                 {s.finding}
               </span>
             </span>
-            <span className="shrink-0 text-[12.5px] font-semibold">
-              {s.review_status === "validated"
-                ? "Validé par l'agronome"
-                : "À valider par l'agronome"}
+            <span className="shrink-0 text-right text-[12.5px] font-semibold">
+              {signalStatus(s)}
             </span>
           </li>
         ))}

@@ -7125,6 +7125,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/satellite/signals/{id}/outcome/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Noter le résultat d'une alerte envoyée
+         * @description Résultat constaté après un envoi : confirmée ou fausse alerte.
+         */
+        post: operations["satellite_signals_outcome_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/satellite/signals/{id}/review/": {
         parameters: {
             query?: never;
@@ -7139,6 +7159,26 @@ export interface paths {
          * @description Réservé aux agronomes PEST AI dans leur périmètre. Une alerte déjà tranchée ne change plus (409). Le motif du rejet est obligatoire.
          */
         post: operations["satellite_signals_review_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/satellite/signals/{id}/send/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envoyer le conseil d'une alerte
+         * @description Valide l'alerte si elle est en attente, puis envoie le conseil relu au producteur (notification et « Conseils du jour » pendant 14 jours ; SMS seulement s'il n'a pas l'app) et/ou demande une visite à un agent de la coopérative (agenda). Rappelée plus tard, elle complète seulement ce qui n'a pas encore été fait.
+         */
+        post: operations["satellite_signals_send_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7645,6 +7685,11 @@ export interface components {
             duration_minutes?: number;
             remind_before_minutes?: number | null;
             note?: string;
+        };
+        Agent: {
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         AgentOrganization: {
             /** Format: uuid */
@@ -9373,6 +9418,19 @@ export interface components {
          * @enum {string}
          */
         DelaySeverityEnum: "info" | "warning" | "danger";
+        Delivery: {
+            text: string;
+            /** Format: date-time */
+            producer_sent_at: string | null;
+            app_recipients: number;
+            sms_queued: number;
+            agent: string | null;
+            /** Format: date */
+            visit_on: string | null;
+            visit_status: string | null;
+            outcome: string;
+            outcome_note: string;
+        };
         DesignateRequest: {
             /** Format: uuid */
             organization: string;
@@ -9879,15 +9937,15 @@ export interface components {
             delays: components["schemas"]["Delay"][];
         };
         /**
-         * @description * `resolved` - Problème réglé
-         *     * `improving` - En amélioration
-         *     * `not_resolved` - Pas réglé
-         *     * `no_news` - Pas de nouvelles
+         * @description * `improving` - improving
+         *     * `no_news` - no_news
+         *     * `not_resolved` - not_resolved
+         *     * `resolved` - resolved
          * @enum {string}
          */
-        FollowupOutcomeEnum: "resolved" | "improving" | "not_resolved" | "no_news";
+        FollowupOutcomeEnum: "improving" | "no_news" | "not_resolved" | "resolved";
         FollowupRequest: {
-            outcome: components["schemas"]["OutcomeEnum"];
+            outcome: components["schemas"]["FollowupOutcomeEnum"];
             note?: string;
         };
         Framework: {
@@ -11714,13 +11772,15 @@ export interface components {
             source: string;
         };
         /**
-         * @description * `improving` - improving
-         *     * `no_news` - no_news
-         *     * `not_resolved` - not_resolved
-         *     * `resolved` - resolved
+         * @description * `confirmed` - confirmed
+         *     * `false_alarm` - false_alarm
          * @enum {string}
          */
-        OutcomeEnum: "improving" | "no_news" | "not_resolved" | "resolved";
+        OutcomeOutcomeEnum: "confirmed" | "false_alarm";
+        OutcomeRequest: {
+            outcome: components["schemas"]["OutcomeOutcomeEnum"];
+            note?: string;
+        };
         Oversight: {
             /** @description Demandes d'aide en attente. */
             help_open: number;
@@ -12459,6 +12519,17 @@ export interface components {
             /** Format: date */
             observed_on: string;
             review_status: string;
+            /**
+             * Format: date-time
+             * @description Conseil envoyé au producteur.
+             */
+            sent_at: string | null;
+            /**
+             * Format: date
+             * @description Visite d'agent demandée.
+             */
+            visit_on: string | null;
+            outcome: string;
         };
         /**
          * @description * `draft` - Brouillon (hors ligne, sans AgroID)
@@ -15454,6 +15525,14 @@ export interface components {
          * @enum {string}
          */
         SeedSourceEnum: "certified_purchased" | "farm_saved" | "program" | "local_market" | "other" | "unknown";
+        SendRequest: {
+            text?: string;
+            to_producer: boolean;
+            /** Format: uuid */
+            agent?: string | null;
+            /** Format: date */
+            visit_on?: string | null;
+        };
         Service: {
             code: string;
             label: string;
@@ -15570,6 +15649,19 @@ export interface components {
             } | null;
             crop: string;
             observation: components["schemas"]["SignalObservation"];
+            delivery: components["schemas"]["Delivery"] | null;
+            audience: components["schemas"]["SignalAudience"] | null;
+            agents: components["schemas"]["Agent"][];
+            /** Format: uuid */
+            default_agent: string | null;
+        };
+        SignalAudience: {
+            /** @description Exploitants actuels de la parcelle. */
+            producers: number;
+            /** @description Avec un compte dans l'app. */
+            with_app: number;
+            /** @description Sans notifications sur le téléphone, joignables par SMS (accord). */
+            sms_only: number;
         };
         /**
          * @description * `validated` - validated
@@ -28777,6 +28869,8 @@ export interface operations {
         parameters: {
             query?: {
                 organization?: string;
+                /** @description Alerte ouverte : ses agents et destinataires sont joints. */
+                selected?: string;
                 status?: "pending" | "rejected" | "validated";
             };
             header?: never;
@@ -28795,6 +28889,33 @@ export interface operations {
             };
         };
     };
+    satellite_signals_outcome_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutcomeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["OutcomeRequest"];
+                "multipart/form-data": components["schemas"]["OutcomeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Signal"];
+                };
+            };
+        };
+    };
     satellite_signals_review_create: {
         parameters: {
             query?: never;
@@ -28809,6 +28930,33 @@ export interface operations {
                 "application/json": components["schemas"]["SignalDecisionRequest"];
                 "application/x-www-form-urlencoded": components["schemas"]["SignalDecisionRequest"];
                 "multipart/form-data": components["schemas"]["SignalDecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Signal"];
+                };
+            };
+        };
+    };
+    satellite_signals_send_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SendRequest"];
+                "multipart/form-data": components["schemas"]["SendRequest"];
             };
         };
         responses: {

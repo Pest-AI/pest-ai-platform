@@ -14192,6 +14192,11 @@ paths:
         schema:
           type: string
       - in: query
+        name: selected
+        schema:
+          type: string
+        description: 'Alerte ouverte : ses agents et destinataires sont joints.'
+      - in: query
         name: status
         schema:
           type: string
@@ -14209,6 +14214,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SignalList'
+          description: ''
+  /api/v1/satellite/signals/{id}/outcome/:
+    post:
+      operationId: satellite_signals_outcome_create
+      description: 'Résultat constaté après un envoi : confirmée ou fausse alerte.'
+      summary: Noter le résultat d'une alerte envoyée
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - satellite
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OutcomeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OutcomeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OutcomeRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Signal'
           description: ''
   /api/v1/satellite/signals/{id}/review/:
     post:
@@ -14236,6 +14276,45 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/SignalDecisionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Signal'
+          description: ''
+  /api/v1/satellite/signals/{id}/send/:
+    post:
+      operationId: satellite_signals_send_create
+      description: Valide l'alerte si elle est en attente, puis envoie le conseil
+        relu au producteur (notification et « Conseils du jour » pendant 14 jours
+        ; SMS seulement s'il n'a pas l'app) et/ou demande une visite à un agent de
+        la coopérative (agenda). Rappelée plus tard, elle complète seulement ce qui
+        n'a pas encore été fait.
+      summary: Envoyer le conseil d'une alerte
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - satellite
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SendRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SendRequest'
         required: true
       security:
       - jwtAuth: []
@@ -15259,6 +15338,17 @@ components:
           maxLength: 500
       required:
       - starts_at
+    Agent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
     AgentOrganization:
       type: object
       properties:
@@ -19587,6 +19677,43 @@ components:
         * `info` - Information
         * `warning` - Attention
         * `danger` - Urgent
+    Delivery:
+      type: object
+      properties:
+        text:
+          type: string
+        producer_sent_at:
+          type: string
+          format: date-time
+          nullable: true
+        app_recipients:
+          type: integer
+        sms_queued:
+          type: integer
+        agent:
+          type: string
+          nullable: true
+        visit_on:
+          type: string
+          format: date
+          nullable: true
+        visit_status:
+          type: string
+          nullable: true
+        outcome:
+          type: string
+        outcome_note:
+          type: string
+      required:
+      - agent
+      - app_recipients
+      - outcome
+      - outcome_note
+      - producer_sent_at
+      - sms_queued
+      - text
+      - visit_on
+      - visit_status
     DesignateRequest:
       type: object
       properties:
@@ -20801,21 +20928,21 @@ components:
       - unit
     FollowupOutcomeEnum:
       enum:
-      - resolved
       - improving
-      - not_resolved
       - no_news
+      - not_resolved
+      - resolved
       type: string
       description: |-
-        * `resolved` - Problème réglé
-        * `improving` - En amélioration
-        * `not_resolved` - Pas réglé
-        * `no_news` - Pas de nouvelles
+        * `improving` - improving
+        * `no_news` - no_news
+        * `not_resolved` - not_resolved
+        * `resolved` - resolved
     FollowupRequest:
       type: object
       properties:
         outcome:
-          $ref: '#/components/schemas/OutcomeEnum'
+          $ref: '#/components/schemas/FollowupOutcomeEnum'
         note:
           type: string
           maxLength: 4000
@@ -25213,18 +25340,24 @@ components:
       - parcels
       - source
       - summary
-    OutcomeEnum:
+    OutcomeOutcomeEnum:
       enum:
-      - improving
-      - no_news
-      - not_resolved
-      - resolved
+      - confirmed
+      - false_alarm
       type: string
       description: |-
-        * `improving` - improving
-        * `no_news` - no_news
-        * `not_resolved` - not_resolved
-        * `resolved` - resolved
+        * `confirmed` - confirmed
+        * `false_alarm` - false_alarm
+    OutcomeRequest:
+      type: object
+      properties:
+        outcome:
+          $ref: '#/components/schemas/OutcomeOutcomeEnum'
+        note:
+          type: string
+          maxLength: 500
+      required:
+      - outcome
     Oversight:
       type: object
       properties:
@@ -26713,14 +26846,29 @@ components:
           format: date
         review_status:
           type: string
+        sent_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Conseil envoyé au producteur.
+        visit_on:
+          type: string
+          format: date
+          nullable: true
+          description: Visite d'agent demandée.
+        outcome:
+          type: string
       required:
       - finding
       - id
       - observed_on
+      - outcome
       - review_status
       - rule_code
       - rule_name
+      - sent_at
       - severity
+      - visit_on
     ParcelStatusEnum:
       enum:
       - draft
@@ -33956,6 +34104,24 @@ components:
         * `local_market` - Achetée au marché, non certifiée
         * `other` - Autre
         * `unknown` - Ne sait pas
+    SendRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          maxLength: 600
+        to_producer:
+          type: boolean
+        agent:
+          type: string
+          format: uuid
+          nullable: true
+        visit_on:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - to_producer
     Service:
       type: object
       properties:
@@ -34166,13 +34332,33 @@ components:
           type: string
         observation:
           $ref: '#/components/schemas/SignalObservation'
+        delivery:
+          allOf:
+          - $ref: '#/components/schemas/Delivery'
+          nullable: true
+        audience:
+          allOf:
+          - $ref: '#/components/schemas/SignalAudience'
+          nullable: true
+        agents:
+          type: array
+          items:
+            $ref: '#/components/schemas/Agent'
+        default_agent:
+          type: string
+          format: uuid
+          nullable: true
       required:
       - action
+      - agents
+      - audience
       - confidence
       - context
       - created_at
       - crop
       - days_since_sowing
+      - default_agent
+      - delivery
       - evidence
       - finding
       - id
@@ -34190,6 +34376,22 @@ components:
       - rule_code
       - rule_name
       - severity
+    SignalAudience:
+      type: object
+      properties:
+        producers:
+          type: integer
+          description: Exploitants actuels de la parcelle.
+        with_app:
+          type: integer
+          description: Avec un compte dans l'app.
+        sms_only:
+          type: integer
+          description: Sans notifications sur le téléphone, joignables par SMS (accord).
+      required:
+      - producers
+      - sms_only
+      - with_app
     SignalDecisionDecisionEnum:
       enum:
       - validated

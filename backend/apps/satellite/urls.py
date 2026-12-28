@@ -13,7 +13,9 @@ from apps.satellite.review import (
     RuleDetailView,
     RuleListView,
     SignalListView,
+    SignalOutcomeView,
     SignalReviewView,
+    SignalSendView,
 )
 
 urlpatterns = [
@@ -29,6 +31,14 @@ urlpatterns = [
         "satellite/signals/<uuid:pk>/review/",
         SignalReviewView.as_view(),
         name="satellite-signal-review",
+    ),
+    path(
+        "satellite/signals/<uuid:pk>/send/", SignalSendView.as_view(), name="satellite-signal-send"
+    ),
+    path(
+        "satellite/signals/<uuid:pk>/outcome/",
+        SignalOutcomeView.as_view(),
+        name="satellite-signal-outcome",
     ),
     path("satellite/curves/", CurveListView.as_view(), name="satellite-curves"),
     path("satellite/curves/<uuid:pk>/", CurveDetailView.as_view(), name="satellite-curve"),
