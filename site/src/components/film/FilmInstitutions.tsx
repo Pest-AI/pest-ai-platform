@@ -1,6 +1,9 @@
 import { lazy } from "react";
 import {
   BarChart3,
+  ChevronDown,
+  ChevronRight,
+  MapPin,
   Bug,
   Check,
   ClipboardList,
@@ -54,6 +57,11 @@ export type InstState = {
   step?: number;
   scenario?: boolean;
   toast?: boolean;
+  /** Filtre géographique : 0 région, 1 département, 2 commune ; liste des communes ouverte. */
+  geo?: number;
+  geoOpen?: boolean;
+  /** Surveillance : alerte envoyée à la zone filtrée. */
+  sent?: boolean;
 };
 
 type Organism = "tuta" | "pyri" | "thrips";
@@ -103,14 +111,94 @@ export function FilmInstitutions(s: InstState) {
       bell={Boolean(s.toast)}
     >
       {s.screen === "foyers" && (
-        <Foyers week={s.week ?? 4} organism={s.organism ?? null} open={Boolean(s.open)} />
+        <Foyers
+          week={s.week ?? 4}
+          organism={s.organism ?? null}
+          open={Boolean(s.open)}
+          geo={s.geo ?? 0}
+          geoOpen={Boolean(s.geoOpen)}
+        />
       )}
-      {s.screen === "risques" && <Risques />}
+      {s.screen === "risques" && <Risques geo={s.geo ?? 2} sent={Boolean(s.sent)} />}
       {s.screen === "riposte" && <Riposte step={s.step ?? 0} />}
       {s.screen === "programmes" && <Programmes step={s.step ?? 0} />}
-      {s.screen === "production" && <Production scenario={Boolean(s.scenario)} />}
+      {s.screen === "production" && <Production scenario={Boolean(s.scenario)} geo={s.geo ?? 2} />}
       {s.screen === "rapports" && <Rapports step={s.step ?? 0} />}
     </Shell>
+  );
+}
+
+/* ---------- Filtres : où, quoi, quand ---------- */
+
+const COMMUNES: [string, number][] = [
+  ["Ndiawar", 53],
+  ["Ross Béthio", 15],
+  ["Gandon", 11],
+  ["Mpal", 0],
+];
+
+/** Barre de filtres des écrans carte : région › département › commune, puis culture, période, programme. */
+function GeoBar({ geo, open, crop = "Toutes" }: { geo: number; open: boolean; crop?: string }) {
+  const chip = "flex items-center gap-1 rounded-lg px-2 py-1 font-bold";
+  return (
+    <div className="absolute top-[4.6rem] right-3 left-3 z-10 flex items-start gap-2">
+      <Glass className="flex items-center gap-1 p-1.5">
+        <MapPin className="ml-1 size-3.5 text-os-gold" />
+        <span className={cn(chip, "text-white/80")}>Région de Saint-Louis</span>
+        <ChevronRight className="size-3 text-white/40" />
+        <span className={cn(chip, geo >= 1 ? "text-white/80" : "text-white/40")}>
+          {geo >= 1 ? "Dagana" : "Tous les départements"}
+        </span>
+        <ChevronRight className="size-3 text-white/40" />
+        <span className="relative">
+          <span
+            data-demo="geo-commune"
+            className={cn(
+              chip,
+              geo >= 2 ? "bg-os-gold text-os-ink" : "bg-white/12 text-white",
+              open && "ring-2 ring-os-gold",
+            )}
+          >
+            {geo >= 2 ? "Commune de Ndiawar" : "Toutes les communes"}
+            <ChevronDown className="size-3" />
+          </span>
+          {open && (
+            <span className="absolute top-full left-0 mt-1.5 w-[13rem] animate-rise space-y-0.5 rounded-xl bg-white p-1.5 text-[10.5px] text-os-ink shadow-2xl">
+              <span className="block px-2 py-1 text-[9.5px] font-bold text-os-muted">
+                Département de Dagana
+              </span>
+              {COMMUNES.map(([c, n], i) => (
+                <span
+                  key={c}
+                  data-demo={i === 0 ? "geo-ndiawar" : undefined}
+                  className={cn(
+                    "flex items-center justify-between rounded-lg px-2 py-1.5",
+                    i === 0 ? "bg-os-surface font-bold" : "",
+                  )}
+                >
+                  {c}
+                  <span className={n ? "text-[#b42318]" : "text-os-muted"}>
+                    {n ? `${n} cas` : "aucun cas"}
+                  </span>
+                </span>
+              ))}
+            </span>
+          )}
+        </span>
+      </Glass>
+      <Glass className="flex items-center gap-1 p-1.5">
+        {[
+          ["Culture", crop],
+          ["Période", "Contre-saison 2026"],
+          ["Programme", "Tous"],
+        ].map(([k, v]) => (
+          <span key={k} className="flex items-center gap-1 rounded-lg bg-white/8 px-2 py-1">
+            <span className="text-white/60">{k}</span> <b>{v}</b>
+            <ChevronDown className="size-3 text-white/60" />
+          </span>
+        ))}
+      </Glass>
+    </div>
   );
 }
 
@@ -120,19 +208,38 @@ function Foyers({
   week,
   organism,
   open,
+  geo,
+  geoOpen,
 }: {
   week: number;
   organism: Organism | null;
   open: boolean;
+  geo: number;
+  geoOpen: boolean;
 }) {
-  const shown = FOYERS.filter((f) => f.w <= week && (!organism || f.o === organism));
+  // Filtrée sur Ndiawar, la carte se rapproche : les foyers lointains sortent du cadre.
+  const near = geo >= 2;
+  const shown = FOYERS.filter(
+    (f) => f.w <= week && (!organism || f.o === organism) && (!near || f.o === "tuta"),
+  ).map((f) => (near ? { ...f, x: 50 + (f.x - 47) * 1.9, y: 52 + (f.y - 46) * 1.9 } : f));
   const cases = shown.reduce((a, f) => a + f.n, 0);
   return (
-    <Stage map={<FilmMap className="absolute inset-0" mode="cultures" icons={false} />}>
+    <Stage
+      map={
+        <FilmMap
+          className="absolute inset-0"
+          mode="cultures"
+          icons={false}
+          near={near}
+          closeZoom={16.2}
+        />
+      }
+    >
       <Title
         over="Foyers de ravageurs et de maladies"
         title="Où sont les foyers, et comment ils avancent"
       />
+      <GeoBar geo={geo} open={geoOpen} crop={organism ? "Tomate" : "Toutes"} />
       {/* Foyers */}
       {shown.map((f, i) => {
         const o = ORGANISMS[f.o];
@@ -161,7 +268,7 @@ function Foyers({
         );
       })}
       {/* Filtres par organisme */}
-      <Glass className="absolute top-[4.8rem] left-3 w-[13rem] space-y-1.5">
+      <Glass className="absolute top-[7.6rem] left-3 w-[13rem] space-y-1.5">
         <p className="flex items-center gap-1.5 text-[11.5px] font-bold">
           <Bug className="size-3.5 text-os-gold" /> Organismes
         </p>
@@ -215,7 +322,7 @@ function Foyers({
       </Glass>
       {/* Fiche du foyer */}
       {open && (
-        <div className="absolute top-3 right-3 bottom-3 w-[16.5rem] animate-rise space-y-2 overflow-hidden rounded-2xl bg-white p-3 text-[10.5px] text-os-ink shadow-2xl">
+        <div className="absolute top-[7.6rem] right-3 bottom-3 z-20 w-[16.5rem] animate-rise space-y-2 overflow-hidden rounded-2xl bg-white p-3 text-[10.5px] text-os-ink shadow-2xl">
           <div>
             <p className="text-[9.5px] font-bold text-os-muted">
               Foyer F-2026-014 · commune de Ndiawar
@@ -265,15 +372,27 @@ function Foyers({
 
 /* ---------- 2. Surveillance : risques à 10 jours ---------- */
 
-function Risques() {
+function Risques({ geo, sent }: { geo: number; sent: boolean }) {
+  const local = geo >= 2;
   return (
-    <Stage map={<FilmMap className="absolute inset-0" mode="risque" icons={false} />}>
+    <Stage
+      map={
+        <FilmMap
+          className="absolute inset-0"
+          mode="risque"
+          icons={false}
+          near={local}
+          closeZoom={16.2}
+        />
+      }
+    >
       <Title
         over="Surveillance · 10 prochains jours"
         title="Les zones à risque, avant les premiers cas"
         roadmap
       />
-      <div className="absolute top-[4.8rem] left-3">
+      <GeoBar geo={geo} open={false} />
+      <div className="absolute top-[7.6rem] left-3">
         <LayerPicker
           layers={[
             ["risque", "Risque d'apparition"],
@@ -287,7 +406,7 @@ function Risques() {
           ]}
         />
       </div>
-      <Glass className="absolute top-3 right-3 w-[17rem] space-y-2">
+      <Glass className="absolute top-[7.6rem] right-3 w-[17rem] space-y-2">
         <p className="text-[12px] font-bold">Pourquoi ces zones</p>
         {[
           [CloudRain, "Humidité au-dessus de 85 % annoncée", "favorable à la pyriculariose du riz"],
@@ -308,17 +427,34 @@ function Risques() {
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-xl bg-white/10 p-2">
             <p className="text-white/60">Risque élevé</p>
-            <p className="text-[18px] leading-tight font-bold text-os-gold">2 140 ha</p>
+            <p className="text-[18px] leading-tight font-bold text-os-gold">
+              {local ? "640 ha" : "2 140 ha"}
+            </p>
           </div>
           <div className="rounded-xl bg-white/10 p-2">
             <p className="text-white/60">Producteurs</p>
-            <p className="text-[18px] leading-tight font-bold">1 380</p>
+            <p className="text-[18px] leading-tight font-bold">{local ? "412" : "1 380"}</p>
           </div>
         </div>
+        {sent ? (
+          <p className="flex animate-rise items-center gap-1 rounded-xl bg-os-leaf px-2.5 py-2 font-bold">
+            <Check className="size-3.5" /> Conseil de prévention envoyé aux 412 producteurs
+          </p>
+        ) : (
+          <span
+            data-demo="alerter-zone"
+            className="flex items-center justify-center gap-1 rounded-xl bg-os-gold py-2 font-bold text-os-ink"
+          >
+            <Send className="size-3.5" /> Prévenir les producteurs de la zone
+          </span>
+        )}
         <p className="text-white/60">
           Météo, foyers validés et stade des cultures, croisés chaque jour.
         </p>
       </Glass>
+      {sent && (
+        <Toast icon={MessageSquareText}>412 producteurs de Ndiawar prévenus, en wolof</Toast>
+      )}
     </Stage>
   );
 }
@@ -539,20 +675,38 @@ function Programmes({ step }: { step: number }) {
 
 /* ---------- 5. Production et objectifs ---------- */
 
-function Production({ scenario }: { scenario: boolean }) {
-  const zones: [string, number, number, number][] = [
-    ["Riz paddy", 62000, 55800, 59900],
-    ["Tomate industrielle", 28000, 24600, 26900],
-    ["Oignon", 41000, 39400, 40600],
-  ];
+function Production({ scenario, geo }: { scenario: boolean; geo: number }) {
+  const local = geo >= 2;
+  const zones: [string, number, number, number][] = local
+    ? [
+        ["Riz paddy", 15500, 13900, 14950],
+        ["Tomate industrielle", 7000, 6150, 6700],
+        ["Oignon", 10200, 9850, 10150],
+      ]
+    : [
+        ["Riz paddy", 62000, 55800, 59900],
+        ["Tomate industrielle", 28000, 24600, 26900],
+        ["Oignon", 41000, 39400, 40600],
+      ];
   return (
-    <Stage map={<FilmMap className="absolute inset-0" mode="objectif" icons={false} />}>
+    <Stage
+      map={
+        <FilmMap
+          className="absolute inset-0"
+          mode="objectif"
+          icons={false}
+          near={local}
+          closeZoom={16.2}
+        />
+      }
+    >
       <Title
         over="Production · objectifs de la campagne"
         title="Où en est la production attendue ?"
         roadmap
       />
-      <div className="absolute top-[4.8rem] left-3">
+      <GeoBar geo={geo} open={false} />
+      <div className="absolute top-[7.6rem] left-3">
         <LayerPicker
           layers={[
             ["objectif", "Écart à l'objectif"],
@@ -566,8 +720,10 @@ function Production({ scenario }: { scenario: boolean }) {
           ]}
         />
       </div>
-      <Glass className="absolute top-3 right-3 bottom-3 w-[18rem] space-y-2 overflow-hidden">
-        <p className="text-[12px] font-bold">Production prévue et objectifs (tonnes)</p>
+      <Glass className="absolute top-[7.6rem] right-3 bottom-3 w-[18rem] space-y-2 overflow-hidden">
+        <p className="text-[12px] font-bold">
+          Production prévue et objectifs · {local ? "Ndiawar" : "région"}
+        </p>
         <span
           data-demo="scenario"
           className="flex items-center justify-between rounded-xl bg-white/10 px-2.5 py-2 font-bold"

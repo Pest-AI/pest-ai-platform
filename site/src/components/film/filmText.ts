@@ -121,12 +121,12 @@ export const FILM_EN: Record<string, string> = {
     "Satellite images show block C5 weakening before it shows in the field. The analysis sizes the yield at stake; one click sends the task. Module in preparation.",
   Foyers: "Outbreaks",
   "La carte des foyers, semaine après semaine": "The outbreak map, week by week",
-  "Chaque cas vient d'une photo prise au champ et d'un diagnostic validé par un agronome. On voit les foyers apparaître, on filtre par organisme, on ouvre le plus actif.":
-    "Every case comes from a field photo and a diagnosis validated by an agronomist. Watch outbreaks appear, filter by pest or disease, open the most active one.",
+  "Chaque cas vient d'une photo prise au champ et d'un diagnostic validé par un agronome. On voit les foyers apparaître, on choisit sa commune, on filtre par organisme, on ouvre le plus actif.":
+    "Every case comes from a field photo and a diagnosis validated by an agronomist. Watch outbreaks appear, pick your district, filter by pest or disease, open the most active one.",
   Surveillance: "Monitoring",
   "Les zones à risque, avant les premiers cas": "Risk areas, before the first cases",
-  "Météo à 10 jours, foyers actifs à proximité et stade des cultures : la carte montre où le risque monte, et combien de producteurs sont concernés. Module en préparation.":
-    "10-day weather, nearby active outbreaks and crop stage: the map shows where risk is rising, and how many farmers are concerned. Module in preparation.",
+  "Sur la commune choisie : météo à 10 jours, foyers proches et stade des cultures. La carte montre où le risque monte ; un clic prévient les producteurs concernés. Module en préparation.":
+    "For the chosen district: 10-day weather, nearby outbreaks and crop stage. The map shows where risk is rising; one click warns the farmers concerned. Module in preparation.",
   Riposte: "Response",
   "Prévenir, traiter, suivre": "Warn, treat, track",
   "Une zone d'alerte autour du foyer, un message en wolof aux 312 producteurs concernés, les brigades affectées, et les surfaces traitées qui se mettent à jour. Module en préparation.":
