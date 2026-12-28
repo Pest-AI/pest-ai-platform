@@ -28,7 +28,7 @@ const FilmMap = lazy(() => import("./FilmMap").then((m) => ({ default: m.FilmMap
  * (lot 44) est en préparation : ces écrans portent la puce « Feuille de route ».
  */
 
-function Stage({ children, map }: { children: ReactNode; map: ReactNode }) {
+export function Stage({ children, map }: { children: ReactNode; map: ReactNode }) {
   return (
     <div data-demo="carte" className="absolute inset-0 overflow-hidden bg-[#1d3324]">
       <Suspense fallback={<div className="absolute inset-0 bg-[#1d3324]" />}>{map}</Suspense>
@@ -52,7 +52,15 @@ export function Glass({ children, className }: { children: ReactNode; className?
   );
 }
 
-function Title({ over, title, roadmap }: { over: string; title: string; roadmap?: boolean }) {
+export function Title({
+  over,
+  title,
+  roadmap,
+}: {
+  over: string;
+  title: string;
+  roadmap?: boolean;
+}) {
   return (
     <div className="absolute top-3 left-3 max-w-[60%]">
       <p className="flex items-center gap-2 text-[10.5px] font-bold text-os-gold">
@@ -355,7 +363,7 @@ export function FinVerification({ step }: { step: number }) {
 /* ---------- Commandes partagées de la carte ---------- */
 
 /** Filtres par culture, cliquables dans le film. */
-function CropFilter({ crops }: { crops: Crop[] | null }) {
+export function CropFilter({ crops }: { crops: Crop[] | null }) {
   return (
     <Glass className="flex items-center gap-1 p-1.5">
       <span
@@ -388,7 +396,7 @@ function CropFilter({ crops }: { crops: Crop[] | null }) {
 }
 
 /** Choix de la couche, avec sa légende. */
-function LayerPicker({
+export function LayerPicker({
   layers,
   active,
   legend,

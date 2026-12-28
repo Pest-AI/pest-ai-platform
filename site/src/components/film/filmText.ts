@@ -119,6 +119,33 @@ export const FILM_EN: Record<string, string> = {
   "Une parcelle qui décroche, repérée tôt": "A plot falling behind, spotted early",
   "Les images satellite montrent le casier C5 qui faiblit avant que ça se voie au champ. L'analyse chiffre le rendement en jeu ; un clic envoie la mission. Module en préparation.":
     "Satellite images show block C5 weakening before it shows in the field. The analysis sizes the yield at stake; one click sends the task. Module in preparation.",
+  Foyers: "Outbreaks",
+  "La carte des foyers, semaine après semaine": "The outbreak map, week by week",
+  "Chaque cas vient d'une photo prise au champ et d'un diagnostic validé par un agronome. On voit les foyers apparaître, on filtre par organisme, on ouvre le plus actif.":
+    "Every case comes from a field photo and a diagnosis validated by an agronomist. Watch outbreaks appear, filter by pest or disease, open the most active one.",
+  Surveillance: "Monitoring",
+  "Les zones à risque, avant les premiers cas": "Risk areas, before the first cases",
+  "Météo à 10 jours, foyers actifs à proximité et stade des cultures : la carte montre où le risque monte, et combien de producteurs sont concernés. Module en préparation.":
+    "10-day weather, nearby active outbreaks and crop stage: the map shows where risk is rising, and how many farmers are concerned. Module in preparation.",
+  Riposte: "Response",
+  "Prévenir, traiter, suivre": "Warn, treat, track",
+  "Une zone d'alerte autour du foyer, un message en wolof aux 312 producteurs concernés, les brigades affectées, et les surfaces traitées qui se mettent à jour. Module en préparation.":
+    "An alert zone around the outbreak, a message in Wolof to the 312 farmers concerned, response teams assigned, and treated areas updating live. Module in preparation.",
+  Programmes: "Programmes",
+  "Les aides arrivent-elles aux bons producteurs ?": "Is support reaching the right farmers?",
+  "Chaque bénéficiaire d'un programme est rapproché de sa parcelle mesurée. Doublons et surfaces gonflées remontent ; l'agent vérifie, l'institution décide. Module en préparation.":
+    "Every programme beneficiary is matched to their measured plot. Duplicates and inflated areas surface; the agent checks, the institution decides. Module in preparation.",
+  Production: "Production",
+  "La production attendue, face aux objectifs": "Expected production, against targets",
+  "Riz, tomate, oignon : la production prévue, commune par commune, face aux objectifs de la campagne, et ce qu'elle devient si la riposte est menée à terme. Module en préparation.":
+    "Rice, tomato, onion: forecast production, district by district, against the season's targets, and what it becomes if the response is completed. Module in preparation.",
+  Rapports: "Reports",
+  "Le rapport au bailleur, prêt à envoyer": "The donor report, ready to send",
+  "Les indicateurs du cadre de résultats se calculent depuis le terrain, avec la part des femmes et des jeunes. Le rapport se télécharge en PDF, sans aucune donnée personnelle.":
+    "Results-framework indicators are calculated from the field, including the share of women and young people. The report downloads as a PDF, with no personal data.",
+  "Chaque foyer localisé.": "Every outbreak located.",
+  "Chaque aide vérifiée.": "Every subsidy verified.",
+  "Des décisions publiques fondées sur le terrain.": "Public decisions grounded in the field.",
   "Votre bassin, vu du ciel": "Your sourcing area, seen from above",
   "Régie et producteurs sous contrat sur une même carte : surfaces mesurées, volumes prévus, et ce qui demande votre attention aujourd'hui.":
     "Your own estates and contract farmers on one map: measured areas, forecast volumes, and what needs your attention today.",
