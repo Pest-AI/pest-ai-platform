@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { pageHead, breadcrumbLd } from "@/lib/seo";
 import { Handshake, ScanLine, TrendingUp } from "lucide-react";
 import { ClientPage } from "@/components/clients/ClientPage";
+import { HeroFilm, AGRO_SCENES } from "@/components/film/HeroFilm";
 import { ProductionProof, RegistreProof } from "@/components/clients/visuals";
 
 const TITLE = "Traçabilité et approvisionnement agricole | PEST AI";
@@ -35,6 +36,16 @@ function AgroIndustryPage() {
         "Les producteurs contractualisés suivis par vos agents, visite après visite.",
         "L'origine de chaque achat rattachée à des parcelles identifiées par un AgroID.",
       ]}
+      demo={
+        <HeroFilm
+          scenes={AGRO_SCENES}
+          ending={[
+            "Chaque contrat suivi.",
+            "Chaque tonne tracée.",
+            "De la parcelle à l'usine, avec des volumes que vous pouvez prévoir.",
+          ]}
+        />
+      }
       benefitsTitle="Un bassin d'approvisionnement que vous voyez."
       benefits={[
         {
@@ -77,6 +88,8 @@ function AgroIndustryPage() {
         "Diagnostic par photo validé par des agronomes",
         "Récoltes pesées et rapports exportables",
         "Accès contrôlés pour vos partenaires : coopératives, banques",
+        "Prévision des volumes corrigée par le satellite (en préparation)",
+        "Automatisations : paiements calculés depuis les pesées, alertes, rapports (en préparation)",
       ]}
       ctaTitle="Voyons comment suivre votre bassin d'approvisionnement avec PEST AI."
     />
