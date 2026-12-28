@@ -69,12 +69,12 @@ export function AgroIdValue() {
   return (
     <section id="agroid" className="scroll-mt-24 bg-mist px-5 py-20 md:px-10 md:py-28">
       <div className="mx-auto max-w-[88rem]">
-        <Reveal className="max-w-3xl">
-          <Eyebrow>{L("De l'AgroID au financement")}</Eyebrow>
+        <Reveal className="mx-auto max-w-3xl text-center">
+          <Eyebrow className="justify-center">{L("De l'AgroID au financement")}</Eyebrow>
           <h2 className="mt-5 text-4xl leading-[1.05] md:text-5xl">
             {L("Chaque parcelle construit son dossier, saison après saison.")}
           </h2>
-          <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-soft">
+          <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-ink-soft">
             {L(
               "L'AgroID est le socle de PEST AI OS : tout ce qui est fait sur une parcelle s'y rattache, et devient une preuve utilisable par la coopérative, l'ONG ou le financeur.",
             )}

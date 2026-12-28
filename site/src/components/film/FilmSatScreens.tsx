@@ -193,7 +193,12 @@ export function AgroSatellite({
         </p>
       </Glass>
       {/* Frise des passages */}
-      <Glass className="absolute right-3 bottom-3 left-3 flex items-center gap-1 p-1.5">
+      <Glass
+        className={cn(
+          "absolute right-3 bottom-3 left-3 flex items-center gap-1 p-1.5 transition-opacity",
+          sent && "opacity-0",
+        )}
+      >
         <span className="flex items-center gap-1 px-1.5 font-bold text-white/80">
           <CloudSun className="size-3.5 text-os-gold" /> Passages
         </span>
@@ -342,46 +347,6 @@ export function FinVerification({ step }: { step: number }) {
         <p className="text-white/60">Économie par dossier</p>
         <p className="text-[17px] leading-tight font-bold">1 visite terrain évitée</p>
         <p className="text-os-brand-200">Les visites restent pour les cas douteux</p>
-      </Glass>
-    </Stage>
-  );
-}
-
-/* ---------- Financeurs : la sécheresse vue sur la carte ---------- */
-
-export function FinSinistreMap({ pass }: { pass: number }) {
-  return (
-    <Stage map={<FilmMap className="absolute inset-0" mode="ndmi" pass={pass} icons={false} />}>
-      <Title
-        over="Sinistres · assurance récolte"
-        title="La sécheresse se voit avant les déclarations"
-        roadmap
-      />
-      <Glass className="absolute top-[4.8rem] left-3 w-[13rem] space-y-1">
-        <p className="font-bold">Stress hydrique · commune de Podor</p>
-        <div className="flex h-2 overflow-hidden rounded-full">
-          {NDMI.map((c) => (
-            <span key={c} className="flex-1" style={{ background: c }} />
-          ))}
-        </div>
-        <p className="flex justify-between text-[9px] text-white/60">
-          <span>bien arrosé</span>
-          <span>en stress</span>
-        </p>
-        <p className="pt-1 text-[16px] leading-tight font-bold text-os-gold">
-          {pass >= 4 ? "212 contrats exposés" : "Surveillance de la zone"}
-        </p>
-        <p className="text-white/60">
-          {pass >= 4 ? "58 M FCFA d'encours concernés" : "6 passages depuis juillet"}
-        </p>
-        {pass >= 4 && (
-          <span
-            data-demo="ouvrir-sinistre"
-            className="mt-1 flex animate-rise items-center justify-center gap-1 rounded-lg bg-os-gold py-1.5 font-bold text-os-ink"
-          >
-            Ouvrir le dossier de sinistre
-          </span>
-        )}
       </Glass>
     </Stage>
   );
