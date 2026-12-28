@@ -8,6 +8,18 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 44A — décembre 2026
+
+**Socle de l'imagerie satellite (ADR-0010), sans écran.**
+
+- Nouvelle app `satellite` : passages Sentinel-2, observations par parcelle ou unité de culture
+  (NDVI, NDMI, NDWI, part de pixels valides, statut), en ajout seul.
+- Fournisseurs interchangeables : Copernicus Data Space (indices), Earth Search (liste des
+  passages). Désactivé tant que `SATELLITE_PROVIDER` n'est pas renseigné.
+- Route interne `POST /api/v1/internal/satellite/refresh/` (secret `X-Satellite-Secret`),
+  appelée chaque jour par une tâche GitHub ; quota suivi (alerte à 75 %, arrêt à 90 %).
+- Guide : [Imagerie satellite](satellite).
+
 ## Lot 31 — décembre 2026
 
 **Programme de l'équipe dans la console, Mon profil, Aide et support, éléments retirés.**

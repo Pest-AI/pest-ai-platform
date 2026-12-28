@@ -3685,6 +3685,51 @@ paths:
                 type: string
                 format: binary
           description: ''
+  /api/v1/internal/satellite/refresh/:
+    post:
+      operationId: internal_satellite_refresh
+      description: 'Cherche les passages Sentinel-2 des derniers jours pour les parcelles
+        en culture et enregistre les nouvelles observations. Sûr à relancer. Réservé
+        à la tâche programmée : en-tête `X-Satellite-Secret` obligatoire.'
+      summary: Calcul satellite quotidien (tâche programmée)
+      parameters:
+      - in: header
+        name: X-Satellite-Secret
+        schema:
+          type: string
+        required: true
+      tags:
+      - Interne
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RefreshInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RefreshInputRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefreshRun'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
   /api/v1/itineraries/field-pack/:
     get:
       operationId: itineraries_field_pack_retrieve
@@ -19806,6 +19851,13 @@ components:
         * `producer_consent` - producer_consent
         * `soil_test` - soil_test
         * `visit` - visit
+    Error:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+      - detail
     Escalation:
       type: object
       properties:
@@ -31524,6 +31576,15 @@ components:
       required:
       - label
       - value
+    RefreshInputRequest:
+      type: object
+      properties:
+        days:
+          type: integer
+          maximum: 30
+          minimum: 1
+          default: 5
+          description: Jours de passages à chercher.
     RefreshRequestRequest:
       type: object
       properties:
@@ -31532,6 +31593,40 @@ components:
           minLength: 1
       required:
       - refresh
+    RefreshRun:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        provider:
+          type: string
+        targets:
+          type: integer
+          description: Parcelles ou unités avec un cycle en cours.
+        requests:
+          type: integer
+        observations_created:
+          type: integer
+        usable:
+          type: integer
+          description: Nouvelles observations non nuageuses.
+        cloudy:
+          type: integer
+        errors:
+          type: integer
+      required:
+      - cloudy
+      - errors
+      - id
+      - observations_created
+      - provider
+      - requests
+      - status
+      - targets
+      - usable
     RejectRequest:
       type: object
       properties:

@@ -26,6 +26,7 @@ urlpatterns = [
     path("api/v1/", include("apps.insights.urls")),
     path("api/v1/", include("apps.geo.urls")),
     path("api/v1/", include("apps.weather.urls")),
+    path("api/v1/", include("apps.satellite.urls")),
     path("api/v1/", include("apps.producer_space.urls")),
     path("api/v1/", include("apps.itineraries.urls")),
     path("api/v1/", include("apps.messaging.urls")),

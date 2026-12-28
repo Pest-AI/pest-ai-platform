@@ -1,0 +1,59 @@
+# Calcul satellite quotidien (lot 44A, ADR-0010) : Render Free n'a pas de tâche planifiée,
+# GitHub appelle donc chaque matin la route interne de l'API, en staging puis en production.
+# Un environnement sans adresse ou sans secret est simplement sauté.
+#
+# Secrets GitHub à créer (Settings › Secrets and variables › Actions) :
+#   SATELLITE_API_URL_STAGING, SATELLITE_REFRESH_SECRET_STAGING
+#   SATELLITE_API_URL_PRODUCTION, SATELLITE_REFRESH_SECRET_PRODUCTION
+# L'adresse est celle de l'API, sans barre finale (ex. https://api.exemple.sn).
+name: Calcul satellite
+
+on:
+  schedule:
+    - cron: "0 7 * * *" # 7 h UTC, soit 7 h à Dakar
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: satellite-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        target: [staging, production]
+    steps:
+      - name: Appeler la route interne
+        env:
+          TARGET: ${{ matrix.target }}
+          URL_STAGING: ${{ secrets.SATELLITE_API_URL_STAGING }}
+          SECRET_STAGING: ${{ secrets.SATELLITE_REFRESH_SECRET_STAGING }}
+          URL_PRODUCTION: ${{ secrets.SATELLITE_API_URL_PRODUCTION }}
+          SECRET_PRODUCTION: ${{ secrets.SATELLITE_REFRESH_SECRET_PRODUCTION }}
+        run: |
+          # Choix explicite : un secret manquant en staging ne bascule jamais vers la production.
+          if [ "$TARGET" = "staging" ]; then
+            API_URL="$URL_STAGING"; REFRESH_SECRET="$SECRET_STAGING"
+          else
+            API_URL="$URL_PRODUCTION"; REFRESH_SECRET="$SECRET_PRODUCTION"
+          fi
+          if [ -z "$API_URL" ] || [ -z "$REFRESH_SECRET" ]; then
+            echo "Calcul satellite non configuré pour $TARGET : étape sautée."
+            exit 0
+          fi
+          # Render Free s'endort : un premier appel le réveille.
+          curl -s -o /dev/null --max-time 90 "$API_URL/api/v1/health/" || true
+          status=$(curl -s -o response.json -w "%{http_code}" --max-time 600 \
+            -X POST "$API_URL/api/v1/internal/satellite/refresh/" \
+            -H "Content-Type: application/json" \
+            -H "X-Satellite-Secret: $REFRESH_SECRET" \
+            -d '{"days": 5}')
+          echo "Réponse $status"
+          cat response.json; echo
+          [ "$status" = "200" ]
