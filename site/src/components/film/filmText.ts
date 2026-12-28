@@ -97,4 +97,8 @@ export const FILM_EN: Record<string, string> = {
   "Chaque parcelle suivie.": "Every plot tracked.",
   "Chaque producteur finançable.": "Every farmer bankable.",
   "De la parcelle au crédit, avec des preuves.": "From the plot to credit, with evidence.",
+  "Chaque programme suivi.": "Every programme tracked.",
+  "Chaque résultat prouvé.": "Every result proven.",
+  "Du terrain au rapport du bailleur, sans aucun nom de producteur.":
+    "From the field to the donor report, without a single farmer's name.",
 };

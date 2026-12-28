@@ -1,5 +1,25 @@
 import { cn } from "@/lib/utils";
 import { media } from "./media";
+import { useDict } from "@/i18n";
+
+/** Textes des preuves en anglais (annotations et descriptions des images). */
+export const PROOF_EN: Record<string, string> = {
+  AgroID: "AgroID",
+  "Récoltes pesées": "Weighed harvests",
+  "Cible atteinte": "Target reached",
+  "Registre des parcelles d'une coopérative dans PEST AI OS : AgroID, parcelle, exploitant, surface et statut":
+    "A cooperative's plot register in PEST AI OS: AgroID, plot, farmer, area and status",
+  "Production de riz d'une coopérative dans PEST AI OS : 226,4 tonnes déjà récoltées sur 36 cycles terminés":
+    "A cooperative's rice production in PEST AI OS: 226.4 tonnes already harvested over 36 completed cycles",
+  "Cadre de résultats d'un programme dans PEST AI OS : valeur de départ, cible, réalisé et progression de chaque indicateur":
+    "A programme's results framework in PEST AI OS: baseline, target, actual and progress of each indicator",
+  "Vue d'un programme dans PEST AI OS : 40 producteurs dont 42 % de femmes, 40 parcelles AgroID, 26 visites en 30 jours":
+    "A programme view in PEST AI OS: 40 farmers including 42% women, 40 AgroID plots, 26 visits in 30 days",
+  "Rapport bailleur figé dans PEST AI OS : résumé et tableau des indicateurs avec départ, cible, résultat et état":
+    "A locked donor report in PEST AI OS: summary and indicator table with baseline, target, result and status",
+  "Accueil de l'application terrain de PEST AI : producteurs, parcelles, diagnostic, enrôlement, visite":
+    "Home screen of the PEST AI field app: farmers, plots, diagnosis, enrolment, visit",
+};
 
 export type Callout = {
   /** Position de la pastille, en % de la largeur et de la hauteur de l'image. */
@@ -31,12 +51,13 @@ export function ProofShot({
   caption?: string;
   className?: string;
 }) {
+  const L = useDict(PROOF_EN);
   return (
     <figure className={cn("relative", className)}>
       <div className="relative overflow-hidden rounded-[1.25rem] bg-paper shadow-soft ring-1 ring-border">
         <img
           src={media(image)}
-          alt={alt}
+          alt={L(alt)}
           width={width}
           height={height}
           loading="lazy"
@@ -66,7 +87,7 @@ export function ProofShot({
                   <span className="grid size-5 place-items-center rounded-full bg-sun text-[0.7rem] font-bold text-sun-foreground">
                     {i + 1}
                   </span>
-                  {c.label}
+                  {L(c.label)}
                 </li>
               ))}
             </ul>

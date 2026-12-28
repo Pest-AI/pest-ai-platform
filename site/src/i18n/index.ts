@@ -17,7 +17,20 @@ export type Tx = string | { fr: string; en: string };
 export const bi = (fr: string, en: string): Tx => ({ fr, en });
 
 /** Pages françaises qui ont une version anglaise (chemin sans /en). */
-export const EN_PAGES: ReadonlySet<string> = new Set(["/"]);
+export const EN_PAGES: ReadonlySet<string> = new Set([
+  "/",
+  "/cooperatives",
+  "/agro-industriels",
+  "/ong",
+  "/institutions",
+  "/finance",
+  "/produit",
+  "/about",
+  "/offres",
+  "/contact",
+  "/partenaires/fournisseurs",
+  "/partenaires/fournisseurs/candidature",
+]);
 
 type To = LinkProps["to"];
 
@@ -69,5 +82,17 @@ export function useI18n() {
     t: (x: Tx) => pick(x, locale),
     /** Chemin d'une page interne dans la langue de la page (pour `<Link to>` ou `href`). */
     lp: (path: string) => localize(path, locale) as To & string,
+  };
+}
+
+/**
+ * Traduction par table, pour les composants riches en petites étiquettes : `L("Texte")` rend
+ * l'anglais de la table sur une page anglaise, et le texte tel quel sinon (ou s'il manque).
+ */
+export function useDict(dict: Record<string, string>) {
+  const locale = useLocale();
+  return (s: string | undefined) => {
+    const v = s ?? "";
+    return locale === "en" ? (dict[v] ?? v) : v;
   };
 }

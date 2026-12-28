@@ -11,6 +11,7 @@ import {
 import faryLogo from "@/assets/brand/fary_tts_logo.png.asset.json";
 import { cn } from "@/lib/utils";
 import { Eyebrow, Reveal } from "@/components/landing/shared";
+import { useDict } from "@/i18n";
 
 /** Modules de la feuille de route, pas encore livrés (lot Site 3b). */
 const STATUS: Record<string, string> = { AgroShield: "En préparation", SFA: "En déploiement" };
@@ -75,7 +76,47 @@ const LAYERS: { title: string; subtitle: string; items: Item[] }[] = [
   },
 ];
 
+const COMP_EN: Record<string, string> = {
+  "En préparation": "In preparation",
+  "En déploiement": "Rolling out",
+  "Le terrain": "The field",
+  "Capter et identifier": "Capture and identify",
+  Capter: "Capture",
+  "La surveillance et la collecte de données agricoles directement sur le terrain.":
+    "Monitoring and collecting agricultural data directly in the field.",
+  Identifier: "Identify",
+  "L'identité numérique unique de chaque parcelle : géolocalisation, historique et traçabilité.":
+    "The unique digital identity of every plot: location, history and traceability.",
+  "La donnée": "The data",
+  "Centraliser et analyser": "Centralise and analyse",
+  Centraliser: "Centralise",
+  "Collecte, centralisation, traitement et valorisation des données agricoles.":
+    "Collection, centralisation, processing and use of agricultural data.",
+  Analyser: "Analyse",
+  "L'IA et les données au service d'analyses et de recommandations agricoles.":
+    "AI and data powering agricultural analysis and recommendations.",
+  "La valeur": "The value",
+  "Financer et restituer": "Finance and deliver",
+  Financer: "Finance",
+  "Un score de fiabilité agricole dynamique qui structure les informations utiles au financement et à l'assurance.":
+    "A dynamic agricultural reliability score that structures the information lenders and insurers need.",
+  Restituer: "Deliver",
+  "La voix de PEST AI : les conseils lus en wolof dans l'application du producteur,.":
+    "The voice of PEST AI: advice read aloud in Wolof in the farmer's app.",
+  "Le socle de PEST AI OS": "The foundation of PEST AI OS",
+  "Logo Fary TTS": "Fary TTS logo",
+  "Une plateforme, plusieurs capacités": "One platform, several capabilities",
+  "Six capacités complémentaires,": "Six complementary capabilities,",
+  "un seul écosystème.": "one ecosystem.",
+  "Chaque brique alimente les autres : ce qui est capté au champ devient une identité, une analyse, puis une décision.":
+    "Each building block feeds the others: what is captured in the field becomes an identity, an analysis, then a decision.",
+  "relie les six capacités dans une seule plateforme.":
+    "brings the six capabilities together in one platform.",
+  "Terrain → Donnée → Valeur": "Field → Data → Value",
+};
+
 function Card({ it }: { it: Item }) {
+  const L = useDict(COMP_EN);
   return (
     <article
       className={cn(
@@ -99,7 +140,7 @@ function Card({ it }: { it: Item }) {
           {it.name === "Fary" ? (
             <img
               src={faryLogo.url}
-              alt="Logo Fary TTS"
+              alt={L("Logo Fary TTS")}
               width={40}
               height={40}
               className="h-9 w-9 object-contain"
@@ -115,23 +156,23 @@ function Card({ it }: { it: Item }) {
             it.core ? "bg-forest-deep/10" : "bg-on-dark/5 text-sun",
           )}
         >
-          {it.role}
+          {L(it.role)}
         </span>
       </div>
       <h3 className="mt-8 flex flex-wrap items-center gap-3 text-2xl leading-tight">
         {it.name}
         {STATUS[it.name] ? (
           <span className="rounded-full border border-current/30 px-2.5 py-0.5 text-xs font-semibold normal-case opacity-80">
-            {STATUS[it.name]}
+            {L(STATUS[it.name] ?? "")}
           </span>
         ) : null}
       </h3>
       <p className={cn("mt-2 leading-relaxed", it.core ? "opacity-80" : "text-on-dark-soft")}>
-        {it.text}
+        {L(it.text)}
       </p>
       {it.core && (
         <p className="mt-5 text-xs font-semibold tracking-[0.16em] uppercase">
-          Le socle de PEST AI OS
+          {L("Le socle de PEST AI OS")}
         </p>
       )}
     </article>
@@ -139,6 +180,7 @@ function Card({ it }: { it: Item }) {
 }
 
 export function ProductComponents() {
+  const L = useDict(COMP_EN);
   return (
     <section
       id="composants"
@@ -151,14 +193,16 @@ export function ProductComponents() {
       <div className="relative mx-auto max-w-[88rem]">
         <Reveal className="mx-auto max-w-3xl text-center">
           <Eyebrow tone="light" className="justify-center">
-            Une plateforme, plusieurs capacités
+            {L("Une plateforme, plusieurs capacités")}
           </Eyebrow>
           <h2 className="mt-5 text-4xl leading-[1.05] md:text-6xl">
-            Six capacités complémentaires, <span className="text-sun">un seul écosystème.</span>
+            {L("Six capacités complémentaires,")}{" "}
+            <span className="text-sun">{L("un seul écosystème.")}</span>
           </h2>
           <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-on-dark-soft">
-            Chaque brique alimente les autres : ce qui est capté au champ devient une identité, une
-            analyse, puis une décision.
+            {L(
+              "Chaque brique alimente les autres : ce qui est capté au champ devient une identité, une analyse, puis une décision.",
+            )}
           </p>
         </Reveal>
 
@@ -170,8 +214,8 @@ export function ProductComponents() {
                 className="flex flex-col rounded-[2rem] border border-on-dark/10 bg-forest/60 p-3 backdrop-blur-sm"
               >
                 <div className="flex items-baseline justify-between px-4 pt-4 pb-5">
-                  <h3 className="text-xl">{layer.title}</h3>
-                  <span className="text-sm text-on-dark-soft">{layer.subtitle}</span>
+                  <h3 className="text-xl">{L(layer.title)}</h3>
+                  <span className="text-sm text-on-dark-soft">{L(layer.subtitle)}</span>
                 </div>
                 <div className="grid flex-1 gap-3">
                   {layer.items.map((it) => (
@@ -193,11 +237,11 @@ export function ProductComponents() {
         <Reveal delay={200}>
           <div className="mt-6 flex flex-col items-center justify-between gap-4 rounded-[2rem] border border-leaf/30 bg-leaf/10 px-6 py-5 text-center sm:flex-row sm:text-left md:px-8">
             <p className="text-lg">
-              <span className="font-semibold text-sun">PEST AI OS</span> relie les six capacités
-              dans une seule plateforme.
+              <span className="font-semibold text-sun">PEST AI OS</span>{" "}
+              {L("relie les six capacités dans une seule plateforme.")}
             </p>
             <span className="text-sm tracking-[0.16em] text-on-dark-soft uppercase">
-              Terrain → Donnée → Valeur
+              {L("Terrain → Donnée → Valeur")}
             </span>
           </div>
         </Reveal>

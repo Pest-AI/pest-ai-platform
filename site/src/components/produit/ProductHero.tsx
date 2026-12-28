@@ -1,11 +1,13 @@
 import { GhostLink, PillLink } from "@/components/landing/shared";
 import { Ecosystem } from "./Ecosystem";
+import { useI18n } from "@/i18n";
 
 /**
  * Haut de la page Produit : la promesse, puis les cinq outils de PEST AI OS réunis autour
  * d'une même base de données.
  */
 export function ProductHero() {
+  const { tr, lp } = useI18n();
   return (
     <section id="top" className="relative isolate overflow-hidden bg-forest-deep text-on-dark">
       <div
@@ -25,26 +27,29 @@ export function ProductHero() {
             className="mx-auto mt-8 max-w-6xl animate-rise text-[2.6rem] leading-[1.02] md:text-6xl lg:text-[4.4rem]"
             style={{ animationDelay: "120ms" }}
           >
-            Du champ au rapport du bailleur,
-            <span className="block text-sun">une seule donnée, fiable.</span>
+            {tr("Du champ au rapport du bailleur,", "From the field to the donor report,")}
+            <span className="block text-sun">
+              {tr("une seule donnée, fiable.", "one reliable source of data.")}
+            </span>
           </h1>
           <p
             className="mx-auto mt-8 max-w-3xl animate-rise text-lg leading-relaxed text-on-dark-soft md:text-xl"
             style={{ animationDelay: "240ms" }}
           >
-            Cinq outils sur une même plateforme : l'agent au champ, le producteur, la coopérative,
-            l'agronome et l'ONG travaillent sur les mêmes parcelles, les mêmes cultures, les mêmes
-            récoltes.
+            {tr(
+              "Cinq outils sur une même plateforme : l'agent au champ, le producteur, la coopérative, l'agronome et l'ONG travaillent sur les mêmes parcelles, les mêmes cultures, les mêmes récoltes.",
+              "Five tools on one platform: the field agent, the farmer, the cooperative, the agronomist and the NGO all work on the same plots, the same crops, the same harvests.",
+            )}
           </p>
           <div
             className="mt-10 flex animate-rise flex-col items-center justify-center gap-3 sm:flex-row"
             style={{ animationDelay: "320ms" }}
           >
             <PillLink href="#espaces" tone="light">
-              Découvrir les cinq outils
+              {tr("Découvrir les cinq outils", "Discover the five tools")}
             </PillLink>
-            <GhostLink href="/contact?motif=demo" tone="light">
-              Demander une démonstration
+            <GhostLink href={lp("/contact?motif=demo")} tone="light">
+              {tr("Demander une démonstration", "Request a demonstration")}
             </GhostLink>
           </div>
         </div>
