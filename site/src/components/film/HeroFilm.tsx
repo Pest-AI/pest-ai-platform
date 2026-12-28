@@ -4,6 +4,8 @@ import { cn } from "@/lib/utils";
 import { FEATURED, type Crop } from "@/components/tour/geo";
 import { FilmDesktop, type DeskState } from "./FilmDesktop";
 import { FilmOng, type OngState } from "./FilmOng";
+import { FilmAgro, type AgroState } from "./FilmAgro";
+import { FilmFinance, type FinState } from "./FilmFinance";
 import { useI18n } from "@/i18n";
 import { FILM_EN } from "./filmText";
 
@@ -14,7 +16,12 @@ import { FILM_EN } from "./filmText";
  */
 
 /** Ce que montre l'ordinateur : une capture du vrai Web OS, ou la carte satellite animée. */
-type Desk = { img: string } | { map: DeskState } | { ong: OngState };
+type Desk =
+  | { img: string }
+  | { map: DeskState }
+  | { ong: OngState }
+  | { agro: AgroState }
+  | { fin: FinState };
 /** Ce que montre le téléphone : une capture de la vraie application. */
 type Frame = { desk: Desk; phone: string; end: boolean };
 
@@ -507,6 +514,256 @@ const actsOf = (SCENES: Scene[]) =>
     return acc;
   }, []);
 
+/** Film de la page Agro-industriels : l'espace agro-industrie, du bassin aux paiements. */
+const agro = (a: AgroState, end = false): Frame => ({ desk: { agro: a }, phone: "", end });
+
+export const AGRO_SCENES: Scene[] = [
+  {
+    act: "Bassin",
+    title: "Bassin d'approvisionnement",
+    text: "Tous vos producteurs sous contrat en un coup d'œil : surfaces mesurées, volume prévu, déjà collecté, et ce qui demande votre attention.",
+    focus: "web",
+    ms: 8000,
+    frame: () => agro({ screen: "accueil" }),
+    cursor: [
+      { at: 600, to: at(0.3, 0.3) },
+      { at: 2600, to: at(0.62, 0.5) },
+      { at: 5200, to: { el: "nav-prevision" }, click: 7000 },
+    ],
+  },
+  {
+    act: "Prévision",
+    title: "Prévision des volumes",
+    text: "Ce qui arrivera à l'usine, semaine par semaine. Le satellite corrige la prévision quand une zone souffre du manque d'eau.",
+    focus: "web",
+    ms: 9500,
+    frame: (t) => agro({ screen: "prevision", satellite: t > 3600 }),
+    cursor: [
+      { at: 500, to: at(0.35, 0.55) },
+      { at: 2000, to: { el: "ajuster-satellite" }, click: 3450 },
+      { at: 5600, to: at(0.8, 0.62) },
+    ],
+  },
+  {
+    act: "Contrats",
+    title: "Contrats producteurs",
+    text: "Chaque contrat est rattaché à une parcelle AgroID : volume engagé, avances d'intrants, qualité attendue et suivi de la culture.",
+    focus: "web",
+    ms: 9000,
+    frame: (t) => agro({ screen: "contrats", contrat: t > 2600 }),
+    cursor: [
+      { at: 500, to: { el: "contrat-ba" }, click: 2450 },
+      { at: 4500, to: at(0.86, 0.55) },
+    ],
+  },
+  {
+    act: "Collecte",
+    title: "Réception et pesée",
+    text: "À l'usine, on scanne la carte AgroID, la bascule pèse et la qualité est contrôlée. Le lot est créé, rattaché à ses parcelles.",
+    focus: "web",
+    ms: 10000,
+    frame: (t) =>
+      agro({
+        screen: "collecte",
+        step: pick(t, [
+          [0, 0],
+          [2200, 1],
+          [4400, 2],
+          [6800, 3],
+        ]),
+        toast: t > 6800,
+      }),
+    cursor: [
+      { at: 400, to: { el: "scanner" }, click: 2050 },
+      { at: 3000, to: at(0.75, 0.45) },
+      { at: 5200, to: { el: "valider-pesee" }, click: 6650 },
+    ],
+  },
+  {
+    act: "Traçabilité",
+    title: "Traçabilité du lot",
+    text: "Pour chaque lot : les parcelles d'origine, les semences, les traitements validés par l'agronome. Le certificat d'origine se télécharge en PDF.",
+    focus: "web",
+    ms: 10000,
+    frame: (t) =>
+      agro({
+        screen: "lot",
+        step: pick(t, [
+          [0, 0],
+          [4200, 1],
+          [5600, 2],
+        ]),
+      }),
+    cursor: [
+      { at: 500, to: at(0.25, 0.35) },
+      { at: 2600, to: { el: "certificat" }, click: 4050 },
+      { at: 6500, to: at(0.78, 0.55) },
+    ],
+  },
+  {
+    act: "Automatisations",
+    title: "Les tâches qui se font toutes seules",
+    text: "Une pesée validée calcule le paiement, un retard de semis prévient l'agent, le point des volumes part chaque lundi. Module en préparation.",
+    focus: "web",
+    ms: 10000,
+    frame: (t) =>
+      agro({
+        screen: "automatisations",
+        rules: pick(t, [
+          [0, 1],
+          [1900, 2],
+          [3700, 3],
+          [5500, 4],
+          [7200, 5],
+        ]),
+      }),
+    cursor: [
+      { at: 400, to: { el: "regle-1" }, click: 1750 },
+      { at: 2300, to: { el: "regle-2" }, click: 3550 },
+      { at: 4100, to: { el: "regle-3" }, click: 5350 },
+      { at: 5900, to: { el: "regle-4" }, click: 7050 },
+    ],
+  },
+  {
+    act: "Paiements",
+    title: "Payer à partir des pesées",
+    text: "Le lot de paiements se prépare seul, avances d'intrants déduites. Après validation, chaque producteur est payé et prévenu par SMS. Module en préparation.",
+    focus: "web",
+    ms: 11000,
+    frame: (t) =>
+      agro(
+        {
+          screen: "paiements",
+          step: pick(t, [
+            [0, 0],
+            [3200, 1],
+            [4600, 2],
+          ]),
+        },
+        t > 8200,
+      ),
+    cursor: [
+      { at: 500, to: at(0.5, 0.45) },
+      { at: 1800, to: { el: "valider-paiements" }, click: 3050 },
+    ],
+  },
+];
+
+/** Film de la page Financeurs : l'espace financement, du portefeuille au sinistre. */
+const fin = (f: FinState, end = false): Frame => ({ desk: { fin: f }, phone: "", end });
+
+export const FIN_SCENES: Scene[] = [
+  {
+    act: "Portefeuille",
+    title: "Votre portefeuille agricole",
+    text: "Encours, retards, score SFA médian et récoltes déjà pesées, coopérative par coopérative. Les risques de la saison remontent d'eux-mêmes.",
+    focus: "web",
+    ms: 8500,
+    frame: () => fin({ screen: "portefeuille" }),
+    cursor: [
+      { at: 600, to: at(0.3, 0.3) },
+      { at: 2800, to: at(0.5, 0.5) },
+      { at: 5400, to: { el: "nav-demandes" }, click: 7400 },
+    ],
+  },
+  {
+    act: "Demandes",
+    title: "De la demande au décaissement",
+    text: "Chaque demande arrive avec la parcelle mesurée, l'historique des campagnes et le score SFA. Un clic ouvre le dossier.",
+    focus: "web",
+    ms: 7500,
+    frame: (t) => fin({ screen: "demandes", selected: t > 3300 }),
+    cursor: [
+      { at: 500, to: at(0.2, 0.45) },
+      { at: 1900, to: { el: "demande-niang" }, click: 3150 },
+      { at: 4800, to: { el: "nav-dossier" }, click: 6600 },
+    ],
+  },
+  {
+    act: "Dossier",
+    title: "Le score SFA expliqué",
+    text: "Le score dit pourquoi, facteur par facteur. Le dossier de crédit s'exporte en PDF et part au comité, qui garde la décision.",
+    focus: "web",
+    ms: 11000,
+    frame: (t) =>
+      fin({
+        screen: "dossier",
+        step: pick(t, [
+          [0, 0],
+          [4300, 1],
+          [7300, 2],
+        ]),
+      }),
+    cursor: [
+      { at: 500, to: at(0.32, 0.55) },
+      { at: 2900, to: { el: "exporter-dossier" }, click: 4150 },
+      { at: 5900, to: { el: "envoyer-comite" }, click: 7150 },
+    ],
+  },
+  {
+    act: "Échéances",
+    title: "Des échéances calées sur la récolte",
+    text: "La date de récolte vient de l'itinéraire technique, puis la pesée la confirme. Un retard de récolte se voit avant l'impayé.",
+    focus: "web",
+    ms: 8000,
+    frame: () => fin({ screen: "echeancier" }),
+    cursor: [
+      { at: 600, to: at(0.55, 0.32) },
+      { at: 3200, to: at(0.5, 0.7) },
+    ],
+  },
+  {
+    act: "Sinistres",
+    title: "Assurance récolte",
+    text: "Quand la pluie passe sous le seuil, le dossier se monte : indice de la zone, déclarations avec photos, visites de constat. Module en préparation.",
+    focus: "web",
+    ms: 11000,
+    frame: (t) =>
+      fin(
+        {
+          screen: "sinistre",
+          step: pick(t, [
+            [0, 0],
+            [1800, 1],
+            [3800, 2],
+            [6400, 3],
+          ]),
+          toast: t > 6400,
+        },
+        t > 9000,
+      ),
+    cursor: [
+      { at: 500, to: at(0.3, 0.55) },
+      { at: 2600, to: at(0.72, 0.45) },
+      { at: 5000, to: { el: "transmettre-assureur" }, click: 6250 },
+    ],
+  },
+  {
+    act: "Automatisations",
+    title: "Moins de relances à la main",
+    text: "Une récolte pesée rappelle l'échéance, une pluie déficitaire ouvre une pré-alerte, un score en baisse prévient le chargé. Module en préparation.",
+    focus: "web",
+    ms: 10000,
+    frame: (t) =>
+      fin({
+        screen: "automatisations",
+        rules: pick(t, [
+          [0, 1],
+          [1900, 2],
+          [3700, 3],
+          [5500, 4],
+          [7200, 5],
+        ]),
+      }),
+    cursor: [
+      { at: 400, to: { el: "regle-1" }, click: 1750 },
+      { at: 2300, to: { el: "regle-2" }, click: 3550 },
+      { at: 4100, to: { el: "regle-3" }, click: 5350 },
+      { at: 5900, to: { el: "regle-4" }, click: 7050 },
+    ],
+  },
+];
+
 /** Onde du lecteur vocal, comme dans l'application (voice-bubble). */
 const VOICE_BARS = [8, 14, 22, 12, 16, 18, 10, 14, 16, 12, 9, 14, 16, 11, 8, 13];
 
@@ -679,6 +936,10 @@ export function HeroFilm({
                     />
                   ) : "ong" in f.desk ? (
                     <FilmOng {...f.desk.ong} />
+                  ) : "agro" in f.desk ? (
+                    <FilmAgro {...f.desk.agro} />
+                  ) : "fin" in f.desk ? (
+                    <FilmFinance {...f.desk.fin} />
                   ) : (
                     <FilmDesktop {...f.desk.map} />
                   )}

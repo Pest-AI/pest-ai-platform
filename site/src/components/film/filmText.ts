@@ -97,6 +97,65 @@ export const FILM_EN: Record<string, string> = {
   "Chaque parcelle suivie.": "Every plot tracked.",
   "Chaque producteur finançable.": "Every farmer bankable.",
   "De la parcelle au crédit, avec des preuves.": "From the plot to credit, with evidence.",
+  Bassin: "Sourcing",
+  "Bassin d'approvisionnement": "Sourcing area",
+  "Tous vos producteurs sous contrat en un coup d'œil : surfaces mesurées, volume prévu, déjà collecté, et ce qui demande votre attention.":
+    "All your contract farmers at a glance: measured areas, forecast volume, already collected, and what needs your attention.",
+  Prévision: "Forecast",
+  "Prévision des volumes": "Volume forecast",
+  "Ce qui arrivera à l'usine, semaine par semaine. Le satellite corrige la prévision quand une zone souffre du manque d'eau.":
+    "What will reach your plant, week by week. Satellite data corrects the forecast when an area is short of water.",
+  Contrats: "Contracts",
+  "Contrats producteurs": "Farmer contracts",
+  "Chaque contrat est rattaché à une parcelle AgroID : volume engagé, avances d'intrants, qualité attendue et suivi de la culture.":
+    "Every contract is linked to an AgroID plot: committed volume, input advances, expected quality and crop follow-up.",
+  Collecte: "Collection",
+  "Réception et pesée": "Intake and weighing",
+  "À l'usine, on scanne la carte AgroID, la bascule pèse et la qualité est contrôlée. Le lot est créé, rattaché à ses parcelles.":
+    "At the plant, the AgroID card is scanned, the scale weighs and quality is checked. The lot is created, linked to its plots.",
+  Traçabilité: "Traceability",
+  "Traçabilité du lot": "Lot traceability",
+  "Pour chaque lot : les parcelles d'origine, les semences, les traitements validés par l'agronome. Le certificat d'origine se télécharge en PDF.":
+    "For every lot: the plots of origin, the seed, the treatments validated by the agronomist. The certificate of origin downloads as a PDF.",
+  Automatisations: "Automation",
+  "Les tâches qui se font toutes seules": "Tasks that run themselves",
+  "Une pesée validée calcule le paiement, un retard de semis prévient l'agent, le point des volumes part chaque lundi. Module en préparation.":
+    "A validated weighing calculates the payment, a sowing delay alerts the agent, the volume update goes out every Monday. Module in preparation.",
+  Paiements: "Payments",
+  "Payer à partir des pesées": "Pay from weighings",
+  "Le lot de paiements se prépare seul, avances d'intrants déduites. Après validation, chaque producteur est payé et prévenu par SMS. Module en préparation.":
+    "The payment batch is prepared automatically, with input advances deducted. Once validated, every farmer is paid and notified by SMS. Module in preparation.",
+  "Chaque contrat suivi.": "Every contract tracked.",
+  "Chaque tonne tracée.": "Every tonne traced.",
+  "De la parcelle à l'usine, avec des volumes que vous pouvez prévoir.":
+    "From the plot to the plant, with volumes you can forecast.",
+  Portefeuille: "Portfolio",
+  "Votre portefeuille agricole": "Your agricultural portfolio",
+  "Encours, retards, score SFA médian et récoltes déjà pesées, coopérative par coopérative. Les risques de la saison remontent d'eux-mêmes.":
+    "Outstanding loans, arrears, median SFA score and harvests already weighed, cooperative by cooperative. The season's risks surface on their own.",
+  Demandes: "Applications",
+  "De la demande au décaissement": "From application to disbursement",
+  "Chaque demande arrive avec la parcelle mesurée, l'historique des campagnes et le score SFA. Un clic ouvre le dossier.":
+    "Every application comes with the measured plot, the season history and the SFA score. One click opens the file.",
+  Dossier: "Loan file",
+  "Le score SFA expliqué": "The SFA score explained",
+  "Le score dit pourquoi, facteur par facteur. Le dossier de crédit s'exporte en PDF et part au comité, qui garde la décision.":
+    "The score explains why, factor by factor. The loan file exports to PDF and goes to the committee, which keeps the decision.",
+  Échéances: "Repayments",
+  "Des échéances calées sur la récolte": "Repayments aligned with the harvest",
+  "La date de récolte vient de l'itinéraire technique, puis la pesée la confirme. Un retard de récolte se voit avant l'impayé.":
+    "The harvest date comes from the crop plan, then the weighing confirms it. A late harvest shows up before a missed payment.",
+  Sinistres: "Claims",
+  "Assurance récolte": "Crop insurance",
+  "Quand la pluie passe sous le seuil, le dossier se monte : indice de la zone, déclarations avec photos, visites de constat. Module en préparation.":
+    "When rainfall drops below the threshold, the claim file builds itself: area index, reports with photos, inspection visits. Module in preparation.",
+  "Moins de relances à la main": "Fewer manual follow-ups",
+  "Une récolte pesée rappelle l'échéance, une pluie déficitaire ouvre une pré-alerte, un score en baisse prévient le chargé. Module en préparation.":
+    "A weighed harvest triggers a repayment reminder, low rainfall opens a pre-alert, a falling score alerts the loan officer. Module in preparation.",
+  "Chaque crédit suivi.": "Every loan tracked.",
+  "Chaque décision documentée.": "Every decision documented.",
+  "Du champ au comité de crédit, avec des preuves.":
+    "From the field to the credit committee, with evidence.",
   "Chaque programme suivi.": "Every programme tracked.",
   "Chaque résultat prouvé.": "Every result proven.",
   "Du terrain au rapport du bailleur, sans aucun nom de producteur.":

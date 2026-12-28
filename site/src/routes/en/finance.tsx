@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Gauge, HandCoins, ShieldCheck, Umbrella, Scale, Eye } from "lucide-react";
 import { pageHead, breadcrumbLd } from "@/lib/seo";
 import { ClientPage } from "@/components/clients/ClientPage";
+import { HeroFilm, FIN_SCENES } from "@/components/film/HeroFilm";
 import { SfaScreen } from "@/components/finance/SfaScreen";
 
 const TITLE = "Agricultural lending on verified data | PEST AI";
@@ -53,6 +54,16 @@ function FinancePageEn() {
         "Plots identified by AgroID and yields that were actually weighed.",
         "Claim files backed by weather data and agents' field reports.",
       ]}
+      demo={
+        <HeroFilm
+          scenes={FIN_SCENES}
+          ending={[
+            "Chaque crédit suivi.",
+            "Chaque décision documentée.",
+            "Du champ au comité de crédit, avec des preuves.",
+          ]}
+        />
+      }
       benefitsTitle="Less uncertainty, faster decisions."
       benefits={[
         {
@@ -113,6 +124,8 @@ function FinancePageEn() {
         "Claim files with weather data",
         "Plots identified by AgroID",
         "Sharing with the farmer's consent",
+        "Repayment schedules aligned with the harvest",
+        "Automation: repayment reminders, claim pre-alerts, reporting (in preparation)",
       ]}
       ctaTitle="Let's see how the SFA can support your lending and insurance decisions."
     />

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Handshake, ScanLine, TrendingUp } from "lucide-react";
 import { pageHead, breadcrumbLd } from "@/lib/seo";
 import { ClientPage } from "@/components/clients/ClientPage";
+import { HeroFilm, AGRO_SCENES } from "@/components/film/HeroFilm";
 import { ProductionProof, RegistreProof } from "@/components/clients/visuals";
 
 const TITLE = "Agricultural traceability and sourcing | PEST AI";
@@ -35,6 +36,16 @@ function AgroIndustryPageEn() {
         "Contract farmers followed by your agents, visit after visit.",
         "The origin of every purchase linked to plots identified by an AgroID.",
       ]}
+      demo={
+        <HeroFilm
+          scenes={AGRO_SCENES}
+          ending={[
+            "Chaque contrat suivi.",
+            "Chaque tonne tracée.",
+            "De la parcelle à l'usine, avec des volumes que vous pouvez prévoir.",
+          ]}
+        />
+      }
       benefitsTitle="A sourcing area you can see."
       benefits={[
         {
@@ -77,6 +88,8 @@ function AgroIndustryPageEn() {
         "Photo diagnosis validated by agronomists",
         "Weighed harvests and exportable reports",
         "Controlled access for your partners: cooperatives, banks",
+        "Volume forecasts corrected by satellite (in preparation)",
+        "Automation: payments calculated from weighings, alerts, reports (in preparation)",
       ]}
       ctaTitle="Let's see how to track your sourcing area with PEST AI."
     />
