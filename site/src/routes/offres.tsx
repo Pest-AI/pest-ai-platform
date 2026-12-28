@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { pageHead, breadcrumbLd } from "@/lib/seo";
 import {
   ArrowRight,
   Banknote,
@@ -23,20 +24,18 @@ import { FinalCta, Footer } from "@/components/landing/FinalCta";
 import { Eyebrow, Reveal } from "@/components/landing/shared";
 import { DEMO_URL, offerUrl, type OfferId } from "@/lib/contact";
 
-const TITLE = "Offres PEST AI — Tool, Bennoo, Dimbali, Mbay, Kóolute";
+const TITLE = "Offres PEST AI : pilote, coopératives, ONG, agro-industrie";
 const DESCRIPTION =
-  "Les offres PEST AI : Tool (pilote), Bennoo (coopératives), Dimbali (ONG et programmes), Mbay (agro-industrie) et Kóolute (financement, score SFA). Fonctionnalités incluses et accompagnement à la mise en place.";
+  "Tool (pilote), Bennoo (coopératives), Dimbali (ONG et programmes), Mbay (agro-industrie) et Kóolute (financement) : l'offre PEST AI adaptée à votre organisation.";
 
 export const Route = createFileRoute("/offres")({
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-    ],
-    links: [{ rel: "canonical", href: "/offres" }],
-  }),
+  head: () =>
+    pageHead({
+      path: "/offres",
+      title: TITLE,
+      description: DESCRIPTION,
+      jsonLd: breadcrumbLd([{ name: "Offres", path: "/offres" }]),
+    }),
   component: OffersPage,
 });
 

@@ -1,23 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { pageHead, breadcrumbLd } from "@/lib/seo";
 import { FileCheck2, LineChart, ShieldCheck } from "lucide-react";
 import { ClientPage } from "@/components/clients/ClientPage";
 import { CadreProof, RapportProof } from "@/components/clients/visuals";
 import { HeroFilm, ONG_SCENES } from "@/components/film/HeroFilm";
 
-const TITLE =
-  "PEST AI pour les ONG et les programmes — Des rapports bailleurs que vous pouvez défendre";
+const TITLE = "Suivi-évaluation des programmes agricoles | PEST AI";
 const DESCRIPTION =
-  "Des indicateurs calculés à partir du terrain, un rapport bailleur figé en PDF et Excel, et des données de producteurs agrégées et protégées.";
+  "ONG et programmes : indicateurs calculés depuis le terrain, rapports bailleurs en PDF et Excel, données des producteurs agrégées et protégées.";
 
 export const Route = createFileRoute("/ong")({
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      path: "/ong",
+      title: TITLE,
+      description: DESCRIPTION,
+      jsonLd: breadcrumbLd([{ name: "ONG et programmes", path: "/ong" }]),
+    }),
   component: OngPage,
 });
 

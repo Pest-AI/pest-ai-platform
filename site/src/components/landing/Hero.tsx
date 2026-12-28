@@ -2,8 +2,10 @@ import type { ReactNode } from "react";
 import { HeroFilm } from "@/components/film/HeroFilm";
 import { GhostLink, PillLink } from "./shared";
 import { DEMO_URL } from "@/lib/contact";
+import { useI18n } from "@/i18n";
 
 export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
+  const { tr, lp } = useI18n();
   return (
     <section id="top" className="relative isolate overflow-hidden bg-forest-deep">
       {/* Atmosphere */}
@@ -18,39 +20,25 @@ export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
 
       <div className="mx-auto max-w-[88rem] px-5 pt-32 text-center md:px-10 md:pt-40 lg:pt-36">
         {announcement}
-        <p className="glass-dark mx-auto inline-flex animate-rise items-center gap-2.5 rounded-full px-4 py-2 text-sm font-medium text-on-dark">
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sun opacity-60" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-sun" />
-          </span>
-          L'intelligence agricole des coopératives, ONG, institutions et financeurs
-        </p>
-
         <h1
-          className="mx-auto mt-7 animate-rise text-[2.6rem] leading-[1.02] text-on-dark sm:text-6xl lg:text-[4.25rem] xl:text-[4.75rem]"
+          className="mx-auto animate-rise text-[2.6rem] leading-[1.02] text-on-dark sm:text-6xl lg:text-[4.25rem] xl:text-[4.75rem]"
           style={{ animationDelay: "120ms" }}
         >
-          <span className="block">Chaque parcelle suivie.</span>{" "}
-          <span className="block text-sun">Chaque producteur finançable.</span>
+          <span className="block">{tr("Chaque parcelle suivie.", "Every plot tracked.")}</span>{" "}
+          <span className="block text-sun">
+            {tr("Chaque producteur finançable.", "Every farmer bankable.")}
+          </span>
         </h1>
-
-        <p
-          className="mx-auto mt-7 max-w-[42rem] animate-rise text-lg leading-relaxed text-on-dark-soft md:text-xl"
-          style={{ animationDelay: "260ms" }}
-        >
-          PEST AI OS relie le terrain, les agronomes et les financeurs : chaque campagne suivie
-          devient une preuve, de la parcelle jusqu'au crédit.
-        </p>
 
         <div
           className="mt-10 flex animate-rise flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center"
           style={{ animationDelay: "400ms" }}
         >
           <PillLink href="#demo" tone="light">
-            Accéder à la démo
+            {tr("Accéder à la démo", "Watch the demo")}
           </PillLink>
-          <GhostLink href={DEMO_URL} tone="light">
-            Réserver un appel
+          <GhostLink href={lp(DEMO_URL)} tone="light">
+            {tr("Réserver un appel", "Book a call")}
           </GhostLink>
         </div>
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type ElementType } from "react";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/i18n";
 
 export const PHONE_DISPLAY = "+221 70 666 94 38";
 export const PHONE_TEL = "tel:+221706669438";
@@ -80,6 +81,7 @@ export function Counter({
   duration?: number;
 }) {
   const { ref, inView } = useInView<HTMLSpanElement>();
+  const locale = useLocale();
   const [value, setValue] = useState(0);
   useEffect(() => {
     if (!inView) return;
@@ -96,8 +98,10 @@ export function Counter({
   return (
     <span ref={ref} className="tabular-nums">
       {prefix}
-      {value.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")}
-      {suffix}
+      {locale === "en"
+        ? value.toLocaleString("en-US")
+        : value.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")}
+      {locale === "en" ? suffix.trimStart() : suffix}
     </span>
   );
 }

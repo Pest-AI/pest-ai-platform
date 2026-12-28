@@ -1,21 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { pageHead, breadcrumbLd } from "@/lib/seo";
 import { Handshake, ScanLine, TrendingUp } from "lucide-react";
 import { ClientPage } from "@/components/clients/ClientPage";
 import { ProductionProof, RegistreProof } from "@/components/clients/visuals";
 
-const TITLE = "PEST AI pour les agro-industriels — Sécurisez votre approvisionnement";
+const TITLE = "Traçabilité et approvisionnement agricole | PEST AI";
 const DESCRIPTION =
-  "Rizeries, transformateurs, exportateurs, sociétés semencières : suivez vos producteurs sous contrat, prévoyez les volumes et tracez l'origine de vos achats, parcelle par parcelle.";
+  "Rizeries, transformateurs, exportateurs : suivez vos producteurs sous contrat, prévoyez les volumes et tracez l'origine de vos achats, parcelle par parcelle.";
 
 export const Route = createFileRoute("/agro-industriels")({
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      path: "/agro-industriels",
+      title: TITLE,
+      description: DESCRIPTION,
+      jsonLd: breadcrumbLd([{ name: "Agro-industriels", path: "/agro-industriels" }]),
+    }),
   component: AgroIndustryPage,
 });
 

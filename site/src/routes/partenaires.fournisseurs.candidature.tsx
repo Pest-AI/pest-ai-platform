@@ -1,24 +1,22 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { pageHead } from "@/lib/seo";
 import { ArrowLeft, Clock, FileCheck2, Lock, ShieldCheck } from "lucide-react";
 import { Nav } from "@/components/landing/Nav";
 import { Footer } from "@/components/landing/FinalCta";
 import { SupplierForm } from "@/components/partenaires/SupplierForm";
 
-const TITLE = "Candidature fournisseur — PEST AI";
+const TITLE = "Candidature fournisseur | PEST AI";
 const DESCRIPTION =
   "Déposez votre candidature à l'appel à partenariat fournisseurs de PEST AI en quatre étapes simples.";
 
 export const Route = createFileRoute("/partenaires/fournisseurs/candidature")({
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      path: "/partenaires/fournisseurs/candidature",
+      title: TITLE,
+      description: DESCRIPTION,
+      noindex: true,
+    }),
   component: () => (
     <main className="overflow-x-clip">
       <Nav />

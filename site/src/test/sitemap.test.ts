@@ -3,6 +3,7 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { STATIC_PAGES, buildSitemap, sitemapUrls } from "@/content/sitemap";
 import { ARTICLES } from "@/content/resources";
+import { EN_PAGES, enPath } from "@/i18n";
 
 describe("plan du site", () => {
   it("liste chaque page publique et chaque article", () => {
@@ -14,11 +15,24 @@ describe("plan du site", () => {
 
   it("n'oublie aucune page de premier niveau", () => {
     const dir = join(__dirname, "..", "routes");
-    const ignored = new Set(["__root", "index", "solutions", "sitemap[.]xml", "api"]);
+    const ignored = new Set(["__root", "index", "solutions", "sitemap[.]xml", "api", "en"]);
     const top = readdirSync(dir)
       .map((f) => f.replace(/\.tsx?$/, ""))
       .filter((f) => !f.includes(".") && !f.startsWith("$") && !ignored.has(f));
     for (const page of top) expect(STATIC_PAGES).toContain(`/${page}`);
+  });
+
+  it("liste chaque page anglaise, et chaque page anglaise existe en français", () => {
+    const urls = sitemapUrls();
+    const dir = join(__dirname, "..", "routes", "en");
+    const files = readdirSync(dir).map((f) => f.replace(/\.tsx?$/, ""));
+    for (const f of files) {
+      const base = f === "index" ? "/" : `/${f.replace(/\./g, "/")}`;
+      expect(EN_PAGES.has(base)).toBe(true);
+      expect(STATIC_PAGES as readonly string[]).toContain(base);
+      expect(urls).toContain(enPath(base));
+    }
+    expect(files.length).toBe(EN_PAGES.size);
   });
 
   it("produit un XML valide avec l'adresse du site", () => {

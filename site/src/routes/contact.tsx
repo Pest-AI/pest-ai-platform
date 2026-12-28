@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { pageHead, breadcrumbLd } from "@/lib/seo";
 import {
   Handshake,
   Mail,
@@ -21,9 +22,9 @@ import {
 } from "@/components/landing/shared";
 import { DEMO_SUBJECT, offerById, type OfferId } from "@/lib/contact";
 
-const TITLE = "Contact — PEST AI";
+const TITLE = "Contact et démonstration PEST AI | Saint-Louis, Sénégal";
 const DESCRIPTION =
-  "Découvrez PEST AI OS, explorez une collaboration ou demandez une démonstration : l'équipe PEST AI, à Saint-Louis au Sénégal, est à votre écoute.";
+  "Demandez une démonstration de PEST AI OS ou proposez une collaboration : l'équipe PEST AI, à Saint-Louis au Sénégal, vous répond par téléphone, e-mail ou WhatsApp.";
 
 export const Route = createFileRoute("/contact")({
   validateSearch: (search: Record<string, unknown>): { motif?: "demo"; offre?: OfferId } => {
@@ -31,16 +32,13 @@ export const Route = createFileRoute("/contact")({
     if (offer) return { offre: offer.id };
     return search["motif"] === "demo" ? { motif: "demo" } : {};
   },
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      path: "/contact",
+      title: TITLE,
+      description: DESCRIPTION,
+      jsonLd: breadcrumbLd([{ name: "Contact", path: "/contact" }]),
+    }),
   component: ContactPage,
 });
 

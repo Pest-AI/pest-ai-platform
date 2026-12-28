@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { absoluteUrl, breadcrumbLd, LOGO_URL, ORGANIZATION_LD, pageHead } from "@/lib/seo";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { Nav } from "@/components/landing/Nav";
 import { Footer } from "@/components/landing/FinalCta";
@@ -20,34 +21,39 @@ export const Route = createFileRoute("/ressources/blog/$slug")({
         meta: [{ title: "Article introuvable — PEST AI" }, { name: "robots", content: "noindex" }],
       };
     const title = `${a.title} — PEST AI`;
-    return {
-      meta: [
-        { title },
-        { name: "description", content: a.excerpt },
-        { property: "og:title", content: a.title },
-        { property: "og:description", content: a.excerpt },
-        { property: "og:type", content: "article" },
-        { property: "article:published_time", content: a.date },
-        { name: "twitter:card", content: "summary_large_image" },
-        { name: "twitter:title", content: a.title },
-        { name: "twitter:description", content: a.excerpt },
-      ],
-      scripts: [
+    const path = `/ressources/blog/${a.slug}`;
+    return pageHead({
+      path,
+      title: `${a.title} — PEST AI`,
+      description: a.excerpt,
+      type: "article",
+      image: a.cover,
+      imageAlt: a.coverAlt,
+
+      extraMeta: [{ property: "article:published_time", content: a.date }],
+      jsonLd: [
         {
-          type: "application/ld+json",
-          children: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "Article",
-            headline: a.title,
-            description: a.excerpt,
-            datePublished: a.date,
-            articleSection: a.category,
-            author: { "@type": "Organization", name: "PEST AI" },
-            publisher: { "@type": "Organization", name: "PEST AI" },
-          }),
+          "@type": "Article",
+          headline: a.title,
+          description: a.excerpt,
+          image: absoluteUrl(a.cover),
+          datePublished: a.date,
+          articleSection: a.category,
+          inLanguage: "fr",
+          mainEntityOfPage: absoluteUrl(path),
+          author: { "@id": ORGANIZATION_LD["@id"] },
+          publisher: {
+            "@type": "Organization",
+            name: "PEST AI",
+            logo: { "@type": "ImageObject", url: LOGO_URL },
+          },
         },
+        breadcrumbLd([
+          { name: "Ressources", path: "/ressources" },
+          { name: a.title, path },
+        ]),
       ],
-    };
+    });
   },
   notFoundComponent: NotFound,
   component: ArticlePage,

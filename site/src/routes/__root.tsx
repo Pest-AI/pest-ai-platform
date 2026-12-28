@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -12,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { SITE_URL } from "@/lib/site";
+import { localeOf } from "@/i18n";
 
 function NotFoundComponent() {
   return (
@@ -78,14 +80,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "PEST AI — L'intelligence agricole des coopératives, ONG et financeurs" },
+      { title: "PEST AI : plateforme d'intelligence agricole au Sénégal" },
       {
         name: "description",
         content:
-          "PEST AI OS : registre des parcelles (AgroID), diagnostic par photo validé par des agronomes, suivi de campagne, rapports bailleurs et score de fiabilité pour le financement agricole.",
+          "Logiciel de gestion et de traçabilité agricole pour coopératives, ONG, agro-industriels et banques : parcelles AgroID, suivi satellite, conseils d'agronomes.",
       },
       { property: "og:site_name", content: "PEST AI" },
-      { property: "og:locale", content: "fr_SN" },
       { property: "og:image", content: `${SITE_URL}/og.png` },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
@@ -101,6 +102,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", type: "image/png", href: "/favicon.png" },
+      { rel: "apple-touch-icon", href: "/favicon.png" },
       { rel: "sitemap", type: "application/xml", href: "/sitemap.xml" },
     ],
   }),
@@ -111,8 +113,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const lang = useRouterState({ select: (st) => localeOf(st.location.pathname) });
   return (
-    <html lang="fr">
+    <html lang={lang}>
       <head>
         <HeadContent />
       </head>

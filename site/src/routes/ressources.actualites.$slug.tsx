@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { absoluteUrl, breadcrumbLd, LOGO_URL, ORGANIZATION_LD, pageHead } from "@/lib/seo";
 import { Info } from "lucide-react";
 import { Nav } from "@/components/landing/Nav";
 import { Footer } from "@/components/landing/FinalCta";
@@ -23,32 +24,39 @@ export const Route = createFileRoute("/ressources/actualites/$slug")({
           { name: "robots", content: "noindex" },
         ],
       };
-    return {
-      meta: [
-        { title: `${n.title} — Actualités PEST AI` },
-        { name: "description", content: n.excerpt },
-        { property: "og:title", content: n.title },
-        { property: "og:description", content: n.excerpt },
-        { property: "og:type", content: "article" },
-        { name: "twitter:card", content: "summary_large_image" },
-        { name: "twitter:title", content: n.title },
-        { name: "twitter:description", content: n.excerpt },
-        ...(n.provisional ? [{ name: "robots", content: "noindex" }] : []),
-      ],
-      scripts: [
+    const path = `/ressources/actualites/${n.slug}`;
+    return pageHead({
+      path,
+      title: `${n.title} — Actualités PEST AI`,
+      description: n.excerpt,
+      type: "article",
+      image: n.cover,
+      imageAlt: n.coverAlt,
+      noindex: Boolean(n.provisional),
+      extraMeta: [{ property: "article:published_time", content: n.date }],
+      jsonLd: [
         {
-          type: "application/ld+json",
-          children: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "NewsArticle",
-            headline: n.title,
-            description: n.excerpt,
-            datePublished: n.date,
-            publisher: { "@type": "Organization", name: "PEST AI" },
-          }),
+          "@type": "NewsArticle",
+          headline: n.title,
+          description: n.excerpt,
+          image: absoluteUrl(n.cover),
+          datePublished: n.date,
+
+          inLanguage: "fr",
+          mainEntityOfPage: absoluteUrl(path),
+          author: { "@id": ORGANIZATION_LD["@id"] },
+          publisher: {
+            "@type": "Organization",
+            name: "PEST AI",
+            logo: { "@type": "ImageObject", url: LOGO_URL },
+          },
         },
+        breadcrumbLd([
+          { name: "Ressources", path: "/ressources" },
+          { name: n.title, path },
+        ]),
       ],
-    };
+    });
   },
   notFoundComponent: () => (
     <main className="overflow-x-clip">

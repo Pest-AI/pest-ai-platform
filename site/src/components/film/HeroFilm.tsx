@@ -4,6 +4,8 @@ import { cn } from "@/lib/utils";
 import { FEATURED, type Crop } from "@/components/tour/geo";
 import { FilmDesktop, type DeskState } from "./FilmDesktop";
 import { FilmOng, type OngState } from "./FilmOng";
+import { useI18n } from "@/i18n";
+import { FILM_EN } from "./filmText";
 
 /**
  * Film de l'accueil : « Une saison d'Aminata, de la parcelle au crédit ». Le Web OS et
@@ -527,6 +529,8 @@ export function HeroFilm({
   /** La barre de chapitres sous le film est posée sur un fond clair. */
   onLight?: boolean;
 } = {}) {
+  const { locale } = useI18n();
+  const ft = (x: string) => (locale === "en" ? (FILM_EN[x] ?? x) : x);
   const SCENES = scenes;
   const ACTS = actsOf(SCENES);
   const phoneless = SCENES.every((x) => !x.frame(0).phone);
@@ -638,9 +642,9 @@ export function HeroFilm({
           aria-live="polite"
         >
           <span className="font-bold text-os-gold">
-            {scene.act} · {scene.title}
+            {ft(scene.act)} · {ft(scene.title)}
           </span>{" "}
-          — {scene.text}
+          — {ft(scene.text)}
         </p>
       </div>
 
@@ -722,10 +726,10 @@ export function HeroFilm({
                           />
                           <div className="min-w-0 flex-1">
                             <p className="text-[13px] leading-tight font-bold text-[#0b1929]">
-                              {voice.title}
+                              {ft(voice.title)}
                             </p>
                             <p className="mt-0.5 text-[10.5px] font-bold text-[#4a5b69]">
-                              {voice.sub}
+                              {ft(voice.sub)}
                             </p>
                             <div className="mt-1.5 flex gap-1">
                               <span className="rounded-full bg-os-forest px-2 py-0.5 text-[9.5px] font-bold text-white">
@@ -804,10 +808,10 @@ export function HeroFilm({
               <div className="text-center">
                 <img src="/images/pest-ai-mark.png" alt="" className="mx-auto h-16 w-auto" />
                 <p className="mt-6 text-[56px] leading-[1.05] font-bold text-white">
-                  {ending[0]}
-                  <span className="block text-os-gold">{ending[1]}</span>
+                  {ft(ending[0])}
+                  <span className="block text-os-gold">{ft(ending[1])}</span>
                 </p>
-                <p className="mt-5 text-[20px] text-white/75">{ending[2]}</p>
+                <p className="mt-5 text-[20px] text-white/75">{ft(ending[2])}</p>
               </div>
             </div>
           )}
@@ -818,7 +822,7 @@ export function HeroFilm({
         <ol
           className="grid flex-1 gap-1.5"
           style={{ gridTemplateColumns: `repeat(${ACTS.length}, minmax(0, 1fr))` }}
-          aria-label="Chapitres de l'histoire"
+          aria-label={locale === "en" ? "Story chapters" : "Chapitres de l'histoire"}
         >
           {ACTS.map((a) => {
             const total = a.scenes.reduce((n, i) => n + (SCENES[i]?.ms ?? 0), 0);
@@ -837,7 +841,9 @@ export function HeroFilm({
                     setIndex(a.first);
                   }}
                   className="block w-full text-left focus-visible:outline-none"
-                  aria-label={`Aller au chapitre ${a.name}`}
+                  aria-label={
+                    locale === "en" ? `Go to chapter ${ft(a.name)}` : `Aller au chapitre ${a.name}`
+                  }
                 >
                   <span
                     className={cn(
@@ -862,7 +868,7 @@ export function HeroFilm({
                           : "text-white/45 hover:text-white/75",
                     )}
                   >
-                    {a.name}
+                    {ft(a.name)}
                   </span>
                 </button>
               </li>
@@ -872,7 +878,15 @@ export function HeroFilm({
         <button
           type="button"
           onClick={() => setPaused((p) => !p)}
-          aria-label={paused ? "Reprendre l'animation" : "Mettre l'animation en pause"}
+          aria-label={
+            locale === "en"
+              ? paused
+                ? "Resume the animation"
+                : "Pause the animation"
+              : paused
+                ? "Reprendre l'animation"
+                : "Mettre l'animation en pause"
+          }
           className={cn(
             "grid size-8 shrink-0 place-items-center rounded-full transition",
             onLight
@@ -884,17 +898,6 @@ export function HeroFilm({
           {paused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
         </button>
       </div>
-
-      <p
-        className={cn(
-          "mx-auto mt-6 max-w-[64rem] text-center text-[11.5px]",
-          onLight ? "text-forest/60" : "text-on-dark-soft/70",
-        )}
-      >
-        {phoneless
-          ? "Fond satellite réel ; coopératives, personnes et chiffres fictifs."
-          : "Fond satellite réel ; personnes, parcelles et chiffres fictifs. Photo de terrain PEST AI."}
-      </p>
     </div>
   );
 }

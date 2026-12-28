@@ -1,27 +1,23 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { pageHead, breadcrumbLd } from "@/lib/seo";
 import { Nav } from "@/components/landing/Nav";
 import { FinalCta, Footer } from "@/components/landing/FinalCta";
 import { ResourcesHero } from "@/components/ressources/ResourcesHero";
 import { NewsSection } from "@/components/ressources/NewsSection";
 import { BlogSection } from "@/components/ressources/BlogSection";
 
-const TITLE = "Ressources PEST AI — Actualités, Blog & Insights";
+const TITLE = "Blog agriculture, données et IA en Afrique | PEST AI";
 const DESCRIPTION =
-  "Analyses, connaissances et actualités à la croisée de l'agriculture, de la donnée et de l'intelligence artificielle, par PEST AI.";
+  "Analyses et actualités sur l'agriculture numérique, la traçabilité, l'imagerie satellite et l'intelligence artificielle en Afrique de l'Ouest, par PEST AI.";
 
 export const Route = createFileRoute("/ressources/")({
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: TITLE },
-      { name: "twitter:description", content: DESCRIPTION },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      path: "/ressources",
+      title: TITLE,
+      description: DESCRIPTION,
+      jsonLd: breadcrumbLd([{ name: "Ressources", path: "/ressources" }]),
+    }),
   component: RessourcesPage,
 });
 
