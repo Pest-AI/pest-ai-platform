@@ -7,6 +7,7 @@ import {
   Download,
   FileText,
   Gauge,
+  Satellite,
   Inbox,
   Send,
   Umbrella,
@@ -14,6 +15,7 @@ import {
   Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { FinSinistreMap, FinVerification } from "./FilmSatScreens";
 import {
   Band,
   Bar,
@@ -42,7 +44,13 @@ import {
  */
 
 export type FinScreen =
-  "portefeuille" | "demandes" | "dossier" | "echeancier" | "sinistre" | "automatisations";
+  | "portefeuille"
+  | "demandes"
+  | "dossier"
+  | "verification"
+  | "echeancier"
+  | "sinistre"
+  | "automatisations";
 
 export type FinState = {
   screen: FinScreen;
@@ -51,12 +59,15 @@ export type FinState = {
   step?: number;
   rules?: number;
   toast?: boolean;
+  /** Sinistre : passage satellite affiché sur la carte, avant l'ouverture du dossier. */
+  pass?: number;
 };
 
 const NAV: NavItem[] = [
   { id: "portefeuille", label: "Portefeuille", icon: Briefcase },
   { id: "demandes", label: "Demandes de crédit", icon: Inbox },
   { id: "dossier", label: "Dossiers et score", icon: Gauge },
+  { id: "verification", label: "Vérification satellite", icon: Satellite },
   { id: "echeancier", label: "Échéanciers", icon: CalendarClock },
   { id: "sinistre", label: "Sinistres", icon: Umbrella },
   { id: "automatisations", label: "Automatisations", icon: Workflow },
@@ -85,7 +96,9 @@ export function FilmFinance(s: FinState) {
       {s.screen === "demandes" && <Demandes selected={Boolean(s.selected)} />}
       {s.screen === "dossier" && <Dossier step={s.step ?? 0} />}
       {s.screen === "echeancier" && <Echeancier />}
-      {s.screen === "sinistre" && <Sinistre step={s.step ?? 0} />}
+      {s.screen === "verification" && <FinVerification step={s.step ?? 0} />}
+      {s.screen === "sinistre" &&
+        (s.step ? <Sinistre step={s.step} /> : <FinSinistreMap pass={s.pass ?? 0} />)}
       {s.screen === "automatisations" && <Automatisations rules={s.rules ?? 0} />}
     </Shell>
   );

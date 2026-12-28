@@ -1,5 +1,4 @@
 import {
-  AlertTriangle,
   Banknote,
   Check,
   ClipboardCheck,
@@ -7,7 +6,7 @@ import {
   Factory,
   FileText,
   Fingerprint,
-  LayoutGrid,
+  Map as MapIcon,
   LineChart,
   QrCode,
   Satellite,
@@ -18,13 +17,11 @@ import {
   Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PASSES, type FilmMapMode } from "./FilmMap";
+import { AgroBassin, AgroSatellite } from "./FilmSatScreens";
 import {
   Band,
-  Bar,
   Card,
-  Donut,
-  Kpi,
-  Legend,
   Lines,
   PdfCover,
   PdfEyebrow,
@@ -47,7 +44,14 @@ import {
  */
 
 export type AgroScreen =
-  "accueil" | "prevision" | "contrats" | "collecte" | "lot" | "automatisations" | "paiements";
+  | "bassin"
+  | "satellite"
+  | "prevision"
+  | "contrats"
+  | "collecte"
+  | "lot"
+  | "automatisations"
+  | "paiements";
 
 export type AgroState = {
   screen: AgroScreen;
@@ -58,10 +62,17 @@ export type AgroState = {
   step?: number;
   rules?: number;
   toast?: boolean;
+  /** Bassin : alerte choisie. Satellite : couche, passage, analyse, mission envoyée. */
+  alert?: boolean;
+  mode?: FilmMapMode;
+  pass?: number;
+  analysis?: boolean;
+  sent?: boolean;
 };
 
 const NAV: NavItem[] = [
-  { id: "accueil", label: "Bassin", icon: LayoutGrid },
+  { id: "bassin", label: "Bassin", icon: MapIcon },
+  { id: "satellite", label: "Imagerie satellite", icon: Satellite },
   { id: "prevision", label: "Prévision des volumes", icon: LineChart },
   { id: "contrats", label: "Contrats producteurs", icon: ScrollText },
   { id: "collecte", label: "Réception et pesée", icon: Scale },
@@ -89,7 +100,15 @@ export function FilmAgro(s: AgroState) {
       initials="IS"
       bell={Boolean(s.toast)}
     >
-      {s.screen === "accueil" && <Accueil />}
+      {s.screen === "bassin" && <AgroBassin alert={Boolean(s.alert)} />}
+      {s.screen === "satellite" && (
+        <AgroSatellite
+          mode={s.mode ?? "vegetation"}
+          pass={s.pass ?? PASSES - 1}
+          analysis={Boolean(s.analysis)}
+          sent={Boolean(s.sent)}
+        />
+      )}
       {s.screen === "prevision" && <Prevision satellite={Boolean(s.satellite)} />}
       {s.screen === "contrats" && <Contrats open={Boolean(s.contrat)} />}
       {s.screen === "collecte" && <Collecte step={s.step ?? 0} />}
@@ -99,150 +118,6 @@ export function FilmAgro(s: AgroState) {
     </Shell>
   );
 }
-
-/* ---------- 1. Bassin d'approvisionnement ---------- */
-
-const COOPS: [string, string, "riz" | "tomate", number, number, number, number, "ok" | "late"][] = [
-  ["CR Diamel", "Ndiayène Pendao", "riz", 312, 468, 2_480, 1_120, "ok"],
-  ["Union Dodel", "Dodel", "riz", 286, 421, 2_150, 720, "late"],
-  ["GIE Ndiawdoune", "Ndiawdoune", "riz", 241, 352, 1_760, 610, "late"],
-  ["Coop. Guédé", "Guédé Village", "tomate", 198, 284, 1_640, 410, "ok"],
-  ["GIE Démette", "Démette", "tomate", 203, 335, 1_390, 320, "ok"],
-];
-
-function Accueil() {
-  return (
-    <div className="absolute inset-0 overflow-hidden">
-      <Band
-        over={`${ORG} · campagne ${SEASON}`}
-        title="Bassin d'approvisionnement"
-        sub="5 coopératives sous contrat · riz paddy et tomate industrielle · vallée du fleuve"
-      />
-      <div className="-mt-9 space-y-3 px-6">
-        <div className="grid grid-cols-4 gap-3">
-          <Kpi label="Producteurs sous contrat" value="1 240" sub="5 coopératives" />
-          <Kpi label="Surfaces contractées" value="1 860 ha" sub="1 812 ha mesurés au GPS" />
-          <Kpi label="Volume prévu" value="9 420 t" sub="paddy 6 390 t · tomate 3 030 t" />
-          <Kpi label="Déjà collecté" value="3 180 t" sub="34 % du volume prévu" />
-        </div>
-        <div className="grid grid-cols-[1fr_1fr_1.1fr] gap-3">
-          <Card className="space-y-2.5 py-3">
-            <p className="text-[13px] font-bold">Couverture des besoins de l'usine</p>
-            {[
-              ["Riz paddy", 6_390, 7_600, GREEN],
-              ["Tomate industrielle", 3_030, 3_900, TOMATO],
-            ].map(([l, v, n, c]) => (
-              <div key={l as string} className="space-y-1">
-                <p className="flex justify-between text-[11px]">
-                  <span>{l}</span>
-                  <b>
-                    {Math.round(((v as number) / (n as number)) * 100)} % ·{" "}
-                    {(v as number).toLocaleString("fr-FR")} /{" "}
-                    {(n as number).toLocaleString("fr-FR")} t
-                  </b>
-                </p>
-                <Bar pct={((v as number) / (n as number)) * 100} color={c as string} />
-              </div>
-            ))}
-            <p className="rounded-xl bg-os-gold-soft px-3 py-2 text-[10.5px] text-[#8a5a00]">
-              Écart de 2 080 t : 2 coopératives à démarcher avant la prochaine campagne.
-            </p>
-          </Card>
-          <Card className="space-y-2 py-3">
-            <p className="text-[13px] font-bold">Surfaces par culture</p>
-            <div className="flex items-center gap-3">
-              <Donut
-                parts={[
-                  { label: "Riz paddy", value: 1_241, color: GREEN },
-                  { label: "Tomate", value: 619, color: TOMATO },
-                ]}
-                center="1 860 ha"
-                sub="contractés"
-              />
-              <Legend
-                parts={[
-                  { label: "Riz paddy", value: 1_241, color: GREEN },
-                  { label: "Tomate", value: 619, color: TOMATO },
-                ]}
-                unit=" ha"
-              />
-            </div>
-          </Card>
-          <Card className="space-y-2 py-3">
-            <p className="flex justify-between text-[13px] font-bold">
-              À surveiller <span className="text-os-muted">3</span>
-            </p>
-            {[
-              ["warn", "Repiquage en retard à Ndiawdoune", "11 % des surfaces · 9 jours de retard"],
-              ["danger", "Stress hydrique sur 46 ha", "vu par satellite · CR Diamel"],
-              ["muted", "Avances d'intrants à relancer", "18 producteurs · Union Dodel"],
-            ].map(([tone, t, sub]) => (
-              <div key={t} className="flex items-center gap-2.5 rounded-xl bg-os-surface px-3 py-2">
-                <AlertTriangle
-                  className={cn(
-                    "size-4 shrink-0",
-                    tone === "warn"
-                      ? "text-os-gold-deep"
-                      : tone === "danger"
-                        ? "text-os-danger"
-                        : "text-os-muted",
-                  )}
-                />
-                <span>
-                  <span className="block text-[11.5px] font-bold">{t}</span>
-                  <span className="block text-[10px] text-os-muted">{sub}</span>
-                </span>
-              </div>
-            ))}
-          </Card>
-        </div>
-        <Card className="p-0">
-          <div className="grid grid-cols-[1.5fr_0.8fr_0.7fr_0.7fr_0.9fr_0.9fr_0.8fr] gap-2 border-b border-os-line px-4 py-2 text-[10.5px] font-bold text-os-muted">
-            <span>Coopérative</span>
-            <span>Culture</span>
-            <span>Contrats</span>
-            <span>Surface</span>
-            <span>Prévu</span>
-            <span>Collecté</span>
-            <span className="text-right">Suivi</span>
-          </div>
-          {COOPS.map(([n, c, crop, k, ha, prev, col, st]) => (
-            <div
-              key={n}
-              className="grid grid-cols-[1.5fr_0.8fr_0.7fr_0.7fr_0.9fr_0.9fr_0.8fr] items-center gap-2 border-b border-os-line/60 px-4 py-1.5 text-[11.5px] last:border-0"
-            >
-              <span>
-                <b>{n}</b>
-                <span className="block text-[9.5px] text-os-muted">{c}</span>
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span
-                  className="size-2.5 rounded-full"
-                  style={{ background: crop === "riz" ? GREEN : TOMATO }}
-                />
-                {crop === "riz" ? "Riz paddy" : "Tomate"}
-              </span>
-              <span>{k}</span>
-              <span>{ha} ha</span>
-              <span>{prev.toLocaleString("fr-FR")} t</span>
-              <span className="space-y-0.5">
-                <span className="block">{col.toLocaleString("fr-FR")} t</span>
-                <Bar pct={(col / prev) * 100} color={FOREST} />
-              </span>
-              <span className="text-right">
-                <Pill tone={st === "ok" ? "ok" : "warn"}>
-                  {st === "ok" ? "Dans les temps" : "En retard"}
-                </Pill>
-              </span>
-            </div>
-          ))}
-        </Card>
-      </div>
-    </div>
-  );
-}
-
-/* ---------- 2. Prévision des volumes ---------- */
 
 const WEEKS = ["S36", "S38", "S40", "S42", "S44", "S46", "S48", "S50", "S52"];
 

@@ -520,15 +520,60 @@ const agro = (a: AgroState, end = false): Frame => ({ desk: { agro: a }, phone: 
 export const AGRO_SCENES: Scene[] = [
   {
     act: "Bassin",
-    title: "Bassin d'approvisionnement",
-    text: "Tous vos producteurs sous contrat en un coup d'œil : surfaces mesurées, volume prévu, déjà collecté, et ce qui demande votre attention.",
+    title: "Votre bassin, vu du ciel",
+    text: "Régie et producteurs sous contrat sur une même carte : surfaces mesurées, volumes prévus, et ce qui demande votre attention aujourd'hui.",
     focus: "web",
-    ms: 8000,
-    frame: () => agro({ screen: "accueil" }),
+    ms: 8500,
+    frame: (t) => agro({ screen: "bassin", alert: t > 6400 }),
     cursor: [
-      { at: 600, to: at(0.3, 0.3) },
-      { at: 2600, to: at(0.62, 0.5) },
-      { at: 5200, to: { el: "nav-prevision" }, click: 7000 },
+      { at: 600, to: at(0.4, 0.55) },
+      { at: 2600, to: at(0.25, 0.3) },
+      { at: 4800, to: { el: "alerte-c5" }, click: 6250 },
+    ],
+  },
+  {
+    act: "Satellite",
+    title: "Le satellite voit la parcelle décrocher",
+    text: "Une nouvelle image tous les cinq jours. La couche vigueur montre le casier C5 qui faiblit, passage après passage, avant que ça se voie au champ. Module en préparation.",
+    focus: "web",
+    ms: 10500,
+    frame: (t) =>
+      agro({
+        screen: "satellite",
+        mode: "vegetation",
+        pass: pick(t, [
+          [0, 0],
+          [1400, 1],
+          [2800, 2],
+          [4200, 3],
+          [5600, 4],
+          [7000, 5],
+        ]),
+        analysis: t > 8700,
+      }),
+    cursor: [
+      { at: 500, to: at(0.5, 0.88) },
+      { at: 5400, to: { el: "passage-dernier" }, click: 6850 },
+      { at: 7400, to: at(0.52, 0.5), click: 8550 },
+    ],
+  },
+  {
+    act: "Action",
+    title: "Agir à temps, au bon endroit",
+    text: "Vigueur, stress hydrique, rendement en jeu : l'analyse propose une action. Un clic envoie la mission et la prévision du bassin se met à jour.",
+    focus: "web",
+    ms: 9500,
+    frame: (t) =>
+      agro({
+        screen: "satellite",
+        mode: t > 2600 ? "ndmi" : "vegetation",
+        pass: 5,
+        analysis: true,
+        sent: t > 6000,
+      }),
+    cursor: [
+      { at: 400, to: { el: "couche-ndmi" }, click: 2450 },
+      { at: 3600, to: { el: "envoyer-mission" }, click: 5850 },
     ],
   },
   {
@@ -701,6 +746,28 @@ export const FIN_SCENES: Scene[] = [
     ],
   },
   {
+    act: "Vérification",
+    title: "La parcelle vérifiée sans déplacement",
+    text: "L'image satellite confirme que la parcelle existe, sa surface, la culture et les saisons cultivées. Une visite terrain évitée par dossier. Module en préparation.",
+    focus: "web",
+    ms: 9000,
+    frame: (t) =>
+      fin({
+        screen: "verification",
+        step: pick(t, [
+          [0, 0],
+          [1300, 1],
+          [2900, 2],
+          [4500, 3],
+          [6100, 4],
+        ]),
+      }),
+    cursor: [
+      { at: 600, to: at(0.45, 0.5) },
+      { at: 3200, to: at(0.82, 0.4) },
+    ],
+  },
+  {
     act: "Échéances",
     title: "Des échéances calées sur la récolte",
     text: "La date de récolte vient de l'itinéraire technique, puis la pesée la confirme. Un retard de récolte se voit avant l'impayé.",
@@ -715,27 +782,33 @@ export const FIN_SCENES: Scene[] = [
   {
     act: "Sinistres",
     title: "Assurance récolte",
-    text: "Quand la pluie passe sous le seuil, le dossier se monte : indice de la zone, déclarations avec photos, visites de constat. Module en préparation.",
+    text: "La carte du stress hydrique montre la sécheresse avant les déclarations. Le dossier se monte : indice de pluie, déclarations avec photos, visites de constat. Module en préparation.",
     focus: "web",
-    ms: 11000,
+    ms: 14000,
     frame: (t) =>
-      fin(
-        {
-          screen: "sinistre",
-          step: pick(t, [
-            [0, 0],
-            [1800, 1],
-            [3800, 2],
-            [6400, 3],
-          ]),
-          toast: t > 6400,
-        },
-        t > 9000,
-      ),
+      fin({
+        screen: "sinistre",
+        pass: pick(t, [
+          [0, 0],
+          [1000, 1],
+          [2000, 2],
+          [3000, 3],
+          [4000, 4],
+          [5000, 5],
+        ]),
+        step: pick(t, [
+          [0, 0],
+          [6600, 1],
+          [8400, 2],
+          [10700, 3],
+        ]),
+        toast: t > 10700,
+      }),
     cursor: [
-      { at: 500, to: at(0.3, 0.55) },
-      { at: 2600, to: at(0.72, 0.45) },
-      { at: 5000, to: { el: "transmettre-assureur" }, click: 6250 },
+      { at: 500, to: at(0.5, 0.5) },
+      { at: 4800, to: { el: "ouvrir-sinistre" }, click: 6450 },
+      { at: 7200, to: at(0.72, 0.45) },
+      { at: 9300, to: { el: "transmettre-assureur" }, click: 10550 },
     ],
   },
   {
@@ -743,18 +816,21 @@ export const FIN_SCENES: Scene[] = [
     title: "Moins de relances à la main",
     text: "Une récolte pesée rappelle l'échéance, une pluie déficitaire ouvre une pré-alerte, un score en baisse prévient le chargé. Module en préparation.",
     focus: "web",
-    ms: 10000,
+    ms: 11000,
     frame: (t) =>
-      fin({
-        screen: "automatisations",
-        rules: pick(t, [
-          [0, 1],
-          [1900, 2],
-          [3700, 3],
-          [5500, 4],
-          [7200, 5],
-        ]),
-      }),
+      fin(
+        {
+          screen: "automatisations",
+          rules: pick(t, [
+            [0, 1],
+            [1900, 2],
+            [3700, 3],
+            [5500, 4],
+            [7200, 5],
+          ]),
+        },
+        t > 8200,
+      ),
     cursor: [
       { at: 400, to: { el: "regle-1" }, click: 1750 },
       { at: 2300, to: { el: "regle-2" }, click: 3550 },
