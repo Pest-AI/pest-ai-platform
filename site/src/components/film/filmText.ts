@@ -97,6 +97,25 @@ export const FILM_EN: Record<string, string> = {
   "Chaque parcelle suivie.": "Every plot tracked.",
   "Chaque producteur finançable.": "Every farmer bankable.",
   "De la parcelle au crédit, avec des preuves.": "From the plot to credit, with evidence.",
+  "Régie et producteurs sous contrat sur une même carte. On filtre par culture, on voit les volumes, et ce qui demande votre attention aujourd'hui.":
+    "Your own estates and contract farmers on one map. Filter by crop, see the volumes, and what needs your attention today.",
+  Risques: "Risks",
+  "Les risques classés, avec quoi faire": "Risks ranked, with what to do",
+  "Satellite, météo à 10 jours et visites des agents : chaque risque est chiffré en tonnes, avec sa recommandation. Un clic l'applique à toutes les parcelles concernées. Module en préparation.":
+    "Satellite, 10-day weather and agent visits: every risk is sized in tonnes, with its recommendation. One click applies it to every plot concerned. Module in preparation.",
+  Objectifs: "Targets",
+  "Prévision face à vos objectifs": "Forecast against your targets",
+  "Le volume prévu, zone par zone, face à l'objectif fixé. Activez les actions recommandées : la prévision remonte de 93 % à 98 % de l'objectif. Module en préparation.":
+    "Forecast volume, area by area, against the target you set. Turn on the recommended actions: the forecast rises from 93% to 98% of target. Module in preparation.",
+  "Récolter au rythme de l'usine": "Harvest at the plant's pace",
+  "La carte des dates de récolte estimées montre la semaine qui sature l'usine. Un clic lisse le planning, réserve les camions et prévient les coopératives. Module en préparation.":
+    "The estimated harvest-date map shows the week that overloads the plant. One click smooths the schedule, books the trucks and notifies the cooperatives. Module in preparation.",
+  "Chaque crédit, sur sa parcelle": "Every loan, on its plot",
+  "Le portefeuille sur la carte, coloré par risque de remboursement. On filtre, on ouvre le crédit le plus urgent : vigueur en baisse, récolte après l'échéance, et la recommandation. Module en préparation.":
+    "The portfolio on the map, coloured by repayment risk. Filter, open the most urgent loan: falling vigour, harvest after the due date, and the recommendation. Module in preparation.",
+  "Le recouvrement, prévu par la récolte": "Collections, forecast from the harvest",
+  "Les encaissements attendus, mois par mois, face à vos objectifs. Recalez les échéances sur les dates de récolte : le remboursement prévu passe de 94 % à 97 %. Module en préparation.":
+    "Expected repayments, month by month, against your targets. Align due dates with harvest dates: forecast repayment rises from 94% to 97%. Module in preparation.",
   "Votre bassin, vu du ciel": "Your sourcing area, seen from above",
   "Régie et producteurs sous contrat sur une même carte : surfaces mesurées, volumes prévus, et ce qui demande votre attention aujourd'hui.":
     "Your own estates and contract farmers on one map: measured areas, forecast volumes, and what needs your attention today.",

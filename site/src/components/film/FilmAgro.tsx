@@ -7,7 +7,9 @@ import {
   FileText,
   Fingerprint,
   Map as MapIcon,
-  LineChart,
+  CalendarRange,
+  ShieldAlert,
+  Target,
   QrCode,
   Satellite,
   Scale,
@@ -18,11 +20,16 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PASSES, type FilmMapMode } from "./FilmMap";
-import { AgroBassin, AgroSatellite } from "./FilmSatScreens";
+import {
+  AgroBassin,
+  AgroObjectifs,
+  AgroRecolte,
+  AgroRisques,
+  AgroSatellite,
+} from "./FilmSatScreens";
 import {
   Band,
   Card,
-  Lines,
   PdfCover,
   PdfEyebrow,
   PdfPage,
@@ -46,7 +53,9 @@ import {
 export type AgroScreen =
   | "bassin"
   | "satellite"
-  | "prevision"
+  | "risques"
+  | "objectifs"
+  | "recolte"
   | "contrats"
   | "collecte"
   | "lot"
@@ -68,12 +77,20 @@ export type AgroState = {
   pass?: number;
   analysis?: boolean;
   sent?: boolean;
+  /** Filtre par culture ; risque ouvert ; recommandation appliquée ; scénario ; semaine choisie. */
+  crops?: ("riz" | "tomate" | "oignon")[] | null;
+  open?: number;
+  applied?: boolean;
+  scenario?: boolean;
+  week?: number;
 };
 
 const NAV: NavItem[] = [
   { id: "bassin", label: "Bassin", icon: MapIcon },
   { id: "satellite", label: "Imagerie satellite", icon: Satellite },
-  { id: "prevision", label: "Prévision des volumes", icon: LineChart },
+  { id: "risques", label: "Risques et conseils", icon: ShieldAlert },
+  { id: "objectifs", label: "Prévision et objectifs", icon: Target },
+  { id: "recolte", label: "Planning de récolte", icon: CalendarRange },
   { id: "contrats", label: "Contrats producteurs", icon: ScrollText },
   { id: "collecte", label: "Réception et pesée", icon: Scale },
   { id: "lot", label: "Traçabilité", icon: Fingerprint },
@@ -100,7 +117,12 @@ export function FilmAgro(s: AgroState) {
       initials="IS"
       bell={Boolean(s.toast)}
     >
-      {s.screen === "bassin" && <AgroBassin alert={Boolean(s.alert)} />}
+      {s.screen === "bassin" && <AgroBassin alert={Boolean(s.alert)} crops={s.crops ?? null} />}
+      {s.screen === "risques" && <AgroRisques open={s.open ?? -1} applied={Boolean(s.applied)} />}
+      {s.screen === "objectifs" && (
+        <AgroObjectifs scenario={Boolean(s.scenario)} crops={s.crops ?? null} />
+      )}
+      {s.screen === "recolte" && <AgroRecolte week={s.week ?? -1} planned={Boolean(s.applied)} />}
       {s.screen === "satellite" && (
         <AgroSatellite
           mode={s.mode ?? "vegetation"}
@@ -109,112 +131,12 @@ export function FilmAgro(s: AgroState) {
           sent={Boolean(s.sent)}
         />
       )}
-      {s.screen === "prevision" && <Prevision satellite={Boolean(s.satellite)} />}
       {s.screen === "contrats" && <Contrats open={Boolean(s.contrat)} />}
       {s.screen === "collecte" && <Collecte step={s.step ?? 0} />}
       {s.screen === "lot" && <Lot step={s.step ?? 0} />}
       {s.screen === "automatisations" && <Automatisations rules={s.rules ?? 0} />}
       {s.screen === "paiements" && <Paiements step={s.step ?? 0} />}
     </Shell>
-  );
-}
-
-const WEEKS = ["S36", "S38", "S40", "S42", "S44", "S46", "S48", "S50", "S52"];
-
-function Prevision({ satellite }: { satellite: boolean }) {
-  const base = [0, 280, 900, 2_100, 3_700, 5_400, 7_100, 8_500, 9_420];
-  const sat = [0, 280, 900, 2_100, 3_700, 5_250, 6_820, 8_120, 9_030];
-  const forecast = satellite ? sat : base;
-  return (
-    <div className="absolute inset-0 overflow-hidden">
-      <Band
-        over={`Prévision des volumes · ${SEASON}`}
-        title="Ce qui arrivera à l'usine, semaine par semaine"
-        sub="Surfaces mesurées × stade des cultures × rendements de référence, corrigés par le satellite"
-        roadmap
-      />
-      <div className="-mt-9 grid grid-cols-[1.45fr_1fr] gap-3 px-6">
-        <Card className="space-y-2 py-3">
-          <div className="flex items-center justify-between">
-            <p className="text-[13px] font-bold">Volumes cumulés (t)</p>
-            <span
-              data-demo="ajuster-satellite"
-              className={cn(
-                "flex items-center gap-2 rounded-full px-3 py-1 text-[10.5px] font-bold",
-                satellite ? "bg-os-forest text-white" : "bg-os-surface text-os-forest",
-              )}
-            >
-              <Satellite className="size-3.5" /> Ajuster avec le satellite
-              <Toggle on={satellite} />
-            </span>
-          </div>
-          <Lines
-            labels={WEEKS}
-            marker={4}
-            band={{
-              low: forecast.map((v) => v * 0.93),
-              high: forecast.map((v) => v * 1.06),
-              color: GREEN,
-            }}
-            series={[
-              { name: "Prévu", color: GREEN, values: forecast },
-              {
-                name: "Collecté",
-                color: FOREST,
-                values: [0, 260, 860, 2_040, 3_180, null, null, null, null],
-              },
-              {
-                name: "Besoin de l'usine",
-                color: GOLD,
-                values: WEEKS.map((_, i) => i * 1_440),
-                dashed: true,
-              },
-            ]}
-            height={150}
-          />
-          <p className="text-[10px] text-os-muted">
-            Bande : marge de la prévision. Repère : aujourd'hui (semaine 44).
-          </p>
-        </Card>
-        <div className="space-y-3">
-          <Card className="py-3">
-            <p className="text-[11px] text-os-muted">Volume attendu en fin de campagne</p>
-            <p className="text-[26px] leading-tight font-bold">
-              {satellite ? "9 030 t" : "9 420 t"}
-            </p>
-            <p className="text-[10.5px] text-os-muted">
-              {satellite
-                ? "−390 t après analyse des images Sentinel-2"
-                : "selon les rendements de référence"}
-            </p>
-          </Card>
-          <Card className="space-y-1.5 py-3">
-            <p className="text-[12px] font-bold">Par zone</p>
-            {[
-              ["Ndiayène Pendao", "2 480 t", satellite ? "−4 %" : "", "Stress hydrique sur 46 ha"],
-              ["Dodel", "2 150 t", "", "Conforme"],
-              ["Ndiawdoune", "1 760 t", satellite ? "−9 %" : "", "Repiquage tardif"],
-              ["Guédé", "1 640 t", "", "Conforme"],
-              ["Démette", "1 390 t", satellite ? "−6 %" : "", "Vigueur en baisse"],
-            ].map(([z, v, d, note]) => (
-              <p
-                key={z}
-                className="flex items-center justify-between gap-2 border-b border-os-line/60 py-1 text-[11px] last:border-0"
-              >
-                <span>
-                  <b>{z}</b>
-                  <span className="block text-[9.5px] text-os-muted">{note}</span>
-                </span>
-                <span className="flex items-center gap-1.5">
-                  {d && <Pill tone="warn">{d}</Pill>}
-                  <b>{v}</b>
-                </span>
-              </p>
-            ))}
-          </Card>
-        </div>
-      </div>
-    </div>
   );
 }
 

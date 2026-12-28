@@ -521,14 +521,20 @@ export const AGRO_SCENES: Scene[] = [
   {
     act: "Bassin",
     title: "Votre bassin, vu du ciel",
-    text: "Régie et producteurs sous contrat sur une même carte : surfaces mesurées, volumes prévus, et ce qui demande votre attention aujourd'hui.",
+    text: "Régie et producteurs sous contrat sur une même carte. On filtre par culture, on voit les volumes, et ce qui demande votre attention aujourd'hui.",
     focus: "web",
-    ms: 8500,
-    frame: (t) => agro({ screen: "bassin", alert: t > 6400 }),
+    ms: 9500,
+    frame: (t) =>
+      agro({
+        screen: "bassin",
+        crops: t > 3300 && t < 5900 ? ["tomate"] : null,
+        alert: t > 8100,
+      }),
     cursor: [
-      { at: 600, to: at(0.4, 0.55) },
-      { at: 2600, to: at(0.25, 0.3) },
-      { at: 4800, to: { el: "alerte-c5" }, click: 6250 },
+      { at: 500, to: at(0.4, 0.55) },
+      { at: 1900, to: { el: "filtre-tomate" }, click: 3150 },
+      { at: 4600, to: { el: "filtre-tout" }, click: 5750 },
+      { at: 6700, to: { el: "alerte-c5" }, click: 7950 },
     ],
   },
   {
@@ -577,28 +583,62 @@ export const AGRO_SCENES: Scene[] = [
     ],
   },
   {
-    act: "Prévision",
-    title: "Prévision des volumes",
-    text: "Ce qui arrivera à l'usine, semaine par semaine. Le satellite corrige la prévision quand une zone souffre du manque d'eau.",
+    act: "Risques",
+    title: "Les risques classés, avec quoi faire",
+    text: "Satellite, météo à 10 jours et visites des agents : chaque risque est chiffré en tonnes, avec sa recommandation. Un clic l'applique à toutes les parcelles concernées. Module en préparation.",
     focus: "web",
-    ms: 9500,
-    frame: (t) => agro({ screen: "prevision", satellite: t > 3600 }),
+    ms: 11000,
+    frame: (t) =>
+      agro({
+        screen: "risques",
+        open: pick(t, [
+          [0, -1],
+          [1950, 0],
+          [7750, 2],
+        ]),
+        applied: t > 4750 && t < 7750,
+      }),
     cursor: [
-      { at: 500, to: at(0.35, 0.55) },
-      { at: 2000, to: { el: "ajuster-satellite" }, click: 3450 },
-      { at: 5600, to: at(0.8, 0.62) },
+      { at: 400, to: { el: "risque-0" }, click: 1800 },
+      { at: 3200, to: { el: "appliquer-0" }, click: 4600 },
+      { at: 6300, to: { el: "risque-2" }, click: 7600 },
+      { at: 8600, to: at(0.4, 0.5) },
     ],
   },
   {
-    act: "Contrats",
-    title: "Contrats producteurs",
-    text: "Chaque contrat est rattaché à une parcelle AgroID : volume engagé, avances d'intrants, qualité attendue et suivi de la culture.",
+    act: "Objectifs",
+    title: "Prévision face à vos objectifs",
+    text: "Le volume prévu, zone par zone, face à l'objectif fixé. Activez les actions recommandées : la prévision remonte de 93 % à 98 % de l'objectif. Module en préparation.",
     focus: "web",
-    ms: 9000,
-    frame: (t) => agro({ screen: "contrats", contrat: t > 2600 }),
+    ms: 10500,
+    frame: (t) =>
+      agro({
+        screen: "objectifs",
+        scenario: t > 4000,
+        crops: t > 7100 ? ["riz"] : null,
+      }),
     cursor: [
-      { at: 500, to: { el: "contrat-ba" }, click: 2450 },
-      { at: 4500, to: at(0.86, 0.55) },
+      { at: 500, to: at(0.82, 0.25) },
+      { at: 2500, to: { el: "scenario" }, click: 3850 },
+      { at: 5600, to: { el: "filtre-riz" }, click: 6950 },
+    ],
+  },
+  {
+    act: "Récolte",
+    title: "Récolter au rythme de l'usine",
+    text: "La carte des dates de récolte estimées montre la semaine qui sature l'usine. Un clic lisse le planning, réserve les camions et prévient les coopératives. Module en préparation.",
+    focus: "web",
+    ms: 10000,
+    frame: (t) =>
+      agro({
+        screen: "recolte",
+        week: t > 2600 ? 2 : -1,
+        applied: t > 6600,
+      }),
+    cursor: [
+      { at: 500, to: at(0.4, 0.5) },
+      { at: 1300, to: { el: "semaine-2" }, click: 2450 },
+      { at: 5000, to: { el: "lisser" }, click: 6450 },
     ],
   },
   {
@@ -700,15 +740,35 @@ const fin = (f: FinState, end = false): Frame => ({ desk: { fin: f }, phone: "",
 export const FIN_SCENES: Scene[] = [
   {
     act: "Portefeuille",
-    title: "Votre portefeuille agricole",
-    text: "Encours, retards, score SFA médian et récoltes déjà pesées, coopérative par coopérative. Les risques de la saison remontent d'eux-mêmes.",
+    title: "Chaque crédit, sur sa parcelle",
+    text: "Le portefeuille sur la carte, coloré par risque de remboursement. On filtre, on ouvre le crédit le plus urgent : vigueur en baisse, récolte après l'échéance, et la recommandation. Module en préparation.",
     focus: "web",
-    ms: 8500,
-    frame: () => fin({ screen: "portefeuille" }),
+    ms: 11500,
+    frame: (t) =>
+      fin({
+        screen: "carte",
+        crops: t > 2750 ? ["tomate"] : null,
+        open: t > 5350,
+        done: t > 8750,
+      }),
     cursor: [
-      { at: 600, to: at(0.3, 0.3) },
-      { at: 2800, to: at(0.5, 0.5) },
-      { at: 5400, to: { el: "nav-demandes" }, click: 7400 },
+      { at: 500, to: at(0.45, 0.5) },
+      { at: 1500, to: { el: "filtre-tomate" }, click: 2600 },
+      { at: 3900, to: { el: "parcelle-risque" }, click: 5200 },
+      { at: 7200, to: { el: "proposer-report" }, click: 8600 },
+    ],
+  },
+  {
+    act: "Objectifs",
+    title: "Le recouvrement, prévu par la récolte",
+    text: "Les encaissements attendus, mois par mois, face à vos objectifs. Recalez les échéances sur les dates de récolte : le remboursement prévu passe de 94 % à 97 %. Module en préparation.",
+    focus: "web",
+    ms: 9000,
+    frame: (t) => fin({ screen: "objectifs", scenario: t > 4200 }),
+    cursor: [
+      { at: 500, to: at(0.3, 0.5) },
+      { at: 2700, to: { el: "scenario" }, click: 4050 },
+      { at: 6000, to: at(0.85, 0.7) },
     ],
   },
   {
@@ -765,18 +825,6 @@ export const FIN_SCENES: Scene[] = [
     cursor: [
       { at: 600, to: at(0.45, 0.5) },
       { at: 3200, to: at(0.82, 0.4) },
-    ],
-  },
-  {
-    act: "Échéances",
-    title: "Des échéances calées sur la récolte",
-    text: "La date de récolte vient de l'itinéraire technique, puis la pesée la confirme. Un retard de récolte se voit avant l'impayé.",
-    focus: "web",
-    ms: 8000,
-    frame: () => fin({ screen: "echeancier" }),
-    cursor: [
-      { at: 600, to: at(0.55, 0.32) },
-      { at: 3200, to: at(0.5, 0.7) },
     ],
   },
   {
