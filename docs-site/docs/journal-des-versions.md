@@ -8,6 +8,16 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
+## Lot 44D — décembre 2026
+
+**Conseils satellite validés envoyés au producteur et à l'agent.**
+
+- « Alertes satellite » : « Valider et envoyer » (app, « Conseils du jour », SMS sans app),
+  visite dans l'agenda de l'agent, « Demander une visite d'abord », puis résultat constaté
+  (confirmée ou fausse alerte).
+- Fiche AgroID : chaque constat indique l'envoi, la visite prévue ou le résultat.
+- Nouvelles routes : `satellite/signals/{id}/send/`, `satellite/signals/{id}/outcome/`.
+
 ## Lot 44C — décembre 2026
 
 **Courbes de référence et moteur d'alertes satellite (R1 à R7), en mode observation.**

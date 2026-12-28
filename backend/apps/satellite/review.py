@@ -26,6 +26,7 @@ from rest_framework.views import APIView
 from apps.agriculture.models import Crop, SeasonType
 from apps.diagnostics.access import KnowledgePermission, is_principal
 from apps.diagnostics.models import AgroZone, LeadAgronomist
+from apps.satellite import delivery
 from apps.satellite.catalog import DEFAULT_RULES
 from apps.satellite.models import (
     CropVegetationCurve,
@@ -74,6 +75,31 @@ class SignalObservationSerializer(serializers.Serializer):
     ndmi_mean = serializers.FloatField(allow_null=True)
 
 
+class AgentSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+
+
+class DeliverySerializer(serializers.Serializer):
+    text = serializers.CharField()
+    producer_sent_at = serializers.DateTimeField(allow_null=True)
+    app_recipients = serializers.IntegerField()
+    sms_queued = serializers.IntegerField()
+    agent = serializers.CharField(allow_null=True)
+    visit_on = serializers.DateField(allow_null=True)
+    visit_status = serializers.CharField(allow_null=True)
+    outcome = serializers.CharField(allow_blank=True)
+    outcome_note = serializers.CharField(allow_blank=True)
+
+
+class SignalAudienceSerializer(serializers.Serializer):
+    producers = serializers.IntegerField(help_text="Exploitants actuels de la parcelle.")
+    with_app = serializers.IntegerField(help_text="Avec un compte dans l'app.")
+    sms_only = serializers.IntegerField(
+        help_text="Sans notifications sur le téléphone, joignables par SMS (accord)."
+    )
+
+
 class SignalSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     rule_code = serializers.CharField()
@@ -98,15 +124,61 @@ class SignalSerializer(serializers.Serializer):
     organization = serializers.DictField(allow_null=True)
     crop = serializers.CharField()
     observation = SignalObservationSerializer()
+    delivery = DeliverySerializer(allow_null=True)
+    audience = SignalAudienceSerializer(allow_null=True)
+    agents = AgentSerializer(many=True)
+    default_agent = serializers.UUIDField(allow_null=True)
 
 
 def _f(v):
     return float(v) if v is not None else None
 
 
-def signal_payload(s: VegetationSignal, names: dict) -> dict:
-    o, c, p = s.observation, s.crop_cycle, s.parcel
+def _name(user) -> str:
+    return f"{user.first_name} {user.last_name}".strip() or user.phone_number
+
+
+def _delivery(s: VegetationSignal):
+    rec = getattr(s, "delivery", None)
+    if rec is None:
+        return None
+    visit = rec.visit
     return {
+        "text": rec.text,
+        "producer_sent_at": rec.producer_sent_at,
+        "app_recipients": rec.app_recipients,
+        "sms_queued": rec.sms_queued,
+        "agent": _name(rec.agent) if rec.agent else None,
+        "visit_on": timezone.localtime(visit.starts_at).date() if visit else None,
+        "visit_status": visit.get_status_display() if visit else None,
+        "outcome": rec.outcome,
+        "outcome_note": rec.outcome_note,
+    }
+
+
+def _audience(s: VegetationSignal):
+    from apps.messaging.services import has_push, sms_phone
+
+    producers = delivery._producers(s.parcel)
+    return {
+        "producers": len(producers),
+        "with_app": sum(1 for p in producers if p.user is not None and p.user.is_active),
+        "sms_only": sum(1 for p in producers if not has_push(p) and sms_phone(p)),
+    }
+
+
+def signal_payload(s: VegetationSignal, names: dict, *, detail: bool = False) -> dict:
+    o, c, p = s.observation, s.crop_cycle, s.parcel
+    org_agents = []
+    default = None
+    if detail and s.organization_id:
+        org_agents = [{"id": a.pk, "name": _name(a)} for a in delivery.field_agents(s.organization)]
+        default = delivery.default_agent(p, s.organization)
+    return {
+        "delivery": _delivery(s),
+        "audience": _audience(s) if detail else None,
+        "agents": org_agents,
+        "default_agent": default,
         "id": s.id,
         "rule_code": s.rule_code,
         "rule_name": names.get(s.rule_code, s.rule_code),
@@ -153,7 +225,13 @@ def rule_names() -> dict:
 
 def signals_queryset():
     return VegetationSignal.objects.select_related(
-        "observation", "crop_cycle__declared_crop", "parcel", "organization", "reviewed_by"
+        "observation",
+        "crop_cycle__declared_crop",
+        "parcel",
+        "organization",
+        "reviewed_by",
+        "delivery__agent",
+        "delivery__visit",
     )
 
 
@@ -184,6 +262,12 @@ class SignalListView(APIView):
         parameters=[
             OpenApiParameter("status", str, enum=SignalReview.values, required=False),
             OpenApiParameter("organization", str, required=False),
+            OpenApiParameter(
+                "selected",
+                str,
+                required=False,
+                description="Alerte ouverte : ses agents et destinataires sont joints.",
+            ),
         ],
         responses=SignalListSerializer,
     )
@@ -213,9 +297,10 @@ class SignalListView(APIView):
             created_30d=Count("id", filter=Q(created_at__gte=since)),
         )
         names = rule_names()
+        selected = request.query_params.get("selected") or (str(rows[0].pk) if rows else "")
         return Response(
             {
-                "results": [signal_payload(s, names) for s in rows],
+                "results": [signal_payload(s, names, detail=str(s.pk) == selected) for s in rows],
                 "stats": stats,
                 "can_review": request.knowledge_access.manage,
                 "reject_reasons": [
@@ -276,7 +361,103 @@ class SignalReviewView(APIView):
             locked.updated_by = request.user
             locked.save()
         signal = signals_queryset().get(pk=signal.pk)
-        return Response(signal_payload(signal, rule_names()))
+        return Response(signal_payload(signal, rule_names(), detail=True))
+
+
+class SendSerializer(serializers.Serializer):
+    text = serializers.CharField(max_length=600, required=False, allow_blank=True)
+    to_producer = serializers.BooleanField()
+    agent = serializers.UUIDField(required=False, allow_null=True)
+    visit_on = serializers.DateField(required=False, allow_null=True)
+
+    def validate_visit_on(self, value):
+        if value and value < timezone.localdate():
+            raise serializers.ValidationError("Date passée.")
+        return value
+
+
+class SignalSendView(APIView):
+    """Valider (si besoin) et envoyer : conseil au producteur, visite demandée à un agent."""
+
+    permission_classes = [IsAuthenticated, KnowledgePermission]
+
+    @extend_schema(
+        tags=["satellite"],
+        summary="Envoyer le conseil d'une alerte",
+        description="Valide l'alerte si elle est en attente, puis envoie le conseil relu au "
+        "producteur (notification et « Conseils du jour » pendant 14 jours ; SMS seulement s'il "
+        "n'a pas l'app) et/ou demande une visite à un agent de la coopérative (agenda). Rappelée "
+        "plus tard, elle complète seulement ce qui n'a pas encore été fait.",
+        request=SendSerializer,
+        responses={200: SignalSerializer},
+    )
+    def post(self, request, pk):
+        from django.contrib.auth import get_user_model
+        from django.core.exceptions import ValidationError as ModelError
+
+        if not request.knowledge_access.manage:
+            raise PermissionDenied("Réservé aux agronomes PEST AI.")
+        signal = get_object_or_404(signal_scope(request.user, signals_queryset()), pk=pk)
+        data = SendSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        d = data.validated_data
+        agent = None
+        if d.get("agent"):
+            agent = get_user_model().objects.filter(pk=d["agent"]).first()
+            if agent is None:
+                raise ValidationError({"agent": "Agent introuvable."})
+        try:
+            delivery.deliver(
+                signal,
+                by=request.user,
+                text=d.get("text", ""),
+                to_producer=d["to_producer"],
+                agent=agent,
+                visit_on=d.get("visit_on"),
+            )
+        except ModelError as exc:
+            raise ValidationError(
+                exc.message_dict if hasattr(exc, "message_dict") else {"detail": exc.messages}
+            ) from exc
+        signal = signals_queryset().get(pk=signal.pk)
+        return Response(signal_payload(signal, rule_names(), detail=True))
+
+
+class OutcomeSerializer(serializers.Serializer):
+    outcome = serializers.ChoiceField(choices=["confirmed", "false_alarm"])
+    note = serializers.CharField(max_length=500, required=False, allow_blank=True)
+
+
+class SignalOutcomeView(APIView):
+    """Résultat constaté après un envoi : confirmée ou fausse alerte."""
+
+    permission_classes = [IsAuthenticated, KnowledgePermission]
+
+    @extend_schema(
+        tags=["satellite"],
+        summary="Noter le résultat d'une alerte envoyée",
+        request=OutcomeSerializer,
+        responses={200: SignalSerializer},
+    )
+    def post(self, request, pk):
+        from django.core.exceptions import ValidationError as ModelError
+
+        if not request.knowledge_access.manage:
+            raise PermissionDenied("Réservé aux agronomes PEST AI.")
+        signal = get_object_or_404(signal_scope(request.user, signals_queryset()), pk=pk)
+        data = OutcomeSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        try:
+            delivery.record_outcome(
+                signal,
+                by=request.user,
+                outcome=data.validated_data["outcome"],
+                note=data.validated_data.get("note", ""),
+            )
+        except ModelError as exc:
+            raise ValidationError({"detail": exc.messages}) from exc
+        signal = signals_queryset().get(pk=signal.pk)
+        return Response(signal_payload(signal, rule_names(), detail=True))
 
 
 # ── Courbes ───────────────────────────────────────────────────────────────────────

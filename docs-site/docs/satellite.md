@@ -113,3 +113,22 @@ alerte à 75 %, arrêt des nouveaux calculs à 90 % jusqu'au mois suivant.
 | `SATELLITE_ALERT_PCT`, `SATELLITE_STOP_PCT` | Seuils du quota (75 et 90) |
 
 Les clés se saisissent dans Render, jamais dans le code ni dans le dépôt.
+
+## Envoi des conseils (lot 44D)
+
+Depuis « Alertes satellite », l'agronome relit le conseil puis :
+
+- **Valider et envoyer** : le producteur (exploitants actuels de la parcelle) reçoit une
+  notification et retrouve le conseil dans « Conseils du jour » pendant 14 jours ; s'il n'a pas
+  les notifications sur son téléphone, un SMS part (avec son accord, si le contrat de la
+  coopérative comprend les SMS, dans le plafond de la semaine). Le conseil est un texte libre de
+  l'agronome, en français : il n'est jamais présenté en wolof.
+- **Visite de l'agent** (en même temps, ou « Demander une visite d'abord ») : une visite entre
+  dans l'agenda de l'agent choisi (par défaut, le dernier à avoir visité la parcelle), avec le
+  constat, et l'agent est prévenu. Le conseil peut partir au producteur après la visite.
+- **Valider sans rien envoyer** reste possible.
+
+Rien n'est envoyé deux fois. Après coup, l'agronome note le **résultat** : confirmée sur le
+terrain ou fausse alerte. C'est la base du taux de fausses alertes par règle.
+
+Routes : `POST /api/v1/satellite/signals/{id}/send/`, `POST /api/v1/satellite/signals/{id}/outcome/`.

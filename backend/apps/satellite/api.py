@@ -140,6 +140,9 @@ class ParcelSignalSerializer(serializers.Serializer):
     finding = serializers.CharField()
     observed_on = serializers.DateField()
     review_status = serializers.CharField()
+    sent_at = serializers.DateTimeField(allow_null=True, help_text="Conseil envoyé au producteur.")
+    visit_on = serializers.DateField(allow_null=True, help_text="Visite d'agent demandée.")
+    outcome = serializers.CharField(allow_blank=True)
 
 
 class ParcelVegetationSerializer(serializers.Serializer):
@@ -178,6 +181,17 @@ def _point(o, sowing):
         "ndmi_mean": _f(o.ndmi_mean),
         "ndwi_mean": _f(o.ndwi_mean),
         "valid_pixel_pct": float(o.valid_pixel_pct),
+    }
+
+
+def _delivery_brief(signal) -> dict:
+    rec = getattr(signal, "delivery", None)
+    if rec is None:
+        return {"sent_at": None, "visit_on": None, "outcome": ""}
+    return {
+        "sent_at": rec.producer_sent_at,
+        "visit_on": timezone.localtime(rec.visit.starts_at).date() if rec.visit else None,
+        "outcome": rec.outcome,
     }
 
 
@@ -236,8 +250,10 @@ class ParcelVegetationView(APIView):
                     "finding": sg.finding,
                     "observed_on": sg.observed_on,
                     "review_status": sg.review_status,
+                    **_delivery_brief(sg),
                 }
                 for sg in VegetationSignal.objects.filter(crop_cycle=cycle)
+                .select_related("delivery__visit")
                 .exclude(review_status="rejected")
                 .order_by("-observed_on", "rule_code")
             ]
