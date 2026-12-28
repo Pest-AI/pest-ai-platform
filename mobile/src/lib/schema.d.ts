@@ -4350,6 +4350,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parcels/{id}/vegetation/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Végétation d'une parcelle
+         * @description Indices Sentinel-2 de la campagne en cours (NDVI, NDMI, NDWI), statut de chaque passage, médiane des parcelles voisines (même culture, semis à ±10 jours, moins de 5 km, au moins 3 parcelles). Relance le calcul si la dernière recherche date de plus de 24 h.
+         */
+        get: operations["parcels_vegetation_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/parcels/{id}/weather/": {
         parameters: {
             query?: never;
@@ -5953,6 +5973,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/satellite/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Satellite : consommation et état des calculs
+         * @description Requêtes et unités de traitement du mois (estimation ; le tableau de bord Copernicus fait foi), projection, seuils d'alerte et d'arrêt, exécutions du mois, fournisseurs. Aucune clé n'est renvoyée.
+         */
+        get: operations["platform_satellite_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/services/": {
         parameters: {
             query?: never;
@@ -6919,6 +6959,26 @@ export interface paths {
          * @description Rapport agrégé et anonyme d'une période (équipe PEST AI).
          */
         get: operations["research_report_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/satellite/parcels/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Végétation des parcelles de l'organisation
+         * @description Pour chaque parcelle avec un cycle en cours : dernière image fiable, écart avec le passage précédent et état (`drop` baisse d'au moins 15 %, `stable`, `no_image` sans image fiable depuis plus de 15 jours). Les parcelles en baisse d'abord.
+         */
+        get: operations["satellite_parcels_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10404,6 +10464,14 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
+        LastRun: {
+            /** Format: date-time */
+            started_at: string;
+            status: string;
+            targets: number;
+            observations_created: number;
+            errors: number;
+        };
         Lead: {
             /** Format: uuid */
             id: string;
@@ -10780,6 +10848,14 @@ export interface components {
             alerts: components["schemas"]["AlertItem"][];
             realtime_enabled: boolean;
             sources: string[];
+        };
+        NeighborPoint: {
+            /** Format: date */
+            observed_on: string;
+            /** Format: double */
+            ndvi_median: number;
+            /** @description Parcelles voisines avec une image fiable. */
+            parcels: number;
         };
         NetworkMap: {
             type: string;
@@ -11411,6 +11487,12 @@ export interface components {
          * @enum {string}
          */
         OrganizationTypeEnum: "cooperative" | "union" | "ngo" | "company" | "institution" | "public_agency" | "pest_ai";
+        OrganizationVegetation: {
+            enabled: boolean;
+            summary: components["schemas"]["WatchSummary"];
+            parcels: components["schemas"]["WatchItem"][];
+            source: string;
+        };
         /**
          * @description * `improving` - improving
          *     * `no_news` - no_news
@@ -12172,6 +12254,28 @@ export interface components {
              * @description Heure du serveur : à repasser en `updated_since` pour la mise à jour suivante.
              */
             server_time: string;
+        };
+        ParcelVegetation: {
+            /** @description Service satellite configuré sur le serveur. */
+            enabled: boolean;
+            /** @description Cycle de culture en cours : parcelle suivie. */
+            tracked: boolean;
+            cycle: components["schemas"]["VegetationCycle"] | null;
+            observations: components["schemas"]["VegetationPoint"][];
+            neighbors: components["schemas"]["NeighborPoint"][];
+            /** @description Dernière image fiable. */
+            latest: components["schemas"]["VegetationPoint"] | null;
+            /**
+             * Format: double
+             * @description Écart du NDVI avec le passage fiable précédent, en %.
+             */
+            change_pct: number | null;
+            state: components["schemas"]["VegetationStateEnum"];
+            reliable_passes: number;
+            passes: number;
+            /** @description Fourchette normale de la culture (référentiel validé, lot 44C). */
+            reference_available: boolean;
+            source: string;
         };
         ParcelWeather: {
             /** @description Faux si la parcelle n'a pas de position. */
@@ -13286,6 +13390,37 @@ export interface components {
             pages: number;
             results: components["schemas"]["PlatformProducer"][];
         };
+        PlatformSatellite: {
+            /** Format: date */
+            month: string;
+            provider: string | null;
+            requests: number;
+            requests_limit: number;
+            /**
+             * Format: double
+             * @description Estimation PEST AI.
+             */
+            processing_units: number;
+            units_limit: number;
+            /** Format: double */
+            used_pct: number;
+            /**
+             * Format: double
+             * @description Projection à la fin du mois.
+             */
+            projected_pct: number;
+            alert_pct: number;
+            stop_pct: number;
+            alerted: boolean;
+            paused: boolean;
+            tracked: number;
+            daily: components["schemas"]["UsageDay"][];
+            last_scheduled: components["schemas"]["LastRun"] | null;
+            on_open_runs: number;
+            cloudy: number;
+            errors: number;
+            providers: components["schemas"]["ProviderState"][];
+        };
         PostMessageRequest: {
             body?: string;
             /** @description Note vocale : {"data": base64, "mime": "audio/webm", "seconds": 40} ; 2 minutes au plus. */
@@ -14025,6 +14160,12 @@ export interface components {
             monitoring?: string;
             treatment_duration?: string;
             availability_note?: string;
+        };
+        ProviderState: {
+            name: string;
+            label: string;
+            state: components["schemas"]["SatelliteProviderStateEnum"];
+            detail: string;
         };
         Provisional: {
             /** @description Problème probable (nom). */
@@ -14964,6 +15105,13 @@ export interface components {
          * @enum {string}
          */
         SalinityEnum: "none" | "slight" | "strong" | "unknown";
+        /**
+         * @description * `active` - active
+         *     * `ready` - ready
+         *     * `not_configured` - not_configured
+         * @enum {string}
+         */
+        SatelliteProviderStateEnum: "active" | "ready" | "not_configured";
         SchedulePreview: {
             kind: components["schemas"]["TaskKindEnum"];
             label: string;
@@ -16016,6 +16164,11 @@ export interface components {
             /** Format: decimal */
             hectares: string;
         };
+        UsageDay: {
+            /** Format: date */
+            day: string;
+            requests: number;
+        };
         /**
          * @description * `draft` - À valider
          *     * `validated` - Validé
@@ -16100,6 +16253,45 @@ export interface components {
             source?: string;
             source_url?: string;
         };
+        VegetationCycle: {
+            crop: string;
+            /** Format: date */
+            sowing_date: string | null;
+            days_since_sowing: number | null;
+        };
+        VegetationPoint: {
+            /** Format: date */
+            observed_on: string;
+            status: components["schemas"]["VegetationPointStatusEnum"];
+            days_since_sowing: number | null;
+            /** Format: double */
+            ndvi_mean: number | null;
+            /** Format: double */
+            ndvi_p10: number | null;
+            /** Format: double */
+            ndvi_p90: number | null;
+            /** Format: double */
+            ndmi_mean: number | null;
+            /** Format: double */
+            ndwi_mean: number | null;
+            /** Format: double */
+            valid_pixel_pct: number;
+        };
+        /**
+         * @description * `usable` - Exploitable
+         *     * `cloudy` - Trop nuageuse
+         *     * `too_small` - Parcelle trop petite
+         *     * `unconfirmed_outline` - Contour à confirmer
+         * @enum {string}
+         */
+        VegetationPointStatusEnum: "usable" | "cloudy" | "too_small" | "unconfirmed_outline";
+        /**
+         * @description * `drop` - drop
+         *     * `stable` - stable
+         *     * `no_image` - no_image
+         * @enum {string}
+         */
+        VegetationStateEnum: "drop" | "stable" | "no_image";
         VerifyRequest: {
             /** @description Jeton d'étape reçu à la connexion (5 minutes). */
             mfa_token: string;
@@ -16144,6 +16336,40 @@ export interface components {
             due_on: string;
             late: boolean;
             assignee: components["schemas"]["TaskPerson"];
+        };
+        WatchItem: {
+            /** Format: uuid */
+            id: string;
+            agroid: string | null;
+            local_name: string;
+            crop: string;
+            /** Format: double */
+            area_m2: number | null;
+            state: components["schemas"]["VegetationStateEnum"];
+            /** Format: date */
+            observed_on: string | null;
+            status: string | null;
+            /** Format: double */
+            ndvi_mean: number | null;
+            /** Format: double */
+            ndmi_mean: number | null;
+            /** Format: double */
+            ndwi_mean: number | null;
+            /** Format: double */
+            valid_pixel_pct: number | null;
+            /** Format: double */
+            change_pct: number | null;
+        };
+        WatchSummary: {
+            /** @description Parcelles avec un cycle en cours. */
+            tracked: number;
+            /** @description Vigueur en baisse d'au moins 15 %. */
+            drop: number;
+            stable: number;
+            /** @description Sans image fiable depuis plus de 15 jours. */
+            no_image: number;
+            /** Format: date */
+            last_pass: string | null;
         };
         /**
          * @description * `year_round` - Toute l'année
@@ -23947,6 +24173,30 @@ export interface operations {
             };
         };
     };
+    parcels_vegetation_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParcelVegetation"];
+                };
+            };
+        };
+    };
     parcels_weather_retrieve: {
         parameters: {
             query?: never;
@@ -26401,6 +26651,25 @@ export interface operations {
             };
         };
     };
+    platform_satellite_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformSatellite"];
+                };
+            };
+        };
+    };
     platform_services_list: {
         parameters: {
             query?: never;
@@ -27942,6 +28211,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Report"];
+                };
+            };
+        };
+    };
+    satellite_parcels_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationVegetation"];
                 };
             };
         };

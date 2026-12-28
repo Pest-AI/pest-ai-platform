@@ -43,6 +43,13 @@ import {
   parcelStatus,
 } from "@/lib/parcels";
 import { cn } from "@/lib/utils";
+import {
+  NDVI_CLASSES,
+  NO_IMAGE_COLOR,
+  UNTRACKED_COLOR,
+  type VegetationInfo,
+  shortDate as vegetationDate,
+} from "@/lib/vegetation";
 
 /**
  * Carte des parcelles (vue d'ensemble, maquette AI Studio).
@@ -84,6 +91,14 @@ type Props = {
   heightClass?: string;
   /** Avancement de chaque parcelle pendant la campagne (page Carte, lot 23B). */
   follow?: Record<string, FollowInfo>;
+  /**
+   * Lot 44B (page Carte) : dernière image satellite fiable de chaque parcelle suivie, lue par la
+   * couche « Végétation », et date du dernier passage.
+   */
+  vegetation?: {
+    byParcel: Record<string, VegetationInfo>;
+    lastPass: string | null;
+  };
   /** `full` : carte sur toute la page (page Carte), sans arrondi. */
   variant?: "card" | "full";
   /**
@@ -179,7 +194,23 @@ function featuresBbox(features: { geometry: unknown }[]): Bbox | null {
   return box;
 }
 
-type LayerMode = "follow" | "crop" | "status";
+type LayerMode = "follow" | "crop" | "status" | "vegetation";
+
+/** Couche « Végétation » (lot 44B) : classe de vigueur de la dernière image fiable. */
+const VEGETATION_COLOR = [
+  "match",
+  ["get", "vclass"],
+  ...NDVI_CLASSES.flatMap((c) => [c.key, c.color]),
+  "none",
+  NO_IMAGE_COLOR,
+  UNTRACKED_COLOR,
+] as unknown as string;
+
+const VEGETATION_LEGEND: [string, string][] = [
+  ...NDVI_CLASSES.map((c): [string, string] => [c.color, c.label]),
+  [NO_IMAGE_COLOR, "Sans image fiable"],
+  [UNTRACKED_COLOR, "Non suivie"],
+];
 
 /** Couleur des parcelles selon la couche choisie. */
 function colorExpression(
@@ -187,6 +218,7 @@ function colorExpression(
   crops: Record<string, string>,
 ): string {
   if (mode === "follow") return FOLLOW_COLOR;
+  if (mode === "vegetation") return VEGETATION_COLOR;
   if (mode === "status") return STATUS_COLOR;
   const pairs = Object.entries(crops).flat();
   return (pairs.length
@@ -264,6 +296,7 @@ export function ParcelMap({
   emptyLabel,
   heightClass,
   follow,
+  vegetation,
   variant = "card",
   network,
 }: Props) {
@@ -275,6 +308,7 @@ export function ParcelMap({
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const filtersRef = useRef(filters);
   const followRef = useRef(follow);
+  const vegetationRef = useRef(vegetation);
   // Premier chargement : la carte se cadre sur les contours reçus (l'emprise des centroïdes
   // de la synthèse ne suffit pas toujours à bien cadrer).
   const fitted = useRef(false);
@@ -381,6 +415,16 @@ export function ParcelMap({
             f.properties.follow =
               followed[f.properties.id as string]?.state ?? "no_cycle";
             f.properties.crop = followed[f.properties.id as string]?.crop ?? "";
+          }
+        }
+        // Lot 44B : classe de vigueur lue par la couche « Végétation ».
+        const greens = vegetationRef.current?.byParcel;
+        if (greens) {
+          for (const f of data.features as {
+            properties: Record<string, unknown>;
+          }[]) {
+            f.properties.vclass =
+              greens[f.properties.id as string]?.vclass ?? "untracked";
           }
         }
         (m.getSource("parcelles") as GeoJSONSource | undefined)?.setData(data);
@@ -707,7 +751,7 @@ export function ParcelMap({
     m.setPaintProperty(
       "parcelles-surface",
       "fill-opacity",
-      next === "status" ? 0.28 : 0.42,
+      next === "status" ? 0.28 : next === "vegetation" ? 0.62 : 0.42,
     );
     m.setPaintProperty("parcelles-contour", "line-color", color);
     m.setPaintProperty("parcelles-reperes", "circle-color", color);
@@ -890,9 +934,11 @@ export function ParcelMap({
                   ["follow", "Avancement"],
                   ["crop", "Cultures"],
                   ["status", "Statut AgroID"],
+                  ["vegetation", "Végétation"],
                 ] as const
               )
                 .filter(([key]) => !network || key !== "follow")
+                .filter(([key]) => key !== "vegetation" || vegetation)
                 .map(([key, label]) => (
                   <button
                     key={key}
@@ -997,6 +1043,9 @@ export function ParcelMap({
           key={selected.id}
           parcel={selected}
           follow={follow[selected.id] ?? null}
+          vegetation={
+            vegetation ? (vegetation.byParcel[selected.id] ?? null) : undefined
+          }
           onClose={() => select(null)}
           className="absolute inset-x-3 bottom-3 max-h-[70%] sm:inset-x-auto sm:top-3 sm:right-3 sm:bottom-12 sm:max-h-none sm:w-[360px]"
         />
@@ -1077,26 +1126,28 @@ export function ParcelMap({
       {/* Légende et coordonnées */}
       <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-3 rounded-xl border border-white/10 bg-night/80 px-3 py-2 text-[12px] text-white/90 backdrop-blur-md">
-          {(follow && layer === "follow"
-            ? FOLLOW_ORDER.map((k): [string, string] => [
-                FOLLOW_STATES[k].color,
-                FOLLOW_STATES[k].label,
-              ])
-            : (follow || network) && layer === "crop"
-              ? [
-                  ...Object.entries(crops).map(
-                    ([crop, color]): [string, string] => [color, crop],
-                  ),
-                  [NO_CROP_COLOR, "Sans culture"] as [string, string],
-                  // Lot 25C : couche « Surveillance » de la carte de l'agronome.
-                  ...(network?.alerts
-                    ? ([
-                        [ALERT_HIGH, "Diagnostic urgent"],
-                        [ALERT_WAITING, "Diagnostic en attente"],
-                      ] as [string, string][])
-                    : []),
-                ]
-              : LEGEND
+          {(vegetation && layer === "vegetation"
+            ? VEGETATION_LEGEND
+            : follow && layer === "follow"
+              ? FOLLOW_ORDER.map((k): [string, string] => [
+                  FOLLOW_STATES[k].color,
+                  FOLLOW_STATES[k].label,
+                ])
+              : (follow || network) && layer === "crop"
+                ? [
+                    ...Object.entries(crops).map(
+                      ([crop, color]): [string, string] => [color, crop],
+                    ),
+                    [NO_CROP_COLOR, "Sans culture"] as [string, string],
+                    // Lot 25C : couche « Surveillance » de la carte de l'agronome.
+                    ...(network?.alerts
+                      ? ([
+                          [ALERT_HIGH, "Diagnostic urgent"],
+                          [ALERT_WAITING, "Diagnostic en attente"],
+                        ] as [string, string][])
+                      : []),
+                  ]
+                : LEGEND
           ).map(([color, label]) => (
             <span key={label} className="inline-flex items-center gap-1.5">
               <span
@@ -1108,6 +1159,14 @@ export function ParcelMap({
             </span>
           ))}
         </span>
+        {vegetation && layer === "vegetation" ? (
+          <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-night/80 px-3 py-2 text-[12px] text-white/90 backdrop-blur-md">
+            <Layers className="size-3.5 text-gold" aria-hidden />
+            {vegetation.lastPass
+              ? `NDVI · dernière image du ${vegetationDate(vegetation.lastPass, true)} · Sentinel-2, 10 m`
+              : "NDVI · aucune image fiable pour le moment"}
+          </span>
+        ) : null}
         <span className="tabular hidden items-center gap-2 rounded-xl border border-white/10 bg-night/80 px-3 py-2 font-mono text-[12px] text-white/90 backdrop-blur-md sm:inline-flex">
           <Crosshair className="size-3.5 text-gold" aria-hidden />
           {Math.abs(cursor.lat).toFixed(5)}° {cursor.lat >= 0 ? "N" : "S"},{" "}

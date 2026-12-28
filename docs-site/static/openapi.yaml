@@ -8869,6 +8869,40 @@ paths:
               schema:
                 $ref: '#/components/schemas/CultivationUnit'
           description: ''
+  /api/v1/parcels/{id}/vegetation/:
+    get:
+      operationId: parcels_vegetation_retrieve
+      description: Indices Sentinel-2 de la campagne en cours (NDVI, NDMI, NDWI),
+        statut de chaque passage, médiane des parcelles voisines (même culture, semis
+        à ±10 jours, moins de 5 km, au moins 3 parcelles). Relance le calcul si la
+        dernière recherche date de plus de 24 h.
+      summary: Végétation d'une parcelle
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - satellite
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParcelVegetation'
+          description: ''
   /api/v1/parcels/{id}/weather/:
     get:
       operationId: parcels_weather_retrieve
@@ -11910,6 +11944,24 @@ paths:
                 items:
                   $ref: '#/components/schemas/Renewal'
           description: ''
+  /api/v1/platform/satellite/:
+    get:
+      operationId: platform_satellite_retrieve
+      description: Requêtes et unités de traitement du mois (estimation ; le tableau
+        de bord Copernicus fait foi), projection, seuils d'alerte et d'arrêt, exécutions
+        du mois, fournisseurs. Aucune clé n'est renvoyée.
+      summary: 'Satellite : consommation et état des calculs'
+      tags:
+      - platform
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformSatellite'
+          description: ''
   /api/v1/platform/services/:
     get:
       operationId: platform_services_list
@@ -13921,6 +13973,34 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Report'
+          description: ''
+  /api/v1/satellite/parcels/:
+    get:
+      operationId: satellite_parcels_retrieve
+      description: 'Pour chaque parcelle avec un cycle en cours : dernière image fiable,
+        écart avec le passage précédent et état (`drop` baisse d''au moins 15 %, `stable`,
+        `no_image` sans image fiable depuis plus de 15 jours). Les parcelles en baisse
+        d''abord.'
+      summary: Végétation des parcelles de l'organisation
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - satellite
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationVegetation'
           description: ''
   /api/v1/sms/:
     get:
@@ -22290,6 +22370,26 @@ components:
       - retired
       - to_review
       - validated
+    LastRun:
+      type: object
+      properties:
+        started_at:
+          type: string
+          format: date-time
+        status:
+          type: string
+        targets:
+          type: integer
+        observations_created:
+          type: integer
+        errors:
+          type: integer
+      required:
+      - errors
+      - observations_created
+      - started_at
+      - status
+      - targets
     Lead:
       type: object
       properties:
@@ -23145,6 +23245,22 @@ components:
       - places
       - realtime_enabled
       - sources
+    NeighborPoint:
+      type: object
+      properties:
+        observed_on:
+          type: string
+          format: date
+        ndvi_median:
+          type: number
+          format: double
+        parcels:
+          type: integer
+          description: Parcelles voisines avec une image fiable.
+      required:
+      - ndvi_median
+      - observed_on
+      - parcels
     NetworkMap:
       type: object
       properties:
@@ -24679,6 +24795,24 @@ components:
         * `institution` - Institution
         * `public_agency` - Agence publique
         * `pest_ai` - PEST AI
+    OrganizationVegetation:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        summary:
+          $ref: '#/components/schemas/WatchSummary'
+        parcels:
+          type: array
+          items:
+            $ref: '#/components/schemas/WatchItem'
+        source:
+          type: string
+      required:
+      - enabled
+      - parcels
+      - source
+      - summary
     OutcomeEnum:
       enum:
       - improving
@@ -26208,6 +26342,61 @@ components:
       - server_time
       - to_review
       - total_area_m2
+    ParcelVegetation:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          description: Service satellite configuré sur le serveur.
+        tracked:
+          type: boolean
+          description: 'Cycle de culture en cours : parcelle suivie.'
+        cycle:
+          allOf:
+          - $ref: '#/components/schemas/VegetationCycle'
+          nullable: true
+        observations:
+          type: array
+          items:
+            $ref: '#/components/schemas/VegetationPoint'
+        neighbors:
+          type: array
+          items:
+            $ref: '#/components/schemas/NeighborPoint'
+        latest:
+          allOf:
+          - $ref: '#/components/schemas/VegetationPoint'
+          nullable: true
+          description: Dernière image fiable.
+        change_pct:
+          type: number
+          format: double
+          nullable: true
+          description: Écart du NDVI avec le passage fiable précédent, en %.
+        state:
+          $ref: '#/components/schemas/VegetationStateEnum'
+        reliable_passes:
+          type: integer
+        passes:
+          type: integer
+        reference_available:
+          type: boolean
+          description: Fourchette normale de la culture (référentiel validé, lot 44C).
+        source:
+          type: string
+      required:
+      - change_pct
+      - cycle
+      - enabled
+      - latest
+      - neighbors
+      - observations
+      - passes
+      - reference_available
+      - reliable_passes
+      - source
+      - state
+      - tracked
     ParcelWeather:
       type: object
       properties:
@@ -28877,6 +29066,80 @@ components:
       - page
       - pages
       - results
+    PlatformSatellite:
+      type: object
+      properties:
+        month:
+          type: string
+          format: date
+        provider:
+          type: string
+          nullable: true
+        requests:
+          type: integer
+        requests_limit:
+          type: integer
+        processing_units:
+          type: number
+          format: double
+          description: Estimation PEST AI.
+        units_limit:
+          type: integer
+        used_pct:
+          type: number
+          format: double
+        projected_pct:
+          type: number
+          format: double
+          description: Projection à la fin du mois.
+        alert_pct:
+          type: integer
+        stop_pct:
+          type: integer
+        alerted:
+          type: boolean
+        paused:
+          type: boolean
+        tracked:
+          type: integer
+        daily:
+          type: array
+          items:
+            $ref: '#/components/schemas/UsageDay'
+        last_scheduled:
+          allOf:
+          - $ref: '#/components/schemas/LastRun'
+          nullable: true
+        on_open_runs:
+          type: integer
+        cloudy:
+          type: integer
+        errors:
+          type: integer
+        providers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProviderState'
+      required:
+      - alert_pct
+      - alerted
+      - cloudy
+      - daily
+      - errors
+      - last_scheduled
+      - month
+      - on_open_runs
+      - paused
+      - processing_units
+      - projected_pct
+      - provider
+      - providers
+      - requests
+      - requests_limit
+      - stop_pct
+      - tracked
+      - units_limit
+      - used_pct
     PostMessageRequest:
       type: object
       properties:
@@ -30634,6 +30897,22 @@ components:
           maxLength: 100
         availability_note:
           type: string
+    ProviderState:
+      type: object
+      properties:
+        name:
+          type: string
+        label:
+          type: string
+        state:
+          $ref: '#/components/schemas/SatelliteProviderStateEnum'
+        detail:
+          type: string
+      required:
+      - detail
+      - label
+      - name
+      - state
     Provisional:
       type: object
       properties:
@@ -33008,6 +33287,16 @@ components:
         * `slight` - Légère
         * `strong` - Forte (taches blanches, croûtes)
         * `unknown` - Ne sait pas
+    SatelliteProviderStateEnum:
+      enum:
+      - active
+      - ready
+      - not_configured
+      type: string
+      description: |-
+        * `active` - active
+        * `ready` - ready
+        * `not_configured` - not_configured
     SchedulePreview:
       type: object
       properties:
@@ -35455,6 +35744,17 @@ components:
       - agents
       - hectares
       - producers
+    UsageDay:
+      type: object
+      properties:
+        day:
+          type: string
+          format: date
+        requests:
+          type: integer
+      required:
+      - day
+      - requests
     ValidationStatusEnum:
       enum:
       - draft
@@ -35658,6 +35958,88 @@ components:
             maxLength: 0
       required:
       - name
+    VegetationCycle:
+      type: object
+      properties:
+        crop:
+          type: string
+        sowing_date:
+          type: string
+          format: date
+          nullable: true
+        days_since_sowing:
+          type: integer
+          nullable: true
+      required:
+      - crop
+      - days_since_sowing
+      - sowing_date
+    VegetationPoint:
+      type: object
+      properties:
+        observed_on:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/VegetationPointStatusEnum'
+        days_since_sowing:
+          type: integer
+          nullable: true
+        ndvi_mean:
+          type: number
+          format: double
+          nullable: true
+        ndvi_p10:
+          type: number
+          format: double
+          nullable: true
+        ndvi_p90:
+          type: number
+          format: double
+          nullable: true
+        ndmi_mean:
+          type: number
+          format: double
+          nullable: true
+        ndwi_mean:
+          type: number
+          format: double
+          nullable: true
+        valid_pixel_pct:
+          type: number
+          format: double
+      required:
+      - days_since_sowing
+      - ndmi_mean
+      - ndvi_mean
+      - ndvi_p10
+      - ndvi_p90
+      - ndwi_mean
+      - observed_on
+      - status
+      - valid_pixel_pct
+    VegetationPointStatusEnum:
+      enum:
+      - usable
+      - cloudy
+      - too_small
+      - unconfirmed_outline
+      type: string
+      description: |-
+        * `usable` - Exploitable
+        * `cloudy` - Trop nuageuse
+        * `too_small` - Parcelle trop petite
+        * `unconfirmed_outline` - Contour à confirmer
+    VegetationStateEnum:
+      enum:
+      - drop
+      - stable
+      - no_image
+      type: string
+      description: |-
+        * `drop` - drop
+        * `stable` - stable
+        * `no_image` - no_image
     VerifyRequest:
       type: object
       properties:
@@ -35788,6 +36170,90 @@ components:
       - late
       - start_on
       - status
+    WatchItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        agroid:
+          type: string
+          nullable: true
+        local_name:
+          type: string
+        crop:
+          type: string
+        area_m2:
+          type: number
+          format: double
+          nullable: true
+        state:
+          $ref: '#/components/schemas/VegetationStateEnum'
+        observed_on:
+          type: string
+          format: date
+          nullable: true
+        status:
+          type: string
+          nullable: true
+        ndvi_mean:
+          type: number
+          format: double
+          nullable: true
+        ndmi_mean:
+          type: number
+          format: double
+          nullable: true
+        ndwi_mean:
+          type: number
+          format: double
+          nullable: true
+        valid_pixel_pct:
+          type: number
+          format: double
+          nullable: true
+        change_pct:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - agroid
+      - area_m2
+      - change_pct
+      - crop
+      - id
+      - local_name
+      - ndmi_mean
+      - ndvi_mean
+      - ndwi_mean
+      - observed_on
+      - state
+      - status
+      - valid_pixel_pct
+    WatchSummary:
+      type: object
+      properties:
+        tracked:
+          type: integer
+          description: Parcelles avec un cycle en cours.
+        drop:
+          type: integer
+          description: Vigueur en baisse d'au moins 15 %.
+        stable:
+          type: integer
+        no_image:
+          type: integer
+          description: Sans image fiable depuis plus de 15 jours.
+        last_pass:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - drop
+      - last_pass
+      - no_image
+      - stable
+      - tracked
     WaterAvailabilityEnum:
       enum:
       - year_round

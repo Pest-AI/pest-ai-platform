@@ -8,7 +8,19 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
-## Lot 44A — décembre 2026
+## Lot 44B — décembre 2026
+
+**Écrans de l'imagerie satellite : fiche AgroID, carte, accueil, console.**
+
+- Fiche AgroID : bloc « Végétation » (courbe de la campagne, NDVI / NDMI / NDWI, voisines,
+  passages nuageux, dernière image fiable). Ouvrir la fiche relance la recherche après 24 h.
+- Carte de la coopérative : couche « Végétation » et encart satellite du panneau AgroID.
+- Accueil : tuile « Parcelles à surveiller » (baisse de vigueur, stable, sans image fiable).
+- Console › Consommation et coûts : quota Copernicus, projection, état des calculs.
+- Nouvelles routes : `GET /parcels/{id}/vegetation/`, `GET /satellite/parcels/`,
+  `GET /platform/satellite/`.
+
+
 
 **Socle de l'imagerie satellite (ADR-0010), sans écran.**
 

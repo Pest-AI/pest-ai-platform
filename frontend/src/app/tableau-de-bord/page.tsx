@@ -18,6 +18,7 @@ import { CampaignJourney } from "@/components/campaign-journey";
 import { CampaignNow } from "@/components/campaign-now";
 import { StatusPill } from "@/components/list-toolbar";
 import { Card } from "@/components/ui/card";
+import { VegetationWatch } from "@/components/vegetation-watch";
 import { currentWorkspace, getApi } from "@/lib/api/client";
 import { getCampaignScope } from "@/lib/campaign";
 import { campaignJourney } from "@/lib/campaign-journey";
@@ -186,6 +187,10 @@ export default async function DashboardPage() {
   // Lot 21A : le contrat PEST AI de la coopérative (offre, échéance, limites, services).
   const contract = (
     await api.GET("/api/v1/organization/contract/", { params: { header } })
+  ).data;
+  // Lot 44B : parcelles suivies par satellite (tuile « Parcelles à surveiller »).
+  const vegetation = (
+    await api.GET("/api/v1/satellite/parcels/", { params: { header } })
   ).data;
   // Lot 21B : ce que le gérant surveille (demandes en attente, retards).
   const oversight = (
@@ -404,7 +409,9 @@ export default async function DashboardPage() {
                   Dont {late} en retard
                 </span>
               ) : null}
-              <span>Demandes d&apos;aide, récoltes à confirmer et diagnostics.</span>
+              <span>
+                Demandes d&apos;aide, récoltes à confirmer et diagnostics.
+              </span>
             </span>
           </span>
           <ArrowRight
@@ -446,6 +453,10 @@ export default async function DashboardPage() {
           <TileLink key={t.label} tile={t} />
         ))}
       </nav>
+
+      {vegetation && (vegetation.enabled || vegetation.summary.tracked) ? (
+        <VegetationWatch data={vegetation} className="mt-4" />
+      ) : null}
 
       <Onboarding steps={steps} />
 
