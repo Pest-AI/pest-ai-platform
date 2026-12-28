@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Globe, X } from "lucide-react";
+import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLocale, type Locale } from "@/i18n";
 
@@ -23,24 +23,56 @@ function remembered(): Locale | null {
   }
 }
 
-/** Bouton FR | EN : la langue active est surlignée, l'autre mène à la même page traduite. */
+/** Drapeaux dessinés en SVG : les émojis drapeaux ne s'affichent pas sous Windows. */
+function Flag({ locale, className }: { locale: Locale; className?: string }) {
+  const clip = `uk-${useId().replace(/:/g, "")}`;
+  if (locale === "fr")
+    return (
+      <svg viewBox="0 0 30 20" className={className} aria-hidden>
+        <rect width="10" height="20" fill="#0055A4" />
+        <rect x="10" width="10" height="20" fill="#FFFFFF" />
+        <rect x="20" width="10" height="20" fill="#EF4135" />
+      </svg>
+    );
+  return (
+    <svg viewBox="0 0 60 30" className={className} aria-hidden>
+      <clipPath id={clip}>
+        <path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z" />
+      </clipPath>
+      <path d="M0,0 v30 h60 v-30 z" fill="#012169" />
+      <path d="M0,0 L60,30 M60,0 L0,30" stroke="#FFFFFF" strokeWidth="6" />
+      <path
+        d="M0,0 L60,30 M60,0 L0,30"
+        clipPath={`url(#${clip})`}
+        stroke="#C8102E"
+        strokeWidth="4"
+      />
+      <path d="M30,0 v30 M0,15 h60" stroke="#FFFFFF" strokeWidth="10" />
+      <path d="M30,0 v30 M0,15 h60" stroke="#C8102E" strokeWidth="6" />
+    </svg>
+  );
+}
+
+/**
+ * Choix de la langue par drapeau : la langue active est mise en avant, l'autre mène à la même
+ * page traduite.
+ */
 export function LanguageSwitch({ other, tone }: { other: string; tone: "light" | "dark" }) {
   const locale = useLocale();
   const target: Locale = locale === "fr" ? "en" : "fr";
   const item = (l: Locale) => (
     <span
       className={cn(
-        "grid h-7 min-w-8 place-items-center rounded-full px-2 text-xs font-semibold",
+        "grid size-8 place-items-center rounded-full transition",
         l === locale
           ? tone === "light"
-            ? "bg-on-dark text-forest-deep"
-            : "bg-forest text-on-dark"
-          : tone === "light"
-            ? "text-on-dark-soft"
-            : "text-ink-soft",
+            ? "bg-on-dark/20 ring-2 ring-sun"
+            : "bg-paper ring-2 ring-leaf"
+          : "opacity-55 grayscale-[35%] group-hover:opacity-100 group-hover:grayscale-0",
       )}
+      title={l === "fr" ? "Français" : "English"}
     >
-      {l.toUpperCase()}
+      <Flag locale={l} className="h-[0.85rem] w-[1.3rem] rounded-[3px] shadow-sm" />
     </span>
   );
   return (
@@ -51,7 +83,7 @@ export function LanguageSwitch({ other, tone }: { other: string; tone: "light" |
       onClick={() => remember(target)}
       aria-label={target === "en" ? "View this page in English" : "Voir cette page en français"}
       className={cn(
-        "flex shrink-0 items-center gap-0.5 rounded-full p-1 transition-colors focus-visible:ring-2 focus-visible:ring-sun focus-visible:outline-none",
+        "group flex shrink-0 items-center gap-1 rounded-full p-1 transition-colors focus-visible:ring-2 focus-visible:ring-sun focus-visible:outline-none",
         tone === "light"
           ? "bg-on-dark/10 ring-1 ring-line-dark hover:bg-on-dark/15"
           : "bg-mist ring-1 ring-border hover:bg-folder",
@@ -83,10 +115,13 @@ export function LanguageSuggestion({ other }: { other: string | null }) {
   return (
     <div
       lang="en"
-      className="mx-auto mt-2 flex max-w-[34rem] items-center gap-3 rounded-full border border-border bg-paper py-1.5 pr-1.5 pl-4 text-sm shadow-[0_18px_40px_-24px_var(--forest-deep)] animate-in fade-in slide-in-from-top-2"
+      className="fixed inset-x-3 bottom-3 z-50 flex items-center gap-3 rounded-full border border-border bg-paper py-1.5 pr-1.5 pl-4 text-sm shadow-[0_18px_40px_-20px_var(--forest-deep)] animate-in fade-in slide-in-from-bottom-2 sm:static sm:mx-auto sm:mt-2 sm:max-w-[34rem] sm:slide-in-from-top-2"
     >
-      <Globe className="size-4 shrink-0 text-leaf" aria-hidden />
-      <span className="min-w-0 flex-1 text-forest">This page is available in English.</span>
+      <Flag locale="en" className="h-3 w-[1.1rem] shrink-0 rounded-[2px]" />
+      <span className="min-w-0 flex-1 truncate text-forest">
+        <span className="sm:hidden">English version</span>
+        <span className="hidden sm:inline">This page is available in English.</span>
+      </span>
       <Link
         to={other as "/"}
         hrefLang="en"

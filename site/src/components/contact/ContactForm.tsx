@@ -84,11 +84,14 @@ function Field({
 export function ContactForm({
   variant = "full",
   defaultSubject,
+  defaultEmail,
   offer,
   idPrefix = "contact",
 }: {
   variant?: "full" | "compact";
   defaultSubject?: string;
+  /** Adresse déjà saisie dans le haut de l'accueil. */
+  defaultEmail?: string;
   /** Offre choisie sur la page /offres. */
   offer?: OfferId;
   idPrefix?: string;
@@ -195,6 +198,7 @@ export function ContactForm({
           <input
             id={id("email")}
             name="email"
+            defaultValue={defaultEmail}
             type="email"
             inputMode="email"
             autoComplete="email"
