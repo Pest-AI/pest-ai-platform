@@ -148,12 +148,11 @@ const SOLUTION_PAGES = [
 
 type Top = { id: string; label: Tx; to?: Page };
 const TOP: Top[] = [
+  { id: "a-propos", label: bi("À propos", "About"), to: "/about" },
   { id: "produit", label: bi("Produit", "Product"), to: "/produit" },
   { id: "solutions", label: "Solutions" },
   { id: "offres", label: bi("Offres", "Plans"), to: "/offres" },
   { id: "ressources", label: bi("Ressources", "Resources"), to: "/ressources" },
-  { id: "a-propos", label: bi("À propos", "About"), to: "/about" },
-  { id: "contact", label: "Contact", to: "/contact" },
 ];
 
 function activeId(pathname: string) {
@@ -398,14 +397,14 @@ export function Nav() {
           <Link
             to={lp("/contact")}
             search={{ motif: "demo" }}
-            className="group relative hidden h-12 items-center gap-2 overflow-hidden rounded-full bg-leaf pr-1.5 pl-5 text-sm font-semibold text-on-dark shadow-pill transition-colors duration-300 hover:bg-sun hover:text-sun-foreground sm:inline-flex"
+            className="group relative hidden h-12 items-center gap-2 overflow-hidden rounded-full bg-sun pr-1.5 pl-5 text-sm font-semibold text-sun-foreground shadow-pill transition-[filter,transform] duration-300 hover:-translate-y-0.5 hover:brightness-105 sm:inline-flex"
           >
             <span
               aria-hidden
               className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-on-dark/30 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-[320%]"
             />
             <span className="relative">{tr("Demander une démo", "Book a demo")}</span>
-            <span className="relative grid h-9 w-9 place-items-center rounded-full bg-on-dark/15 transition-transform duration-300 group-hover:rotate-45">
+            <span className="relative grid h-9 w-9 place-items-center rounded-full bg-forest-deep text-sun transition-transform duration-300 group-hover:rotate-45">
               <ArrowUpRight className="h-4 w-4" />
             </span>
           </Link>
@@ -510,6 +509,9 @@ export function Nav() {
           className="mx-auto mt-2 flex max-h-[calc(100dvh-6.5rem)] max-w-[84rem] flex-col overflow-y-auto rounded-[1.75rem] border border-border bg-paper shadow-[0_30px_60px_-30px_var(--forest-deep)] animate-in fade-in slide-in-from-top-2 lg:hidden"
         >
           <div className="p-2">
+            <MobileRow to="/about" on={active === "a-propos"}>
+              {tr("À propos", "About")}
+            </MobileRow>
             <MobileRow to="/produit" on={active === "produit"}>
               {tr("Produit", "Product")}
             </MobileRow>
@@ -559,23 +561,12 @@ export function Nav() {
             <MobileRow to="/ressources" on={active === "ressources"}>
               {tr("Ressources", "Resources")}
             </MobileRow>
-            <MobileRow to="/about" on={active === "a-propos"}>
-              {tr("À propos", "About")}
-            </MobileRow>
-            <MobileRow to="/contact" on={active === "contact"}>
-              Contact
-            </MobileRow>
           </div>
           <div className="sticky bottom-0 mt-auto border-t border-border bg-paper p-3">
-            {other && (
-              <div className="mb-3 flex justify-center">
-                <LanguageSwitch other={other} tone="dark" />
-              </div>
-            )}
             <Link
               to={lp("/contact")}
               search={{ motif: "demo" }}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-leaf font-semibold text-on-dark shadow-pill transition-colors hover:bg-forest"
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-sun font-semibold text-sun-foreground shadow-pill transition hover:brightness-105"
             >
               {tr("Demander une démo", "Book a demo")} <ArrowUpRight className="h-5 w-5" />
             </Link>
