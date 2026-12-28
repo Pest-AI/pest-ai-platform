@@ -7,6 +7,9 @@ import {
   Download,
   FileText,
   Gauge,
+  Map as MapIcon,
+  Target,
+  Satellite,
   Inbox,
   Send,
   Umbrella,
@@ -14,6 +17,7 @@ import {
   Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { FinCarte, FinObjectifs, FinSinistreMap, FinVerification } from "./FilmSatScreens";
 import {
   Band,
   Bar,
@@ -42,7 +46,15 @@ import {
  */
 
 export type FinScreen =
-  "portefeuille" | "demandes" | "dossier" | "echeancier" | "sinistre" | "automatisations";
+  | "carte"
+  | "objectifs"
+  | "portefeuille"
+  | "demandes"
+  | "dossier"
+  | "verification"
+  | "echeancier"
+  | "sinistre"
+  | "automatisations";
 
 export type FinState = {
   screen: FinScreen;
@@ -51,12 +63,22 @@ export type FinState = {
   step?: number;
   rules?: number;
   toast?: boolean;
+  /** Sinistre : passage satellite affiché sur la carte, avant l'ouverture du dossier. */
+  pass?: number;
+  /** Carte du portefeuille : filtre, crédit ouvert, report proposé. Objectifs : scénario. */
+  crops?: ("riz" | "tomate" | "oignon")[] | null;
+  open?: boolean;
+  done?: boolean;
+  scenario?: boolean;
 };
 
 const NAV: NavItem[] = [
-  { id: "portefeuille", label: "Portefeuille", icon: Briefcase },
+  { id: "carte", label: "Carte du portefeuille", icon: MapIcon },
+  { id: "objectifs", label: "Prévision et objectifs", icon: Target },
+  { id: "portefeuille", label: "Tableau de bord", icon: Briefcase },
   { id: "demandes", label: "Demandes de crédit", icon: Inbox },
   { id: "dossier", label: "Dossiers et score", icon: Gauge },
+  { id: "verification", label: "Vérification satellite", icon: Satellite },
   { id: "echeancier", label: "Échéanciers", icon: CalendarClock },
   { id: "sinistre", label: "Sinistres", icon: Umbrella },
   { id: "automatisations", label: "Automatisations", icon: Workflow },
@@ -81,11 +103,17 @@ export function FilmFinance(s: FinState) {
       initials="MF"
       bell={Boolean(s.toast)}
     >
+      {s.screen === "carte" && (
+        <FinCarte crops={s.crops ?? null} open={Boolean(s.open)} done={Boolean(s.done)} />
+      )}
+      {s.screen === "objectifs" && <FinObjectifs scenario={Boolean(s.scenario)} />}
       {s.screen === "portefeuille" && <Portefeuille />}
       {s.screen === "demandes" && <Demandes selected={Boolean(s.selected)} />}
       {s.screen === "dossier" && <Dossier step={s.step ?? 0} />}
       {s.screen === "echeancier" && <Echeancier />}
-      {s.screen === "sinistre" && <Sinistre step={s.step ?? 0} />}
+      {s.screen === "verification" && <FinVerification step={s.step ?? 0} />}
+      {s.screen === "sinistre" &&
+        (s.step ? <Sinistre step={s.step} /> : <FinSinistreMap pass={s.pass ?? 0} />)}
       {s.screen === "automatisations" && <Automatisations rules={s.rules ?? 0} />}
     </Shell>
   );

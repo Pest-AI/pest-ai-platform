@@ -97,6 +97,41 @@ export const FILM_EN: Record<string, string> = {
   "Chaque parcelle suivie.": "Every plot tracked.",
   "Chaque producteur finançable.": "Every farmer bankable.",
   "De la parcelle au crédit, avec des preuves.": "From the plot to credit, with evidence.",
+  "Régie et producteurs sous contrat sur une même carte. On filtre par culture, on voit les volumes, et ce qui demande votre attention aujourd'hui.":
+    "Your own estates and contract farmers on one map. Filter by crop, see the volumes, and what needs your attention today.",
+  Risques: "Risks",
+  "Les risques classés, avec quoi faire": "Risks ranked, with what to do",
+  "Satellite, météo à 10 jours et visites des agents : chaque risque est chiffré en tonnes, avec sa recommandation. Un clic l'applique à toutes les parcelles concernées. Module en préparation.":
+    "Satellite, 10-day weather and agent visits: every risk is sized in tonnes, with its recommendation. One click applies it to every plot concerned. Module in preparation.",
+  Objectifs: "Targets",
+  "Prévision face à vos objectifs": "Forecast against your targets",
+  "Le volume prévu, zone par zone, face à l'objectif fixé. Activez les actions recommandées : la prévision remonte de 93 % à 98 % de l'objectif. Module en préparation.":
+    "Forecast volume, area by area, against the target you set. Turn on the recommended actions: the forecast rises from 93% to 98% of target. Module in preparation.",
+  "Récolter au rythme de l'usine": "Harvest at the plant's pace",
+  "La carte des dates de récolte estimées montre la semaine qui sature l'usine. Un clic lisse le planning, réserve les camions et prévient les coopératives. Module en préparation.":
+    "The estimated harvest-date map shows the week that overloads the plant. One click smooths the schedule, books the trucks and notifies the cooperatives. Module in preparation.",
+  "Chaque crédit, sur sa parcelle": "Every loan, on its plot",
+  "Le portefeuille sur la carte, coloré par risque de remboursement. On filtre, on ouvre le crédit le plus urgent : vigueur en baisse, récolte après l'échéance, et la recommandation. Module en préparation.":
+    "The portfolio on the map, coloured by repayment risk. Filter, open the most urgent loan: falling vigour, harvest after the due date, and the recommendation. Module in preparation.",
+  "Le recouvrement, prévu par la récolte": "Collections, forecast from the harvest",
+  "Les encaissements attendus, mois par mois, face à vos objectifs. Recalez les échéances sur les dates de récolte : le remboursement prévu passe de 94 % à 97 %. Module en préparation.":
+    "Expected repayments, month by month, against your targets. Align due dates with harvest dates: forecast repayment rises from 94% to 97%. Module in preparation.",
+  "Votre bassin, vu du ciel": "Your sourcing area, seen from above",
+  "Régie et producteurs sous contrat sur une même carte : surfaces mesurées, volumes prévus, et ce qui demande votre attention aujourd'hui.":
+    "Your own estates and contract farmers on one map: measured areas, forecast volumes, and what needs your attention today.",
+  "Le satellite voit la parcelle décrocher": "Satellite spots the plot falling behind",
+  "Une nouvelle image tous les cinq jours. La couche vigueur montre le casier C5 qui faiblit, passage après passage, avant que ça se voie au champ. Module en préparation.":
+    "A new image every five days. The crop vigour layer shows block C5 weakening, pass after pass, before it shows in the field. Module in preparation.",
+  Action: "Action",
+  "Agir à temps, au bon endroit": "Act in time, in the right place",
+  "Vigueur, stress hydrique, rendement en jeu : l'analyse propose une action. Un clic envoie la mission et la prévision du bassin se met à jour.":
+    "Vigour, water stress, yield at stake: the analysis proposes an action. One click sends the task and the area forecast updates.",
+  Vérification: "Verification",
+  "La parcelle vérifiée sans déplacement": "The plot verified without a field trip",
+  "L'image satellite confirme que la parcelle existe, sa surface, la culture et les saisons cultivées. Une visite terrain évitée par dossier. Module en préparation.":
+    "Satellite imagery confirms the plot exists, its area, the crop and the seasons farmed. One field visit saved per loan file. Module in preparation.",
+  "La carte du stress hydrique montre la sécheresse avant les déclarations. Le dossier se monte : indice de pluie, déclarations avec photos, visites de constat. Module en préparation.":
+    "The water-stress map shows the drought before farmers report it. The claim file builds itself: rainfall index, reports with photos, inspection visits. Module in preparation.",
   Bassin: "Sourcing",
   "Bassin d'approvisionnement": "Sourcing area",
   "Tous vos producteurs sous contrat en un coup d'œil : surfaces mesurées, volume prévu, déjà collecté, et ce qui demande votre attention.":
