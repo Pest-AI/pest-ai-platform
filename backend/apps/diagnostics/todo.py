@@ -52,6 +52,7 @@ class TodoItemSerializer(serializers.Serializer):
             "itineraries_to_validate",
             "late_tasks",
             "tasks",
+            "satellite_signals",
         ]
     )
     title = serializers.CharField()
@@ -397,6 +398,37 @@ def _tasks(user) -> list[dict]:
     return items
 
 
+def _satellite(user) -> list[dict]:
+    """Lot 44C : alertes satellite en attente dans son périmètre (urgent si l'une l'est)."""
+    if not knowledge_access(user).manage:
+        return []
+    from apps.satellite.models import SignalReview, VegetationSignal
+    from apps.satellite.review import signal_scope
+
+    pending = signal_scope(
+        user, VegetationSignal.objects.filter(review_status=SignalReview.PENDING)
+    )
+    n = pending.count()
+    if not n:
+        return []
+    urgent = pending.filter(severity="urgent").count()
+    return [
+        _item(
+            "urgent" if urgent else "week",
+            "satellite_signals",
+            f"{n} {_plural(n, 'alerte satellite', 'alertes satellite')} à valider",
+            (
+                f"dont {urgent} {_plural(urgent, 'urgente', 'urgentes')}"
+                if urgent
+                else "mode observation : rien ne part sans vous"
+            ),
+            count=n,
+            action="Examiner",
+            href="/agronome/satellite",
+        )
+    ]
+
+
 def todo(user) -> dict:
     profile = AgronomistProfile.objects.filter(user=user).prefetch_related("crops", "zones").first()
     leads = list(
@@ -411,6 +443,7 @@ def todo(user) -> dict:
         + _diagnostics(user, lead_orgs)
         + _cooperatives(leads)
         + _references(user, profile, leads)
+        + _satellite(user)
     )
     rank = {level: i for i, level in enumerate(LEVELS)}
     # Tri stable : niveau d'abord, l'ordre d'ajout ensuite (le plus pressé en premier).

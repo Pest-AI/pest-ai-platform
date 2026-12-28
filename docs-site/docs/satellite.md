@@ -29,8 +29,39 @@ ont une image fiable le même jour : aucune parcelle d'une autre organisation n'
 **Rattrapage à l'ouverture** : ouvrir la fiche relance la recherche si la dernière date de plus
 de 24 h (toute la campagne, 60 jours au plus, à la première ouverture).
 
-La fourchette normale de chaque culture s'affichera quand les agronomes auront validé le
-référentiel des courbes (lot 44C) ; d'ici là, aucun écran ne dit « normal » ou « anormal ».
+## Courbes et règles (lot 44C)
+
+**Courbes de végétation** (`/api/v1/satellite/curves/`) : fourchette normale du NDVI par jour
+depuis le semis, pour une culture, une zone agro-écologique et une saison (vides = toutes). Un
+agronome PEST AI propose ou corrige une courbe « proposée » ; un agronome principal la **valide**
+(elle remplace la courbe validée de même culture, zone et saison) ou la retire. Seule une courbe
+validée sert au moteur et s'affiche sur la fiche. Une proposition de départ pour le riz irrigué,
+tirée de la littérature, attend la relecture des agronomes.
+
+**Moteur de règles** (mode observation) : après chaque calcul, la plus récente des nouvelles
+images fiables (moins de 10 jours) passe les règles actives. Une image nuageuse ou trop petite
+n'est jamais évaluée ; un contour non relevé au GPS met la confiance à « faible ».
+
+| Règle | Déclencheur (seuils proposés, à valider) |
+|---|---|
+| R1 Levée faible | Jours 20–35 : NDVI sous la fourchette normale ou 25 % sous les voisines |
+| R2 Stress hydrique | Jours 20–90 : NDVI qui progresse de 2 % au plus et NDMI ≤ 0,05 ; « urgent » après 10 jours secs |
+| R3 Chute brutale | NDVI en baisse d'au moins 20 % entre deux passages à moins de 15 jours ; « urgent » à 30 % |
+| R4 Retard de développement | Jours 30–70 : sous la fourchette normale, ou 20 % sous les voisines sur deux passages |
+| R5 Hétérogénéité | Jour 30 et plus : p90 − p10 ≥ 0,3 avec un NDVI moyen ≥ 0,3 |
+| R6 Maturité | Récolte dans 21 jours (ou jour 90 sans date) et NDVI 10 % sous son maximum |
+| R7 Pas d'activité | Jour 45 et plus : NDVI maximum < 0,25 sur au moins deux passages |
+
+Les seuils vivent dans le référentiel (`/api/v1/satellite/rules/`) : un agronome principal les
+modifie et les marque « validés » sans nouvelle version du code. Une même règle ne se répète pas
+sur un cycle pendant sa période de repos.
+
+**Revue** (`/api/v1/satellite/signals/`) : chaque constat porte une gravité, une confiance, les
+éléments croisés (voisines, courbe, météo enregistrée, diagnostics) et l'action proposée.
+L'agronome référent de la coopérative (ou un principal) le **valide** ou le **rejette** avec un
+motif (nuage mal masqué, contour faux, normal pour la variété, déjà traité, autre). Rien ne part
+au producteur : l'envoi des conseils validés vient au lot 44D. Les alertes en attente
+apparaissent dans « À faire » de l'agronome.
 
 ## Ce qui est mesuré
 

@@ -145,6 +145,23 @@ def store_observations(
     return created
 
 
+EVALUATE_WITHIN_DAYS = 10  # un passage plus ancien (rattrapage d'historique) n'alerte pas
+
+
+def evaluate_latest(created: list, today: date) -> list:
+    """Lot 44C : passe le moteur de règles sur la plus récente des nouvelles observations
+    fiables, si elle date de moins de 10 jours."""
+    from apps.satellite import engine
+
+    reliable = [o for o in created if o.status in engine.RELIABLE and o.ndvi_mean is not None]
+    if not reliable:
+        return []
+    latest = max(reliable, key=lambda o: o.observed_on)
+    if (today - latest.observed_on).days > EVALUATE_WITHIN_DAYS:
+        return []
+    return engine.evaluate(latest, today)
+
+
 def _mark_fetch(target: Target, *, error: str = "") -> None:
     now = timezone.now()
     values = {"attempted_at": now, "error": error[:300]}
@@ -198,6 +215,7 @@ def refresh(
         record_usage(usage, requests=1, units=provider.estimate_units(sample, len(found)))
         run.requests += 1
         created = store_observations(target, found, provider.name)
+        run.signals_created += len(evaluate_latest(created, today))
         run.observations_created += len(created)
         run.usable += sum(o.status != ObservationStatus.CLOUDY for o in created)
         run.cloudy += sum(o.status == ObservationStatus.CLOUDY for o in created)

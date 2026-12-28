@@ -64,6 +64,8 @@ export const KNOWLEDGE_TABS: NavTab[] = [
   { label: "Doses de sol", href: "/connaissances/doses-sol" },
   { label: "Communes", href: "/connaissances/communes" },
   { label: "Produits homologués", href: "/connaissances/produits" },
+  // Lot 44C : courbes de végétation et seuils des règles satellite.
+  { label: "Satellite", href: "/connaissances/satellite" },
 ];
 
 const RESEARCH_TABS: NavTab[] = [
@@ -141,9 +143,11 @@ export const AGRONOMY_NAV: NavSection[] = [
         label: "À faire",
         icon: "check",
         href: "/agronome",
-        match: ["/agronome/programme", "/agronome/cultures"],
+        match: ["/agronome/programme", "/agronome/cultures", "/agronome/satellite"],
         tabs: [
           { label: "À faire", href: "/agronome" },
+          // Lot 44C : constats du moteur satellite, à valider ou rejeter (mode observation).
+          { label: "Alertes satellite", href: "/agronome/satellite" },
           // Lot 41 : l'agenda des tâches, et les cultures confiées (tout leur référentiel).
           { label: "Mon agenda", href: "/agronome/programme" },
           { label: "Mes cultures", href: "/agronome/cultures" },

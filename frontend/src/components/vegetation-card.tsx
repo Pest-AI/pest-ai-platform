@@ -22,6 +22,7 @@ const H = 220;
 const PAD = { left: 36, right: 12, top: 12, bottom: 28 };
 const PARCEL = "#b42318";
 const NEIGHBORS = "#3a9442";
+const BAND = "#d6ecd8";
 const CLOUD = "#9aa89f";
 /** Échelle fixe de chaque indice : la courbe se lit sans ré-étalonnage d'une parcelle à l'autre. */
 const RANGE: Record<VegetationIndex, [number, number]> = {
@@ -79,6 +80,18 @@ function Chart({
           .join(" ")
       : "";
   const ticks = [lo, (lo + hi) / 2, hi];
+  // Fourchette normale (courbe validée) : jours depuis le semis → dates.
+  const band =
+    index === "ndvi" && sowing !== null && data.reference.length > 1
+      ? [
+          ...data.reference.map(
+            (r) => `${x(sowing + r.day * 86400000)},${y(r.high)}`,
+          ),
+          ...[...data.reference]
+            .reverse()
+            .map((r) => `${x(sowing + r.day * 86400000)},${y(r.low)}`),
+        ].join(" ")
+      : "";
   const shown = hover !== null ? good[hover] : null;
 
   return (
@@ -132,6 +145,7 @@ function Chart({
         >
           Aujourd&apos;hui
         </text>
+        {band ? <polygon points={band} fill={BAND} opacity="0.8" /> : null}
         {near ? (
           <polyline
             points={near}
@@ -216,6 +230,16 @@ function Chart({
             {data.neighbors.length
               ? "Voisines : même culture, semis à 10 jours près, moins de 5 km"
               : "Voisines : pas encore 3 parcelles comparables"}
+          </span>
+        ) : null}
+        {band ? (
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              className="h-2.5 w-5 rounded-sm"
+              style={{ backgroundColor: BAND }}
+              aria-hidden
+            />
+            Fourchette normale (référentiel validé)
           </span>
         ) : null}
         <span className="inline-flex items-center gap-1.5">
@@ -379,11 +403,60 @@ export function VegetationCard({ data }: { data: ParcelVegetation }) {
         <p className="mt-4 flex items-start gap-2 rounded-xl bg-surface px-3 py-2.5 text-[12px] text-muted">
           <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           {data.source}. De juillet à septembre, les nuages rendent les images
-          rares : la fiche garde alors la dernière image fiable. La fourchette
-          normale de la culture s&apos;affichera quand les agronomes auront
-          validé le référentiel.
+          rares : la fiche garde alors la dernière image fiable.
+          {data.reference_available
+            ? " La fourchette normale vient du référentiel validé par les agronomes."
+            : " La fourchette normale de la culture s'affichera quand les agronomes auront validé sa courbe."}
         </p>
       </Card>
+
+      {data.signals.length ? <Signals signals={data.signals} /> : null}
     </div>
+  );
+}
+
+const SIGNAL_TONE: Record<string, string> = {
+  urgent: "border-danger/40 bg-danger-bg",
+  important: "border-gold bg-gold-soft/50",
+  watch: "border-line bg-surface",
+};
+
+/** Lot 44C : constats du moteur sur la campagne (les alertes rejetées n'y sont pas). */
+function Signals({ signals }: { signals: ParcelVegetation["signals"] }) {
+  return (
+    <Card className="rounded-2xl p-5 lg:col-span-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-[16px] font-semibold">Constats de la campagne</h2>
+        <p className="text-[12px] text-muted">
+          Gardés dans la mémoire de l&apos;AgroID · relus par l&apos;agronome
+          référent
+        </p>
+      </div>
+      <ul className="mt-3 space-y-2">
+        {signals.map((s) => (
+          <li
+            key={s.id}
+            className={cn(
+              "flex flex-wrap items-start justify-between gap-2 rounded-xl border px-4 py-3",
+              SIGNAL_TONE[s.severity] ?? SIGNAL_TONE.watch,
+            )}
+          >
+            <span className="min-w-0">
+              <span className="block text-[14px] font-semibold">
+                {shortDate(s.observed_on)} · {s.rule_name}
+              </span>
+              <span className="block text-[12.5px] text-muted">
+                {s.finding}
+              </span>
+            </span>
+            <span className="shrink-0 text-[12.5px] font-semibold">
+              {s.review_status === "validated"
+                ? "Validé par l'agronome"
+                : "À valider par l'agronome"}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
