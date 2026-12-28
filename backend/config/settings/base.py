@@ -74,6 +74,7 @@ LOCAL_APPS = [
     "apps.insights",
     "apps.geo",
     "apps.weather",
+    "apps.satellite",
     "apps.messaging",
     "apps.agenda",
     "apps.producer_space",
@@ -397,6 +398,19 @@ ITINERARY_USE_DRAFTS = env.bool("ITINERARY_USE_DRAFTS", default=DIAGNOSTIC_USE_D
 # l'abonnement commercial (clé saisie dans Render, jamais dans le code).
 WEATHER_FETCH = env.bool("WEATHER_FETCH", default=True)
 OPEN_METEO_API_KEY = env("OPEN_METEO_API_KEY", default="")
+# Lot 44 (ADR-0010) : imagerie satellite. Fournisseur vide = service désactivé. Identifiants
+# Copernicus et secret de la tâche interne saisis dans Render, jamais dans le code.
+SATELLITE_PROVIDER = env("SATELLITE_PROVIDER", default="")
+COPERNICUS_CLIENT_ID = env("COPERNICUS_CLIENT_ID", default="")
+COPERNICUS_CLIENT_SECRET = env("COPERNICUS_CLIENT_SECRET", default="")
+SATELLITE_REFRESH_SECRET = env("SATELLITE_REFRESH_SECRET", default="")
+SATELLITE_MONTHLY_REQUESTS = env.int("SATELLITE_MONTHLY_REQUESTS", default=10000)
+SATELLITE_MONTHLY_UNITS = env.int("SATELLITE_MONTHLY_UNITS", default=10000)
+SATELLITE_ALERT_PCT = env.int("SATELLITE_ALERT_PCT", default=75)
+SATELLITE_STOP_PCT = env.int("SATELLITE_STOP_PCT", default=90)
+SATELLITE_MIN_VALID_PCT = env.int("SATELLITE_MIN_VALID_PCT", default=70)
+SATELLITE_MIN_VALID_PIXELS = env.int("SATELLITE_MIN_VALID_PIXELS", default=20)
+SATELLITE_STALE_HOURS = env.int("SATELLITE_STALE_HOURS", default=24)
 # Lot 7 : lecture vocale ADIA (clé saisie dans Render, jamais côté client) et wolof en brouillon.
 ADIA_API_KEY = env("ADIA_API_KEY", default="")
 ADIA_TTS_VOICE = env("ADIA_TTS_VOICE", default="marietou")

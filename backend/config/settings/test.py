@@ -20,6 +20,11 @@ SILENCED_SYSTEM_CHECKS = ["gis.W001"]
 WEATHER_FETCH = False
 OPEN_METEO_API_KEY = ""
 ADIA_API_KEY = ""
+# Lot 44 : aucun appel à Copernicus pendant les tests (fournisseurs simulés).
+SATELLITE_PROVIDER = ""
+COPERNICUS_CLIENT_ID = ""
+COPERNICUS_CLIENT_SECRET = ""
+SATELLITE_REFRESH_SECRET = ""
 
 # Lot 17 : SMS envoyés dans la même requête, jamais à Orange.
 SMS_MODE = "inline"
