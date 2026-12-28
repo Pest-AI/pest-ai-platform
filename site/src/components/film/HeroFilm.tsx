@@ -4,6 +4,9 @@ import { cn } from "@/lib/utils";
 import { FEATURED, type Crop } from "@/components/tour/geo";
 import { FilmDesktop, type DeskState } from "./FilmDesktop";
 import { FilmOng, type OngState } from "./FilmOng";
+import { FilmAgro, type AgroState } from "./FilmAgro";
+import { FilmFinance, type FinState } from "./FilmFinance";
+import { FilmInstitutions, type InstState } from "./FilmInstitutions";
 import { useI18n } from "@/i18n";
 import { FILM_EN } from "./filmText";
 
@@ -14,7 +17,13 @@ import { FILM_EN } from "./filmText";
  */
 
 /** Ce que montre l'ordinateur : une capture du vrai Web OS, ou la carte satellite animée. */
-type Desk = { img: string } | { map: DeskState } | { ong: OngState };
+type Desk =
+  | { img: string }
+  | { map: DeskState }
+  | { ong: OngState }
+  | { agro: AgroState }
+  | { fin: FinState }
+  | { inst: InstState };
 /** Ce que montre le téléphone : une capture de la vraie application. */
 type Frame = { desk: Desk; phone: string; end: boolean };
 
@@ -507,6 +516,466 @@ const actsOf = (SCENES: Scene[]) =>
     return acc;
   }, []);
 
+/** Film de la page Agro-industriels : l'espace agro-industrie, du bassin aux paiements. */
+const agro = (a: AgroState, end = false): Frame => ({ desk: { agro: a }, phone: "", end });
+
+export const AGRO_SCENES: Scene[] = [
+  {
+    act: "Bassin",
+    title: "Votre bassin, vu du ciel",
+    text: "Régie et producteurs sous contrat sur une même carte. On filtre par culture, on voit les volumes, et ce qui demande votre attention aujourd'hui.",
+    focus: "web",
+    ms: 9500,
+    frame: (t) =>
+      agro({
+        screen: "bassin",
+        crops: t > 3300 && t < 5900 ? ["tomate"] : null,
+        alert: t > 8100,
+      }),
+    cursor: [
+      { at: 500, to: at(0.4, 0.55) },
+      { at: 1900, to: { el: "filtre-tomate" }, click: 3150 },
+      { at: 4600, to: { el: "filtre-tout" }, click: 5750 },
+      { at: 6700, to: { el: "alerte-c5" }, click: 7950 },
+    ],
+  },
+  {
+    act: "Satellite",
+    title: "Une parcelle qui décroche, repérée tôt",
+    text: "Les images satellite montrent le casier C5 qui faiblit avant que ça se voie au champ. L'analyse chiffre le rendement en jeu ; un clic envoie la mission. Module en préparation.",
+    focus: "web",
+    ms: 11500,
+    frame: (t) =>
+      agro({
+        screen: "satellite",
+        mode: "vegetation",
+        pass: pick(t, [
+          [0, 0],
+          [900, 1],
+          [1800, 2],
+          [2700, 3],
+          [3600, 4],
+          [4500, 5],
+        ]),
+        analysis: t > 5900,
+        sent: t > 9000,
+      }),
+    cursor: [
+      { at: 400, to: at(0.5, 0.88) },
+      { at: 4700, to: at(0.52, 0.5), click: 5750 },
+      { at: 7300, to: { el: "envoyer-mission" }, click: 8850 },
+    ],
+  },
+
+  {
+    act: "Risques",
+    title: "Les risques classés, avec quoi faire",
+    text: "Satellite, météo à 10 jours et visites des agents : chaque risque est chiffré en tonnes, avec sa recommandation. Un clic l'applique à toutes les parcelles concernées. Module en préparation.",
+    focus: "web",
+    ms: 11000,
+    frame: (t) =>
+      agro({
+        screen: "risques",
+        open: pick(t, [
+          [0, -1],
+          [1950, 0],
+          [7750, 2],
+        ]),
+        applied: t > 4750 && t < 7750,
+      }),
+    cursor: [
+      { at: 400, to: { el: "risque-0" }, click: 1800 },
+      { at: 3200, to: { el: "appliquer-0" }, click: 4600 },
+      { at: 6300, to: { el: "risque-2" }, click: 7600 },
+      { at: 8600, to: at(0.4, 0.5) },
+    ],
+  },
+  {
+    act: "Objectifs",
+    title: "Prévision face à vos objectifs",
+    text: "Le volume prévu, zone par zone, face à l'objectif fixé. Activez les actions recommandées : la prévision remonte de 93 % à 98 % de l'objectif. Module en préparation.",
+    focus: "web",
+    ms: 10500,
+    frame: (t) =>
+      agro({
+        screen: "objectifs",
+        scenario: t > 4000,
+        crops: t > 7100 ? ["riz"] : null,
+      }),
+    cursor: [
+      { at: 500, to: at(0.82, 0.25) },
+      { at: 2500, to: { el: "scenario" }, click: 3850 },
+      { at: 5600, to: { el: "filtre-riz" }, click: 6950 },
+    ],
+  },
+  {
+    act: "Récolte",
+    title: "Récolter au rythme de l'usine",
+    text: "La carte des dates de récolte estimées montre la semaine qui sature l'usine. Un clic lisse le planning, réserve les camions et prévient les coopératives. Module en préparation.",
+    focus: "web",
+    ms: 10000,
+    frame: (t) =>
+      agro({
+        screen: "recolte",
+        week: t > 2600 ? 2 : -1,
+        applied: t > 6600,
+      }),
+    cursor: [
+      { at: 500, to: at(0.4, 0.5) },
+      { at: 1300, to: { el: "semaine-2" }, click: 2450 },
+      { at: 5000, to: { el: "lisser" }, click: 6450 },
+    ],
+  },
+  {
+    act: "Collecte",
+    title: "Réception et pesée",
+    text: "À l'usine, on scanne la carte AgroID, la bascule pèse et la qualité est contrôlée. Le lot est créé, rattaché à ses parcelles.",
+    focus: "web",
+    ms: 10000,
+    frame: (t) =>
+      agro({
+        screen: "collecte",
+        step: pick(t, [
+          [0, 0],
+          [2200, 1],
+          [4400, 2],
+          [6800, 3],
+        ]),
+        toast: t > 6800,
+      }),
+    cursor: [
+      { at: 400, to: { el: "scanner" }, click: 2050 },
+      { at: 3000, to: at(0.75, 0.45) },
+      { at: 5200, to: { el: "valider-pesee" }, click: 6650 },
+    ],
+  },
+  {
+    act: "Traçabilité",
+    title: "Traçabilité du lot",
+    text: "Pour chaque lot : les parcelles d'origine, les semences, les traitements validés par l'agronome. Le certificat d'origine se télécharge en PDF.",
+    focus: "web",
+    ms: 10000,
+    frame: (t) =>
+      agro({
+        screen: "lot",
+        step: pick(t, [
+          [0, 0],
+          [4200, 1],
+          [5600, 2],
+        ]),
+      }),
+    cursor: [
+      { at: 500, to: at(0.25, 0.35) },
+      { at: 2600, to: { el: "certificat" }, click: 4050 },
+      { at: 6500, to: at(0.78, 0.55) },
+    ],
+  },
+  {
+    act: "Automatisations",
+    title: "Les tâches qui se font toutes seules",
+    text: "Une pesée validée calcule le paiement, un retard de semis prévient l'agent, le point des volumes part chaque lundi. Module en préparation.",
+    focus: "web",
+    ms: 10000,
+    frame: (t) =>
+      agro({
+        screen: "automatisations",
+        rules: pick(t, [
+          [0, 1],
+          [1900, 2],
+          [3700, 3],
+          [5500, 4],
+          [7200, 5],
+        ]),
+      }),
+    cursor: [
+      { at: 400, to: { el: "regle-1" }, click: 1750 },
+      { at: 2300, to: { el: "regle-2" }, click: 3550 },
+      { at: 4100, to: { el: "regle-3" }, click: 5350 },
+      { at: 5900, to: { el: "regle-4" }, click: 7050 },
+    ],
+  },
+  {
+    act: "Paiements",
+    title: "Payer à partir des pesées",
+    text: "Le lot de paiements se prépare seul, avances d'intrants déduites. Après validation, chaque producteur est payé et prévenu par SMS. Module en préparation.",
+    focus: "web",
+    ms: 11000,
+    frame: (t) =>
+      agro(
+        {
+          screen: "paiements",
+          step: pick(t, [
+            [0, 0],
+            [3200, 1],
+            [4600, 2],
+          ]),
+        },
+        t > 8200,
+      ),
+    cursor: [
+      { at: 500, to: at(0.5, 0.45) },
+      { at: 1800, to: { el: "valider-paiements" }, click: 3050 },
+    ],
+  },
+];
+
+/** Film de la page Financeurs : l'espace financement, du portefeuille au sinistre. */
+const fin = (f: FinState, end = false): Frame => ({ desk: { fin: f }, phone: "", end });
+
+export const FIN_SCENES: Scene[] = [
+  {
+    act: "Portefeuille",
+    title: "Chaque crédit, sur sa parcelle",
+    text: "Le portefeuille sur la carte, coloré par risque de remboursement. On filtre, on ouvre le crédit le plus urgent : vigueur en baisse, récolte après l'échéance, et la recommandation. Module en préparation.",
+    focus: "web",
+    ms: 11500,
+    frame: (t) =>
+      fin({
+        screen: "carte",
+        crops: t > 2750 ? ["tomate"] : null,
+        open: t > 5350,
+        done: t > 8750,
+      }),
+    cursor: [
+      { at: 500, to: at(0.45, 0.5) },
+      { at: 1500, to: { el: "filtre-tomate" }, click: 2600 },
+      { at: 3900, to: { el: "parcelle-risque" }, click: 5200 },
+      { at: 7200, to: { el: "proposer-report" }, click: 8600 },
+    ],
+  },
+  {
+    act: "Objectifs",
+    title: "Le recouvrement, prévu par la récolte",
+    text: "Les encaissements attendus, mois par mois, face à vos objectifs. Recalez les échéances sur les dates de récolte : le remboursement prévu passe de 94 % à 97 %. Module en préparation.",
+    focus: "web",
+    ms: 9000,
+    frame: (t) => fin({ screen: "objectifs", scenario: t > 4200 }),
+    cursor: [
+      { at: 500, to: at(0.3, 0.5) },
+      { at: 2700, to: { el: "scenario" }, click: 4050 },
+      { at: 6000, to: at(0.85, 0.7) },
+    ],
+  },
+  {
+    act: "Demandes",
+    title: "De la demande au décaissement",
+    text: "Chaque demande arrive avec la parcelle mesurée, l'historique des campagnes et le score SFA. Un clic ouvre le dossier.",
+    focus: "web",
+    ms: 7500,
+    frame: (t) => fin({ screen: "demandes", selected: t > 3300 }),
+    cursor: [
+      { at: 500, to: at(0.2, 0.45) },
+      { at: 1900, to: { el: "demande-niang" }, click: 3150 },
+      { at: 4800, to: { el: "nav-dossier" }, click: 6600 },
+    ],
+  },
+  {
+    act: "Dossier",
+    title: "Le score SFA expliqué",
+    text: "Le score dit pourquoi, facteur par facteur. Le dossier de crédit s'exporte en PDF et part au comité, qui garde la décision.",
+    focus: "web",
+    ms: 11000,
+    frame: (t) =>
+      fin({
+        screen: "dossier",
+        step: pick(t, [
+          [0, 0],
+          [4300, 1],
+          [7300, 2],
+        ]),
+      }),
+    cursor: [
+      { at: 500, to: at(0.32, 0.55) },
+      { at: 2900, to: { el: "exporter-dossier" }, click: 4150 },
+      { at: 5900, to: { el: "envoyer-comite" }, click: 7150 },
+    ],
+  },
+  {
+    act: "Vérification",
+    title: "La parcelle vérifiée sans déplacement",
+    text: "L'image satellite confirme que la parcelle existe, sa surface, la culture et les saisons cultivées. Une visite terrain évitée par dossier. Module en préparation.",
+    focus: "web",
+    ms: 9000,
+    frame: (t) =>
+      fin({
+        screen: "verification",
+        step: pick(t, [
+          [0, 0],
+          [1300, 1],
+          [2900, 2],
+          [4500, 3],
+          [6100, 4],
+        ]),
+      }),
+    cursor: [
+      { at: 600, to: at(0.45, 0.5) },
+      { at: 3200, to: at(0.82, 0.4) },
+    ],
+  },
+  {
+    act: "Sinistres",
+    title: "Assurance récolte",
+    text: "Quand la pluie passe sous le seuil, le dossier se monte : indice de la zone, déclarations avec photos, visites de constat. Module en préparation.",
+    focus: "web",
+    ms: 10500,
+    frame: (t) =>
+      fin({
+        screen: "sinistre",
+        step: pick(t, [
+          [0, 0],
+          [1800, 1],
+          [3800, 2],
+          [6400, 3],
+        ]),
+        toast: t > 6400,
+      }),
+    cursor: [
+      { at: 500, to: at(0.3, 0.55) },
+      { at: 2600, to: at(0.72, 0.45) },
+      { at: 5000, to: { el: "transmettre-assureur" }, click: 6250 },
+    ],
+  },
+
+  {
+    act: "Automatisations",
+    title: "Moins de relances à la main",
+    text: "Une récolte pesée rappelle l'échéance, une pluie déficitaire ouvre une pré-alerte, un score en baisse prévient le chargé. Module en préparation.",
+    focus: "web",
+    ms: 11000,
+    frame: (t) =>
+      fin(
+        {
+          screen: "automatisations",
+          rules: pick(t, [
+            [0, 1],
+            [1900, 2],
+            [3700, 3],
+            [5500, 4],
+            [7200, 5],
+          ]),
+        },
+        t > 8200,
+      ),
+    cursor: [
+      { at: 400, to: { el: "regle-1" }, click: 1750 },
+      { at: 2300, to: { el: "regle-2" }, click: 3550 },
+      { at: 4100, to: { el: "regle-3" }, click: 5350 },
+      { at: 5900, to: { el: "regle-4" }, click: 7050 },
+    ],
+  },
+];
+
+/** Film de la page Institutions et bailleurs : foyers, surveillance, riposte, programmes, rapport. */
+const inst = (i: InstState, end = false): Frame => ({ desk: { inst: i }, phone: "", end });
+
+export const INST_SCENES: Scene[] = [
+  {
+    act: "Foyers",
+    title: "La carte des foyers, semaine après semaine",
+    text: "Chaque cas vient d'une photo prise au champ et d'un diagnostic validé par un agronome. On voit les foyers apparaître, on choisit sa commune, on filtre par organisme, on ouvre le plus actif.",
+    focus: "web",
+    ms: 15000,
+    frame: (t) =>
+      inst({
+        screen: "foyers",
+        week: pick(t, [
+          [0, 0],
+          [800, 1],
+          [1600, 2],
+          [2400, 3],
+          [3200, 4],
+        ]),
+        geoOpen: t > 5000 && t < 6900,
+        geo: t > 6900 ? 2 : 0,
+        organism: t > 8900 ? "tuta" : null,
+        open: t > 11200,
+      }),
+    cursor: [
+      { at: 400, to: at(0.4, 0.92) },
+      { at: 3700, to: { el: "geo-commune" }, click: 4850 },
+      { at: 5600, to: { el: "geo-ndiawar" }, click: 6750 },
+      { at: 7600, to: { el: "org-tuta" }, click: 8750 },
+      { at: 9900, to: { el: "foyer-principal" }, click: 11050 },
+      { at: 12600, to: { el: "lancer-riposte" } },
+    ],
+  },
+
+  {
+    act: "Surveillance",
+    title: "Les zones à risque, avant les premiers cas",
+    text: "Sur la commune choisie : météo à 10 jours, foyers proches et stade des cultures. La carte montre où le risque monte ; un clic prévient les producteurs concernés. Module en préparation.",
+    focus: "web",
+    ms: 9500,
+    frame: (t) => inst({ screen: "risques", geo: 2, sent: t > 5600 }),
+    cursor: [
+      { at: 600, to: at(0.45, 0.55) },
+      { at: 2400, to: at(0.82, 0.45) },
+      { at: 4300, to: { el: "alerter-zone" }, click: 5450 },
+    ],
+  },
+
+  {
+    act: "Riposte",
+    title: "Prévenir, traiter, suivre",
+    text: "Une zone d'alerte autour du foyer, un message en wolof aux 312 producteurs concernés, les brigades affectées, et les surfaces traitées qui se mettent à jour. Module en préparation.",
+    focus: "web",
+    ms: 11000,
+    frame: (t) =>
+      inst({
+        screen: "riposte",
+        step: pick(t, [
+          [0, 0],
+          [1400, 1],
+          [4900, 2],
+          [8000, 3],
+        ]),
+        toast: t > 4900,
+      }),
+    cursor: [
+      { at: 500, to: at(0.45, 0.5) },
+      { at: 3300, to: { el: "envoyer-alerte" }, click: 4750 },
+      { at: 6500, to: at(0.84, 0.85) },
+    ],
+  },
+  {
+    act: "Programmes",
+    title: "Les aides arrivent-elles aux bons producteurs ?",
+    text: "Chaque bénéficiaire d'un programme est rapproché de sa parcelle mesurée. Doublons et surfaces gonflées remontent ; l'agent vérifie, l'institution décide. Module en préparation.",
+    focus: "web",
+    ms: 9500,
+    frame: (t) => inst({ screen: "programmes", step: t > 5400 ? 1 : 0, toast: t > 5400 }),
+    cursor: [
+      { at: 500, to: at(0.3, 0.5) },
+      { at: 2600, to: at(0.75, 0.4) },
+      { at: 4000, to: { el: "envoyer-controle" }, click: 5250 },
+    ],
+  },
+  {
+    act: "Production",
+    title: "La production attendue, face aux objectifs",
+    text: "Riz, tomate, oignon : la production prévue, commune par commune, face aux objectifs de la campagne, et ce qu'elle devient si la riposte est menée à terme. Module en préparation.",
+    focus: "web",
+    ms: 8500,
+    frame: (t) => inst({ screen: "production", geo: 2, scenario: t > 4100 }),
+    cursor: [
+      { at: 500, to: at(0.4, 0.5) },
+      { at: 2700, to: { el: "scenario" }, click: 3950 },
+    ],
+  },
+  {
+    act: "Rapports",
+    title: "Le rapport au bailleur, prêt à envoyer",
+    text: "Les indicateurs du cadre de résultats se calculent depuis le terrain, avec la part des femmes et des jeunes. Le rapport se télécharge en PDF, sans aucune donnée personnelle.",
+    focus: "web",
+    ms: 9500,
+    frame: (t) => inst({ screen: "rapports", step: t > 4300 ? 1 : 0 }, t > 7000),
+    cursor: [
+      { at: 500, to: at(0.3, 0.45) },
+      { at: 2900, to: { el: "exporter-rapport" }, click: 4150 },
+    ],
+  },
+];
+
 /** Onde du lecteur vocal, comme dans l'application (voice-bubble). */
 const VOICE_BARS = [8, 14, 22, 12, 16, 18, 10, 14, 16, 12, 9, 14, 16, 11, 8, 13];
 
@@ -679,6 +1148,12 @@ export function HeroFilm({
                     />
                   ) : "ong" in f.desk ? (
                     <FilmOng {...f.desk.ong} />
+                  ) : "agro" in f.desk ? (
+                    <FilmAgro {...f.desk.agro} />
+                  ) : "fin" in f.desk ? (
+                    <FilmFinance {...f.desk.fin} />
+                  ) : "inst" in f.desk ? (
+                    <FilmInstitutions {...f.desk.inst} />
                   ) : (
                     <FilmDesktop {...f.desk.map} />
                   )}

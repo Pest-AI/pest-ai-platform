@@ -126,8 +126,10 @@ export function Audiences() {
   return (
     <section id="pour-qui" className="scroll-mt-24 bg-mist px-5 py-20 md:px-10 md:py-28">
       <div className="mx-auto max-w-[88rem]">
-        <Reveal className="max-w-3xl">
-          <Eyebrow>{tr("Ce que chacun y gagne", "What each organisation gains")}</Eyebrow>
+        <Reveal className="mx-auto max-w-3xl text-center">
+          <Eyebrow className="justify-center">
+            {tr("Ce que chacun y gagne", "What each organisation gains")}
+          </Eyebrow>
           <h2 className="mt-5 text-4xl leading-[1.05] md:text-5xl">
             {tr(
               "Une même donnée de terrain, utile à chaque organisation.",

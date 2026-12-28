@@ -27,8 +27,10 @@ describe("plan du site", () => {
     const dir = join(__dirname, "..", "routes", "en");
     const files = readdirSync(dir).map((f) => f.replace(/\.tsx?$/, ""));
     for (const f of files) {
-      const base = f === "index" ? "/" : `/${f.replace(/\./g, "/")}`;
+      const base = f === "index" ? "/" : `/${f.replace(/\.index$/, "").replace(/\./g, "/")}`;
       expect(EN_PAGES.has(base)).toBe(true);
+      // Le formulaire de candidature n'est pas indexé : il n'est pas dans le plan du site.
+      if (base.endsWith("/candidature")) continue;
       expect(STATIC_PAGES as readonly string[]).toContain(base);
       expect(urls).toContain(enPath(base));
     }

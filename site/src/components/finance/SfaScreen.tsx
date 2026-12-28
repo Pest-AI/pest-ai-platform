@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BANDS, CLAIM, CREDIT_FILE, PORTFOLIO, SCORE, bandOf, type Band } from "@/content/sfa-demo";
+import { useDict } from "@/i18n";
 
 type Tab = { id: string; label: string; icon: LucideIcon; render: () => ReactNode };
 
@@ -22,11 +23,22 @@ const TABS: Tab[] = [
   { id: "sinistre", label: "Sinistre assurance", icon: CloudRain, render: () => <Claim /> },
 ];
 
+const SFA_EN: Record<string, string> = {
+  Portefeuille: "Portfolio",
+  "Score expliqué": "Explained score",
+  "Dossier de crédit": "Loan file",
+  "Sinistre assurance": "Insurance claim",
+  "Écrans du SFA": "SFA screens",
+  "Écran de démonstration, données fictives. PEST AI informe ; la décision de crédit ou d'indemnisation reste celle de l'institution.":
+    "Demonstration screen, fictitious data. PEST AI informs; the lending or claims decision remains the institution's.",
+};
+
 /**
  * Écran SFA de démonstration (lot Site 3c) : ce que voit une banque, une IMF ou un assureur.
  * Même structure que le futur module du Web OS ; données fictives (content/sfa-demo.ts).
  */
 export function SfaScreen({ initial = "portefeuille" }: { initial?: string }) {
+  const L = useDict(SFA_EN);
   const [tab, setTab] = useState(initial);
   const current = TABS.find((t) => t.id === tab) ?? TABS[0];
   if (!current) return null;
@@ -46,7 +58,7 @@ export function SfaScreen({ initial = "portefeuille" }: { initial?: string }) {
       <div className="flex flex-col md:flex-row">
         <div
           role="tablist"
-          aria-label="Écrans du SFA"
+          aria-label={L("Écrans du SFA")}
           className="flex shrink-0 gap-1 overflow-x-auto bg-forest-deep p-2 md:w-52 md:flex-col md:p-3"
         >
           <p className="mb-3 hidden px-2 pt-1 font-display text-sm text-on-dark md:block">
@@ -68,7 +80,7 @@ export function SfaScreen({ initial = "portefeuille" }: { initial?: string }) {
                     : "text-on-dark-soft hover:bg-on-dark/10 hover:text-on-dark",
                 )}
               >
-                <t.icon className="size-4" aria-hidden /> {t.label}
+                <t.icon className="size-4" aria-hidden /> {L(t.label)}
               </button>
             );
           })}
@@ -78,8 +90,9 @@ export function SfaScreen({ initial = "portefeuille" }: { initial?: string }) {
         </div>
       </div>
       <p className="border-t border-border bg-mist px-4 py-2.5 text-xs text-ink-soft">
-        Écran de démonstration, données fictives. PEST AI informe ; la décision de crédit ou
-        d'indemnisation reste celle de l'institution.
+        {L(
+          "Écran de démonstration, données fictives. PEST AI informe ; la décision de crédit ou d'indemnisation reste celle de l'institution.",
+        )}
       </p>
     </div>
   );

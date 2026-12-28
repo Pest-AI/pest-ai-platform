@@ -41,8 +41,10 @@ export function Pilot() {
       className="scroll-mt-24 bg-forest-deep px-5 py-20 text-on-dark md:px-10 md:py-28"
     >
       <div className="mx-auto max-w-[88rem]">
-        <Reveal className="max-w-3xl">
-          <Eyebrow tone="light">{tr("Comment démarrer", "How to get started")}</Eyebrow>
+        <Reveal className="mx-auto max-w-3xl text-center">
+          <Eyebrow tone="light" className="justify-center">
+            {tr("Comment démarrer", "How to get started")}
+          </Eyebrow>
           <h2 className="mt-5 text-4xl leading-[1.05] md:text-5xl">
             {tr(
               "Un pilote sur une campagne, avant de passer à l'échelle.",
@@ -66,7 +68,7 @@ export function Pilot() {
             </Reveal>
           ))}
         </ol>
-        <div className="mt-12">
+        <div className="mt-12 flex justify-center">
           <PillLink href={lp("/offres")} tone="light">
             {tr("Voir les offres et le pilote", "See plans and the pilot")}
           </PillLink>

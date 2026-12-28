@@ -40,6 +40,7 @@ export function contactBody(data: ContactInput, trap = "") {
     kind: data.subject === DEMO_SUBJECT ? "demo" : "contact",
     full_name: data.fullName,
     email: data.email,
+    phone: data.phone ?? "",
     organization: data.organization ?? "",
     profile: data.profile ?? "",
     // Offre choisie sur /offres : visible dans l'objet, dans la console « Demandes du site ».

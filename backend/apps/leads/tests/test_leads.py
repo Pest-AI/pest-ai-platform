@@ -102,6 +102,36 @@ def test_une_demande_de_demo_est_enregistree_et_l_equipe_prevenue(
     assert recipients == ["awa@example.org", "contact@pestai.africa"]
 
 
+@override_settings(
+    EMAIL_DELIVERY="console", EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend"
+)
+def test_un_telephone_avec_indicatif_suffit_sans_e_mail(public, django_capture_on_commit_callbacks):
+    with django_capture_on_commit_callbacks(execute=True):
+        r = public.post(
+            PUBLIC, demo(email="", phone="+221 77 123 45 67"), format="json", REMOTE_ADDR="10.0.0.5"
+        )
+    assert r.status_code == 201, r.json()
+    obj = WebsiteRequest.objects.get(pk=r.json()["id"])
+    assert obj.email == "" and obj.phone == "+221 77 123 45 67"
+    # Seule l'équipe est prévenue : pas d'accusé de réception sans adresse e-mail.
+    assert [m.to[0] for m in mail.outbox] == ["contact@pestai.africa"]
+    assert "+221 77 123 45 67" in mail.outbox[0].body
+
+
+def test_ni_e_mail_ni_telephone_la_demande_est_refusee(public):
+    r = public.post(PUBLIC, demo(email=""), format="json")
+    assert r.status_code == 400
+    assert "email" in r.json()
+    assert not WebsiteRequest.objects.exists()
+
+
+@pytest.mark.parametrize("phone", ["77 123 45 67", "+221", "+22177abc4567", "00221771234567"])
+def test_un_telephone_sans_indicatif_ou_mal_forme_est_refuse(public, phone):
+    r = public.post(PUBLIC, demo(email="", phone=phone), format="json")
+    assert r.status_code == 400
+    assert "phone" in r.json()
+
+
 def test_sans_accord_la_demande_est_refusee(public):
     r = public.post(PUBLIC, demo(consent=False), format="json")
     assert r.status_code == 400

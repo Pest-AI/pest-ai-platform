@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import re
+
 from rest_framework import serializers
 
 from apps.leads.models import Kind, Status, WebsiteRequest, WebsiteRequestFile
+
+# Numéro international : « + », indicatif, puis 6 à 14 chiffres (espaces, points, tirets admis).
+PHONE_RE = re.compile(r"^\+[1-9](?:[\s.\-]?\d){6,14}$")
 
 
 class PublicRequestSerializer(serializers.Serializer):
@@ -12,7 +17,8 @@ class PublicRequestSerializer(serializers.Serializer):
 
     kind = serializers.ChoiceField(choices=[Kind.DEMO, Kind.CONTACT])
     full_name = serializers.CharField(min_length=2, max_length=120)
-    email = serializers.EmailField(max_length=255)
+    # Un e-mail ou un téléphone avec indicatif suffit pour être recontacté.
+    email = serializers.EmailField(max_length=255, required=False, allow_blank=True, default="")
     phone = serializers.CharField(max_length=40, required=False, allow_blank=True, default="")
     organization = serializers.CharField(
         max_length=200, required=False, allow_blank=True, default=""
@@ -32,6 +38,21 @@ class PublicRequestSerializer(serializers.Serializer):
                 "L'accord avec la politique de confidentialité est requis."
             )
         return value
+
+    def validate_phone(self, value):
+        value = value.strip()
+        if value and not PHONE_RE.match(value):
+            raise serializers.ValidationError(
+                "Indiquez le numéro avec son indicatif, par exemple +221 77 000 00 00."
+            )
+        return value
+
+    def validate(self, attrs):
+        if not attrs.get("email") and not attrs.get("phone"):
+            raise serializers.ValidationError(
+                {"email": "Indiquez une adresse e-mail ou un numéro de téléphone."}
+            )
+        return attrs
 
 
 class SupplierPayloadSerializer(serializers.Serializer):

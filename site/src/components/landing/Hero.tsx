@@ -1,11 +1,31 @@
-import type { ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { ArrowRight, AtSign } from "lucide-react";
 import { HeroFilm } from "@/components/film/HeroFilm";
-import { GhostLink, PillLink } from "./shared";
-import { DEMO_URL } from "@/lib/contact";
 import { useI18n } from "@/i18n";
+import { contactKind } from "@/lib/contact";
 
 export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
   const { tr, lp } = useI18n();
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [invalid, setInvalid] = useState(false);
+
+  // L'e-mail ou le numéro saisi ici est repris dans le formulaire de demande de démo.
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const value = email.trim();
+    const kind = contactKind(value);
+    if (!kind) {
+      setInvalid(true);
+      return;
+    }
+    void navigate({
+      to: lp("/contact") as "/contact",
+      search: { motif: "demo", ...(kind === "email" ? { email: value } : { tel: value }) },
+    });
+  }
+
   return (
     <section id="top" className="relative isolate overflow-hidden bg-forest-deep">
       {/* Atmosphere */}
@@ -30,17 +50,60 @@ export function Hero({ announcement }: { announcement?: ReactNode } = {}) {
           </span>
         </h1>
 
-        <div
-          className="mt-10 flex animate-rise flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center"
+        <form
+          noValidate
+          onSubmit={onSubmit}
+          className="mx-auto mt-10 max-w-[34rem] animate-rise"
           style={{ animationDelay: "400ms" }}
         >
-          <PillLink href="#demo" tone="light">
-            {tr("Accéder à la démo", "Watch the demo")}
-          </PillLink>
-          <GhostLink href={lp(DEMO_URL)} tone="light">
-            {tr("Réserver un appel", "Book a call")}
-          </GhostLink>
-        </div>
+          <div className="flex flex-col gap-2 rounded-[1.75rem] bg-on-dark/[0.08] p-2 ring-1 ring-line-dark backdrop-blur-md sm:flex-row sm:items-center sm:rounded-full">
+            <label htmlFor="hero-email" className="sr-only">
+              {tr("E-mail ou téléphone avec indicatif", "Email or phone number with country code")}
+            </label>
+            <span className="flex min-w-0 flex-1 items-center gap-3 pl-4">
+              <AtSign className="size-5 shrink-0 text-on-dark-soft" aria-hidden />
+              <input
+                id="hero-email"
+                type="text"
+                inputMode="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (invalid) setInvalid(false);
+                }}
+                placeholder={tr("E-mail ou téléphone (+221 …)", "Email or phone (+221 …)")}
+                aria-invalid={invalid || undefined}
+                aria-describedby={invalid ? "hero-email-error" : undefined}
+                className="h-12 w-full min-w-0 bg-transparent text-base text-on-dark outline-none placeholder:text-on-dark-soft/80"
+              />
+            </span>
+            <button
+              type="submit"
+              className="group inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-sun pr-1.5 pl-5 text-[0.95rem] font-semibold text-sun-foreground shadow-pill transition hover:brightness-105 focus-visible:ring-2 focus-visible:ring-on-dark focus-visible:outline-none"
+            >
+              {tr("Demander une démo", "Book a demo")}
+              <span className="grid size-9 place-items-center rounded-full bg-forest-deep text-sun transition-transform group-hover:translate-x-0.5">
+                <ArrowRight className="size-4" aria-hidden />
+              </span>
+            </button>
+          </div>
+          <p
+            id="hero-email-error"
+            role={invalid ? "alert" : undefined}
+            className={invalid ? "mt-3 text-sm text-sun" : "mt-3 text-sm text-on-dark-soft"}
+          >
+            {invalid
+              ? tr(
+                  "Indiquez un e-mail, ou un numéro avec son indicatif (ex. +221 77 000 00 00).",
+                  "Enter an email, or a phone number with its country code (e.g. +221 77 000 00 00).",
+                )
+              : tr(
+                  "Notre équipe vous recontacte pour organiser une démonstration.",
+                  "Our team will contact you to arrange a demonstration.",
+                )}
+          </p>
+        </form>
 
         <div id="demo" className="relative mx-auto mt-14 max-w-[84rem] scroll-mt-24 md:mt-16">
           <div aria-hidden className="absolute -inset-x-[50vw] bottom-0 -z-10 h-[38%] bg-mist" />

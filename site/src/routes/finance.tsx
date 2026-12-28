@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { pageHead, breadcrumbLd } from "@/lib/seo";
 import { Gauge, HandCoins, ShieldCheck, Umbrella, Scale, Eye } from "lucide-react";
 import { ClientPage } from "@/components/clients/ClientPage";
+import { HeroFilm, FIN_SCENES } from "@/components/film/HeroFilm";
 import { SfaScreen } from "@/components/finance/SfaScreen";
 
 const TITLE = "Financement agricole sur données vérifiées | PEST AI";
@@ -53,6 +54,16 @@ function FinancePage() {
         "Des parcelles identifiées par AgroID et des rendements réellement pesés.",
         "Des dossiers de sinistre appuyés par la météo et les constats des agents.",
       ]}
+      demo={
+        <HeroFilm
+          scenes={FIN_SCENES}
+          ending={[
+            "Chaque crédit suivi.",
+            "Chaque décision documentée.",
+            "Du champ au comité de crédit, avec des preuves.",
+          ]}
+        />
+      }
       benefitsTitle="Moins d'incertitude, des décisions plus rapides."
       benefits={[
         {
@@ -113,6 +124,8 @@ function FinancePage() {
         "Dossiers de sinistre avec données météo",
         "Parcelles identifiées par AgroID",
         "Partage avec consentement du producteur",
+        "Échéanciers calés sur la récolte",
+        "Automatisations : rappels d'échéance, pré-alertes sinistre, reporting (en préparation)",
       ]}
       ctaTitle="Voyons comment le SFA peut appuyer vos décisions de crédit et d'assurance."
     />

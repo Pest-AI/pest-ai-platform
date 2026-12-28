@@ -1,0 +1,582 @@
+import {
+  Banknote,
+  Check,
+  ClipboardCheck,
+  Download,
+  Factory,
+  FileText,
+  Fingerprint,
+  Map as MapIcon,
+  Target,
+  QrCode,
+  Satellite,
+  Scale,
+  ScrollText,
+  Send,
+  Workflow,
+  Zap,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { PASSES, type FilmMapMode } from "./FilmMap";
+import {
+  AgroBassin,
+  AgroObjectifs,
+  AgroRecolte,
+  AgroRisques,
+  AgroSatellite,
+} from "./FilmSatScreens";
+import {
+  Band,
+  Card,
+  PdfCover,
+  PdfEyebrow,
+  PdfPage,
+  PdfRows,
+  Pill,
+  Roadmap,
+  Shell,
+  Steps,
+  Toast,
+  Toggle,
+  type NavItem,
+} from "./filmKit";
+
+/**
+ * L'espace Agro-industrie du Web OS tel que le joue le film de la page Agro-industriels :
+ * bassin d'approvisionnement, prévision des volumes, contrats producteurs, réception et pesée,
+ * traçabilité d'un lot, automatisations et paiements des producteurs. Données fictives.
+ * Les écrans marqués « Feuille de route » montrent des fonctions en préparation.
+ */
+
+export type AgroScreen =
+  | "bassin"
+  | "satellite"
+  | "risques"
+  | "objectifs"
+  | "recolte"
+  | "contrats"
+  | "collecte"
+  | "lot"
+  | "automatisations"
+  | "paiements";
+
+export type AgroState = {
+  screen: AgroScreen;
+  /** Prévision : ajustement par le satellite. Contrats : fiche ouverte. */
+  satellite?: boolean;
+  contrat?: boolean;
+  /** Étape de l'écran (pesée, lot, paiements) ; règles actives (automatisations). */
+  step?: number;
+  rules?: number;
+  toast?: boolean;
+  /** Bassin : alerte choisie. Satellite : couche, passage, analyse, mission envoyée. */
+  alert?: boolean;
+  mode?: FilmMapMode;
+  pass?: number;
+  analysis?: boolean;
+  sent?: boolean;
+  /** Filtre par culture ; risque ouvert ; recommandation appliquée ; scénario ; semaine choisie. */
+  crops?: ("riz" | "tomate" | "oignon")[] | null;
+  open?: number;
+  applied?: boolean;
+  scenario?: boolean;
+  week?: number;
+};
+
+// Menu court, comme le film de l'accueil : chaque entrée regroupe plusieurs écrans.
+const NAV: NavItem[] = [
+  { id: "carte", label: "Carte", icon: MapIcon },
+  { id: "previsions", label: "Prévisions", icon: Target },
+  { id: "producteurs", label: "Producteurs", icon: ScrollText },
+  { id: "reception", label: "Réception", icon: Scale },
+  { id: "paiements", label: "Paiements", icon: Banknote },
+  { id: "automatisations", label: "Automatisations", icon: Workflow },
+];
+
+const ACTIVE: Record<AgroScreen, string> = {
+  bassin: "carte",
+  satellite: "carte",
+  risques: "carte",
+  objectifs: "previsions",
+  recolte: "previsions",
+  contrats: "producteurs",
+  collecte: "reception",
+  lot: "reception",
+  automatisations: "automatisations",
+  paiements: "paiements",
+};
+
+const ORG = "Delta Agro-Industries";
+const SEASON = "Hivernage 2026";
+const GREEN = "#3a9442";
+const FOREST = "#184429";
+const GOLD = "#e8aa17";
+const TOMATO = "#d64545";
+
+export function FilmAgro(s: AgroState) {
+  return (
+    <Shell
+      space="Espace agro-industrie"
+      org={ORG}
+      nav={NAV}
+      active={ACTIVE[s.screen]}
+      search="Rechercher un producteur, un contrat, un lot…"
+      user="Ibou Sarr"
+      initials="IS"
+      bell={Boolean(s.toast)}
+    >
+      {s.screen === "bassin" && <AgroBassin alert={Boolean(s.alert)} crops={s.crops ?? null} />}
+      {s.screen === "risques" && <AgroRisques open={s.open ?? -1} applied={Boolean(s.applied)} />}
+      {s.screen === "objectifs" && (
+        <AgroObjectifs scenario={Boolean(s.scenario)} crops={s.crops ?? null} />
+      )}
+      {s.screen === "recolte" && <AgroRecolte week={s.week ?? -1} planned={Boolean(s.applied)} />}
+      {s.screen === "satellite" && (
+        <AgroSatellite
+          mode={s.mode ?? "vegetation"}
+          pass={s.pass ?? PASSES - 1}
+          analysis={Boolean(s.analysis)}
+          sent={Boolean(s.sent)}
+        />
+      )}
+      {s.screen === "contrats" && <Contrats open={Boolean(s.contrat)} />}
+      {s.screen === "collecte" && <Collecte step={s.step ?? 0} />}
+      {s.screen === "lot" && <Lot step={s.step ?? 0} />}
+      {s.screen === "automatisations" && <Automatisations rules={s.rules ?? 0} />}
+      {s.screen === "paiements" && <Paiements step={s.step ?? 0} />}
+    </Shell>
+  );
+}
+
+/* ---------- 3. Contrats producteurs ---------- */
+
+const FARMERS: [string, string, string, string, string, string, "ok" | "warn" | "muted"][] = [
+  ["Moussa Ba", "PAI-SN-4KQ7", "CR Diamel", "2,4 ha", "14,4 t", "Remboursée", "ok"],
+  ["Coumba Sall", "PAI-SN-8RT2", "CR Diamel", "1,8 ha", "10,8 t", "En cours", "warn"],
+  ["Alioune Diop", "PAI-SN-2MW9", "Union Dodel", "3,1 ha", "18,6 t", "En cours", "warn"],
+  ["Fatou Niang", "PAI-SN-6HD3", "Coop. Guédé", "1,2 ha", "33,6 t", "Remboursée", "ok"],
+  ["Ousmane Kane", "PAI-SN-9PL5", "GIE Ndiawdoune", "2,0 ha", "12,0 t", "À relancer", "muted"],
+  ["Awa Thiam", "PAI-SN-3XC8", "GIE Démette", "0,9 ha", "25,2 t", "Remboursée", "ok"],
+];
+
+function Contrats({ open }: { open: boolean }) {
+  return (
+    <div className="absolute inset-0 overflow-hidden">
+      <Band
+        over={`Contrats producteurs · ${SEASON}`}
+        title="1 240 contrats, chacun rattaché à ses parcelles"
+        sub="Volume engagé, avances d'intrants et qualité attendue, suivis jusqu'à la livraison"
+      />
+      <div className="-mt-9 px-6">
+        <Card className="p-0">
+          <div className="grid grid-cols-[1.3fr_1fr_1.1fr_0.7fr_0.8fr_0.9fr] gap-2 border-b border-os-line px-4 py-2 text-[10.5px] font-bold text-os-muted">
+            <span>Producteur</span>
+            <span>AgroID</span>
+            <span>Coopérative</span>
+            <span>Surface</span>
+            <span>Volume engagé</span>
+            <span className="text-right">Avance d'intrants</span>
+          </div>
+          {FARMERS.map(([n, id, c, ha, v, adv, tone], i) => (
+            <div
+              key={id}
+              data-demo={i === 0 ? "contrat-ba" : undefined}
+              className={cn(
+                "grid grid-cols-[1.3fr_1fr_1.1fr_0.7fr_0.8fr_0.9fr] items-center gap-2 border-b border-os-line/60 px-4 py-2 text-[11.5px] last:border-0",
+                i === 0 && open && "bg-os-gold-soft/60",
+              )}
+            >
+              <b>{n}</b>
+              <span className="font-mono text-[10.5px] text-os-forest">{id}</span>
+              <span>{c}</span>
+              <span>{ha}</span>
+              <span>{v}</span>
+              <span className="text-right">
+                <Pill tone={tone}>{adv}</Pill>
+              </span>
+            </div>
+          ))}
+        </Card>
+      </div>
+      {open && (
+        <div className="absolute top-3 right-3 bottom-3 w-[330px] animate-rise space-y-3 overflow-hidden rounded-[18px] bg-white p-4 shadow-2xl ring-1 ring-os-line">
+          <div className="flex items-center justify-between">
+            <span>
+              <span className="block text-[10px] text-os-muted">Contrat de production</span>
+              <b className="text-[15px]">Moussa Ba · CR Diamel</b>
+            </span>
+            <Roadmap light />
+          </div>
+          <PdfRows
+            rows={[
+              ["Culture", "Riz paddy · variété Sahel 108"],
+              ["Parcelle", "PAI-SN-4KQ7 · 2,4 ha mesurés au GPS"],
+              ["Volume engagé", "14,4 t (6 t/ha)"],
+              ["Qualité", "Humidité ≤ 14 % · impuretés ≤ 2 %"],
+              ["Avance d'intrants", "Semences 240 kg · urée 6 sacs · NPK 4 sacs"],
+              ["Remboursement", "Déduit du paiement à la livraison"],
+            ]}
+          />
+          <div className="space-y-1.5 rounded-xl bg-os-surface p-3">
+            <p className="text-[11px] font-bold">Suivi de la parcelle</p>
+            {[
+              ["Repiquage", "Fait le 18/08", true],
+              ["Fertilisation de fond", "Faite le 25/08", true],
+              ["Visite de l'agent", "12/10 · aucun problème", true],
+              ["Récolte prévue", "vers le 20/11", false],
+            ].map(([k, v, done]) => (
+              <p key={k as string} className="flex items-center gap-2 text-[10.5px]">
+                <span
+                  className={cn(
+                    "grid size-4 place-items-center rounded-full",
+                    done ? "bg-os-leaf text-white" : "bg-os-subtle",
+                  )}
+                >
+                  {done ? <Check className="size-2.5" /> : null}
+                </span>
+                <span className="flex-1">{k}</span>
+                <span className="text-os-muted">{v}</span>
+              </p>
+            ))}
+          </div>
+          <p className="flex items-center gap-2 rounded-xl border border-os-line px-3 py-2 text-[10.5px]">
+            <ClipboardCheck className="size-4 text-os-leaf" />
+            Signé par le producteur sur l'application de l'agent, le 02/08/2026
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------- 4. Réception et pesée ---------- */
+
+function Collecte({ step }: { step: number }) {
+  return (
+    <div className="absolute inset-0 overflow-hidden">
+      <div className="flex items-center gap-4 bg-white px-5 py-3 shadow-sm">
+        <span>
+          <span className="block text-[10px] text-os-muted">Réception · Usine de Richard-Toll</span>
+          <b className="text-[15px]">Nouvelle livraison</b>
+        </span>
+        <Steps names={["Producteur", "Pesée", "Qualité", "Lot"]} done={step} />
+      </div>
+      <div className="grid grid-cols-[1fr_1.1fr] gap-4 p-5">
+        <Card className="space-y-3">
+          <p className="text-[12px] font-bold">Producteur et contrat</p>
+          <div className="flex items-center gap-3 rounded-xl bg-os-surface p-3">
+            <span
+              data-demo="scanner"
+              className="grid size-12 place-items-center rounded-xl bg-os-forest text-os-gold"
+            >
+              <QrCode className="size-6" />
+            </span>
+            <span>
+              <b className="block text-[13px]">Moussa Ba</b>
+              <span className="text-[10.5px] text-os-muted">
+                Carte AgroID PAI-SN-4KQ7 scannée · contrat de 14,4 t
+              </span>
+            </span>
+          </div>
+          {step >= 1 && (
+            <div className="animate-rise space-y-1">
+              <p className="text-[11px] text-os-muted">Poids net mesuré par la bascule</p>
+              <p className="text-[34px] leading-none font-bold">
+                14 280 <span className="text-[16px]">kg</span>
+              </p>
+              <p className="text-[10.5px] text-os-muted">99 % du volume engagé · 3 sacs refusés</p>
+            </div>
+          )}
+        </Card>
+        <Card className="space-y-2.5">
+          <p className="text-[12px] font-bold">Contrôle qualité</p>
+          {[
+            ["Humidité", "13,2 %", "≤ 14 %"],
+            ["Impuretés", "1,4 %", "≤ 2 %"],
+            ["Grains brisés", "6 %", "≤ 8 %"],
+          ].map(([k, v, rule]) => (
+            <p
+              key={k}
+              className="flex items-center justify-between rounded-xl bg-os-surface px-3 py-2 text-[11.5px]"
+            >
+              <span>
+                {k} <span className="text-[10px] text-os-muted">({rule})</span>
+              </span>
+              {step >= 2 ? (
+                <span className="flex animate-rise items-center gap-1.5">
+                  <b>{v}</b> <Pill tone="ok">Conforme</Pill>
+                </span>
+              ) : (
+                <span className="text-os-muted">en attente</span>
+              )}
+            </p>
+          ))}
+          <span
+            data-demo="valider-pesee"
+            className={cn(
+              "mt-1 flex items-center justify-center gap-2 rounded-full py-2 text-[12px] font-bold",
+              step >= 3 ? "bg-os-surface text-os-forest" : "bg-os-forest text-white",
+            )}
+          >
+            {step >= 3 ? (
+              <>
+                <Check className="size-4" /> Lot L-2026-118 créé
+              </>
+            ) : (
+              "Valider la livraison"
+            )}
+          </span>
+        </Card>
+      </div>
+      {step >= 3 && (
+        <Toast icon={Zap}>Automatisation : paiement de Moussa Ba calculé, avance déduite</Toast>
+      )}
+    </div>
+  );
+}
+
+/* ---------- 5. Traçabilité d'un lot ---------- */
+
+function Lot({ step }: { step: number }) {
+  return (
+    <div className="absolute inset-0 overflow-hidden bg-[#e6ece6]">
+      <div className="flex items-center gap-3 bg-white px-5 py-2.5 shadow-sm">
+        <span>
+          <span className="block text-[10px] text-os-muted">Traçabilité › Riz paddy</span>
+          <b className="text-[15px]">Lot L-2026-118 · 86,4 t</b>
+        </span>
+        <span
+          data-demo="certificat"
+          className={cn(
+            "ml-auto flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold",
+            step >= 1 ? "bg-os-forest text-white" : "border border-os-forest text-os-forest",
+          )}
+        >
+          <Download className="size-3.5" /> Certificat d'origine (PDF)
+        </span>
+      </div>
+      <div className="grid grid-cols-[1fr_auto] gap-5 p-5">
+        <div className="space-y-3">
+          <Card className="space-y-1.5 py-3">
+            <p className="text-[12px] font-bold">6 parcelles d'origine</p>
+            {FARMERS.slice(0, 5).map(([n, id, c, ha]) => (
+              <p
+                key={id}
+                className="flex items-center gap-2 border-b border-os-line/60 py-1 text-[11px] last:border-0"
+              >
+                <Fingerprint className="size-3.5 text-os-leaf" />
+                <span className="font-mono text-[10px] text-os-forest">{id}</span>
+                <span className="flex-1">
+                  {n} · {c}
+                </span>
+                <span className="text-os-muted">{ha}</span>
+              </p>
+            ))}
+          </Card>
+          <Card className="space-y-1.5 py-3">
+            <p className="text-[12px] font-bold">Ce qui a été fait sur ces parcelles</p>
+            {[
+              ["Semences certifiées", "Sahel 108 · lot ISRA 26-114"],
+              ["Fertilisation", "Urée et NPK, doses de l'itinéraire technique"],
+              ["Traitement", "1 fongicide homologué CSP, validé par l'agronome"],
+              ["Récolte", "Pesée et qualité contrôlées à l'usine"],
+            ].map(([k, v]) => (
+              <p key={k} className="flex gap-2 text-[10.5px]">
+                <Check className="mt-0.5 size-3.5 shrink-0 text-os-leaf" />
+                <b className="w-28 shrink-0">{k}</b>
+                <span className="text-os-muted">{v}</span>
+              </p>
+            ))}
+          </Card>
+        </div>
+        <PdfPage footer={`Certificat d'origine · Lot L-2026-118 · ${ORG}`}>
+          <PdfCover
+            over="Certificat d'origine"
+            title="Lot L-2026-118"
+            sub={`Riz paddy · 86,4 t · ${ORG}`}
+            note={step >= 1 ? "Édité le 26/11/2026 · vérifiable par QR code" : "Aperçu"}
+          />
+          <div className="space-y-2 px-[20px] pt-[12px]">
+            <PdfEyebrow>Origine</PdfEyebrow>
+            <PdfRows
+              rows={[
+                ["Zone", "Vallée du fleuve Sénégal"],
+                ["Parcelles", "6 parcelles AgroID · 11,4 ha"],
+                ["Producteurs", "6 producteurs sous contrat"],
+                ["Campagne", SEASON],
+              ]}
+            />
+            <PdfEyebrow>Pratiques</PdfEyebrow>
+            <PdfRows
+              rows={[
+                ["Semences", "Certifiées, variété autorisée"],
+                ["Traitements", "Produits homologués, validés par un agronome"],
+                ["Qualité", "Humidité 13,2 % · impuretés 1,4 %"],
+              ]}
+            />
+            <div className="flex items-center gap-2 pt-1">
+              <span className="grid size-[34px] place-items-center rounded bg-os-subtle">
+                <QrCode className="size-6 text-os-forest" />
+              </span>
+              <span className="text-[5.5px] leading-[1.5] text-os-muted">
+                Chaque parcelle et chaque traitement sont consultables par l'acheteur avec ce code.
+              </span>
+            </div>
+          </div>
+        </PdfPage>
+      </div>
+      {step >= 2 && <Toast icon={FileText}>Certificat-L-2026-118.pdf téléchargé</Toast>}
+    </div>
+  );
+}
+
+/* ---------- 6. Automatisations ---------- */
+
+const RULES: [string, string, string][] = [
+  [
+    "Quand une livraison est validée",
+    "Calculer le paiement du producteur et déduire son avance",
+    "Paiements",
+  ],
+  [
+    "Quand un semis prend plus de 7 jours de retard",
+    "Envoyer un SMS à l'agent et à la coopérative",
+    "Terrain",
+  ],
+  [
+    "Quand le satellite détecte un stress hydrique",
+    "Créer une alerte pour l'agronome référent",
+    "Satellite",
+  ],
+  ["Chaque lundi à 8 h", "Envoyer le point des volumes au directeur de l'usine", "Rapports"],
+  [
+    "Quand la prévision baisse de plus de 5 %",
+    "Prévenir le service achats et la logistique",
+    "Achats",
+  ],
+];
+
+function Automatisations({ rules }: { rules: number }) {
+  return (
+    <div className="absolute inset-0 overflow-hidden">
+      <Band
+        over="Automatisations"
+        title="Les tâches qui se font toutes seules"
+        sub="Des règles simples : un événement du terrain déclenche une action, sans ressaisie"
+        roadmap
+      />
+      <div className="-mt-9 grid grid-cols-[1.35fr_1fr] gap-3 px-6">
+        <Card className="space-y-2 py-3">
+          <p className="text-[13px] font-bold">Règles</p>
+          {RULES.map(([when, then, tag], i) => (
+            <div
+              key={when}
+              data-demo={`regle-${i}`}
+              className="flex items-center gap-3 rounded-xl bg-os-surface px-3 py-2"
+            >
+              <Zap
+                className={cn("size-4 shrink-0", i < rules ? "text-os-gold-deep" : "text-os-muted")}
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-bold">{when}</span>
+                <span className="block text-[10px] text-os-muted">→ {then}</span>
+              </span>
+              <Pill tone="muted">{tag}</Pill>
+              <Toggle on={i < rules} />
+            </div>
+          ))}
+        </Card>
+        <Card className="space-y-2 py-3">
+          <p className="text-[13px] font-bold">Journal d'aujourd'hui</p>
+          {[
+            ["08:42", "Paiement calculé · Moussa Ba", "14 280 kg, avance déduite"],
+            ["08:00", "Point des volumes envoyé", "à la direction de l'usine"],
+            ["07:15", "Alerte stress hydrique", "46 ha · agronome prévenu"],
+            ["06:30", "SMS de retard envoyés", "3 agents · Ndiawdoune"],
+          ]
+            .slice(0, Math.max(1, rules))
+            .map(([h, t, sub]) => (
+              <p key={h} className="flex animate-rise gap-2.5 text-[11px]">
+                <span className="w-9 shrink-0 font-mono text-[10px] text-os-muted">{h}</span>
+                <span>
+                  <b className="block">{t}</b>
+                  <span className="text-[10px] text-os-muted">{sub}</span>
+                </span>
+              </p>
+            ))}
+          <p className="rounded-xl bg-os-gold-soft px-3 py-2 text-[10px] text-[#8a5a00]">
+            Les règles s'ajoutent à vos outils : ERP, tableurs, mobile money.
+          </p>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- 7. Paiements des producteurs ---------- */
+
+function Paiements({ step }: { step: number }) {
+  const rows: [string, string, string, string, string][] = [
+    ["Moussa Ba", "14 280 kg", "2 856 000", "−412 000", "2 444 000"],
+    ["Coumba Sall", "10 540 kg", "2 108 000", "−296 000", "1 812 000"],
+    ["Fatou Niang", "33 100 kg", "2 648 000", "−188 000", "2 460 000"],
+    ["Awa Thiam", "24 870 kg", "1 989 600", "−154 000", "1 835 600"],
+  ];
+  return (
+    <div className="absolute inset-0 overflow-hidden">
+      <Band
+        over="Paiements des producteurs"
+        title="Payer à partir des pesées, avances déduites"
+        sub="Lot de paiements du 26/11 · 42 producteurs · par mobile money ou virement"
+        roadmap
+      />
+      <div className="-mt-9 space-y-3 px-6">
+        <Card className="p-0">
+          <div className="grid grid-cols-[1.3fr_0.9fr_1fr_1fr_1fr] gap-2 border-b border-os-line px-4 py-2 text-[10.5px] font-bold text-os-muted">
+            <span>Producteur</span>
+            <span>Livré</span>
+            <span>Montant (FCFA)</span>
+            <span>Avance déduite</span>
+            <span className="text-right">Net à payer</span>
+          </div>
+          {rows.map(([n, kg, m, a, net]) => (
+            <div
+              key={n}
+              className="grid grid-cols-[1.3fr_0.9fr_1fr_1fr_1fr] items-center gap-2 border-b border-os-line/60 px-4 py-1.5 text-[11.5px] last:border-0"
+            >
+              <b>{n}</b>
+              <span>{kg}</span>
+              <span>{m}</span>
+              <span className="text-os-danger">{a}</span>
+              <b className="text-right">{net}</b>
+            </div>
+          ))}
+          <div className="flex items-center justify-between bg-os-surface px-4 py-2 text-[11.5px]">
+            <span className="text-os-muted">+ 38 autres producteurs</span>
+            <b>Total : 18 640 000 FCFA</b>
+          </div>
+        </Card>
+        <div className="flex items-center gap-3">
+          <span
+            data-demo="valider-paiements"
+            className={cn(
+              "flex items-center gap-2 rounded-full px-4 py-2 text-[12px] font-bold",
+              step >= 1 ? "bg-os-surface text-os-forest" : "bg-os-forest text-white",
+            )}
+          >
+            {step >= 1 ? <Check className="size-4" /> : <Send className="size-4" />}
+            {step >= 1 ? "Lot validé par la direction financière" : "Valider le lot de paiements"}
+          </span>
+          <span className="flex items-center gap-1.5 text-[10.5px] text-os-muted">
+            <Factory className="size-3.5" /> Double validation : achats puis finances
+          </span>
+        </div>
+      </div>
+      {step >= 2 && (
+        <Toast icon={Banknote}>
+          42 paiements envoyés · un SMS de confirmation à chaque producteur
+        </Toast>
+      )}
+    </div>
+  );
+}

@@ -1,15 +1,18 @@
 import { cn } from "@/lib/utils";
 import type { Screen } from "./spaces";
+import { useDict } from "@/i18n";
+import { SPACES_EN } from "./spaces";
 
 /** Ordinateur portable autour d'une capture du Web OS. */
 export function Laptop({ screen, className }: { screen: Screen; className?: string }) {
+  const L = useDict(SPACES_EN);
   return (
     <div className={cn("w-full", className)}>
       <div className="relative rounded-t-[1.1rem] bg-[#101412] p-2 pt-5 shadow-2xl ring-1 ring-white/10 md:p-2.5 md:pt-6">
         <span className="absolute top-2 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-white/25 md:top-2.5" />
         <img
           src={screen.src}
-          alt={screen.alt}
+          alt={L(screen.alt)}
           width={1600}
           height={775}
           loading="lazy"
@@ -26,6 +29,7 @@ export function Laptop({ screen, className }: { screen: Screen; className?: stri
 
 /** Téléphone autour d'un écran d'une application mobile. */
 export function Phone({ screen, className }: { screen: Screen; className?: string }) {
+  const L = useDict(SPACES_EN);
   return (
     <div
       className={cn(
@@ -35,7 +39,7 @@ export function Phone({ screen, className }: { screen: Screen; className?: strin
     >
       <img
         src={screen.src}
-        alt={screen.alt}
+        alt={L(screen.alt)}
         width={390}
         height={844}
         loading="lazy"

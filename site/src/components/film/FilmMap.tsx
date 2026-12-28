@@ -16,7 +16,16 @@ const SATELLITE =
   "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" +
   (TOKEN ? `?token=${encodeURIComponent(TOKEN)}` : "");
 
-export type FilmMapMode = "cultures" | "vegetation" | "ndmi";
+export type FilmMapMode = "cultures" | "vegetation" | "ndmi" | "risque" | "objectif" | "recolte";
+
+/** Couches calculées (films Agro-industriels et Financeurs) : une valeur par parcelle, sans passage. */
+const STATIC_MODES = ["risque", "objectif", "recolte"] as const;
+/** Risque : faible, moyen, élevé. */
+export const RISK = ["#3a9442", "#e8aa17", "#d64545"] as const;
+/** Écart à l'objectif : au-dessus, dans l'objectif, en dessous. */
+export const TARGET = ["#1b7a2f", "#8cc43f", "#e8771a"] as const;
+/** Semaine de récolte estimée : de la plus proche à la plus lointaine. */
+export const HARVEST = ["#f6d365", "#e8aa17", "#b9830a", "#6b4a06"] as const;
 
 /**
  * Indices satellite fictifs, en cinq classes, pour six passages Sentinel-2 (du plus ancien au
@@ -52,6 +61,9 @@ const ALL = {
       id: p.id,
       crop: p.crop,
       cultures: CROP_COLOR[p.crop],
+      risque: RISK[Math.min(2, Math.max(0, grade(p.id, n, PASSES - 1) - 1))],
+      objectif: TARGET[Math.min(2, Math.floor(grade(p.id, n, PASSES - 1) / 1.5))],
+      recolte: HARVEST[(n * 7 + 3) % 4],
       ...Object.fromEntries(
         Array.from({ length: PASSES }, (_, k) => [
           [`vegetation_${k}`, NDVI[grade(p.id, n, k)]],
@@ -233,7 +245,12 @@ export function FilmMap({
         const marker = new maplibre.Marker({ element: el }).setLngLat(centroid(p.ring)).addTo(m);
         return { id: p.id, crop: p.crop, marker };
       });
-      m.on("load", () => alive && setReady(true));
+      // Le style est intégré : il est prêt avant les tuiles. Attendre « load » laisserait la carte
+      // sans ses couleurs tant qu'une tuile manque.
+      const mark = () => alive && setReady(true);
+      m.on("style.load", mark);
+      m.on("load", mark);
+      if (m.isStyleLoaded()) mark();
       map.current = m;
     });
     return () => {
@@ -248,7 +265,8 @@ export function FilmMap({
   useEffect(() => {
     const m = map.current;
     if (!m || !ready) return;
-    const color = ["get", mode === "cultures" ? "cultures" : `${mode}_${pass}`];
+    const fixed = mode === "cultures" || (STATIC_MODES as readonly string[]).includes(mode);
+    const color = ["get", fixed ? mode : `${mode}_${pass}`];
     m.setPaintProperty("surface", "fill-color", color);
     m.setPaintProperty("contour", "line-color", color);
     m.setPaintProperty("surface", "fill-opacity", mode === "cultures" ? 0.38 : 0.62);
