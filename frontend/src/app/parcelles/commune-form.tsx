@@ -19,10 +19,13 @@ export function CommuneForm({
   parcelId,
   current,
   communes,
+  workspace,
 }: {
   parcelId: string;
   current: string;
   communes: CommuneOption[];
+  /** Console PEST AI : espace de la coopérative (ADR-0011). */
+  workspace?: string;
 }) {
   const [state, action, pending] = useActionState<SiteState, FormData>(
     setCommune,
@@ -32,6 +35,7 @@ export function CommuneForm({
   return (
     <form action={action} className="mt-3 flex flex-wrap items-center gap-2">
       <input type="hidden" name="parcel_id" value={parcelId} />
+      {workspace ? <input type="hidden" name="workspace" value={workspace} /> : null}
       <label htmlFor="commune" className="sr-only">
         Commune
       </label>

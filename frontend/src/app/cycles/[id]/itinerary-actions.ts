@@ -3,6 +3,7 @@
 /** Cocher une étape de l'itinéraire depuis le Web OS ; l'API revérifie droits et dates. */
 import { revalidatePath } from "next/cache";
 
+import { actingWorkspace } from "@/lib/acting-workspace";
 import { currentWorkspace, getApi } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/errors";
 
@@ -67,7 +68,11 @@ export async function chooseItinerary(
   _prev: StepFormState,
   form: FormData,
 ): Promise<StepFormState> {
-  const ctx = await context();
+  // Lot 46, ADR-0011 : la console choisit l'itinéraire dans l'espace de la coopérative.
+  const acting = await actingWorkspace(form);
+  const ctx = acting
+    ? { api: await getApi(), header: { "X-Workspace": acting.workspace } }
+    : null;
   const id = text(form, "cycle_id");
   const itinerary = text(form, "itinerary");
   if (!ctx || !UUID.test(id) || !UUID.test(itinerary))
@@ -81,5 +86,7 @@ export async function chooseItinerary(
   );
   if (!response.ok) return fail(response.status, error);
   revalidatePath(`/cycles/${id}`);
+  const parcel = text(form, "parcel_id");
+  if (acting?.console && UUID.test(parcel)) revalidatePath(`/admin/parcelles/${parcel}`);
   return { status: "done" };
 }

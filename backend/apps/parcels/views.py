@@ -268,6 +268,10 @@ class ParcelViewSet(
     serializer_class = serializers.ParcelDetailSerializer
     permission_classes = [IsAuthenticated, WorkspacePermission]
     http_method_names = ["get", "post", "patch", "head", "options"]
+    # ADR-0011 : la console PEST AI corrige la fiche (nom, commune, sol et eau).
+    platform_edit_actions = frozenset(
+        {"retrieve", "partial_update", "set_commune", "site", "record_site", "site_referentials"}
+    )
 
     # ── Contexte ────────────────────────────────────────────────────────
 

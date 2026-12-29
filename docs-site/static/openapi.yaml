@@ -23849,6 +23849,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/_SheetOrg'
+        registering_organization:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'Organisation qui a enregistré la parcelle : la console corrige
+            la fiche dans son espace (ADR-0011).'
         cycles:
           type: array
           items:
@@ -23870,6 +23876,7 @@ components:
       - id
       - local_name
       - organizations
+      - registering_organization
       - status
       - status_label
       - validation_status
