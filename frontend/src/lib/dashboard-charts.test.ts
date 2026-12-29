@@ -106,5 +106,6 @@ describe("niceMax", () => {
     expect(niceMax(1530)).toEqual({ top: 2000, step: 500 });
     expect(niceMax(7)).toEqual({ top: 8, step: 2 });
     expect(niceMax(0)).toEqual({ top: 4, step: 1 });
+    expect(niceMax(1, 4, true)).toEqual({ top: 1, step: 1 });
   });
 });

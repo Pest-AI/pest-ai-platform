@@ -1591,12 +1591,22 @@ paths:
           La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
           Absent ou mal formé : 400. Pas d''adhésion active : 403.'
         required: true
+      - in: query
+        name: crop
+        schema:
+          type: string
+        description: Code de la culture (lot 46B).
       - in: path
         name: id
         schema:
           type: string
           format: uuid
         required: true
+      - in: query
+        name: village
+        schema:
+          type: string
+        description: Village du producteur (lot 46B).
       tags:
       - bilans
       security:
@@ -16503,6 +16513,8 @@ components:
         generated_at:
           type: string
           format: date-time
+        filters:
+          $ref: '#/components/schemas/ReportFilters'
         scope:
           $ref: '#/components/schemas/ReportScope'
         crops:
@@ -16527,6 +16539,7 @@ components:
       - campaign
       - crops
       - field
+      - filters
       - generated_at
       - health
       - itinerary
@@ -32821,6 +32834,16 @@ components:
       - high_kg
       - low_kg
       - real_yield_t_ha
+    ReportCropChoice:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+      required:
+      - code
+      - name
     ReportDetail:
       type: object
       properties:
@@ -32935,6 +32958,28 @@ components:
       - severe_observations
       - visits
       - weekly
+    ReportFilters:
+      type: object
+      properties:
+        village:
+          type: string
+          description: Village retenu, vide pour tous (lot 46B).
+        crop:
+          type: string
+          description: Culture retenue (code), vide pour toutes.
+        villages:
+          type: array
+          items:
+            type: string
+        crops:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportCropChoice'
+      required:
+      - crop
+      - crops
+      - village
+      - villages
     ReportHealth:
       type: object
       properties:

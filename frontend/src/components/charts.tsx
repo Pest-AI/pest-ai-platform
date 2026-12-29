@@ -36,6 +36,8 @@ export function DonutChart({
   className?: string;
 }) {
   const total = slices.reduce((s, x) => s + x.value, 0);
+  // Petites surfaces : une décimale, pour que le total et la légende restent justes.
+  const digits = total < 10 ? 1 : 0;
   const gap = slices.length > 1 ? 0.035 : 0;
   let angle = -Math.PI / 2;
   return (
@@ -95,7 +97,7 @@ export function DonutChart({
         <span className="absolute inset-0 grid place-items-center text-center">
           <span>
             <span className="tabular block font-display text-[22px] leading-none font-bold text-ink">
-              {fr(total, 0)}
+              {fr(total, digits)}
             </span>
             <span className="mt-1 block text-[11px] text-muted">
               {centerLabel ?? unit}
@@ -112,7 +114,7 @@ export function DonutChart({
             />
             <span className="min-w-0 flex-1 truncate text-ink">{s.label}</span>
             <span className="tabular shrink-0 font-semibold text-ink">
-              {fr(s.value, 0)} {unit}
+              {fr(s.value, digits)} {unit}
             </span>
             <span className="tabular w-10 shrink-0 text-right text-[12px] text-muted">
               {total ? Math.round((100 * s.value) / total) : 0} %
@@ -322,7 +324,7 @@ export function LineChart({
   const W = 600;
   const H = 200;
   const max = Math.max(0, ...series.flatMap((s) => s.values));
-  const { top, step } = niceMax(max);
+  const { top, step } = niceMax(max, 4, true);
   const ticks = Array.from(
     { length: Math.round(top / step) + 1 },
     (_, i) => i * step,

@@ -1,8 +1,8 @@
 import {
   ArrowRight,
   BellRing,
+  Satellite,
   CalendarRange,
-  Check,
   Clock3,
   Map as MapIcon,
   Radio,
@@ -16,7 +16,13 @@ import { redirect } from "next/navigation";
 import { AppShell, PageHeader } from "@/components/app-shell";
 import { CampaignJourney } from "@/components/campaign-journey";
 import { CampaignNow } from "@/components/campaign-now";
-import { CooperativeCharts } from "@/components/cooperative-charts";
+import { AutoSubmitSelect } from "@/components/auto-submit-select";
+import {
+  ActivityChartCard,
+  CropsChartCard,
+  PlacesChartCard,
+  ProductionChartCard,
+} from "@/components/cooperative-charts";
 import { StatusPill } from "@/components/list-toolbar";
 import { Card } from "@/components/ui/card";
 import { VegetationWatch } from "@/components/vegetation-watch";
@@ -47,117 +53,387 @@ export const metadata: Metadata = { title: "Accueil" };
 
 type Step = { label: string; done: boolean; href?: string };
 
-/** Mise en route : bandeau compact, affiché tant que toutes les étapes ne sont pas faites. */
-function Onboarding({ steps }: { steps: Step[] }) {
-  const done = steps.filter((s) => s.done).length;
-  if (done === steps.length) return null;
+/** Mise en route (affichée tant qu'une étape reste à faire) : avancement et étapes restantes. */
+function OnboardingBrief({ steps }: { steps: Step[] }) {
+  const done = steps.filter((st) => st.done).length;
   return (
-    <section
-      aria-label="Mise en route"
-      className="mt-4 flex flex-col gap-3 rounded-2xl bg-canvas p-3.5 shadow-card lg:flex-row lg:items-center"
-    >
-      <div className="flex shrink-0 items-center gap-3 lg:w-48">
-        <span className="relative grid size-10 place-items-center">
-          <svg
-            viewBox="0 0 36 36"
-            className="absolute inset-0 -rotate-90"
-            aria-hidden
-          >
-            <circle
-              cx="18"
-              cy="18"
-              r="15"
-              fill="none"
-              stroke="var(--color-subtle)"
-              strokeWidth="4"
-            />
-            <circle
-              cx="18"
-              cy="18"
-              r="15"
-              fill="none"
-              stroke="var(--color-leaf)"
-              strokeWidth="4"
-              strokeLinecap="round"
-              strokeDasharray={`${(done / steps.length) * 94.2} 94.2`}
-            />
-          </svg>
-          <span className="tabular font-mono text-[11px] font-semibold">
-            {done}/{steps.length}
-          </span>
-        </span>
-        <span>
-          <span className="block text-[14px] font-semibold">Mise en route</span>
-          <span className="block text-[12px] text-muted">
-            Vos prochaines étapes
-          </span>
+    <Card className="px-5 py-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="font-display text-[16px] font-semibold">Mise en route</p>
+        <span className="tabular font-mono text-[13px] font-bold text-gold-deep">
+          {done}/{steps.length}
         </span>
       </div>
-      <ol className="grid flex-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
-        {steps.map((step, i) => {
-          const body = (
-            <>
-              <span
-                className={cn(
-                  "grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-bold",
-                  step.done ? "bg-leaf text-white" : "bg-subtle text-muted",
-                )}
-              >
-                {step.done ? (
-                  <Check className="size-3.5" aria-label="Fait" />
-                ) : (
-                  i + 1
-                )}
-              </span>
-              <span
-                className={cn(
-                  "min-w-0 flex-1 truncate text-[13px]",
-                  step.done ? "text-muted line-through" : "font-semibold",
-                )}
-              >
-                {step.label}
-              </span>
-              {!step.done ? (
-                step.href ? (
-                  <ArrowRight
-                    className="size-4 shrink-0 text-leaf"
-                    aria-hidden
-                  />
-                ) : (
-                  <span className="shrink-0 text-[11px] text-muted">
-                    Bientôt
-                  </span>
-                )
-              ) : null}
-            </>
-          );
-          const cls = cn(
-            "flex h-11 items-center gap-2.5 rounded-xl border px-3",
-            step.done
-              ? "border-transparent bg-surface"
-              : "border-line bg-canvas",
-          );
-          return (
-            <li key={step.label}>
-              {step.href && !step.done ? (
+      <div
+        className="mt-2 h-2 overflow-hidden rounded-full bg-subtle"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={steps.length}
+        aria-valuenow={done}
+        aria-label="Mise en route"
+      >
+        <div
+          className="h-full rounded-full bg-leaf"
+          style={{ width: `${(100 * done) / steps.length}%` }}
+        />
+      </div>
+      <ul className="mt-3 space-y-1.5">
+        {steps
+          .filter((st) => !st.done)
+          .map((st) => (
+            <li key={st.label} className="text-[13.5px]">
+              {st.href ? (
                 <Link
-                  href={step.href}
-                  className={cn(cls, "transition-colors hover:border-leaf/40")}
+                  href={st.href}
+                  className="inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:underline"
                 >
-                  {body}
+                  {st.label}
+                  <ArrowRight className="size-3.5" aria-hidden />
                 </Link>
               ) : (
-                <span className={cls}>{body}</span>
+                <span className="text-muted">{st.label} · bientôt</span>
               )}
             </li>
-          );
-        })}
-      </ol>
-    </section>
+          ))}
+      </ul>
+    </Card>
   );
 }
 
-export default async function DashboardPage() {
+const STEP_TONE: Record<string, string> = {
+  done: "bg-leaf",
+  current: "bg-gold",
+  blocked: "bg-gold",
+  todo: "bg-subtle",
+};
+
+/** Où en est la campagne, en bref : frise des étapes et l'étape qui demande d'agir. */
+function CampaignOverview({
+  steps,
+  focus,
+  campaignId,
+  campaignName,
+}: {
+  steps: {
+    key: string;
+    label: string;
+    state: string;
+    detail: string;
+    href?: string;
+  }[];
+  focus: { label: string; detail: string; state: string; href?: string } | null;
+  campaignId: string;
+  campaignName: string;
+}) {
+  return (
+    <Card className="px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-display text-[16px] font-bold">
+          Où en est la campagne
+        </h2>
+        <Link
+          href="/tableau-de-bord?vue=campagne"
+          className="inline-flex items-center gap-1 text-[13px] font-semibold text-brand-700 hover:underline"
+        >
+          Détail de {campaignName}
+          <ArrowRight className="size-4" aria-hidden />
+        </Link>
+      </div>
+      <ol className="mt-3 flex gap-1">
+        {steps.map((st) => (
+          <li
+            key={st.key}
+            className="min-w-0 flex-1"
+            title={`${st.label} : ${st.detail}`}
+          >
+            <span
+              className={cn(
+                "block h-2 rounded-full",
+                STEP_TONE[st.state] ?? "bg-subtle",
+              )}
+            />
+            <span
+              className={cn(
+                "mt-1.5 block truncate text-center text-[11px]",
+                st.state === "todo" ? "text-muted" : "font-semibold text-ink",
+                st.state === "current" && "text-warning",
+                st.state === "blocked" && "text-warning",
+              )}
+            >
+              {st.label}
+            </span>
+          </li>
+        ))}
+      </ol>
+      {focus ? (
+        <Link
+          href={focus.href ?? `/campagnes/${campaignId}`}
+          className={cn(
+            "mt-3 flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors",
+            focus.state === "blocked"
+              ? "bg-danger-bg hover:bg-danger-bg/70"
+              : "bg-warning-bg hover:bg-gold-soft",
+          )}
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-[12px] font-bold text-muted">
+              Ce qu&apos;il faut faire maintenant
+            </span>
+            <span className="block text-[13.5px] font-semibold text-ink">
+              {focus.label} : {focus.detail}
+            </span>
+          </span>
+          <ArrowRight className="size-4 shrink-0 text-forest" aria-hidden />
+        </Link>
+      ) : (
+        <p className="mt-3 rounded-xl bg-surface px-3 py-2.5 text-[13.5px] text-muted">
+          Rien de bloqué : la campagne suit son cours.
+        </p>
+      )}
+    </Card>
+  );
+}
+
+/** Parcelles dont la vigueur baisse (satellite), en bref ; le détail est dans l'onglet Terrain. */
+function VegetationBrief({
+  data,
+}: {
+  data: {
+    summary: { drop: number; tracked: number };
+    parcels: {
+      id: string;
+      state: string;
+      local_name: string;
+      agroid: string | null;
+      crop: string;
+      change_pct?: number | null;
+    }[];
+  };
+}) {
+  const drops = data.parcels.filter((p) => p.state === "drop").slice(0, 3);
+  return (
+    <Card className="px-5 py-4">
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-display text-[16px] font-semibold">
+          Parcelles à surveiller
+        </p>
+        <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-forest">
+          <Satellite className="size-3" aria-hidden />
+          satellite
+        </span>
+      </div>
+      {drops.length ? (
+        <ul className="mt-2 space-y-1.5">
+          {drops.map((p) => (
+            <li key={p.id}>
+              <Link
+                href={`/parcelles/${p.id}`}
+                className="flex items-center gap-2 text-[13.5px] hover:underline"
+              >
+                <span
+                  className="size-2 shrink-0 rounded-full bg-gold"
+                  aria-hidden
+                />
+                <span className="min-w-0 flex-1 truncate">
+                  {p.local_name || p.agroid || "Parcelle"} ·{" "}
+                  {p.crop.toLowerCase()}
+                </span>
+                {p.change_pct !== null && p.change_pct !== undefined ? (
+                  <span className="tabular shrink-0 font-semibold text-warning">
+                    {p.change_pct.toLocaleString("fr-FR")} %
+                  </span>
+                ) : null}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2 text-[13.5px] text-muted">
+          Aucune baisse de vigueur sur les {data.summary.tracked} parcelles
+          suivies.
+        </p>
+      )}
+      <Link
+        href="/tableau-de-bord?vue=terrain"
+        className="mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-brand-700 hover:underline"
+      >
+        Tout le suivi satellite
+        <ArrowRight className="size-3.5" aria-hidden />
+      </Link>
+    </Card>
+  );
+}
+
+type ProducerRow = {
+  id: string;
+  first_name: string;
+  last_name: string;
+  locality_text?: string | null;
+  phone_number?: string | null;
+  assignment?: { start_date: string } | null;
+};
+
+/** Derniers producteurs enregistrés (3 en bref, 5 dans l'onglet Terrain). */
+function LatestProducers({
+  items,
+  count,
+  limit,
+}: {
+  items: ProducerRow[];
+  count: number | null;
+  limit: number;
+}) {
+  return (
+    <Card className="px-5 py-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="font-display text-[16px] font-semibold">
+          Derniers producteurs
+        </p>
+        {count ? (
+          <Link
+            href="/producteurs"
+            className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-brand-700 hover:underline"
+          >
+            Voir tout
+            <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        ) : null}
+      </div>
+      {items.length === 0 ? (
+        <p className="mt-2 text-[13.5px] text-muted">
+          {count === null
+            ? "Registre non accessible avec votre rôle."
+            : "Aucun producteur pour le moment."}
+        </p>
+      ) : (
+        <ul className="mt-2 divide-y divide-line">
+          {items.slice(0, limit).map((p) => (
+            <li key={p.id}>
+              <Link
+                href={`/producteurs/${p.id}`}
+                className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-surface"
+              >
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-50 font-display text-[10.5px] font-bold text-forest">
+                  {producerInitials(p.first_name, p.last_name)}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13.5px] font-semibold">
+                    {p.first_name} {p.last_name}
+                  </span>
+                  <span className="block truncate text-[12px] text-muted">
+                    {p.locality_text || "Village non renseigné"}
+                    {p.phone_number ? ` · ${formatPhone(p.phone_number)}` : ""}
+                  </span>
+                </span>
+                <span className="tabular shrink-0 font-mono text-[11.5px] text-muted">
+                  {p.assignment ? formatDate(p.assignment.start_date) : ""}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+type InvitedMember = {
+  id: string;
+  roles: string[];
+  created_at: string;
+  user: { first_name: string; last_name: string; account_activated: boolean };
+};
+
+/** Invitations en attente d'acceptation (onglet Équipe et contrat). */
+function InvitationsCard({
+  invited,
+  visible,
+}: {
+  invited: InvitedMember[];
+  visible: boolean;
+}) {
+  return (
+    <Card className="p-5">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-[17px]">Invitations en attente</h2>
+        {visible ? (
+          <Link
+            href="/equipe?statut=invited"
+            className="inline-flex items-center gap-1 text-[13px] font-semibold text-brand-700 hover:underline"
+          >
+            Équipe
+            <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        ) : null}
+      </div>
+      {invited.length === 0 ? (
+        <p className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-surface px-4 py-6 text-center text-[13px] text-muted">
+          {visible ? (
+            <>
+              <UserPlus className="size-4" aria-hidden />
+              Aucune invitation en attente.
+            </>
+          ) : (
+            "Réservé aux administrateurs et aux gérants."
+          )}
+        </p>
+      ) : (
+        <ul className="mt-3 divide-y divide-line">
+          {invited.slice(0, 8).map((m) => (
+            <li key={m.id} className="flex items-center gap-3 py-2.5">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-warning-bg font-display text-[11px] font-bold text-[#8a5a00]">
+                {`${m.user.first_name.charAt(0)}${m.user.last_name.charAt(0)}`.toUpperCase()}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[14px] font-semibold">
+                  {m.user.first_name} {m.user.last_name}
+                </span>
+                <span className="block truncate text-[12px] text-muted">
+                  {primaryRoleLabel(m.roles)}
+                  {!m.user.account_activated ? " · compte à activer" : ""}
+                </span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1 text-[12px] text-muted">
+                <Clock3 className="size-3.5" aria-hidden />
+                <span className="tabular font-mono">
+                  {formatDate(m.created_at)}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {invited.length > 0 ? (
+        <div className="mt-3">
+          <StatusPill tone="warning">
+            {invited.length} en attente d&apos;acceptation
+          </StatusPill>
+        </div>
+      ) : null}
+    </Card>
+  );
+}
+
+/** Lot 46B : onglets de l'accueil ; « ensemble » montre l'essentiel de chacun. */
+const VIEWS = [
+  { key: "ensemble", label: "Vue d'ensemble" },
+  { key: "campagne", label: "Campagne" },
+  { key: "terrain", label: "Terrain" },
+  { key: "equipe", label: "Équipe et contrat" },
+] as const;
+type View = (typeof VIEWS)[number]["key"];
+
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
+  const sp = await searchParams;
+  const view: View = VIEWS.some((v) => v.key === sp.vue)
+    ? (sp.vue as View)
+    : "ensemble";
+  const village = (sp.village ?? "").slice(0, 150);
+  const cropFilter = (sp.culture ?? "").slice(0, 32);
   const workspace = await currentWorkspace();
   if (!workspace) redirect("/espaces");
   // Campagne : celle de la barre latérale (voir lib/campaign.ts).
@@ -265,7 +541,14 @@ export default async function DashboardPage() {
   const report = campaign
     ? ((
         await api.GET("/api/v1/campaigns/{id}/report/", {
-          params: { header, path: { id: campaign.id } },
+          params: {
+            header,
+            path: { id: campaign.id },
+            query: {
+              ...(village ? { village } : {}),
+              ...(cropFilter ? { crop: cropFilter } : {}),
+            },
+          },
         })
       ).data ?? null)
     : null;
@@ -359,6 +642,20 @@ export default async function DashboardPage() {
     },
   ];
 
+  const onboardingLeft = steps.filter((st) => !st.done);
+  const hasCharts = Boolean(report && campaign && report.scope.cycles > 0);
+  const charts = report && campaign ? { report, id: campaign.id } : null;
+  const filtered = Boolean(village || cropFilter);
+  const tabHref = (key: View) => {
+    const q = new URLSearchParams();
+    if (key !== "ensemble") q.set("vue", key);
+    if (village) q.set("village", village);
+    if (cropFilter) q.set("culture", cropFilter);
+    const str = q.toString();
+    return `/tableau-de-bord${str ? `?${str}` : ""}`;
+  };
+  const back = tabHref(view);
+
   return (
     <AppShell
       nav={COOPERATIVE_NAV}
@@ -393,65 +690,163 @@ export default async function DashboardPage() {
         ]
           .filter(Boolean)
           .join(", ")}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {scope ? (
+              <form action="/api/session/campagne" method="post">
+                <input type="hidden" name="back" value={back} />
+                <AutoSubmitSelect
+                  name="campaign"
+                  label="Campagne affichée"
+                  value={selected?.id ?? "all"}
+                  options={[
+                    ...scope.options.map((c): [string, string] => [
+                      c.id,
+                      c.name,
+                    ]),
+                    ["all", "Toutes les campagnes"],
+                  ]}
+                />
+              </form>
+            ) : null}
+            {report && campaign ? (
+              <form
+                action="/tableau-de-bord"
+                method="get"
+                className="flex flex-wrap gap-2"
+              >
+                {view !== "ensemble" ? (
+                  <input type="hidden" name="vue" value={view} />
+                ) : null}
+                <AutoSubmitSelect
+                  name="village"
+                  label="Village"
+                  value={village}
+                  options={[
+                    ["", "Village : tous"],
+                    ...report.filters.villages.map((v): [string, string] => [
+                      v,
+                      v,
+                    ]),
+                  ]}
+                />
+                <AutoSubmitSelect
+                  name="culture"
+                  label="Culture"
+                  value={cropFilter}
+                  options={[
+                    ["", "Culture : toutes"],
+                    ...report.filters.crops.map((c): [string, string] => [
+                      c.code,
+                      c.name,
+                    ]),
+                  ]}
+                />
+              </form>
+            ) : null}
+          </div>
+        }
       />
 
-      {pending ? (
-        <Link
-          href="/suivi"
-          className="group flex items-center gap-3 rounded-[20px] bg-gold px-4 py-3.5 text-deep shadow-pop transition-all hover:-translate-y-0.5 active:scale-[0.99] sm:gap-4 sm:rounded-[26px] sm:px-6 sm:py-4"
-        >
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-deep text-gold sm:size-12">
-            <BellRing className="size-4.5 sm:size-5" aria-hidden />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-display text-[16px] leading-snug font-bold sm:text-[19px] sm:leading-6">
-              <span className="tabular rounded-md bg-white/60 px-1.5 py-0.5 font-mono text-[14.5px] font-extrabold text-deep/90 sm:px-2 sm:text-[17px]">
-                {pending}
-              </span>{" "}
-              chose{pending > 1 ? "s" : ""} demande
-              {pending > 1 ? "nt" : ""} votre attention
-            </span>
-
-            <span className="mt-1 block text-[15px] leading-snug text-deep/90 sm:text-[18px]">
-              {late ? (
-                <span className="mr-1 inline-flex items-center rounded-md bg-white/60 px-2.5 py-0.5 font-mono font-extrabold text-deep">
-                  Dont {late} en retard
-                </span>
-              ) : null}
-              <span>
-                Demandes d&apos;aide, récoltes à confirmer et diagnostics.
-              </span>
-            </span>
-          </span>
-          <ArrowRight
-            className="size-4.5 shrink-0 transition-transform group-hover:translate-x-0.5 sm:size-5"
-            aria-hidden
-          />
-        </Link>
+      <nav
+        aria-label="Vues de l'accueil"
+        className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-2xl bg-canvas p-1 shadow-card"
+      >
+        {VIEWS.map((v) => (
+          <Link
+            key={v.key}
+            href={tabHref(v.key)}
+            aria-current={view === v.key ? "page" : undefined}
+            className={cn(
+              "rounded-xl px-4 py-2 text-[13px] whitespace-nowrap transition-colors",
+              view === v.key
+                ? "bg-forest font-bold text-white"
+                : "text-muted hover:bg-surface hover:text-ink",
+            )}
+          >
+            {v.label}
+          </Link>
+        ))}
+      </nav>
+      {filtered ? (
+        <p className="mt-2 text-[12.5px] text-muted">
+          Graphiques filtrés :{" "}
+          {[
+            village,
+            report?.filters.crops.find((c) => c.code === cropFilter)?.name,
+          ]
+            .filter(Boolean)
+            .join(", ")}
+          .{" "}
+          <Link
+            href={
+              view === "ensemble"
+                ? "/tableau-de-bord"
+                : `/tableau-de-bord?vue=${view}`
+            }
+            className="font-semibold text-brand-700 hover:underline"
+          >
+            Retirer les filtres
+          </Link>
+        </p>
       ) : null}
 
-      {alerts.length ? (
-        <section aria-label="Alertes de zone" className="mt-4 space-y-2">
-          {alerts.map((a) => (
-            <div
-              key={a.id}
-              role="alert"
-              className={
-                a.level === "danger"
-                  ? "rounded-2xl border border-danger/30 bg-danger-bg px-5 py-4 text-danger"
-                  : "rounded-2xl border border-gold/40 bg-warning-bg px-5 py-4 text-[#7a4f00]"
-              }
+      {/* L'urgent, toujours en tête et sur une ligne : ce qui attend et les alertes de zone. */}
+      {pending || alerts.length ? (
+        <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.75fr)]">
+          {pending ? (
+            <Link
+              href="/suivi"
+              className="group flex items-center gap-3 rounded-2xl bg-gold px-4 py-3 text-deep shadow-pop transition-all hover:-translate-y-0.5"
             >
-              <p className="text-[12.5px] font-bold">
-                {a.level_label} PEST AI · {a.zone_name}
-                {a.crop_name ? ` · ${a.crop_name}` : ""} · jusqu&apos;au{" "}
-                {new Date(a.valid_until).toLocaleDateString("fr-FR")}
-              </p>
-              <p className="mt-0.5 text-[15.5px] font-bold">{a.title}</p>
-              <p className="mt-1 text-[14px] leading-6">{a.message}</p>
-            </div>
-          ))}
-        </section>
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-deep text-gold">
+                <BellRing className="size-4" aria-hidden />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-display text-[15px] leading-snug font-bold">
+                  {pending} chose{pending > 1 ? "s" : ""} demande
+                  {pending > 1 ? "nt" : ""} votre attention
+                  {late ? ` · dont ${late} en retard` : ""}
+                </span>
+                <span className="block text-[13px] text-deep/85">
+                  Demandes d&apos;aide, récoltes à confirmer et diagnostics
+                </span>
+              </span>
+              <ArrowRight
+                className="size-4.5 shrink-0 transition-transform group-hover:translate-x-0.5"
+                aria-hidden
+              />
+            </Link>
+          ) : null}
+          {alerts.length ? (
+            <section
+              aria-label="Alertes de zone"
+              className={cn("space-y-2", !pending && "lg:col-span-2")}
+            >
+              {alerts.map((a) => (
+                <div
+                  key={a.id}
+                  role="alert"
+                  className={
+                    a.level === "danger"
+                      ? "rounded-2xl border border-danger/30 bg-danger-bg px-4 py-3 text-danger"
+                      : "rounded-2xl border border-gold/40 bg-warning-bg px-4 py-3 text-[#7a4f00]"
+                  }
+                >
+                  <p className="text-[12px] font-bold">
+                    {a.level_label} PEST AI · {a.zone_name}
+                    {a.crop_name ? ` · ${a.crop_name}` : ""} · jusqu&apos;au{" "}
+                    {new Date(a.valid_until).toLocaleDateString("fr-FR")}
+                  </p>
+                  <p className="mt-0.5 text-[14px] font-bold">{a.title}</p>
+                  <p className="mt-0.5 line-clamp-2 text-[13px] leading-5">
+                    {a.message}
+                  </p>
+                </div>
+              ))}
+            </section>
+          ) : null}
+        </div>
       ) : null}
 
       <nav
@@ -463,163 +858,132 @@ export default async function DashboardPage() {
         ))}
       </nav>
 
-      {vegetation && (vegetation.enabled || vegetation.summary.tracked) ? (
-        <VegetationWatch data={vegetation} className="mt-4" />
-      ) : null}
-
-      {report && campaign && report.scope.cycles > 0 ? (
-        <CooperativeCharts
-          report={report}
-          campaignId={campaign.id}
-          className="mt-4"
-        />
-      ) : null}
-
-      <Onboarding steps={steps} />
-
-      {journey ? (
-        <CampaignJourney
-          className="mt-4"
-          steps={journey}
-          title={`${campaign?.name} : où en est la campagne`}
-        />
-      ) : null}
-      {line && campaign ? (
-        <CampaignNow
-          className="mt-4"
-          campaignId={campaign.id}
-          campaignStart={campaign.start_date}
-          focus={line.focus}
-          current={line.current}
-          next={line.next}
-          journalStarted={line.journalStarted}
-          parts={line.parts}
-          canManage={ctx.can("campaigns.manage") && !campaign.is_archived}
-          closed={campaign.status === "closed"}
-          started={line.started}
-          back="/tableau-de-bord"
-        />
-      ) : null}
-
-      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="space-y-4">
-          {oversight ? <OversightCard data={oversight} /> : null}
-          <Card className="p-5">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-[17px]">Derniers producteurs enregistrés</h2>
-              {producerCount ? (
-                <Link
-                  href="/producteurs"
-                  className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold whitespace-nowrap text-brand-700 hover:underline"
-                >
-                  Voir tout
-                  <ArrowRight className="size-4" aria-hidden />
-                </Link>
-              ) : null}
-            </div>
-            {latestProducers.length === 0 ? (
-              <p className="mt-4 rounded-xl bg-surface px-4 py-6 text-center text-[13px] text-muted">
-                {producerCount === null
-                  ? "Registre non accessible avec votre rôle."
-                  : "Aucun producteur pour le moment."}
-              </p>
-            ) : (
-              <ul className="mt-3 divide-y divide-line">
-                {latestProducers.map((p) => (
-                  <li key={p.id}>
-                    <Link
-                      href={`/producteurs/${p.id}`}
-                      className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-surface"
-                    >
-                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-50 font-display text-[11px] font-bold text-forest">
-                        {producerInitials(p.first_name, p.last_name)}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[14px] font-semibold">
-                          {p.first_name} {p.last_name}
-                        </span>
-                        <span className="block truncate text-[12px] text-muted">
-                          {p.locality_text || "Village non renseigné"}
-                          {p.phone_number
-                            ? ` · ${formatPhone(p.phone_number)}`
-                            : ""}
-                        </span>
-                      </span>
-                      <span className="tabular shrink-0 font-mono text-[12px] text-muted">
-                        {p.assignment
-                          ? formatDate(p.assignment.start_date)
-                          : ""}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-        </div>
-
-        <div className="space-y-4">
-          {contract ? <ContractCard data={contract} /> : null}
-          <Card className="p-5">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-[17px]">Invitations en attente</h2>
-              {list ? (
-                <Link
-                  href="/equipe?statut=invited"
-                  className="inline-flex items-center gap-1 text-[13px] font-semibold text-brand-700 hover:underline"
-                >
-                  Équipe
-                  <ArrowRight className="size-4" aria-hidden />
-                </Link>
-              ) : null}
-            </div>
-            {invitedMembers.length === 0 ? (
-              <p className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-surface px-4 py-6 text-center text-[13px] text-muted">
-                {list ? (
-                  <>
-                    <UserPlus className="size-4" aria-hidden />
-                    Aucune invitation en attente.
-                  </>
-                ) : (
-                  "Réservé aux administrateurs et aux gérants."
-                )}
-              </p>
-            ) : (
-              <ul className="mt-3 divide-y divide-line">
-                {invitedMembers.slice(0, 5).map((m) => (
-                  <li key={m.id} className="flex items-center gap-3 py-2.5">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-warning-bg font-display text-[11px] font-bold text-[#8a5a00]">
-                      {`${m.user.first_name.charAt(0)}${m.user.last_name.charAt(0)}`.toUpperCase()}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14px] font-semibold">
-                        {m.user.first_name} {m.user.last_name}
-                      </span>
-                      <span className="block truncate text-[12px] text-muted">
-                        {primaryRoleLabel(m.roles)}
-                        {!m.user.account_activated ? " · compte à activer" : ""}
-                      </span>
-                    </span>
-                    <span className="inline-flex shrink-0 items-center gap-1 text-[12px] text-muted">
-                      <Clock3 className="size-3.5" aria-hidden />
-                      <span className="tabular font-mono">
-                        {formatDate(m.created_at)}
-                      </span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {invitedMembers.length > 0 ? (
-              <div className="mt-3">
-                <StatusPill tone="warning">
-                  {invitedMembers.length} en attente d&apos;acceptation
-                </StatusPill>
+      {view === "ensemble" ? (
+        <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="min-w-0 space-y-4">
+            {journey && campaign ? (
+              <CampaignOverview
+                steps={journey}
+                focus={focus}
+                campaignId={campaign.id}
+                campaignName={campaign.name}
+              />
+            ) : null}
+            {hasCharts && charts ? (
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <CropsChartCard report={charts.report} />
+                <ProductionChartCard
+                  report={charts.report}
+                  campaignId={charts.id}
+                />
+                <PlacesChartCard report={charts.report} />
+                <ActivityChartCard report={charts.report} />
               </div>
             ) : null}
-          </Card>
+          </div>
+          <aside className="space-y-4" aria-label="En bref">
+            {oversight ? <OversightCard data={oversight} /> : null}
+            {vegetation &&
+            (vegetation.enabled || vegetation.summary.tracked) ? (
+              <VegetationBrief data={vegetation} />
+            ) : null}
+            {onboardingLeft.length ? <OnboardingBrief steps={steps} /> : null}
+            <LatestProducers
+              items={latestProducers}
+              count={producerCount}
+              limit={3}
+            />
+            {contract ? (
+              <ContractCard
+                data={contract}
+                invited={list ? invitedMembers.length : null}
+                compact
+              />
+            ) : null}
+          </aside>
         </div>
-      </div>
+      ) : null}
+
+      {view === "campagne" ? (
+        <div className="space-y-4">
+          {journey ? (
+            <CampaignJourney
+              className="mt-4"
+              steps={journey}
+              title={`${campaign?.name} : où en est la campagne`}
+            />
+          ) : (
+            <p className="mt-4 rounded-2xl bg-canvas px-5 py-6 text-center text-[14px] text-muted shadow-card">
+              Choisissez une campagne pour voir son parcours.
+            </p>
+          )}
+          {line && campaign ? (
+            <CampaignNow
+              campaignId={campaign.id}
+              campaignStart={campaign.start_date}
+              focus={line.focus}
+              current={line.current}
+              next={line.next}
+              journalStarted={line.journalStarted}
+              parts={line.parts}
+              canManage={ctx.can("campaigns.manage") && !campaign.is_archived}
+              closed={campaign.status === "closed"}
+              started={line.started}
+              back="/tableau-de-bord?vue=campagne"
+            />
+          ) : null}
+          {hasCharts && charts ? (
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <CropsChartCard report={charts.report} />
+              <ProductionChartCard
+                report={charts.report}
+                campaignId={charts.id}
+              />
+              <PlacesChartCard
+                report={charts.report}
+                className="lg:col-span-2"
+              />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {view === "terrain" ? (
+        <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="min-w-0 space-y-4">
+            {hasCharts && charts ? (
+              <ActivityChartCard report={charts.report} />
+            ) : null}
+            {vegetation &&
+            (vegetation.enabled || vegetation.summary.tracked) ? (
+              <VegetationWatch data={vegetation} />
+            ) : null}
+          </div>
+          <aside className="space-y-4">
+            {oversight ? <OversightCard data={oversight} /> : null}
+            <LatestProducers
+              items={latestProducers}
+              count={producerCount}
+              limit={5}
+            />
+          </aside>
+        </div>
+      ) : null}
+
+      {view === "equipe" ? (
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="space-y-4">
+            {contract ? (
+              <ContractCard
+                data={contract}
+                invited={list ? invitedMembers.length : null}
+              />
+            ) : null}
+            {onboardingLeft.length ? <OnboardingBrief steps={steps} /> : null}
+          </div>
+          <InvitationsCard invited={invitedMembers} visible={Boolean(list)} />
+        </div>
+      ) : null}
     </AppShell>
   );
 }
@@ -755,7 +1119,12 @@ function OversightCard({
 
 function ContractCard({
   data,
+  invited = null,
+  compact = false,
 }: {
+  invited?: number | null;
+  /** En bref (colonne de droite) : sans la liste des services. */
+  compact?: boolean;
   data: {
     contract: {
       offer_name: string;
@@ -800,7 +1169,7 @@ function ContractCard({
             {line("agents terrain", data.usage.agents, c.max_agents)} ·{" "}
             {line("ha suivis", Number(data.usage.hectares), c.max_hectares)}
           </p>
-          {c.services_detail.length ? (
+          {!compact && c.services_detail.length ? (
             <div className="mt-3 flex flex-wrap gap-1.5">
               {c.services_detail.map((s) => (
                 <span
@@ -813,6 +1182,16 @@ function ContractCard({
             </div>
           ) : null}
         </>
+      ) : null}
+      {invited ? (
+        <p className="mt-2 text-[13px] text-muted">
+          <Link
+            href="/tableau-de-bord?vue=equipe"
+            className="font-semibold text-brand-700 hover:underline"
+          >
+            {invited} invitation{invited > 1 ? "s" : ""} en attente
+          </Link>
+        </p>
       ) : null}
       {data.warnings.length ? (
         <ul className="mt-3 space-y-1 text-[13px] font-semibold text-[#8a5a00]">

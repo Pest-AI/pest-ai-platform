@@ -8158,6 +8158,7 @@ export interface components {
             campaign: components["schemas"]["ReportCampaign"];
             /** Format: date-time */
             generated_at: string;
+            filters: components["schemas"]["ReportFilters"];
             scope: components["schemas"]["ReportScope"];
             crops: components["schemas"]["ReportCrop"][];
             itinerary: components["schemas"]["ReportItinerary"];
@@ -15000,6 +15001,10 @@ export interface components {
             /** Format: double */
             real_yield_t_ha: number | null;
         };
+        ReportCropChoice: {
+            code: string;
+            name: string;
+        };
         ReportDetail: {
             /** Format: uuid */
             id: string;
@@ -15040,6 +15045,14 @@ export interface components {
             help_handled: number;
             help_voice: number;
             weekly: components["schemas"]["ReportWeek"][];
+        };
+        ReportFilters: {
+            /** @description Village retenu, vide pour tous (lot 46B). */
+            village: string;
+            /** @description Culture retenue (code), vide pour toutes. */
+            crop: string;
+            villages: string[];
+            crops: components["schemas"]["ReportCropChoice"][];
         };
         ReportHealth: {
             diagnostics: number;
@@ -18990,7 +19003,12 @@ export interface operations {
     };
     campaigns_report_retrieve: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Code de la culture (lot 46B). */
+                crop?: string;
+                /** @description Village du producteur (lot 46B). */
+                village?: string;
+            };
             header: {
                 /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
                 "X-Workspace": string;

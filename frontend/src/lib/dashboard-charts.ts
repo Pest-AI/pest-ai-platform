@@ -156,8 +156,14 @@ export function weeklySeries(
 }
 
 /** Pas d'axe « rond » (1, 2, 5 × 10ⁿ) pour au plus `ticks` graduations. */
-export function niceMax(max: number, ticks = 4): { top: number; step: number } {
+export function niceMax(
+  max: number,
+  ticks = 4,
+  integer = false,
+): { top: number; step: number } {
   if (max <= 0) return { top: ticks, step: 1 };
+  // Des comptes (visites, cas) : jamais de demi-graduation.
+  if (integer && max <= ticks) return { top: Math.ceil(max), step: 1 };
   const raw = max / ticks;
   const power = 10 ** Math.floor(Math.log10(raw));
   const step =
