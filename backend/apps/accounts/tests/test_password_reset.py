@@ -71,7 +71,7 @@ def test_mot_de_passe_oublie_par_e_mail(ngo_user):
     assert "mot de passe" in message.subject.lower()
     # Version mise en forme : même lien, logo du Web OS.
     html = message.alternatives[0][0]
-    assert "https://app-staging.pestai.africa/brand/pest-ai-mark.png" in html
+    assert "https://app-staging.pestai.africa/brand/pest-ai-logo.png" in html
     url, query = link_of(message)
     assert url.netloc == "app-staging.pestai.africa" and url.path == "/reinitialiser"
     assert confirm(query).status_code == 204
