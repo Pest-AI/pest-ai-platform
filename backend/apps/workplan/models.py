@@ -27,6 +27,8 @@ class TaskKind(models.TextChoices):
     REFERENCE_CAMPAIGN = "reference_campaign", "Campagne type"
     REVIEW = "review", "Relecture"
     DIAGNOSTICS = "diagnostics", "Diagnostics"
+    # Lot 47 : ouverture des coopératives, agents terrain, enrôlement, point de la semaine.
+    OPERATIONS = "operations", "Opérations terrain"
     OTHER = "other", "Autre"
 
 
@@ -70,6 +72,26 @@ class AgronomyTask(BaseModel):
     )
     plan_code = models.CharField(
         max_length=40, blank=True, default="", help_text="Plan qui a créé la tâche."
+    )
+    # Lot 47 (29/12/2026, Thierno) : une fiche complète pour savoir exactement quoi faire.
+    objective = models.TextField(blank=True, default="", help_text="Pourquoi cette tâche.")
+    steps = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="Étapes à cocher : liste de {text, done}.",
+    )
+    deliverable = models.TextField(blank=True, default="", help_text="Résultat attendu.")
+    sources = models.TextField(blank=True, default="", help_text="Sources à utiliser.")
+    companion = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="companion_tasks",
+        help_text="En binôme avec : voit la tâche dans son agenda et reçoit les rappels.",
+    )
+    plan_step = models.CharField(
+        max_length=60, blank=True, default="", help_text="Ligne du plan qui a créé la tâche."
     )
     reminded_start_on = models.DateField(null=True, blank=True)
     reminded_due_on = models.DateField(null=True, blank=True)

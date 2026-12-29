@@ -49,6 +49,8 @@ export type CreatedAgent = {
   organization: string;
   code: string | null;
   emailed?: boolean;
+  /** Lot 47 : nombre de tâches du programme de lancement confiées. */
+  programmeTasks?: number | null;
 };
 
 export type AgentFormState =
@@ -64,6 +66,9 @@ const FIELDS = [
   "last_name",
   "email",
   "employer",
+  "title",
+  "is_principal",
+  "programme",
 ];
 
 export async function createAgent(
@@ -97,13 +102,21 @@ export async function createAgent(
     phone_number: toInternationalPhone(v.phone_number, v.phone_country || "SN"),
     first_name: (v.first_name ?? "").trim(),
     last_name: (v.last_name ?? "").trim(),
-    ...(kind === "agronomist" ? { email: (v.email ?? "").trim() } : {}),
+    ...(kind === "agronomist"
+      ? {
+          email: (v.email ?? "").trim(),
+          title: (v.title ?? "").trim(),
+          is_principal: v.is_principal === "1",
+          programme: v.programme === "science" || v.programme === "operations" ? v.programme : "",
+        }
+      : {}),
     ...(v.employer ? { employer: v.employer } : {}),
   });
   if (!data)
     return { status: "error", message: apiErrorMessage(error), values: v };
   revalidatePath(PAGES[kind]);
   revalidatePath(USERS_PAGE);
+  revalidatePath("/admin/programme");
   const user = data.user as {
     first_name: string;
     last_name: string;
@@ -127,6 +140,8 @@ export async function createAgent(
       emailed:
         (data as { invitation_email?: string | null }).invitation_email ===
         "sent",
+      programmeTasks:
+        (data as { programme_tasks?: number | null }).programme_tasks ?? null,
     },
   };
 }

@@ -7,6 +7,7 @@ from decimal import Decimal
 from rest_framework import serializers
 
 from apps.workplan.models import AgronomyTask, Priority, TaskKind, TaskStatus
+from apps.workplan.starter import PACK_CHOICES
 
 
 class TaskPersonSerializer(serializers.Serializer):
@@ -21,8 +22,17 @@ class TaskCropSerializer(serializers.Serializer):
     name_fr = serializers.CharField()
 
 
+class TaskStepSerializer(serializers.Serializer):
+    text = serializers.CharField()
+    done = serializers.BooleanField()
+
+
 class TaskSerializer(serializers.ModelSerializer):
     assignee = TaskPersonSerializer(read_only=True)
+    companion = TaskPersonSerializer(
+        read_only=True, allow_null=True, help_text="En binôme avec (lot 47)."
+    )
+    steps = TaskStepSerializer(many=True, read_only=True)
     created_by = TaskPersonSerializer(read_only=True, allow_null=True)
     crop = TaskCropSerializer(read_only=True, allow_null=True)
     effort_days = serializers.DecimalField(max_digits=4, decimal_places=1, read_only=True)
@@ -46,6 +56,12 @@ class TaskSerializer(serializers.ModelSerializer):
             "outcome",
             "link",
             "plan_code",
+            "plan_step",
+            "objective",
+            "steps",
+            "deliverable",
+            "sources",
+            "companion",
             "created_by",
             "created_at",
             "updated_at",
@@ -66,6 +82,15 @@ class TaskWriteSerializer(serializers.Serializer):
     )
     priority = serializers.ChoiceField(choices=Priority.choices, required=False)
     link = serializers.CharField(max_length=300, required=False, allow_blank=True)
+    objective = serializers.CharField(required=False, allow_blank=True)
+    steps = serializers.ListField(
+        child=serializers.CharField(max_length=500, allow_blank=True),
+        required=False,
+        max_length=30,
+        help_text="Étapes à cocher, dans l'ordre ; une étape inchangée garde sa coche.",
+    )
+    deliverable = serializers.CharField(required=False, allow_blank=True)
+    sources = serializers.CharField(required=False, allow_blank=True)
 
     def validate_link(self, value):
         if value and not value.startswith("/"):
@@ -234,3 +259,47 @@ class AvailabilitySerializer(serializers.Serializer):
     free_from = serializers.DateField(help_text="Premier jour libre.")
     busy_until = serializers.DateField(allow_null=True)
     busy_with = serializers.ListField(child=serializers.CharField(), help_text="Cultures.")
+
+
+class TaskStepWriteSerializer(serializers.Serializer):
+    index = serializers.IntegerField(min_value=0)
+    done = serializers.BooleanField()
+
+
+# Lot 47 : programme de lancement 2027.
+
+
+class ProgrammeSerializer(serializers.Serializer):
+    code = serializers.ChoiceField(choices=PACK_CHOICES)
+    label = serializers.CharField()
+    title = serializers.CharField(help_text="Fonction proposée.")
+    description = serializers.CharField()
+    tasks = serializers.IntegerField()
+    effort_days = serializers.DecimalField(max_digits=6, decimal_places=1)
+    first_on = serializers.DateField()
+    last_on = serializers.DateField()
+    owned_crops = serializers.ListField(child=serializers.CharField())
+    reviewed_crops = serializers.ListField(child=serializers.CharField())
+
+
+class ProgrammeApplySerializer(serializers.Serializer):
+    person = serializers.UUIDField()
+    programme = serializers.ChoiceField(choices=PACK_CHOICES)
+    start_on = serializers.DateField(required=False, help_text="Défaut : 2 janvier 2027.")
+    dry_run = serializers.BooleanField(default=False)
+
+
+class ProgrammeLineSerializer(serializers.Serializer):
+    title = serializers.CharField()
+    kind = serializers.ChoiceField(choices=TaskKind.choices)
+    start_on = serializers.DateField()
+    due_on = serializers.DateField()
+    with_founder = serializers.BooleanField()
+    reason = serializers.CharField(required=False, help_text="Pourquoi la ligne est laissée.")
+
+
+class ProgrammeResultSerializer(serializers.Serializer):
+    created = serializers.IntegerField()
+    dry_run = serializers.BooleanField()
+    tasks = ProgrammeLineSerializer(many=True, help_text="Tâches créées (ou à créer).")
+    skipped = ProgrammeLineSerializer(many=True)

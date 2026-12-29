@@ -22,6 +22,7 @@ from apps.organizations.models import (
     Organization,
     OrganizationMembership,
 )
+from apps.workplan.starter import PACK_CHOICES
 
 
 def _validate_prefix(value: str) -> str:
@@ -426,16 +427,38 @@ class PlatformAgronomistResultSerializer(PlatformAgronomistSerializer):
         help_text="Lot 28B : sent (invitation envoyée par e-mail), failed (envoi échoué : "
         "transmettre le code), off (envoi non configuré), null (pas d'e-mail à envoyer).",
     )
+    programme_tasks = serializers.IntegerField(
+        allow_null=True,
+        read_only=True,
+        help_text="Lot 47 : nombre de tâches du programme de lancement confiées.",
+    )
 
     class Meta(PlatformAgronomistSerializer.Meta):
-        fields = [*PlatformAgronomistSerializer.Meta.fields, "activation_code", "invitation_email"]
+        fields = [
+            *PlatformAgronomistSerializer.Meta.fields,
+            "activation_code",
+            "invitation_email",
+            "programme_tasks",
+        ]
         read_only_fields = fields
 
 
 class PlatformAgronomistCreateSerializer(PlatformAgentCreateSerializer):
-    """Agronome : e-mail obligatoire (invitation et connexion au Web OS), en plus du téléphone."""
+    """Agronome : e-mail obligatoire (invitation et connexion au Web OS), en plus du téléphone.
+    Lot 47 : fonction, agronome principal et programme de lancement dès la création."""
 
     email = serializers.EmailField(max_length=254)
+    title = serializers.CharField(
+        max_length=120, required=False, allow_blank=True, help_text="Fonction affichée."
+    )
+    is_principal = serializers.BooleanField(required=False, default=False)
+    programme = serializers.ChoiceField(
+        choices=PACK_CHOICES,
+        allow_blank=True,
+        required=False,
+        default="",
+        help_text="Programme de lancement 2027 confié tout de suite (équipe PEST AI).",
+    )
 
 
 class ArchiveSerializer(serializers.Serializer):
