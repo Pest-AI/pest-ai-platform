@@ -16,6 +16,7 @@ import { redirect } from "next/navigation";
 import { AppShell, PageHeader } from "@/components/app-shell";
 import { CampaignJourney } from "@/components/campaign-journey";
 import { CampaignNow } from "@/components/campaign-now";
+import { CooperativeCharts } from "@/components/cooperative-charts";
 import { StatusPill } from "@/components/list-toolbar";
 import { Card } from "@/components/ui/card";
 import { VegetationWatch } from "@/components/vegetation-watch";
@@ -260,6 +261,14 @@ export default async function DashboardPage() {
         timeline(campaignJourney(input), timing.journal, timing.enrolment),
       )
     : null;
+  // Lot 46A : graphiques de la campagne, tirés de son bilan (null si non accessible).
+  const report = campaign
+    ? ((
+        await api.GET("/api/v1/campaigns/{id}/report/", {
+          params: { header, path: { id: campaign.id } },
+        })
+      ).data ?? null)
+    : null;
   const journey = line?.steps ?? null;
   const focus = line?.focus ?? null;
 
@@ -456,6 +465,14 @@ export default async function DashboardPage() {
 
       {vegetation && (vegetation.enabled || vegetation.summary.tracked) ? (
         <VegetationWatch data={vegetation} className="mt-4" />
+      ) : null}
+
+      {report && campaign && report.scope.cycles > 0 ? (
+        <CooperativeCharts
+          report={report}
+          campaignId={campaign.id}
+          className="mt-4"
+        />
       ) : null}
 
       <Onboarding steps={steps} />

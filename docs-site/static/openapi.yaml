@@ -32923,6 +32923,10 @@ components:
           type: integer
         help_voice:
           type: integer
+        weekly:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportWeek'
       required:
       - help_handled
       - help_requests
@@ -32930,6 +32934,7 @@ components:
       - observations
       - severe_observations
       - visits
+      - weekly
     ReportHealth:
       type: object
       properties:
@@ -32982,7 +32987,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ReportLateCycle'
+        by_place:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportPlace'
       required:
+      - by_place
       - cycles_key_late
       - cycles_with_itinerary
       - done
@@ -33178,6 +33188,29 @@ components:
       - period_start
       - provisional
       - value
+    ReportPlace:
+      type: object
+      properties:
+        place:
+          type: string
+          description: Village du producteur (lot 46A).
+        total:
+          type: integer
+        on_time:
+          type: integer
+          description: Étapes faites à temps.
+        late:
+          type: integer
+          description: Étapes faites en retard ou en retard.
+        remaining:
+          type: integer
+          description: Étapes à venir, sautées ou sans date.
+      required:
+      - late
+      - on_time
+      - place
+      - remaining
+      - total
     ReportProblem:
       type: object
       properties:
@@ -33256,6 +33289,21 @@ components:
       - period_start
       - status
       - title
+    ReportWeek:
+      type: object
+      properties:
+        week_start:
+          type: string
+          format: date
+          description: Lundi de la semaine.
+        visits:
+          type: integer
+        diagnostics:
+          type: integer
+      required:
+      - diagnostics
+      - visits
+      - week_start
     ReportWriteRequest:
       type: object
       properties:
