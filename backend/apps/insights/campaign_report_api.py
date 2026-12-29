@@ -59,6 +59,20 @@ class ReportLateCycle(serializers.Serializer):
     key_steps_late = serializers.IntegerField()
 
 
+class ReportPlace(serializers.Serializer):
+    place = serializers.CharField(help_text="Village du producteur (lot 46A).")
+    total = serializers.IntegerField()
+    on_time = serializers.IntegerField(help_text="Étapes faites à temps.")
+    late = serializers.IntegerField(help_text="Étapes faites en retard ou en retard.")
+    remaining = serializers.IntegerField(help_text="Étapes à venir, sautées ou sans date.")
+
+
+class ReportWeek(serializers.Serializer):
+    week_start = serializers.DateField(help_text="Lundi de la semaine.")
+    visits = serializers.IntegerField()
+    diagnostics = serializers.IntegerField()
+
+
 class ReportItinerary(serializers.Serializer):
     cycles_with_itinerary = serializers.IntegerField()
     steps_total = serializers.IntegerField()
@@ -71,6 +85,7 @@ class ReportItinerary(serializers.Serializer):
     key_done = serializers.IntegerField()
     on_time_pct = F(allow_null=True)
     cycles_key_late = ReportLateCycle(many=True)
+    by_place = ReportPlace(many=True)
 
 
 class ReportCalendar(serializers.Serializer):
@@ -86,6 +101,7 @@ class ReportField(serializers.Serializer):
     help_requests = serializers.IntegerField()
     help_handled = serializers.IntegerField()
     help_voice = serializers.IntegerField()
+    weekly = ReportWeek(many=True)
 
 
 class ReportProblem(serializers.Serializer):

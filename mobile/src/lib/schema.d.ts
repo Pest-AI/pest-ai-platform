@@ -15039,6 +15039,7 @@ export interface components {
             help_requests: number;
             help_handled: number;
             help_voice: number;
+            weekly: components["schemas"]["ReportWeek"][];
         };
         ReportHealth: {
             diagnostics: number;
@@ -15061,6 +15062,7 @@ export interface components {
             /** Format: double */
             on_time_pct: number | null;
             cycles_key_late: components["schemas"]["ReportLateCycle"][];
+            by_place: components["schemas"]["ReportPlace"][];
         };
         /**
          * @description * `periodic` - Rapport de période
@@ -15132,6 +15134,17 @@ export interface components {
             value: string | null;
             masked: boolean;
         };
+        ReportPlace: {
+            /** @description Village du producteur (lot 46A). */
+            place: string;
+            total: number;
+            /** @description Étapes faites à temps. */
+            on_time: number;
+            /** @description Étapes faites en retard ou en retard. */
+            late: number;
+            /** @description Étapes à venir, sautées ou sans date. */
+            remaining: number;
+        };
         ReportProblem: {
             name: string;
             count: number;
@@ -15166,6 +15179,15 @@ export interface components {
             frozen_by_name: string | null;
             /** Format: date-time */
             created_at: string;
+        };
+        ReportWeek: {
+            /**
+             * Format: date
+             * @description Lundi de la semaine.
+             */
+            week_start: string;
+            visits: number;
+            diagnostics: number;
         };
         ReportWriteRequest: {
             title?: string;
