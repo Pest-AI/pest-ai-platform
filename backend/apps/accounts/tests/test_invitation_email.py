@@ -68,7 +68,8 @@ def test_ong_invitation_par_e_mail_puis_activation_et_connexion(super_admin, mak
     html = message.alternatives[0][0]
     for part in ("We Protect What Feeds Africa.", "+221 70 666 94 38", "www.pestai.africa"):
         assert part in message.body and part in html
-    assert "/brand/email-hero.jpg" in html and "Saint-Louis, Sénégal" in html
+    assert "/brand/pest-ai-logo.png" in html and "Saint-Louis, Sénégal" in html
+    assert "email-hero" not in html  # 29/12/2026 : plus de photo
     # Le lien porte le code : l'ouvrir et choisir son mot de passe active le compte.
     anon = APIClient()
     activated = anon.post(
