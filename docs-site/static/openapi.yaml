@@ -643,13 +643,63 @@ paths:
                 items:
                   $ref: '#/components/schemas/Availability'
           description: ''
+  /api/v1/agronomy/programmes/:
+    get:
+      operationId: agronomy_programmes_list
+      description: 'Console seulement. « Agronomie et science » et « Opérations terrain
+        » : nombre de tâches, charge, dates, cultures.'
+      summary: Programmes de lancement 2027
+      tags:
+      - Programme de l'équipe agronomique
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Programme'
+          description: ''
+  /api/v1/agronomy/programmes/apply/:
+    post:
+      operationId: agronomy_programmes_apply_create
+      description: 'Console seulement. Crée les tâches du programme pour la personne
+        (même invitée, avant l''activation de son compte). Les tâches en binôme sont
+        partagées avec l''utilisateur de la console. `dry_run` : aperçu sans rien
+        créer.'
+      summary: Confier un programme de lancement
+      tags:
+      - Programme de l'équipe agronomique
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgrammeApplyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProgrammeApplyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProgrammeApplyRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgrammeResult'
+          description: ''
   /api/v1/agronomy/tasks/:
     get:
       operationId: agronomy_tasks_list
-      description: 'Les tâches de l''utilisateur. Un agronome principal peut demander
-        celles d''une personne (`assignee`) ou de toute l''équipe (`assignee=all`).
-        Filtre de période (`from`, `to`) : tâches qui chevauchent la période. Les
-        tâches annulées n''apparaissent jamais.'
+      description: 'Les tâches de l''utilisateur (et celles qu''il mène en binôme).
+        Un agronome principal peut demander celles d''une personne (`assignee`) ou
+        de toute l''équipe (`assignee=all`). Filtre de période (`from`, `to`) : tâches
+        qui chevauchent la période. Les tâches annulées n''apparaissent jamais.'
       summary: Tâches
       parameters:
       - in: query
@@ -809,6 +859,42 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/TaskStatusWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          description: ''
+  /api/v1/agronomy/tasks/{id}/steps/:
+    post:
+      operationId: agronomy_tasks_steps_create
+      description: Lot 47. La personne à qui la tâche est confiée, la personne en
+        binôme ou un principal. Cocher une étape d'une tâche « à faire » la commence.
+      summary: Cocher une étape
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Programme de l'équipe agronomique
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskStepWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TaskStepWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TaskStepWriteRequest'
         required: true
       security:
       - jwtAuth: []
@@ -22930,6 +23016,14 @@ components:
       - started_at
       - status
       - targets
+    LaunchProgrammeEnum:
+      enum:
+      - science
+      - operations
+      type: string
+      description: |-
+        * `science` - Agronomie et science
+        * `operations` - Opérations terrain
     Lead:
       type: object
       properties:
@@ -23862,6 +23956,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/_SheetOrg'
+        registering_organization:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'Organisation qui a enregistré la parcelle : la console corrige
+            la fiche dans son espace (ADR-0011).'
         cycles:
           type: array
           items:
@@ -23883,6 +23983,7 @@ components:
       - id
       - local_name
       - organizations
+      - registering_organization
       - status
       - status_label
       - validation_status
@@ -28335,6 +28436,20 @@ components:
         link:
           type: string
           maxLength: 300
+        objective:
+          type: string
+        steps:
+          type: array
+          items:
+            type: string
+            maxLength: 500
+          description: Étapes à cocher, dans l'ordre ; une étape inchangée garde sa
+            coche.
+          maxItems: 30
+        deliverable:
+          type: string
+        sources:
+          type: string
     PatchedVarietyWriteRequest:
       type: object
       properties:
@@ -29209,8 +29324,9 @@ components:
       - user
     PlatformAgronomistCreateRequest:
       type: object
-      description: 'Agronome : e-mail obligatoire (invitation et connexion au Web
-        OS), en plus du téléphone.'
+      description: |-
+        Agronome : e-mail obligatoire (invitation et connexion au Web OS), en plus du téléphone.
+        Lot 47 : fonction, agronome principal et programme de lancement dès la création.
       properties:
         phone_number:
           type: string
@@ -29240,6 +29356,23 @@ components:
             * `cooperative` - La coopérative
           oneOf:
           - $ref: '#/components/schemas/EmployerEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        title:
+          type: string
+          description: Fonction affichée.
+          maxLength: 120
+        is_principal:
+          type: boolean
+          default: false
+        programme:
+          default: ''
+          description: |-
+            Programme de lancement 2027 confié tout de suite (équipe PEST AI).
+
+            * `science` - Agronomie et science
+            * `operations` - Opérations terrain
+          oneOf:
+          - $ref: '#/components/schemas/LaunchProgrammeEnum'
           - $ref: '#/components/schemas/BlankEnum'
       required:
       - email
@@ -29316,6 +29449,11 @@ components:
           oneOf:
           - $ref: '#/components/schemas/InvitationEmailEnum'
           - $ref: '#/components/schemas/NullEnum'
+        programme_tasks:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: 'Lot 47 : nombre de tâches du programme de lancement confiées.'
       required:
       - activation_code
       - created_at
@@ -29326,6 +29464,7 @@ components:
       - invited_by
       - joined_at
       - organization
+      - programme_tasks
       - roles
       - status
       - user
@@ -30741,6 +30880,112 @@ components:
           type: string
           format: date
           nullable: true
+    Programme:
+      type: object
+      properties:
+        code:
+          $ref: '#/components/schemas/LaunchProgrammeEnum'
+        label:
+          type: string
+        title:
+          type: string
+          description: Fonction proposée.
+        description:
+          type: string
+        tasks:
+          type: integer
+        effort_days:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,1})?$
+        first_on:
+          type: string
+          format: date
+        last_on:
+          type: string
+          format: date
+        owned_crops:
+          type: array
+          items:
+            type: string
+        reviewed_crops:
+          type: array
+          items:
+            type: string
+      required:
+      - code
+      - description
+      - effort_days
+      - first_on
+      - label
+      - last_on
+      - owned_crops
+      - reviewed_crops
+      - tasks
+      - title
+    ProgrammeApplyRequest:
+      type: object
+      properties:
+        person:
+          type: string
+          format: uuid
+        programme:
+          $ref: '#/components/schemas/LaunchProgrammeEnum'
+        start_on:
+          type: string
+          format: date
+          description: 'Défaut : 2 janvier 2027.'
+        dry_run:
+          type: boolean
+          default: false
+      required:
+      - person
+      - programme
+    ProgrammeLine:
+      type: object
+      properties:
+        title:
+          type: string
+        kind:
+          $ref: '#/components/schemas/TaskKindEnum'
+        start_on:
+          type: string
+          format: date
+        due_on:
+          type: string
+          format: date
+        with_founder:
+          type: boolean
+        reason:
+          type: string
+          description: Pourquoi la ligne est laissée.
+      required:
+      - due_on
+      - kind
+      - start_on
+      - title
+      - with_founder
+    ProgrammeResult:
+      type: object
+      properties:
+        created:
+          type: integer
+        dry_run:
+          type: boolean
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProgrammeLine'
+          description: Tâches créées (ou à créer).
+        skipped:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProgrammeLine'
+      required:
+      - created
+      - dry_run
+      - skipped
+      - tasks
     ProspectActivity:
       type: object
       properties:
@@ -36200,6 +36445,33 @@ components:
           readOnly: true
           default: ''
           description: Plan qui a créé la tâche.
+        plan_step:
+          type: string
+          readOnly: true
+          description: Ligne du plan qui a créé la tâche.
+        objective:
+          type: string
+          readOnly: true
+          description: Pourquoi cette tâche.
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskStep'
+          readOnly: true
+        deliverable:
+          type: string
+          readOnly: true
+          description: Résultat attendu.
+        sources:
+          type: string
+          readOnly: true
+          description: Sources à utiliser.
+        companion:
+          allOf:
+          - $ref: '#/components/schemas/TaskPerson'
+          readOnly: true
+          nullable: true
+          description: En binôme avec (lot 47).
         created_by:
           allOf:
           - $ref: '#/components/schemas/TaskPerson'
@@ -36215,9 +36487,11 @@ components:
           readOnly: true
       required:
       - assignee
+      - companion
       - created_at
       - created_by
       - crop
+      - deliverable
       - description
       - done_at
       - due_on
@@ -36225,12 +36499,16 @@ components:
       - id
       - kind
       - link
+      - objective
       - outcome
       - plan_code
+      - plan_step
       - priority
+      - sources
       - start_on
       - started_at
       - status
+      - steps
       - title
       - updated_at
     TaskCrop:
@@ -36259,6 +36537,7 @@ components:
       - reference_campaign
       - review
       - diagnostics
+      - operations
       - other
       type: string
       description: |-
@@ -36272,6 +36551,7 @@ components:
         * `reference_campaign` - Campagne type
         * `review` - Relecture
         * `diagnostics` - Diagnostics
+        * `operations` - Opérations terrain
         * `other` - Autre
     TaskPerson:
       type: object
@@ -36327,6 +36607,27 @@ components:
         * `todo` - À faire
         * `in_progress` - En cours
         * `done` - Terminée
+    TaskStep:
+      type: object
+      properties:
+        text:
+          type: string
+        done:
+          type: boolean
+      required:
+      - done
+      - text
+    TaskStepWriteRequest:
+      type: object
+      properties:
+        index:
+          type: integer
+          minimum: 0
+        done:
+          type: boolean
+      required:
+      - done
+      - index
     TaskWriteRequest:
       type: object
       properties:
@@ -36359,6 +36660,20 @@ components:
         link:
           type: string
           maxLength: 300
+        objective:
+          type: string
+        steps:
+          type: array
+          items:
+            type: string
+            maxLength: 500
+          description: Étapes à cocher, dans l'ordre ; une étape inchangée garde sa
+            coche.
+          maxItems: 30
+        deliverable:
+          type: string
+        sources:
+          type: string
     Team:
       type: object
       properties:

@@ -259,6 +259,7 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
         "ProspectStageEnum": "apps.prospects.models.Stage",
+        "LaunchProgrammeEnum": "apps.workplan.starter.PACK_CHOICES",
         "VegetationStateEnum": "apps.satellite.selectors.VEGETATION_STATES",
         "SatelliteProviderStateEnum": "apps.satellite.api.PROVIDER_STATES",
         "MonitoringFrequencyEnum": "apps.monitoring.models.Frequency",

@@ -85,13 +85,52 @@ export function TaskForm({
               </div>
             </fieldset>
           </div>
+          {/* Lot 47 : fiche complète. */}
           <label className="mt-4 block">
-            <span className="text-[13px] font-semibold">Consignes</span>
+            <span className="text-[13px] font-semibold">Objectif</span>
+            <textarea
+              name="objective"
+              rows={2}
+              defaultValue={task?.objective}
+              placeholder="Pourquoi cette tâche compte."
+              className="mt-1.5 w-full resize-y rounded-xl border border-line-strong bg-canvas px-3.5 py-2.5 text-[14px] leading-[21px] focus:border-brand-600 focus:outline-none"
+            />
+          </label>
+          <label className="mt-4 block">
+            <span className="text-[13px] font-semibold">Étapes à cocher (une par ligne)</span>
+            <textarea
+              name="steps"
+              rows={5}
+              defaultValue={task?.steps?.map((s) => s.text).join("\n")}
+              placeholder={"Ouvrir la page des calendriers\nRenseigner les dates de semis\nValider"}
+              className="mt-1.5 w-full resize-y rounded-xl border border-line-strong bg-canvas px-3.5 py-2.5 text-[14px] leading-[21px] focus:border-brand-600 focus:outline-none"
+            />
+          </label>
+          <label className="mt-4 block">
+            <span className="text-[13px] font-semibold">Résultat attendu</span>
+            <textarea
+              name="deliverable"
+              rows={2}
+              defaultValue={task?.deliverable}
+              className="mt-1.5 w-full resize-y rounded-xl border border-line-strong bg-canvas px-3.5 py-2.5 text-[14px] leading-[21px] focus:border-brand-600 focus:outline-none"
+            />
+          </label>
+          <label className="mt-4 block">
+            <span className="text-[13px] font-semibold">Sources à utiliser</span>
+            <textarea
+              name="sources"
+              rows={2}
+              defaultValue={task?.sources}
+              className="mt-1.5 w-full resize-y rounded-xl border border-line-strong bg-canvas px-3.5 py-2.5 text-[14px] leading-[21px] focus:border-brand-600 focus:outline-none"
+            />
+          </label>
+          <label className="mt-4 block">
+            <span className="text-[13px] font-semibold">Autres consignes</span>
             <textarea
               name="description"
               rows={5}
               defaultValue={task?.description}
-              placeholder="Ce qui est attendu, les sources à utiliser, le résultat à rendre…"
+              placeholder="Précisions, contacts, points d'attention…"
               className="mt-1.5 w-full resize-y rounded-xl border border-line-strong bg-canvas px-3.5 py-2.5 text-[14px] leading-[21px] focus:border-brand-600 focus:outline-none"
             />
           </label>

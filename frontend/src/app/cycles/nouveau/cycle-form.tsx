@@ -107,11 +107,14 @@ export function CycleForm({
   campaigns,
   defaultCampaign,
   initialParcel,
+  workspace,
 }: {
   crops: Crop[];
   campaigns: Campaign[];
   defaultCampaign: string;
   initialParcel: ParcelInfo | null;
+  /** Console PEST AI : espace de la coopérative ; la parcelle est alors fixée (ADR-0011). */
+  workspace?: string;
 }) {
   const [state, action, pending] = useActionState<FormState, FormData>(createCycle, { status: "idle" });
   const [parcel, setParcel] = useState<ParcelInfo | null>(initialParcel);
@@ -131,11 +134,19 @@ export function CycleForm({
   return (
     <form action={action} className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
       <input type="hidden" name="parcel" value={parcel?.id ?? ""} />
+      {workspace ? <input type="hidden" name="workspace" value={workspace} /> : null}
       <input type="hidden" name="status" value={started ? "in_progress" : "planned"} />
       <div className="space-y-5 rounded-2xl bg-canvas p-5 shadow-card">
         <div className="space-y-1.5">
           <Label htmlFor="parcel-search">Parcelle</Label>
-          <ParcelPicker value={parcel} onChange={setParcel} />
+          {workspace && parcel ? (
+            <p className="rounded-xl bg-surface px-3 py-2.5 text-[14px]">
+              <span className="font-semibold">{parcel.local_name || "Parcelle sans nom"}</span>
+              <span className="font-mono text-[12.5px] text-muted"> · {parcel.agroid ?? "AgroID en attente"}</span>
+            </p>
+          ) : (
+            <ParcelPicker value={parcel} onChange={setParcel} />
+          )}
         </div>
         {parcel && parcel.units.length > 0 ? (
           <div className="space-y-1.5">

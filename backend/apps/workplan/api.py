@@ -18,6 +18,7 @@ from collections import defaultdict
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import Q
 from django.utils.dateparse import parse_date
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
@@ -28,9 +29,10 @@ from rest_framework.views import APIView
 from apps.agriculture.models import Crop
 from apps.diagnostics.access import is_principal, knowledge_access
 from apps.organizations.selectors import has_active_platform_role
+from apps.workplan import onboarding, services
 from apps.workplan import plan as P
 from apps.workplan import serializers as S
-from apps.workplan import services
+from apps.workplan import starter as ST
 from apps.workplan.models import AgronomyTask, TaskKind, TaskStatus
 
 TAG = ["Programme de l'équipe agronomique"]
@@ -73,9 +75,9 @@ def _crop(code):
 
 
 def _tasks():
-    return AgronomyTask.objects.select_related("assignee", "created_by", "crop").exclude(
-        status=TaskStatus.CANCELLED
-    )
+    return AgronomyTask.objects.select_related(
+        "assignee", "created_by", "crop", "companion"
+    ).exclude(status=TaskStatus.CANCELLED)
 
 
 def _is_console(user) -> bool:
@@ -117,7 +119,8 @@ class Mixin:
 
     def task(self, request, pk) -> AgronomyTask:
         task = _tasks().filter(pk=pk).first()
-        if task is None or (not self.manager(request) and task.assignee_id != request.user.pk):
+        mine = task is not None and request.user.pk in (task.assignee_id, task.companion_id)
+        if task is None or (not self.manager(request) and not mine):
             raise NotFound("Tâche introuvable.")
         return task
 
@@ -126,8 +129,9 @@ class TasksView(Mixin, APIView):
     @extend_schema(
         tags=TAG,
         summary="Tâches",
-        description="Les tâches de l'utilisateur. Un agronome principal peut demander celles "
-        "d'une personne (`assignee`) ou de toute l'équipe (`assignee=all`). Filtre de période "
+        description="Les tâches de l'utilisateur (et celles qu'il mène en binôme). Un agronome "
+        "principal peut demander celles d'une personne (`assignee`) ou de toute l'équipe "
+        "(`assignee=all`). Filtre de période "
         "(`from`, `to`) : tâches qui chevauchent la période. Les tâches annulées n'apparaissent "
         "jamais.",
         parameters=[
@@ -144,7 +148,8 @@ class TasksView(Mixin, APIView):
         qs = _tasks()
         who = request.query_params.get("assignee") or "me"
         if who == "me" or not self.manager(request):
-            qs = qs.filter(assignee=request.user)
+            # Lot 47 : avec les tâches menées en binôme.
+            qs = qs.filter(Q(assignee=request.user) | Q(companion=request.user))
         elif who != "all":
             try:
                 qs = qs.filter(assignee_id=who)
@@ -228,6 +233,25 @@ class TaskStatusView(Mixin, APIView):
         if task.assignee_id != request.user.pk:
             self.require_can_change(request, task)
         _run(services.set_status, task, by=request.user, **s.validated_data)
+        return Response(S.TaskSerializer(self.task(request, pk)).data)
+
+
+class TaskStepView(Mixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Cocher une étape",
+        description="Lot 47. La personne à qui la tâche est confiée, la personne en binôme ou un "
+        "principal. Cocher une étape d'une tâche « à faire » la commence.",
+        request=S.TaskStepWriteSerializer,
+        responses=S.TaskSerializer,
+    )
+    def post(self, request, pk):
+        s = S.TaskStepWriteSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        task = self.task(request, pk)
+        if request.user.pk not in (task.assignee_id, task.companion_id):
+            self.require_can_change(request, task)
+        _run(services.set_step, task, by=request.user, **s.validated_data)
         return Response(S.TaskSerializer(self.task(request, pk)).data)
 
 
@@ -536,3 +560,72 @@ class CropAvailabilityView(CropMixin, APIView):
                 }
             )
         return Response(S.AvailabilitySerializer(rows, many=True).data)
+
+
+# ── Lot 47 : programme de lancement 2027 ─────────────────────────────────
+
+
+def _line(row, reason=None) -> dict:
+    out = {
+        "title": row.title,
+        "kind": row.kind,
+        "start_on": row.start_on,
+        "due_on": row.due_on,
+        "with_founder": row.with_founder,
+    }
+    if reason:
+        out["reason"] = reason
+    return out
+
+
+class ProgrammesView(Mixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Programmes de lancement 2027",
+        description="Console seulement. « Agronomie et science » et « Opérations terrain » : "
+        "nombre de tâches, charge, dates, cultures.",
+        responses=S.ProgrammeSerializer(many=True),
+    )
+    def get(self, request):
+        self.require_console(request)
+        return Response(
+            S.ProgrammeSerializer([onboarding.summary(code) for code in ST.PACKS], many=True).data
+        )
+
+
+class ProgrammeApplyView(Mixin, APIView):
+    @extend_schema(
+        tags=TAG,
+        summary="Confier un programme de lancement",
+        description="Console seulement. Crée les tâches du programme pour la personne (même "
+        "invitée, avant l'activation de son compte). Les tâches en binôme sont partagées avec "
+        "l'utilisateur de la console. `dry_run` : aperçu sans rien créer.",
+        request=S.ProgrammeApplySerializer,
+        responses=S.ProgrammeResultSerializer,
+    )
+    def post(self, request):
+        self.require_console(request)
+        s = S.ProgrammeApplySerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        data = s.validated_data
+        person = _person(data["person"], field="person")
+        result = _run(
+            onboarding.apply_programme,
+            by=request.user,
+            person=person,
+            pack=data["programme"],
+            start=data.get("start_on") or ST.START,
+            dry_run=data["dry_run"],
+        )
+        rows = {r.key: r for r in ST.lines(data["programme"], data.get("start_on") or ST.START)}
+        return Response(
+            S.ProgrammeResultSerializer(
+                {
+                    "created": 0 if data["dry_run"] else len(result["created"]),
+                    "dry_run": data["dry_run"],
+                    "tasks": [_line(rows[t.plan_step]) for t in result["created"]],
+                    "skipped": [_line(r, why) for r, why in result["skipped"]],
+                }
+            ).data,
+            status=200 if data["dry_run"] else 201,
+        )

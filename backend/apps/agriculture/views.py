@@ -113,6 +113,8 @@ class CampaignViewSet(
     mixins.RetrieveModelMixin,
     viewsets.GenericViewSet,
 ):
+    # ADR-0011 : la console voit les campagnes pour enregistrer une culture.
+    platform_edit_actions = frozenset({"list"})
     serializer_class = serializers.CampaignSerializer
     http_method_names = ["get", "post", "patch", "head", "options"]
     ORG_PERMISSIONS = {
@@ -496,6 +498,8 @@ class CropCycleViewSet(
     mixins.RetrieveModelMixin,
     viewsets.GenericViewSet,
 ):
+    # ADR-0011 : la console enregistre et corrige les cycles d'une parcelle.
+    platform_edit_actions = frozenset({"list", "retrieve", "create", "partial_update"})
     serializer_class = serializers.CropCycleSerializer
     http_method_names = ["get", "post", "patch", "head", "options"]
     ORG_PERMISSIONS = {

@@ -44,6 +44,14 @@ function body(form: FormData) {
     effort_days: text(form, "effort_days").replace(",", ".") || "1",
     priority: (text(form, "priority") === "high" ? "high" : "normal") as "high" | "normal",
     link: text(form, "link"),
+    // Lot 47 : fiche complète.
+    objective: text(form, "objective"),
+    steps: text(form, "steps")
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean),
+    deliverable: text(form, "deliverable"),
+    sources: text(form, "sources"),
   };
 }
 
@@ -175,4 +183,40 @@ export async function assignCrop(
       ? `${back}?confiee=1`
       : `/agronome/cultures/${code}?confiee=1`,
   );
+}
+
+/** Lot 47 : cocher ou décocher une étape (la personne, son binôme ou un principal). */
+export async function toggleStep(form: FormData): Promise<void> {
+  const id = text(form, "id");
+  const index = Number(text(form, "index"));
+  if (!UUID.test(id) || !Number.isInteger(index) || index < 0) return;
+  const api = await getApi();
+  await api.POST("/api/v1/agronomy/tasks/{id}/steps/", {
+    params: { path: { id } },
+    body: { index, done: text(form, "done") === "1" },
+  });
+  refreshAll();
+  revalidatePath(`${baseOf(form)}/${id}`);
+}
+
+export type ProgrammeState =
+  | { status: "idle" }
+  | { status: "error"; message: string }
+  | { status: "done"; created: number; skipped: number };
+
+/** Lot 47 : confier un programme de lancement à un agronome (console). */
+export async function applyProgramme(_prev: ProgrammeState, form: FormData): Promise<ProgrammeState> {
+  const person = text(form, "person");
+  const programme = text(form, "programme");
+  if (!UUID.test(person)) return { status: "error", message: "Agronome introuvable." };
+  if (programme !== "science" && programme !== "operations")
+    return { status: "error", message: "Choisissez le programme." };
+  const api = await getApi();
+  const { data, error } = await api.POST("/api/v1/agronomy/programmes/apply/", {
+    body: { person, programme, dry_run: false },
+  });
+  if (!data) return { status: "error", message: apiErrorMessage(error) };
+  refreshAll();
+  revalidatePath("/admin/agronomes");
+  return { status: "done", created: data.created, skipped: data.skipped.length };
 }

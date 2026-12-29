@@ -192,6 +192,11 @@ class NetworkParcelSerializer(serializers.Serializer):
     centroid = serializers.ListField(child=serializers.FloatField(), allow_null=True)
     geometry = serializers.JSONField(allow_null=True)
     organizations = _SheetOrgSerializer(many=True)
+    registering_organization = serializers.UUIDField(
+        allow_null=True,
+        help_text="Organisation qui a enregistré la parcelle : la console corrige la fiche "
+        "dans son espace (ADR-0011).",
+    )
     cycles = _SheetCycleSerializer(many=True)
     created_at = serializers.DateTimeField()
 
@@ -200,7 +205,7 @@ def network_parcel(pk) -> dict:
     from django.http import Http404
 
     from apps.agriculture.models import CropCycle
-    from apps.parcels.models import LinkStatus, Parcel, ParcelOrganizationLink
+    from apps.parcels.models import LinkStatus, LinkType, Parcel, ParcelOrganizationLink
 
     _, links, parcels = network_scope(_filters({}))
     parcel = (
@@ -253,6 +258,14 @@ def network_parcel(pk) -> dict:
         "centroid": centroid,
         "geometry": geo.to_geojson(current.geometry) if current else None,
         "organizations": orgs,
+        "registering_organization": ParcelOrganizationLink.objects.filter(
+            parcel=parcel,
+            link_type=LinkType.REGISTERING,
+            status=LinkStatus.ACTIVE,
+            end_date__isnull=True,
+        )
+        .values_list("organization_id", flat=True)
+        .first(),
         "cycles": cycles,
         "created_at": parcel.created_at,
     }

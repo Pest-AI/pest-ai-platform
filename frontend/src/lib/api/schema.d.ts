@@ -452,6 +452,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agronomy/programmes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Programmes de lancement 2027
+         * @description Console seulement. « Agronomie et science » et « Opérations terrain » : nombre de tâches, charge, dates, cultures.
+         */
+        get: operations["agronomy_programmes_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomy/programmes/apply/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confier un programme de lancement
+         * @description Console seulement. Crée les tâches du programme pour la personne (même invitée, avant l'activation de son compte). Les tâches en binôme sont partagées avec l'utilisateur de la console. `dry_run` : aperçu sans rien créer.
+         */
+        post: operations["agronomy_programmes_apply_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agronomy/tasks/": {
         parameters: {
             query?: never;
@@ -461,7 +501,7 @@ export interface paths {
         };
         /**
          * Tâches
-         * @description Les tâches de l'utilisateur. Un agronome principal peut demander celles d'une personne (`assignee`) ou de toute l'équipe (`assignee=all`). Filtre de période (`from`, `to`) : tâches qui chevauchent la période. Les tâches annulées n'apparaissent jamais.
+         * @description Les tâches de l'utilisateur (et celles qu'il mène en binôme). Un agronome principal peut demander celles d'une personne (`assignee`) ou de toute l'équipe (`assignee=all`). Filtre de période (`from`, `to`) : tâches qui chevauchent la période. Les tâches annulées n'apparaissent jamais.
          */
         get: operations["agronomy_tasks_list"];
         put?: never;
@@ -528,6 +568,26 @@ export interface paths {
          * @description À faire, en cours, terminée (avec un compte rendu facultatif).
          */
         post: operations["agronomy_tasks_status_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agronomy/tasks/{id}/steps/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cocher une étape
+         * @description Lot 47. La personne à qui la tâche est confiée, la personne en binôme ou un principal. Cocher une étape d'une tâche « à faire » la commence.
+         */
+        post: operations["agronomy_tasks_steps_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10751,6 +10811,12 @@ export interface components {
             observations_created: number;
             errors: number;
         };
+        /**
+         * @description * `science` - Agronomie et science
+         *     * `operations` - Opérations terrain
+         * @enum {string}
+         */
+        LaunchProgrammeEnum: "science" | "operations";
         Lead: {
             /** Format: uuid */
             id: string;
@@ -11158,6 +11224,11 @@ export interface components {
             centroid: number[] | null;
             geometry: unknown;
             organizations: components["schemas"]["_SheetOrg"][];
+            /**
+             * Format: uuid
+             * @description Organisation qui a enregistré la parcelle : la console corrige la fiche dans son espace (ADR-0011).
+             */
+            registering_organization: string | null;
             cycles: components["schemas"]["_SheetCycle"][];
             /** Format: date-time */
             created_at: string;
@@ -13153,6 +13224,11 @@ export interface components {
             effort_days?: string;
             priority?: components["schemas"]["TaskPriorityEnum"];
             link?: string;
+            objective?: string;
+            /** @description Étapes à cocher, dans l'ordre ; une étape inchangée garde sa coche. */
+            steps?: string[];
+            deliverable?: string;
+            sources?: string;
         };
         PatchedVarietyWriteRequest: {
             /** @description rice, onion, tomato, maize, chili… */
@@ -13507,7 +13583,10 @@ export interface components {
              */
             readonly employer: components["schemas"]["EmployerEnum"];
         };
-        /** @description Agronome : e-mail obligatoire (invitation et connexion au Web OS), en plus du téléphone. */
+        /**
+         * @description Agronome : e-mail obligatoire (invitation et connexion au Web OS), en plus du téléphone.
+         *     Lot 47 : fonction, agronome principal et programme de lancement dès la création.
+         */
         PlatformAgronomistCreateRequest: {
             phone_number: string;
             /** @default  */
@@ -13525,6 +13604,18 @@ export interface components {
              *     * `cooperative` - La coopérative
              */
             employer?: components["schemas"]["EmployerEnum"] | components["schemas"]["BlankEnum"];
+            /** @description Fonction affichée. */
+            title?: string;
+            /** @default false */
+            is_principal: boolean;
+            /**
+             * @description Programme de lancement 2027 confié tout de suite (équipe PEST AI).
+             *
+             *     * `science` - Agronomie et science
+             *     * `operations` - Opérations terrain
+             * @default
+             */
+            programme: components["schemas"]["LaunchProgrammeEnum"] | components["schemas"]["BlankEnum"];
         };
         /** @description Adhésion d'un agronome : l'e-mail sert à sa connexion au Web OS. */
         PlatformAgronomistResult: {
@@ -13559,6 +13650,8 @@ export interface components {
              *     * `off` - off
              */
             readonly invitation_email: (components["schemas"]["InvitationEmailEnum"] | components["schemas"]["NullEnum"]) | null;
+            /** @description Lot 47 : nombre de tâches du programme de lancement confiées. */
+            readonly programme_tasks: number | null;
         };
         PlatformContractRow: {
             organization: components["schemas"]["OrganizationRef"];
@@ -14155,6 +14248,52 @@ export interface components {
             start_date?: string;
             /** Format: date */
             end_date?: string | null;
+        };
+        Programme: {
+            code: components["schemas"]["LaunchProgrammeEnum"];
+            label: string;
+            /** @description Fonction proposée. */
+            title: string;
+            description: string;
+            tasks: number;
+            /** Format: decimal */
+            effort_days: string;
+            /** Format: date */
+            first_on: string;
+            /** Format: date */
+            last_on: string;
+            owned_crops: string[];
+            reviewed_crops: string[];
+        };
+        ProgrammeApplyRequest: {
+            /** Format: uuid */
+            person: string;
+            programme: components["schemas"]["LaunchProgrammeEnum"];
+            /**
+             * Format: date
+             * @description Défaut : 2 janvier 2027.
+             */
+            start_on?: string;
+            /** @default false */
+            dry_run: boolean;
+        };
+        ProgrammeLine: {
+            title: string;
+            kind: components["schemas"]["TaskKindEnum"];
+            /** Format: date */
+            start_on: string;
+            /** Format: date */
+            due_on: string;
+            with_founder: boolean;
+            /** @description Pourquoi la ligne est laissée. */
+            reason?: string;
+        };
+        ProgrammeResult: {
+            created: number;
+            dry_run: boolean;
+            /** @description Tâches créées (ou à créer). */
+            tasks: components["schemas"]["ProgrammeLine"][];
+            skipped: components["schemas"]["ProgrammeLine"][];
         };
         ProspectActivity: {
             /** Format: uuid */
@@ -16379,6 +16518,17 @@ export interface components {
              * @default
              */
             readonly plan_code: string;
+            /** @description Ligne du plan qui a créé la tâche. */
+            readonly plan_step: string;
+            /** @description Pourquoi cette tâche. */
+            readonly objective: string;
+            readonly steps: components["schemas"]["TaskStep"][];
+            /** @description Résultat attendu. */
+            readonly deliverable: string;
+            /** @description Sources à utiliser. */
+            readonly sources: string;
+            /** @description En binôme avec (lot 47). */
+            readonly companion: components["schemas"]["TaskPerson"] | null;
             readonly created_by: components["schemas"]["TaskPerson"] | null;
             /** Format: date-time */
             readonly created_at: string;
@@ -16402,10 +16552,11 @@ export interface components {
          *     * `reference_campaign` - Campagne type
          *     * `review` - Relecture
          *     * `diagnostics` - Diagnostics
+         *     * `operations` - Opérations terrain
          *     * `other` - Autre
          * @enum {string}
          */
-        TaskKindEnum: "varieties" | "knowledge" | "products" | "soil" | "itinerary" | "calendar" | "yield" | "reference_campaign" | "review" | "diagnostics" | "other";
+        TaskKindEnum: "varieties" | "knowledge" | "products" | "soil" | "itinerary" | "calendar" | "yield" | "reference_campaign" | "review" | "diagnostics" | "operations" | "other";
         TaskPerson: {
             /** Format: uuid */
             id: string;
@@ -16438,6 +16589,14 @@ export interface components {
          * @enum {string}
          */
         TaskStatusWriteStatusEnum: "todo" | "in_progress" | "done";
+        TaskStep: {
+            text: string;
+            done: boolean;
+        };
+        TaskStepWriteRequest: {
+            index: number;
+            done: boolean;
+        };
         TaskWriteRequest: {
             title?: string;
             description?: string;
@@ -16454,6 +16613,11 @@ export interface components {
             effort_days?: string;
             priority?: components["schemas"]["TaskPriorityEnum"];
             link?: string;
+            objective?: string;
+            /** @description Étapes à cocher, dans l'ordre ; une étape inchangée garde sa coche. */
+            steps?: string[];
+            deliverable?: string;
+            sources?: string;
         };
         Team: {
             members: components["schemas"]["TeamMember"][];
@@ -18098,6 +18262,50 @@ export interface operations {
             };
         };
     };
+    agronomy_programmes_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Programme"][];
+                };
+            };
+        };
+    };
+    agronomy_programmes_apply_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgrammeApplyRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ProgrammeApplyRequest"];
+                "multipart/form-data": components["schemas"]["ProgrammeApplyRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeResult"];
+                };
+            };
+        };
+    };
     agronomy_tasks_list: {
         parameters: {
             query?: {
@@ -18233,6 +18441,33 @@ export interface operations {
                 "application/json": components["schemas"]["TaskStatusWriteRequest"];
                 "application/x-www-form-urlencoded": components["schemas"]["TaskStatusWriteRequest"];
                 "multipart/form-data": components["schemas"]["TaskStatusWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+        };
+    };
+    agronomy_tasks_steps_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskStepWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TaskStepWriteRequest"];
+                "multipart/form-data": components["schemas"]["TaskStepWriteRequest"];
             };
         };
         responses: {
