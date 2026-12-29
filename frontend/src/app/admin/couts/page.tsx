@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { AppShell, PageHeader, Stat, StatRow } from "@/components/app-shell";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
+import { SatelliteUsage } from "@/components/satellite-usage";
 import { Alert } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
@@ -51,9 +52,11 @@ export default async function AdminCostsPage({
   if (!me) redirect("/connexion?erreur=session");
   if (!me.is_platform_admin) redirect("/espaces?erreur=acces");
 
-  const [{ data, response }, prices] = await Promise.all([
+  const [{ data, response }, prices, satellite] = await Promise.all([
     api.GET("/api/v1/platform/costs/", { params: { query: { month } } }),
     api.GET("/api/v1/platform/ai-prices/"),
+    // Lot 44B : quota Copernicus et état des calculs (mois en cours seulement).
+    api.GET("/api/v1/platform/satellite/"),
   ]);
   if (response.status === 403) redirect("/espaces?erreur=acces");
   if (response.status === 400) redirect("/admin/couts");
@@ -472,6 +475,10 @@ export default async function AdminCostsPage({
           </ul>
         )}
       </Card>
+
+      {satellite.data && month === months[0] ? (
+        <SatelliteUsage data={satellite.data} />
+      ) : null}
 
       <Card className="mt-4 rounded-2xl p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">

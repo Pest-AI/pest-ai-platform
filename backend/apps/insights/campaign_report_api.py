@@ -1,6 +1,6 @@
 """API du bilan de campagne (lot 10) : `GET /api/v1/campaigns/{id}/report/`."""
 
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import serializers
 from rest_framework.exceptions import NotFound
 from rest_framework.permissions import IsAuthenticated
@@ -59,6 +59,20 @@ class ReportLateCycle(serializers.Serializer):
     key_steps_late = serializers.IntegerField()
 
 
+class ReportPlace(serializers.Serializer):
+    place = serializers.CharField(help_text="Village du producteur (lot 46A).")
+    total = serializers.IntegerField()
+    on_time = serializers.IntegerField(help_text="Étapes faites à temps.")
+    late = serializers.IntegerField(help_text="Étapes faites en retard ou en retard.")
+    remaining = serializers.IntegerField(help_text="Étapes à venir, sautées ou sans date.")
+
+
+class ReportWeek(serializers.Serializer):
+    week_start = serializers.DateField(help_text="Lundi de la semaine.")
+    visits = serializers.IntegerField()
+    diagnostics = serializers.IntegerField()
+
+
 class ReportItinerary(serializers.Serializer):
     cycles_with_itinerary = serializers.IntegerField()
     steps_total = serializers.IntegerField()
@@ -71,6 +85,7 @@ class ReportItinerary(serializers.Serializer):
     key_done = serializers.IntegerField()
     on_time_pct = F(allow_null=True)
     cycles_key_late = ReportLateCycle(many=True)
+    by_place = ReportPlace(many=True)
 
 
 class ReportCalendar(serializers.Serializer):
@@ -86,6 +101,7 @@ class ReportField(serializers.Serializer):
     help_requests = serializers.IntegerField()
     help_handled = serializers.IntegerField()
     help_voice = serializers.IntegerField()
+    weekly = ReportWeek(many=True)
 
 
 class ReportProblem(serializers.Serializer):
@@ -101,10 +117,23 @@ class ReportHealth(serializers.Serializer):
     problems = ReportProblem(many=True)
 
 
+class ReportCropChoice(serializers.Serializer):
+    code = serializers.CharField()
+    name = serializers.CharField()
+
+
+class ReportFilters(serializers.Serializer):
+    village = serializers.CharField(help_text="Village retenu, vide pour tous (lot 46B).")
+    crop = serializers.CharField(help_text="Culture retenue (code), vide pour toutes.")
+    villages = serializers.ListField(child=serializers.CharField())
+    crops = ReportCropChoice(many=True)
+
+
 class CampaignReportSerializer(serializers.Serializer):
     organization = ReportOrg()
     campaign = ReportCampaign()
     generated_at = serializers.DateTimeField()
+    filters = ReportFilters()
     scope = ReportScope()
     crops = ReportCrop(many=True)
     itinerary = ReportItinerary()
@@ -124,6 +153,10 @@ class CampaignReportView(APIView):
         description="Périmètre, itinéraires (à temps, en retard), calendrier, terrain, santé "
         "des cultures, production attendue et réelle, points d'attention. Calculé à la "
         "demande depuis les données saisies.",
+        parameters=[
+            OpenApiParameter("village", str, description="Village du producteur (lot 46B)."),
+            OpenApiParameter("crop", str, description="Code de la culture (lot 46B)."),
+        ],
         responses=CampaignReportSerializer,
     )
     def get(self, request, pk):
@@ -135,5 +168,11 @@ class CampaignReportView(APIView):
         campaign = AgriculturalCampaign.objects.filter(pk=pk, organization=ws.organization).first()
         if campaign is None:
             raise NotFound("Campagne introuvable dans cet espace.")
-        data = build(ws.organization, campaign)
+        params = request.query_params
+        data = build(
+            ws.organization,
+            campaign,
+            village=(params.get("village") or "").strip()[:150],
+            crop=(params.get("crop") or "").strip()[:32],
+        )
         return Response(CampaignReportSerializer(data).data)

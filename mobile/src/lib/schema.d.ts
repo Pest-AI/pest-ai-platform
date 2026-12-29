@@ -4350,6 +4350,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parcels/{id}/vegetation/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Végétation d'une parcelle
+         * @description Indices Sentinel-2 de la campagne en cours (NDVI, NDMI, NDWI), statut de chaque passage, médiane des parcelles voisines (même culture, semis à ±10 jours, moins de 5 km, au moins 3 parcelles). Relance le calcul si la dernière recherche date de plus de 24 h.
+         */
+        get: operations["parcels_vegetation_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/parcels/{id}/weather/": {
         parameters: {
             query?: never;
@@ -5953,6 +5973,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/satellite/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Satellite : consommation et état des calculs
+         * @description Requêtes et unités de traitement du mois (estimation ; le tableau de bord Copernicus fait foi), projection, seuils d'alerte et d'arrêt, exécutions du mois, fournisseurs. Aucune clé n'est renvoyée.
+         */
+        get: operations["platform_satellite_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/services/": {
         parameters: {
             query?: never;
@@ -6927,6 +6967,224 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/satellite/curves/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Courbes de végétation
+         * @description Fourchette normale du NDVI par culture, zone et saison. Seule une courbe validée sert au moteur et aux fiches.
+         */
+        get: operations["satellite_curves_list"];
+        put?: never;
+        /** Proposer une courbe */
+        post: operations["satellite_curves_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/satellite/curves/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Corriger une courbe proposée
+         * @description Une courbe validée ne se modifie plus : proposez-en une nouvelle.
+         */
+        patch: operations["satellite_curves_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/satellite/curves/{id}/retire/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Valider ou retirer une courbe (agronome principal)
+         * @description Valider remplace la courbe validée de même culture, zone et saison (qui passe « retirée »).
+         */
+        post: operations["satellite_curves_retire_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/satellite/curves/{id}/validate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Valider ou retirer une courbe (agronome principal)
+         * @description Valider remplace la courbe validée de même culture, zone et saison (qui passe « retirée »).
+         */
+        post: operations["satellite_curves_validate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/satellite/parcels/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Végétation des parcelles de l'organisation
+         * @description Pour chaque parcelle avec un cycle en cours : dernière image fiable, écart avec le passage précédent et état (`drop` baisse d'au moins 15 %, `stable`, `no_image` sans image fiable depuis plus de 15 jours). Les parcelles en baisse d'abord.
+         */
+        get: operations["satellite_parcels_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/satellite/rules/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Règles satellite (R1 à R7) */
+        get: operations["satellite_rules_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/satellite/rules/{code}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Régler une règle (agronome principal)
+         * @description Seuils, activation, et « seuils validés ».
+         */
+        patch: operations["satellite_rules_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/satellite/signals/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Alertes satellite à valider
+         * @description Constats du moteur (règles R1 à R7) sur les coopératives de l'agronome (toutes pour un principal). Par défaut, celles en attente, les plus graves d'abord.
+         */
+        get: operations["satellite_signals_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/satellite/signals/{id}/outcome/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Noter le résultat d'une alerte envoyée
+         * @description Résultat constaté après un envoi : confirmée ou fausse alerte.
+         */
+        post: operations["satellite_signals_outcome_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/satellite/signals/{id}/review/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Valider ou rejeter une alerte satellite
+         * @description Réservé aux agronomes PEST AI dans leur périmètre. Une alerte déjà tranchée ne change plus (409). Le motif du rejet est obligatoire.
+         */
+        post: operations["satellite_signals_review_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/satellite/signals/{id}/send/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envoyer le conseil d'une alerte
+         * @description Valide l'alerte si elle est en attente, puis envoie le conseil relu au producteur (notification et « Conseils du jour » pendant 14 jours ; SMS seulement s'il n'a pas l'app) et/ou demande une visite à un agent de la coopérative (agenda). Rappelée plus tard, elle complète seulement ce qui n'a pas encore été fait.
+         */
+        post: operations["satellite_signals_send_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sms/": {
         parameters: {
             query?: never;
@@ -7428,6 +7686,11 @@ export interface components {
             remind_before_minutes?: number | null;
             note?: string;
         };
+        Agent: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         AgentOrganization: {
             /** Format: uuid */
             readonly id: string;
@@ -7895,6 +8158,7 @@ export interface components {
             campaign: components["schemas"]["ReportCampaign"];
             /** Format: date-time */
             generated_at: string;
+            filters: components["schemas"]["ReportFilters"];
             scope: components["schemas"]["ReportScope"];
             crops: components["schemas"]["ReportCrop"][];
             itinerary: components["schemas"]["ReportItinerary"];
@@ -8257,6 +8521,13 @@ export interface components {
             label: string;
             done: boolean;
         };
+        /**
+         * @description * `high` - Élevée
+         *     * `medium` - Moyenne
+         *     * `low` - Faible
+         * @enum {string}
+         */
+        ConfidenceEnum: "high" | "medium" | "low";
         ConfirmCropRequest: {
             /** @description rice, onion, tomato, maize, chili… */
             crop: string;
@@ -8882,6 +9153,61 @@ export interface components {
             /** @description Valeur de plus de 2 heures (service injoignable). */
             stale: boolean;
         };
+        Curve: {
+            /** Format: uuid */
+            readonly id: string;
+            /** @description rice, onion, tomato, maize, chili… */
+            crop: string;
+            readonly crop_name: string;
+            /** @description vfs, niayes… */
+            agro_zone?: string | null;
+            readonly agro_zone_name: string;
+            /** @default  */
+            season_type: components["schemas"]["SeasonTypeEnum"] | components["schemas"]["BlankEnum"];
+            points: components["schemas"]["CurvePoint"][];
+            readonly status: components["schemas"]["CurveStatusEnum"];
+            source?: string;
+            note?: string;
+            readonly validated_by_name: string;
+            /** Format: date-time */
+            readonly validated_at: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        CurvePoint: {
+            day: number;
+            /** Format: double */
+            low: number;
+            /** Format: double */
+            high: number;
+        };
+        CurvePointRequest: {
+            day: number;
+            /** Format: double */
+            low: number;
+            /** Format: double */
+            high: number;
+        };
+        CurveRequest: {
+            /** @description rice, onion, tomato, maize, chili… */
+            crop: string;
+            /** @description vfs, niayes… */
+            agro_zone?: string | null;
+            /** @default  */
+            season_type: components["schemas"]["SeasonTypeEnum"] | components["schemas"]["BlankEnum"];
+            points: components["schemas"]["CurvePointRequest"][];
+            source?: string;
+            note?: string;
+        };
+        /**
+         * @description * `proposed` - Proposée
+         *     * `validated` - Validée
+         *     * `retired` - Retirée
+         * @enum {string}
+         */
+        CurveStatusEnum: "proposed" | "validated" | "retired";
         CycleCalendar: {
             calendar: components["schemas"]["CycleCalendarRef"] | null;
             commune: components["schemas"]["CycleCommune"] | null;
@@ -9093,6 +9419,19 @@ export interface components {
          * @enum {string}
          */
         DelaySeverityEnum: "info" | "warning" | "danger";
+        Delivery: {
+            text: string;
+            /** Format: date-time */
+            producer_sent_at: string | null;
+            app_recipients: number;
+            sms_queued: number;
+            agent: string | null;
+            /** Format: date */
+            visit_on: string | null;
+            visit_status: string | null;
+            outcome: string;
+            outcome_note: string;
+        };
         DesignateRequest: {
             /** Format: uuid */
             organization: string;
@@ -9599,15 +9938,15 @@ export interface components {
             delays: components["schemas"]["Delay"][];
         };
         /**
-         * @description * `resolved` - Problème réglé
-         *     * `improving` - En amélioration
-         *     * `not_resolved` - Pas réglé
-         *     * `no_news` - Pas de nouvelles
+         * @description * `improving` - improving
+         *     * `no_news` - no_news
+         *     * `not_resolved` - not_resolved
+         *     * `resolved` - resolved
          * @enum {string}
          */
-        FollowupOutcomeEnum: "resolved" | "improving" | "not_resolved" | "no_news";
+        FollowupOutcomeEnum: "improving" | "no_news" | "not_resolved" | "resolved";
         FollowupRequest: {
-            outcome: components["schemas"]["OutcomeEnum"];
+            outcome: components["schemas"]["FollowupOutcomeEnum"];
             note?: string;
         };
         Framework: {
@@ -10404,6 +10743,14 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
+        LastRun: {
+            /** Format: date-time */
+            started_at: string;
+            status: string;
+            targets: number;
+            observations_created: number;
+            errors: number;
+        };
         Lead: {
             /** Format: uuid */
             id: string;
@@ -10780,6 +11127,14 @@ export interface components {
             alerts: components["schemas"]["AlertItem"][];
             realtime_enabled: boolean;
             sources: string[];
+        };
+        NeighborPoint: {
+            /** Format: date */
+            observed_on: string;
+            /** Format: double */
+            ndvi_median: number;
+            /** @description Parcelles voisines avec une image fiable. */
+            parcels: number;
         };
         NetworkMap: {
             type: string;
@@ -11411,14 +11766,22 @@ export interface components {
          * @enum {string}
          */
         OrganizationTypeEnum: "cooperative" | "union" | "ngo" | "company" | "institution" | "public_agency" | "pest_ai";
+        OrganizationVegetation: {
+            enabled: boolean;
+            summary: components["schemas"]["WatchSummary"];
+            parcels: components["schemas"]["WatchItem"][];
+            source: string;
+        };
         /**
-         * @description * `improving` - improving
-         *     * `no_news` - no_news
-         *     * `not_resolved` - not_resolved
-         *     * `resolved` - resolved
+         * @description * `confirmed` - confirmed
+         *     * `false_alarm` - false_alarm
          * @enum {string}
          */
-        OutcomeEnum: "improving" | "no_news" | "not_resolved" | "resolved";
+        OutcomeOutcomeEnum: "confirmed" | "false_alarm";
+        OutcomeRequest: {
+            outcome: components["schemas"]["OutcomeOutcomeEnum"];
+            note?: string;
+        };
         Oversight: {
             /** @description Demandes d'aide en attente. */
             help_open: number;
@@ -12147,6 +12510,28 @@ export interface components {
          * @enum {string}
          */
         ParcelRegistrationChannelEnum: "organization" | "producer_self";
+        ParcelSignal: {
+            /** Format: uuid */
+            id: string;
+            rule_code: string;
+            rule_name: string;
+            severity: string;
+            finding: string;
+            /** Format: date */
+            observed_on: string;
+            review_status: string;
+            /**
+             * Format: date-time
+             * @description Conseil envoyé au producteur.
+             */
+            sent_at: string | null;
+            /**
+             * Format: date
+             * @description Visite d'agent demandée.
+             */
+            visit_on: string | null;
+            outcome: string;
+        };
         /**
          * @description * `draft` - Brouillon (hors ligne, sans AgroID)
          *     * `pending_validation` - En attente de validation
@@ -12172,6 +12557,32 @@ export interface components {
              * @description Heure du serveur : à repasser en `updated_since` pour la mise à jour suivante.
              */
             server_time: string;
+        };
+        ParcelVegetation: {
+            /** @description Service satellite configuré sur le serveur. */
+            enabled: boolean;
+            /** @description Cycle de culture en cours : parcelle suivie. */
+            tracked: boolean;
+            cycle: components["schemas"]["VegetationCycle"] | null;
+            observations: components["schemas"]["VegetationPoint"][];
+            neighbors: components["schemas"]["NeighborPoint"][];
+            /** @description Dernière image fiable. */
+            latest: components["schemas"]["VegetationPoint"] | null;
+            /**
+             * Format: double
+             * @description Écart du NDVI avec le passage fiable précédent, en %.
+             */
+            change_pct: number | null;
+            state: components["schemas"]["VegetationStateEnum"];
+            reliable_passes: number;
+            passes: number;
+            /** @description Fourchette normale de la culture (référentiel validé, lot 44C). */
+            reference_available: boolean;
+            /** @description Fourchette normale du NDVI par jour depuis le semis. */
+            reference: components["schemas"]["ReferencePoint"][];
+            /** @description Constats du moteur sur la campagne (hors alertes rejetées). */
+            signals: components["schemas"]["ParcelSignal"][];
+            source: string;
         };
         ParcelWeather: {
             /** @description Faux si la parcelle n'a pas de position. */
@@ -12311,6 +12722,17 @@ export interface components {
             /** Format: decimal */
             declared_area_m2?: string | null;
             status?: components["schemas"]["CropCycleStatusEnum"];
+        };
+        PatchedCurveRequest: {
+            /** @description rice, onion, tomato, maize, chili… */
+            crop?: string;
+            /** @description vfs, niayes… */
+            agro_zone?: string | null;
+            /** @default  */
+            season_type: components["schemas"]["SeasonTypeEnum"] | components["schemas"]["BlankEnum"];
+            points?: components["schemas"]["CurvePointRequest"][];
+            source?: string;
+            note?: string;
         };
         PatchedDossierWriteRequest: {
             title?: string;
@@ -12668,6 +13090,12 @@ export interface components {
             related_slug?: string;
             /** Format: date-time */
             published_at?: string | null;
+        };
+        PatchedRuleRequest: {
+            params?: unknown;
+            enabled?: boolean;
+            /** @description Seuils relus et validés par un agronome principal. */
+            params_validated?: boolean;
         };
         PatchedSoilInputDoseWriteRequest: {
             step_code?: components["schemas"]["StepCodeEnum"];
@@ -13285,6 +13713,37 @@ export interface components {
             page: number;
             pages: number;
             results: components["schemas"]["PlatformProducer"][];
+        };
+        PlatformSatellite: {
+            /** Format: date */
+            month: string;
+            provider: string | null;
+            requests: number;
+            requests_limit: number;
+            /**
+             * Format: double
+             * @description Estimation PEST AI.
+             */
+            processing_units: number;
+            units_limit: number;
+            /** Format: double */
+            used_pct: number;
+            /**
+             * Format: double
+             * @description Projection à la fin du mois.
+             */
+            projected_pct: number;
+            alert_pct: number;
+            stop_pct: number;
+            alerted: boolean;
+            paused: boolean;
+            tracked: number;
+            daily: components["schemas"]["UsageDay"][];
+            last_scheduled: components["schemas"]["LastRun"] | null;
+            on_open_runs: number;
+            cloudy: number;
+            errors: number;
+            providers: components["schemas"]["ProviderState"][];
         };
         PostMessageRequest: {
             body?: string;
@@ -14026,6 +14485,12 @@ export interface components {
             treatment_duration?: string;
             availability_note?: string;
         };
+        ProviderState: {
+            name: string;
+            label: string;
+            state: components["schemas"]["SatelliteProviderStateEnum"];
+            detail: string;
+        };
         Provisional: {
             /** @description Problème probable (nom). */
             issue: string;
@@ -14335,6 +14800,13 @@ export interface components {
          * @enum {string}
          */
         ReferenceCampaignStatusEnum: "draft" | "published" | "retired";
+        ReferencePoint: {
+            day: number;
+            /** Format: double */
+            low: number;
+            /** Format: double */
+            high: number;
+        };
         ReferenceYield: {
             /** Format: uuid */
             id: string;
@@ -14418,6 +14890,15 @@ export interface components {
             cloudy: number;
             errors: number;
         };
+        /**
+         * @description * `clouds` - Nuage ou ombre mal masqués
+         *     * `outline` - Contour de parcelle faux
+         *     * `variety` - Normal pour cette variété
+         *     * `already_handled` - Déjà traité sur le terrain
+         *     * `other` - Autre
+         * @enum {string}
+         */
+        RejectReasonEnum: "clouds" | "outline" | "variety" | "already_handled" | "other";
         RejectRequest: {
             reason: string;
         };
@@ -14520,6 +15001,10 @@ export interface components {
             /** Format: double */
             real_yield_t_ha: number | null;
         };
+        ReportCropChoice: {
+            code: string;
+            name: string;
+        };
         ReportDetail: {
             /** Format: uuid */
             id: string;
@@ -14559,6 +15044,15 @@ export interface components {
             help_requests: number;
             help_handled: number;
             help_voice: number;
+            weekly: components["schemas"]["ReportWeek"][];
+        };
+        ReportFilters: {
+            /** @description Village retenu, vide pour tous (lot 46B). */
+            village: string;
+            /** @description Culture retenue (code), vide pour toutes. */
+            crop: string;
+            villages: string[];
+            crops: components["schemas"]["ReportCropChoice"][];
         };
         ReportHealth: {
             diagnostics: number;
@@ -14581,6 +15075,7 @@ export interface components {
             /** Format: double */
             on_time_pct: number | null;
             cycles_key_late: components["schemas"]["ReportLateCycle"][];
+            by_place: components["schemas"]["ReportPlace"][];
         };
         /**
          * @description * `periodic` - Rapport de période
@@ -14652,6 +15147,17 @@ export interface components {
             value: string | null;
             masked: boolean;
         };
+        ReportPlace: {
+            /** @description Village du producteur (lot 46A). */
+            place: string;
+            total: number;
+            /** @description Étapes faites à temps. */
+            on_time: number;
+            /** @description Étapes faites en retard ou en retard. */
+            late: number;
+            /** @description Étapes à venir, sautées ou sans date. */
+            remaining: number;
+        };
         ReportProblem: {
             name: string;
             count: number;
@@ -14686,6 +15192,15 @@ export interface components {
             frozen_by_name: string | null;
             /** Format: date-time */
             created_at: string;
+        };
+        ReportWeek: {
+            /**
+             * Format: date
+             * @description Lundi de la semaine.
+             */
+            week_start: string;
+            visits: number;
+            diagnostics: number;
         };
         ReportWriteRequest: {
             title?: string;
@@ -14903,6 +15418,13 @@ export interface components {
             decision: components["schemas"]["ReviewDecisionEnum"];
             note?: string;
         };
+        /**
+         * @description * `pending` - À valider
+         *     * `validated` - Validée
+         *     * `rejected` - Rejetée
+         * @enum {string}
+         */
+        ReviewStatusEnum: "pending" | "validated" | "rejected";
         Revision: {
             id: number;
             entity: string;
@@ -14956,6 +15478,24 @@ export interface components {
          * @enum {string}
          */
         RolesEnum: "organization_admin" | "cooperative_manager" | "field_agent" | "agronomist" | "producer" | "program_manager";
+        Rule: {
+            readonly code: string;
+            readonly name: string;
+            readonly description: string;
+            /** @description Ce qui est proposé de faire. */
+            readonly action: string;
+            /** @description À qui la recommandation irait. */
+            readonly recipients: string;
+            params?: unknown;
+            readonly default_params: {
+                [key: string]: unknown;
+            };
+            enabled?: boolean;
+            /** @description Seuils relus et validés par un agronome principal. */
+            params_validated?: boolean;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
         /**
          * @description * `none` - Aucune
          *     * `slight` - Légère
@@ -14964,6 +15504,13 @@ export interface components {
          * @enum {string}
          */
         SalinityEnum: "none" | "slight" | "strong" | "unknown";
+        /**
+         * @description * `active` - active
+         *     * `ready` - ready
+         *     * `not_configured` - not_configured
+         * @enum {string}
+         */
+        SatelliteProviderStateEnum: "active" | "ready" | "not_configured";
         SchedulePreview: {
             kind: components["schemas"]["TaskKindEnum"];
             label: string;
@@ -15013,6 +15560,14 @@ export interface components {
          * @enum {string}
          */
         SeedSourceEnum: "certified_purchased" | "farm_saved" | "program" | "local_market" | "other" | "unknown";
+        SendRequest: {
+            text?: string;
+            to_producer: boolean;
+            /** Format: uuid */
+            agent?: string | null;
+            /** Format: date */
+            visit_on?: string | null;
+        };
         Service: {
             code: string;
             label: string;
@@ -15097,6 +15652,102 @@ export interface components {
          * @enum {string}
          */
         SideEnum: "a" | "b";
+        Signal: {
+            /** Format: uuid */
+            id: string;
+            rule_code: string;
+            rule_name: string;
+            severity: components["schemas"]["SignalSeverityEnum"];
+            confidence: components["schemas"]["ConfidenceEnum"];
+            finding: string;
+            context: string[];
+            action: string;
+            recipients: string;
+            evidence: {
+                [key: string]: unknown;
+            };
+            /** Format: date */
+            observed_on: string;
+            days_since_sowing: number | null;
+            /** Format: date-time */
+            created_at: string;
+            review_status: components["schemas"]["ReviewStatusEnum"];
+            reject_reason: string;
+            review_note: string;
+            recommendation: string;
+            reviewed_by: string | null;
+            /** Format: date-time */
+            reviewed_at: string | null;
+            parcel: components["schemas"]["SignalParcel"];
+            organization: {
+                [key: string]: unknown;
+            } | null;
+            crop: string;
+            observation: components["schemas"]["SignalObservation"];
+            delivery: components["schemas"]["Delivery"] | null;
+            audience: components["schemas"]["SignalAudience"] | null;
+            agents: components["schemas"]["Agent"][];
+            /** Format: uuid */
+            default_agent: string | null;
+        };
+        SignalAudience: {
+            /** @description Exploitants actuels de la parcelle. */
+            producers: number;
+            /** @description Avec un compte dans l'app. */
+            with_app: number;
+            /** @description Sans notifications sur le téléphone, joignables par SMS (accord). */
+            sms_only: number;
+        };
+        /**
+         * @description * `validated` - validated
+         *     * `rejected` - rejected
+         * @enum {string}
+         */
+        SignalDecisionDecisionEnum: "validated" | "rejected";
+        SignalDecisionRequest: {
+            decision: components["schemas"]["SignalDecisionDecisionEnum"];
+            reject_reason?: components["schemas"]["RejectReasonEnum"] | components["schemas"]["BlankEnum"];
+            note?: string;
+            recommendation?: string;
+        };
+        SignalList: {
+            results: components["schemas"]["Signal"][];
+            stats: components["schemas"]["SignalStats"];
+            can_review: boolean;
+            reject_reasons: {
+                [key: string]: unknown;
+            }[];
+        };
+        SignalObservation: {
+            status: string;
+            /** Format: double */
+            valid_pixel_pct: number;
+            /** Format: double */
+            ndvi_mean: number | null;
+            /** Format: double */
+            ndmi_mean: number | null;
+        };
+        SignalParcel: {
+            /** Format: uuid */
+            id: string;
+            agroid: string | null;
+            local_name: string;
+            /** Format: double */
+            area_m2: number | null;
+        };
+        /**
+         * @description * `watch` - À surveiller
+         *     * `important` - Important
+         *     * `urgent` - Urgent
+         * @enum {string}
+         */
+        SignalSeverityEnum: "watch" | "important" | "urgent";
+        SignalStats: {
+            pending: number;
+            validated_30d: number;
+            rejected_30d: number;
+            created_30d: number;
+        };
         SiteHistory: {
             current: components["schemas"]["SiteProfile"] | null;
             history: components["schemas"]["SiteProfile"][];
@@ -15918,9 +16569,10 @@ export interface components {
          *     * `itineraries_to_validate` - itineraries_to_validate
          *     * `late_tasks` - late_tasks
          *     * `tasks` - tasks
+         *     * `satellite_signals` - satellite_signals
          * @enum {string}
          */
-        TodoItemKindEnum: "escalated" | "urgent_diagnostics" | "prepare_campaign" | "my_requests" | "followups" | "late_cycles" | "missing_calendar" | "help_requests" | "shared_queue" | "knowledge" | "calendars_to_validate" | "itineraries_to_validate" | "late_tasks" | "tasks";
+        TodoItemKindEnum: "escalated" | "urgent_diagnostics" | "prepare_campaign" | "my_requests" | "followups" | "late_cycles" | "missing_calendar" | "help_requests" | "shared_queue" | "knowledge" | "calendars_to_validate" | "itineraries_to_validate" | "late_tasks" | "tasks" | "satellite_signals";
         /**
          * @description * `urgent` - urgent
          *     * `week` - week
@@ -16016,6 +16668,11 @@ export interface components {
             /** Format: decimal */
             hectares: string;
         };
+        UsageDay: {
+            /** Format: date */
+            day: string;
+            requests: number;
+        };
         /**
          * @description * `draft` - À valider
          *     * `validated` - Validé
@@ -16100,6 +16757,45 @@ export interface components {
             source?: string;
             source_url?: string;
         };
+        VegetationCycle: {
+            crop: string;
+            /** Format: date */
+            sowing_date: string | null;
+            days_since_sowing: number | null;
+        };
+        VegetationPoint: {
+            /** Format: date */
+            observed_on: string;
+            status: components["schemas"]["VegetationPointStatusEnum"];
+            days_since_sowing: number | null;
+            /** Format: double */
+            ndvi_mean: number | null;
+            /** Format: double */
+            ndvi_p10: number | null;
+            /** Format: double */
+            ndvi_p90: number | null;
+            /** Format: double */
+            ndmi_mean: number | null;
+            /** Format: double */
+            ndwi_mean: number | null;
+            /** Format: double */
+            valid_pixel_pct: number;
+        };
+        /**
+         * @description * `usable` - Exploitable
+         *     * `cloudy` - Trop nuageuse
+         *     * `too_small` - Parcelle trop petite
+         *     * `unconfirmed_outline` - Contour à confirmer
+         * @enum {string}
+         */
+        VegetationPointStatusEnum: "usable" | "cloudy" | "too_small" | "unconfirmed_outline";
+        /**
+         * @description * `drop` - drop
+         *     * `stable` - stable
+         *     * `no_image` - no_image
+         * @enum {string}
+         */
+        VegetationStateEnum: "drop" | "stable" | "no_image";
         VerifyRequest: {
             /** @description Jeton d'étape reçu à la connexion (5 minutes). */
             mfa_token: string;
@@ -16144,6 +16840,40 @@ export interface components {
             due_on: string;
             late: boolean;
             assignee: components["schemas"]["TaskPerson"];
+        };
+        WatchItem: {
+            /** Format: uuid */
+            id: string;
+            agroid: string | null;
+            local_name: string;
+            crop: string;
+            /** Format: double */
+            area_m2: number | null;
+            state: components["schemas"]["VegetationStateEnum"];
+            /** Format: date */
+            observed_on: string | null;
+            status: string | null;
+            /** Format: double */
+            ndvi_mean: number | null;
+            /** Format: double */
+            ndmi_mean: number | null;
+            /** Format: double */
+            ndwi_mean: number | null;
+            /** Format: double */
+            valid_pixel_pct: number | null;
+            /** Format: double */
+            change_pct: number | null;
+        };
+        WatchSummary: {
+            /** @description Parcelles avec un cycle en cours. */
+            tracked: number;
+            /** @description Vigueur en baisse d'au moins 15 %. */
+            drop: number;
+            stable: number;
+            /** @description Sans image fiable depuis plus de 15 jours. */
+            no_image: number;
+            /** Format: date */
+            last_pass: string | null;
         };
         /**
          * @description * `year_round` - Toute l'année
@@ -18273,7 +19003,12 @@ export interface operations {
     };
     campaigns_report_retrieve: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Code de la culture (lot 46B). */
+                crop?: string;
+                /** @description Village du producteur (lot 46B). */
+                village?: string;
+            };
             header: {
                 /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
                 "X-Workspace": string;
@@ -23947,6 +24682,30 @@ export interface operations {
             };
         };
     };
+    parcels_vegetation_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParcelVegetation"];
+                };
+            };
+        };
+    };
     parcels_weather_retrieve: {
         parameters: {
             query?: never;
@@ -26401,6 +27160,25 @@ export interface operations {
             };
         };
     };
+    platform_satellite_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformSatellite"];
+                };
+            };
+        };
+    };
     platform_services_list: {
         parameters: {
             query?: never;
@@ -27942,6 +28720,292 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Report"];
+                };
+            };
+        };
+    };
+    satellite_curves_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Curve"][];
+                };
+            };
+        };
+    };
+    satellite_curves_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CurveRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CurveRequest"];
+                "multipart/form-data": components["schemas"]["CurveRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Curve"];
+                };
+            };
+        };
+    };
+    satellite_curves_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedCurveRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedCurveRequest"];
+                "multipart/form-data": components["schemas"]["PatchedCurveRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Curve"];
+                };
+            };
+        };
+    };
+    satellite_curves_retire_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Curve"];
+                };
+            };
+        };
+    };
+    satellite_curves_validate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Curve"];
+                };
+            };
+        };
+    };
+    satellite_parcels_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationVegetation"];
+                };
+            };
+        };
+    };
+    satellite_rules_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Rule"][];
+                };
+            };
+        };
+    };
+    satellite_rules_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedRuleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedRuleRequest"];
+                "multipart/form-data": components["schemas"]["PatchedRuleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Rule"];
+                };
+            };
+        };
+    };
+    satellite_signals_retrieve: {
+        parameters: {
+            query?: {
+                organization?: string;
+                /** @description Alerte ouverte : ses agents et destinataires sont joints. */
+                selected?: string;
+                status?: "pending" | "rejected" | "validated";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalList"];
+                };
+            };
+        };
+    };
+    satellite_signals_outcome_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutcomeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["OutcomeRequest"];
+                "multipart/form-data": components["schemas"]["OutcomeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Signal"];
+                };
+            };
+        };
+    };
+    satellite_signals_review_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignalDecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SignalDecisionRequest"];
+                "multipart/form-data": components["schemas"]["SignalDecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Signal"];
+                };
+            };
+        };
+    };
+    satellite_signals_send_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SendRequest"];
+                "multipart/form-data": components["schemas"]["SendRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Signal"];
                 };
             };
         };

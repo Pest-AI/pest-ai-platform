@@ -9,22 +9,41 @@ production du lot 6, signalée comme telle) :
 - santé des cultures : diagnostics, réponses de l'agronome, délai, problèmes principaux ;
 - production : attendue, récoltée, rendement réel par culture ;
 - points d'attention tirés de ces chiffres.
+
+Lot 46A : l'accueil de la coopérative en tire ses graphiques ; s'y ajoutent les étapes par
+village (`itinerary.by_place`) et l'activité terrain des huit dernières semaines
+(`field.weekly`).
 """
 
 from __future__ import annotations
 
 import statistics
 from collections import Counter
-from datetime import date
+from datetime import date, timedelta
 
 from django.utils import timezone
+
+NO_PLACE = "Village non renseigné"
+WEEKS = 8
 
 
 def _pct(part: int, total: int) -> float | None:
     return round(100 * part / total, 1) if total else None
 
 
-def build(organization, campaign, *, today: date | None = None) -> dict:
+def _place(cycle) -> str:
+    return (cycle.operator.locality_text.strip() if cycle.operator_id else "") or NO_PLACE
+
+
+def build(
+    organization,
+    campaign,
+    *,
+    today: date | None = None,
+    village: str = "",
+    crop: str = "",
+) -> dict:
+    """Bilan de la campagne ; `village` et `crop` (code) restreignent le périmètre (lot 46B)."""
     from apps.agriculture.models import CropCycle
     from apps.diagnostics.models import Diagnostic
     from apps.field_ops.models import FieldVisit, Observation
@@ -45,8 +64,19 @@ def build(organization, campaign, *, today: date | None = None) -> dict:
         )
         .order_by("parcel__agroid")
     )
+    # Lot 46B : filtres de l'accueil, proposés d'après tous les cycles de la campagne.
+    available = {
+        "villages": sorted({_place(c) for c in cycles}, key=lambda v: (v == NO_PLACE, v)),
+        "crops": sorted({(c.crop.code, c.crop.name_fr) for c in cycles}, key=lambda item: item[1]),
+    }
+    filtered = bool(village or crop)
+    if village:
+        cycles = [c for c in cycles if _place(c) == village]
+    if crop:
+        cycles = [c for c in cycles if c.crop.code == crop]
     crops: dict[str, dict] = {}
     steps = Counter()
+    places: dict[str, Counter] = {}
     delays = Counter()
     cycles_key_late: list[dict] = []
     producers, parcels = set(), set()
@@ -96,8 +126,15 @@ def build(organization, campaign, *, today: date | None = None) -> dict:
         if plan.itinerary is not None:
             steps["cycles_with_itinerary"] += 1
         key_late = 0
+        place = _place(cycle)
+        by_place = places.setdefault(place, Counter())
         for s in plan.steps:
             steps["total"] += 1
+            by_place["total"] += 1
+            if s.state == "done" and (not s.gap_days or s.gap_days <= 0):
+                by_place["on_time"] += 1
+            elif s.state == "late" or s.state == "done":
+                by_place["late"] += 1
             if s.step.is_key:
                 steps["key_total"] += 1
             if s.state == "done":
@@ -143,20 +180,41 @@ def build(organization, campaign, *, today: date | None = None) -> dict:
     # Terrain.
     visits = FieldVisit.objects.filter(organization=organization, campaign=campaign)
     obs = Observation.objects.filter(visit__organization=organization, campaign=campaign)
+    if filtered:  # terrain des seules parcelles retenues par les filtres
+        visits = visits.filter(parcel_id__in=parcels)
+        obs = obs.filter(parcel_id__in=parcels)
     helps = HelpRequest.objects.filter(
         organization=organization,
         created_at__date__gte=campaign.start_date,
         created_at__date__lte=end,
     )
     # Santé des cultures.
-    diags = list(
-        Diagnostic.objects.filter(organization=organization, observation__campaign=campaign)
-        .select_related("issue")
-        .order_by("created_at")
-    )
+    diag_qs = Diagnostic.objects.filter(organization=organization, observation__campaign=campaign)
+    if filtered:
+        diag_qs = diag_qs.filter(parcel_id__in=parcels)
+    diags = list(diag_qs.select_related("issue").order_by("created_at"))
     answered = [d for d in diags if d.status in ("validated", "rejected") and d.reviewed_at]
     hours = [(d.reviewed_at - d.created_at).total_seconds() / 3600 for d in answered]
     problems = Counter(d.issue.name_fr for d in diags if d.status == "validated" and d.issue_id)
+
+    # Activité terrain : visites et diagnostics par semaine (lundi), huit semaines jusqu'à `end`.
+    first_monday = end - timedelta(days=end.weekday()) - timedelta(weeks=WEEKS - 1)
+    weekly = [
+        {"week_start": first_monday + timedelta(weeks=i), "visits": 0, "diagnostics": 0}
+        for i in range(WEEKS)
+    ]
+
+    def bump(day, key):
+        index = (day - first_monday).days // 7
+        if 0 <= index < WEEKS:
+            weekly[index][key] += 1
+
+    for started in visits.filter(started_at__date__gte=first_monday).values_list(
+        "started_at", flat=True
+    ):
+        bump(timezone.localtime(started).date(), "visits")
+    for d in diags:
+        bump(timezone.localtime(d.created_at).date(), "diagnostics")
 
     def plural(n, one, many):
         return f"{n} {one if n == 1 else many}"
@@ -197,6 +255,12 @@ def build(organization, campaign, *, today: date | None = None) -> dict:
             "status": campaign.status,
         },
         "generated_at": timezone.now(),
+        "filters": {
+            "village": village,
+            "crop": crop,
+            "villages": available["villages"],
+            "crops": [{"code": code, "name": name} for code, name in available["crops"]],
+        },
         "scope": {
             "producers": len(producers),
             "parcels": len(parcels),
@@ -216,6 +280,20 @@ def build(organization, campaign, *, today: date | None = None) -> dict:
             "key_done": steps["key_done"],
             "on_time_pct": _pct(steps["done_on_time"], steps["total"]),
             "cycles_key_late": cycles_key_late[:30],
+            "by_place": sorted(
+                (
+                    {
+                        "place": name,
+                        "total": c["total"],
+                        "on_time": c["on_time"],
+                        "late": c["late"],
+                        "remaining": c["total"] - c["on_time"] - c["late"],
+                    }
+                    for name, c in places.items()
+                    if c["total"]
+                ),
+                key=lambda p: (-p["total"], p["place"]),
+            )[:8],
         },
         "calendar": {
             "sowing_late": delays["sowing_late"],
@@ -229,6 +307,7 @@ def build(organization, campaign, *, today: date | None = None) -> dict:
             "help_requests": helps.count(),
             "help_handled": helps.filter(status="handled").count(),
             "help_voice": helps.exclude(audio_key="").count(),
+            "weekly": weekly,
         },
         "health": {
             "diagnostics": len(diags),

@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { QrCode } from "@/components/qr-code";
 import { SoilAssessmentCard } from "@/components/soil-assessment-card";
+import { VegetationCard } from "@/components/vegetation-card";
 import { WeatherCard } from "@/components/weather-card";
 import { AppShell, PageHeader } from "@/components/app-shell";
 import { StatusPill } from "@/components/list-toolbar";
@@ -34,7 +35,9 @@ import { ORGANIZATION_TYPE_LABELS, formatDate, organizationInitials, primaryRole
 
 import { CommuneForm } from "../commune-form";
 import { ReviewForm } from "../review-form";
+import { RenameDialog } from "../rename-dialog";
 import { SiteDialog } from "../site-dialog";
+import { SoilTestDialog } from "../soil-test-dialog";
 import { MediaGrid, VisitList } from "../field-visits";
 import { type CycleRow } from "@/components/cycle-table";
 import { CYCLE_STATUS } from "@/lib/agriculture";
@@ -138,7 +141,7 @@ export default async function ParcelPage({
   if (!workspace) redirect("/espaces");
   const api = await getApi();
   const header = { "X-Workspace": workspace };
-  const [{ data: me }, orgResult, parcelResult, historyResult, contextResult, cyclesResult, refsResult, soilResult, visitsResult, filesResult, visitRefsResult, communesResult, weatherResult, assessmentResult] = await Promise.all([
+  const [{ data: me }, orgResult, parcelResult, historyResult, contextResult, cyclesResult, refsResult, soilResult, visitsResult, filesResult, visitRefsResult, communesResult, weatherResult, assessmentResult, vegetationResult] = await Promise.all([
     api.GET("/api/v1/me/"),
     api.GET("/api/v1/organization/", { params: { header } }),
     api.GET("/api/v1/parcels/{id}/", { params: { header, path: { id } } }),
@@ -153,6 +156,7 @@ export default async function ParcelPage({
     api.GET("/api/v1/communes/"),
     api.GET("/api/v1/parcels/{id}/weather/", { params: { header, path: { id } } }),
     api.GET("/api/v1/parcels/{id}/soil-assessment/", { params: { header, path: { id } } }),
+    api.GET("/api/v1/parcels/{id}/vegetation/", { params: { header, path: { id } } }),
   ]);
   if (!me) redirect("/connexion?erreur=session");
   if (!orgResult.data) redirect("/espaces?erreur=acces");
@@ -233,6 +237,37 @@ export default async function ParcelPage({
         }
       />
 
+      {/* Lot 46 : ce que l'équipe de gestion peut faire sur la fiche, au même endroit. */}
+      {canEditSite || canStartCycle ? (
+        <section aria-label="Modifier la parcelle" className="mb-4 flex flex-wrap items-center gap-2">
+          {canEditSite ? <RenameDialog parcelId={p.id} current={p.local_name ?? ""} /> : null}
+          {canEditSite ? (
+            <SiteDialog
+              parcelId={p.id}
+              refs={siteRefs}
+              current={site ? (site as unknown as Record<string, string | null>) : null}
+              label="Sol, eau et accès"
+            />
+          ) : null}
+          {canStartCycle ? (
+            <Link
+              href={`/cycles/nouveau?parcelle=${p.id}`}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-forest px-4 text-[13px] font-semibold text-white transition-colors hover:bg-brand-700"
+            >
+              <Sprout className="size-4" aria-hidden />
+              Enregistrer une culture
+            </Link>
+          ) : null}
+        </section>
+      ) : null}
+      {p.access === "view" && p.status !== "retired" ? (
+        <Alert tone="info" className="mb-4">
+          Consultation seule : votre rôle ne permet pas de modifier cette parcelle, ou elle a été
+          enregistrée par une autre organisation (seule celle-ci modifie son nom, son sol et ses
+          cultures).
+        </Alert>
+      ) : null}
+
       {unitAdded ? (
         <Alert tone="info" className="mt-3">
           Unité de culture enregistrée.
@@ -275,6 +310,12 @@ export default async function ParcelPage({
       </section>
 
       {season ? <SeasonCard info={season} cycleId={seasonCycle} campaign={campaignName} /> : null}
+
+      {vegetationResult.data ? (
+        <section aria-label="Végétation" className="mt-5">
+          <VegetationCard data={vegetationResult.data} />
+        </section>
+      ) : null}
 
       <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-5">
         <div className="space-y-4">
@@ -442,7 +483,16 @@ export default async function ParcelPage({
                 <FlaskConical className="size-4 text-leaf" aria-hidden />
                 Mesures du sol
               </h2>
-              {soilTests.length ? <span className="text-[12px] text-muted">{soilTests.length} mesure{soilTests.length > 1 ? "s" : ""}</span> : null}
+              <span className="flex items-center gap-2">
+                {soilTests.length ? <span className="text-[12px] text-muted">{soilTests.length} mesure{soilTests.length > 1 ? "s" : ""}</span> : null}
+                {canEditSite ? (
+                  <SoilTestDialog
+                    parcelId={p.id}
+                    parameters={refsResult.data?.soil_parameters ?? []}
+                    methods={refsResult.data?.soil_test_methods ?? []}
+                  />
+                ) : null}
+              </span>
             </div>
             <div className="mt-3">
               {soilTests.length ? (
@@ -498,7 +548,7 @@ export default async function ParcelPage({
                   ) : null}
                 </>
               ) : (
-                <Empty>Pas encore mesuré. Les agents mesurent le sol au kit depuis l&apos;app terrain.</Empty>
+                <Empty>Pas encore mesuré. Saisissez une mesure ici, ou l&apos;agent la fait au kit depuis l&apos;app terrain : le bilan de sol et ses recommandations suivent.</Empty>
               )}
             </div>
           </Card>

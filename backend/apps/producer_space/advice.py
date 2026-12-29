@@ -220,6 +220,7 @@ def build(producer, *, today=None) -> list[Advice]:
             add("production", "production", 4, "production", amount=_amount(estimate.expected_kg))
     out.extend(_soil_advice(producer, today))
     out.extend(_agronomist_advice(producer, today))
+    out.extend(_satellite_advice(producer, today))
     out.sort(key=lambda a: a.priority)
     return out[:MAX_ITEMS]
 
@@ -249,6 +250,32 @@ def _agronomist_advice(producer, today) -> list[Advice]:
                 fr=text,
                 wo=text,
                 recorded=(advice.audio_seconds or 0) if advice.audio_key else None,
+            )
+        )
+    return out
+
+
+def _satellite_advice(producer, today) -> list[Advice]:
+    """Lot 44D : conseil de l'agronome tiré d'une image satellite, pour une de ses parcelles
+    (en français : texte libre relu par l'agronome, jamais présenté en wolof)."""
+    from apps.satellite.delivery import for_producer
+
+    out = []
+    for rec, cycle in for_producer(producer, list(producer_cycles(producer)), today):
+        parcel = cycle.parcel
+        out.append(
+            Advice(
+                id=f"satellite:{rec.pk}",
+                kind="agronomist",
+                priority=0 if rec.signal.severity == "urgent" else 1,
+                parcel={
+                    "id": str(parcel.pk),
+                    "agroid": parcel.agroid,
+                    "local_name": parcel.local_name,
+                },
+                cycle=str(cycle.pk),
+                fr=rec.text,
+                wo=rec.text,
             )
         )
     return out

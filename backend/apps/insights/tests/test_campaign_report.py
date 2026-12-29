@@ -47,6 +47,21 @@ def test_bilan_de_campagne(org, agent, parcel, reviewer, make_member, make_org):
     assert first["scope"] == {"producers": 0, "parcels": 1, "cycles": 1, "area_ha": 0.5}
     assert any("sans rendement de référence" in p for p in first["attention"])
     assert any("sans itinéraire technique" in p for p in first["attention"])
+    # Lot 46A : sans itinéraire, aucune étape par village ; huit semaines d'activité, du lundi.
+    assert first["itinerary"]["by_place"] == []
+    weekly = first["field"]["weekly"]
+    assert len(weekly) == 8 and all(w["visits"] == w["diagnostics"] == 0 for w in weekly)
+    from datetime import date as _date
+
+    monday = _date.fromisoformat(weekly[-1]["week_start"])
+    assert monday.weekday() == 0 and monday <= TODAY < monday + timedelta(days=7)
+    # Lot 46B : filtres de l'accueil (village du producteur, culture).
+    assert first["filters"]["crops"] == [{"code": "rice", "name": "Riz"}]
+    assert first["filters"]["villages"] == ["Village non renseigné"]
+    assert agent.get(url, {"crop": "rice"}).json()["scope"]["cycles"] == 1
+    assert agent.get(url, {"crop": "onion"}).json()["scope"]["cycles"] == 0
+    none = agent.get(url, {"village": "Ailleurs"}).json()
+    assert none["scope"]["cycles"] == 0 and none["filters"]["village"] == "Ailleurs"
 
     ty.validated(reviewer, ty.RICE)  # 4 / 6 / 8 t/ha (fictif, comme au lot 6)
     agent.post(

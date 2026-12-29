@@ -8,7 +8,40 @@ title: Journal des versions
 Les changements qui comptent pour un développeur du Web OS, de l'app terrain ou d'une
 intégration. La [référence API](pathname:///reference) reste la source exacte de chaque route.
 
-## Lot 44A — décembre 2026
+## Lot 44D — décembre 2026
+
+**Conseils satellite validés envoyés au producteur et à l'agent.**
+
+- « Alertes satellite » : « Valider et envoyer » (app, « Conseils du jour », SMS sans app),
+  visite dans l'agenda de l'agent, « Demander une visite d'abord », puis résultat constaté
+  (confirmée ou fausse alerte).
+- Fiche AgroID : chaque constat indique l'envoi, la visite prévue ou le résultat.
+- Nouvelles routes : `satellite/signals/{id}/send/`, `satellite/signals/{id}/outcome/`.
+
+## Lot 44C — décembre 2026
+
+**Courbes de référence et moteur d'alertes satellite (R1 à R7), en mode observation.**
+
+- Référentiel « Satellite » : courbes de végétation proposées puis validées par un agronome
+  principal ; seuils des règles réglables sans nouvelle version du code.
+- Moteur : après chaque calcul, constats expliqués (gravité, confiance, éléments croisés).
+- Espace agronome › À faire › « Alertes satellite » : valider ou rejeter avec un motif.
+- Fiche AgroID : fourchette normale (courbe validée) sur la courbe et « Constats de la campagne ».
+- Nouvelles routes : `satellite/signals/`, `satellite/curves/`, `satellite/rules/`.
+
+## Lot 44B — décembre 2026
+
+**Écrans de l'imagerie satellite : fiche AgroID, carte, accueil, console.**
+
+- Fiche AgroID : bloc « Végétation » (courbe de la campagne, NDVI / NDMI / NDWI, voisines,
+  passages nuageux, dernière image fiable). Ouvrir la fiche relance la recherche après 24 h.
+- Carte de la coopérative : couche « Végétation » et encart satellite du panneau AgroID.
+- Accueil : tuile « Parcelles à surveiller » (baisse de vigueur, stable, sans image fiable).
+- Console › Consommation et coûts : quota Copernicus, projection, état des calculs.
+- Nouvelles routes : `GET /parcels/{id}/vegetation/`, `GET /satellite/parcels/`,
+  `GET /platform/satellite/`.
+
+
 
 **Socle de l'imagerie satellite (ADR-0010), sans écran.**
 
