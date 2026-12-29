@@ -37,6 +37,7 @@ import { CommuneForm } from "../commune-form";
 import { ReviewForm } from "../review-form";
 import { RenameDialog } from "../rename-dialog";
 import { SiteDialog } from "../site-dialog";
+import { SoilTestDialog } from "../soil-test-dialog";
 import { MediaGrid, VisitList } from "../field-visits";
 import { type CycleRow } from "@/components/cycle-table";
 import { CYCLE_STATUS } from "@/lib/agriculture";
@@ -261,8 +262,9 @@ export default async function ParcelPage({
       ) : null}
       {p.access === "view" && p.status !== "retired" ? (
         <Alert tone="info" className="mb-4">
-          Consultation seule : cette parcelle a été enregistrée par une autre organisation. Seule
-          l&apos;organisation qui l&apos;a enregistrée modifie son nom, son sol et ses cultures.
+          Consultation seule : votre rôle ne permet pas de modifier cette parcelle, ou elle a été
+          enregistrée par une autre organisation (seule celle-ci modifie son nom, son sol et ses
+          cultures).
         </Alert>
       ) : null}
 
@@ -481,7 +483,16 @@ export default async function ParcelPage({
                 <FlaskConical className="size-4 text-leaf" aria-hidden />
                 Mesures du sol
               </h2>
-              {soilTests.length ? <span className="text-[12px] text-muted">{soilTests.length} mesure{soilTests.length > 1 ? "s" : ""}</span> : null}
+              <span className="flex items-center gap-2">
+                {soilTests.length ? <span className="text-[12px] text-muted">{soilTests.length} mesure{soilTests.length > 1 ? "s" : ""}</span> : null}
+                {canEditSite ? (
+                  <SoilTestDialog
+                    parcelId={p.id}
+                    parameters={refsResult.data?.soil_parameters ?? []}
+                    methods={refsResult.data?.soil_test_methods ?? []}
+                  />
+                ) : null}
+              </span>
             </div>
             <div className="mt-3">
               {soilTests.length ? (
@@ -537,7 +548,7 @@ export default async function ParcelPage({
                   ) : null}
                 </>
               ) : (
-                <Empty>Pas encore mesuré. Les agents mesurent le sol au kit depuis l&apos;app terrain.</Empty>
+                <Empty>Pas encore mesuré. Saisissez une mesure ici, ou l&apos;agent la fait au kit depuis l&apos;app terrain : le bilan de sol et ses recommandations suivent.</Empty>
               )}
             </div>
           </Card>

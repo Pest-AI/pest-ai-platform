@@ -452,6 +452,9 @@ ROLE_PERMISSIONS = {
 # coopérative SUPERVISENT : ils consultent tout, exportent, suivent les délais, mais ne créent
 # ni ne modifient la structure. Exception : si le contrat le permet
 # (`coop_can_add_producers`), ils enregistrent eux-mêmes leurs producteurs.
+# Décision du fondateur du 29/12/2026 (lot 46) : ils tiennent aussi la fiche AgroID de leurs
+# parcelles comme l'agent (nom, commune, sol et eau, mesures du sol, unités, cultures et
+# itinéraire). L'équipe, le contrat, les campagnes et l'enrôlement restent à PEST AI.
 SUPERVISOR_ROLES = (ORGANIZATION_ADMIN, COOPERATIVE_MANAGER)
 SUPERVISOR_READ_CODES = (
     "organization.view",
@@ -466,6 +469,7 @@ SUPERVISOR_READ_CODES = (
     "programs.view",
 )
 SUPERVISOR_CONTRACT_CODES = ("producers.create", "producers.manage")
+SUPERVISOR_FIELD_CODES = ("parcels.create", "parcels.manage", "crop_cycles.manage")
 # Lot 43B2 : ce que l'administrateur d'une organisation porteuse garde en plus.
 CARRIER_SUPERVISOR_CODES = (
     "programs.indicators.manage",
