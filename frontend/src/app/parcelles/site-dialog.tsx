@@ -40,12 +40,15 @@ export function SiteDialog({
   refs,
   current,
   label,
+  workspace,
 }: {
   parcelId: string;
   refs: SiteRefs;
   current: Record<string, string | null> | null;
   /** Libellé du bouton (par défaut : « Mettre à jour » ou « Renseigner »). */
   label?: string;
+  /** Console PEST AI : espace de la coopérative (ADR-0011). */
+  workspace?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState<SiteState, FormData>(async (prev, form) => {
@@ -64,6 +67,7 @@ export function SiteDialog({
       <Modal open={open} onClose={() => setOpen(false)} title="Sol, eau et accès" description="Une nouvelle version est ajoutée ; la précédente reste dans l'historique.">
         <form action={action}>
           <input type="hidden" name="parcel_id" value={parcelId} />
+          {workspace ? <input type="hidden" name="workspace" value={workspace} /> : null}
           <div className="max-h-[65vh] space-y-5 overflow-y-auto px-6 py-5">
             {state.status === "error" ? <Alert>{state.message}</Alert> : null}
             <fieldset className="space-y-3">

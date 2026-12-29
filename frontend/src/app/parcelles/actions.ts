@@ -6,6 +6,7 @@
  */
 import { revalidatePath } from "next/cache";
 
+import { actingWorkspace } from "@/lib/acting-workspace";
 import { currentWorkspace, getApi } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/errors";
 
@@ -33,6 +34,12 @@ export async function reviewGeometry(_prev: ReviewState, form: FormData): Promis
 
 export type SiteState = { status: "idle" | "error" | "done"; message?: string };
 
+/** Rafraîchit la fiche de l'organisation, et celle de la console si elle a fait la correction. */
+function refresh(parcelId: string, fromConsole: boolean) {
+  revalidatePath(`/parcelles/${parcelId}`);
+  if (fromConsole) revalidatePath(`/admin/parcelles/${parcelId}`);
+}
+
 const SITE_KEYS = [
   "water_regime",
   "water_source",
@@ -55,8 +62,9 @@ const SITE_KEYS = [
 
 /** Nouvelle version du profil de site (sol, eau, accès) ; la précédente reste dans l'historique. */
 export async function recordSite(_prev: SiteState, form: FormData): Promise<SiteState> {
-  const workspace = await currentWorkspace();
-  if (!workspace) return { status: "error", message: "Aucun espace de travail sélectionné." };
+  const acting = await actingWorkspace(form);
+  if (!acting) return { status: "error", message: "Aucun espace de travail sélectionné." };
+  const { workspace } = acting;
   const parcelId = String(form.get("parcel_id") ?? "");
   const body: Record<string, unknown> = {};
   for (const key of SITE_KEYS) {
@@ -76,14 +84,15 @@ export async function recordSite(_prev: SiteState, form: FormData): Promise<Site
     body: body as never,
   });
   if (!response.ok) return { status: "error", message: apiErrorMessage(error) };
-  revalidatePath(`/parcelles/${parcelId}`);
+  refresh(parcelId, acting.console);
   return { status: "done" };
 }
 
 /** Commune de la parcelle (lot 4) : choisie dans le référentiel des communes. */
 export async function setCommune(_prev: SiteState, form: FormData): Promise<SiteState> {
-  const workspace = await currentWorkspace();
-  if (!workspace) return { status: "error", message: "Aucun espace de travail sélectionné." };
+  const acting = await actingWorkspace(form);
+  if (!acting) return { status: "error", message: "Aucun espace de travail sélectionné." };
+  const { workspace } = acting;
   const parcelId = String(form.get("parcel_id") ?? "");
   const code = String(form.get("commune") ?? "").trim();
   if (!/^[0-9a-f-]{36}$/.test(parcelId) || (code && !/^[a-z0-9-]{1,60}$/.test(code)))
@@ -94,14 +103,15 @@ export async function setCommune(_prev: SiteState, form: FormData): Promise<Site
     body: { commune: code || null },
   });
   if (!response.ok) return { status: "error", message: apiErrorMessage(error) };
-  revalidatePath(`/parcelles/${parcelId}`);
+  refresh(parcelId, acting.console);
   return { status: "done" };
 }
 
 /** Nom local de la parcelle (« champ du marigot ») : modifiable par l'organisation qui l'a enregistrée. */
 export async function renameParcel(_prev: SiteState, form: FormData): Promise<SiteState> {
-  const workspace = await currentWorkspace();
-  if (!workspace) return { status: "error", message: "Aucun espace de travail sélectionné." };
+  const acting = await actingWorkspace(form);
+  if (!acting) return { status: "error", message: "Aucun espace de travail sélectionné." };
+  const { workspace } = acting;
   const parcelId = String(form.get("parcel_id") ?? "");
   const name = String(form.get("local_name") ?? "").trim();
   if (!/^[0-9a-f-]{36}$/.test(parcelId)) return { status: "error", message: "Parcelle invalide." };
@@ -112,6 +122,6 @@ export async function renameParcel(_prev: SiteState, form: FormData): Promise<Si
     body: { local_name: name },
   });
   if (!response.ok) return { status: "error", message: apiErrorMessage(error) };
-  revalidatePath(`/parcelles/${parcelId}`);
+  refresh(parcelId, acting.console);
   return { status: "done" };
 }

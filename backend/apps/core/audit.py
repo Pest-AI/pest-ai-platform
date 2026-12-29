@@ -12,6 +12,7 @@ logger = logging.getLogger("pestai.security")
 # Actions reprises de la liste AuditLog.action du Database Design v2.2.
 ACCESS_DENIED = "access_denied"
 CROSS_ORG_ACCESS = "cross_org_access"
+CROSS_ORG_EDIT = "cross_org_edit"  # correction par la console (ADR-0011)
 ROLE_CHANGE = "role_change"
 MEMBERSHIP_CHANGE = "membership_change"
 ORGANIZATION_CHANGE = "organization_change"

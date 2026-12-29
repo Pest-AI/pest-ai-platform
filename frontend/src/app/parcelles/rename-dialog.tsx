@@ -15,9 +15,12 @@ import { type SiteState, renameParcel } from "./actions";
 export function RenameDialog({
   parcelId,
   current,
+  workspace,
 }: {
   parcelId: string;
   current: string;
+  /** Console PEST AI : espace de la coopérative (ADR-0011). */
+  workspace?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState<SiteState, FormData>(
@@ -42,6 +45,7 @@ export function RenameDialog({
       >
         <form action={action}>
           <input type="hidden" name="parcel_id" value={parcelId} />
+          {workspace ? <input type="hidden" name="workspace" value={workspace} /> : null}
           <div className="space-y-3 px-6 py-5">
             {state.status === "error" ? <Alert>{state.message}</Alert> : null}
             <div className="space-y-1">
