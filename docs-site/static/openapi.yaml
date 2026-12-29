@@ -28487,6 +28487,62 @@ components:
             maxLength: 500
           - type: string
             maxLength: 0
+        breeder:
+          type: string
+          maxLength: 150
+        origin:
+          type: string
+          maxLength: 150
+        release_year:
+          type: integer
+          maximum: 2100
+          minimum: 1950
+          nullable: true
+        variety_type:
+          oneOf:
+          - $ref: '#/components/schemas/VarietyTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        seasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/SeasonTypeEnum'
+          maxItems: 4
+        zones:
+          type: string
+          maxLength: 255
+        yield_min_t_ha:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,1})?$
+          nullable: true
+        yield_max_t_ha:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,1})?$
+          nullable: true
+        seed_rate_kg_ha:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,1})?$
+          nullable: true
+        description:
+          type: string
+          maxLength: 3000
+        tolerances:
+          type: string
+          maxLength: 3000
+        resistances:
+          type: string
+          maxLength: 3000
+        cultivation:
+          type: string
+          maxLength: 3000
+        market:
+          type: string
+          maxLength: 3000
+        seed_supply:
+          type: string
+          maxLength: 3000
     PatchedZoneContextWriteRequest:
       type: object
       properties:
@@ -37216,21 +37272,87 @@ components:
           nullable: true
         cycles_count:
           type: integer
+        breeder:
+          type: string
+        origin:
+          type: string
+        release_year:
+          type: integer
+          nullable: true
+        variety_type:
+          type: string
+          description: pure_line, hybrid, open_pollinated, local…
+        seasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/SeasonTypeEnum'
+        zones:
+          type: string
+        yield_min_t_ha:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,1})?$
+          nullable: true
+        yield_max_t_ha:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,1})?$
+          nullable: true
+        seed_rate_kg_ha:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,1})?$
+          nullable: true
+        description:
+          type: string
+        tolerances:
+          type: string
+        resistances:
+          type: string
+        cultivation:
+          type: string
+        market:
+          type: string
+        seed_supply:
+          type: string
+        completeness:
+          type: integer
+          description: Part de la fiche renseignée (%).
+        updated_at:
+          type: string
+          format: date-time
       required:
+      - breeder
       - code
+      - completeness
       - crop
+      - cultivation
       - cycle_days_max
       - cycle_days_min
       - cycles_count
+      - description
       - id
+      - market
       - name
+      - origin
       - proposed_by_pest_ai
+      - release_year
+      - resistances
+      - seasons
+      - seed_rate_kg_ha
+      - seed_supply
       - source
       - source_url
       - status
+      - tolerances
       - traits
+      - updated_at
       - validated_at
       - validated_by_name
+      - variety_type
+      - yield_max_t_ha
+      - yield_min_t_ha
+      - zones
     VarietyCrop:
       type: object
       properties:
@@ -37284,6 +37406,20 @@ components:
       - proposed
       - retired
       - validated
+    VarietyTypeEnum:
+      enum:
+      - pure_line
+      - hybrid
+      - open_pollinated
+      - local
+      - other
+      type: string
+      description: |-
+        * `pure_line` - Lignée pure
+        * `hybrid` - Hybride F1
+        * `open_pollinated` - Population (pollinisation libre)
+        * `local` - Variété locale
+        * `other` - Autre
     VarietyWriteRequest:
       type: object
       properties:
@@ -37321,6 +37457,62 @@ components:
             maxLength: 500
           - type: string
             maxLength: 0
+        breeder:
+          type: string
+          maxLength: 150
+        origin:
+          type: string
+          maxLength: 150
+        release_year:
+          type: integer
+          maximum: 2100
+          minimum: 1950
+          nullable: true
+        variety_type:
+          oneOf:
+          - $ref: '#/components/schemas/VarietyTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        seasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/SeasonTypeEnum'
+          maxItems: 4
+        zones:
+          type: string
+          maxLength: 255
+        yield_min_t_ha:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,1})?$
+          nullable: true
+        yield_max_t_ha:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,1})?$
+          nullable: true
+        seed_rate_kg_ha:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,1})?$
+          nullable: true
+        description:
+          type: string
+          maxLength: 3000
+        tolerances:
+          type: string
+          maxLength: 3000
+        resistances:
+          type: string
+          maxLength: 3000
+        cultivation:
+          type: string
+          maxLength: 3000
+        market:
+          type: string
+          maxLength: 3000
+        seed_supply:
+          type: string
+          maxLength: 3000
       required:
       - name
     VegetationCycle:

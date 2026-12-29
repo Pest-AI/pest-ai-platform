@@ -13240,6 +13240,24 @@ export interface components {
             traits?: string;
             source?: string;
             source_url?: string;
+            breeder?: string;
+            origin?: string;
+            release_year?: number | null;
+            variety_type?: components["schemas"]["VarietyTypeEnum"] | components["schemas"]["BlankEnum"];
+            seasons?: components["schemas"]["SeasonTypeEnum"][];
+            zones?: string;
+            /** Format: decimal */
+            yield_min_t_ha?: string | null;
+            /** Format: decimal */
+            yield_max_t_ha?: string | null;
+            /** Format: decimal */
+            seed_rate_kg_ha?: string | null;
+            description?: string;
+            tolerances?: string;
+            resistances?: string;
+            cultivation?: string;
+            market?: string;
+            seed_supply?: string;
         };
         PatchedZoneContextWriteRequest: {
             /**
@@ -16882,6 +16900,29 @@ export interface components {
             /** Format: date-time */
             validated_at: string | null;
             cycles_count: number;
+            breeder: string;
+            origin: string;
+            release_year: number | null;
+            /** @description pure_line, hybrid, open_pollinated, local… */
+            variety_type: string;
+            seasons: components["schemas"]["SeasonTypeEnum"][];
+            zones: string;
+            /** Format: decimal */
+            yield_min_t_ha: string | null;
+            /** Format: decimal */
+            yield_max_t_ha: string | null;
+            /** Format: decimal */
+            seed_rate_kg_ha: string | null;
+            description: string;
+            tolerances: string;
+            resistances: string;
+            cultivation: string;
+            market: string;
+            seed_supply: string;
+            /** @description Part de la fiche renseignée (%). */
+            completeness: number;
+            /** Format: date-time */
+            updated_at: string;
         };
         VarietyCrop: {
             code: string;
@@ -16910,6 +16951,15 @@ export interface components {
             validated: number;
             retired: number;
         };
+        /**
+         * @description * `pure_line` - Lignée pure
+         *     * `hybrid` - Hybride F1
+         *     * `open_pollinated` - Population (pollinisation libre)
+         *     * `local` - Variété locale
+         *     * `other` - Autre
+         * @enum {string}
+         */
+        VarietyTypeEnum: "pure_line" | "hybrid" | "open_pollinated" | "local" | "other";
         VarietyWriteRequest: {
             /** @description rice, onion, tomato, maize, chili… */
             crop?: string;
@@ -16920,6 +16970,24 @@ export interface components {
             traits?: string;
             source?: string;
             source_url?: string;
+            breeder?: string;
+            origin?: string;
+            release_year?: number | null;
+            variety_type?: components["schemas"]["VarietyTypeEnum"] | components["schemas"]["BlankEnum"];
+            seasons?: components["schemas"]["SeasonTypeEnum"][];
+            zones?: string;
+            /** Format: decimal */
+            yield_min_t_ha?: string | null;
+            /** Format: decimal */
+            yield_max_t_ha?: string | null;
+            /** Format: decimal */
+            seed_rate_kg_ha?: string | null;
+            description?: string;
+            tolerances?: string;
+            resistances?: string;
+            cultivation?: string;
+            market?: string;
+            seed_supply?: string;
         };
         VegetationCycle: {
             crop: string;

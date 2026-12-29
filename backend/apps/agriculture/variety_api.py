@@ -12,7 +12,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.agriculture import varieties
-from apps.agriculture.models import Crop, CropVariety, VarietyStatus
+from apps.agriculture.models import Crop, CropVariety, SeasonType, VarietyStatus, VarietyType
 from apps.diagnostics.access import KnowledgePermission, require_edit
 
 TAG = ["variétés"]
@@ -44,6 +44,24 @@ class VarietySerializer(serializers.Serializer):
     validated_by_name = serializers.CharField()
     validated_at = serializers.DateTimeField(allow_null=True)
     cycles_count = serializers.IntegerField()
+    # Lot 48 : fiche de la variété.
+    breeder = serializers.CharField()
+    origin = serializers.CharField()
+    release_year = serializers.IntegerField(allow_null=True)
+    variety_type = serializers.CharField(help_text="pure_line, hybrid, open_pollinated, local…")
+    seasons = serializers.ListField(child=serializers.ChoiceField(choices=SeasonType.choices))
+    zones = serializers.CharField()
+    yield_min_t_ha = serializers.DecimalField(max_digits=5, decimal_places=1, allow_null=True)
+    yield_max_t_ha = serializers.DecimalField(max_digits=5, decimal_places=1, allow_null=True)
+    seed_rate_kg_ha = serializers.DecimalField(max_digits=6, decimal_places=1, allow_null=True)
+    description = serializers.CharField()
+    tolerances = serializers.CharField()
+    resistances = serializers.CharField()
+    cultivation = serializers.CharField()
+    market = serializers.CharField()
+    seed_supply = serializers.CharField()
+    completeness = serializers.IntegerField(help_text="Part de la fiche renseignée (%).")
+    updated_at = serializers.DateTimeField()
 
     @staticmethod
     def payload(v: CropVariety) -> dict:
@@ -62,7 +80,36 @@ class VarietySerializer(serializers.Serializer):
             "validated_by_name": _person(v.validated_by),
             "validated_at": v.validated_at,
             "cycles_count": getattr(v, "cycles_count", 0),
+            **{name: _plain(getattr(v, name)) for name in SHEET},
+            "completeness": varieties.completeness(v),
+            "updated_at": v.updated_at,
         }
+
+
+def _plain(value):
+    """Décimaux en texte, comme le reste de l'API (« 10.0 »)."""
+    from decimal import Decimal
+
+    return f"{value:.1f}" if isinstance(value, Decimal) else value
+
+
+SHEET = (
+    "breeder",
+    "origin",
+    "release_year",
+    "variety_type",
+    "seasons",
+    "zones",
+    "yield_min_t_ha",
+    "yield_max_t_ha",
+    "seed_rate_kg_ha",
+    "description",
+    "tolerances",
+    "resistances",
+    "cultivation",
+    "market",
+    "seed_supply",
+)
 
 
 class VarietyWriteSerializer(serializers.Serializer):
@@ -80,11 +127,44 @@ class VarietyWriteSerializer(serializers.Serializer):
     traits = serializers.CharField(max_length=2000, required=False, allow_blank=True)
     source = serializers.CharField(max_length=255, required=False, allow_blank=True)
     source_url = serializers.URLField(max_length=500, required=False, allow_blank=True)
+    # Lot 48 : fiche de la variété.
+    breeder = serializers.CharField(max_length=150, required=False, allow_blank=True)
+    origin = serializers.CharField(max_length=150, required=False, allow_blank=True)
+    release_year = serializers.IntegerField(
+        min_value=1950, max_value=2100, required=False, allow_null=True
+    )
+    variety_type = serializers.ChoiceField(
+        choices=VarietyType.choices, required=False, allow_blank=True
+    )
+    seasons = serializers.ListField(
+        child=serializers.ChoiceField(choices=SeasonType.choices), required=False, max_length=4
+    )
+    zones = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    yield_min_t_ha = serializers.DecimalField(
+        max_digits=5, decimal_places=1, min_value=0, required=False, allow_null=True
+    )
+    yield_max_t_ha = serializers.DecimalField(
+        max_digits=5, decimal_places=1, min_value=0, required=False, allow_null=True
+    )
+    seed_rate_kg_ha = serializers.DecimalField(
+        max_digits=6, decimal_places=1, min_value=0, required=False, allow_null=True
+    )
+    description = serializers.CharField(max_length=3000, required=False, allow_blank=True)
+    tolerances = serializers.CharField(max_length=3000, required=False, allow_blank=True)
+    resistances = serializers.CharField(max_length=3000, required=False, allow_blank=True)
+    cultivation = serializers.CharField(max_length=3000, required=False, allow_blank=True)
+    market = serializers.CharField(max_length=3000, required=False, allow_blank=True)
+    seed_supply = serializers.CharField(max_length=3000, required=False, allow_blank=True)
 
     def validate(self, attrs):
         lo, hi = attrs.get("cycle_days_min"), attrs.get("cycle_days_max")
         if lo is not None and hi is not None and hi < lo:
             raise ValidationError({"cycle_days_max": "Le cycle maximal précède le minimal."})
+        lo, hi = attrs.get("yield_min_t_ha"), attrs.get("yield_max_t_ha")
+        if lo is not None and hi is not None and hi < lo:
+            raise ValidationError({"yield_max_t_ha": "Le rendement maximal précède le minimal."})
+        if "seasons" in attrs:
+            attrs["seasons"] = list(dict.fromkeys(attrs["seasons"]))
         return attrs
 
 

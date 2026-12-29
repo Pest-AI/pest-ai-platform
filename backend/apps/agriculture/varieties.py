@@ -14,7 +14,55 @@ from django.utils import timezone
 from apps.agriculture.models import Crop, CropVariety, VarietyStatus
 from apps.agriculture.proposed_varieties import PROPOSED
 
-EDITABLE = ("name", "code", "cycle_days_min", "cycle_days_max", "traits", "source", "source_url")
+EDITABLE = (
+    "name",
+    "code",
+    "cycle_days_min",
+    "cycle_days_max",
+    "traits",
+    "source",
+    "source_url",
+    # Lot 48 : fiche de la variété.
+    "breeder",
+    "origin",
+    "release_year",
+    "variety_type",
+    "seasons",
+    "zones",
+    "yield_min_t_ha",
+    "yield_max_t_ha",
+    "seed_rate_kg_ha",
+    "description",
+    "tolerances",
+    "resistances",
+    "cultivation",
+    "market",
+    "seed_supply",
+)
+
+# Ce qui fait une fiche complète (indicateur affiché aux agronomes).
+SHEET_FIELDS = (
+    "cycle_days_min",
+    "breeder",
+    "variety_type",
+    "seasons",
+    "zones",
+    "yield_max_t_ha",
+    "seed_rate_kg_ha",
+    "description",
+    "tolerances",
+    "resistances",
+    "cultivation",
+    "market",
+    "seed_supply",
+    "source",
+)
+
+
+def completeness(variety: CropVariety) -> int:
+    """Part de la fiche renseignée, en pour cent."""
+    filled = sum(1 for name in SHEET_FIELDS if getattr(variety, name) not in (None, "", []))
+    return round(100 * filled / len(SHEET_FIELDS))
 
 
 def usable():
