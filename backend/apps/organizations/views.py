@@ -91,7 +91,7 @@ class CurrentOrganizationView(generics.RetrieveUpdateAPIView):
         serializer.save(updated_by=self.request.user)
 
 
-def _invite(*, organization, data, invited_by, role_codes, email_required=False):
+def _invite(*, organization, data, invited_by, role_codes, email_required=False, extra=None):
     """Invitation par numéro ; lot 28B : pour une ONG (ou un agronome), l'e-mail est
     obligatoire, enregistré sur le compte, et l'invitation part par e-mail.
 
@@ -121,9 +121,38 @@ def _invite(*, organization, data, invited_by, role_codes, email_required=False)
     sent = None
     if email or services.needs_email(organization):
         sent = services.send_invitation_email(
-            membership=membership, code=code, invited_by=invited_by
+            membership=membership, code=code, invited_by=invited_by, extra=extra
         )
     return membership, code, sent
+
+
+def _programme_in_invitation(data) -> dict | None:
+    """Lot 47 : l'invitation dit ce qui attend l'agronome (fonction, programme de lancement),
+    en un seul e-mail."""
+    title = (data.get("title") or "").strip()
+    facts, intro = [], []
+    if title:
+        facts.append(("Fonction", title))
+    if data.get("programme"):
+        from apps.workplan.onboarding import summary
+
+        info = summary(data["programme"])
+        facts.append(("Programme", f"{info['label']} : {info['tasks']} tâches"))
+        facts.append(("Première tâche", _french_day(info["first_on"])))
+        intro.append(
+            f"Votre programme de lancement est prêt : {info['tasks']} tâches à partir du "
+            f"{_french_day(info['first_on'])}. Vous les trouverez dans « Mon agenda » dès votre "
+            "connexion, chacune avec ses étapes, le résultat attendu et la page où travailler. "
+            "Chaque matin où une tâche commence, vous recevrez un rappel par e-mail."
+        )
+    return {"intro": intro, "facts": facts} if (facts or intro) else None
+
+
+def _french_day(day) -> str:
+    from apps.workplan.starter import MONTHS
+
+    days = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+    return f"{days[day.weekday()]} {day.day} {MONTHS[day.month]} {day.year}"
 
 
 def _agronomist_setup(user, data, *, by):
@@ -152,7 +181,8 @@ def _agronomist_setup(user, data, *, by):
         return None
     from apps.workplan.onboarding import apply_programme
 
-    result = _run(apply_programme, by=by, person=user, pack=data["programme"])
+    # L'invitation présente déjà le programme : pas de second e-mail.
+    result = _run(apply_programme, by=by, person=user, pack=data["programme"], email=False)
     return len(result["created"])
 
 
@@ -734,6 +764,7 @@ class PlatformAgronomistViewSet(PlatformAgentViewSet):
                 invited_by=request.user,
                 role_codes=[self.role_code],
                 email_required=True,
+                extra=_programme_in_invitation(data),
             )
             if data.get("employer"):
                 membership.employer = data["employer"]

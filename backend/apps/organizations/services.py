@@ -224,7 +224,7 @@ def attach_email(*, membership: OrganizationMembership, email: str) -> None:
 
 
 def send_invitation_email(
-    *, membership: OrganizationMembership, code, invited_by, reset: bool = False
+    *, membership: OrganizationMembership, code, invited_by, reset: bool = False, extra=None
 ):
     """Envoie l'invitation par e-mail quand un code vient d'être émis et que le compte a une
     adresse. Renvoie "sent", "failed", "off" ou None (rien à envoyer)."""
@@ -246,6 +246,7 @@ def send_invitation_email(
         role=role,
         invited_by=invited_by,
         reset=reset,
+        extra=extra,
     )
 
 

@@ -322,6 +322,66 @@ def _notify_new(task: AgronomyTask):
         title=f"Nouvelle tâche : {task.title}",
         body=f"Du {task.start_on:%d/%m/%Y} au {task.due_on:%d/%m/%Y}.",
     )
+    # Lot 47 : aussi par e-mail.
+    facts = [("Période", f"du {task.start_on:%d/%m/%Y} au {task.due_on:%d/%m/%Y}")]
+    if task.crop_id:
+        facts.append(("Culture", task.crop.name_fr))
+    facts.append(("Charge estimée", f"{task.effort_days:g} jour(s)".replace(".", ",")))
+    if task.created_by_id:
+        facts.append(("Confiée par", _name(task.created_by)))
+    if task.companion_id and task.companion_id != task.assignee_id:
+        facts.append(("En binôme avec", _name(task.companion)))
+    email_person(
+        task.assignee,
+        subject=f"PEST AI : nouvelle tâche — {task.title}",
+        eyebrow="Nouvelle tâche",
+        title=task.title,
+        intro=[
+            f"Bonjour {task.assignee.first_name}," if task.assignee.first_name else "Bonjour,",
+            task.objective
+            or "Une nouvelle tâche vous est confiée. Ouvrez-la pour voir les consignes.",
+        ],
+        facts=facts,
+        cta_label="Ouvrir la tâche",
+        path=_task_link(task.assignee, task),
+        log_ref=f"nouvelle tâche {task.pk}",
+    )
+
+
+def email_person(person, *, subject, eyebrow, title, intro, facts, cta_label, path, log_ref):
+    """E-mail du gabarit commun à une personne de l'équipe (sans adresse : rien)."""
+    from django.conf import settings
+
+    from apps.accounts import emails
+
+    if not getattr(person, "email", ""):
+        return None
+    url = f"{settings.WEB_APP_URL}{path}"
+    return emails.send(
+        to=person.email,
+        subject=subject,
+        text="\n".join(
+            [
+                *intro,
+                "",
+                *(f"{label} : {value}" for label, value in facts),
+                "",
+                f"{cta_label} : {url}",
+            ]
+        ),
+        log_ref=log_ref,
+        context={
+            "preheader": subject,
+            "eyebrow": eyebrow,
+            "title": title,
+            "intro": intro,
+            "facts": facts,
+            "cta_label": cta_label,
+            "cta_url": url,
+            "footer_reason": "Vous recevez cet e-mail parce que des tâches vous sont confiées "
+            "dans PEST AI OS.",
+        },
+    )
 
 
 REMINDER_HOUR = 7  # les rappels partent à partir de 7 h (heure de Dakar)
