@@ -74,7 +74,12 @@ export default async function ProducersPage({
         }, 
     })
     : null;
+
+  if (canView && !listResult?.data) {
+    throw new Error("Impossible de charger les producteurs.");
+  }
  
+  const initialPage = listResult?.data;
   const producers = listResult?.data?.results ?? [];
   const total = listResult?.data?.count ?? producers.length;
   
@@ -179,15 +184,15 @@ export default async function ProducersPage({
               ) : null}
               {/* Liste filtrée uniquement côté client */}
               <ProducersClient
-                producers={producers}
+                initialPage={initialPage!}
+                initialPageNumber={page}
                 canCreate={canCreate}
                 proposedNumber={proposedNumber}
                 initial={{
-                  q: params.q?.trim() || undefined,
-                  status: pick(params.statut, ["active", "inactive"]),
-                  relationship: pick(params.relation, ["member", "beneficiary", "client"]),
-                  sex: pick(params.sexe, ["female", "male"]),
-                  view: params.vue === "cartes" ? "cartes" : undefined,
+                  q,
+                  status: status ?? "",
+                  relationship: relationship ?? "",
+                  sex: sex ?? "",
                 }}
               />
             </>

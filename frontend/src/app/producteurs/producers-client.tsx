@@ -2,58 +2,56 @@
 
 import { ChevronRight, Download, Eye, MapPin, Phone } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 
 import { StatusPill } from "@/components/list-toolbar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { formatPhone } from "@/lib/phone";
-import { RELATIONSHIP_LABELS, producerInitials } from "@/lib/producers";
+import { RELATIONSHIP_LABELS, producerInitials, SEX_LABELS } from "@/lib/producers";
 import { formatDate } from "@/lib/spaces";
 
 import { EmptyRegistry } from "./producer-dialogs";
+import type { components } from "@/lib/api/schema";
+
+type ProducerPage = components["schemas"]["PaginatedProducerList"];
+type Producer = components["schemas"]["Producer"];
 
 // Grille partagée entre l'en-tête du tableau et chaque ligne
 const GRID =
   "lg:grid-cols-[110px_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_100px_96px_88px]";
 
-// Options statiques des filtres côté client (valeur -> libellé affiché)
-const FILTERS = {
-  statut: [
-    ["", "Statut : tous"],
-    ["active", "Actifs"],
-    ["inactive", "Inactifs"],
-  ],
-  relation: [
-    ["", "Relation : toutes"],
-    ["member", "Membres"],
-    ["beneficiary", "Bénéficiaires"],
-    ["client", "Clients"],
-  ],
-  sexe: [
-    ["", "Sexe : tous"],
-    ["female", "Femmes"],
-    ["male", "Hommes"],
-  ],
-} as const;
-
-const PAGE_SIZE = 50;
-
-export type ProducerListItem = {
-  id: string;
-  first_name: string;
-  last_name: string;
-  producer_code?: string | null;
-  sex?: string | null;
+type Filters = {
+  q: string;
   status: string;
-  locality_text?: string | null;
-  phone_number?: string | null;
-  assignment?: {
-    membership_number?: string | null;
-    relationship_type?: string | null;
-    start_date: string;
-  } | null;
+  relationship: string;
+  sex: string;
 };
+
+type Props = {
+  initialPage: ProducerPage;
+  initialPageNumber: number;
+  canCreate: boolean;
+  proposedNumber?: string;
+  initial: Filters & { view?: "tableau" | "cartes" };
+};
+
+const STATUS_FILTERS = [
+  ["", "Statut : tous"],
+  ["active", "Actifs"],
+  ["inactive", "Inactifs"],
+] as const;
+
+const RELATIONSHIP_FILTERS = [
+  ["", "Relation : toutes"],
+  ...Object.entries(RELATIONSHIP_LABELS),
+] as const;
+
+const SEX_FILTERS = [
+  ["", "Sexe : tous"],
+  ...Object.entries(SEX_LABELS).filter(([value]) => value !== "unspecified"),
+] as const;
+
 
 /**
  * Liste interactive des producteurs avec filtrage en mémoire et bascule d'affichage.
@@ -61,198 +59,255 @@ export type ProducerListItem = {
  * toute requête HTTP lors du filtrage.
  */
 export function ProducersClient({
-  producers,
+  initialPage,
+  initialPageNumber,
   canCreate,
   proposedNumber,
-  initial = {},
-}: {
-  producers: ProducerListItem[];
-  canCreate: boolean;
-  proposedNumber?: string;
-  /** Filtres de départ lus dans l'adresse (?q=, ?statut=, ?relation=, ?sexe=, ?vue=). */
-  initial?: { q?: string; status?: string; relationship?: string; sex?: string; view?: "tableau" | "cartes" };
-}) {
-  // États locaux : recherche, filtres et mode d'affichage (tableau ou cartes)
-  const [q, setQ] = useState(initial.q ?? "");
-  const [status, setStatus] = useState(initial.status ?? "");
-  const [relationship, setRelationship] = useState(initial.relationship ?? "");
-  const [sex, setSex] = useState(initial.sex ?? "");
+  initial,
+}: Props) {
+
+  const [data, setData] = useState(initialPage);
+  const [page, setPage] = useState(initialPageNumber)
+  const [filters, setFilters] = useState<Filters>({
+    q: initial.q,
+    status: initial.status,
+    relationship: initial.relationship,
+    sex: initial.sex,
+  });
+  
   const [view, setView] = useState<"tableau" | "cartes">(initial.view ?? "tableau");
-  const [page, setPage] = useState(1);
-  const filtered = Boolean(q.trim() || status || relationship || sex);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  // Définir les handlers ici (accès direct aux setters de state)
-  const handleQueryChange = (value: string) => {
-    setQ(value);
-    setPage(1);
-  };
+  const requestRef = useRef<AbortController | null>(null);
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const handleStatusChange = (value: string) => {
-    setStatus(value);
-    setPage(1);
-  };
+  useEffect(() => {
+    return () => {
+      requestRef.current?.abort();
+      if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    };
+  }, []);
 
-  const handleRelationshipChange = (value: string) => {
-    setRelationship(value);
-    setPage(1);
-  };
+  async function load(nextFilters: Filters, nextPage: number) {
+    requestRef.current?.abort();
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
 
-  const handleSexChange = (value: string) => {
-    setSex(value);
-    setPage(1);
-  };
+    const controller = new AbortController();
+    requestRef.current = controller;
+    
+    const apiParams = new URLSearchParams();
+    if (nextFilters.q.trim()) apiParams.set("q", nextFilters.q.trim());
+    if (nextFilters.status.trim()) apiParams.set("status", nextFilters.status);
+    if (nextFilters.relationship){
+      apiParams.set("relationship", nextFilters.relationship.trim());
+    }
+    if (nextFilters.sex) apiParams.set("sex", nextFilters.sex);
+    apiParams.set("page", String(nextPage));
 
-  // Filtre la liste en mémoire à chaque changement de critère ou de recherche
-  const visibleProducers = useMemo(() => {
-    const query = q.trim().toLowerCase();
-    return producers.filter((p) => {
-      if (status && p.status !== status) return false;
-      if (relationship && (p.assignment?.relationship_type ?? "member") !== relationship) {
-        return false;
+    const urlParams = new URLSearchParams();
+    if (nextFilters.q.trim()) urlParams.set("q", nextFilters.q.trim());
+    if (nextFilters.status.trim()) urlParams.set("statut", nextFilters.status);
+    if (nextFilters.relationship){
+      urlParams.set("relation", nextFilters.relationship.trim());
+    }
+    if (nextFilters.sex) urlParams.set("sexe", nextFilters.sex);
+    if (view === "cartes") urlParams.set("vue", "cartes");
+    if (nextPage > 1) urlParams.set("page", String(nextPage));
+
+    window.history.replaceState(
+      null,
+      "",
+      `/producteurs${urlParams.size ? `?${urlParams}` : ""}`,
+    );
+
+    setFilters(nextFilters);
+    setLoading(true);
+    setError("");
+
+    try {
+      const response = await fetch (`/api/producteurs?${apiParams}`, {
+        signal: controller.signal,
+        cache: "no-store",
+      })
+      if (!response.ok) {
+        throw new Error("Impossible de charger les producteurs");
       }
-      if (sex && p.sex !== sex) return false;
-      if (!query) return true;
 
-      // Recherche sur le nom, le village, le téléphone, le n° d'adhérent ou le code PRD
-      return (
-        `${p.first_name} ${p.last_name}`.toLowerCase().includes(query) ||
-        (p.locality_text ?? "").toLowerCase().includes(query) ||
-        (p.phone_number ?? "").toLowerCase().includes(query) ||
-        (p.assignment?.membership_number ?? "").toLowerCase().includes(query) ||
-        (p.producer_code ?? "").toLowerCase().includes(query)
+      const result = (await response.json()) as ProducerPage;
+      setData(result);
+      setPage(nextPage)
+    } catch (cause) {
+      if (cause instanceof DOMException && cause.name === "AbortError") return;
+      setError(
+        cause instanceof Error ? cause.message : "Erreur inattendue.",
       );
-    });
-  }, [producers, q, status, relationship, sex]);
+    } finally {
+      if (!controller.signal.aborted) setLoading(false);
+    }
+  }
 
-  // Découpage en pages, en mémoire (aucune requête HTTP)
-  const totalPages = Math.max(1, Math.ceil(visibleProducers.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const paginatedProducers = useMemo(() => {
-    const start = (safePage - 1) * PAGE_SIZE;
-    return visibleProducers.slice(start, start + PAGE_SIZE);
-  }, [visibleProducers, safePage]);
+  function updateFilter(key: keyof Filters, value: string) {
+    const nextFilters = {...filters, [key]: value};
+    void load(nextFilters, 1);
+  }
 
-  // Synchronise le lien d'export avec les filtres actifs
+  function handleSearchChange(value: string) {
+    const nextFilters = { ...filters, q: value };
+    setFilters(nextFilters);
+
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    searchTimerRef.current = setTimeout(() => {
+      void load(nextFilters, 1);
+    }, 300);
+  }
+
+  function resetFilters() {
+    void load(
+      { q: "", status: "", relationship: "", sex: "" },
+      1,
+    );
+  }
+
+  function updateView(nextView: "tableau" | "cartes") {
+    setView(nextView);
+
+    const urlParams = new URLSearchParams(window.location.search);
+    if (nextView === "cartes") {
+      urlParams.set("vue", "cartes");
+    } else {
+      urlParams.delete("vue");
+    }
+
+    window.history.replaceState(
+      null,
+      "",
+      `/producteurs${urlParams.size ? `?${urlParams}` : ""}`,
+    );
+  }
+
   const exportHref = useMemo(() => {
     const search = new URLSearchParams();
-    if (q.trim()) search.set("q", q.trim());
-    if (status) search.set("statut", status);
-    if (relationship) search.set("relation", relationship);
-    if (sex) search.set("sexe", sex);
-    const qs = search.toString();
-    return `/producteurs/export${qs ? `?${qs}` : ""}`;
-  }, [q, status, relationship, sex]);
+    if (filters.q.trim()) search.set("q", filters.q.trim());
+    if (filters.status) search.set("statut", filters.status);
+    if (filters.relationship) search.set("relation", filters.relationship);
+    if (filters.sex) search.set("sexe", filters.sex);
 
-  const resetFilters = () => {
-    setQ("");
-    setStatus("");
-    setRelationship("");
-    setSex("");
-    setPage(1);
-  };
+    const query = search.toString();
+    return `/producteurs/export${query ? `?${query}` : ""}`;
+  }, [filters]);
 
-  const total = producers.length;
-  const count = visibleProducers.length;
+  const filtered = Boolean(
+    filters.q.trim() ||
+      filters.status ||
+      filters.relationship ||
+      filters.sex,
+  );
 
   return (
     <>
-      {/* Barre de filtres (affichée uniquement s'il y a au moins un producteur) */}
-      {total > 0 ? (
-        <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-line bg-canvas p-3.5 sm:p-4">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <input
-              type="search"
-              value={q}
-              onChange={(e) => handleQueryChange(e.target.value)}
-              placeholder="Nom, village, téléphone, n° d'adhérent ou identifiant PRD…"
-              className="h-10 min-w-[220px] flex-1 rounded-xl border border-line bg-surface px-3.5 text-[14px] outline-none transition-colors focus:border-forest/50"
-            />
-            <select
-              aria-label="Statut"
-              value={status}
-              onChange={(e) => handleStatusChange(e.target.value)}
-              className="h-10 rounded-xl border border-line bg-surface px-3 text-[13px] font-medium outline-none focus:border-forest/50"
+      <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-line bg-canvas p-3.5 sm:p-4">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <input
+            type="search"
+            value={filters.q}
+            onChange={(e) => handleSearchChange(e.target.value)}
+            placeholder="Nom, village, téléphone, n° d'adhérent ou identifiant PRD…"
+            className="h-10 min-w-[220px] flex-1 rounded-xl border border-line bg-surface px-3.5 text-[14px] outline-none transition-colors focus:border-forest/50"
+          />
+          <select
+            aria-label="Statut"
+            value={filters.status}
+            onChange={(e) => updateFilter("status", e.target.value)}
+            className="h-10 rounded-xl border border-line bg-surface px-3 text-[13px] font-medium outline-none focus:border-forest/50"
+          >
+            {STATUS_FILTERS.map(([val, label]) => (
+              <option key={val || "all"} value={val}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Relation"
+            value={filters.relationship}
+            onChange={(e) => updateFilter("relationship", e.target.value)}
+            className="h-10 rounded-xl border border-line bg-surface px-3 text-[13px] font-medium outline-none focus:border-forest/50"
+          >
+            {RELATIONSHIP_FILTERS.map(([val, label]) => (
+              <option key={val || "all"} value={val}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Sexe"
+            value={filters.sex}
+            onChange={(e) => updateFilter("sex",e.target.value)}
+            className="h-10 rounded-xl border border-line bg-surface px-3 text-[13px] font-medium outline-none focus:border-forest/50"
+          >
+            {SEX_FILTERS.map(([val, label]) => (
+              <option key={val || "all"} value={val}>
+                {label}
+              </option>
+            ))}
+          </select>
+          {filtered ? (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="ml-1 text-[13px] font-semibold text-brand-700 hover:underline"
             >
-              {FILTERS.statut.map(([val, label]) => (
-                <option key={val || "all"} value={val}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Relation"
-              value={relationship}
-              onChange={(e) => handleRelationshipChange(e.target.value)}
-              className="h-10 rounded-xl border border-line bg-surface px-3 text-[13px] font-medium outline-none focus:border-forest/50"
-            >
-              {FILTERS.relation.map(([val, label]) => (
-                <option key={val || "all"} value={val}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Sexe"
-              value={sex}
-              onChange={(e) => handleSexChange(e.target.value)}
-              className="h-10 rounded-xl border border-line bg-surface px-3 text-[13px] font-medium outline-none focus:border-forest/50"
-            >
-              {FILTERS.sexe.map(([val, label]) => (
-                <option key={val || "all"} value={val}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            {filtered ? (
+              Réinitialiser
+            </button>
+          ) : null}
+        </div>
+
+        {/* Compteur, export et sélecteur tableau / cartes */}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-muted">
+          <span className="tabular font-mono"  aria-live="polite">
+             {loading
+              ? "Chargement…"
+              : `${data.count} ${data.count === 1 ? "producteur" : "producteurs"}`}
+          </span>
+          <div className="flex items-center gap-2">
+            <Button asChild variant="secondary" size="sm" className="rounded-lg">
+              <a href={exportHref}>
+                <Download aria-hidden />
+                Exporter
+              </a>
+            </Button>
+            <div className="inline-flex rounded-lg border border-line bg-surface p-0.5">
               <button
                 type="button"
-                onClick={resetFilters}
-                className="ml-1 text-[13px] font-semibold text-brand-700 hover:underline"
+                onClick={() => updateView("tableau")}
+                className={`rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors ${
+                  view === "tableau" ? "bg-canvas text-ink shadow-xs" : "text-muted hover:text-ink"
+                }`}
               >
-                Réinitialiser
+                Tableau
               </button>
-            ) : null}
-          </div>
-
-          {/* Compteur, export et sélecteur tableau / cartes */}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-muted">
-            <span className="tabular font-mono">
-              {count} sur {total} {total > 1 ? "producteurs" : "producteur"}
-            </span>
-            <div className="flex items-center gap-2">
-              <Button asChild variant="secondary" size="sm" className="rounded-lg">
-                <a href={exportHref}>
-                  <Download aria-hidden />
-                  Exporter
-                </a>
-              </Button>
-              <div className="inline-flex rounded-lg border border-line bg-surface p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setView("tableau")}
-                  className={`rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors ${
-                    view === "tableau" ? "bg-canvas text-ink shadow-xs" : "text-muted hover:text-ink"
-                  }`}
-                >
-                  Tableau
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setView("cartes")}
-                  className={`rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors ${
-                    view === "cartes" ? "bg-canvas text-ink shadow-xs" : "text-muted hover:text-ink"
-                  }`}
-                >
-                  Cartes
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => updateView("cartes")}
+                className={`rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors ${
+                  view === "cartes" ? "bg-canvas text-ink shadow-xs" : "text-muted hover:text-ink"
+                }`}
+              >
+                Cartes
+              </button>
             </div>
           </div>
         </div>
+      </div>
+      
+      {error ? (
+        <p role="alert" className="mt-3 text-sm text-danger">
+          {error}
+        </p>
       ) : null}
 
       {/* État vide : aucun résultat pour les filtres ou registre vide */}
-      {visibleProducers.length === 0 ? (
+      {data.results.length === 0 ? (
         <Card className="mt-4 rounded-2xl">
           {filtered ? (
             <div className="px-6 py-14 text-center">
@@ -272,7 +327,7 @@ export function ProducersClient({
       ) : view === "cartes" ? (
         /* Vue en cartes */
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {paginatedProducers.map((p) => (
+          {data.results.map((p) => (
             <li key={p.id}>
               <Link
                 href={`/producteurs/${p.id}`}
@@ -333,7 +388,7 @@ export function ProducersClient({
             <span className="text-right">Actions</span>
           </div>
           <ul aria-label="Producteurs">
-            {paginatedProducers.map((p) => (
+            {data.results.map((p : Producer) => (
               <li
                 key={p.id}
                 className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-line px-4 py-3.5 last:border-0 sm:px-5 ${GRID} lg:gap-4`}
@@ -393,6 +448,34 @@ export function ProducersClient({
           </ul>
         </Card>
       )}
+      {data.previous || data.next ? (
+        <nav
+          aria-label="Pages"
+          className="mt-4 flex justify-end gap-2 text-[13px]"
+        >
+          {data.previous ? (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => void load(filters, page - 1)}
+              className="rounded-xl bg-canvas px-3 py-1.5 font-semibold shadow-card disabled:opacity-50"
+            >
+              Précédent
+            </button>
+          ) : null}
+
+          {data.next ? (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => void load(filters, page + 1)}
+              className="rounded-xl bg-canvas px-3 py-1.5 font-semibold shadow-card disabled:opacity-50"
+            >
+              Suivant
+            </button>
+          ) : null}
+        </nav>
+      ) : null}
     </>
   );
 }
