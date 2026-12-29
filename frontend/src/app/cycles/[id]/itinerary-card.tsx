@@ -174,15 +174,22 @@ export function ChooseItinerary({
   cycleId,
   current,
   choices,
+  workspace,
+  parcelId,
 }: {
   cycleId: string;
   current: string;
   choices: { id: string; label: string }[];
+  /** Console PEST AI : espace de la coopérative et parcelle à rafraîchir (ADR-0011). */
+  workspace?: string;
+  parcelId?: string;
 }) {
   const [state, action, pending] = useActionState(chooseItinerary, IDLE);
   return (
     <form action={action} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="cycle_id" value={cycleId} />
+      {workspace ? <input type="hidden" name="workspace" value={workspace} /> : null}
+      {parcelId ? <input type="hidden" name="parcel_id" value={parcelId} /> : null}
       <label htmlFor="itinerary-choice" className="text-[13px] text-muted">
         Itinéraire suivi
       </label>

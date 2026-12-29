@@ -1,4 +1,4 @@
-import { Building2, MapPin, Sprout } from "lucide-react";
+import { Building2, MapPin, PencilLine, Route, Sprout } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -6,6 +6,7 @@ import { notFound, redirect } from "next/navigation";
 import { AgroIdBadge } from "@/components/agroid-badge";
 import { AppShell, PageHeader } from "@/components/app-shell";
 import { StatusPill } from "@/components/list-toolbar";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
@@ -13,6 +14,11 @@ import { ADMIN_NAV } from "@/lib/navigation";
 import { outlinePath } from "@/lib/parcel-outline";
 import { formatArea, parcelStatus } from "@/lib/parcels";
 import { formatDate } from "@/lib/spaces";
+
+import { ChooseItinerary } from "../../../cycles/[id]/itinerary-card";
+import { CommuneForm } from "../../../parcelles/commune-form";
+import { RenameDialog } from "../../../parcelles/rename-dialog";
+import { SiteDialog } from "../../../parcelles/site-dialog";
 
 export const metadata: Metadata = {
   title: "Fiche AgroID · Console d'administration",
@@ -22,15 +28,21 @@ const UUID = /^[0-9a-f-]{36}$/;
 
 /**
  * Fiche AgroID d'une parcelle du réseau (lot 24G), ouverte d'un clic sur la Carte de la console :
- * identité AgroID, contour, commune, organisations qui la suivent, cycles de culture. Lecture
- * seule, sans donnée nominative (le détail exploitant reste dans l'espace de l'organisation).
+ * identité AgroID, contour, commune, organisations qui la suivent, cycles de culture. Sans
+ * donnée nominative (le détail exploitant reste dans l'espace de l'organisation).
+ *
+ * Lot 46, ADR-0011 : la console corrige la fiche dans l'espace de l'organisation qui l'a
+ * enregistrée (nom, commune, sol et eau, culture, itinéraire).
  */
 export default async function NetworkParcelPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const { id } = await params;
+  const query = await searchParams;
   if (!UUID.test(id)) notFound();
   const api = await getApi();
   const { data: me } = await api.GET("/api/v1/me/");
@@ -44,6 +56,33 @@ export default async function NetworkParcelPage({
     if (response.status === 404) notFound();
     throw new Error("Fiche indisponible");
   }
+  // ADR-0011 : la correction passe par l'espace de l'organisation qui a enregistré la parcelle.
+  const workspace = p.registering_organization ? `org:${p.registering_organization}` : null;
+  const header = workspace ? { "X-Workspace": workspace } : null;
+  const registering = p.organizations.find((o) => o.id === p.registering_organization);
+  const [detailResult, refsResult, communesResult, plans] = header
+    ? await Promise.all([
+        api.GET("/api/v1/parcels/{id}/", { params: { header, path: { id } } }),
+        api.GET("/api/v1/parcels/site-referentials/", { params: { header } }),
+        api.GET("/api/v1/communes/"),
+        Promise.all(
+          p.cycles
+            .filter((c) => c.status === "planned" || c.status === "in_progress")
+            .slice(0, 4)
+            .map(async (c) => ({
+              id: c.id,
+              plan: (
+                await api.GET("/api/v1/crop-cycles/{id}/itinerary/", {
+                  params: { header, path: { id: c.id } },
+                })
+              ).data,
+            })),
+        ),
+      ])
+    : [null, null, null, []];
+  const detail = detailResult?.data ?? null;
+  const editable = Boolean(workspace && detail && detail.access === "manage" && p.status !== "retired");
+  const planOf = (cycleId: string) => plans.find((x) => x.id === cycleId)?.plan ?? null;
   const status = parcelStatus(p.status);
   const path = outlinePath(p.geometry, 220);
   const first = p.organizations[0];
@@ -89,6 +128,60 @@ export default async function NetworkParcelPage({
           ) : null
         }
       />
+
+      {query.culture === "1" ? (
+        <Alert tone="info" className="mb-4">
+          Culture enregistrée au nom de {registering?.short_name || registering?.name || "la coopérative"}.
+        </Alert>
+      ) : null}
+
+      {editable && workspace && detail ? (
+        <Card className="mb-4 p-5">
+          <h2 className="flex items-center gap-2 text-[16px] font-bold">
+            <PencilLine className="size-4 text-leaf" aria-hidden />
+            Corriger la fiche
+          </h2>
+          <p className="mt-1 text-[13px] text-muted">
+            Au nom de {registering?.short_name || registering?.name || "la coopérative"}, qui a
+            enregistré la parcelle. Chaque correction est enregistrée à votre nom dans
+            l&apos;historique.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <RenameDialog parcelId={id} current={detail.local_name ?? ""} workspace={workspace} />
+            <SiteDialog
+              parcelId={id}
+              refs={refsResult?.data?.fields ?? {}}
+              current={
+                detail.site_profile
+                  ? (detail.site_profile as unknown as Record<string, string | null>)
+                  : null
+              }
+              label="Sol, eau et accès"
+              workspace={workspace}
+            />
+            <Button asChild size="sm">
+              <Link href={`/admin/parcelles/${id}/culture`}>
+                <Sprout aria-hidden />
+                Enregistrer une culture
+              </Link>
+            </Button>
+          </div>
+          <div className="mt-4 border-t border-line pt-3">
+            <p className="text-[13px] font-semibold">Commune</p>
+            <CommuneForm
+              parcelId={id}
+              current={detail.commune?.code ?? ""}
+              communes={(communesResult?.data ?? []).map((c) => ({
+                code: c.code,
+                name: c.name,
+                department: c.department,
+                sector_label: c.sector_label,
+              }))}
+              workspace={workspace}
+            />
+          </div>
+        </Card>
+      ) : null}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
         <Card className="p-5">
@@ -208,6 +301,30 @@ export default async function NetworkParcelPage({
                         ? `, récolte vers le ${formatDate(c.expected_harvest_date)}`
                         : ""}
                     </span>
+                    {(() => {
+                      const plan = planOf(c.id);
+                      if (!plan) return null;
+                      return (
+                        <span className="flex w-full flex-wrap items-center gap-2 text-[13px] text-muted">
+                          <Route className="size-3.5 text-leaf" aria-hidden />
+                          {plan.itinerary
+                            ? `${plan.itinerary.name} v${plan.itinerary.version}`
+                            : "Pas d'itinéraire validé pour cette culture, cette zone et cette saison"}
+                          {editable && workspace && plan.itinerary && !plan.fixed && plan.alternatives.length > 1 ? (
+                            <ChooseItinerary
+                              cycleId={c.id}
+                              current={plan.itinerary.id}
+                              choices={plan.alternatives.map((a) => ({
+                                id: a.id,
+                                label: `${a.name} v${a.version} · ${a.zone?.name ?? "toutes zones"} · ${a.season_label}`,
+                              }))}
+                              workspace={workspace}
+                              parcelId={id}
+                            />
+                          ) : null}
+                        </span>
+                      );
+                    })()}
                   </li>
                 ))}
               </ul>
@@ -220,8 +337,8 @@ export default async function NetworkParcelPage({
 
           <p className="flex items-start gap-2 text-[13px] text-muted">
             <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />
-            Fiche en lecture seule. Le détail de l’exploitant, les visites et
-            les diagnostics se consultent dans l’espace de l’organisation.
+            Le détail de l’exploitant, les visites et les diagnostics se
+            consultent dans l’espace de l’organisation.
           </p>
         </div>
       </div>

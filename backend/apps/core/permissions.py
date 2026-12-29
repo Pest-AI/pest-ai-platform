@@ -30,7 +30,7 @@ class WorkspacePermission(BasePermission):
     def has_permission(self, request, view):
         if not request.user or not request.user.is_authenticated:
             return False
-        context = resolve_workspace(request)  # 400 / 403 levés ici
+        context = resolve_workspace(request, view)  # 400 / 403 levés ici
         request.workspace = context
         code = _required_code(view, request)
         if code is None or not context.has_permission(code):

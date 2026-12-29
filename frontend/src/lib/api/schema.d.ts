@@ -11224,6 +11224,11 @@ export interface components {
             centroid: number[] | null;
             geometry: unknown;
             organizations: components["schemas"]["_SheetOrg"][];
+            /**
+             * Format: uuid
+             * @description Organisation qui a enregistré la parcelle : la console corrige la fiche dans son espace (ADR-0011).
+             */
+            registering_organization: string | null;
             cycles: components["schemas"]["_SheetCycle"][];
             /** Format: date-time */
             created_at: string;
