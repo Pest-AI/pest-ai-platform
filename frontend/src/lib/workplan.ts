@@ -20,6 +20,7 @@ export const KIND_LABELS: Record<string, string> = {
   reference_campaign: "Campagne type",
   review: "Relecture",
   diagnostics: "Diagnostics",
+  operations: "Opérations terrain",
   other: "Autre",
 };
 

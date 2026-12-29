@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/card";
 import { getApi, getMe } from "@/lib/api/client";
 import { ADMIN_NAV } from "@/lib/navigation";
 import { formatPhone } from "@/lib/phone";
+import { ProgrammeDialog } from "./programme-dialog";
 import { cn } from "@/lib/utils";
 
 import {
@@ -386,6 +387,12 @@ export default async function AdminAgronomistsPage({
                         {...specialtiesProps(a)}
                         href={`/admin/agronomes?formulaire=${a.user.id}`}
                       />
+                      {pestAi && a.status !== "revoked" ? (
+                        <ProgrammeDialog
+                          userId={a.user.id}
+                          name={a.user.first_name || "l'agronome"}
+                        />
+                      ) : null}
                       <ManageAgentDialog agent={row} kind="agronomist" />
                     </span>
                   </li>

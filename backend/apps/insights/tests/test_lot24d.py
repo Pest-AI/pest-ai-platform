@@ -58,6 +58,7 @@ def test_fiche_agroid_du_reseau(admin, parcel, org, make_member, api):
     sheet = r.json()
     assert sheet["agroid"] and sheet["geometry"]["type"] in ("Polygon", "MultiPolygon")
     assert [o["id"] for o in sheet["organizations"]] == [str(org.pk)]
+    assert sheet["registering_organization"] == str(org.pk)  # lot 46, ADR-0011
     assert sheet["cycles"] == [] and float(sheet["area_m2"]) > 0
     assert (
         admin.get("/api/v1/platform/parcels/00000000-0000-0000-0000-000000000000/").status_code

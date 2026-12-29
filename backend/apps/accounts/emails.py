@@ -57,7 +57,8 @@ def send(*, to: str, subject: str, text: str, context: dict, log_ref) -> str:
         {
             "subject": subject,
             "logo_url": f"{settings.WEB_APP_URL}/brand/pest-ai-mark.png",
-            "hero_url": f"{settings.WEB_APP_URL}/brand/email-hero.jpg",
+            # 29/12/2026 : logo complet (symbole et nom) en tête, sans photo.
+            "brand_logo_url": f"{settings.WEB_APP_URL}/brand/pest-ai-logo.png",
             "support_email": settings.SUPPORT_EMAIL,
             "brand": BRAND,
             **context,

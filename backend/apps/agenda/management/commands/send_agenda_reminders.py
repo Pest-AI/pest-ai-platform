@@ -2,7 +2,8 @@
 Tâche planifiée toutes les 15 minutes (render.yaml : pestai-agenda).
 
 Lot 30 : la même tâche planifiée envoie aussi les rappels des tâches de l'équipe agronomique
-(début, échéance dans 2 jours, retard), une fois chacun."""
+(début, veille de l'échéance, retard), une fois chacun ; lot 47 : un e-mail
+récapitulatif par personne et par jour, à partir de 7 h."""
 
 from django.core.management.base import BaseCommand
 

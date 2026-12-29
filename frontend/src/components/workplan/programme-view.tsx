@@ -9,6 +9,7 @@ import {
   Plus,
   Sprout,
   Timer,
+  UsersRound,
 } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -88,7 +89,7 @@ export async function ProgrammeContent({
   const query = (change: Record<string, string>) => {
     const p = new URLSearchParams({
       ...(view === "semaine" ? { vue: "semaine" } : {}),
-      ...(who !== "me" ? { personne: who } : {}),
+      ...(who !== "me" ? { personne: who } : sp.personne === "me" ? { personne: "me" } : {}),
       jour: focus,
       ...change,
     });
@@ -100,11 +101,28 @@ export async function ProgrammeContent({
     <>
       <PageHeader
         context={dayLabel(today)}
-        title={who === "all" ? "Programme de l'équipe" : person ? `Programme de ${person.first_name}` : "Mon agenda"}
+        title={
+          who === "all"
+            ? "Programme de l'équipe"
+            : person
+              ? `Programme de ${person.first_name}`
+              : isConsole
+                ? "Mes tâches en binôme"
+                : "Mon agenda"
+        }
         description={headline(buckets, tasks.length, firstStart, today, who === "all")}
         actions={
           canManage ? (
             <>
+              {isConsole ? (
+                <Button asChild variant="secondary">
+                  {/* Lot 47 : les tâches menées en binôme avec un agronome. */}
+                  <Link href={who === "me" ? `${base}?personne=all` : `${base}?personne=me`}>
+                    <UsersRound aria-hidden />
+                    {who === "me" ? "Toute l'équipe" : "Mes tâches en binôme"}
+                  </Link>
+                </Button>
+              ) : null}
               {isConsole ? (
               <Button asChild variant="secondary">
                 <Link href="/admin/programme/plan">

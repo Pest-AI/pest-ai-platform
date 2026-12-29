@@ -1,4 +1,4 @@
-import { ChevronRight, Lock, Mail } from "lucide-react";
+import { ChevronRight, Lock } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -24,7 +24,7 @@ const ERRORS: Record<string, string> = {
     "Le Web OS est réservé aux administrateurs, gérants, agronomes et gestionnaires de programme. Votre compte s'utilise dans l'application terrain : terrain.pestai.africa.",
 };
 
-const LABEL = "leading-[24px] font-medium text-ink text-[16px] sm:text-[18px] sm:leading-[24px]";
+const LABEL = "text-[15px] leading-[22px] font-semibold text-ink";
 
 export default async function LoginPage({
   searchParams,
@@ -40,9 +40,8 @@ export default async function LoginPage({
 
   return (
     <AuthLayout>
-      <p className="text-[13px] leading-5 font-bold tracking-[0.14em] text-brand-700 uppercase">Connexion</p>
-      <h1 className="mt-2 text-[28px] leading-8 sm:text-[36px] sm:leading-10 font-bold tracking-tight">Heureux de vous revoir</h1>
-      <p className="mt-3 max-w-[330px] text-[15px] leading-[22px] sm:leading-[25px] text-muted">Accédez à votre espace PEST AI OS</p>
+      <h1 className="text-center text-[26px] leading-8 font-bold tracking-tight sm:text-[30px] sm:leading-9">Bienvenue sur PEST AI OS</h1>
+      <p className="mt-2 text-center text-[15px] leading-[22px] text-muted">Connectez-vous à votre espace</p>
 
       <div className="mt-6 space-y-3 empty:hidden">
         {error ? <Alert>{error}</Alert> : null}
@@ -53,15 +52,13 @@ export default async function LoginPage({
 
       <nav
         aria-label="Identifiant"
-        className="mt-7 grid grid-cols-2 items-center gap-1.5 rounded-2xl bg-subtle p-1.5 text-[14px] leading-tight sm:text-[16px] font-semibold"
+        className="mt-7 grid grid-cols-2 items-center gap-1 rounded-xl bg-canvas p-1 text-[14px] leading-tight font-semibold shadow-sm ring-1 ring-line sm:text-[15px]"
       >
         <Link
           href="/connexion"
           aria-current={byEmail ? undefined : "page"}
-          className={`rounded-xl px-2 py-2.5 sm:py-3 text-center transition-all ${
-            byEmail
-              ? "text-muted hover:text-ink"
-              : "bg-canvas text-ink shadow-sm"
+          className={`rounded-lg px-2 py-2.5 text-center transition-all ${
+            byEmail ? "text-muted hover:text-ink" : "bg-forest text-white"
           }`}
         >
           Téléphone
@@ -69,17 +66,15 @@ export default async function LoginPage({
         <Link
           href="/connexion?mode=email"
           aria-current={byEmail ? "page" : undefined}
-          className={`rounded-xl px-2 py-2.5 sm:py-3 text-center transition-all ${
-            byEmail
-              ? "bg-canvas text-ink shadow-sm"
-              : "text-muted hover:text-ink"
+          className={`rounded-lg px-2 py-2.5 text-center transition-all ${
+            byEmail ? "bg-forest text-white" : "text-muted hover:text-ink"
           }`}
         >
-          E-mail (agronomes, ONG)
+          E-mail
         </Link>
       </nav>
 
-      <form action="/api/session/login" method="post" className="mt-[30px] space-y-[34px]">
+      <form action="/api/session/login" method="post" className="mt-7 space-y-5">
         <div>
           {byEmail ? (
             <>
@@ -126,40 +121,28 @@ export default async function LoginPage({
           </div>
         </div>
 
-        <label className="-mt-3 flex cursor-pointer gap-3 items-start text-[14px] leading-5 sm:items-center sm:text-[15px] font-semibold text-ink select-none">
-          <input type="checkbox" name="remember"  className="mt-0.5 h-4 w-4 shrink-0 sm:mt-0 sm:h-5 sm:w-5 rounded-md accent-[var(--color-forest)]" />
+        <label className="flex cursor-pointer items-center gap-2.5 text-[14px] leading-5 font-medium text-ink select-none">
+          <input type="checkbox" name="remember"  className="h-4 w-4 shrink-0 rounded accent-[var(--color-forest)]" />
           <span className="min-w-0 flex-1">
             Rester connecté sur cet ordinateur{" "}
           </span>
           <span className="font-medium text-muted">(30 jours)</span>
         </label>
-        <Button type="submit" size="lg" className="h-[52px] w-full rounded-xl text-[16px]">
+        <Button type="submit" size="lg" className="h-12 w-full rounded-xl text-[16px]">
           Se connecter
           <ChevronRight aria-hidden />
         </Button>
       </form>
 
-      <div className="my-6 flex items-center gap-4 text-[15px] text-muted" aria-hidden>
-        <span className="h-px flex-1 bg-line" />
-        ou
-        <span className="h-px flex-1 bg-line" />
-      </div>
-
-      <Link
-         href={byEmail ? `/activer?mode=email${email ? `&email=${encodeURIComponent(email)}` : ""}` : "/activer"}
-        className="group flex gap-3.5 rounded-xl border-l-4 border-leaf bg-brand-50 px-4 py-4 transition-colors hover:bg-brand-100"
-      >
-        <Mail className="mt-0.5 size-6 shrink-0 text-brand-700" aria-hidden />
-        <span>
-          <span className="block text-[15px] leading-5 sm:text-[16px] font-semibold text-ink">
-            {byEmail ? "Première connexion avec un code provisoire ?" : "Avez-vous reçu un code d'invitation ?"}
-          </span>
-          <span className="mt-0.5 block mt-1 text-[13px] leading-[18px] sm:text-[14px] sm:leading-5 text-muted">
-            {byEmail
-              ? "Saisissez le code reçu de PEST AI, puis choisissez votre mot de passe avant d'accéder à votre espace."
-              : "Activez votre compte avec le code transmis par votre organisation ou coopérative."}          </span>
-        </span>
-      </Link>
+      <p className="mt-6 text-center text-[14px] leading-5 text-muted">
+        {byEmail ? "Première connexion ?" : "Vous avez reçu un code d'invitation ?"}{" "}
+        <Link
+          href={byEmail ? `/activer?mode=email${email ? `&email=${encodeURIComponent(email)}` : ""}` : "/activer"}
+          className="font-semibold text-brand-700 hover:underline"
+        >
+          Activer mon compte
+        </Link>
+      </p>
     </AuthLayout>
   );
 }

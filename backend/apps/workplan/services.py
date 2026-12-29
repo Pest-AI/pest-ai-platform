@@ -33,11 +33,32 @@ EDITABLE = (
     "effort_days",
     "priority",
     "link",
+    # Lot 47 : fiche complète.
+    "objective",
+    "steps",
+    "deliverable",
+    "sources",
 )
 
 
+def clean_steps(texts, previous=None) -> list[dict]:
+    """Étapes à cocher depuis une liste de textes ; une étape dont le texte ne change pas garde
+    sa coche."""
+    done = {str(x.get("text", "")): bool(x.get("done")) for x in (previous or [])}
+    out = []
+    for text in texts or []:
+        text = str(text).strip()
+        if text:
+            out.append({"text": text[:500], "done": done.get(text, False)})
+    if len(out) > 30:
+        raise ValidationError({"steps": "30 étapes au plus."})
+    return out
+
+
 def team():
-    """Agronomes de l'équipe PEST AI (adhésion active, rôle agronome, organisation PEST AI)."""
+    """Agronomes de l'équipe PEST AI (rôle agronome, organisation PEST AI). Lot 47 : une
+    personne invitée qui n'a pas encore activé son compte en fait partie, pour lui confier son
+    programme dès la création ; elle le trouve à sa première connexion."""
     from apps.organizations import constants as C
     from apps.organizations.models import MembershipRole, Organization, OrganizationMembership
 
@@ -45,7 +66,10 @@ def team():
         MembershipRole.objects.active()
         .filter(
             role__code=C.AGRONOMIST,
-            membership__status=OrganizationMembership.Status.ACTIVE,
+            membership__status__in=[
+                OrganizationMembership.Status.ACTIVE,
+                OrganizationMembership.Status.INVITED,
+            ],
             membership__organization__organization_type=Organization.OrganizationType.PEST_AI,
             membership__organization__status=Organization.Status.ACTIVE,
             membership__organization__is_archived=False,
@@ -70,6 +94,7 @@ def create_task(*, by, **data) -> AgronomyTask:
     for key in EDITABLE:
         if key in data:
             setattr(task, key, data[key])
+    task.steps = clean_steps(data.get("steps"))
     task.title = (task.title or "").strip()
     if not task.title:
         raise ValidationError({"title": "Donnez un titre à la tâche."})
@@ -85,6 +110,8 @@ def update_task(task: AgronomyTask, *, by, **data) -> AgronomyTask:
     if task.status == TaskStatus.CANCELLED:
         raise ValidationError("Cette tâche est annulée.")
     previous = task.assignee_id
+    if "steps" in data:
+        data = {**data, "steps": clean_steps(data["steps"], task.steps)}
     for key in EDITABLE:
         if key in data:
             setattr(task, key, data[key])
@@ -137,6 +164,27 @@ def cancel_task(task: AgronomyTask, *, by) -> AgronomyTask:
     task.status = TaskStatus.CANCELLED
     task.updated_by = by
     task.save(update_fields=["status", "updated_by", "updated_at"])
+    return task
+
+
+@transaction.atomic
+def set_step(task: AgronomyTask, *, by, index: int, done: bool) -> AgronomyTask:
+    """Coche ou décoche une étape. Cocher la première étape d'une tâche « à faire » la
+    commence."""
+    if task.status == TaskStatus.CANCELLED:
+        raise ValidationError("Cette tâche est annulée.")
+    steps = [dict(x) for x in (task.steps or [])]
+    if not 0 <= index < len(steps):
+        raise ValidationError({"index": "Étape introuvable."})
+    steps[index]["done"] = bool(done)
+    task.steps = steps
+    fields = ["steps", "updated_by", "updated_at"]
+    if done and task.status == TaskStatus.TODO:
+        task.status = TaskStatus.IN_PROGRESS
+        task.started_at = task.started_at or timezone.now()
+        fields += ["status", "started_at"]
+    task.updated_by = by
+    task.save(update_fields=fields)
     return task
 
 
@@ -274,51 +322,215 @@ def _notify_new(task: AgronomyTask):
         title=f"Nouvelle tâche : {task.title}",
         body=f"Du {task.start_on:%d/%m/%Y} au {task.due_on:%d/%m/%Y}.",
     )
+    # Lot 47 : aussi par e-mail.
+    facts = [("Période", f"du {task.start_on:%d/%m/%Y} au {task.due_on:%d/%m/%Y}")]
+    if task.crop_id:
+        facts.append(("Culture", task.crop.name_fr))
+    facts.append(("Charge estimée", f"{task.effort_days:g} jour(s)".replace(".", ",")))
+    if task.created_by_id:
+        facts.append(("Confiée par", _name(task.created_by)))
+    if task.companion_id and task.companion_id != task.assignee_id:
+        facts.append(("En binôme avec", _name(task.companion)))
+    email_person(
+        task.assignee,
+        subject=f"PEST AI : nouvelle tâche — {task.title}",
+        eyebrow="Nouvelle tâche",
+        title=task.title,
+        intro=[
+            f"Bonjour {task.assignee.first_name}," if task.assignee.first_name else "Bonjour,",
+            task.objective
+            or "Une nouvelle tâche vous est confiée. Ouvrez-la pour voir les consignes.",
+        ],
+        facts=facts,
+        cta_label="Ouvrir la tâche",
+        path=_task_link(task.assignee, task),
+        log_ref=f"nouvelle tâche {task.pk}",
+    )
 
 
-def send_reminders(today: dt.date | None = None) -> int:
-    """Le matin où une tâche commence, 2 jours avant l'échéance, et le lendemain du retard.
-    Une fois par tâche et par type de rappel ; appelé par la tâche planifiée de l'agenda."""
-    today = today or timezone.localdate()
+def email_person(person, *, subject, eyebrow, title, intro, facts, cta_label, path, log_ref):
+    """E-mail du gabarit commun à une personne de l'équipe (sans adresse : rien)."""
+    from django.conf import settings
+
+    from apps.accounts import emails
+
+    if not getattr(person, "email", ""):
+        return None
+    url = f"{settings.WEB_APP_URL}{path}"
+    return emails.send(
+        to=person.email,
+        subject=subject,
+        text="\n".join(
+            [
+                *intro,
+                "",
+                *(f"{label} : {value}" for label, value in facts),
+                "",
+                f"{cta_label} : {url}",
+            ]
+        ),
+        log_ref=log_ref,
+        context={
+            "preheader": subject,
+            "eyebrow": eyebrow,
+            "title": title,
+            "intro": intro,
+            "facts": facts,
+            "cta_label": cta_label,
+            "cta_url": url,
+            "footer_reason": "Vous recevez cet e-mail parce que des tâches vous sont confiées "
+            "dans PEST AI OS.",
+        },
+    )
+
+
+REMINDER_HOUR = 7  # les rappels partent à partir de 7 h (heure de Dakar)
+
+
+def _recipients(task: AgronomyTask):
+    people = [task.assignee]
+    if task.companion_id and task.companion_id != task.assignee_id:
+        people.append(task.companion)
+    return people
+
+
+def send_reminders(today: dt.date | None = None, *, now=None) -> int:
+    """Le matin où une tâche commence, la veille de l'échéance et le lendemain du retard ;
+    une fois par tâche et par type de rappel. Lot 47 : la personne en binôme est prévenue
+    aussi, et chacun reçoit un seul e-mail récapitulatif par jour. Appelé toutes les 15
+    minutes par la tâche planifiée de l'agenda ; rien ne part avant 7 h."""
+    if today is None:
+        now = timezone.localtime(now) if now else timezone.localtime()
+        if now.hour < REMINDER_HOUR:
+            return 0
+        today = now.date()
     sent = 0
-    open_tasks = AgronomyTask.objects.filter(status__in=OPEN_STATUSES).select_related("assignee")
+    digest: dict = defaultdict(list)
+    people: dict = {}
+
+    def remind(task, *, kind, title, body, urgent=False, line):
+        day = task.start_on if kind == "start" else task.due_on
+        for person in _recipients(task):
+            _notify(
+                person,
+                task,
+                key=f"task-{kind}:{task.pk}:{person.pk}:{day}",
+                title=title,
+                body=body,
+                link=_task_link(person, task),
+                urgent=urgent,
+            )
+            people[person.pk] = person
+            digest[person.pk].append((line, task))
+
+    open_tasks = AgronomyTask.objects.filter(status__in=OPEN_STATUSES).select_related(
+        "assignee", "companion"
+    )
     for task in open_tasks.filter(start_on__lte=today, reminded_start_on__isnull=True):
         if task.status == TaskStatus.TODO and task.due_on >= today:
-            _notify(
-                task.assignee,
+            remind(
                 task,
-                key=f"task-start:{task.pk}:{task.start_on}",
+                kind="start",
                 title=f"À commencer aujourd'hui : {task.title}",
                 body=f"Échéance le {task.due_on:%d/%m/%Y}.",
+                line="À commencer",
             )
             sent += 1
         task.reminded_start_on = today
         task.save(update_fields=["reminded_start_on"])
-    soon = today + dt.timedelta(days=2)
-    for task in open_tasks.filter(due_on=soon, reminded_due_on__isnull=True):
-        _notify(
-            task.assignee,
+    tomorrow = today + dt.timedelta(days=1)
+    for task in open_tasks.filter(due_on=tomorrow, reminded_due_on__isnull=True):
+        remind(
             task,
-            key=f"task-due:{task.pk}:{task.due_on}",
-            title=f"Échéance dans 2 jours : {task.title}",
+            kind="due",
+            title=f"Échéance demain : {task.title}",
             body=f"À terminer pour le {task.due_on:%d/%m/%Y}.",
+            line="Échéance demain",
         )
         task.reminded_due_on = today
         task.save(update_fields=["reminded_due_on"])
         sent += 1
     for task in open_tasks.filter(due_on__lt=today, reminded_late_on__isnull=True):
-        _notify(
-            task.assignee,
+        remind(
             task,
-            key=f"task-late:{task.pk}:{task.due_on}",
+            kind="late",
             title=f"En retard : {task.title}",
             body=f"L'échéance était le {task.due_on:%d/%m/%Y}.",
             urgent=True,
+            line="En retard",
         )
         task.reminded_late_on = today
         task.save(update_fields=["reminded_late_on"])
         sent += 1
+    for pk, items in digest.items():
+        _email_digest(people[pk], items, today)
     return sent
+
+
+def _in_team(person) -> bool:
+    return team().filter(pk=person.pk).exists()
+
+
+def _agenda_path(person) -> str:
+    """L'agenda de l'équipe agronomique, ou les tâches en binôme dans la console."""
+    return "/agronome/programme" if _in_team(person) else "/admin/programme?personne=me"
+
+
+def _task_link(person, task) -> str:
+    base = "/agronome/programme" if _in_team(person) else "/admin/programme"
+    return f"{base}/{task.pk}"
+
+
+def _email_digest(person, items, today: dt.date) -> str | None:
+    """Un e-mail par personne et par jour : ce qui commence, ce qui tombe demain, le retard."""
+    from django.conf import settings
+
+    from apps.accounts import emails
+
+    if not person.email:
+        return None
+    first = person.first_name or "Bonjour"
+    facts = []
+    lines = []
+    for label, task in items:
+        when = (
+            f"jusqu'au {task.due_on:%d/%m}"
+            if label == "À commencer"
+            else f"échéance le {task.due_on:%d/%m}"
+        )
+        with_whom = (
+            f" (avec {_name(task.companion)})"
+            if task.companion_id and task.companion_id != person.pk
+            else (f" ({_name(task.assignee)})" if task.assignee_id != person.pk else "")
+        )
+        facts.append((label, f"{task.title}{with_whom}, {when}"))
+        lines.append(f"- {label} : {task.title}{with_whom}, {when}")
+    url = f"{settings.WEB_APP_URL}{_agenda_path(person)}"
+    count = len(items)
+    subject = f"PEST AI : {count} rappel{'s' if count > 1 else ''} pour le {today:%d/%m/%Y}"
+    return emails.send(
+        to=person.email,
+        subject=subject,
+        text=f"Bonjour {person.first_name},\n\nVos tâches du jour :\n"
+        + "\n".join(lines)
+        + f"\n\nChaque tâche détaille les étapes, le résultat attendu et la page où "
+        f"travailler : {url}",
+        log_ref=f"rappels de tâches du {today}, {person.pk}",
+        context={
+            "preheader": f"{count} rappel{'s' if count > 1 else ''} dans votre agenda",
+            "eyebrow": "Mon agenda",
+            "title": f"Bonjour {first}",
+            "intro": [
+                "Voici ce qui vous attend aujourd'hui. Chaque tâche détaille les étapes, le "
+                "résultat attendu et la page où travailler."
+            ],
+            "facts": facts,
+            "cta_label": "Ouvrir mon agenda",
+            "cta_url": url,
+            "footer_reason": "Vous recevez cet e-mail parce que des tâches vous sont confiées "
+            "dans PEST AI OS.",
+        },
+    )
 
 
 KIND_LABELS = dict(TaskKind.choices)

@@ -38,6 +38,20 @@ export type OrganizationOption = { id: string; name: string };
 
 export type PlatformKind = "agent" | "agronomist";
 
+/** Lot 47 : programmes de lancement 2027 (mêmes codes que l'API). */
+const PROGRAMMES = [
+  {
+    code: "science",
+    label: "Agronomie et science (riz, maïs, tomate)",
+    title: "Agronome principal, agronomie et science",
+  },
+  {
+    code: "operations",
+    label: "Opérations terrain (coopératives, agents ; oignon, piment)",
+    title: "Agronome principal, opérations terrain",
+  },
+] as const;
+
 const WORDING = {
   agent: {
     button: "Nouvel agent",
@@ -104,6 +118,8 @@ function CreateForm({
   // Lot 24C : on cherche d'abord une personne inscrite ; « nouvelle personne » ouvre la saisie.
   const [chosen, setChosen] = useState<FoundPerson | null>(null);
   const [creating, setCreating] = useState(false);
+  // Lot 47 : fonction, agronome principal et programme de lancement dès la création.
+  const [title, setTitle] = useState("");
 
   if (state.status === "done") {
     const { agent } = state;
@@ -122,6 +138,14 @@ function CreateForm({
               : `Son compte est déjà actif : il voit l'affectation à sa prochaine connexion dans ${kind === "agent" ? "l'application terrain" : "PEST AI OS"}.`}
           </p>
         </div>
+        {agent.programmeTasks ? (
+          <p className="rounded-xl bg-brand-50 px-4 py-3 text-[14px] font-semibold text-forest">
+            {agent.programmeTasks} tâches lui sont confiées à partir du 2
+            janvier 2027. Il les trouve dans « Mon agenda » dès sa première
+            connexion et reçoit un rappel par e-mail chaque matin où une tâche
+            commence.
+          </p>
+        ) : null}
         {kind === "agronomist" && agent.email ? (
           <p className="text-[14px]">
             Connexion sur PEST AI OS avec l&apos;e-mail{" "}
@@ -299,6 +323,67 @@ function CreateForm({
               required
             />
           </div>
+        ) : null}
+        {kind === "agronomist" && (chosen || creating) ? (
+          <fieldset className="space-y-3 rounded-xl border border-line p-4">
+            <legend className="px-1 text-[14px] font-semibold">
+              Dans l&apos;équipe PEST AI
+            </legend>
+            <div className="space-y-1.5">
+              <Label htmlFor="programme">Programme de lancement</Label>
+              <select
+                id="programme"
+                name="programme"
+                defaultValue={v?.programme ?? ""}
+                className={SELECT}
+                onChange={(e) => {
+                  const chosenTitle = PROGRAMMES.find(
+                    (p) => p.code === e.target.value,
+                  )?.title;
+                  if (chosenTitle && !title) setTitle(chosenTitle);
+                }}
+              >
+                <option value="">Aucun pour l&apos;instant</option>
+                {PROGRAMMES.map((p) => (
+                  <option key={p.code} value={p.code}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+              <p className="text-[12px] text-muted">
+                Ses tâches commencent le 2 janvier 2027 : chacune détaille les
+                étapes, le résultat attendu et la page où travailler. Réservé à
+                l&apos;organisation PEST AI.
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="title">Fonction</Label>
+              <Input
+                id="title"
+                name="title"
+                autoComplete="off"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Agronome principal, opérations terrain"
+              />
+            </div>
+            <label className="flex items-start gap-2 text-[14px]">
+              <input
+                type="checkbox"
+                name="is_principal"
+                value="1"
+                defaultChecked={v?.is_principal === "1"}
+                className="mt-1 size-4 accent-[#184429]"
+              />
+              <span>
+                <span className="font-semibold">Agronome principal</span>
+                <span className="block text-[12px] text-muted">
+                  Voit toutes les coopératives et tous les diagnostics, valide
+                  le référentiel.
+                </span>
+              </span>
+            </label>
+          </fieldset>
         ) : null}
       </div>
       <div className="flex justify-end gap-2 border-t border-line bg-surface px-6 py-4">

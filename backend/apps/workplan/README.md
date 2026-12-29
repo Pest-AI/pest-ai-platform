@@ -47,3 +47,21 @@ bientôt), calendrier mois ou semaine (une couleur par culture), charge de l'éq
 principaux. Pages entières « Confier une tâche », « Modifier », fiche de tâche (commencer,
 terminer avec compte rendu, rouvrir). Console › Utilisateurs et accès › Programme de l'équipe :
 la même vue pour toute l'équipe, et le « Plan de démarrage ».
+
+## Lot 47 : programme de lancement 2027 (29/12/2026)
+
+- **Création du compte** (Console › Agronomes › Nouvel agronome) : fonction, case « Agronome
+  principal » et programme de lancement en une fois. Une personne invitée, qui n'a pas encore
+  activé son compte, peut déjà recevoir ses tâches.
+- **Deux programmes** (`starter.py`) : « Agronomie et science » (riz d'abord, campagne type de
+  contre-saison chaude vers le 15 janvier, puis maïs et tomate ; relecture de l'oignon et du
+  piment) et « Opérations terrain » (coopératives pilotes, rendez-vous, agents, enrôlement,
+  point du lundi, en binôme avec la console ; puis oignon et piment ; relecture du riz, du maïs
+  et de la tomate). `onboarding.apply_programme` crée les tâches, confie les cultures et relie
+  les relecteurs ; le rejouer ne crée que ce qui manque.
+- **Fiche complète** : objectif, étapes à cocher (cocher la première commence la tâche),
+  résultat attendu, sources, bouton « Travailler ici ».
+- **Binôme** : `companion` voit la tâche dans ses tâches (console : « Mes tâches en binôme »)
+  et reçoit les rappels.
+- **Rappels** : le jour du début, la veille de l'échéance, le lendemain du retard ; un e-mail
+  récapitulatif par personne et par jour, à partir de 7 h (heure de Dakar).

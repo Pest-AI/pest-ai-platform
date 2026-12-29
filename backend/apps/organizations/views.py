@@ -91,7 +91,7 @@ class CurrentOrganizationView(generics.RetrieveUpdateAPIView):
         serializer.save(updated_by=self.request.user)
 
 
-def _invite(*, organization, data, invited_by, role_codes, email_required=False):
+def _invite(*, organization, data, invited_by, role_codes, email_required=False, extra=None):
     """Invitation par numéro ; lot 28B : pour une ONG (ou un agronome), l'e-mail est
     obligatoire, enregistré sur le compte, et l'invitation part par e-mail.
 
@@ -121,9 +121,69 @@ def _invite(*, organization, data, invited_by, role_codes, email_required=False)
     sent = None
     if email or services.needs_email(organization):
         sent = services.send_invitation_email(
-            membership=membership, code=code, invited_by=invited_by
+            membership=membership, code=code, invited_by=invited_by, extra=extra
         )
     return membership, code, sent
+
+
+def _programme_in_invitation(data) -> dict | None:
+    """Lot 47 : l'invitation dit ce qui attend l'agronome (fonction, programme de lancement),
+    en un seul e-mail."""
+    title = (data.get("title") or "").strip()
+    facts, intro = [], []
+    if title:
+        facts.append(("Fonction", title))
+    if data.get("programme"):
+        from apps.workplan.onboarding import summary
+
+        info = summary(data["programme"])
+        facts.append(("Programme", f"{info['label']} : {info['tasks']} tâches"))
+        facts.append(("Première tâche", _french_day(info["first_on"])))
+        intro.append(
+            f"Votre programme de lancement est prêt : {info['tasks']} tâches à partir du "
+            f"{_french_day(info['first_on'])}. Vous les trouverez dans « Mon agenda » dès votre "
+            "connexion, chacune avec ses étapes, le résultat attendu et la page où travailler. "
+            "Chaque matin où une tâche commence, vous recevrez un rappel par e-mail."
+        )
+    return {"intro": intro, "facts": facts} if (facts or intro) else None
+
+
+def _french_day(day) -> str:
+    from apps.workplan.starter import MONTHS
+
+    days = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+    return f"{days[day.weekday()]} {day.day} {MONTHS[day.month]} {day.year}"
+
+
+def _agronomist_setup(user, data, *, by):
+    """Lot 47 : fonction et agronome principal sur le profil, puis le programme de lancement.
+    Renvoie le nombre de tâches confiées (None sans programme)."""
+    from apps.diagnostics.models import AgronomistProfile
+
+    title = (data.get("title") or "").strip()
+    principal = bool(data.get("is_principal"))
+    if title or principal:
+        profile, created = AgronomistProfile.objects.get_or_create(
+            user=user,
+            defaults={
+                "title": title,
+                "is_principal": principal,
+                "created_by": by,
+                "updated_by": by,
+            },
+        )
+        if not created:
+            profile.title = title or profile.title
+            profile.is_principal = profile.is_principal or principal
+            profile.updated_by = by
+            profile.save(update_fields=["title", "is_principal", "updated_by", "updated_at"])
+    if not data.get("programme"):
+        return None
+    from apps.workplan.onboarding import apply_programme
+
+    # L'invitation présente déjà le programme : pas de second e-mail.
+    result = _run(apply_programme, by=by, person=user, pack=data["programme"], email=False)
+    return len(result["created"])
 
 
 def _new_code(membership, code, activation, invited_by, *, reset: bool = False) -> dict:
@@ -688,6 +748,15 @@ class PlatformAgronomistViewSet(PlatformAgentViewSet):
         organization = Organization.objects.filter(pk=data["organization"]).first()
         if organization is None:
             raise ValidationError({"organization": "Organisation introuvable."})
+        pest_ai = organization.organization_type == Organization.OrganizationType.PEST_AI
+        if (data.get("programme") or data.get("is_principal")) and not pest_ai:
+            raise ValidationError(
+                {
+                    "organization": "Le programme de lancement et le rôle d'agronome principal "
+                    "sont réservés à l'équipe PEST AI : choisissez l'organisation PEST AI."
+                }
+            )
+        tasks = None
         with transaction.atomic():
             membership, code, sent = _invite(
                 organization=organization,
@@ -695,14 +764,17 @@ class PlatformAgronomistViewSet(PlatformAgentViewSet):
                 invited_by=request.user,
                 role_codes=[self.role_code],
                 email_required=True,
+                extra=_programme_in_invitation(data),
             )
             if data.get("employer"):
                 membership.employer = data["employer"]
                 membership.updated_by = request.user
                 membership.save(update_fields=["employer", "updated_by", "updated_at"])
+            tasks = _agronomist_setup(membership.user, data, by=request.user)
         membership = self.get_queryset().get(pk=membership.pk)
         membership.activation_code = code
         membership.invitation_email = sent
+        membership.programme_tasks = tasks
         return Response(
             PlatformAgronomistResultSerializer(membership).data, status=status.HTTP_201_CREATED
         )

@@ -7,6 +7,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { actingWorkspace } from "@/lib/acting-workspace";
 import { currentWorkspace, getApi } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/errors";
 import { previousFromForm } from "@/lib/agriculture";
@@ -160,9 +161,11 @@ export async function createCycle(
   _prev: FormState,
   form: FormData,
 ): Promise<FormState> {
-  const ctx = await context();
-  if (!ctx)
+  // Lot 46, ADR-0011 : la console enregistre une culture dans l'espace de la coopérative.
+  const acting = await actingWorkspace(form);
+  if (!acting)
     return { status: "error", message: "Aucun espace de travail sélectionné." };
+  const ctx = { api: await getApi(), header: { "X-Workspace": acting.workspace } };
   const parcel = text(form, "parcel");
   if (!UUID.test(parcel))
     return { status: "error", message: "Choisissez la parcelle." };
@@ -198,6 +201,10 @@ export async function createCycle(
         forbidden(response.status) ??
         apiErrorMessage(error, "Cycle non enregistré."),
     };
+  }
+  if (acting.console) {
+    revalidatePath(`/admin/parcelles/${parcel}`);
+    redirect(`/admin/parcelles/${parcel}?culture=1`);
   }
   revalidatePath("/campagnes");
   redirect(`/cycles/${data.id}?nouveau=1`);
