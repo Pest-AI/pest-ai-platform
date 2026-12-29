@@ -72,10 +72,31 @@ class Offer(BaseModel, Limits):
     status = models.CharField(
         max_length=10, choices=OfferStatus.choices, default=OfferStatus.ACTIVE
     )
+    # Lot 49 (29/12/2026) : présentation commerciale, la même sur le site public.
+    brand = models.CharField(
+        max_length=40, blank=True, default="", help_text="Nom commercial : Tool, Bennoo…"
+    )
+    audience = models.CharField(max_length=200, blank=True, default="", help_text="Pour qui.")
+    pitch = models.TextField(blank=True, default="", help_text="La promesse, en une phrase.")
+    outcomes = models.JSONField(
+        default=list, blank=True, help_text="Ce que l'organisation obtient."
+    )
+    features = models.JSONField(default=list, blank=True, help_text="Fonctions incluses.")
+    terms = models.JSONField(
+        default=list, blank=True, help_text="Conditions : liste de [libellé, valeur]."
+    )
+    highlight = models.CharField(
+        max_length=80, blank=True, default="", help_text="Mention mise en avant."
+    )
+    is_available = models.BooleanField(
+        default=True, help_text="Faux : présentée comme « bientôt disponible »."
+    )
+    on_website = models.BooleanField(default=False, help_text="Présentée sur le site public.")
+    sort_order = models.PositiveSmallIntegerField(default=100)
 
     class Meta:
         db_table = "contracts_offer"
-        ordering = ["name"]
+        ordering = ["sort_order", "name"]
         verbose_name = "offre PEST AI"
         constraints = [
             models.CheckConstraint(

@@ -6760,6 +6760,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/offers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Offres publiées sur le site
+         * @description Public, sans connexion. Sans prix ni limites : ils restent dans la console.
+         */
+        get: operations["public_offers_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/resources/": {
         parameters: {
             query?: never;
@@ -11427,6 +11447,22 @@ export interface components {
             billing_period?: components["schemas"]["BillingPeriodEnum"] | components["schemas"]["BlankEnum"];
             /** @description Contrats non annulés. */
             readonly contracts: number;
+            /** @description Nom commercial : Tool, Bennoo… */
+            brand?: string;
+            /** @description Pour qui. */
+            audience?: string;
+            /** @description La promesse, en une phrase. */
+            pitch?: string;
+            readonly outcomes: string[];
+            readonly features: string[];
+            readonly terms: string[][];
+            /** @description Mention mise en avant. */
+            highlight?: string;
+            /** @description Faux : présentée comme « bientôt disponible ». */
+            is_available?: boolean;
+            /** @description Présentée sur le site public. */
+            on_website?: boolean;
+            sort_order?: number;
         };
         /**
          * @description * `active` - Proposée
@@ -11447,6 +11483,17 @@ export interface components {
             code?: string;
             name?: string;
             description?: string;
+            brand?: string;
+            audience?: string;
+            pitch?: string;
+            outcomes?: string[];
+            features?: string[];
+            /** @description Conditions : liste de [libellé, valeur]. */
+            terms?: string[][];
+            highlight?: string;
+            is_available?: boolean;
+            on_website?: boolean;
+            sort_order?: number;
         };
         OpenAccount: {
             phone: string;
@@ -12888,6 +12935,17 @@ export interface components {
             code?: string;
             name?: string;
             description?: string;
+            brand?: string;
+            audience?: string;
+            pitch?: string;
+            outcomes?: string[];
+            features?: string[];
+            /** @description Conditions : liste de [libellé, valeur]. */
+            terms?: string[][];
+            highlight?: string;
+            is_available?: boolean;
+            on_website?: boolean;
+            sort_order?: number;
         };
         PatchedOrganizationRequest: {
             name?: string;
@@ -14653,6 +14711,25 @@ export interface components {
             issue: string;
             /** @description Premiers conseils, sans produit. */
             advice: string;
+        };
+        /** @description Lot 49 : ce que le site public affiche (jamais le prix ni les limites). */
+        PublicOffer: {
+            /** @description Par exemple : pilote. */
+            code: string;
+            /** @description Nom commercial : Tool, Bennoo… */
+            brand?: string;
+            name: string;
+            /** @description Pour qui. */
+            audience?: string;
+            /** @description La promesse, en une phrase. */
+            pitch?: string;
+            outcomes: string[];
+            features: string[];
+            terms: string[][];
+            /** @description Mention mise en avant. */
+            highlight?: string;
+            /** @description Faux : présentée comme « bientôt disponible ». */
+            is_available?: boolean;
         };
         /**
          * @description * `demo` - demo
@@ -28601,6 +28678,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CarrierIndicatorDetail"];
+                };
+            };
+        };
+    };
+    public_offers_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicOffer"][];
                 };
             };
         };

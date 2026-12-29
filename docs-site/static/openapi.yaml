@@ -13632,6 +13632,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/CarrierIndicatorDetail'
           description: ''
+  /api/v1/public/offers/:
+    get:
+      operationId: public_offers_list
+      description: 'Public, sans connexion. Sans prix ni limites : ils restent dans
+        la console.'
+      summary: Offres publiées sur le site
+      tags:
+      - Offres et contrats
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PublicOffer'
+          description: ''
   /api/v1/public/resources/:
     get:
       operationId: public_resources_list
@@ -24492,12 +24511,57 @@ components:
           type: integer
           readOnly: true
           description: Contrats non annulés.
+        brand:
+          type: string
+          description: 'Nom commercial : Tool, Bennoo…'
+          maxLength: 40
+        audience:
+          type: string
+          description: Pour qui.
+          maxLength: 200
+        pitch:
+          type: string
+          description: La promesse, en une phrase.
+        outcomes:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        features:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        terms:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+          readOnly: true
+        highlight:
+          type: string
+          description: Mention mise en avant.
+          maxLength: 80
+        is_available:
+          type: boolean
+          description: 'Faux : présentée comme « bientôt disponible ».'
+        on_website:
+          type: boolean
+          description: Présentée sur le site public.
+        sort_order:
+          type: integer
+          maximum: 32767
+          minimum: 0
       required:
       - code
       - contracts
+      - features
       - id
       - name
+      - outcomes
       - services
+      - terms
     OfferStatusEnum:
       enum:
       - active
@@ -24551,6 +24615,52 @@ components:
           maxLength: 80
         description:
           type: string
+        brand:
+          type: string
+          maxLength: 40
+        audience:
+          type: string
+          maxLength: 200
+        pitch:
+          type: string
+          maxLength: 600
+        outcomes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+          maxItems: 12
+        features:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+          maxItems: 12
+        terms:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+              minLength: 1
+              maxLength: 160
+            maxItems: 2
+            minItems: 2
+          description: 'Conditions : liste de [libellé, valeur].'
+          maxItems: 8
+        highlight:
+          type: string
+          maxLength: 80
+        is_available:
+          type: boolean
+        on_website:
+          type: boolean
+        sort_order:
+          type: integer
+          maximum: 999
+          minimum: 0
     OpenAccount:
       type: object
       properties:
@@ -27697,6 +27807,52 @@ components:
           maxLength: 80
         description:
           type: string
+        brand:
+          type: string
+          maxLength: 40
+        audience:
+          type: string
+          maxLength: 200
+        pitch:
+          type: string
+          maxLength: 600
+        outcomes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+          maxItems: 12
+        features:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+          maxItems: 12
+        terms:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+              minLength: 1
+              maxLength: 160
+            maxItems: 2
+            minItems: 2
+          description: 'Conditions : liste de [libellé, valeur].'
+          maxItems: 8
+        highlight:
+          type: string
+          maxLength: 80
+        is_available:
+          type: boolean
+        on_website:
+          type: boolean
+        sort_order:
+          type: integer
+          maximum: 999
+          minimum: 0
     PatchedOrganizationRequest:
       type: object
       properties:
@@ -31861,6 +32017,57 @@ components:
       required:
       - advice
       - issue
+    PublicOffer:
+      type: object
+      description: 'Lot 49 : ce que le site public affiche (jamais le prix ni les
+        limites).'
+      properties:
+        code:
+          type: string
+          description: 'Par exemple : pilote.'
+          maxLength: 40
+          pattern: ^[-a-zA-Z0-9_]+$
+        brand:
+          type: string
+          description: 'Nom commercial : Tool, Bennoo…'
+          maxLength: 40
+        name:
+          type: string
+          maxLength: 80
+        audience:
+          type: string
+          description: Pour qui.
+          maxLength: 200
+        pitch:
+          type: string
+          description: La promesse, en une phrase.
+        outcomes:
+          type: array
+          items:
+            type: string
+        features:
+          type: array
+          items:
+            type: string
+        terms:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+        highlight:
+          type: string
+          description: Mention mise en avant.
+          maxLength: 80
+        is_available:
+          type: boolean
+          description: 'Faux : présentée comme « bientôt disponible ».'
+      required:
+      - code
+      - features
+      - name
+      - outcomes
+      - terms
     PublicRequestKindEnum:
       enum:
       - demo

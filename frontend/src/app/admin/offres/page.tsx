@@ -153,6 +153,12 @@ export default async function OffersPage({
                       {o.status === "active" ? "Proposée" : "Retirée"}
                     </StatusPill>
                   </div>
+                  {o.brand || o.on_website ? (
+                    <p className="mt-1 text-[12.5px] text-muted">
+                      {o.brand ? `${o.brand} · ` : ""}
+                      {o.on_website ? (o.is_available ? "Présentée sur le site" : "Sur le site, « bientôt disponible »") : "Non présentée sur le site"}
+                    </p>
+                  ) : null}
                   {o.description ? (
                     <p className="mt-2 text-[14px]">{o.description}</p>
                   ) : null}

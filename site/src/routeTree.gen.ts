@@ -27,6 +27,7 @@ import { Route as SolutionsRouteImport } from './routes/solutions'
 import { Route as ApiCandidatureRouteImport } from './routes/api/candidature'
 import { Route as ApiCouvertureRessourceRouteImport } from './routes/api/couverture-ressource'
 import { Route as ApiDemandeRouteImport } from './routes/api/demande'
+import { Route as ApiOffresRouteImport } from './routes/api/offres'
 import { Route as ApiRessourcesRouteImport } from './routes/api/ressources'
 import { Route as EnIndexRouteImport } from './routes/en/index'
 import { Route as EnAboutRouteImport } from './routes/en/about'
@@ -134,6 +135,11 @@ const ApiCouvertureRessourceRoute = ApiCouvertureRessourceRouteImport.update({
 const ApiDemandeRoute = ApiDemandeRouteImport.update({
   id: '/api/demande',
   path: '/api/demande',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiOffresRoute = ApiOffresRouteImport.update({
+  id: '/api/offres',
+  path: '/api/offres',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiRessourcesRoute = ApiRessourcesRouteImport.update({
@@ -251,6 +257,7 @@ export interface FileRoutesByFullPath {
   '/api/candidature': typeof ApiCandidatureRoute
   '/api/couverture-ressource': typeof ApiCouvertureRessourceRoute
   '/api/demande': typeof ApiDemandeRoute
+  '/api/offres': typeof ApiOffresRoute
   '/api/ressources': typeof ApiRessourcesRoute
   '/en/about': typeof EnAboutRoute
   '/en/agro-industriels': typeof EnAgroIndustrielsRoute
@@ -289,6 +296,7 @@ export interface FileRoutesByTo {
   '/api/candidature': typeof ApiCandidatureRoute
   '/api/couverture-ressource': typeof ApiCouvertureRessourceRoute
   '/api/demande': typeof ApiDemandeRoute
+  '/api/offres': typeof ApiOffresRoute
   '/api/ressources': typeof ApiRessourcesRoute
   '/en/about': typeof EnAboutRoute
   '/en/agro-industriels': typeof EnAgroIndustrielsRoute
@@ -328,6 +336,7 @@ export interface FileRoutesById {
   '/api/candidature': typeof ApiCandidatureRoute
   '/api/couverture-ressource': typeof ApiCouvertureRessourceRoute
   '/api/demande': typeof ApiDemandeRoute
+  '/api/offres': typeof ApiOffresRoute
   '/api/ressources': typeof ApiRessourcesRoute
   '/en/about': typeof EnAboutRoute
   '/en/agro-industriels': typeof EnAgroIndustrielsRoute
@@ -368,6 +377,7 @@ export interface FileRouteTypes {
     | '/api/candidature'
     | '/api/couverture-ressource'
     | '/api/demande'
+    | '/api/offres'
     | '/api/ressources'
     | '/en/about'
     | '/en/agro-industriels'
@@ -406,6 +416,7 @@ export interface FileRouteTypes {
     | '/api/candidature'
     | '/api/couverture-ressource'
     | '/api/demande'
+    | '/api/offres'
     | '/api/ressources'
     | '/en/about'
     | '/en/agro-industriels'
@@ -444,6 +455,7 @@ export interface FileRouteTypes {
     | '/api/candidature'
     | '/api/couverture-ressource'
     | '/api/demande'
+    | '/api/offres'
     | '/api/ressources'
     | '/en/about'
     | '/en/agro-industriels'
@@ -483,6 +495,7 @@ export interface RootRouteChildren {
   ApiCandidatureRoute: typeof ApiCandidatureRoute
   ApiCouvertureRessourceRoute: typeof ApiCouvertureRessourceRoute
   ApiDemandeRoute: typeof ApiDemandeRoute
+  ApiOffresRoute: typeof ApiOffresRoute
   ApiRessourcesRoute: typeof ApiRessourcesRoute
   EnAboutRoute: typeof EnAboutRoute
   EnAgroIndustrielsRoute: typeof EnAgroIndustrielsRoute
@@ -629,6 +642,13 @@ declare module '@tanstack/react-router' {
       path: '/api/demande'
       fullPath: '/api/demande'
       preLoaderRoute: typeof ApiDemandeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/offres': {
+      id: '/api/offres'
+      path: '/api/offres'
+      fullPath: '/api/offres'
+      preLoaderRoute: typeof ApiOffresRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/ressources': {
@@ -779,6 +799,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCandidatureRoute: ApiCandidatureRoute,
   ApiCouvertureRessourceRoute: ApiCouvertureRessourceRoute,
   ApiDemandeRoute: ApiDemandeRoute,
+  ApiOffresRoute: ApiOffresRoute,
   ApiRessourcesRoute: ApiRessourcesRoute,
   EnAboutRoute: EnAboutRoute,
   EnAgroIndustrielsRoute: EnAgroIndustrielsRoute,

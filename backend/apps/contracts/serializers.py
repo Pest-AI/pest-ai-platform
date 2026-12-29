@@ -28,14 +28,43 @@ class ServiceSerializer(serializers.Serializer):
     label = serializers.CharField()
 
 
+def _lines(child_max=300, max_items=12):
+    return serializers.ListField(
+        child=serializers.CharField(max_length=child_max), required=False, max_length=max_items
+    )
+
+
 class OfferWriteSerializer(LimitsMixin):
     code = serializers.SlugField(max_length=40, required=False)
     name = serializers.CharField(max_length=80, required=False)
     description = serializers.CharField(required=False, allow_blank=True)
+    # Lot 49 : présentation commerciale (site public).
+    brand = serializers.CharField(max_length=40, required=False, allow_blank=True)
+    audience = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    pitch = serializers.CharField(max_length=600, required=False, allow_blank=True)
+    outcomes = _lines()
+    features = _lines()
+    terms = serializers.ListField(
+        child=serializers.ListField(
+            child=serializers.CharField(max_length=160), min_length=2, max_length=2
+        ),
+        required=False,
+        max_length=8,
+        help_text="Conditions : liste de [libellé, valeur].",
+    )
+    highlight = serializers.CharField(max_length=80, required=False, allow_blank=True)
+    is_available = serializers.BooleanField(required=False)
+    on_website = serializers.BooleanField(required=False)
+    sort_order = serializers.IntegerField(min_value=0, max_value=999, required=False)
 
 
 class OfferSerializer(serializers.ModelSerializer):
     services = serializers.ListField(child=serializers.CharField(), read_only=True)
+    outcomes = serializers.ListField(child=serializers.CharField(), read_only=True)
+    features = serializers.ListField(child=serializers.CharField(), read_only=True)
+    terms = serializers.ListField(
+        child=serializers.ListField(child=serializers.CharField()), read_only=True
+    )
     contracts = serializers.IntegerField(
         source="contract_count", read_only=True, help_text="Contrats non annulés."
     )
@@ -57,6 +86,16 @@ class OfferSerializer(serializers.ModelSerializer):
             "price_fcfa",
             "billing_period",
             "contracts",
+            "brand",
+            "audience",
+            "pitch",
+            "outcomes",
+            "features",
+            "terms",
+            "highlight",
+            "is_available",
+            "on_website",
+            "sort_order",
         ]
 
 
@@ -171,3 +210,26 @@ class PlatformContractRowSerializer(serializers.Serializer):
     contract = ContractSerializer(allow_null=True)
     usage = UsageSerializer()
     warnings = serializers.ListField(child=serializers.CharField())
+
+
+class PublicOfferSerializer(serializers.ModelSerializer):
+    """Lot 49 : ce que le site public affiche (jamais le prix ni les limites)."""
+
+    outcomes = serializers.ListField(child=serializers.CharField())
+    features = serializers.ListField(child=serializers.CharField())
+    terms = serializers.ListField(child=serializers.ListField(child=serializers.CharField()))
+
+    class Meta:
+        model = Offer
+        fields = [
+            "code",
+            "brand",
+            "name",
+            "audience",
+            "pitch",
+            "outcomes",
+            "features",
+            "terms",
+            "highlight",
+            "is_available",
+        ]

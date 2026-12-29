@@ -9,6 +9,9 @@ DJANGO_SETTINGS_MODULE = "config.settings.test"
 python_files = ["test_*.py"]
 testpaths = ["tests", "apps"]
 addopts = "-ra --strict-markers"
+markers = [
+    "catalogue_offres: garde les 5 offres du site chargées par la migration (lot 49)",
+]
 
 [tool.ruff]
 line-length = 100

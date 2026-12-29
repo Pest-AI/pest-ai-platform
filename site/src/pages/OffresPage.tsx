@@ -21,11 +21,12 @@ import {
 import { Nav } from "@/components/landing/Nav";
 import { FinalCta, Footer } from "@/components/landing/FinalCta";
 import { Eyebrow, Reveal } from "@/components/landing/shared";
-import { DEMO_URL, offerUrl, type OfferId } from "@/lib/contact";
+import { DEMO_URL, OFFER_CHOICES, offerUrl, type OfferId } from "@/lib/contact";
+import type { RemoteOffer } from "@/lib/remote-offers";
 import { bi, useDict, useI18n } from "@/i18n";
 
 type Offer = {
-  id: OfferId;
+  id: string;
   icon: LucideIcon;
   /** Nom commercial de l'offre. */
   brand: string;
@@ -37,7 +38,33 @@ type Offer = {
   terms: [string, string][];
   highlight?: string;
   more?: { to: "/cooperatives" | "/ong" | "/agro-industriels" | "/finance"; label: string };
+  /** Lot 49 : faux = « bientôt disponible ». */
+  available?: boolean;
 };
+
+const CONTACT_OFFERS: readonly string[] = OFFER_CHOICES.map((o) => o.id);
+
+/** Lot 49 : les offres de la console font foi ; icône et lien « solution » viennent du site. */
+function mergeOffers(remote: RemoteOffer[] | null | undefined): Offer[] {
+  if (!remote?.length) return OFFERS;
+  return remote.map((r) => {
+    const local = OFFERS.find((o) => o.id === r.code);
+    return {
+      id: r.code,
+      icon: local?.icon ?? Sparkles,
+      brand: r.brand || r.name,
+      name: r.name,
+      who: r.audience,
+      pitch: r.pitch,
+      outcomes: r.outcomes,
+      features: r.features,
+      terms: r.terms,
+      ...(r.highlight ? { highlight: r.highlight } : {}),
+      ...(local?.more ? { more: local.more } : {}),
+      available: r.is_available,
+    };
+  });
+}
 
 const OFFERS: Offer[] = [
   {
@@ -269,6 +296,7 @@ const OFFRES_EN: Record<string, string> = {
   Ensuite: "Next",
   "Passage à Bennoo, Dimbali ou Mbay": "Move to Bennoo, Dimbali or Mbay",
   "Recommandé pour commencer": "Recommended to start",
+  "Bientôt disponible": "Coming soon",
   Coopérative: "Cooperative",
   "Coopératives et unions de producteurs": "Cooperatives and farmer unions",
   "Le registre, la campagne et la production de tous vos membres, saison après saison, dans un seul outil.":
@@ -413,9 +441,10 @@ const OFFRES_EN: Record<string, string> = {
 };
 
 /** Page Offres, en français (/offres) et en anglais (/en/offres). */
-export function OffersPage() {
+export function OffersPage({ remote }: { remote?: RemoteOffer[] | null }) {
   const L = useDict(OFFRES_EN);
   const { lp } = useI18n();
+  const offers = mergeOffers(remote);
   return (
     <>
       <Nav />
@@ -436,7 +465,7 @@ export function OffersPage() {
               </p>
             </Reveal>
             <nav aria-label={L("Offres")} className="mt-10 flex flex-wrap justify-center gap-2">
-              {OFFERS.map((o) => (
+              {offers.map((o) => (
                 <a
                   key={o.id}
                   href={`#${o.id}`}
@@ -452,7 +481,7 @@ export function OffersPage() {
 
         <section className="bg-paper px-5 py-16 md:px-10 md:py-24">
           <div className="mx-auto max-w-[88rem] space-y-6">
-            {OFFERS.map((o) => (
+            {offers.map((o) => (
               <Reveal key={o.id}>
                 <article
                   id={o.id}
@@ -480,6 +509,11 @@ export function OffersPage() {
                       ) : null}
                     </div>
                     <h2 className="mt-6 text-4xl md:text-5xl">{o.brand}</h2>
+                    {o.available === false ? (
+                      <span className="mt-3 inline-flex w-fit self-start rounded-full bg-sun/20 px-3 py-1 text-xs font-semibold text-ink">
+                        {L("Bientôt disponible")}
+                      </span>
+                    ) : null}
                     <p
                       className={
                         o.highlight
@@ -527,7 +561,9 @@ export function OffersPage() {
                     </ul>
                     <div className="mt-auto flex flex-wrap items-center gap-x-6 gap-y-3 pt-9">
                       <a
-                        href={lp(offerUrl(o.id))}
+                        href={lp(
+                          CONTACT_OFFERS.includes(o.id) ? offerUrl(o.id as OfferId) : "/contact",
+                        )}
                         className={
                           o.highlight
                             ? "group inline-flex h-[3.4rem] items-center gap-4 rounded-full bg-sun py-1.5 pr-1.5 pl-6 font-semibold text-sun-foreground shadow-pill transition-transform hover:-translate-y-0.5"

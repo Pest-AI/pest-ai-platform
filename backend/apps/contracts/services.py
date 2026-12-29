@@ -51,6 +51,14 @@ def clean_services(services) -> list[str]:
 def save_offer(*, by, offer: Offer | None = None, **data) -> Offer:
     if "services" in data:
         data["services"] = clean_services(data["services"])
+    # Lot 49 : listes nettoyées (lignes vides retirées).
+    for key in ("outcomes", "features"):
+        if key in data:
+            data[key] = [str(x).strip() for x in data[key] if str(x).strip()]
+    if "terms" in data:
+        data["terms"] = [
+            [str(a).strip(), str(b).strip()] for a, b in data["terms"] if str(a).strip()
+        ]
     if offer is None:
         offer = Offer(created_by=by)
     for key, value in data.items():

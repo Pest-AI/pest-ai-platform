@@ -18,13 +18,13 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.exceptions import NotFound, ValidationError
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.contracts import serializers as S
 from apps.contracts import services
-from apps.contracts.models import Offer, OrganizationContract, Service
+from apps.contracts.models import Offer, OfferStatus, OrganizationContract, Service
 from apps.core.permissions import PlatformPermission, WorkspacePermission
 
 TAG = ["Offres et contrats"]
@@ -58,6 +58,27 @@ class ServicesView(PlatformMixin, APIView):
     @extend_schema(tags=TAG, summary="Services possibles", responses=S.ServiceSerializer(many=True))
     def get(self, request):
         return Response([{"code": c, "label": label} for c, label in Service.choices])
+
+
+class PublicOffersView(APIView):
+    """Lot 49 : offres présentées sur le site public, dans l'ordre choisi dans la console."""
+
+    authentication_classes: list = []
+    permission_classes = [AllowAny]
+
+    @extend_schema(
+        tags=TAG,
+        summary="Offres publiées sur le site",
+        description="Public, sans connexion. Sans prix ni limites : ils restent dans la console.",
+        responses=S.PublicOfferSerializer(many=True),
+    )
+    def get(self, request):
+        offers = Offer.objects.filter(on_website=True, status=OfferStatus.ACTIVE).order_by(
+            "sort_order", "name"
+        )
+        response = Response(S.PublicOfferSerializer(offers, many=True).data)
+        response["Cache-Control"] = "public, max-age=60"
+        return response
 
 
 class OffersView(PlatformMixin, APIView):

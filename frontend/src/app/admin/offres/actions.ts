@@ -23,6 +23,13 @@ const num = (v: FormDataEntryValue | null) => {
   return s === "" ? null : Number(s);
 };
 
+const lines = (v: FormDataEntryValue | null) =>
+  String(v ?? "")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .slice(0, 12);
+
 /** Champs communs à l'offre et au contrat (vide = sans limite). */
 export async function limitsFrom(form: FormData) {
   return {
@@ -60,6 +67,23 @@ export async function saveOffer(
     code,
     description: String(form.get("description") ?? "").trim(),
     ...(await limitsFrom(form)),
+    // Lot 49 : présentation sur le site.
+    brand: String(form.get("brand") ?? "").trim().slice(0, 40),
+    audience: String(form.get("audience") ?? "").trim().slice(0, 200),
+    pitch: String(form.get("pitch") ?? "").trim().slice(0, 600),
+    outcomes: lines(form.get("outcomes")),
+    features: lines(form.get("features")),
+    terms: lines(form.get("terms"))
+      .map((line) => {
+        const at = line.indexOf(":");
+        return at > 0 ? [line.slice(0, at).trim(), line.slice(at + 1).trim()] : null;
+      })
+      .filter((t): t is string[] => Boolean(t && t[0] && t[1]))
+      .slice(0, 8),
+    highlight: String(form.get("highlight") ?? "").trim().slice(0, 80),
+    is_available: form.get("is_available") === "on",
+    on_website: form.get("on_website") === "on",
+    sort_order: Math.min(999, Math.max(0, Math.trunc(num(form.get("sort_order")) ?? 100))),
   };
   const api = await getApi();
   const res = id
