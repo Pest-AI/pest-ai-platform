@@ -39,10 +39,13 @@ export function SiteDialog({
   parcelId,
   refs,
   current,
+  label,
 }: {
   parcelId: string;
   refs: SiteRefs;
   current: Record<string, string | null> | null;
+  /** Libellé du bouton (par défaut : « Mettre à jour » ou « Renseigner »). */
+  label?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState<SiteState, FormData>(async (prev, form) => {
@@ -56,7 +59,7 @@ export function SiteDialog({
     <>
       <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
         <Pencil aria-hidden />
-        {current ? "Mettre à jour" : "Renseigner"}
+        {label ?? (current ? "Mettre à jour" : "Renseigner")}
       </Button>
       <Modal open={open} onClose={() => setOpen(false)} title="Sol, eau et accès" description="Une nouvelle version est ajoutée ; la précédente reste dans l'historique.">
         <form action={action}>

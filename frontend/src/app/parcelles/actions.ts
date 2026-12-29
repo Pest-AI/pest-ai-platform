@@ -97,3 +97,21 @@ export async function setCommune(_prev: SiteState, form: FormData): Promise<Site
   revalidatePath(`/parcelles/${parcelId}`);
   return { status: "done" };
 }
+
+/** Nom local de la parcelle (« champ du marigot ») : modifiable par l'organisation qui l'a enregistrée. */
+export async function renameParcel(_prev: SiteState, form: FormData): Promise<SiteState> {
+  const workspace = await currentWorkspace();
+  if (!workspace) return { status: "error", message: "Aucun espace de travail sélectionné." };
+  const parcelId = String(form.get("parcel_id") ?? "");
+  const name = String(form.get("local_name") ?? "").trim();
+  if (!/^[0-9a-f-]{36}$/.test(parcelId)) return { status: "error", message: "Parcelle invalide." };
+  if (name.length > 150) return { status: "error", message: "Nom trop long (150 caractères au plus)." };
+  const api = await getApi();
+  const { error, response } = await api.PATCH("/api/v1/parcels/{id}/", {
+    params: { header: { "X-Workspace": workspace }, path: { id: parcelId } },
+    body: { local_name: name },
+  });
+  if (!response.ok) return { status: "error", message: apiErrorMessage(error) };
+  revalidatePath(`/parcelles/${parcelId}`);
+  return { status: "done" };
+}

@@ -548,7 +548,8 @@ function ItinerarySection({
       {!plan.itinerary ? (
         <Card className="rounded-2xl px-5 py-6 text-center text-[14px] text-muted">
           Pas encore d&apos;itinéraire validé pour la culture « {crop} » dans cette zone et cette saison. L&apos;équipe
-          agronomique PEST AI les prépare dans la base de connaissances.
+          agronomique PEST AI les prépare dans la base de connaissances. Vérifiez aussi que la commune de la parcelle
+          est renseignée : c&apos;est elle qui fixe la zone, donc l&apos;itinéraire proposé.
         </Card>
       ) : (
         <Card className="overflow-hidden rounded-2xl">

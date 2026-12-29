@@ -21,6 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { currentWorkspace, getApi } from "@/lib/api/client";
 import { COOPERATIVE_NAV } from "@/lib/navigation";
+import { formatArea } from "@/lib/parcels";
 import { formatPhone } from "@/lib/phone";
 import { LANGUAGE_LABELS, RELATIONSHIP_LABELS, SEX_LABELS, approximateAge, producerInitials } from "@/lib/producers";
 import { ORGANIZATION_TYPE_LABELS, formatDate, organizationInitials, primaryRoleLabel } from "@/lib/spaces";
@@ -56,11 +57,13 @@ export default async function ProducerPage({
 
   const api = await getApi();
   const header = { "X-Workspace": workspace };
-  const [{ data: me }, orgResult, contextResult, producerResult] = await Promise.all([
+  const [{ data: me }, orgResult, contextResult, producerResult, parcelsResult] = await Promise.all([
     api.GET("/api/v1/me/"),
     api.GET("/api/v1/organization/", { params: { header } }),
     api.GET("/api/v1/workspace/", { headers: header }),
     api.GET("/api/v1/producers/{id}/", { params: { header, path: { id } } }),
+    // Lot 46 : parcelles exploitées par le producteur (null si non accessibles avec ce rôle).
+    api.GET("/api/v1/parcels/", { params: { header, query: { producer: id } } }),
   ]);
   if (!me) redirect("/connexion?erreur=session");
   if (!orgResult.data) redirect("/espaces?erreur=acces");
@@ -70,6 +73,8 @@ export default async function ProducerPage({
   const roles = me.memberships.find((m) => m.workspace === workspace)?.roles ?? [];
   const permissions = new Set(contextResult.data?.permissions ?? []);
   const canManage = permissions.has("producers.manage");
+  const parcels = parcelsResult.data?.results ?? null;
+  const canStartCycle = permissions.has("crop_cycles.manage");
   const editable = canManage && p.registration_channel === "organization";
   const name = `${p.first_name} ${p.last_name}`;
   const age = approximateAge(p.birth_year);
@@ -290,17 +295,55 @@ export default async function ProducerPage({
                 )}
               </Card>
 
-              <Card className="flex items-center gap-4 rounded-2xl border-dashed p-5">
-                <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-warning-bg text-[#b07d00]">
-                  <Fingerprint className="size-6" aria-hidden />
-                </span>
-                <div>
-                  <h2 className="text-[16px] font-semibold">Parcelles AgroID</h2>
-                  <p className="text-[14px] text-muted">
-                    Les parcelles de ce producteur apparaîtront ici avec le registre cartographique.
-                  </p>
-                </div>
-              </Card>
+              {parcels ? (
+                <Card className="rounded-2xl p-5">
+                  <div className="flex items-center justify-between gap-3">
+                    <h2 className="flex items-center gap-2 text-[16px] font-semibold">
+                      <Fingerprint className="size-4 text-leaf" aria-hidden />
+                      Parcelles AgroID
+                    </h2>
+                    {parcels.length ? (
+                      <span className="text-[12px] text-muted">
+                        {parcels.length} parcelle{parcels.length > 1 ? "s" : ""}
+                      </span>
+                    ) : null}
+                  </div>
+                  {parcels.length ? (
+                    <ul className="mt-3 divide-y divide-line">
+                      {parcels.map((parcel) => (
+                        <li key={parcel.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
+                          <Link href={`/parcelles/${parcel.id}`} className="min-w-0 flex-1 hover:underline">
+                            <span className="block truncate text-[14px] font-semibold">
+                              {parcel.local_name || "Parcelle sans nom"}
+                            </span>
+                            <span className="block font-mono text-[12px] text-muted">
+                              {parcel.agroid ?? "AgroID en attente"} · {formatArea(parcel.current_area_m2)}
+                            </span>
+                          </Link>
+                          <Link
+                            href={`/parcelles/${parcel.id}`}
+                            className="text-[13px] font-semibold text-brand-700 hover:underline"
+                          >
+                            Modifier
+                          </Link>
+                          {canStartCycle && parcel.status !== "retired" ? (
+                            <Link
+                              href={`/cycles/nouveau?parcelle=${parcel.id}`}
+                              className="text-[13px] font-semibold text-brand-700 hover:underline"
+                            >
+                              Enregistrer une culture
+                            </Link>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-3 rounded-xl bg-surface px-4 py-6 text-center text-[13px] text-muted">
+                      Aucune parcelle exploitée par ce producteur pour le moment.
+                    </p>
+                  )}
+                </Card>
+              ) : null}
             </div>
 
             <Card className="h-fit rounded-2xl p-5">
