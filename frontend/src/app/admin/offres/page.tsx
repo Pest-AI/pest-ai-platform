@@ -11,6 +11,8 @@ import { ADMIN_NAV } from "@/lib/navigation";
 
 import { BILLING } from "@/lib/offers";
 
+import { OfferEmblem } from "@/components/offer-emblem";
+
 import { OfferDialog } from "./offer-dialog";
 import { RetireButton } from "./retire-button";
 
@@ -139,13 +141,16 @@ export default async function OffersPage({
               {offers.map((o) => (
                 <Card key={o.id} className="rounded-2xl px-5 py-4">
                   <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-start gap-3">
+                    <OfferEmblem code={o.code} brand={o.brand || o.name} className="size-11 shrink-0" />
                     <div className="min-w-0">
                       <p className="font-display text-[18px] font-semibold">
-                        {o.name}
+                        {o.brand ? `${o.brand} · ${o.name}` : o.name}
                       </p>
                       <p className="font-mono text-[12px] text-muted">
                         {o.code}
                       </p>
+                    </div>
                     </div>
                     <StatusPill
                       tone={o.status === "active" ? "success" : "neutral"}
@@ -153,9 +158,8 @@ export default async function OffersPage({
                       {o.status === "active" ? "Proposée" : "Retirée"}
                     </StatusPill>
                   </div>
-                  {o.brand || o.on_website ? (
+                  {o.on_website !== undefined ? (
                     <p className="mt-1 text-[12.5px] text-muted">
-                      {o.brand ? `${o.brand} · ` : ""}
                       {o.on_website ? (o.is_available ? "Présentée sur le site" : "Sur le site, « bientôt disponible »") : "Non présentée sur le site"}
                     </p>
                   ) : null}

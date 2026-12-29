@@ -23,6 +23,7 @@ import { FinalCta, Footer } from "@/components/landing/FinalCta";
 import { Eyebrow, Reveal } from "@/components/landing/shared";
 import { DEMO_URL, OFFER_CHOICES, offerUrl, type OfferId } from "@/lib/contact";
 import type { RemoteOffer } from "@/lib/remote-offers";
+import { OfferEmblem } from "@/components/OfferEmblem";
 import { bi, useDict, useI18n } from "@/i18n";
 
 type Offer = {
@@ -471,7 +472,7 @@ export function OffersPage({ remote }: { remote?: RemoteOffer[] | null }) {
                   href={`#${o.id}`}
                   className="inline-flex items-center gap-2 rounded-full bg-on-dark/10 px-4 py-2 text-sm font-semibold ring-1 ring-line-dark transition hover:bg-on-dark/15"
                 >
-                  <o.icon className="size-4 text-sun" aria-hidden /> {o.brand}
+                  <OfferEmblem code={o.id} brand={o.brand} className="size-5" /> {o.brand}
                   <span className="font-normal text-on-dark-soft">· {L(o.name)}</span>
                 </a>
               ))}
@@ -493,15 +494,7 @@ export function OffersPage({ remote }: { remote?: RemoteOffer[] | null }) {
                 >
                   <div className="flex flex-col">
                     <div className="flex flex-wrap items-center gap-3">
-                      <span
-                        className={
-                          o.highlight
-                            ? "grid size-12 place-items-center rounded-2xl bg-sun text-sun-foreground"
-                            : "grid size-12 place-items-center rounded-2xl bg-leaf-soft text-leaf"
-                        }
-                      >
-                        <o.icon className="size-6" aria-hidden />
-                      </span>
+                      <OfferEmblem code={o.id} brand={o.brand} className="size-12" />
                       {o.highlight ? (
                         <span className="rounded-full bg-sun px-3 py-1 text-xs font-semibold text-sun-foreground">
                           {L(o.highlight)}
