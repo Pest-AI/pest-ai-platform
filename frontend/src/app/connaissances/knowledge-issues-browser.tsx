@@ -26,8 +26,8 @@ type Filters = {
 type Props = {
   // Données initiales préparées côté serveur.
   initialPage: IssuePage;
+  initialPageNumber: number;
   initialFilters: Filters;
-
   // Référentiels reçus en propriétés et conservés tant que ce composant reste monté.
   zones: { code: string; name: string }[];  crops: { code: string; name: string }[];
 };
@@ -35,6 +35,7 @@ type Props = {
 // Gère les filtres et la pagination de la liste sans recharger toute la page serveur.
 export function KnowledgeIssuesBrowser({
   initialPage,
+  initialPageNumber,
   initialFilters,
   zones,
   crops,
@@ -44,7 +45,7 @@ export function KnowledgeIssuesBrowser({
 
   // Contient les filtres appliqués à la liste affichée.
   const [filters, setFilters] = useState(initialFilters);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(initialPageNumber);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 

@@ -21,40 +21,22 @@ function pick(value: string | undefined, allowed: readonly string[]): string | u
   return value && allowed.includes(value) ? value : undefined;
 }
 
-/** Pages de 50 producteurs (PAGE_SIZE de l'API) ; au plus 20 pages, soit 1 000 producteurs. */
-const MAX_PAGES = 20;
-
-/**
- * Registre complet chargé côté serveur, puis filtré dans le navigateur (<ProducersClient />) :
- * la première page donne le total, les suivantes partent en parallèle.
- */
-async function fetchAllProducers(api: Awaited<ReturnType<typeof getApi>>, header: { "X-Workspace": string }) {
-  const first = await api.GET("/api/v1/producers/", { params: { header } });
-  if (!first.data) return { producers: [], total: 0, complete: false };
-  const total = first.data.count ?? first.data.results.length;
-  const perPage = first.data.results.length || 1;
-  const pages = Math.min(Math.ceil(total / perPage), MAX_PAGES);
-  const rest = await Promise.all(
-    Array.from({ length: Math.max(pages - 1, 0) }, (_, i) =>
-      api.GET("/api/v1/producers/", { params: { header, query: { page: i + 2 } } }),
-    ),
-  );
-  const producers = [first.data.results, ...rest.map((r) => r.data?.results ?? [])].flat();
-  return { producers, total, complete: producers.length >= total };
-}
-
 export default async function ProducersPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   // Lot 39 : un formulaire s'ouvre en page entière (?formulaire=…).
-  const formulaire = (await searchParams).formulaire ?? "";
+  // Lire les paramètres une seule fois : ils contiennent les filtres et le formulaire éventuel.
   const params = await searchParams;
+  const formulaire = params.formulaire ?? "";
+
   const workspace = await currentWorkspace();
   if (!workspace) redirect("/espaces");
+  
   const api = await getApi();
   const header = { "X-Workspace": workspace };
+  
   const [{ data: me }, orgResult, contextResult] = await Promise.all([
     api.GET("/api/v1/me/"),
     api.GET("/api/v1/organization/", { params: { header } }),
@@ -69,13 +51,43 @@ export default async function ProducersPage({
   const canView = permissions.has("producers.view");
   const canCreate = permissions.has("producers.create");
 
-  // Numéro d'adhérent suggéré uniquement si la création est autorisée
+  //lire et valider les filtres de l'adresse avant la requete
+  const q = (params.q ?? "").trim().slice(0, 80)
+  const status = pick(params.statut, ["active", "inactive"]);
+  const relationship = pick(params.relation, ["member", "beneficiary", "client"]);
+  const sex = pick(params.sexe, ["female", "male"]);
+  const requestedPage = Number(params.page);
+  const page = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+
+  //Charger uniquement la page demandée depuis l'API
+  const listResult = canView
+    ? await api.GET("/api/v1/producers/", {
+        params: {
+          header,
+          query: {
+            q: q || undefined,
+            status: status as "active" | "inactive" | undefined,
+            relationship: relationship as "member" | "beneficiary" | "client" | undefined,
+            sex: sex as "female" | "male" | undefined,
+            page,
+          },
+        }, 
+    })
+    : null;
+ 
+  const producers = listResult?.data?.results ?? [];
+  const total = listResult?.data?.count ?? producers.length;
+  
+  // Les statistiques calculées sur une seule page ne sont exactes que si elle contient tout le résultat.
+  const complete = producers.length >= total;
+
+  // Numero d'adhérent suggéré uniquement si la création est autorisée
   const proposedNumber = canCreate
-    ? (await api.GET("/api/v1/producers/membership-number/", { params: { header } })).data?.proposed
-    : undefined;
-  const { producers, total, complete } = canView
-    ? await fetchAllProducers(api, header)
-    : { producers: [], total: 0, complete: false };
+    ? (await api.GET("/api/v1/producers/membership-number/", 
+      {
+        params: { header }
+      }
+    )).data?.proposed : undefined;
 
   const reachable = producers.filter((p) => p.phone_number).length;
   const women = producers.filter((p) => p.sex === "female").length;

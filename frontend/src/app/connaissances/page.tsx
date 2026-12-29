@@ -8,23 +8,17 @@ import { ListToolbar, StatusPill } from "@/components/list-toolbar";
 import { Card } from "@/components/ui/card";
 import { getApi } from "@/lib/api/client";
 import { canEdit, getKnowledgeAccess } from "@/lib/knowledge";
-import { ISSUE_TYPES, STATUS } from "@/lib/knowledge-labels";
+import { ISSUE_TYPES, STATUS, STATUS_FILTERS } from "@/lib/knowledge-labels";
 import { cn } from "@/lib/utils";
 
 import { EntryDialog, ImportInitialButton } from "./entry-dialogs";
 import { KnowledgeGuide } from "./guide";
+import { KnowledgeIssuesBrowser } from "./knowledge-issues-browser";
 import { CultureSelect } from "./selection-culture";
 import { KnowledgeShell } from "./shell";
 
 export const metadata: Metadata = { title: "Base de connaissances" };
 
-const STATUS_FILTERS: [string, string][] = [
-  ["", "Statut : tous sauf retirés"],
-  ["to_review", "Avec des éléments à valider"],
-  ["validated", "Problème validé"],
-  ["draft", "Problème à valider"],
-  ["retired", "Retiré"],
-];
 
 /**
  * Base de connaissances phytosanitaire (D-24) : problèmes par culture et par zone, avec leur
@@ -151,60 +145,15 @@ export default async function KnowledgePage({ searchParams }: { searchParams: Pr
       ) : null}
 
       <section aria-label="Problèmes" className="mt-5">
-        <ListToolbar
-          action="/connaissances"
-          q={q}
-          placeholder="Nom, nom scientifique, nom local ou code…"
-          count={data?.count ?? 0}
-          total={s?.issues ?? 0}
-          noun="problèmes"
-          hidden={Object.fromEntries(Object.entries({ culture: crop, mes: mine ? "1" : "" }).filter(([, v]) => v))}
-          filters={
-            <>
-              {s?.by_crop.length ? (
-                <CultureSelect
-                  crops={s.by_crop.map((c) => ({
-                    code: String(c.code),
-                    name: String(c.name),
-                    validated: c.validated,
-                    issues: c.issues,
-                    ai_supported: c.ai_supported,
-                  }))}
-                  value={crop}
-                  currentQuery={{
-                    q: q || undefined,
-                    zone: zone || undefined,
-                    type: type || undefined,
-                    statut: status || undefined,
-                    mes: mine ? "1" : undefined,
-                  }}
-                />
-              ) : null}
-              <AutoSubmitSelect
-                name="zone"
-                label="Zone"
-                value={zone}
-                options={[["", "Zone : toutes"], ...(zones.data ?? []).map((z): [string, string] => [z.code, z.name])]}
-              />
-              <AutoSubmitSelect name="type" label="Type" value={type} options={[["", "Type : tous"], ...Object.entries(ISSUE_TYPES)]} />
-              <AutoSubmitSelect name="statut" label="Statut" value={status} options={STATUS_FILTERS} />
-              <Link
-                href={href({ mes: mine ? undefined : 1, page: undefined })}
-                aria-current={mine ? "true" : undefined}
-                className={cn(
-                  "inline-flex h-9 items-center rounded-xl px-3 text-[13px] font-semibold transition-colors",
-                  mine ? "bg-deep text-white" : "border border-line bg-surface hover:border-line-strong",
-                )}
-              >
-                Mes cultures et zones
-              </Link>
-              {filtered ? (
-                <Link href="/connaissances" className="text-[13px] font-bold text-forest hover:underline">
-                  Effacer les filtres
-                </Link>
-              ) : null}
-            </>
-          }
+        <KnowledgeIssuesBrowser
+          initialPage={initialPage}
+          initialPageNumber={page}
+          initialFilters={{ q, crop, zone, type, status, mine }}
+          zones={(zones.data ?? []).map((z) => ({ code: z.code, name: z.name }))}
+          crops={(s?.by_crop ?? []).map((c) => ({
+            code: String(c.code),
+            name: String(c.name),
+          }))}
         />
 
         {data && data.results.length ? (
