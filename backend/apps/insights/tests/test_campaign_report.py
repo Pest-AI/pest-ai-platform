@@ -55,6 +55,13 @@ def test_bilan_de_campagne(org, agent, parcel, reviewer, make_member, make_org):
 
     monday = _date.fromisoformat(weekly[-1]["week_start"])
     assert monday.weekday() == 0 and monday <= TODAY < monday + timedelta(days=7)
+    # Lot 46B : filtres de l'accueil (village du producteur, culture).
+    assert first["filters"]["crops"] == [{"code": "rice", "name": "Riz"}]
+    assert first["filters"]["villages"] == ["Village non renseigné"]
+    assert agent.get(url, {"crop": "rice"}).json()["scope"]["cycles"] == 1
+    assert agent.get(url, {"crop": "onion"}).json()["scope"]["cycles"] == 0
+    none = agent.get(url, {"village": "Ailleurs"}).json()
+    assert none["scope"]["cycles"] == 0 and none["filters"]["village"] == "Ailleurs"
 
     ty.validated(reviewer, ty.RICE)  # 4 / 6 / 8 t/ha (fictif, comme au lot 6)
     agent.post(

@@ -31,7 +31,19 @@ def _pct(part: int, total: int) -> float | None:
     return round(100 * part / total, 1) if total else None
 
 
-def build(organization, campaign, *, today: date | None = None) -> dict:
+def _place(cycle) -> str:
+    return (cycle.operator.locality_text.strip() if cycle.operator_id else "") or NO_PLACE
+
+
+def build(
+    organization,
+    campaign,
+    *,
+    today: date | None = None,
+    village: str = "",
+    crop: str = "",
+) -> dict:
+    """Bilan de la campagne ; `village` et `crop` (code) restreignent le périmètre (lot 46B)."""
     from apps.agriculture.models import CropCycle
     from apps.diagnostics.models import Diagnostic
     from apps.field_ops.models import FieldVisit, Observation
@@ -52,6 +64,16 @@ def build(organization, campaign, *, today: date | None = None) -> dict:
         )
         .order_by("parcel__agroid")
     )
+    # Lot 46B : filtres de l'accueil, proposés d'après tous les cycles de la campagne.
+    available = {
+        "villages": sorted({_place(c) for c in cycles}, key=lambda v: (v == NO_PLACE, v)),
+        "crops": sorted({(c.crop.code, c.crop.name_fr) for c in cycles}, key=lambda item: item[1]),
+    }
+    filtered = bool(village or crop)
+    if village:
+        cycles = [c for c in cycles if _place(c) == village]
+    if crop:
+        cycles = [c for c in cycles if c.crop.code == crop]
     crops: dict[str, dict] = {}
     steps = Counter()
     places: dict[str, Counter] = {}
@@ -104,7 +126,7 @@ def build(organization, campaign, *, today: date | None = None) -> dict:
         if plan.itinerary is not None:
             steps["cycles_with_itinerary"] += 1
         key_late = 0
-        place = (cycle.operator.locality_text.strip() if cycle.operator_id else "") or NO_PLACE
+        place = _place(cycle)
         by_place = places.setdefault(place, Counter())
         for s in plan.steps:
             steps["total"] += 1
@@ -158,17 +180,19 @@ def build(organization, campaign, *, today: date | None = None) -> dict:
     # Terrain.
     visits = FieldVisit.objects.filter(organization=organization, campaign=campaign)
     obs = Observation.objects.filter(visit__organization=organization, campaign=campaign)
+    if filtered:  # terrain des seules parcelles retenues par les filtres
+        visits = visits.filter(parcel_id__in=parcels)
+        obs = obs.filter(parcel_id__in=parcels)
     helps = HelpRequest.objects.filter(
         organization=organization,
         created_at__date__gte=campaign.start_date,
         created_at__date__lte=end,
     )
     # Santé des cultures.
-    diags = list(
-        Diagnostic.objects.filter(organization=organization, observation__campaign=campaign)
-        .select_related("issue")
-        .order_by("created_at")
-    )
+    diag_qs = Diagnostic.objects.filter(organization=organization, observation__campaign=campaign)
+    if filtered:
+        diag_qs = diag_qs.filter(parcel_id__in=parcels)
+    diags = list(diag_qs.select_related("issue").order_by("created_at"))
     answered = [d for d in diags if d.status in ("validated", "rejected") and d.reviewed_at]
     hours = [(d.reviewed_at - d.created_at).total_seconds() / 3600 for d in answered]
     problems = Counter(d.issue.name_fr for d in diags if d.status == "validated" and d.issue_id)
@@ -231,6 +255,12 @@ def build(organization, campaign, *, today: date | None = None) -> dict:
             "status": campaign.status,
         },
         "generated_at": timezone.now(),
+        "filters": {
+            "village": village,
+            "crop": crop,
+            "villages": available["villages"],
+            "crops": [{"code": code, "name": name} for code, name in available["crops"]],
+        },
         "scope": {
             "producers": len(producers),
             "parcels": len(parcels),
