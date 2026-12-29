@@ -41,11 +41,10 @@ def test_administrateur_et_gerant_consultent_sans_creer(make_org, make_member, a
         user = make_member(org, role)[0]
         granted = perms(api, user, org)
         assert {"producers.view", "parcels.view", "crop_cycles.view", "memberships.view"} <= granted
+        # Lot 46 (29/12/2026) : la fiche AgroID se tient aussi par l'administrateur et le gérant.
+        assert {"parcels.create", "parcels.manage", "crop_cycles.manage"} <= granted
         assert not granted & {
             "producers.create",
-            "parcels.create",
-            "parcels.manage",
-            "crop_cycles.manage",
             "campaigns.manage",
             "memberships.manage",
             "organization.manage",
@@ -133,3 +132,29 @@ def test_a_surveiller(make_org, make_member, api):
     got = api.as_user(admin, org).get("/api/v1/organization/oversight/").json()
     assert got["help_open"] == 2 and got["help_late"] == 1
     assert got["declarations_pending"] == 0 and got["diagnostics_waiting"] == 0
+
+
+def test_le_gerant_tient_la_fiche_agroid(make_org, make_member, api):
+    """Lot 46 : nom, sol et eau, commune et culture d'une parcelle de la coopérative."""
+    from apps.parcels.tests.test_parcels import square
+
+    org = make_org("Coopérative de Diamel")
+    agent = api.as_user(make_member(org, "field_agent")[0], org)
+    parcel = agent.post(
+        "/api/v1/parcels/",
+        {"local_name": "Casier A1", "geometry": square(), "capture_method": "gps_walk"},
+        format="json",
+    )
+    assert parcel.status_code == 201, parcel.json()
+    url = f"/api/v1/parcels/{parcel.json()['id']}/"
+    manager = api.as_user(make_member(org, "cooperative_manager")[0], org)
+    assert manager.get(url).json()["access"] == "manage"
+    assert manager.patch(url, {"local_name": "Casier A1 bis"}, format="json").status_code == 200
+    site = manager.post(f"{url}site/", {"water_regime": "irrigated"}, format="json")
+    assert site.status_code == 201, site.json()
+    cycle = manager.post(
+        "/api/v1/crop-cycles/",
+        {"parcel": parcel.json()["id"], "declared_crop": "rice", "status": "planned"},
+        format="json",
+    )
+    assert cycle.status_code == 201, cycle.json()

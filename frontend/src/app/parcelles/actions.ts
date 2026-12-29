@@ -115,3 +115,40 @@ export async function renameParcel(_prev: SiteState, form: FormData): Promise<Si
   revalidatePath(`/parcelles/${parcelId}`);
   return { status: "done" };
 }
+
+/**
+ * Lot 46 : mesure du sol saisie depuis le Web OS (kit, laboratoire ou capteur), comme l'agent
+ * depuis l'app terrain. Elle alimente le bilan de sol et ses recommandations.
+ */
+export async function recordSoilTest(_prev: SiteState, form: FormData): Promise<SiteState> {
+  const workspace = await currentWorkspace();
+  if (!workspace) return { status: "error", message: "Aucun espace de travail sélectionné." };
+  const parcelId = String(form.get("parcel_id") ?? "");
+  if (!/^[0-9a-f-]{36}$/.test(parcelId)) return { status: "error", message: "Parcelle invalide." };
+  const values: Record<string, string> = {};
+  for (const [key, raw] of form.entries()) {
+    if (!key.startsWith("v_")) continue;
+    const value = String(raw).trim().replace(",", ".");
+    if (!value) continue;
+    if (!Number.isFinite(Number(value))) return { status: "error", message: "Valeur non numérique." };
+    values[key.slice(2)] = value;
+  }
+  if (!Object.keys(values).length) return { status: "error", message: "Saisissez au moins une valeur." };
+  const method = String(form.get("method") ?? "field_kit");
+  const depth = String(form.get("depth_cm") ?? "").trim();
+  const measuredOn = String(form.get("measured_on") ?? "").trim();
+  const api = await getApi();
+  const { error, response } = await api.POST("/api/v1/parcels/{id}/soil-tests/", {
+    params: { header: { "X-Workspace": workspace }, path: { id: parcelId } },
+    body: {
+      values,
+      method,
+      ...(depth ? { depth_cm: Number(depth) } : {}),
+      ...(/^\d{4}-\d{2}-\d{2}$/.test(measuredOn) ? { measured_at: `${measuredOn}T09:00:00Z` } : {}),
+      device_model: String(form.get("device_model") ?? "").trim(),
+    } as never,
+  });
+  if (!response.ok) return { status: "error", message: apiErrorMessage(error) };
+  revalidatePath(`/parcelles/${parcelId}`);
+  return { status: "done" };
+}

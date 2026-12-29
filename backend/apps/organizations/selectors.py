@@ -58,6 +58,8 @@ def supervised_permission_codes(organization, role_codes) -> set[str]:
     codes = permission_codes_for_roles(others) if others else set()
     if supervisors:
         codes |= permission_codes_for_roles(supervisors) & set(C.SUPERVISOR_READ_CODES)
+        # Lot 46 : la fiche AgroID (parcelle, sol, cultures, itinéraire) se tient aussi ici.
+        codes |= permission_codes_for_roles(supervisors) & set(C.SUPERVISOR_FIELD_CODES)
         # Lot 43B2 : dans une organisation porteuse (ONG…), l'administrateur ajuste aussi les
         # cibles de ses programmes.
         if organization.organization_type in C.EMAIL_ORGANIZATION_TYPES:
