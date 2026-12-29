@@ -126,6 +126,36 @@ def _invite(*, organization, data, invited_by, role_codes, email_required=False)
     return membership, code, sent
 
 
+def _agronomist_setup(user, data, *, by):
+    """Lot 47 : fonction et agronome principal sur le profil, puis le programme de lancement.
+    Renvoie le nombre de tâches confiées (None sans programme)."""
+    from apps.diagnostics.models import AgronomistProfile
+
+    title = (data.get("title") or "").strip()
+    principal = bool(data.get("is_principal"))
+    if title or principal:
+        profile, created = AgronomistProfile.objects.get_or_create(
+            user=user,
+            defaults={
+                "title": title,
+                "is_principal": principal,
+                "created_by": by,
+                "updated_by": by,
+            },
+        )
+        if not created:
+            profile.title = title or profile.title
+            profile.is_principal = profile.is_principal or principal
+            profile.updated_by = by
+            profile.save(update_fields=["title", "is_principal", "updated_by", "updated_at"])
+    if not data.get("programme"):
+        return None
+    from apps.workplan.onboarding import apply_programme
+
+    result = _run(apply_programme, by=by, person=user, pack=data["programme"])
+    return len(result["created"])
+
+
 def _new_code(membership, code, activation, invited_by, *, reset: bool = False) -> dict:
     """Nouveau code d'activation ; envoyé aussi par e-mail aux personnes qui se connectent
     par e-mail (ONG, agronomes). `reset` : après une réinitialisation de l'accès (lot 28C)."""
@@ -688,6 +718,15 @@ class PlatformAgronomistViewSet(PlatformAgentViewSet):
         organization = Organization.objects.filter(pk=data["organization"]).first()
         if organization is None:
             raise ValidationError({"organization": "Organisation introuvable."})
+        pest_ai = organization.organization_type == Organization.OrganizationType.PEST_AI
+        if (data.get("programme") or data.get("is_principal")) and not pest_ai:
+            raise ValidationError(
+                {
+                    "organization": "Le programme de lancement et le rôle d'agronome principal "
+                    "sont réservés à l'équipe PEST AI : choisissez l'organisation PEST AI."
+                }
+            )
+        tasks = None
         with transaction.atomic():
             membership, code, sent = _invite(
                 organization=organization,
@@ -700,9 +739,11 @@ class PlatformAgronomistViewSet(PlatformAgentViewSet):
                 membership.employer = data["employer"]
                 membership.updated_by = request.user
                 membership.save(update_fields=["employer", "updated_by", "updated_at"])
+            tasks = _agronomist_setup(membership.user, data, by=request.user)
         membership = self.get_queryset().get(pk=membership.pk)
         membership.activation_code = code
         membership.invitation_email = sent
+        membership.programme_tasks = tasks
         return Response(
             PlatformAgronomistResultSerializer(membership).data, status=status.HTTP_201_CREATED
         )

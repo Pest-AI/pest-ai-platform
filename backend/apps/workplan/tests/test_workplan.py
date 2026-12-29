@@ -196,15 +196,15 @@ def test_attribuer_le_plan_de_demarrage(team, console):
 
 def test_rappels_une_seule_fois(team):
     dethie, _, junior = team
-    new_task(client_for(dethie), junior, start_on="2027-01-04", due_on="2027-01-06")
-    assert send_reminders(dt.date(2027, 1, 4)) == 2  # début, et échéance dans 2 jours
+    new_task(client_for(dethie), junior, start_on="2027-01-04", due_on="2027-01-05")
+    assert send_reminders(dt.date(2027, 1, 4)) == 2  # début, et échéance demain (lot 47)
     assert send_reminders(dt.date(2027, 1, 4)) == 0
     assert send_reminders(dt.date(2027, 1, 7)) == 1  # en retard
     titles = list(
         Notification.objects.filter(recipient=junior, kind="task").values_list("title", flat=True)
     )
     assert any(t.startswith("À commencer") for t in titles)
-    assert any(t.startswith("Échéance dans 2 jours") for t in titles)
+    assert any(t.startswith("Échéance demain") for t in titles)
     assert any(t.startswith("En retard") for t in titles)
 
 
