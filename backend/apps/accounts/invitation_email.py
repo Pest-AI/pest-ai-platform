@@ -23,10 +23,21 @@ def activation_link(email: str, code: str) -> str:
 
 
 def send_invitation(
-    *, user, code: str, organization, role: str, invited_by, reset: bool = False
+    *,
+    user,
+    code: str,
+    organization,
+    role: str,
+    invited_by,
+    reset: bool = False,
+    extra: dict | None = None,
 ) -> str | None:
     """Envoie l'invitation (ou, avec `reset`, le nouvel accès après une réinitialisation).
-    Renvoie "sent", "failed", "off", ou None sans adresse ou sans code."""
+    Renvoie "sent", "failed", "off", ou None sans adresse ou sans code.
+
+    Lot 47 : `extra` = {"intro": [...], "facts": [(libellé, valeur), ...]} ajoute à
+    l'invitation ce qui attend la personne (fonction, programme de lancement)."""
+    extra = extra or {}
     if not code or not user.email:
         return None
     link = activation_link(user.email, code)
@@ -45,14 +56,19 @@ def send_invitation(
         subject = f"Votre invitation à PEST AI OS — {organization.name}"
         title = f"Bienvenue dans {organization.name}"
         intro = [hello, f"{who} vous invite à rejoindre {organization.name} sur PEST AI OS."]
+        intro += list(extra.get("intro") or [])
         eyebrow, cta = "Invitation", "Activer mon compte"
+    facts = [
+        ("Organisation", organization.name),
+        ("Rôle", role),
+        *list(extra.get("facts") or []),
+        ("Adresse de connexion", user.email),
+    ]
     text = "\n".join(
         [
             *intro,
             "",
-            f"Organisation : {organization.name}",
-            f"Rôle : {role}",
-            f"Adresse de connexion : {user.email}",
+            *(f"{label} : {value}" for label, value in facts),
             "",
             f"{cta} : {link}",
             "",
@@ -74,11 +90,7 @@ def send_invitation(
             "eyebrow": eyebrow,
             "title": title,
             "intro": intro,
-            "facts": [
-                ("Organisation", organization.name),
-                ("Rôle", role),
-                ("Adresse de connexion", user.email),
-            ],
+            "facts": facts,
             "cta_label": cta,
             "cta_url": link,
             "validity": "Lien personnel, valable 7 jours, utilisable une seule fois.",

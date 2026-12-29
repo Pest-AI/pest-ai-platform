@@ -38,8 +38,12 @@ def summary(pack: str, start: dt.date = S.START) -> dict:
     }
 
 
-def apply_programme(*, by, person, pack: str, start: dt.date = S.START, dry_run=False) -> dict:
-    """Crée les tâches du programme. Retourne {created, skipped: [(ligne, raison)]}."""
+def apply_programme(
+    *, by, person, pack: str, start: dt.date = S.START, dry_run=False, email=True
+) -> dict:
+    """Crée les tâches du programme. Retourne {created, skipped: [(ligne, raison)]}.
+    `email` : prévient la personne par e-mail (pas à la création du compte : l'invitation
+    présente déjà le programme)."""
     from apps.agriculture.models import Crop
 
     if pack not in S.PACKS:
@@ -117,7 +121,40 @@ def apply_programme(*, by, person, pack: str, start: dt.date = S.START, dry_run=
             "Chaque tâche détaille les étapes, le résultat attendu et la page où travailler.",
             link="/agronome/programme",
         )
+        if email:
+            _email_programme(person, pack, created)
     return {"created": created, "skipped": skipped}
+
+
+def _email_programme(person, pack, created):
+    from apps.workplan.services import email_person
+
+    first = min(t.start_on for t in created)
+    week = sorted(
+        (t for t in created if t.start_on < first + dt.timedelta(days=7)),
+        key=lambda t: (t.start_on, t.title),
+    )
+    facts = [
+        ("Programme", S.PACKS[pack]["label"]),
+        ("Tâches", str(len(created))),
+        ("Première tâche", f"{first:%d/%m/%Y}"),
+    ]
+    facts += [(f"{t.start_on:%d/%m}", t.title) for t in week[:6]]
+    email_person(
+        person,
+        subject="PEST AI : votre programme de lancement est prêt",
+        eyebrow="Programme de lancement",
+        title="Votre programme est prêt",
+        intro=[
+            f"Bonjour {person.first_name}," if person.first_name else "Bonjour,",
+            f"{len(created)} tâches vous sont confiées. Voici celles de la première semaine ; "
+            "chaque tâche détaille les étapes, le résultat attendu et la page où travailler.",
+        ],
+        facts=facts,
+        cta_label="Ouvrir mon agenda",
+        path="/agronome/programme",
+        log_ref=f"programme {pack}, {person.pk}",
+    )
 
 
 def _link_crops(*, by, person, created, owners):

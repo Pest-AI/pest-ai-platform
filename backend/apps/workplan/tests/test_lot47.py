@@ -201,3 +201,59 @@ def test_pas_de_rappel_avant_7_heures(super_admin, pest_ai):
     assert send_reminders(now=early) == 0
     late = timezone.make_aware(dt.datetime(2027, 1, 4, 7, 15))
     assert send_reminders(now=late) > 0
+
+
+def test_un_seul_e_mail_a_la_creation_avec_le_programme(super_admin, pest_ai):
+    mail.outbox.clear()
+    r = create(
+        as_user(super_admin),
+        pest_ai,
+        "+221770000477",
+        "Dethie",
+        ST.SCIENCE,
+        title="Agronome principal, agronomie et science",
+    )
+    assert r.status_code == 201, r.json()
+    [message] = mail.outbox  # l'invitation présente le programme : pas de second e-mail
+    assert "Fonction : Agronome principal, agronomie et science" in message.body
+    assert "Programme : Agronomie et science : 27 tâches" in message.body
+    assert "samedi 2 janvier 2027" in message.body
+
+
+def test_e_mail_quand_le_programme_est_confie_plus_tard(super_admin, pest_ai):
+    console = as_user(super_admin)
+    r = create(console, pest_ai, "+221770000478", "Ibrahima", "")
+    ibrahima = OrganizationMembership.objects.get(pk=r.json()["id"]).user
+    mail.outbox.clear()
+    r = console.post(
+        "/api/v1/agronomy/programmes/apply/",
+        {"person": str(ibrahima.pk), "programme": ST.OPERATIONS},
+        format="json",
+    )
+    assert r.status_code == 201
+    [message] = mail.outbox
+    assert "programme de lancement est prêt" in message.subject
+    assert "Cibler les coopératives pilotes" in message.body
+
+
+def test_e_mail_pour_une_nouvelle_tache(super_admin, pest_ai):
+    console = as_user(super_admin)
+    r = create(console, pest_ai, "+221770000479", "Ibrahima", "")
+    ibrahima = OrganizationMembership.objects.get(pk=r.json()["id"]).user
+    mail.outbox.clear()
+    r = console.post(
+        TASKS,
+        {
+            "title": "Visiter la coopérative de Diama",
+            "assignee": str(ibrahima.pk),
+            "kind": "operations",
+            "start_on": "2027-01-11",
+            "due_on": "2027-01-12",
+            "effort_days": "1",
+        },
+        format="json",
+    )
+    assert r.status_code == 201, r.json()
+    [message] = mail.outbox
+    assert "nouvelle tâche" in message.subject and "Visiter la coopérative" in message.subject
+    assert "/agronome/programme/" in message.body
