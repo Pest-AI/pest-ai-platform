@@ -336,6 +336,9 @@ def plan_payload(cycle, plan, *, can_check: bool) -> dict:
 
 
 class CyclePlanView(CycleSpaceMixin, APIView):
+    # ADR-0011 : la console lit l'itinéraire d'un cycle.
+    platform_edit_actions = frozenset({"get"})
+
     @extend_schema(
         tags=TAG,
         summary="Itinéraire d'un cycle",
@@ -383,6 +386,9 @@ class CycleCheckView(CycleSpaceMixin, APIView):
 
 
 class CycleChooseView(CycleSpaceMixin, APIView):
+    # ADR-0011 : la console choisit l'itinéraire d'un cycle.
+    platform_edit_actions = frozenset({"post"})
+
     @extend_schema(
         tags=TAG,
         summary="Choisir l'itinéraire d'un cycle",

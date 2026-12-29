@@ -8,6 +8,10 @@ l'adhésion active et charge les rôles de cette seule organisation.
 - espace non autorisé          -> 403 (journalisé)
 - objet d'une autre organisation dans l'URL -> 404 (querysets filtrés)
 
+ADR-0011 (lot 46) : un super_admin actif peut aussi CORRIGER les fiches de parcelles
+d'une organisation (nom, commune, sol et eau, cycles, itinéraire), sur les seules vues qui
+le déclarent (`platform_edit_actions`) ; chaque requête est journalisée.
+
 Note technique : la vérification est faite dans une permission DRF et non dans
 un middleware Django, car l'utilisateur JWT n'est connu qu'au niveau de DRF.
 C'est toujours un mécanisme unique, partagé par toutes les vues métier.
@@ -20,9 +24,39 @@ from dataclasses import dataclass, field
 
 from rest_framework.exceptions import ParseError, PermissionDenied
 
-from apps.core.audit import ACCESS_DENIED, CROSS_ORG_ACCESS, security_event
+from apps.core.audit import ACCESS_DENIED, CROSS_ORG_ACCESS, CROSS_ORG_EDIT, security_event
 
 HEADER = "X-Workspace"
+
+# ADR-0011 : droits accordés au super_admin sur une vue qui ouvre la correction par la console.
+PLATFORM_EDIT_PERMISSIONS = frozenset(
+    {
+        "organization.view",
+        "parcels.view",
+        # Sol et eau, commune : codés « create » côté organisation (droit de relevé). Seules les
+        # actions listées par la vue s'ouvrent : la console ne crée pas de parcelle.
+        "parcels.create",
+        "parcels.manage",
+        "campaigns.view",
+        "crop_cycles.view",
+        "crop_cycles.manage",
+    }
+)
+
+
+def platform_edit_allowed(view, request) -> bool:
+    """La vue ouvre-t-elle cette action à la correction par la console (ADR-0011) ?
+
+    `platform_edit_actions` liste des actions de ViewSet (`partial_update`…) ou, pour une
+    APIView, des méthodes HTTP en minuscules (`post`).
+    """
+    allowed = getattr(view, "platform_edit_actions", None) if view is not None else None
+    if not allowed:
+        return False
+    action = getattr(view, "action", None)
+    return (action or request.method.lower()) in allowed
+
+
 ORG_PREFIX = "org:"
 PERSONAL = "personal"
 
@@ -38,6 +72,7 @@ class WorkspaceContext:
     role_codes: frozenset[str] = field(default_factory=frozenset)
     permission_codes: frozenset[str] = field(default_factory=frozenset)
     is_platform_access: bool = False  # lecture exceptionnelle d'un super_admin
+    is_platform_edit: bool = False  # correction par la console (ADR-0011)
 
     def has_permission(self, code: str) -> bool:
         return code in self.permission_codes
@@ -65,7 +100,7 @@ def parse_header(raw: str | None) -> tuple[str, uuid.UUID | None]:
     raise ParseError(f"En-tête {HEADER} invalide : attendu « org:<uuid> » ou « personal ».")
 
 
-def resolve_workspace(request) -> WorkspaceContext:
+def resolve_workspace(request, view=None) -> WorkspaceContext:
     """Construit le contexte vérifié de la requête ou lève 400 / 403."""
     # Import local : évite une dépendance circulaire core -> organizations au chargement.
     from apps.organizations import selectors
@@ -119,6 +154,29 @@ def resolve_workspace(request) -> WorkspaceContext:
                 selectors.supervised_permission_codes(membership.organization, roles)
             ),
         )
+
+    # ADR-0011 : correction des fiches de parcelles par la console, sur les vues qui l'ouvrent.
+    if platform_edit_allowed(view, request) and selectors.has_active_platform_role(user):
+        organization = selectors.get_organization_for_platform(organization_id)
+        if organization is not None and organization.status == "active":
+            security_event(
+                (
+                    CROSS_ORG_EDIT
+                    if request.method not in ("GET", "HEAD", "OPTIONS")
+                    else CROSS_ORG_ACCESS
+                ),
+                user=user,
+                organization=organization,
+                method=request.method,
+                path=request.path,
+            )
+            return WorkspaceContext(
+                kind="organization",
+                organization=organization,
+                permission_codes=PLATFORM_EDIT_PERMISSIONS,
+                is_platform_access=True,
+                is_platform_edit=True,
+            )
 
     # Exception contrôlée (section 9.7) : un super_admin actif peut CONSULTER
     # une organisation sans en être membre. Lecture seule, toujours journalisée.
