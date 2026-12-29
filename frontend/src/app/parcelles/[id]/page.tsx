@@ -35,6 +35,7 @@ import { ORGANIZATION_TYPE_LABELS, formatDate, organizationInitials, primaryRole
 
 import { CommuneForm } from "../commune-form";
 import { ReviewForm } from "../review-form";
+import { RenameDialog } from "../rename-dialog";
 import { SiteDialog } from "../site-dialog";
 import { MediaGrid, VisitList } from "../field-visits";
 import { type CycleRow } from "@/components/cycle-table";
@@ -234,6 +235,36 @@ export default async function ParcelPage({
           ) : null
         }
       />
+
+      {/* Lot 46 : ce que l'équipe de gestion peut faire sur la fiche, au même endroit. */}
+      {canEditSite || canStartCycle ? (
+        <section aria-label="Modifier la parcelle" className="mb-4 flex flex-wrap items-center gap-2">
+          {canEditSite ? <RenameDialog parcelId={p.id} current={p.local_name ?? ""} /> : null}
+          {canEditSite ? (
+            <SiteDialog
+              parcelId={p.id}
+              refs={siteRefs}
+              current={site ? (site as unknown as Record<string, string | null>) : null}
+              label="Sol, eau et accès"
+            />
+          ) : null}
+          {canStartCycle ? (
+            <Link
+              href={`/cycles/nouveau?parcelle=${p.id}`}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-forest px-4 text-[13px] font-semibold text-white transition-colors hover:bg-brand-700"
+            >
+              <Sprout className="size-4" aria-hidden />
+              Enregistrer une culture
+            </Link>
+          ) : null}
+        </section>
+      ) : null}
+      {p.access === "view" && p.status !== "retired" ? (
+        <Alert tone="info" className="mb-4">
+          Consultation seule : cette parcelle a été enregistrée par une autre organisation. Seule
+          l&apos;organisation qui l&apos;a enregistrée modifie son nom, son sol et ses cultures.
+        </Alert>
+      ) : null}
 
       {unitAdded ? (
         <Alert tone="info" className="mt-3">
