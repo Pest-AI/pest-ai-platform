@@ -20,6 +20,15 @@ const days = (form: FormData, key: string) => {
   return Number.isFinite(n) ? n : null;
 };
 
+const decimal = (form: FormData, key: string) => {
+  const raw = text(form, key, 8).replace(",", ".");
+  if (!raw) return null;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n.toFixed(1) : null;
+};
+const SEASONS = ["rainy", "cold_dry", "hot_dry"] as const;
+const TYPES = ["pure_line", "hybrid", "open_pollinated", "local", "other"] as const;
+
 function fail(status: number, error: unknown): VarietyState {
   return {
     status: "error",
@@ -41,6 +50,27 @@ export async function saveVariety(_prev: VarietyState, form: FormData): Promise<
     traits: text(form, "traits", 2000),
     source: text(form, "source", 255),
     source_url: text(form, "source_url", 500),
+    // Lot 48 : fiche de la variété.
+    breeder: text(form, "breeder", 150),
+    origin: text(form, "origin", 150),
+    release_year: days(form, "release_year"),
+    variety_type: (TYPES as readonly string[]).includes(text(form, "variety_type", 20))
+      ? (text(form, "variety_type", 20) as (typeof TYPES)[number])
+      : ("" as const),
+    seasons: form
+      .getAll("seasons")
+      .map(String)
+      .filter((v): v is (typeof SEASONS)[number] => (SEASONS as readonly string[]).includes(v)),
+    zones: text(form, "zones", 255),
+    yield_min_t_ha: decimal(form, "yield_min_t_ha"),
+    yield_max_t_ha: decimal(form, "yield_max_t_ha"),
+    seed_rate_kg_ha: decimal(form, "seed_rate_kg_ha"),
+    description: text(form, "description", 3000),
+    tolerances: text(form, "tolerances", 3000),
+    resistances: text(form, "resistances", 3000),
+    cultivation: text(form, "cultivation", 3000),
+    market: text(form, "market", 3000),
+    seed_supply: text(form, "seed_supply", 3000),
   };
   if (!body.name) return { status: "error", message: "Donnez le nom de la variété." };
   const api = await getApi();
@@ -57,7 +87,12 @@ export async function saveVariety(_prev: VarietyState, form: FormData): Promise<
   }
   if (!result.response.ok) return fail(result.response.status, result.error);
   revalidatePath("/connaissances/varietes");
-  redirect(`/connaissances/varietes?culture=${result.data?.crop.code ?? crop}&enregistree=1`);
+  // Lot 48 : retour sur la fiche de la variété.
+  redirect(
+    result.data
+      ? `/connaissances/varietes/${result.data.id}?enregistree=1`
+      : `/connaissances/varietes?culture=${crop}&enregistree=1`,
+  );
 }
 
 export async function decideVariety(_prev: VarietyState, form: FormData): Promise<VarietyState> {
@@ -72,5 +107,6 @@ export async function decideVariety(_prev: VarietyState, form: FormData): Promis
   });
   if (!response.ok) return fail(response.status, error);
   revalidatePath("/connaissances/varietes");
+  revalidatePath(`/connaissances/varietes/${id}`);
   return { status: "done" };
 }

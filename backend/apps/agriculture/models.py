@@ -64,8 +64,17 @@ class VarietyStatus(models.TextChoices):
     RETIRED = "retired", "Retirée"
 
 
+class VarietyType(models.TextChoices):
+    PURE_LINE = "pure_line", "Lignée pure"
+    HYBRID = "hybrid", "Hybride F1"
+    OPEN_POLLINATED = "open_pollinated", "Population (pollinisation libre)"
+    LOCAL = "local", "Variété locale"
+    OTHER = "other", "Autre"
+
+
 class CropVariety(BaseModel):
-    """Variété d'une culture (référentiel tenu par l'équipe agronomique PEST AI)."""
+    """Variété d'une culture (référentiel tenu par l'équipe agronomique PEST AI).
+    Lot 48 (29/12/2026) : fiche complète de la variété dans la plateforme."""
 
     crop = models.ForeignKey(Crop, on_delete=models.PROTECT, related_name="varieties")
     name = models.CharField(max_length=100)
@@ -80,6 +89,44 @@ class CropVariety(BaseModel):
     traits = models.TextField(
         blank=True, default="", help_text="Caractéristiques : tolérances, rendement, usage."
     )
+    # Lot 48 : fiche de la variété.
+    breeder = models.CharField(
+        max_length=150, blank=True, default="", help_text="Obtenteur ou sélectionneur."
+    )
+    origin = models.CharField(
+        max_length=150, blank=True, default="", help_text="Origine : lignée, croisement."
+    )
+    release_year = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="Année d'homologation ou de diffusion."
+    )
+    variety_type = models.CharField(
+        max_length=20, choices=VarietyType.choices, blank=True, default=""
+    )
+    seasons = models.JSONField(
+        default=list, blank=True, help_text="Saisons conseillées : rainy, cold_dry, hot_dry."
+    )
+    zones = models.CharField(
+        max_length=255, blank=True, default="", help_text="Zones où elle est conseillée."
+    )
+    yield_min_t_ha = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
+    yield_max_t_ha = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
+    seed_rate_kg_ha = models.DecimalField(
+        max_digits=6, decimal_places=1, null=True, blank=True, help_text="Dose de semis."
+    )
+    description = models.TextField(
+        blank=True, default="", help_text="Plante, grain ou fruit : aspect, taille, couleur."
+    )
+    tolerances = models.TextField(
+        blank=True, default="", help_text="Tolérances : salinité, sécheresse, froid, chaleur."
+    )
+    resistances = models.TextField(
+        blank=True, default="", help_text="Résistances et sensibilités aux maladies et ravageurs."
+    )
+    cultivation = models.TextField(
+        blank=True, default="", help_text="Conseils de conduite : densité, fumure, eau."
+    )
+    market = models.TextField(blank=True, default="", help_text="Qualité, usage et marché.")
+    seed_supply = models.TextField(blank=True, default="", help_text="Où trouver les semences.")
     source = models.CharField(max_length=255, blank=True, default="")
     source_url = models.URLField(max_length=500, blank=True, default="")
     proposed_by_pest_ai = models.BooleanField(
@@ -102,6 +149,12 @@ class CropVariety(BaseModel):
                 | Q(cycle_days_max__isnull=True)
                 | Q(cycle_days_max__gte=models.F("cycle_days_min")),
                 name="variety_cycle_days_order",
+            ),
+            models.CheckConstraint(
+                condition=Q(yield_min_t_ha__isnull=True)
+                | Q(yield_max_t_ha__isnull=True)
+                | Q(yield_max_t_ha__gte=models.F("yield_min_t_ha")),
+                name="variety_yield_order",
             ),
         ]
 

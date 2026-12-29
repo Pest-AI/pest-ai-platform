@@ -1,4 +1,4 @@
-import { ExternalLink, Sprout } from "lucide-react";
+import { Sprout } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -143,7 +143,11 @@ export default async function VarietiesPage({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="font-display text-[17px] font-bold">{v.name}</h2>
+                      <h2 className="font-display text-[17px] font-bold">
+                        <Link href={`/connaissances/varietes/${v.id}`} className="hover:text-forest hover:underline">
+                          {v.name}
+                        </Link>
+                      </h2>
                       <StatusPill tone={st.tone}>{st.label}</StatusPill>
                       {v.proposed_by_pest_ai ? (
                         <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-[12px] font-semibold text-forest">
@@ -160,7 +164,7 @@ export default async function VarietiesPage({
                   <div className="flex flex-wrap items-start gap-2">
                     {canEdit(access, "varieties", crop) && v.status !== "retired" ? (
                       <Link
-                        href={`/connaissances/varietes/${v.id}`}
+                        href={`/connaissances/varietes/${v.id}/modifier`}
                         className="inline-flex h-8 items-center rounded-lg border border-line px-3 text-[13px] font-semibold hover:bg-subtle"
                       >
                         Modifier
@@ -188,25 +192,17 @@ export default async function VarietiesPage({
                   </div>
                 </div>
                 {v.traits ? <p className="mt-3 max-w-3xl text-[14px] leading-relaxed">{v.traits}</p> : null}
-                <p className="mt-3 text-[13px] text-muted">
-                  Source : {v.source || "non renseignée"}
-                  {v.source_url ? (
-                    <>
-                      {" "}
-                      <a
-                        href={v.source_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-semibold text-forest underline"
-                      >
-                        ouvrir <ExternalLink className="size-3.5" aria-hidden />
-                      </a>
-                    </>
-                  ) : null}
-                  {v.status === "validated" && v.validated_by_name
-                    ? ` · Validée par ${v.validated_by_name}${v.validated_at ? ` le ${new Date(v.validated_at).toLocaleDateString("fr-FR")}` : ""}`
-                    : ""}
-                </p>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+                  <div className="flex min-w-[200px] flex-1 items-center gap-3">
+                    <div className="h-1.5 w-28 overflow-hidden rounded-full bg-subtle" aria-hidden>
+                      <div className="h-full rounded-full bg-brand-600" style={{ width: `${v.completeness}%` }} />
+                    </div>
+                    <span className="text-[12.5px] font-semibold text-muted">Fiche remplie à {v.completeness} %</span>
+                  </div>
+                  <Link href={`/connaissances/varietes/${v.id}`} className="text-[13.5px] font-semibold text-forest hover:underline">
+                    Voir la fiche
+                  </Link>
+                </div>
               </Card>
             );
           })}
