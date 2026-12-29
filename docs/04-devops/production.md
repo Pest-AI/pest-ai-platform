@@ -165,6 +165,38 @@ s'appliquent au démarrage de l'API.
 **Avant une migration risquée** (suppression ou transformation de données) : Render →
 `pestai-db` → Recovery → **Export** juste avant de pousser.
 
+## 10 bis. Mise à niveau du 29/12/2026 (de la branche lot 11 aux lots 12 à 47)
+
+La branche `production` était restée au lot 11 (07/12/2026) : 144 commits et 67 migrations de
+retard. Avant la première mise à jour, ajouter dans **Render → Environment Groups →
+`pestai-production-secrets`** les clés apparues depuis :
+
+| Clé | Rôle | Sans elle |
+|---|---|---|
+| `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | identifiants SMTP Brevo (comme le staging) : invitations des agronomes et des ONG, mot de passe oublié, rappels de tâches | aucun e-mail ne part ; la console affiche le code à transmettre |
+| `COPERNICUS_CLIENT_ID`, `COPERNICUS_CLIENT_SECRET` | imagerie satellite (lot 44) | le module satellite reste inactif |
+| `SATELLITE_REFRESH_SECRET` | appel quotidien du rafraîchissement satellite par GitHub (un secret **différent** du staging) | pas de rafraîchissement automatique |
+| `SENTRY_DSN` | suivi des erreurs (facultatif) | rien n'est envoyé |
+| `LEADS_NOTIFY_EMAIL` | destinataire des demandes du site (facultatif) | `SUPPORT_EMAIL` les reçoit |
+
+Côté GitHub (**Settings → Secrets and variables → Actions**) : `SATELLITE_API_URL_PRODUCTION`
+= `https://api.pestai.africa` et `SATELLITE_REFRESH_SECRET_PRODUCTION` = la même valeur que
+dans Render.
+
+Les réglages sans secret (`WEB_APP_URL`, `SATELLITE_PROVIDER`, tâche planifiée
+`pestai-agenda`) arrivent par `render.yaml` : **Render → Blueprints → Manual Sync** après la
+fusion, puis accepter la création de `pestai-agenda`.
+
+Ensuite :
+
+1. Render → `pestai-db` → Recovery → **Export** (copie juste avant les migrations).
+2. Mettre à jour la branche `production` (§ 10).
+3. Vercel : les projets ne se reconstruisent que si le dernier commit touche leur dossier
+   (§ 17). Sur les projets **app terrain**, **site** et **documentation**, faire **Redeploy**
+   du dernier déploiement de production.
+4. Vérifier `https://api.pestai.africa/api/v1/health/` (environnement `production`), se
+   connecter sur `https://app.pestai.africa`, puis créer les comptes des agronomes.
+
 ## 11. Revenir en arrière
 
 | Problème | Action |
