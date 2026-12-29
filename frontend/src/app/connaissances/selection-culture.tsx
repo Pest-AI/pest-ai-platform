@@ -22,12 +22,14 @@ export function CultureSelect({
   value,
   currentQuery,
   className,
+  onSelect,
 }: {
   crops: CropOption[];
   value: string;
   /** Paramètres actuels (q, zone, type, statut, mes) pour ne pas les perdre au changement de culture */
   currentQuery: Record<string, string | undefined>;
   className?: string;
+  onSelect?: (code?: string) => void;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -96,6 +98,10 @@ export function CultureSelect({
 
   function selectCrop(code?: string) {
     setOpen(false);
+    if (onSelect) {
+      onSelect(code);
+      return;
+    }
     const u = new URLSearchParams();
     const all = { ...currentQuery, culture: code, page: undefined };
     for (const [k, v] of Object.entries(all)) {
