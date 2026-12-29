@@ -3,6 +3,7 @@ from django.urls import path
 from apps.contracts import api
 
 urlpatterns = [
+    path("public/offers/", api.PublicOffersView.as_view(), name="public-offers"),
     path("platform/services/", api.ServicesView.as_view(), name="platform-services"),
     path("platform/offers/", api.OffersView.as_view(), name="platform-offers"),
     path("platform/offers/<uuid:pk>/", api.OfferView.as_view(), name="platform-offer"),

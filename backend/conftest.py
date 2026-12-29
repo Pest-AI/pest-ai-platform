@@ -23,6 +23,21 @@ def _gestion_par_la_cooperative(settings):
     settings.COOP_SUPERVISION = False
 
 
+@pytest.fixture(autouse=True)
+def _catalogue_d_offres_vide(request):
+    """Les tests d'avant le lot 49 partent d'un catalogue d'offres vide ; la migration du lot 49
+    y charge les 5 offres du site. Les tests marqués `catalogue_offres` les gardent."""
+    node = request.node
+    if node.get_closest_marker("catalogue_offres") or not node.get_closest_marker("django_db"):
+        yield
+        return
+    request.getfixturevalue("db")
+    from apps.contracts.models import Offer
+
+    Offer.objects.filter(contracts__isnull=True).delete()
+    yield
+
+
 TEST_PASSWORD = "Mot-de-passe-test-2026"  # noqa: S105 (valeur factice de test)
 
 
