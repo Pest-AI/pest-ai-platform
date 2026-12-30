@@ -27,6 +27,7 @@ import { Route as SolutionsRouteImport } from './routes/solutions'
 import { Route as ApiCandidatureRouteImport } from './routes/api/candidature'
 import { Route as ApiCouvertureRessourceRouteImport } from './routes/api/couverture-ressource'
 import { Route as ApiDemandeRouteImport } from './routes/api/demande'
+import { Route as ApiNewsletterRouteImport } from './routes/api/newsletter'
 import { Route as ApiOffresRouteImport } from './routes/api/offres'
 import { Route as ApiRecrutementRouteImport } from './routes/api/recrutement'
 import { Route as ApiRessourcesRouteImport } from './routes/api/ressources'
@@ -137,6 +138,11 @@ const ApiCouvertureRessourceRoute = ApiCouvertureRessourceRouteImport.update({
 const ApiDemandeRoute = ApiDemandeRouteImport.update({
   id: '/api/demande',
   path: '/api/demande',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiNewsletterRoute = ApiNewsletterRouteImport.update({
+  id: '/api/newsletter',
+  path: '/api/newsletter',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiOffresRoute = ApiOffresRouteImport.update({
@@ -269,6 +275,7 @@ export interface FileRoutesByFullPath {
   '/api/candidature': typeof ApiCandidatureRoute
   '/api/couverture-ressource': typeof ApiCouvertureRessourceRoute
   '/api/demande': typeof ApiDemandeRoute
+  '/api/newsletter': typeof ApiNewsletterRoute
   '/api/offres': typeof ApiOffresRoute
   '/api/recrutement': typeof ApiRecrutementRoute
   '/api/ressources': typeof ApiRessourcesRoute
@@ -310,6 +317,7 @@ export interface FileRoutesByTo {
   '/api/candidature': typeof ApiCandidatureRoute
   '/api/couverture-ressource': typeof ApiCouvertureRessourceRoute
   '/api/demande': typeof ApiDemandeRoute
+  '/api/newsletter': typeof ApiNewsletterRoute
   '/api/offres': typeof ApiOffresRoute
   '/api/recrutement': typeof ApiRecrutementRoute
   '/api/ressources': typeof ApiRessourcesRoute
@@ -352,6 +360,7 @@ export interface FileRoutesById {
   '/api/candidature': typeof ApiCandidatureRoute
   '/api/couverture-ressource': typeof ApiCouvertureRessourceRoute
   '/api/demande': typeof ApiDemandeRoute
+  '/api/newsletter': typeof ApiNewsletterRoute
   '/api/offres': typeof ApiOffresRoute
   '/api/recrutement': typeof ApiRecrutementRoute
   '/api/ressources': typeof ApiRessourcesRoute
@@ -395,6 +404,7 @@ export interface FileRouteTypes {
     | '/api/candidature'
     | '/api/couverture-ressource'
     | '/api/demande'
+    | '/api/newsletter'
     | '/api/offres'
     | '/api/recrutement'
     | '/api/ressources'
@@ -436,6 +446,7 @@ export interface FileRouteTypes {
     | '/api/candidature'
     | '/api/couverture-ressource'
     | '/api/demande'
+    | '/api/newsletter'
     | '/api/offres'
     | '/api/recrutement'
     | '/api/ressources'
@@ -477,6 +488,7 @@ export interface FileRouteTypes {
     | '/api/candidature'
     | '/api/couverture-ressource'
     | '/api/demande'
+    | '/api/newsletter'
     | '/api/offres'
     | '/api/recrutement'
     | '/api/ressources'
@@ -519,6 +531,7 @@ export interface RootRouteChildren {
   ApiCandidatureRoute: typeof ApiCandidatureRoute
   ApiCouvertureRessourceRoute: typeof ApiCouvertureRessourceRoute
   ApiDemandeRoute: typeof ApiDemandeRoute
+  ApiNewsletterRoute: typeof ApiNewsletterRoute
   ApiOffresRoute: typeof ApiOffresRoute
   ApiRecrutementRoute: typeof ApiRecrutementRoute
   ApiRessourcesRoute: typeof ApiRessourcesRoute
@@ -668,6 +681,13 @@ declare module '@tanstack/react-router' {
       path: '/api/demande'
       fullPath: '/api/demande'
       preLoaderRoute: typeof ApiDemandeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/newsletter': {
+      id: '/api/newsletter'
+      path: '/api/newsletter'
+      fullPath: '/api/newsletter'
+      preLoaderRoute: typeof ApiNewsletterRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/offres': {
@@ -839,6 +859,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCandidatureRoute: ApiCandidatureRoute,
   ApiCouvertureRessourceRoute: ApiCouvertureRessourceRoute,
   ApiDemandeRoute: ApiDemandeRoute,
+  ApiNewsletterRoute: ApiNewsletterRoute,
   ApiOffresRoute: ApiOffresRoute,
   ApiRecrutementRoute: ApiRecrutementRoute,
   ApiRessourcesRoute: ApiRessourcesRoute,
