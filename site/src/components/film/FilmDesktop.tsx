@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CROP_COLOR, CROP_LABEL, PARCELS, type Crop } from "@/components/tour/geo";
-import { NDMI, NDVI, PASSES, type FilmMapMode } from "./FilmMap";
+import { gradeCounts, NDMI, NDVI, PASSES, type FilmMapMode } from "./FilmMap";
 import { CropIcon } from "./CropIcon";
 
 const FilmMap = lazy(() => import("./FilmMap").then((m) => ({ default: m.FilmMap })));
@@ -507,8 +507,11 @@ function SatelliteScreen(s: DeskState) {
   const pass = s.pass ?? PASSES - 1;
   const ndmi = s.mode === "ndmi";
   const ramp = ndmi ? NDMI : NDVI;
-  const hist = ndmi ? [3, 8, 6, 4, 3] : [6, 9, 4, 3, 2];
+  const hist = gradeCounts(ndmi, pass);
   const max = Math.max(...hist);
+  // Les deux dernières classes : stress hydrique (NDMI) ou végétation sous la normale (NDVI).
+  const alert = hist.slice(3).reduce((a, b) => a + b, 0);
+  const plots = `${alert} parcelle${alert > 1 ? "s" : ""}`;
   return (
     <div data-demo="carte" className="absolute inset-0">
       <Suspense fallback={<div className="absolute inset-0 bg-[#1d3324]" />}>
@@ -623,7 +626,7 @@ function SatelliteScreen(s: DeskState) {
           <span>{ndmi ? "stress" : "0,2 faible"}</span>
         </div>
         <p className="mt-1 font-bold text-os-gold">
-          {ndmi ? "7 parcelles en stress hydrique" : "5 parcelles sous la normale"}
+          {plots} {ndmi ? "en stress hydrique" : "sous la normale"}
         </p>
       </div>
 

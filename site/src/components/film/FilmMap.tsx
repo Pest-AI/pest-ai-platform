@@ -5,7 +5,7 @@ import { CENTER, CROP_COLOR, FEATURED, PARCELS, centroid, type Crop } from "@/co
 import { cropIconHtml } from "./CropIcon";
 
 /**
- * Carte satellite du film de l'accueil : vraie imagerie Esri, parcelles fictives. Elle sait
+ * Carte satellite du film de l'accueil : vraie imagerie Esri, vrais casiers, données fictives. Elle sait
  * dessiner le contour d'une parcelle pendant que l'agent marche (`trace`), filtrer par
  * spéculation (`crops`), et colorer la végétation vue par satellite (`mode="vegetation"`).
  * Pilotée uniquement par ses propriétés : rien à cliquer.
@@ -15,6 +15,11 @@ const TOKEN = (import.meta.env["VITE_ESRI_TOKEN"] as string | undefined) ?? "";
 const SATELLITE =
   "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" +
   (TOKEN ? `?token=${encodeURIComponent(TOKEN)}` : "");
+/**
+ * Niveau le plus fin disponible à Ross Béthio : au-delà, Esri renvoie une tuile grise « Map data
+ * not yet available ». MapLibre agrandit donc le niveau 17 sur les plans rapprochés.
+ */
+const SATELLITE_MAXZOOM = 17;
 
 export type FilmMapMode = "cultures" | "vegetation" | "ndmi" | "risque" | "objectif" | "recolte";
 
@@ -45,6 +50,17 @@ function grade(id: string, n: number, pass: number): number {
   return Math.min(4, base + drift);
 }
 
+/** Classe d'une parcelle (rang `n`) sur la couche satellite affichée. */
+const gradeOn = (ndmi: boolean, id: string, n: number, pass: number) =>
+  grade(id, ndmi ? (n * 5) % 23 : n, pass);
+
+/** Nombre de parcelles par classe (0 à 4) à un passage : l'histogramme dit ce que montre la carte. */
+export function gradeCounts(ndmi: boolean, pass: number): number[] {
+  const counts = [0, 0, 0, 0, 0];
+  PARCELS.forEach((p, n) => counts[gradeOn(ndmi, p.id, n, pass)]!++);
+  return counts;
+}
+
 /** Observations de terrain fictives (centres de quelques parcelles). */
 const PINS = PARCELS.filter((p, n) => p.featured || n % 6 === 1).map((p, n) => ({
   type: "Feature" as const,
@@ -66,8 +82,8 @@ const ALL = {
       recolte: HARVEST[(n * 7 + 3) % 4],
       ...Object.fromEntries(
         Array.from({ length: PASSES }, (_, k) => [
-          [`vegetation_${k}`, NDVI[grade(p.id, n, k)]],
-          [`ndmi_${k}`, NDMI[grade(p.id, (n * 5) % 23, k)]],
+          [`vegetation_${k}`, NDVI[gradeOn(false, p.id, n, k)]],
+          [`ndmi_${k}`, NDMI[gradeOn(true, p.id, n, k)]],
         ]).flat(),
       ),
     },
@@ -172,7 +188,7 @@ export function FilmMap({
         style: {
           version: 8,
           sources: {
-            sat: { type: "raster", tiles: [SATELLITE], tileSize: 256, maxzoom: 19 },
+            sat: { type: "raster", tiles: [SATELLITE], tileSize: 256, maxzoom: SATELLITE_MAXZOOM },
             parcels: { type: "geojson", data: ALL, promoteId: "id" },
             trace: { type: "geojson", data: line([]) },
             agent: { type: "geojson", data: point(undefined) },
