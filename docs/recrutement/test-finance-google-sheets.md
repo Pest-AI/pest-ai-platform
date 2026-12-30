@@ -85,6 +85,16 @@ Dans **Settings → Environment Variables**, pour Production (et Preview si beso
 
 Puis **Redeploy**. Sans ces deux variables, la page affiche le test mais l'envoi répond « pas encore configuré » ; les réponses restent gardées dans le navigateur du candidat, qui peut réessayer.
 
+## 2 bis. E-mail de remerciement par Brevo (recommandé)
+
+Avec Brevo, l'e-mail part du domaine pestai.africa (expéditeur `no-reply@pestai.africa`, réponses vers `contact@pestai.africa`), avec le logo PEST AI, et arrive beaucoup plus rarement en spam qu'un e-mail envoyé par le script Google.
+
+1. Dans Brevo : **SMTP & API → API Keys → Generate a new API key**, nommée par exemple « Site — recrutement ». La copier (elle ne s'affiche qu'une fois).
+2. Dans Vercel (projet du site) → **Settings → Environment Variables** : ajouter `BREVO_API_KEY` (Production et Preview). Facultatif : `RECRUTEMENT_EMAIL_FROM` pour changer l'expéditeur (adresse du domaine pestai.africa authentifié dans Brevo).
+3. **Redeploy**.
+
+Dès que `BREVO_API_KEY` existe, le site envoie l'e-mail lui-même et ne transmet plus le nom ni l'e-mail au script Google : le script n'envoie donc plus rien (pas de doublon), il n'a rien à changer. Sans cette clé, c'est le script Google qui envoie l'e-mail, comme avant. Si l'envoi Brevo échoue, la réponse du candidat reste enregistrée.
+
 ## 3. Lire les résultats
 
 Une ligne par candidat : coordonnées, **note automatique sur 18** (QCM /7, budget /5, justificatifs /6, détail question par question), les trois réponses écrites à noter soi-même, la durée, le nombre de **sorties de page**, de **copier-coller tentés**, de **rechargements**, et les questions où le temps s'est écoulé.
