@@ -141,7 +141,7 @@ export async function submitTest(request: Request): Promise<Response> {
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({
         token,
-        sheet: "Finance & Opérations",
+        sheet: "Finance & Operations Assistant",
         headers: HEADERS,
         row: buildRow(checked),
       }),

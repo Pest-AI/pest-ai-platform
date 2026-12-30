@@ -1,5 +1,5 @@
 /**
- * Corrigé et notation du test « Finance & Opérations ».
+ * Corrigé et notation du test « Finance & Operations Assistant ».
  * Côté serveur uniquement : n'importer ce fichier que depuis une route /api.
  */
 import { BUDGET_TABLE, MCQ_STEPS, RECEIPTS_STEP } from "@/content/recrutement/finance-test";

@@ -7,8 +7,9 @@ export const Route = createFileRoute("/recrutement/finance")({
   head: () => {
     const head = pageHead({
       path: "/recrutement/finance",
-      title: "Test du stage Finance & Opérations | PEST AI",
-      description: "Test en ligne réservé aux candidats au stage Finance & Opérations de PEST AI.",
+      title: "Test Finance & Operations Assistant | PEST AI",
+      description:
+        "Test en ligne réservé aux candidats au poste Finance & Operations Assistant de PEST AI.",
       noindex: true,
     });
     // Aucun moteur de recherche ne doit suivre ni garder cette page.
