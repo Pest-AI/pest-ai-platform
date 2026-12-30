@@ -279,18 +279,6 @@ export function RecruitmentFinancePage() {
                 >
                   Visiter pestai.africa
                 </a>
-                <a
-                  href="/about"
-                  className="inline-flex items-center justify-center rounded-full border border-on-dark/30 px-5 py-2.5 font-semibold text-on-dark transition hover:border-sun hover:text-sun"
-                >
-                  Qui sommes-nous
-                </a>
-                <a
-                  href="/produit"
-                  className="inline-flex items-center justify-center rounded-full border border-on-dark/30 px-5 py-2.5 font-semibold text-on-dark transition hover:border-sun hover:text-sun"
-                >
-                  Notre plateforme
-                </a>
               </div>
             </div>
           </Card>
