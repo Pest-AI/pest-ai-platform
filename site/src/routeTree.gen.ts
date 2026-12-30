@@ -28,6 +28,7 @@ import { Route as ApiCandidatureRouteImport } from './routes/api/candidature'
 import { Route as ApiCouvertureRessourceRouteImport } from './routes/api/couverture-ressource'
 import { Route as ApiDemandeRouteImport } from './routes/api/demande'
 import { Route as ApiOffresRouteImport } from './routes/api/offres'
+import { Route as ApiRecrutementRouteImport } from './routes/api/recrutement'
 import { Route as ApiRessourcesRouteImport } from './routes/api/ressources'
 import { Route as EnIndexRouteImport } from './routes/en/index'
 import { Route as EnAboutRouteImport } from './routes/en/about'
@@ -39,6 +40,7 @@ import { Route as EnInstitutionsRouteImport } from './routes/en/institutions'
 import { Route as EnOffresRouteImport } from './routes/en/offres'
 import { Route as EnOngRouteImport } from './routes/en/ong'
 import { Route as EnProduitRouteImport } from './routes/en/produit'
+import { Route as RecrutementFinanceRouteImport } from './routes/recrutement.finance'
 import { Route as RessourcesIndexRouteImport } from './routes/ressources.index'
 import { Route as PartenairesFournisseursIndexRouteImport } from './routes/partenaires.fournisseurs.index'
 import { Route as PartenairesFournisseursCandidatureRouteImport } from './routes/partenaires.fournisseurs.candidature'
@@ -142,6 +144,11 @@ const ApiOffresRoute = ApiOffresRouteImport.update({
   path: '/api/offres',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiRecrutementRoute = ApiRecrutementRouteImport.update({
+  id: '/api/recrutement',
+  path: '/api/recrutement',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiRessourcesRoute = ApiRessourcesRouteImport.update({
   id: '/api/ressources',
   path: '/api/ressources',
@@ -195,6 +202,11 @@ const EnOngRoute = EnOngRouteImport.update({
 const EnProduitRoute = EnProduitRouteImport.update({
   id: '/en/produit',
   path: '/en/produit',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecrutementFinanceRoute = RecrutementFinanceRouteImport.update({
+  id: '/recrutement/finance',
+  path: '/recrutement/finance',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RessourcesIndexRoute = RessourcesIndexRouteImport.update({
@@ -258,6 +270,7 @@ export interface FileRoutesByFullPath {
   '/api/couverture-ressource': typeof ApiCouvertureRessourceRoute
   '/api/demande': typeof ApiDemandeRoute
   '/api/offres': typeof ApiOffresRoute
+  '/api/recrutement': typeof ApiRecrutementRoute
   '/api/ressources': typeof ApiRessourcesRoute
   '/en/about': typeof EnAboutRoute
   '/en/agro-industriels': typeof EnAgroIndustrielsRoute
@@ -268,6 +281,7 @@ export interface FileRoutesByFullPath {
   '/en/offres': typeof EnOffresRoute
   '/en/ong': typeof EnOngRoute
   '/en/produit': typeof EnProduitRoute
+  '/recrutement/finance': typeof RecrutementFinanceRoute
   '/en/': typeof EnIndexRoute
   '/ressources/': typeof RessourcesIndexRoute
   '/partenaires/fournisseurs/candidature': typeof PartenairesFournisseursCandidatureRoute
@@ -297,6 +311,7 @@ export interface FileRoutesByTo {
   '/api/couverture-ressource': typeof ApiCouvertureRessourceRoute
   '/api/demande': typeof ApiDemandeRoute
   '/api/offres': typeof ApiOffresRoute
+  '/api/recrutement': typeof ApiRecrutementRoute
   '/api/ressources': typeof ApiRessourcesRoute
   '/en/about': typeof EnAboutRoute
   '/en/agro-industriels': typeof EnAgroIndustrielsRoute
@@ -307,6 +322,7 @@ export interface FileRoutesByTo {
   '/en/offres': typeof EnOffresRoute
   '/en/ong': typeof EnOngRoute
   '/en/produit': typeof EnProduitRoute
+  '/recrutement/finance': typeof RecrutementFinanceRoute
   '/en': typeof EnIndexRoute
   '/ressources': typeof RessourcesIndexRoute
   '/partenaires/fournisseurs/candidature': typeof PartenairesFournisseursCandidatureRoute
@@ -337,6 +353,7 @@ export interface FileRoutesById {
   '/api/couverture-ressource': typeof ApiCouvertureRessourceRoute
   '/api/demande': typeof ApiDemandeRoute
   '/api/offres': typeof ApiOffresRoute
+  '/api/recrutement': typeof ApiRecrutementRoute
   '/api/ressources': typeof ApiRessourcesRoute
   '/en/about': typeof EnAboutRoute
   '/en/agro-industriels': typeof EnAgroIndustrielsRoute
@@ -347,6 +364,7 @@ export interface FileRoutesById {
   '/en/offres': typeof EnOffresRoute
   '/en/ong': typeof EnOngRoute
   '/en/produit': typeof EnProduitRoute
+  '/recrutement/finance': typeof RecrutementFinanceRoute
   '/en/': typeof EnIndexRoute
   '/ressources/': typeof RessourcesIndexRoute
   '/partenaires/fournisseurs/candidature': typeof PartenairesFournisseursCandidatureRoute
@@ -378,6 +396,7 @@ export interface FileRouteTypes {
     | '/api/couverture-ressource'
     | '/api/demande'
     | '/api/offres'
+    | '/api/recrutement'
     | '/api/ressources'
     | '/en/about'
     | '/en/agro-industriels'
@@ -388,6 +407,7 @@ export interface FileRouteTypes {
     | '/en/offres'
     | '/en/ong'
     | '/en/produit'
+    | '/recrutement/finance'
     | '/en/'
     | '/ressources/'
     | '/partenaires/fournisseurs/candidature'
@@ -417,6 +437,7 @@ export interface FileRouteTypes {
     | '/api/couverture-ressource'
     | '/api/demande'
     | '/api/offres'
+    | '/api/recrutement'
     | '/api/ressources'
     | '/en/about'
     | '/en/agro-industriels'
@@ -427,6 +448,7 @@ export interface FileRouteTypes {
     | '/en/offres'
     | '/en/ong'
     | '/en/produit'
+    | '/recrutement/finance'
     | '/en'
     | '/ressources'
     | '/partenaires/fournisseurs/candidature'
@@ -456,6 +478,7 @@ export interface FileRouteTypes {
     | '/api/couverture-ressource'
     | '/api/demande'
     | '/api/offres'
+    | '/api/recrutement'
     | '/api/ressources'
     | '/en/about'
     | '/en/agro-industriels'
@@ -466,6 +489,7 @@ export interface FileRouteTypes {
     | '/en/offres'
     | '/en/ong'
     | '/en/produit'
+    | '/recrutement/finance'
     | '/en/'
     | '/ressources/'
     | '/partenaires/fournisseurs/candidature'
@@ -496,6 +520,7 @@ export interface RootRouteChildren {
   ApiCouvertureRessourceRoute: typeof ApiCouvertureRessourceRoute
   ApiDemandeRoute: typeof ApiDemandeRoute
   ApiOffresRoute: typeof ApiOffresRoute
+  ApiRecrutementRoute: typeof ApiRecrutementRoute
   ApiRessourcesRoute: typeof ApiRessourcesRoute
   EnAboutRoute: typeof EnAboutRoute
   EnAgroIndustrielsRoute: typeof EnAgroIndustrielsRoute
@@ -506,6 +531,7 @@ export interface RootRouteChildren {
   EnOffresRoute: typeof EnOffresRoute
   EnOngRoute: typeof EnOngRoute
   EnProduitRoute: typeof EnProduitRoute
+  RecrutementFinanceRoute: typeof RecrutementFinanceRoute
   EnIndexRoute: typeof EnIndexRoute
   RessourcesIndexRoute: typeof RessourcesIndexRoute
   PartenairesFournisseursCandidatureRoute: typeof PartenairesFournisseursCandidatureRoute
@@ -651,6 +677,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiOffresRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/recrutement': {
+      id: '/api/recrutement'
+      path: '/api/recrutement'
+      fullPath: '/api/recrutement'
+      preLoaderRoute: typeof ApiRecrutementRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/ressources': {
       id: '/api/ressources'
       path: '/api/ressources'
@@ -728,6 +761,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnProduitRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/recrutement/finance': {
+      id: '/recrutement/finance'
+      path: '/recrutement/finance'
+      fullPath: '/recrutement/finance'
+      preLoaderRoute: typeof RecrutementFinanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ressources/': {
       id: '/ressources/'
       path: '/ressources'
@@ -800,6 +840,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCouvertureRessourceRoute: ApiCouvertureRessourceRoute,
   ApiDemandeRoute: ApiDemandeRoute,
   ApiOffresRoute: ApiOffresRoute,
+  ApiRecrutementRoute: ApiRecrutementRoute,
   ApiRessourcesRoute: ApiRessourcesRoute,
   EnAboutRoute: EnAboutRoute,
   EnAgroIndustrielsRoute: EnAgroIndustrielsRoute,
@@ -810,6 +851,7 @@ const rootRouteChildren: RootRouteChildren = {
   EnOffresRoute: EnOffresRoute,
   EnOngRoute: EnOngRoute,
   EnProduitRoute: EnProduitRoute,
+  RecrutementFinanceRoute: RecrutementFinanceRoute,
   EnIndexRoute: EnIndexRoute,
   RessourcesIndexRoute: RessourcesIndexRoute,
   PartenairesFournisseursCandidatureRoute:
