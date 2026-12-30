@@ -4,12 +4,7 @@
  *   RECRUTEMENT_SHEET_URL   adresse /exec du script Google Apps Script
  *   RECRUTEMENT_SHEET_TOKEN jeton partagé avec ce script
  */
-import {
-  MCQ_STEPS,
-  OPEN_STEPS,
-  RECEIPTS_STEP,
-  TEST_VERSION,
-} from "@/content/recrutement/finance-test";
+import { MCQ_STEPS, RECEIPTS_STEP, TEST_VERSION } from "@/content/recrutement/finance-test";
 import { scoreAnswers } from "./finance-key";
 import { brevoConfigured, sendThanksEmail } from "./email";
 
@@ -39,6 +34,8 @@ export const HEADERS = [
   "Téléphone",
   "Formation",
   "Disponibilité",
+  "Note finale (/20)",
+  "Décision",
   "Note auto",
   "Sur",
   "QCM (/7)",
@@ -46,8 +43,11 @@ export const HEADERS = [
   "Justificatifs (/6)",
   "Détail",
   "Cas d'organisation",
+  "Note organisation (/4)",
   "Message de relance",
+  "Note message (/4)",
   "Motivation",
+  "Note motivation (/2)",
   "Durée (min)",
   "Sorties de page",
   "Copier-coller tentés",
@@ -55,6 +55,31 @@ export const HEADERS = [
   "Questions hors délai",
   "Réponses brutes",
 ];
+
+/** Lettre de colonne Google Sheets d'un en-tête (A, B, … Z, AA…). */
+export function columnOf(header: string): string {
+  let n = HEADERS.indexOf(header) + 1;
+  if (n === 0) throw new Error(`Colonne inconnue : ${header}`);
+  let out = "";
+  while (n > 0) {
+    const r = (n - 1) % 26;
+    out = String.fromCharCode(65 + r) + out;
+    n = Math.floor((n - 1) / 26);
+  }
+  return out;
+}
+
+/**
+ * Note finale sur 20, calculée dans le tableau : note automatique ramenée sur 10,
+ * plus les trois réponses écrites notées à la main (4 + 4 + 2). Formule écrite par
+ * le serveur (jamais par le candidat) ; elle vise sa propre ligne grâce à ROW().
+ */
+export function finalScoreFormula(): string {
+  const cell = (h: string) => `INDIRECT("${columnOf(h)}"&ROW())`;
+  const manual = ["Note organisation (/4)", "Note message (/4)", "Note motivation (/2)"].map(cell);
+  const auto = `${cell("Note auto")}/${cell("Sur")}*10`;
+  return `=IF(COUNT(${manual.join(",")})<3,"À noter (auto "&TEXT(${auto},"0.0")&"/10)",ROUND(${auto}+${manual.join("+")},1))`;
+}
 
 export function validate(body: unknown): Payload | string {
   if (!body || typeof body !== "object") return "Réponse illisible.";
@@ -94,29 +119,38 @@ export function buildRow(p: Payload, now = new Date()): (string | number)[] {
         .filter(Boolean)
         .join(", ")
     : "";
-  const row: (string | number)[] = [
-    now.toISOString(),
-    TEST_VERSION,
-    str(c["name"], 120),
-    str(c["email"], 160),
-    str(c["phone"], 40),
-    str(c["school"], 200),
-    str(c["availability"], 120),
-    score.total,
-    score.max,
-    score.mcq,
-    score.budget,
-    score.receipts,
-    detail,
-    ...OPEN_STEPS.map((q) => str(a[q.id], q.maxLength)),
-    Math.round(int(m["durationSec"]) / 6) / 10,
-    int(m["blurCount"]),
-    int(m["pasteAttempts"]) + int(m["copyAttempts"]),
-    int(m["reloads"]),
-    timeouts,
-    JSON.stringify(kept),
-  ];
-  return row.map(safeCell);
+  const values: Record<string, string | number> = {
+    "Reçu le": now.toISOString(),
+    Version: TEST_VERSION,
+    Nom: str(c["name"], 120),
+    "E-mail": str(c["email"], 160),
+    Téléphone: str(c["phone"], 40),
+    Formation: str(c["school"], 200),
+    Disponibilité: str(c["availability"], 120),
+    Décision: "",
+    "Note auto": score.total,
+    Sur: score.max,
+    "QCM (/7)": score.mcq,
+    "Budget (/5)": score.budget,
+    "Justificatifs (/6)": score.receipts,
+    Détail: detail,
+    "Cas d'organisation": str(a["logistique"], 2000),
+    "Note organisation (/4)": "",
+    "Message de relance": str(a["email"], 2000),
+    "Note message (/4)": "",
+    Motivation: str(a["motivation"], 800),
+    "Note motivation (/2)": "",
+    "Durée (min)": Math.round(int(m["durationSec"]) / 6) / 10,
+    "Sorties de page": int(m["blurCount"]),
+    "Copier-coller tentés": int(m["pasteAttempts"]) + int(m["copyAttempts"]),
+    Rechargements: int(m["reloads"]),
+    "Questions hors délai": timeouts,
+    "Réponses brutes": JSON.stringify(kept),
+  };
+  // Tout ce qui vient du candidat passe par safeCell ; seule la formule de note finale n'y passe pas.
+  return HEADERS.map((h) =>
+    h === "Note finale (/20)" ? finalScoreFormula() : safeCell(values[h] ?? ""),
+  );
 }
 
 export async function submitTest(request: Request): Promise<Response> {

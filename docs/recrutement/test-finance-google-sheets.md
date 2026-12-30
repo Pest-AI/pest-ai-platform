@@ -95,11 +95,28 @@ Avec Brevo, l'e-mail part du domaine pestai.africa (expéditeur `no-reply@pestai
 
 Dès que `BREVO_API_KEY` existe, le site envoie l'e-mail lui-même et ne transmet plus le nom ni l'e-mail au script Google : le script n'envoie donc plus rien (pas de doublon), il n'a rien à changer. Sans cette clé, c'est le script Google qui envoie l'e-mail, comme avant. Si l'envoi Brevo échoue, la réponse du candidat reste enregistrée.
 
-## 3. Lire les résultats
+## 3. Lire et noter les résultats
 
-Une ligne par candidat : coordonnées, **note automatique sur 18** (QCM /7, budget /5, justificatifs /6, détail question par question), les trois réponses écrites à noter soi-même, la durée, le nombre de **sorties de page**, de **copier-coller tentés**, de **rechargements**, et les questions où le temps s'est écoulé.
+Une ligne par candidat. Les colonnes clés, dans l'ordre :
 
-Repère proposé : entretien à partir de 12/18 si les réponses écrites tiennent la route. En entretien, demander au candidat d'expliquer deux de ses réponses.
+- **Note finale (/20)** et **Décision** juste après les coordonnées, pour trier d'un coup d'œil ;
+- **Note auto** sur 18 (QCM /7, budget /5, justificatifs /6) et le détail question par question ;
+- chaque réponse écrite suivie de sa colonne de note, **à remplir à la main** : **Note organisation (/4)**, **Note message (/4)**, **Note motivation (/2)** ;
+- la durée, les **sorties de page**, les **copier-coller tentés**, les **rechargements** et les questions où le temps s'est écoulé.
+
+**Note finale sur 20** = note automatique ramenée sur 10 + les trois notes écrites (sur 10). Tant que les trois notes écrites ne sont pas saisies, la case affiche « À noter (auto x/10) » ; dès la troisième saisie, elle affiche la note sur 20. Le candidat ne voit jamais aucune note.
+
+Grille proposée pour les réponses écrites :
+
+| Réponse | Barème | Ce qu'on attend |
+|---|---|---|
+| Cas d'organisation | /4 | 1 : prévenir tout de suite le responsable ; 1 : priorité claire (payer en entier un agent ou payer une partie aux deux, avec une raison) ; 1 : solution pour l'agent sans compte (Wave, Orange Money, retrait) avec justificatif ; 1 : suivi du virement attendu et de la régularisation |
+| Message de relance | /4 | 1 : poli et professionnel ; 1 : précis (facture, montant, date de la réunion) ; 1 : explique pourquoi c'est nécessaire ; 1 : demande une date et propose une aide |
+| Motivation | /2 | 1 : sincère et personnelle ; 1 : lien avec PEST AI ou avec le poste |
+
+Repère : entretien à partir de **12/20**. En entretien, demander au candidat d'expliquer deux de ses réponses.
+
+**Important après une mise à jour des colonnes** : le script n'écrit la ligne d'en-têtes que dans un onglet vide. Supprimer l'ancien onglet « Finance & Operations Assistant » (s'il ne contient que des tests) pour qu'il soit recréé avec les nouvelles colonnes au prochain envoi.
 
 ## Limites à connaître
 
