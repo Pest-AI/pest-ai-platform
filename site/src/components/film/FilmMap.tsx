@@ -5,7 +5,7 @@ import { CENTER, CROP_COLOR, FEATURED, PARCELS, centroid, type Crop } from "@/co
 import { cropIconHtml } from "./CropIcon";
 
 /**
- * Carte satellite du film de l'accueil : vraie imagerie Esri, parcelles fictives. Elle sait
+ * Carte satellite du film de l'accueil : vraie imagerie Esri, vrais casiers, données fictives. Elle sait
  * dessiner le contour d'une parcelle pendant que l'agent marche (`trace`), filtrer par
  * spéculation (`crops`), et colorer la végétation vue par satellite (`mode="vegetation"`).
  * Pilotée uniquement par ses propriétés : rien à cliquer.
@@ -15,6 +15,11 @@ const TOKEN = (import.meta.env["VITE_ESRI_TOKEN"] as string | undefined) ?? "";
 const SATELLITE =
   "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" +
   (TOKEN ? `?token=${encodeURIComponent(TOKEN)}` : "");
+/**
+ * Niveau le plus fin disponible à Ross Béthio : au-delà, Esri renvoie une tuile grise « Map data
+ * not yet available ». MapLibre agrandit donc le niveau 17 sur les plans rapprochés.
+ */
+const SATELLITE_MAXZOOM = 17;
 
 export type FilmMapMode = "cultures" | "vegetation" | "ndmi" | "risque" | "objectif" | "recolte";
 
@@ -172,7 +177,7 @@ export function FilmMap({
         style: {
           version: 8,
           sources: {
-            sat: { type: "raster", tiles: [SATELLITE], tileSize: 256, maxzoom: 19 },
+            sat: { type: "raster", tiles: [SATELLITE], tileSize: 256, maxzoom: SATELLITE_MAXZOOM },
             parcels: { type: "geojson", data: ALL, promoteId: "id" },
             trace: { type: "geojson", data: line([]) },
             agent: { type: "geojson", data: point(undefined) },
