@@ -6,22 +6,57 @@ Le candidat ne voit jamais sa note. La notation (questions à choix, budget, jus
 
 ## 1. Créer le tableau et le script (une seule fois)
 
-1. Créer un tableau Google, par exemple « PEST AI · Recrutement ».
-2. Menu **Extensions → Apps Script**, effacer le code proposé et coller :
+1. Créer un tableau Google, par exemple « PEST AI Recrutement », et copier son identifiant (la partie de l'adresse entre `/d/` et `/edit`).
+2. Aller sur **script.google.com → Nouveau projet** (ou, depuis le tableau, **Extensions → Apps Script**), effacer le code proposé et coller le code ci-dessous en remplaçant l'identifiant :
 
 ```javascript
+var SHEET_ID = "IDENTIFIANT_DU_TABLEAU";
+
 function doPost(e) {
   var token = PropertiesService.getScriptProperties().getProperty("TOKEN");
   var data = JSON.parse(e.postData.contents);
   if (!token || data.token !== token) return reply({ ok: false });
-  var book = SpreadsheetApp.getActiveSpreadsheet();
+  var book = SpreadsheetApp.openById(SHEET_ID);
   var sheet = book.getSheetByName(data.sheet) || book.insertSheet(data.sheet);
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(data.headers);
     sheet.setFrozenRows(1);
   }
   sheet.appendRow(data.row);
+  try {
+    sendThanks(data.candidate, data.sheet);
+  } catch (err) {
+    // L'e-mail est un plus : la réponse reste enregistrée même s'il échoue.
+  }
   return reply({ ok: true });
+}
+
+function sendThanks(c, role) {
+  if (!c || !c.email) return;
+  var first = esc(String(c.name || "").split(" ")[0]);
+  var site = "https://pestai.africa";
+  var html =
+    '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#10231a;max-width:560px">' +
+    "<p>Bonjour " + first + ",</p>" +
+    "<p>Merci d'avoir pris le temps de passer le test pour le poste <b>" + esc(role) + "</b> chez PEST AI. " +
+    "Nous avons bien reçu tes réponses.</p>" +
+    "<p>Notre équipe étudie chaque test avec attention et reviendra vers toi par e-mail dans les prochains jours.</p>" +
+    "<p>En attendant, découvre ce que nous construisons : PEST AI donne à chaque parcelle une identité numérique " +
+    "pour protéger les récoltes et rendre les producteurs finançables.</p>" +
+    '<p><a href="' + site + '" style="display:inline-block;background:#184429;color:#ffffff;text-decoration:none;' +
+    'padding:12px 22px;border-radius:999px;font-weight:bold">Visiter pestai.africa</a></p>' +
+    "<p>À très bientôt,<br>L'équipe PEST AI</p></div>";
+  var text =
+    "Bonjour " + String(c.name || "").split(" ")[0] + ",\n\n" +
+    "Merci d'avoir pris le temps de passer le test pour le poste " + role + " chez PEST AI. " +
+    "Nous avons bien reçu tes réponses.\n\n" +
+    "Notre équipe étudie chaque test avec attention et reviendra vers toi dans les prochains jours.\n\n" +
+    "En attendant, découvre ce que nous construisons : " + site + "\n\nÀ très bientôt,\nL'équipe PEST AI";
+  MailApp.sendEmail({ to: c.email, subject: "Merci pour ton test, " + String(c.name || "").split(" ")[0] + " | PEST AI", name: "PEST AI", htmlBody: html, body: text });
+}
+
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
 function reply(o) {
@@ -33,7 +68,11 @@ function reply(o) {
 4. **Déployer → Nouveau déploiement** → type **Application Web** :
    - Exécuter en tant que : **Moi** ;
    - Qui a accès : **Tout le monde**.
-   Autoriser l'accès demandé par Google, puis copier l'adresse qui finit par `/exec`.
+   Autoriser l'accès demandé par Google (tableau et envoi d'e-mails), puis copier l'adresse qui finit par `/exec`.
+
+**Modifier le script plus tard** (par exemple pour ajouter l'e-mail) : coller le nouveau code, enregistrer, puis **Déployer → Gérer les déploiements → crayon → Version : Nouvelle version → Déployer**. L'adresse `/exec` ne change pas ; Google redemande l'autorisation si le script utilise un nouveau service (comme l'envoi d'e-mails).
+
+L'e-mail de remerciement part du compte Google qui a déployé le script, sous le nom « PEST AI ». Un compte Gmail gratuit peut envoyer environ 100 e-mails par jour par ce moyen, largement assez pour un recrutement.
 
 ## 2. Brancher le site (Vercel, projet du site)
 
