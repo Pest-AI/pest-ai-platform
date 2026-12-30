@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { gradeCounts, PASSES } from "@/components/film/FilmMap";
 import { CENTER, FEATURED, PARCELS, centroid } from "@/components/tour/geo";
 
 type Pt = [number, number];
@@ -47,6 +48,18 @@ describe("parcelles des films", () => {
         expect(Math.abs(lon - CENTER[0])).toBeLessThan(0.0036);
         expect(Math.abs(lat - CENTER[1])).toBeLessThan(0.0021);
       }
+    }
+  });
+
+  it("annonce autant de parcelles en alerte que la carte en colore", () => {
+    for (const ndmi of [false, true]) {
+      for (let pass = 0; pass < PASSES; pass++) {
+        const counts = gradeCounts(ndmi, pass);
+        expect(counts.reduce((a, b) => a + b, 0)).toBe(PARCELS.length);
+        expect(counts[3]! + counts[4]!).toBeGreaterThan(0);
+      }
+      const last = gradeCounts(ndmi, PASSES - 1);
+      expect(last[3]! + last[4]!).toBe(4);
     }
   });
 
