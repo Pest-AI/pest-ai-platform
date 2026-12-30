@@ -12,7 +12,7 @@ import {
   type TestStep,
 } from "@/content/recrutement/finance-test";
 
-/* Test de recrutement du stage Finance & Opérations (page cachée, non référencée). */
+/* Test de recrutement du poste Finance & Operations Assistant (page cachée, non référencée). */
 
 const STORAGE_KEY = `pestai-recrutement-${TEST_VERSION}`;
 
@@ -249,7 +249,7 @@ export function RecruitmentFinancePage() {
               PEST <span className="text-sun">AI</span>
             </span>
           </div>
-          <span className="text-sm text-on-dark-soft">Stage Finance & Opérations</span>
+          <span className="text-sm text-on-dark-soft">Finance & Operations Assistant</span>
         </div>
       </header>
 
@@ -551,7 +551,7 @@ function Intro({ onStart }: { onStart: (c: Candidate) => void }) {
       <Card>
         <p className="text-sm font-semibold text-leaf">Recrutement</p>
         <h1 className="mt-2 text-3xl leading-tight md:text-4xl">
-          Test du stage Finance & Opérations
+          Test du poste Finance & Operations Assistant
         </h1>
         <p className="mt-4 text-lg leading-relaxed text-ink-soft">
           Merci de ton intérêt pour PEST AI. Ce test court nous aide à découvrir ta façon de

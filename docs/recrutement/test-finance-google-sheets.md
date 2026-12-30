@@ -1,8 +1,8 @@
-# Test du stage Finance & Opérations : réponses dans Google Sheets
+# Test du poste Finance & Operations Assistant : réponses dans Google Sheets
 
 Page du test : `https://pestai.africa/recrutement/finance` (cachée : absente du menu et du plan du site, non référencée).
 
-Le candidat ne voit jamais sa note. La notation (questions à choix, budget, justificatifs) se fait côté serveur du site ; chaque test envoyé ajoute une ligne dans l'onglet « Finance & Opérations » d'un tableau Google.
+Le candidat ne voit jamais sa note. La notation (questions à choix, budget, justificatifs) se fait côté serveur du site ; chaque test envoyé ajoute une ligne dans l'onglet « Finance & Operations Assistant » d'un tableau Google.
 
 ## 1. Créer le tableau et le script (une seule fois)
 

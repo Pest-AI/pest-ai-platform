@@ -1,5 +1,5 @@
 /**
- * Test du stage « Finance & Opérations » (page cachée /recrutement/finance).
+ * Test du poste « Finance & Operations Assistant » (page cachée /recrutement/finance).
  * Ce fichier part dans le navigateur : il ne contient AUCUNE bonne réponse.
  * Le corrigé et la notation sont côté serveur (src/server/recrutement/finance-key.ts).
  * Toutes les données sont fictives.
@@ -245,7 +245,7 @@ export const OPEN_STEPS: OpenStep[] = [
     id: "motivation",
     seconds: 180,
     title: "Pour finir",
-    prompt: "En trois phrases, pourquoi ce stage chez PEST AI t'intéresse-t-il ?",
+    prompt: "En trois phrases, pourquoi ce poste chez PEST AI t'intéresse-t-il ?",
     hint: "Sois toi-même : il n'y a pas de bonne réponse.",
     maxLength: 800,
   },
