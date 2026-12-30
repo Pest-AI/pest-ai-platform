@@ -10,13 +10,28 @@ import {
   Sprout,
   FlaskConical,
   Info,
+  Download,
+  Share2,
 } from "lucide-react";
 import { Eyebrow, Reveal } from "@/components/landing/shared";
 import { useDict, useI18n } from "@/i18n";
+import { SITE_URL } from "@/lib/site";
 
 const APPLY = "/partenaires/fournisseurs/candidature" as const;
 
 const PROGRAM_EN: Record<string, string> = {
+  "Faites circuler l'appel": "Spread the word",
+  "Vos produits, recommandés là où la décision agricole se prend.":
+    "Your products, recommended where farming decisions are made.",
+  "Vous connaissez un fabricant, un distributeur agréé ou un développeur de bio-intrants ? Partagez-lui l'affiche de l'appel : son code QR mène directement au référencement.":
+    "Know a manufacturer, an approved distributor or a bio-input developer? Share the call's poster with them: its QR code leads straight to the listing form.",
+  "Télécharger l'affiche": "Download the poster",
+  "Partager sur WhatsApp": "Share on WhatsApp",
+  "Partager sur LinkedIn": "Share on LinkedIn",
+  "Affiche de l'appel à partenariat fournisseurs de PEST AI : référencement gratuit, vérifié et ciblé pour les fongicides, insecticides, herbicides, biostimulants, fertilisants, semences certifiées et matériel de traitement.":
+    "PEST AI supplier partnership call poster: free, verified and targeted listing for fungicides, insecticides, herbicides, biostimulants, fertilisers, certified seeds and spraying equipment.",
+  "Affiche en français, format 4:5, prête pour LinkedIn, WhatsApp et l'impression.":
+    "Poster in French, 4:5 format, ready for LinkedIn, WhatsApp and print.",
   Objet: "Purpose",
   "Référencement de fournisseurs d'intrants agricoles": "Listing of agricultural input suppliers",
   Produits: "Products",
@@ -424,6 +439,79 @@ export function ProgramRules() {
           </ol>
         </Reveal>
       </div>
+    </section>
+  );
+}
+
+const POSTER = "/partenaires/affiche-appel-partenariat-fournisseurs.jpg";
+const POSTER_PREVIEW = "/partenaires/affiche-appel-partenariat-fournisseurs-apercu.webp";
+
+/** L'affiche de l'appel, à télécharger ou à partager (WhatsApp, LinkedIn). */
+export function ProgramShare() {
+  const L = useDict(PROGRAM_EN);
+  const page = `${SITE_URL}/partenaires/fournisseurs`;
+  const message = `PEST AI lance un appel à partenariat fournisseurs : référencement gratuit, vérifié et ciblé des intrants homologués. ${page}`;
+  const share = [
+    {
+      label: L("Partager sur WhatsApp"),
+      href: `https://wa.me/?text=${encodeURIComponent(message)}`,
+    },
+    {
+      label: L("Partager sur LinkedIn"),
+      href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(page)}`,
+    },
+  ];
+  return (
+    <section className="bg-paper px-5 py-16 md:px-10 md:py-24">
+      <Reveal className="mx-auto grid max-w-[80rem] items-center gap-12 lg:grid-cols-[1fr_minmax(0,26rem)] lg:gap-20">
+        <div>
+          <Eyebrow>{L("Faites circuler l'appel")}</Eyebrow>
+          <h2 className="mt-5 text-[2.2rem] leading-[1.05] text-forest md:text-5xl">
+            {L("Vos produits, recommandés là où la décision agricole se prend.")}
+          </h2>
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-soft">
+            {L(
+              "Vous connaissez un fabricant, un distributeur agréé ou un développeur de bio-intrants ? Partagez-lui l'affiche de l'appel : son code QR mène directement au référencement.",
+            )}
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <a
+              href={POSTER}
+              download
+              className="inline-flex items-center gap-2 rounded-full bg-forest px-6 py-3 font-semibold text-on-dark transition hover:bg-forest-deep"
+            >
+              <Download className="h-4 w-4" /> {L("Télécharger l'affiche")}
+            </a>
+            {share.map((s) => (
+              <a
+                key={s.href}
+                href={s.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full border border-border px-6 py-3 font-semibold text-forest transition hover:border-forest"
+              >
+                <Share2 className="h-4 w-4" /> {s.label}
+              </a>
+            ))}
+          </div>
+          <p className="mt-4 text-sm text-ink-soft">
+            {L("Affiche en français, format 4:5, prête pour LinkedIn, WhatsApp et l'impression.")}
+          </p>
+        </div>
+        <a href={POSTER} target="_blank" rel="noopener" className="group block">
+          <img
+            src={POSTER_PREVIEW}
+            width={900}
+            height={1125}
+            loading="lazy"
+            decoding="async"
+            alt={L(
+              "Affiche de l'appel à partenariat fournisseurs de PEST AI : référencement gratuit, vérifié et ciblé pour les fongicides, insecticides, herbicides, biostimulants, fertilisants, semences certifiées et matériel de traitement.",
+            )}
+            className="w-full rounded-[1.75rem] border border-border shadow-[0_30px_60px_-30px_rgba(16,35,26,0.45)] transition duration-300 group-hover:-translate-y-1"
+          />
+        </a>
+      </Reveal>
     </section>
   );
 }

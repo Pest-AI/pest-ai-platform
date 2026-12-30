@@ -7,6 +7,7 @@ import {
   ProgramCta,
   ProgramHero,
   ProgramRules,
+  ProgramShare,
   ProgramWho,
   ProgramWhy,
 } from "@/components/partenaires/Program";
@@ -31,6 +32,7 @@ export const Route = createFileRoute("/en/partenaires/fournisseurs/")({
       <ProgramWho />
       <ProgramBenefits />
       <ProgramRules />
+      <ProgramShare />
       <ProgramCta />
       <Footer />
     </main>

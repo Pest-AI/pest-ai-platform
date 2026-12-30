@@ -1,7 +1,7 @@
 /**
- * Textes légaux du site (lot Site 4A). Les informations de la société marquées TODO sont à
- * compléter par PEST AI SAS avant la mise en ligne publique ; elles s'affichent surlignées tant
- * qu'elles ne sont pas remplies. Textes à faire relire par un juriste.
+ * Textes légaux du site. Une information marquée TODO s'affiche surlignée tant qu'elle n'est pas
+ * remplie. Choix du fondateur (30/12/2026) : aucun prestataire ni autre entreprise nommé sur ces
+ * pages. Textes à faire relire par un juriste.
  */
 
 /** Marqueur affiché tant qu'une information n'est pas fournie. */
@@ -15,11 +15,25 @@ export const COMPANY = {
   address: "Cité Vauvert, Saint-Louis, Sénégal",
   email: "contact@pestai.africa",
   phone: "+221 70 666 94 38",
-  director: TODO, // directeur ou directrice de la publication
-  retention: TODO, // durée de conservation des demandes de contact, ex. « 3 ans après le dernier échange »
+  director: "Thierno Bocar DIENG",
+  retention: "un an à compter de leur réception, puis supprimées",
 };
 
-export const UPDATED = "25 décembre 2026";
+export const UPDATED = "30 décembre 2026";
+
+export type LegalFact = [label: string, value: string];
+
+/** Fiche d'identité affichée en tête des mentions légales. */
+export const COMPANY_FACTS: LegalFact[] = [
+  ["Raison sociale", COMPANY.name],
+  ["Forme juridique", COMPANY.form],
+  ["RCCM", COMPANY.rccm],
+  ["NINEA", COMPANY.ninea],
+  ["Siège", COMPANY.address],
+  ["Téléphone", COMPANY.phone],
+  ["E-mail", COMPANY.email],
+  ["Directeur de la publication", COMPANY.director],
+];
 
 export type LegalSection = { title: string; paragraphs: string[] };
 
@@ -29,13 +43,14 @@ export const MENTIONS: LegalSection[] = [
     paragraphs: [
       `Le site pestai.africa est édité par ${COMPANY.name}, ${COMPANY.form.toLowerCase()} immatriculée au RCCM sous le numéro ${COMPANY.rccm}, NINEA ${COMPANY.ninea}.`,
       `Siège : ${COMPANY.address}. Téléphone : ${COMPANY.phone}. E-mail : ${COMPANY.email}.`,
-      `Directeur ou directrice de la publication : ${COMPANY.director}.`,
+      `Directeur de la publication : ${COMPANY.director}, CEO et cofondateur de PEST AI.`,
     ],
   },
   {
     title: "Hébergement",
     paragraphs: [
-      "Le site est hébergé par Vercel Inc. (États-Unis). La plateforme PEST AI OS et ses données sont hébergées par Render Services, Inc. (États-Unis).",
+      "Le site pestai.africa et la plateforme PEST AI OS sont hébergés par des prestataires techniques professionnels, sur des infrastructures sécurisées et sauvegardées.",
+      `Les coordonnées complètes de nos hébergeurs sont communiquées sur simple demande à ${COMPANY.email}.`,
     ],
   },
   {
@@ -43,13 +58,7 @@ export const MENTIONS: LegalSection[] = [
     paragraphs: [
       `Les textes, visuels, maquettes et marques présents sur ce site appartiennent à ${COMPANY.name} ou sont utilisés avec autorisation. Toute reproduction sans accord écrit est interdite.`,
       "Les écrans présentés sur le site sont des démonstrations : les noms, chiffres, fournisseurs et partenaires financiers qui y figurent sont fictifs.",
-    ],
-  },
-  {
-    title: "Crédits",
-    paragraphs: [
-      "Imagerie satellite © Esri, Maxar, Earthstar Geographics. Fond de plan © OpenStreetMap, © CARTO.",
-      "Polices : Urbanist (licence SIL Open Font) ; TeX Gyre Adventor (licence GUST).",
+      "Les fonds de carte et images satellite des démonstrations restent la propriété de leurs auteurs, crédités directement sur les cartes.",
     ],
   },
   {
@@ -71,24 +80,28 @@ export const PRIVACY: LegalSection[] = [
     title: "Les données que nous recevons",
     paragraphs: [
       "Quand vous remplissez un formulaire (demande de démo, contact, candidature fournisseur) : nom, organisation, fonction, e-mail, téléphone, message et, pour les fournisseurs, les documents que vous joignez.",
-      "Quand vous visitez le site : nos hébergeurs enregistrent des données techniques (adresse IP, navigateur, pages demandées) pour faire fonctionner le site et le protéger. Les cartes de la démonstration chargent des images depuis les serveurs d'Esri et de CARTO, qui reçoivent alors votre adresse IP.",
+      "Quand vous vous inscrivez à notre lettre d'information : votre adresse e-mail seulement.",
+      "Quand vous visitez le site : nos hébergeurs enregistrent des données techniques (adresse IP, navigateur, pages demandées) pour faire fonctionner le site et le protéger. Les cartes de démonstration chargent leurs images depuis des services cartographiques spécialisés, qui reçoivent alors votre adresse IP.",
     ],
   },
   {
     title: "Pourquoi nous les utilisons",
     paragraphs: [
-      "Pour répondre à votre demande, organiser une démonstration, étudier une candidature et assurer le suivi de la relation. Nous ne vendons pas vos données et ne les utilisons pas à des fins publicitaires.",
+      "Pour répondre à votre demande, organiser une démonstration, étudier une candidature, assurer le suivi de la relation et, si vous vous y êtes inscrit, vous envoyer notre lettre d'information. Nous ne vendons pas vos données et ne les utilisons pas à des fins publicitaires.",
     ],
   },
   {
     title: "Qui y a accès",
     paragraphs: [
-      "L'équipe PEST AI chargée de votre demande, et nos prestataires techniques (hébergement, envoi d'e-mails), dans la limite de ce qui est nécessaire. Ces prestataires sont situés aux États-Unis : vos données peuvent donc être transférées hors du Sénégal.",
+      "L'équipe PEST AI chargée de votre demande, et nos prestataires techniques (hébergement, envoi d'e-mails), dans la limite de ce qui est nécessaire. Certains de ces prestataires sont situés hors du Sénégal : vos données peuvent donc y être transférées, avec des garanties de sécurité adaptées.",
     ],
   },
   {
     title: "Combien de temps",
-    paragraphs: [`Les demandes reçues par le site sont conservées : ${COMPANY.retention}.`],
+    paragraphs: [
+      `Les demandes reçues par le site sont conservées ${COMPANY.retention}.`,
+      "Votre adresse reste dans notre lettre d'information jusqu'à votre désinscription, possible à tout moment par le lien présent dans chaque envoi.",
+    ],
   },
   {
     title: "Vos droits",
