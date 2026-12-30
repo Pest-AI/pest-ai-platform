@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseNumber, scoreAnswers } from "@/server/recrutement/finance-key";
-import { buildRow, HEADERS, safeCell, validate } from "@/server/recrutement/submit";
+import { buildRow, HEADERS, safeCell, submitTest, validate } from "@/server/recrutement/submit";
+import { thanksEmail } from "@/server/recrutement/email";
 import { MCQ_STEPS } from "@/content/recrutement/finance-test";
 
 const PERFECT = {
@@ -76,5 +77,81 @@ describe("test de recrutement Finance & Opérations", () => {
     expect(row[HEADERS.indexOf("Note auto")]).toBe(18);
     expect(row[HEADERS.indexOf("Motivation")]).toBe("'=1+1");
     expect(row[HEADERS.indexOf("Durée (min)")]).toBe(30);
+  });
+});
+
+describe("e-mail de remerciement (Brevo)", () => {
+  const body = {
+    candidate: { name: "Awa Diop", email: "awa@example.com" },
+    answers: {},
+    meta: {},
+  };
+  const req = () =>
+    new Request("http://localhost/api/recrutement", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it("échappe le nom du candidat dans l'e-mail", () => {
+    const m = thanksEmail("<b>Awa Diop", "Finance & Operations Assistant");
+    expect(m.html).toContain("&lt;b&gt;Awa");
+    expect(m.html).not.toContain("<b>Awa");
+    expect(m.subject).toContain("PEST AI");
+  });
+
+  it("envoie l'e-mail par Brevo et pas par le script quand la clé existe", async () => {
+    vi.stubEnv("RECRUTEMENT_SHEET_URL", "https://script.example/exec");
+    vi.stubEnv("RECRUTEMENT_SHEET_TOKEN", "t");
+    vi.stubEnv("BREVO_API_KEY", "cle");
+    const calls: { url: string; body: Record<string, unknown> }[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        calls.push({ url, body: JSON.parse(String(init.body)) });
+        return Response.json({ ok: true });
+      }),
+    );
+    const res = await submitTest(req());
+    expect(res.status).toBe(200);
+    expect(calls).toHaveLength(2);
+    expect(calls[0]!.body["candidate"]).toBeUndefined();
+    expect(calls[1]!.url).toContain("api.brevo.com");
+    expect((calls[1]!.body["to"] as { email: string }[])[0]!.email).toBe("awa@example.com");
+  });
+
+  it("laisse le script envoyer l'e-mail sans clé Brevo", async () => {
+    vi.stubEnv("RECRUTEMENT_SHEET_URL", "https://script.example/exec");
+    vi.stubEnv("RECRUTEMENT_SHEET_TOKEN", "t");
+    vi.stubEnv("BREVO_API_KEY", "");
+    const calls: Record<string, unknown>[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => {
+        calls.push(JSON.parse(String(init.body)));
+        return Response.json({ ok: true });
+      }),
+    );
+    expect((await submitTest(req())).status).toBe(200);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!["candidate"]).toEqual({ name: "Awa Diop", email: "awa@example.com" });
+  });
+
+  it("garde la réponse enregistrée même si Brevo échoue", async () => {
+    vi.stubEnv("RECRUTEMENT_SHEET_URL", "https://script.example/exec");
+    vi.stubEnv("RECRUTEMENT_SHEET_TOKEN", "t");
+    vi.stubEnv("BREVO_API_KEY", "cle");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        url.includes("brevo") ? new Response("{}", { status: 401 }) : Response.json({ ok: true }),
+      ),
+    );
+    expect((await submitTest(req())).status).toBe(200);
   });
 });

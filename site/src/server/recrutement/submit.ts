@@ -11,8 +11,10 @@ import {
   TEST_VERSION,
 } from "@/content/recrutement/finance-test";
 import { scoreAnswers } from "./finance-key";
+import { brevoConfigured, sendThanksEmail } from "./email";
 
 const MAX_BYTES = 64 * 1024;
+const ROLE = "Finance & Operations Assistant";
 
 type Payload = {
   candidate: Record<string, unknown>;
@@ -135,20 +137,21 @@ export async function submitTest(request: Request): Promise<Response> {
   }
   const checked = validate(body);
   if (typeof checked === "string") return Response.json({ detail: checked }, { status: 400 });
+  const candidate = {
+    name: str(checked.candidate["name"], 120),
+    email: str(checked.candidate["email"], 160),
+  };
   try {
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({
         token,
-        sheet: "Finance & Operations Assistant",
+        sheet: ROLE,
         headers: HEADERS,
         row: buildRow(checked),
-        // Pour l'e-mail de remerciement envoyé par le script.
-        candidate: {
-          name: str(checked.candidate["name"], 120),
-          email: str(checked.candidate["email"], 160),
-        },
+        // Sans Brevo, le script Google envoie lui-même l'e-mail de remerciement.
+        ...(brevoConfigured() ? {} : { candidate }),
       }),
       redirect: "follow",
       signal: AbortSignal.timeout(20_000),
@@ -162,6 +165,7 @@ export async function submitTest(request: Request): Promise<Response> {
   } catch {
     return Response.json({ detail: "Enregistrement impossible pour le moment." }, { status: 502 });
   }
+  if (brevoConfigured()) await sendThanksEmail(candidate, ROLE);
   // Le candidat ne voit jamais sa note.
   return Response.json({ ok: true });
 }
