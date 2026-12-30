@@ -261,9 +261,38 @@ export function RecruitmentFinancePage() {
             <CheckCircle2 className="h-10 w-10 text-leaf" />
             <h1 className="mt-4 text-3xl">Merci, {state.candidate.name.split(" ")[0]} !</h1>
             <p className="mt-3 text-lg leading-relaxed text-ink-soft">
-              Tes réponses ont bien été envoyées. Notre équipe les étudie et revient vers toi par
-              e-mail dans les prochains jours.
+              Tes réponses ont bien été envoyées, et un e-mail de confirmation part vers{" "}
+              <span className="font-medium text-ink">{state.candidate.email}</span>. Merci pour le
+              temps que tu nous as consacré : notre équipe étudie chaque test avec attention et
+              revient vers toi dans les prochains jours.
             </p>
+            <div className="mt-8 rounded-2xl bg-forest-deep p-6 text-on-dark">
+              <p className="text-sm font-semibold text-sun">En attendant</p>
+              <p className="mt-2 text-lg leading-relaxed">
+                Découvre ce que nous construisons : PEST AI donne à chaque parcelle une identité
+                numérique pour protéger les récoltes et rendre les producteurs finançables.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <a
+                  href="/"
+                  className="inline-flex items-center justify-center rounded-full bg-sun px-5 py-2.5 font-semibold text-forest-deep transition hover:brightness-95"
+                >
+                  Visiter pestai.africa
+                </a>
+                <a
+                  href="/about"
+                  className="inline-flex items-center justify-center rounded-full border border-on-dark/30 px-5 py-2.5 font-semibold text-on-dark transition hover:border-sun hover:text-sun"
+                >
+                  Qui sommes-nous
+                </a>
+                <a
+                  href="/produit"
+                  className="inline-flex items-center justify-center rounded-full border border-on-dark/30 px-5 py-2.5 font-semibold text-on-dark transition hover:border-sun hover:text-sun"
+                >
+                  Notre plateforme
+                </a>
+              </div>
+            </div>
           </Card>
         ) : state.phase === "sending" ? (
           <Card>

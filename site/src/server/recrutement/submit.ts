@@ -144,6 +144,11 @@ export async function submitTest(request: Request): Promise<Response> {
         sheet: "Finance & Operations Assistant",
         headers: HEADERS,
         row: buildRow(checked),
+        // Pour l'e-mail de remerciement envoyé par le script.
+        candidate: {
+          name: str(checked.candidate["name"], 120),
+          email: str(checked.candidate["email"], 160),
+        },
       }),
       redirect: "follow",
       signal: AbortSignal.timeout(20_000),
