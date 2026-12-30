@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseNumber, scoreAnswers } from "@/server/recrutement/finance-key";
-import { buildRow, HEADERS, safeCell, submitTest, validate } from "@/server/recrutement/submit";
+import {
+  buildRow,
+  columnOf,
+  finalScoreFormula,
+  HEADERS,
+  safeCell,
+  submitTest,
+  validate,
+} from "@/server/recrutement/submit";
 import { thanksEmail } from "@/server/recrutement/email";
 import { MCQ_STEPS } from "@/content/recrutement/finance-test";
 
@@ -77,6 +85,22 @@ describe("test de recrutement Finance & Opérations", () => {
     expect(row[HEADERS.indexOf("Note auto")]).toBe(18);
     expect(row[HEADERS.indexOf("Motivation")]).toBe("'=1+1");
     expect(row[HEADERS.indexOf("Durée (min)")]).toBe(30);
+    expect(String(row[HEADERS.indexOf("Note finale (/20)")])).toMatch(/^=IF\(COUNT/);
+    expect(row[HEADERS.indexOf("Note organisation (/4)")]).toBe("");
+  });
+
+  it("place la note finale sur les bonnes colonnes", () => {
+    expect(columnOf("Reçu le")).toBe("A");
+    expect(columnOf("Note auto")).toBe("J");
+    const f = finalScoreFormula();
+    for (const h of [
+      "Note auto",
+      "Sur",
+      "Note organisation (/4)",
+      "Note message (/4)",
+      "Note motivation (/2)",
+    ])
+      expect(f).toContain(`"${columnOf(h)}"&ROW()`);
   });
 });
 
