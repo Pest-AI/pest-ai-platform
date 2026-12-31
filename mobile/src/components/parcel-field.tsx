@@ -14,6 +14,8 @@ import type { components } from "@/lib/schema";
 import { useSession } from "@/lib/session";
 import type { Paginated } from "@/lib/types";
 import { colors, radius } from "@/theme";
+import { ModalFrame } from "@/components/app-frame";
+import { useLayout } from "@/lib/layout";
 
 type Visit = components["schemas"]["FieldVisit"];
 type Attachment = components["schemas"]["Attachment"];
@@ -244,7 +246,8 @@ export function ParcelMedia({ parcelId, label, canAdd, reload }: { parcelId: str
 
 /** Agrandissement d'une photo (les PDF s'ouvrent dans le navigateur, avec la session). */
 function Viewer({ item, onClose }: { item: Attachment | null; onClose: () => void }) {
-  const { width, height } = useWindowDimensions();
+  const { height } = useWindowDimensions();
+  const { width } = useLayout(); // largeur du cadre de l'app
   const { workspace } = useSession();
   const [opening, setOpening] = useState(false);
   const isPdf = item?.content_type === "application/pdf";
@@ -263,6 +266,7 @@ function Viewer({ item, onClose }: { item: Attachment | null; onClose: () => voi
   const size = Math.min(width - 32, height - 200, 900);
   return (
     <Modal visible={!!item} transparent animationType="fade" onRequestClose={onClose}>
+      <ModalFrame>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Fermer">
         {item ? (
           <View style={{ gap: 10, alignItems: "center" }}>
@@ -284,6 +288,7 @@ function Viewer({ item, onClose }: { item: Attachment | null; onClose: () => voi
           <X size={22} color="#fff" />
         </View>
       </Pressable>
+      </ModalFrame>
     </Modal>
   );
 }

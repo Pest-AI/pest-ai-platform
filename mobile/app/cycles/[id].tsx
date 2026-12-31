@@ -1,5 +1,5 @@
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Plus, Route, Scale, Sprout, Wrench } from "lucide-react-native";
+import { ArrowLeft, ListChecks, Plus, Route, Scale, Sprout, Wrench } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Chips } from "@/components/chips";
 import { CycleSoilPreparation } from "@/components/cycle-soil";
 import { DateField } from "@/components/date-field";
-import { Alert, Button, Card, Input, StatusPill, T } from "@/components/ui";
+import { Alert, Button, Card, Field, Input, Section, StatusPill, T } from "@/components/ui";
 import {
   CYCLE_NEXT,
   CYCLE_STATUS,
@@ -255,14 +255,17 @@ export default function CycleScreen() {
           ) : null}
 
           {panel === "operation" ? (
-            <Card style={{ gap: 10 }}>
-              <T style={styles.h2}>Nouvelle opération</T>
-              <Chips label="Type d'opération" options={Object.entries(OPERATION_TYPES) as [string, string][]} value={opType} onChange={setOpType} />
-              <T style={styles.label}>Date</T>
-              <DateField label="Date de l'opération" value={opDate} onChange={setOpDate} max={todayIso()} />
-              <T style={styles.label}>Produit (facultatif)</T>
-              <Input accessibilityLabel="Produit" placeholder="ex. Urée 46 %" value={opProduct} onChangeText={setOpProduct} />
-              <View style={{ flexDirection: "row", gap: 10 }}>
+            <Section Icon={Wrench} title="Nouvelle opération" hint="Travail fait sur la culture : engrais, désherbage, traitement…">
+              <Field first label="Type d'opération">
+                <Chips label="Type d'opération" options={Object.entries(OPERATION_TYPES) as [string, string][]} value={opType} onChange={setOpType} />
+              </Field>
+              <Field label="Date">
+                <DateField label="Date de l'opération" value={opDate} onChange={setOpDate} max={todayIso()} />
+              </Field>
+              <Field label="Produit (facultatif)">
+                <Input accessibilityLabel="Produit" placeholder="ex. Urée 46 %" value={opProduct} onChangeText={setOpProduct} />
+              </Field>
+              <View style={[styles.fieldRow, { flexDirection: "row", gap: 10 }]}>
                 <View style={{ flex: 1, gap: 6 }}>
                   <T style={styles.label}>Quantité</T>
                   <Input accessibilityLabel="Quantité" keyboardType="decimal-pad" value={opQty} onChangeText={setOpQty} />
@@ -272,16 +275,18 @@ export default function CycleScreen() {
                   <Input accessibilityLabel="Unité de la quantité" placeholder="kg, sac, L" value={opUnit} onChangeText={setOpUnit} />
                 </View>
               </View>
-              <Button label="Enregistrer l'opération" icon={<Plus size={18} color="#fff" />} disabled={!opType || !opDate} loading={busy} onPress={addOperation} />
-            </Card>
+              <View style={styles.sectionAction}>
+                <Button label="Enregistrer l'opération" icon={<Plus size={18} color="#fff" />} disabled={!opType || !opDate} loading={busy} onPress={addOperation} />
+              </View>
+            </Section>
           ) : null}
 
           {panel === "harvest" ? (
-            <Card style={{ gap: 10 }}>
-              <T style={styles.h2}>Nouvelle récolte</T>
-              <T style={styles.label}>Date</T>
-              <DateField label="Date de récolte" value={hDate} onChange={setHDate} max={todayIso()} />
-              <View style={{ flexDirection: "row", gap: 10 }}>
+            <Section Icon={Scale} title="Nouvelle récolte" hint="Ce qui a été récolté, en sacs ou en kilos.">
+              <Field first label="Date">
+                <DateField label="Date de récolte" value={hDate} onChange={setHDate} max={todayIso()} />
+              </Field>
+              <View style={[styles.fieldRow, { flexDirection: "row", gap: 10 }]}>
                 <View style={{ flex: 1, gap: 6 }}>
                   <T style={styles.label}>Nombre de sacs</T>
                   <Input accessibilityLabel="Nombre de sacs" keyboardType="decimal-pad" value={bags} onChangeText={setBags} />
@@ -292,20 +297,22 @@ export default function CycleScreen() {
                 </View>
               </View>
               {!bags.trim() ? (
-                <View style={{ gap: 6 }}>
-                  <T style={styles.label}>Ou quantité en kg</T>
+                <Field label="Ou quantité en kg">
                   <Input accessibilityLabel="Quantité récoltée en kg" keyboardType="decimal-pad" value={kg} onChangeText={setKg} />
-                </View>
+                </Field>
               ) : null}
-              <T mono style={{ color: colors.forest }}>{harvestKg > 0 ? `= ${formatKg(harvestKg)}` : ""}</T>
-              <T style={styles.label}>Mesure</T>
-              <Chips label="Mesure" options={Object.entries(MEASUREMENT_METHODS) as [string, string][]} value={method} onChange={(v) => setMethod(v || "declared")} />
-              <Button label="Enregistrer la récolte" icon={<Plus size={18} color="#fff" />} disabled={!(harvestKg > 0) || !hDate} loading={busy} onPress={addHarvest} />
-            </Card>
+              {harvestKg > 0 ? <T mono style={{ color: colors.forest, paddingBottom: 6 }}>= {formatKg(harvestKg)}</T> : null}
+              <Field label="Mesure">
+                <Chips label="Mesure" options={Object.entries(MEASUREMENT_METHODS) as [string, string][]} value={method} onChange={(v) => setMethod(v || "declared")} />
+              </Field>
+              <View style={styles.sectionAction}>
+                <Button label="Enregistrer la récolte" icon={<Plus size={18} color="#fff" />} disabled={!(harvestKg > 0) || !hDate} loading={busy} onPress={addHarvest} />
+              </View>
+            </Section>
           ) : null}
 
-          <Card style={{ gap: 8 }}>
-            <T style={styles.h2}>Opérations</T>
+          <Section Icon={ListChecks} title="Opérations" hint={operations.length ? `${operations.length} enregistrée${operations.length > 1 ? "s" : ""}` : undefined}>
+            <View style={{ gap: 8, paddingVertical: 8 }}>
             {operations.length ? (
               operations.map((o) => (
                 <View key={o.id} style={styles.row}>
@@ -321,9 +328,10 @@ export default function CycleScreen() {
             ) : (
               <T style={{ color: colors.muted }}>Aucune opération.</T>
             )}
-          </Card>
-          <Card style={{ gap: 8 }}>
-            <T style={styles.h2}>Récoltes</T>
+            </View>
+          </Section>
+          <Section Icon={Scale} title="Récoltes" hint={cycle.harvests.length ? `${cycle.harvests.length} enregistrée${cycle.harvests.length > 1 ? "s" : ""}` : undefined}>
+            <View style={{ gap: 8, paddingVertical: 8 }}>
             {cycle.harvests.length ? (
               cycle.harvests.map((h) => (
                 <View key={h.id} style={styles.row}>
@@ -339,7 +347,8 @@ export default function CycleScreen() {
             ) : (
               <T style={{ color: colors.muted }}>Aucune récolte.</T>
             )}
-          </Card>
+            </View>
+          </Section>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -347,6 +356,8 @@ export default function CycleScreen() {
 }
 
 const styles = StyleSheet.create({
+  fieldRow: { paddingVertical: 14, borderTopWidth: 1, borderTopColor: colors.subtle },
+  sectionAction: { paddingTop: 6, paddingBottom: 10 },
   top: { backgroundColor: "transparent", paddingHorizontal: 8, paddingBottom: 12, flexDirection: "row", alignItems: "center", gap: 6 },
   h2: { fontSize: 17, fontWeight: "700" },
   label: { fontSize: 14, fontWeight: "700" },

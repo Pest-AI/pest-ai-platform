@@ -1,8 +1,8 @@
-import { AlertTriangle } from "lucide-react-native";
+import { AlertTriangle, Gauge } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 
 import { Chips } from "@/components/chips";
-import { Card, Input, T } from "@/components/ui";
+import { Card, Field, Input, Section, T } from "@/components/ui";
 import { DEPTHS, type SoilDraft, type SoilParameter, checkSoil } from "@/lib/soil";
 import { colors } from "@/theme";
 
@@ -63,16 +63,14 @@ export function SoilTestForm({
           );
         })}
       </Card>
-      <Card style={{ gap: 12 }}>
-        <View style={{ gap: 6 }}>
-          <T style={styles.label}>Profondeur de la sonde</T>
+      <Section Icon={Gauge} title="La mesure" hint="Comment le kit a été utilisé.">
+        <Field first label="Profondeur de la sonde">
           <Chips label="Profondeur de la sonde" options={DEPTHS} value={value.depth} onChange={(depth) => onChange({ ...value, depth })} clearable />
-        </View>
-        <View style={{ gap: 6 }}>
-          <T style={styles.label}>Modèle du kit (facultatif)</T>
+        </Field>
+        <Field label="Modèle du kit (facultatif)">
           <Input accessibilityLabel="Modèle du kit" placeholder="ex. Testeur 7 en 1" value={value.device} onChangeText={(device) => onChange({ ...value, device })} />
-        </View>
-      </Card>
+        </Field>
+      </Section>
       <T style={{ color: colors.muted, fontSize: 13, lineHeight: 19 }}>
         Plantez la sonde dans un sol humide, à l&apos;écart des bords, et attendez que la valeur se stabilise. Laissez vide ce que le
         kit ne mesure pas.
@@ -84,5 +82,4 @@ export function SoilTestForm({
 const styles = StyleSheet.create({
   row: { gap: 6, paddingVertical: 10 },
   sep: { borderTopWidth: 1, borderTopColor: colors.line },
-  label: { fontSize: 14, fontWeight: "700" },
 });

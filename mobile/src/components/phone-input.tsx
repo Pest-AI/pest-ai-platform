@@ -7,6 +7,7 @@ import { T, fontFor } from "@/components/ui";
 import { COUNTRIES, type Country } from "@/lib/countries";
 import { findCountry, flag, lengthHint } from "@/lib/phone";
 import { colors, radius } from "@/theme";
+import { ModalFrame } from "@/components/app-frame";
 
 function plain(text: string) {
   return text
@@ -87,6 +88,7 @@ export function PhoneInput({
       {hint ? <T style={styles.hint}>{hint}</T> : null}
 
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
+        <ModalFrame>
         <View style={{ flex: 1, backgroundColor: colors.canvas, paddingTop: insets.top + 8 }}>
           <View style={styles.header}>
             <T style={{ fontSize: 20, fontWeight: "700", flex: 1 }} accessibilityRole="header">
@@ -134,6 +136,7 @@ export function PhoneInput({
             ListEmptyComponent={<T style={{ padding: 22, color: colors.muted }}>Aucun pays trouvé.</T>}
           />
         </View>
+        </ModalFrame>
       </Modal>
     </View>
   );

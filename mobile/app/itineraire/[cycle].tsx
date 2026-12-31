@@ -29,6 +29,7 @@ import { formColumn } from "@/lib/layout";
 import { submit as submitOp } from "@/lib/outbox";
 import { useSession } from "@/lib/session";
 import { colors, radius, shadow } from "@/theme";
+import { ModalFrame } from "@/components/app-frame";
 
 const STATE_COLOR: Record<StepView["state"], string> = {
   done: colors.success,
@@ -284,6 +285,7 @@ export default function CycleItineraryScreen() {
       </ScrollView>
 
       <Modal visible={Boolean(current)} transparent animationType="slide" onRequestClose={() => setOpen(null)}>
+        <ModalFrame>
         <Pressable style={styles.scrim} onPress={() => setOpen(null)} accessibilityLabel="Fermer" />
         {current ? (
           <View style={[styles.sheet, { paddingBottom: insets.bottom + 24 }]} accessibilityViewIsModal>
@@ -386,6 +388,7 @@ export default function CycleItineraryScreen() {
             </ScrollView>
           </View>
         ) : null}
+        </ModalFrame>
       </Modal>
     </>
   );

@@ -33,6 +33,7 @@ import type { components } from "@/lib/schema";
 import { useSession } from "@/lib/session";
 import { useSpaceData } from "@/lib/space-data";
 import { colors, radius, shadow } from "@/theme";
+import { ModalFrame } from "@/components/app-frame";
 
 type Item = components["schemas"]["AgendaItem"];
 
@@ -202,6 +203,7 @@ export default function AgendaScreen() {
       </Pressable>
 
       <Modal visible={sheet !== null} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
+        <ModalFrame>
         <Pressable style={styles.scrim} onPress={() => setSheet(null)} accessibilityLabel="Fermer" />
         <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]} accessibilityViewIsModal>
           <View style={styles.grip} />
@@ -236,6 +238,7 @@ export default function AgendaScreen() {
             />
           ) : null}
         </View>
+        </ModalFrame>
       </Modal>
     </View>
   );
