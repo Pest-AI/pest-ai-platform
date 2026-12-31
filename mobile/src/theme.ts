@@ -40,14 +40,15 @@ export const colors = {
 } as const;
 
 /**
- * Polices (2027) : Poppins, livrée avec l'app (licence SIL Open Font License, paquet
- * @expo-google-fonts/poppins), en trois graisses : normale, moyenne (500) et demi-grasse (600 et
- * plus). `T` choisit la bonne famille d'après le `fontWeight` du style.
+ * Polices (2027) : Manrope, livrée avec l'app (licence SIL Open Font License, paquet
+ * @expo-google-fonts/manrope), en quatre graisses : normale, moyenne (500), demi-grasse (600)
+ * et grasse (700 et plus). `T` choisit la bonne famille d'après le `fontWeight` du style.
  */
 export const fonts = {
-  sans: "Poppins_400Regular",
-  medium: "Poppins_500Medium",
-  bold: "Poppins_600SemiBold",
+  sans: "Manrope_400Regular",
+  medium: "Manrope_500Medium",
+  bold: "Manrope_600SemiBold",
+  heavy: "Manrope_700Bold",
   mono: "JetBrainsMono_500Medium",
 } as const;
 

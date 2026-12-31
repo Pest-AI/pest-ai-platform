@@ -1,7 +1,8 @@
 import { JetBrainsMono_500Medium } from "@expo-google-fonts/jetbrains-mono";
-import { Poppins_400Regular } from "@expo-google-fonts/poppins/400Regular";
-import { Poppins_500Medium } from "@expo-google-fonts/poppins/500Medium";
-import { Poppins_600SemiBold } from "@expo-google-fonts/poppins/600SemiBold";
+import { Manrope_400Regular } from "@expo-google-fonts/manrope/400Regular";
+import { Manrope_500Medium } from "@expo-google-fonts/manrope/500Medium";
+import { Manrope_600SemiBold } from "@expo-google-fonts/manrope/600SemiBold";
+import { Manrope_700Bold } from "@expo-google-fonts/manrope/700Bold";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -22,10 +23,11 @@ void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [loaded] = useFonts({
-    // 2027 : Poppins (licence OFL) en trois graisses ; seules celles-ci entrent dans l'app.
-    Poppins_400Regular,
-    Poppins_500Medium,
-    Poppins_600SemiBold,
+    // 2027 : Manrope (licence OFL) en quatre graisses ; seules celles-ci entrent dans l'app.
+    Manrope_400Regular,
+    Manrope_500Medium,
+    Manrope_600SemiBold,
+    Manrope_700Bold,
     JetBrainsMono_500Medium,
   });
   useEffect(() => {
