@@ -253,3 +253,115 @@ export function FieldArt({ kind, size = 40 }: { kind: FieldArtKind; size?: numbe
     </View>
   );
 }
+
+export type CropArtKind = "rice" | "onion" | "tomato" | "maize" | "chili" | "cabbage" | "potato" | "okra" | "sweet_potato";
+
+/** Illustrations des cultures (tuiles de l'enrôlement) : même trait que les raccourcis. */
+export function CropArt({ kind, size = 40 }: { kind: CropArtKind; size?: number }) {
+  return (
+    <View style={{ width: size, height: size }}>
+      <Svg width={size} height={size} viewBox="0 0 64 64" {...hidden}>
+        <G stroke={INK} strokeWidth={2.2} strokeLinejoin="round" strokeLinecap="round">
+          {kind === "rice" ? (
+            <>
+              <Path d="M32 60 C32 44 30 30 24 14" fill="none" />
+              <Path d="M32 60 C33 46 38 34 46 24" fill="none" />
+              {[
+                [24, 14],
+                [22, 22],
+                [27, 20],
+                [25, 29],
+                [30, 27],
+              ].map(([x, y], i) => (
+                <Path key={`a${i}`} d={`M${x} ${y} c-4 -2 -5 -7 -2 -9 c3 2 4 6 2 9 z`} fill="#F2C94C" />
+              ))}
+              {[
+                [46, 24],
+                [42, 30],
+                [47, 32],
+                [40, 38],
+              ].map(([x, y], i) => (
+                <Path key={`b${i}`} d={`M${x} ${y} c4 -2 5 -7 2 -9 c-3 2 -4 6 -2 9 z`} fill="#F2C94C" />
+              ))}
+              <Path d="M32 60 C26 52 16 50 10 52 C16 46 26 48 32 56" fill="#5CC27F" />
+            </>
+          ) : kind === "onion" ? (
+            <>
+              <Path d="M32 22 C16 26 12 38 16 48 C20 56 44 56 48 48 C52 38 48 26 32 22 Z" fill="#A45FBF" />
+              <Path d="M32 24 C26 32 26 46 30 55 M32 24 C38 32 38 46 34 55" fill="none" stroke="#7B3F94" strokeWidth={1.8} />
+              <Path d="M30 22 C28 14 24 8 20 4 M32 22 C32 14 33 8 36 3 M34 22 C37 16 41 12 45 10" fill="none" stroke="#2FA36B" strokeWidth={3} />
+              <Path d="M26 56 L24 60 M32 56 L32 61 M38 56 L40 60" fill="none" />
+            </>
+          ) : kind === "tomato" ? (
+            <>
+              <Circle cx={32} cy={37} r={21} fill="#E5533D" />
+              <Path d="M22 30 C24 26 28 24 31 24" fill="none" stroke="#FFFFFF" strokeWidth={3} />
+              <Path d="M32 18 L28 12 M32 18 L24 20 M32 18 L40 20 M32 18 L36 12" fill="none" stroke="#2FA36B" strokeWidth={3.2} />
+              <Path d="M32 18 L32 8" fill="none" stroke="#2F7A3E" strokeWidth={2.6} />
+            </>
+          ) : kind === "maize" ? (
+            <>
+              <Path d="M32 8 C42 12 44 26 42 40 C40 50 36 56 32 58 C28 56 24 50 22 40 C20 26 22 12 32 8 Z" fill="#FFC83D" />
+              <Path d="M25 20 L39 20 M23 28 L41 28 M23 36 L41 36 M25 44 L39 44 M32 10 L32 56" fill="none" stroke="#D9A000" strokeWidth={1.6} />
+              <Path d="M32 60 C24 54 14 44 12 26 C20 32 26 42 30 52" fill="#5CC27F" />
+              <Path d="M32 60 C40 54 50 44 52 26 C44 32 38 42 34 52" fill="#2FA36B" />
+            </>
+          ) : kind === "chili" ? (
+            <>
+              <Path d="M20 18 C30 20 34 30 36 40 C38 50 46 56 54 58 C40 62 26 56 20 44 C16 36 16 26 20 18 Z" fill="#D9482B" />
+              <Path d="M23 26 C24 34 26 40 30 46" fill="none" stroke="#FFFFFF" strokeWidth={2.6} />
+              <Path d="M20 18 C18 14 20 10 24 9 C26 12 26 16 24 19 Z" fill="#2FA36B" />
+              <Path d="M22 10 C22 6 26 4 30 4" fill="none" stroke="#2F7A3E" strokeWidth={2.6} />
+            </>
+          ) : kind === "cabbage" ? (
+            <>
+              <Circle cx={32} cy={36} r={22} fill="#8CC26A" />
+              <Path d="M32 16 C24 24 22 40 28 56 M32 16 C40 24 42 40 36 56 M14 32 C22 30 28 34 32 40 M50 32 C42 30 36 34 32 40" fill="none" stroke="#4E8F3A" strokeWidth={1.8} />
+            </>
+          ) : kind === "potato" ? (
+            <>
+              <Path d="M14 30 C14 18 30 12 42 16 C54 20 56 36 50 46 C44 56 24 58 16 48 C12 42 14 36 14 30 Z" fill="#C9955C" />
+              <Circle cx={26} cy={28} r={1.8} fill={INK} strokeWidth={0} />
+              <Circle cx={40} cy={26} r={1.8} fill={INK} strokeWidth={0} />
+              <Circle cx={34} cy={42} r={1.8} fill={INK} strokeWidth={0} />
+              <Circle cx={22} cy={42} r={1.5} fill={INK} strokeWidth={0} />
+            </>
+          ) : kind === "okra" ? (
+            <>
+              <Path d="M24 14 C34 18 46 34 52 56 C42 52 26 38 20 22 C19 18 21 15 24 14 Z" fill="#5CC27F" />
+              <Path d="M24 16 C32 28 42 42 50 54" fill="none" stroke="#2F7A3E" strokeWidth={1.8} />
+              <Path d="M22 14 C20 10 18 7 15 6" fill="none" stroke="#2F7A3E" strokeWidth={3} />
+            </>
+          ) : (
+            <>
+              <Path d="M10 36 C14 22 34 16 48 22 C58 26 58 38 50 44 C40 52 18 52 12 44 C10 42 9 39 10 36 Z" fill="#B5527A" />
+              <Path d="M20 34 C28 30 38 30 46 32" fill="none" stroke="#E7A3BE" strokeWidth={2.4} />
+              <Path d="M48 22 C50 16 54 12 58 10" fill="none" stroke="#2F7A3E" strokeWidth={3} />
+            </>
+          )}
+        </G>
+      </Svg>
+    </View>
+  );
+}
+
+/** Tuile d'enrôlement : une illustration de culture à la place d'une icône Lucide. */
+export function cropIcon(kind: CropArtKind) {
+  function CropIcon({ size = 24 }: { size?: number; color?: string; strokeWidth?: number }) {
+    return <CropArt kind={kind} size={size} />;
+  }
+  CropIcon.displayName = `CropIcon(${kind})`;
+  return CropIcon;
+}
+
+/**
+ * Marcheur (relevé du contour) : un personnage qui marche, en SVG (24 × 24, trait blanc),
+ * réutilisé par l'aperçu vectoriel et par le repère de la carte satellite.
+ */
+export const WALKER_PATHS = {
+  head: { cx: 13.5, cy: 4.2, r: 2.3 },
+  hat: "M10.6 3.1 L16.4 3.1",
+  body: "M12.8 7.4 L10.6 13.6",
+  arms: "M12.2 9.4 L15.8 11.6 M12.2 9.4 L8.6 11.2",
+  legs: "M10.6 13.6 L13.6 17.2 L13.4 21.2 M10.6 13.6 L8.4 17.4 L5.8 20.2",
+} as const;

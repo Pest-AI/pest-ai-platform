@@ -12,7 +12,7 @@ import {
   MessageSquare,
   Mic,
   Phone,
-  Printer,
+  Fingerprint,
   Route,
   Share2,
   ShieldCheck,
@@ -28,7 +28,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { IconBox } from "@/components/agent-ui";
 import { ChipPick, IconField, Label, RowCard, Toggle } from "@/components/enrolment/kit";
 import { StepShell } from "@/components/enrolment/step-shell";
-import { QrCode } from "@/components/qr-code";
 import { Alert, T } from "@/components/ui";
 import { VoiceBubble } from "@/components/voice-bubble";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
@@ -504,7 +503,6 @@ function ProducerCard({ done, orgName }: { done: Done; orgName?: string }) {
   const actions = [
     { Icon: MessageSquare, label: "SMS", onPress: () => void Linking.openURL(smsLink(done.phone, text)), off: !done.code || !done.phone },
     { Icon: Share2, label: "Partager", onPress: () => void share(), off: !done.code },
-    { Icon: Printer, label: "Imprimer", onPress: () => web && window.print(), off: !done.code || !web },
   ];
 
   return (
@@ -545,20 +543,25 @@ function ProducerCard({ done, orgName }: { done: Done; orgName?: string }) {
             </View>
           </View>
           {done.code ? (
-            <QrCode value={done.code} size={184} label={`QR code de l'identifiant ${done.code}`} />
-          ) : (
-            <View style={styles.qrWait}>
-              <CloudUpload size={40} color={colors.lineStrong} />
-              <T style={{ color: colors.muted, textAlign: "center", fontWeight: "600" }}>La carte s&apos;affichera après l&apos;envoi, au retour du réseau.</T>
-            </View>
-          )}
-          {done.code ? (
-            <View style={styles.codePill}>
-              <T mono style={{ fontSize: 16, letterSpacing: 1, color: colors.forest }} accessibilityLabel={`Identifiant ${done.code}`}>
+            <View style={styles.codeBox}>
+              <T style={{ fontSize: 13, color: colors.muted }}>Identifiant producteur</T>
+              <T mono style={{ fontSize: 20, letterSpacing: 1, color: colors.forest }} accessibilityLabel={`Identifiant ${done.code}`} selectable>
                 {done.code}
               </T>
             </View>
-          ) : null}
+          ) : (
+            <View style={styles.qrWait}>
+              <CloudUpload size={36} color={colors.lineStrong} />
+              <T style={{ color: colors.muted, textAlign: "center", fontWeight: "500" }}>L&apos;identifiant s&apos;affichera après l&apos;envoi, au retour du réseau.</T>
+            </View>
+          )}
+          {/* Seule la parcelle reçoit un QR code (AgroID) : on invite à l'enrôler tout de suite. */}
+          <View style={styles.nextHint}>
+            <Fingerprint size={20} color={colors.forest} />
+            <T style={{ flex: 1, fontSize: 14, color: colors.ink, lineHeight: 20 }}>
+              Le QR code est donné à chaque parcelle : enrôlez son champ pour créer son AgroID.
+            </T>
+          </View>
         </View>
       </View>
 
@@ -581,7 +584,7 @@ function ProducerCard({ done, orgName }: { done: Done; orgName?: string }) {
           style={({ pressed }) => [styles.gold, pressed && { opacity: 0.85 }]}
         >
           <Route size={24} color={colors.night} strokeWidth={2} />
-          <T style={{ color: colors.night, fontSize: 18, fontWeight: "700" }}>Ajouter sa parcelle</T>
+          <T style={{ color: colors.night, fontSize: 18, fontWeight: "600" }}>Enrôler sa parcelle (AgroID)</T>
         </Pressable>
         <Pressable
           onPress={() => (done.pending ? router.replace("/producteurs") : router.replace({ pathname: "/producteurs/[id]", params: { id: done.id, nouveau: "1" } }))}
@@ -623,7 +626,9 @@ const styles = StyleSheet.create({
   cardBody: { padding: 18, alignItems: "center", gap: 14 },
   avatar: { width: 56, height: 56, borderRadius: 18, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   codePill: { backgroundColor: colors.brand50, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 6 },
-  qrWait: { width: 176, height: 176, alignItems: "center", justifyContent: "center", gap: 10 },
+  qrWait: { alignSelf: "stretch", paddingVertical: 18, alignItems: "center", justifyContent: "center", gap: 10 },
+  codeBox: { alignSelf: "stretch", alignItems: "center", gap: 4, backgroundColor: colors.brand50, borderRadius: 18, paddingVertical: 14 },
+  nextHint: { alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.surface, borderRadius: 16, padding: 12 },
   shareBtn: { width: 56, height: 56, borderRadius: 28, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
   gold: { height: 64, borderRadius: 22, backgroundColor: colors.gold, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
 });
