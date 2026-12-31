@@ -454,8 +454,8 @@ export async function AppShell({
         id="app-sidebar"
         aria-label="Menu"
         className={cn(
-          "fixed inset-y-0 left-0 z-30 hidden w-64 transition-[width] duration-200 group-data-[nav=collapsed]/shell:w-[76px] motion-reduce:transition-none lg:block",
-          console ? "bg-night" : "bg-brand-900",
+          "fixed inset-y-0 left-0 z-30 hidden w-64 transition-[width] duration-200 border-r border-gold/25 group-data-[nav=collapsed]/shell:w-[76px] motion-reduce:transition-none lg:block [&_svg]:text-gold",
+          console ? "bg-night" : "bg-brand-800",
         )}
       >
         <SidebarContent {...sidebarProps} rail />
@@ -464,9 +464,14 @@ export async function AppShell({
       <div className="@container relative overflow-x-clip">
         <header className="sticky top-0 z-20 flex h-16 items-center gap-3 bg-brand-800 px-4 text-white sm:px-6 lg:px-8">
           <SidebarToggle initialCollapsed={collapsed} />
-          <MobileNav dark={console}>
-            <SidebarContent {...sidebarProps} />
-          </MobileNav>
+          <div className="flex items-center gap-1.5 text-gold lg:hidden [&_svg]:text-gold">
+            <MobileNav dark={console}>
+              <SidebarContent {...sidebarProps} />
+            </MobileNav>
+            <span className="text-[13px] font-semibold tracking-wide">
+              Menu
+            </span>
+          </div>
           <div className="flex min-w-0 flex-1">
             {search ? (
               <form
@@ -500,7 +505,7 @@ export async function AppShell({
             }
             className="relative grid size-10 shrink-0 place-items-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/[0.18]"
           >
-            <Bell className="size-[18px]" aria-hidden />
+            <Bell className="size-[20px]" aria-hidden />
             {unread.unread ? (
               <span
                 aria-hidden
