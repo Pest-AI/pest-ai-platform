@@ -170,7 +170,7 @@ function AgentBar({ pathname, bottom, badge, danger }: { pathname: string; botto
         style={styles.tab}
       >
         <View style={[styles.pill, active && styles.pillOn]}>
-          <t.Icon size={24} color={active ? colors.forest : NAV_IDLE} strokeWidth={active ? 2.4 : 2} />
+          <t.Icon size={25} color={active ? colors.forest : NAV_IDLE} strokeWidth={active ? 2.4 : 1.7} fill={active ? colors.brand100 : "none"} />
           {count ? <Badge count={count} danger={danger} /> : null}
         </View>
         <T style={[styles.label, { color: active ? colors.forest : NAV_IDLE, fontWeight: active ? "600" : "500" }]} numberOfLines={1}>
@@ -279,15 +279,15 @@ export function NewSheet({ open, onClose }: { open: boolean; onClose: () => void
 }
 
 /** Icônes et libellés au repos : gris-vert assez soutenu pour le soleil (contraste ≥ 4,5:1). */
-const NAV_IDLE = "#5F6C58";
+const NAV_IDLE = "#5E6662";
 
 const styles = StyleSheet.create({
-  wrap: { backgroundColor: colors.canvas, borderTopWidth: 1, borderTopColor: colors.line, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 6 },
+  wrap: { backgroundColor: colors.canvas, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 6, shadowColor: "#1B1D1C", shadowOpacity: 0.06, shadowRadius: 16, shadowOffset: { width: 0, height: -4 }, elevation: 8 },
   bar: { height: 66, flexDirection: "row", alignItems: "center" },
   tab: { flex: 1, minHeight: 60, alignItems: "center", justifyContent: "center", gap: 3 },
   pill: { width: 56, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  pillOn: { backgroundColor: colors.brand50 },
-  label: { fontSize: 12 },
+  pillOn: {},
+  label: { fontSize: 13 },
   fab: {
     width: 64,
     height: 64,

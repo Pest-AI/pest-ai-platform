@@ -1,6 +1,7 @@
-from drf_spectacular.utils import extend_schema
+from django.contrib.gis.geos import Polygon
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import serializers
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -130,3 +131,67 @@ class ParcelWeatherView(APIView):
             raise NotFound("Parcelle introuvable dans cet espace.")
         w = services.for_point(parcel.centroid)
         return Response(payload(w, services.current(w.cell)))
+
+
+class HereWeatherSerializer(ParcelWeatherSerializer):
+    place = serializers.CharField(
+        help_text="Commune d'une parcelle de l'espace dans la même maille, sinon « Ma position »."
+    )
+
+
+def device_point(params):
+    """Position envoyée par le téléphone, arrondie à 0,1° ; None si absente ou hors limites."""
+    from django.contrib.gis.geos import Point
+
+    try:
+        lat, lon = float(params["lat"]), float(params["lon"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        return None
+    return Point(round(lon, 1), round(lat, 1), srid=4326)
+
+
+class HereWeatherView(APIView):
+    """Météo à la position de l'agent (accueil de l'app, 2027)."""
+
+    permission_classes = [IsAuthenticated, WorkspacePermission]
+    required_permissions = {"GET": "parcels.view"}
+
+    @extend_schema(
+        tags=["météo"],
+        summary="Météo à ma position",
+        description="Même contenu que la météo d'une parcelle, pour la position du téléphone "
+        "(`lat`, `lon`). La position est arrondie à 0,1° (environ 11 km) : seule cette maille "
+        "part vers les services météo, et rien n'est enregistré. `place` : commune d'une "
+        "parcelle de l'espace dans la même maille, sinon « Ma position ».",
+        parameters=[
+            OpenApiParameter("lat", float, required=True, description="Latitude du téléphone."),
+            OpenApiParameter("lon", float, required=True, description="Longitude du téléphone."),
+        ],
+        responses=HereWeatherSerializer,
+    )
+    def get(self, request):
+        ws = request.workspace
+        if ws.kind == PERSONAL:
+            raise NotFound("Météo de l'agent : espace d'une organisation seulement.")
+        point = device_point(request.query_params)
+        if point is None:
+            raise ValidationError({"lat": "Position invalide : lat et lon sont attendus."})
+        w = services.for_point(point)
+        place = ""
+        if w.cell is not None:
+            lat, lon = float(w.cell[0]), float(w.cell[1])
+            near = (
+                selectors.visible_parcels(ws.organization)
+                .filter(
+                    commune__isnull=False,
+                    centroid__within=Polygon.from_bbox(
+                        (lon - 0.05, lat - 0.05, lon + 0.05, lat + 0.05)
+                    ),
+                )
+                .select_related("commune")
+                .first()
+            )
+            place = near.commune.name if near else ""
+        return Response({**payload(w, services.current(w.cell)), "place": place or "Ma position"})

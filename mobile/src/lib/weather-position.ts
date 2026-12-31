@@ -69,3 +69,30 @@ export async function myWeather(api: ApiClient, workspace: string): Promise<Cach
   }
   return cachedGet<MyWeather>(api, "/api/v1/me/weather/", { workspace });
 }
+
+export type HereWeather = components["schemas"]["HereWeather"];
+export type ParcelWeatherData = components["schemas"]["ParcelWeather"];
+
+/**
+ * Accueil de l'agent (2027) : météo à la position du téléphone (`/weather/here/`). Sans
+ * position (refusée, indisponible), météo de la parcelle donnée, sinon rien.
+ */
+export async function agentWeather(
+  api: ApiClient,
+  workspace: string,
+  fallbackParcel: string | null,
+): Promise<{ weather: ParcelWeatherData; place: string; here: boolean; cell: Cell | null } | null> {
+  const cell = await deviceCell();
+  if (cell) {
+    try {
+      const r = await cachedGet<HereWeather>(api, "/api/v1/weather/here/", { workspace, query: cell });
+      return { weather: r.data, place: r.data.place, here: true, cell };
+    } catch (e) {
+      if (!(e instanceof NetworkError)) throw e;
+    }
+  }
+  if (!fallbackParcel) return null;
+  const r = await cachedGet<ParcelWeatherData>(api, `/api/v1/parcels/${fallbackParcel}/weather/`, { workspace });
+  const [lat, lon] = r.data.cell;
+  return { weather: r.data, place: "", here: false, cell: lat !== undefined && lon !== undefined ? { lat, lon } : null };
+}

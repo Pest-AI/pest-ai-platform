@@ -154,3 +154,36 @@ def test_api_et_contexte_du_diagnostic(agent, parcel, make_org, make_member, set
         )
     )
     assert "Météo de la maille (avant l'observation) : 5 derniers jours connus" in prompt
+
+
+def test_meteo_a_ma_position(agent, parcel, make_org, make_member):
+    """Accueil de l'agent (2027) : météo de la maille du téléphone, nom de la commune proche."""
+    from apps.parcels.models import Parcel
+
+    p = Parcel.objects.get(pk=parcel["id"])
+    cell = services.cell_of(p.centroid)
+    WeatherDay.objects.create(
+        cell_lat=cell[0],
+        cell_lon=cell[1],
+        day=TODAY,
+        kind="forecast",
+        source="open_meteo",
+        rain_mm=Decimal("0.0"),
+        tmax_c=Decimal("36.0"),
+        tmin_c=Decimal("20.0"),
+        humidity_pct=Decimal("30.0"),
+        fetched_at=timezone.now(),
+    )
+    lon, lat = p.centroid.x, p.centroid.y  # le téléphone est sur la parcelle
+    res = agent.get(f"/api/v1/weather/here/?lat={lat}&lon={lon}")
+    assert res.status_code == 200, res.json()
+    data = res.json()
+    assert data["available"] is True and data["cell"] == [float(cell[0]), float(cell[1])]
+    assert data["forecast"][0]["tmax_c"] == 36.0
+    assert data["place"] == (p.commune.name if p.commune_id else "Ma position")
+    # Loin de toute parcelle de l'espace : « Ma position ».
+    far = agent.get("/api/v1/weather/here/?lat=14.7&lon=-17.4").json()
+    assert far["place"] == "Ma position"
+    # Position absente ou fausse : refusée.
+    assert agent.get("/api/v1/weather/here/").status_code == 400
+    assert agent.get("/api/v1/weather/here/?lat=200&lon=0").status_code == 400

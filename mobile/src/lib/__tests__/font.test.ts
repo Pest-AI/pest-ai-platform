@@ -1,7 +1,7 @@
 import { fontFor } from "../../components/ui";
 import { fonts } from "../../theme";
 
-describe("fontFor (Manrope, 2027)", () => {
+describe("fontFor (Outfit, 2027)", () => {
   it("prend la demi-grasse pour 600 et la grasse à partir de 700", () => {
     expect(fontFor("700").fontFamily).toContain(fonts.heavy);
     expect(fontFor("bold").fontFamily).toContain(fonts.heavy);
@@ -12,6 +12,9 @@ describe("fontFor (Manrope, 2027)", () => {
     expect(fontFor().fontFamily).toContain(fonts.sans);
     expect(fontFor("400").fontFamily).toContain(fonts.sans);
     expect(fontFor("normal").fontFamily).not.toContain(fonts.bold);
+  });
+  it("prend la graisse légère pour 300", () => {
+    expect(fontFor("300").fontFamily).toContain(fonts.light);
   });
   it("prend la graisse moyenne pour 500", () => {
     expect(fontFor("500").fontFamily).toContain(fonts.medium);

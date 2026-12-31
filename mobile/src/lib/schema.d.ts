@@ -7520,6 +7520,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/weather/here/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Météo à ma position
+         * @description Même contenu que la météo d'une parcelle, pour la position du téléphone (`lat`, `lon`). La position est arrondie à 0,1° (environ 11 km) : seule cette maille part vers les services météo, et rien n'est enregistré. `place` : commune d'une parcelle de l'espace dans la même maille, sinon « Ma position ».
+         */
+        get: operations["weather_here_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspace/": {
         parameters: {
             query?: never;
@@ -10265,6 +10285,25 @@ export interface components {
             /** Format: date-time */
             client_created_at?: string | null;
             audio?: components["schemas"]["VoiceInputRequest"] | null;
+        };
+        HereWeather: {
+            /** @description Faux si la parcelle n'a pas de position. */
+            available: boolean;
+            /** @description [latitude, longitude] */
+            cell: number[];
+            observed: components["schemas"]["WeatherDay"][];
+            forecast: components["schemas"]["WeatherDay"][];
+            forecast_enabled: boolean;
+            summary: components["schemas"]["WeatherSummary"];
+            /** Format: date-time */
+            updated_at: string | null;
+            /** @description Service injoignable au dernier essai. */
+            unavailable: boolean;
+            sources: string[];
+            /** @description Conditions du moment (Open-Meteo, avec l'abonnement). */
+            current: components["schemas"]["CurrentWeather"] | null;
+            /** @description Commune d'une parcelle de l'espace dans la même maille, sinon « Ma position ». */
+            place: string;
         };
         Hotspot: {
             kind: components["schemas"]["HotspotKindEnum"];
@@ -29866,6 +29905,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VisitReferentials"];
+                };
+            };
+        };
+    };
+    weather_here_retrieve: {
+        parameters: {
+            query: {
+                /** @description Latitude du téléphone. */
+                lat: number;
+                /** @description Longitude du téléphone. */
+                lon: number;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HereWeather"];
                 };
             };
         };

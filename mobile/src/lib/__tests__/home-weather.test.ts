@@ -50,3 +50,16 @@ describe("météo de l'accueil", () => {
     expect(greeting(20)).toBe("Bonsoir");
   });
 });
+
+describe("lever et coucher du soleil", () => {
+  const { sunTimes, sunProgress } = require("../home-weather") as typeof import("../home-weather");
+  it("Dakar, 31 décembre : midi solaire vers 13 h 12, journée d'environ 11 h 16 (UTC)", () => {
+    const sun = sunTimes(14.69, -17.45, new Date(Date.UTC(2026, 11, 31, 12)))!;
+    const minutes = (d: Date) => d.getUTCHours() * 60 + d.getUTCMinutes();
+    const noon = (minutes(sun.sunrise) + minutes(sun.sunset)) / 2;
+    expect(Math.abs(noon - (13 * 60 + 12))).toBeLessThanOrEqual(5);
+    expect(Math.abs(minutes(sun.sunset) - minutes(sun.sunrise) - (11 * 60 + 16))).toBeLessThanOrEqual(10);
+    expect(sunProgress(new Date(Date.UTC(2026, 11, 31, 13, 12)), sun)).toBeCloseTo(0.5, 1);
+    expect(sunProgress(new Date(Date.UTC(2026, 11, 31, 3)), sun)).toBe(0);
+  });
+});
