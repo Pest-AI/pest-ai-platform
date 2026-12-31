@@ -16,6 +16,7 @@ import { usePosition } from "@/lib/position";
 import type { components } from "@/lib/schema";
 import { useSession } from "@/lib/session";
 import { store } from "@/lib/storage";
+import { defaultPicked, targetPath, tourKey } from "@/lib/round";
 import { orderStops, tourLength, tourUrl } from "@/lib/tour";
 import { colors, radius, shadow } from "@/theme";
 
@@ -28,14 +29,7 @@ const LEVEL: Record<string, { tone: Tone; color: string }> = {
 };
 const KIND_ICON = { diagnostic: Bug, help: Inbox, itinerary: ListChecks, parcel: Footprints } as const;
 
-/** Écran à ouvrir pour une priorité. */
-export function targetPath(p: Priority): string {
-  const t = p.target;
-  if (t.screen === "diagnostic") return `/diagnostic/${t.id}`;
-  if (t.screen === "conversation") return `/conversation/${t.id}`;
-  if (t.screen === "itinerary") return `/itineraire/${t.id}`;
-  return `/parcelles/${t.id}`;
-}
+export { targetPath };
 
 /**
  * Priorités du jour (lot 19E, maquette « Priorités du jour ») : visites à faire classées par
@@ -50,8 +44,7 @@ export default function PrioritiesScreen() {
   const [offline, setOffline] = useState(false);
   const [picked, setPicked] = useState<string[] | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const day = new Date().toISOString().slice(0, 10);
-  const key = `pestai:tour:${workspace}:${day}`;
+  const key = tourKey(workspace ?? "");
 
   const load = useCallback(async () => {
     if (!workspace) return;
@@ -77,7 +70,7 @@ export default function PrioritiesScreen() {
     void store.get(key).then((saved) => {
       const known = new Set(rows.map((r) => r.id));
       const fromStore = saved ? (JSON.parse(saved) as string[]).filter((id) => known.has(id)) : null;
-      setPicked(fromStore ?? rows.filter((r) => r.level !== "medium" && r.parcel?.centroid).map((r) => r.id));
+      setPicked(fromStore ?? defaultPicked(rows));
     });
   }, [rows, picked, key]);
 
@@ -201,7 +194,7 @@ export default function PrioritiesScreen() {
 
       <View style={[styles.tour, { bottom: insets.bottom + 12 }]}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <T style={{ color: "#fff", fontSize: 16, fontWeight: "700" }}>
+          <T style={{ color: "#fff", fontSize: 15, fontWeight: "700" }} numberOfLines={1}>
             Ma tournée · {tour.count} visite{tour.count > 1 ? "s" : ""}
           </T>
           <T style={{ color: "#A7B7C4", fontSize: 13, fontWeight: "700" }} numberOfLines={1}>
