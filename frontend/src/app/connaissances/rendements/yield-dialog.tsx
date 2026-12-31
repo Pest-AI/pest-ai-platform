@@ -28,10 +28,13 @@ export type YieldOptions = {
   seasons: Choice[];
   sectors: Choice[];
   water_regimes: Choice[];
+  /** ADR-0012 : variétés validées de chaque culture (code = identifiant de la variété). */
+  varieties?: Record<string, Choice[]>;
 };
 
 const BLANK: YieldInput = {
   crop: "",
+  variety: "",
   zone: "vfs",
   sector: "",
   season_type: "",
@@ -195,7 +198,7 @@ export function YieldButton({
               <select
                 id="ry-crop"
                 value={form.crop}
-                onChange={(e) => set({ crop: e.target.value })}
+                onChange={(e) => set({ crop: e.target.value, variety: "" })}
                 className={SELECT}
               >
                 <option value="" disabled>
@@ -208,6 +211,16 @@ export function YieldButton({
                 ))}
               </select>
             </div>
+            {options.varieties?.[form.crop]?.length ? (
+              <Pick
+                id="ry-variety"
+                label="Variété"
+                value={form.variety}
+                onChange={(v) => set({ variety: v })}
+                all="Toutes les variétés"
+                choices={options.varieties[form.crop] ?? []}
+              />
+            ) : null}
             <Pick
               id="ry-season"
               label="Saison"

@@ -13,6 +13,8 @@ export type YieldState = {
 export type YieldInput = {
   id?: string;
   crop: string;
+  /** ADR-0012 : variété (vide : toutes les variétés de la culture). */
+  variety: string;
   zone: string;
   sector: string;
   season_type: string;
@@ -46,6 +48,7 @@ export async function saveReferenceYield(
 ): Promise<YieldState> {
   const body = {
     crop: input.crop.slice(0, 32),
+    variety: UUID.test(input.variety) ? input.variety : null,
     zone: input.zone || null,
     sector: input.sector.slice(0, 16),
     season_type: input.season_type.slice(0, 32),

@@ -1178,7 +1178,7 @@ export interface paths {
         put?: never;
         /**
          * Démarrer un cycle de culture
-         * @description Sur une parcelle de l'espace (lien actif, ou accès personnel), éventuellement une de ses unités, dans une campagne du même espace. L'exploitant par défaut est l'exploitant principal de la parcelle. Un chevauchement avec un autre cycle est accepté et signalé dans `overlaps` (D-17).
+         * @description Sur une parcelle de l'espace (lien actif, ou accès personnel), éventuellement une de ses unités, dans une campagne du même espace. L'exploitant par défaut est l'exploitant principal de la parcelle. Variété obligatoire (ou `variety_unknown`). Un chevauchement est signalé dans `overlaps` (D-17) ; la surface des cycles qui se chevauchent ne dépasse pas celle de la parcelle ou de l'unité, sauf culture associée (`intercropped`) (ADR-0012). Sans date de récolte prévue, elle est calculée.
          */
         post: operations["crop_cycles_create"];
         delete?: never;
@@ -1413,6 +1413,26 @@ export interface paths {
         get: operations["crop_cycles_yield_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crop-cycles/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prévisions d'un cycle avant de l'enregistrer
+         * @description Même corps que la création, rien n'est enregistré (ADR-0012) : date de récolte prévue, surface libre sur la période et rendement prévu (variété, zone, surface). Les erreurs de saisie sont renvoyées comme à la création ; un dépassement de surface est signalé dans `area.exceeds`.
+         */
+        post: operations["crop_cycles_preview_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7946,6 +7966,21 @@ export interface components {
         ArchiveRequest: {
             reason: string;
         };
+        /** @description ADR-0012 : surface occupée sur la période par les autres cycles (hors cultures associées). */
+        AreaUse: {
+            /** Format: double */
+            capacity_m2: number | null;
+            /** Format: double */
+            used_m2: number;
+            /** Format: double */
+            free_m2: number | null;
+            /** Format: double */
+            cycle_m2: number | null;
+            /** @description parcelle ou unité. */
+            scope: string;
+            /** @description La surface du cycle dépasse la surface libre. */
+            exceeds: boolean;
+        };
         /**
          * @description * `owner_operated` - Exploitée par le propriétaire
          *     * `rental` - Location
@@ -9025,6 +9060,10 @@ export interface components {
             readonly previous_crop: components["schemas"]["CropRef"] | null;
             /** @description La saison précédente, la parcelle était en jachère. */
             readonly previous_fallow: boolean;
+            /** @description Semence locale ou variété inconnue du producteur. */
+            readonly variety_unknown: boolean;
+            /** @description Culture associée : partage la surface d'un autre cycle (pas de contrôle). */
+            readonly intercropped: boolean;
             /** Format: decimal */
             readonly total_harvest_kg: string | null;
             readonly is_archived: boolean;
@@ -9070,6 +9109,10 @@ export interface components {
             /** Format: decimal */
             declared_area_m2?: string | null;
             status?: components["schemas"]["CropCycleCreateStatusEnum"];
+            /** @description Semence locale ou variété inconnue (à la place de `variety`). */
+            variety_unknown?: boolean;
+            /** @description Culture associée : partage la surface d'un autre cycle (pas de contrôle). */
+            intercropped?: boolean;
         };
         /**
          * @description * `planned` - planned
@@ -9109,6 +9152,10 @@ export interface components {
             readonly previous_crop: components["schemas"]["CropRef"] | null;
             /** @description La saison précédente, la parcelle était en jachère. */
             readonly previous_fallow: boolean;
+            /** @description Semence locale ou variété inconnue du producteur. */
+            readonly variety_unknown: boolean;
+            /** @description Culture associée : partage la surface d'un autre cycle (pas de contrôle). */
+            readonly intercropped: boolean;
             /** Format: decimal */
             readonly total_harvest_kg: string | null;
             readonly is_archived: boolean;
@@ -9119,8 +9166,9 @@ export interface components {
             readonly updated_at: string;
             readonly operations: components["schemas"]["Operation"][];
             readonly harvests: components["schemas"]["Harvest"][];
-            /** @description D-17 : cycles du même espace qui se chevauchent (signalés, jamais bloqués). */
+            /** @description D-17 : cycles du même espace qui se chevauchent (signalés). */
             readonly overlaps: components["schemas"]["CycleOverlap"][];
+            readonly harvest_forecast: components["schemas"]["HarvestForecast"];
         };
         /**
          * @description * `planned` - Prévu
@@ -9335,6 +9383,12 @@ export interface components {
             alternatives: components["schemas"]["PlanItinerary"][];
             can_check: boolean;
         };
+        /** @description Prévisions d'un cycle avant de l'enregistrer (ADR-0012) : récolte, surface, rendement. */
+        CyclePreview: {
+            harvest_forecast: components["schemas"]["HarvestForecast"];
+            area: components["schemas"]["AreaUse"];
+            yield_estimate: components["schemas"]["CycleYield"];
+        };
         CycleSoilPreparation: {
             status: components["schemas"]["SoilAssessmentStatusEnum"];
             sown: boolean;
@@ -9349,6 +9403,15 @@ export interface components {
             state: string;
             state_label: string;
             reference: components["schemas"]["YieldReferenceRef"] | null;
+            /** @description Base du calcul : reference_variety, variety_sheet, reference_crop (ou vide). */
+            basis: string;
+            basis_label: string;
+            /** Format: double */
+            basis_low_t_ha: number | null;
+            /** Format: double */
+            basis_typical_t_ha: number | null;
+            /** Format: double */
+            basis_high_t_ha: number | null;
             water_regime_label: string;
             /** Format: double */
             area_m2: number | null;
@@ -10137,6 +10200,20 @@ export interface components {
             harvested_area_m2?: string | null;
             measurement_method: components["schemas"]["MeasurementMethodEnum"];
             notes?: string;
+        };
+        /** @description ADR-0012 : fenêtre de récolte prévue (semis + durée de la variété, sinon calendrier). */
+        HarvestForecast: {
+            /** Format: date */
+            date: string | null;
+            /** Format: date */
+            date_from: string | null;
+            /** Format: date */
+            date_to: string | null;
+            /** @description variety, calendar (vide : pas de prévision). */
+            source: string;
+            source_label: string;
+            /** @description sowing (semis fait) ou planned_sowing. */
+            based_on: string;
         };
         Help: {
             /** Format: uuid */
@@ -12840,6 +12917,8 @@ export interface components {
             /** Format: decimal */
             declared_area_m2?: string | null;
             status?: components["schemas"]["CropCycleStatusEnum"];
+            variety_unknown?: boolean;
+            intercropped?: boolean;
         };
         PatchedCurveRequest: {
             /** @description rice, onion, tomato, maize, chili… */
@@ -13157,6 +13236,11 @@ export interface components {
         PatchedReferenceYieldWriteRequest: {
             /** @description rice, onion, tomato, maize, chili… */
             crop?: string;
+            /**
+             * Format: uuid
+             * @description Variété de la culture (vide : toutes les variétés).
+             */
+            variety?: string | null;
             /** @description vfs, niayes… */
             zone?: string | null;
             sector?: string;
@@ -15052,6 +15136,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             crop: components["schemas"]["ItinCropRef"];
+            variety: components["schemas"]["ReferenceYieldVarietyRef"] | null;
             zone: components["schemas"]["ItinZoneRef"] | null;
             sector: string;
             season_type: string;
@@ -15074,9 +15159,19 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
+        ReferenceYieldVarietyRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         ReferenceYieldWriteRequest: {
             /** @description rice, onion, tomato, maize, chili… */
             crop: string;
+            /**
+             * Format: uuid
+             * @description Variété de la culture (vide : toutes les variétés).
+             */
+            variety?: string | null;
             /** @description vfs, niayes… */
             zone?: string | null;
             sector?: string;
@@ -20113,6 +20208,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CycleYield"];
+                };
+            };
+        };
+    };
+    crop_cycles_preview_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CropCycleCreateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CropCycleCreateRequest"];
+                "multipart/form-data": components["schemas"]["CropCycleCreateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CyclePreview"];
                 };
             };
         };

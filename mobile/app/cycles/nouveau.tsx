@@ -1,13 +1,16 @@
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Check } from "lucide-react-native";
+import { ArrowLeft, CalendarClock, Check, Ruler, Scale, TriangleAlert } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
+import { ActivityIndicator } from "react-native";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Chips } from "@/components/chips";
 import { DateField } from "@/components/date-field";
 import { Alert, Button, Card, Input, T } from "@/components/ui";
-import { PLANTING_METHODS, SEED_SOURCES, todayIso } from "@/lib/agriculture";
+import { PLANTING_METHODS, SEED_SOURCES, formatKg, shortDate, todayIso } from "@/lib/agriculture";
+import { type CyclePreview, UNKNOWN_VARIETY, cyclePayload, formatHa } from "@/lib/cycle-preview";
+import { isLocalRef } from "@/lib/outbox";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
 import { type FieldParcel, loadCropReferentials, loadFieldParcel } from "@/lib/field-data";
@@ -38,6 +41,9 @@ export default function NewCycleScreen() {
   const [seed, setSeed] = useState("");
   const [planting, setPlanting] = useState("");
   const [previous, setPrevious] = useState("");
+  const [shared, setShared] = useState<"yes" | "no">("no");
+  const [preview, setPreview] = useState<CyclePreview | null>(null);
+  const [previewing, setPreviewing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,13 +74,52 @@ export default function NewCycleScreen() {
   };
   const units = (parcel?.units ?? []).filter((u) => u.status === "active");
 
+  // ADR-0012 : un seul corps pour l'envoi et pour les prévisions (date de récolte, surface, rendement).
+  const payload = cyclePayload({
+    parcel: parcel?.id ?? parcelle ?? "",
+    crop,
+    variety,
+    hasVarieties: varieties.length > 0,
+    unit,
+    campaign,
+    sown,
+    date,
+    area,
+    seed,
+    planting,
+    previous,
+    intercropped: shared === "yes",
+  });
+  const previewKey = JSON.stringify(payload);
+  useEffect(() => {
+    // Prévisions avec le réseau seulement, et pour une parcelle déjà envoyée.
+    if (!workspace || !crop || !parcel || parcel.pending || isLocalRef(parcel.id)) {
+      setPreview(null);
+      return;
+    }
+    let alive = true;
+    const timer = setTimeout(() => {
+      setPreviewing(true);
+      api
+        .request<CyclePreview>("/api/v1/crop-cycles/preview/", { method: "POST", workspace, body: JSON.parse(previewKey) })
+        .then((r) => alive && setPreview(r))
+        .catch(() => alive && setPreview(null))
+        .finally(() => alive && setPreviewing(false));
+    }, 600);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [workspace, crop, parcel, previewKey]);
+  const exceeds = preview?.area.exceeds ?? false;
+  const needsVariety = varieties.length > 0 && !variety;
+
   if (status !== "signedIn") return <Redirect href="/connexion" />;
   if (!workspace) return <Redirect href="/espaces" />;
 
   async function submit() {
     setError(null);
     setBusy(true);
-    const areaValue = Number(area.replace(",", "."));
     try {
       const cropName = crops.find((c) => c.code === crop)?.name_fr ?? crop;
       const sent = await submitOp(api, {
@@ -82,21 +127,7 @@ export default function NewCycleScreen() {
         entity_type: "crop_cycle",
         params: {},
         label: [cropName, parcel?.agroid || parcel?.local_name || "parcelle en attente d'envoi"].join(" · "),
-        payload: {
-          parcel: parcel?.id ?? parcelle,
-          declared_crop: crop,
-          variety: variety || null,
-          cultivation_unit: unit || null,
-          campaign: campaign || null,
-          status: sown === "yes" ? "in_progress" : "planned",
-          sowing_date: sown === "yes" && date ? date : null,
-          planned_sowing_date: sown === "no" && date ? date : null,
-          declared_area_m2: area.trim() && areaValue > 0 ? areaValue.toFixed(2) : null,
-          seed_source: seed,
-          planting_method: planting,
-          previous_crop: previous && previous !== "fallow" ? previous : null,
-          previous_fallow: previous === "fallow",
-        },
+        payload,
       });
       router.replace({
         pathname: "/cycles/[id]",
@@ -147,8 +178,14 @@ export default function NewCycleScreen() {
           </View>
           {varieties.length ? (
             <View style={{ gap: 6 }}>
-              <T style={styles.label}>Variété (facultatif)</T>
-              <Chips label="Variété" options={varieties.map((v) => [v.id, v.name] as const)} value={variety} onChange={setVariety} clearable />
+              <T style={styles.label}>Variété</T>
+              <Chips
+                label="Variété"
+                options={[...varieties.map((v) => [v.id, v.name] as const), [UNKNOWN_VARIETY, "Locale / inconnue"] as const]}
+                value={variety}
+                onChange={setVariety}
+              />
+              <T style={{ color: colors.muted, fontSize: 13 }}>Elle sert à prévoir la date de récolte et le rendement.</T>
             </View>
           ) : null}
           {units.length ? (
@@ -171,10 +208,64 @@ export default function NewCycleScreen() {
             </View>
           ) : null}
           <View style={{ gap: 6 }}>
-            <T style={styles.label}>Surface cultivée en m² (facultatif)</T>
+            <T style={styles.label}>Surface cultivée en m² (vide : toute la parcelle)</T>
             <Input accessibilityLabel="Surface cultivée en m²" keyboardType="decimal-pad" placeholder="ex. 5000" value={area} onChangeText={setArea} />
           </View>
+          <View style={{ gap: 6 }}>
+            <T style={styles.label}>Culture associée ?</T>
+            <Chips
+              label="Culture associée"
+              options={[["no", "Non"], ["yes", "Oui, partage la surface d'un autre cycle"]] as const}
+              value={shared}
+              onChange={(v) => setShared((v || "no") as "yes" | "no")}
+            />
+          </View>
         </Card>
+
+        {crop && (preview || previewing) ? (
+          <Card style={{ gap: 12, borderColor: exceeds ? colors.danger : colors.line }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <T style={[styles.label, { flex: 1 }]}>Prévisions</T>
+              {previewing ? <ActivityIndicator color={colors.forest} size="small" /> : null}
+            </View>
+            {preview ? (
+              <>
+                {preview.area.capacity_m2 !== null ? (
+                  <PreviewRow
+                    Icon={exceeds ? TriangleAlert : Ruler}
+                    tone={exceeds ? colors.danger : colors.forest}
+                    title={
+                      exceeds
+                        ? `Surface dépassée : il reste ${formatHa(preview.area.free_m2 ?? 0)} libre`
+                        : `Surface libre : ${formatHa(preview.area.free_m2 ?? 0)} sur ${formatHa(preview.area.capacity_m2)}`
+                    }
+                    sub={exceeds ? "Réduisez la surface, ou indiquez une culture associée." : `Ce cycle : ${formatHa(preview.area.cycle_m2 ?? 0)}`}
+                  />
+                ) : null}
+                <PreviewRow
+                  Icon={CalendarClock}
+                  tone={colors.forest}
+                  title={preview.harvest_forecast.date ? `Récolte vers le ${shortDate(preview.harvest_forecast.date)}` : "Date de récolte : pas encore calculable"}
+                  sub={
+                    preview.harvest_forecast.date
+                      ? `Entre le ${shortDate(preview.harvest_forecast.date_from)} et le ${shortDate(preview.harvest_forecast.date_to)} · ${preview.harvest_forecast.source_label}`
+                      : "Indiquez la date de semis (et la variété)."
+                  }
+                />
+                <PreviewRow
+                  Icon={Scale}
+                  tone={colors.forest}
+                  title={preview.yield_estimate.estimate_kg ? `Rendement prévu : ${formatKg(preview.yield_estimate.estimate_kg)}` : "Rendement prévu : pas de référence"}
+                  sub={
+                    preview.yield_estimate.estimate_kg
+                      ? `${formatKg(preview.yield_estimate.low_kg)} à ${formatKg(preview.yield_estimate.high_kg)} · ${preview.yield_estimate.basis_label}`
+                      : "Aucun rendement de référence pour cette culture et cette zone."
+                  }
+                />
+              </>
+            ) : null}
+          </Card>
+        ) : null}
 
         <Card style={{ gap: 12 }}>
           <View style={{ gap: 6 }}>
@@ -191,10 +282,27 @@ export default function NewCycleScreen() {
           </View>
         </Card>
 
-        <Button label="Enregistrer le cycle" icon={<Check size={18} color="#fff" />} disabled={!crop || !sown || (sown === "yes" && !date) || !parcel} loading={busy} onPress={submit} />
+        <Button label="Enregistrer le cycle" icon={<Check size={18} color="#fff" />} disabled={!crop || !sown || (sown === "yes" && !date) || !parcel || needsVariety || exceeds} loading={busy} onPress={submit} />
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
-const styles = StyleSheet.create({ label: { fontSize: 14, fontWeight: "700" } });
+function PreviewRow({ Icon, tone, title, sub }: { Icon: typeof Scale; tone: string; title: string; sub: string }) {
+  return (
+    <View style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
+      <View style={[styles.previewIcon, { backgroundColor: tone === colors.danger ? colors.dangerBg : colors.brand50 }]}>
+        <Icon size={20} color={tone} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <T style={{ fontSize: 15, fontWeight: "600", color: tone === colors.danger ? colors.danger : colors.ink }}>{title}</T>
+        <T style={{ fontSize: 13, color: colors.muted }}>{sub}</T>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  label: { fontSize: 14, fontWeight: "700" },
+  previewIcon: { width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+});

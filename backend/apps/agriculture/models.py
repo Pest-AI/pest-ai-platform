@@ -443,7 +443,9 @@ class PlantingMethod(models.TextChoices):
 class CropCycle(ImmutableFieldsMixin, BaseModel, ArchivableModel, SpaceModel, SyncModel):
     """Culture effectivement pratiquée sur une parcelle (ou une unité) pendant une période.
 
-    D-17 : deux cycles peuvent se chevaucher (cultures associées) ; c'est signalé, jamais bloqué.
+    D-17 (amendée par l'ADR-0012) : deux cycles peuvent se chevaucher ; c'est signalé. Les
+    surfaces des cycles qui se chevauchent ne dépassent pas celle de la parcelle (ou de l'unité),
+    sauf culture associée (`intercropped`).
     """
 
     IMMUTABLE_FIELDS = ("parcel",)
@@ -514,6 +516,14 @@ class CropCycle(ImmutableFieldsMixin, BaseModel, ArchivableModel, SpaceModel, Sy
     previous_fallow = models.BooleanField(
         default=False, help_text="La saison précédente, la parcelle était en jachère."
     )
+    # ADR-0012 : variété obligatoire à la saisie (ou « locale / inconnue ») et cultures associées.
+    variety_unknown = models.BooleanField(
+        default=False, help_text="Semence locale ou variété inconnue du producteur."
+    )
+    intercropped = models.BooleanField(
+        default=False,
+        help_text="Culture associée : partage la surface d'un autre cycle (pas de contrôle).",
+    )
 
     class Meta:
         db_table = "agriculture_crop_cycle"
@@ -550,6 +560,10 @@ class CropCycle(ImmutableFieldsMixin, BaseModel, ArchivableModel, SpaceModel, Sy
             models.CheckConstraint(
                 condition=Q(previous_crop__isnull=True) | Q(previous_fallow=False),
                 name="crop_cycle_previous_crop_or_fallow",
+            ),
+            models.CheckConstraint(
+                condition=Q(variety__isnull=True) | Q(variety_unknown=False),
+                name="crop_cycle_variety_or_unknown",
             ),
         ]
         indexes = [
