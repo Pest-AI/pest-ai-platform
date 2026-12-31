@@ -26,7 +26,7 @@ const WEB_STACK = (family: string) => `${family}, system-ui, sans-serif`;
 export function fontFor(weight?: TextStyle["fontWeight"], mono?: boolean): TextStyle {
   if (mono) return { fontFamily: fonts.mono };
   const n = weight === "bold" ? 700 : weight === undefined || weight === "normal" ? 400 : Number(weight) || 400;
-  const family = n >= 600 ? fonts.bold : n >= 500 ? fonts.medium : fonts.sans;
+  const family = n >= 700 ? fonts.heavy : n >= 600 ? fonts.bold : n >= 500 ? fonts.medium : fonts.sans;
   // Chaque graisse a sa propre famille : jamais de faux gras par-dessus (web comme mobile).
   return { fontFamily: Platform.OS === "web" ? WEB_STACK(family) : family, fontWeight: "normal" };
 }

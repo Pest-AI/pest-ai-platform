@@ -1,11 +1,12 @@
 import { fontFor } from "../../components/ui";
 import { fonts } from "../../theme";
 
-describe("fontFor (Poppins, 2027)", () => {
-  it("prend la famille grasse à partir de 600", () => {
-    expect(fontFor("700").fontFamily).toContain(fonts.bold);
-    expect(fontFor("bold").fontFamily).toContain(fonts.bold);
+describe("fontFor (Manrope, 2027)", () => {
+  it("prend la demi-grasse pour 600 et la grasse à partir de 700", () => {
+    expect(fontFor("700").fontFamily).toContain(fonts.heavy);
+    expect(fontFor("bold").fontFamily).toContain(fonts.heavy);
     expect(fontFor("600").fontFamily).toContain(fonts.bold);
+    expect(fontFor("600").fontFamily).not.toContain(fonts.heavy);
   });
   it("garde la famille normale sinon", () => {
     expect(fontFor().fontFamily).toContain(fonts.sans);
