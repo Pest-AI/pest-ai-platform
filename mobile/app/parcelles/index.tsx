@@ -24,7 +24,7 @@ import { ParcelShape } from "@/components/parcel-shape";
 import { Alert, Button, Input, T } from "@/components/ui";
 import { matchesParcel } from "@/lib/agroid";
 import { type MultiPolygon, distanceM, formatArea, formatDistance } from "@/lib/geo";
-import { pageColumn, useLayout } from "@/lib/layout";
+import { pageColumn } from "@/lib/layout";
 import { type BaseLayer, MAP_FILTERS, type MapFilter, TOUR_FILTERS, type TourFilter, countByFilter, directionsUrl, filterParcels } from "@/lib/map";
 import { isAlert } from "@/components/priority-kind";
 import { useTodayRound } from "@/lib/use-round";
@@ -54,8 +54,6 @@ export default function ParcelsHome() {
   const [base, setBase] = useState<BaseLayer>("plan");
   const [selected, setSelected] = useState<CachedParcel | null>(null);
   const { org, canView, snapshot, syncing, error, sync, now } = useSpaceData();
-  const layout = useLayout();
-  const split = layout.rail;
 
   const all = snapshot?.parcels ?? [];
   // Couches de la tournée du jour (V2) : à visiter (dans l'ordre), alertes, faites aujourd'hui.
@@ -206,7 +204,7 @@ export default function ParcelsHome() {
   );
 
   // ── Carte plein écran (téléphone) ──────────────────────────────────────────
-  if (view === "carte" && !split && hasParcels) {
+  if (view === "carte" && hasParcels) {
     return (
       <View style={{ flex: 1, backgroundColor: "#E6EDD9" }}>
         <ParcelMap
@@ -261,13 +259,13 @@ export default function ParcelsHome() {
               <View style={{ flexDirection: "row", gap: 8 }}>
                 <RoundButton Icon={ScanLine} label="Scanner un AgroID" onPress={() => router.push("/scanner")} />
                 <RoundButton Icon={LocateFixed} label="Trier par distance" onPress={locate} />
-                {!split && hasParcels ? <RoundButton Icon={MapIcon} label="Voir la carte" gold onPress={() => setView("carte")} /> : null}
+                {hasParcels ? <RoundButton Icon={MapIcon} label="Voir la carte" gold onPress={() => setView("carte")} /> : null}
               </View>
             }
           />
         </View>
       </GreenBand>
-      <View style={[pageColumn, { paddingHorizontal: split ? 24 : 20, marginTop: -26, gap: 12 }]}>
+      <View style={[pageColumn, { paddingHorizontal: 20, marginTop: -26, gap: 12 }]}>
         {hasParcels ? <View style={styles.floating}>{search}</View> : null}
         {hasParcels ? chips : null}
         {freshLine}
@@ -286,13 +284,13 @@ export default function ParcelsHome() {
       style={{ flex: 1, backgroundColor: colors.surface }}
       data={hasParcels ? parcels : []}
       keyExtractor={(p) => p.id}
-      ListHeaderComponent={split ? undefined : header}
+      ListHeaderComponent={header}
       ListHeaderComponentStyle={{ marginBottom: 12 }}
       contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
       refreshControl={<RefreshControl refreshing={syncing && Boolean(snapshot)} onRefresh={() => void sync()} tintColor={colors.forest} />}
       ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
       renderItem={({ item }) => (
-        <View style={{ marginHorizontal: split ? 0 : 20 }}>
+        <View style={{ marginHorizontal: 20 }}>
           <ParcelRow parcel={item} fix={fix?.position ?? null} onPress={() => open(item)} />
         </View>
       )}
@@ -324,37 +322,7 @@ export default function ParcelsHome() {
     />
   );
 
-  if (!split) return list;
-  return (
-    <View style={{ flex: 1, backgroundColor: colors.surface }}>
-      {header}
-      <View style={[pageColumn, { flex: 1, flexDirection: "row", gap: 20, paddingHorizontal: 24, paddingTop: 16 }]}>
-        <View style={{ width: layout.kind === "desktop" ? 460 : 380 }}>{list}</View>
-        <View style={{ flex: 1, paddingBottom: 24, gap: 10 }}>
-          {hasParcels ? (
-            <>
-              <View style={{ flex: 1, borderRadius: radius.xl, overflow: "hidden" }}>
-                <ParcelMap
-                  parcels={parcels}
-                  selectedId={selected?.id}
-                  onSelect={setSelected}
-                  position={fix?.position ?? null}
-                  accuracy={fix?.accuracy ?? null}
-                  base={base}
-                  fitKey={fitKey}
-                  labels={labels}
-                />
-                <View style={{ position: "absolute", top: 12, right: 12 }}>
-                  <FloatButton Icon={Layers} label={base === "plan" ? "Passer au satellite" : "Passer au plan"} active={base === "satellite"} onPress={() => setBase(base === "plan" ? "satellite" : "plan")} />
-                </View>
-              </View>
-              {selected ? <ParcelCard parcel={selected} fix={fix?.position ?? null} onOpen={() => open(selected)} onClose={() => setSelected(null)} /> : null}
-            </>
-          ) : null}
-        </View>
-      </View>
-    </View>
-  );
+  return list;
 }
 
 function FloatButton({

@@ -1,5 +1,5 @@
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, CalendarClock, Check, Ruler, Scale, TriangleAlert } from "lucide-react-native";
+import { ArrowLeft, CalendarClock, CalendarDays, Check, History, Ruler, Scale, Sprout, TriangleAlert, Wheat } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator } from "react-native";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Chips } from "@/components/chips";
 import { DateField } from "@/components/date-field";
-import { Alert, Button, Card, Input, T } from "@/components/ui";
+import { Alert, Button, Field, Input, Section, T } from "@/components/ui";
 import { PLANTING_METHODS, SEED_SOURCES, formatKg, shortDate, todayIso } from "@/lib/agriculture";
 import { type CyclePreview, UNKNOWN_VARIETY, cyclePayload, formatHa } from "@/lib/cycle-preview";
 import { isLocalRef } from "@/lib/outbox";
@@ -163,73 +163,66 @@ export default function NewCycleScreen() {
         </View>
         {error ? <Alert>{error}</Alert> : null}
 
-        <Card style={{ gap: 12 }}>
-          <View style={{ gap: 6 }}>
-            <T style={styles.label}>Campagne</T>
+        <Section Icon={Sprout} title="La culture" hint="Ce qui sera semé, et pour quelle campagne.">
+          <Field first label="Campagne">
             {campaigns.length ? (
               <Chips label="Campagne" options={campaigns.map((c) => [c.id, c.name] as const)} value={campaign} onChange={chooseCampaign} clearable />
             ) : (
               <T style={{ color: colors.muted, fontSize: 13 }}>Aucune campagne ouverte : le cycle sera enregistré hors campagne.</T>
             )}
-          </View>
-          <View style={{ gap: 6 }}>
-            <T style={styles.label}>Culture</T>
+          </Field>
+          <Field label="Culture">
             <Chips label="Culture" options={offered.map((c) => [c.code, c.name_fr] as const)} value={crop} onChange={(v) => { setCrop(v); setVariety(""); }} />
-          </View>
+          </Field>
           {varieties.length ? (
-            <View style={{ gap: 6 }}>
-              <T style={styles.label}>Variété</T>
+            <Field label="Variété" hint="Elle sert à prévoir la date de récolte et le rendement.">
               <Chips
                 label="Variété"
                 options={[...varieties.map((v) => [v.id, v.name] as const), [UNKNOWN_VARIETY, "Locale / inconnue"] as const]}
                 value={variety}
                 onChange={setVariety}
               />
-              <T style={{ color: colors.muted, fontSize: 13 }}>Elle sert à prévoir la date de récolte et le rendement.</T>
-            </View>
+            </Field>
           ) : null}
           {units.length ? (
-            <View style={{ gap: 6 }}>
-              <T style={styles.label}>Unité de culture (facultatif)</T>
+            <Field label="Unité de culture (facultatif)">
               <Chips label="Unité de culture" options={units.map((u) => [u.id, u.pending ? `${u.name || "Unité"} (en attente)` : u.name ? `${u.code} · ${u.name}` : u.code] as const)} value={unit} onChange={setUnit} clearable />
-            </View>
+            </Field>
           ) : null}
-        </Card>
+        </Section>
 
-        <Card style={{ gap: 12 }}>
-          <View style={{ gap: 6 }}>
-            <T style={styles.label}>Le semis est-il fait ?</T>
+        <Section Icon={CalendarDays} title="Dates et surface" hint="Quand le semis, et sur quelle partie du champ.">
+          <Field first label="Le semis est-il fait ?">
             <Chips label="Semis fait" options={[["yes", "Oui, semé"], ["no", "Pas encore"]] as const} value={sown} onChange={setSown} />
-          </View>
+          </Field>
           {sown ? (
-            <View style={{ gap: 6 }}>
-              <T style={styles.label}>{sown === "yes" ? "Date de semis" : "Semis prévu le (facultatif)"}</T>
+            <Field label={sown === "yes" ? "Date de semis" : "Semis prévu le (facultatif)"}>
               <DateField label={sown === "yes" ? "Date de semis" : "Date de semis prévue"} value={date} onChange={setDate} max={sown === "yes" ? todayIso() : undefined} />
-            </View>
+            </Field>
           ) : null}
-          <View style={{ gap: 6 }}>
-            <T style={styles.label}>Surface cultivée en m² (vide : toute la parcelle)</T>
+          <Field label="Surface cultivée en m²" hint="Vide : toute la parcelle.">
             <Input accessibilityLabel="Surface cultivée en m²" keyboardType="decimal-pad" placeholder="ex. 5000" value={area} onChangeText={setArea} />
-          </View>
-          <View style={{ gap: 6 }}>
-            <T style={styles.label}>Culture associée ?</T>
+          </Field>
+          <Field label="Culture associée ?" hint="Elle partage la surface d'un autre cycle en cours.">
             <Chips
               label="Culture associée"
-              options={[["no", "Non"], ["yes", "Oui, partage la surface d'un autre cycle"]] as const}
+              options={[["no", "Non"], ["yes", "Oui, culture associée"]] as const}
               value={shared}
               onChange={(v) => setShared((v || "no") as "yes" | "no")}
             />
-          </View>
-        </Card>
+          </Field>
+        </Section>
 
         {crop && (preview || previewing) ? (
-          <Card style={{ gap: 12, borderColor: exceeds ? colors.danger : colors.line }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <T style={[styles.label, { flex: 1 }]}>Prévisions</T>
-              {previewing ? <ActivityIndicator color={colors.forest} size="small" /> : null}
-            </View>
+          <Section
+            Icon={exceeds ? TriangleAlert : CalendarClock}
+            title="Prévisions"
+            hint="Calculées avant d'enregistrer : surface, récolte, rendement."
+            tone={exceeds ? "danger" : "default"}
+            right={previewing ? <ActivityIndicator color={colors.forest} size="small" /> : null}
+          >
             {preview ? (
-              <>
+              <View style={{ gap: 14, paddingVertical: 10 }}>
                 {preview.area.capacity_m2 !== null ? (
                   <PreviewRow
                     Icon={exceeds ? TriangleAlert : Ruler}
@@ -262,25 +255,25 @@ export default function NewCycleScreen() {
                       : "Aucun rendement de référence pour cette culture et cette zone."
                   }
                 />
-              </>
+              </View>
             ) : null}
-          </Card>
+          </Section>
         ) : null}
 
-        <Card style={{ gap: 12 }}>
-          <View style={{ gap: 6 }}>
-            <T style={styles.label}>Semence</T>
+        <Section Icon={Wheat} title="Semence et implantation" hint="Facultatif : d'où vient la graine et comment elle est mise en terre.">
+          <Field first label="Semence">
             <Chips label="Semence" options={Object.entries(SEED_SOURCES) as [string, string][]} value={seed} onChange={setSeed} clearable />
-          </View>
-          <View style={{ gap: 6 }}>
-            <T style={styles.label}>Implantation</T>
+          </Field>
+          <Field label="Implantation">
             <Chips label="Implantation" options={Object.entries(PLANTING_METHODS) as [string, string][]} value={planting} onChange={setPlanting} clearable />
-          </View>
-          <View style={{ gap: 6 }}>
-            <T style={styles.label}>Saison précédente</T>
+          </Field>
+        </Section>
+
+        <Section Icon={History} title="Historique de la parcelle" hint="Facultatif : ce qu'il y avait la saison précédente.">
+          <Field first label="Saison précédente">
             <Chips label="Saison précédente" options={[["fallow", "Jachère"], ...crops.map((c) => [c.code, c.name_fr] as [string, string])]} value={previous} onChange={setPrevious} clearable />
-          </View>
-        </Card>
+          </Field>
+        </Section>
 
         <Button label="Enregistrer le cycle" icon={<Check size={18} color="#fff" />} disabled={!crop || !sown || (sown === "yes" && !date) || !parcel || needsVariety || exceeds} loading={busy} onPress={submit} />
       </ScrollView>

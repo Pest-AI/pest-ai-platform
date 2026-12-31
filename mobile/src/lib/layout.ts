@@ -1,43 +1,52 @@
 /**
- * Mise en page selon l'écran : téléphone, tablette (agents), ordinateur.
- * L'app garde partout les codes d'une app mobile : navigation à icônes, grandes cibles tactiles,
- * contenu en cartes ; sur grand écran, la barre d'onglets devient un rail latéral et le contenu
- * passe en colonnes.
+ * Mise en page selon l'appareil : téléphone, tablette, ordinateur.
+ *
+ * Partout la forme d'une app mobile : barre d'onglets en bas, une seule colonne, grandes cibles
+ * tactiles, contenu en cartes. L'app vit dans un « cadre » centré dont la largeur suit l'appareil :
+ * tout l'écran sur téléphone, une colonne plus large sur tablette (textes un peu plus grands),
+ * une colonne de téléphone sur ordinateur, sur un fond vert très clair.
  */
+import { createContext, useContext } from "react";
 import { useWindowDimensions } from "react-native";
 
+export type DeviceKind = "phone" | "tablet" | "desktop";
+
 export type Layout = {
+  /** Largeur utile : celle du cadre de l'app, pas celle de la fenêtre. */
   width: number;
-  kind: "phone" | "tablet" | "desktop";
-  /** Rail de navigation à gauche (tablette et ordinateur) au lieu de la barre du bas. */
-  rail: boolean;
-  /** Rail avec libellés à côté des icônes (ordinateur). */
-  railExpanded: boolean;
-  /** Colonnes pour les grilles de cartes. */
-  columns: number;
+  kind: DeviceKind;
+  /** Agrandissement des textes (tablette : un peu plus grand, lu à bout de bras). */
+  textScale: number;
 };
 
 export const TABLET_MIN = 700;
 export const DESKTOP_MIN = 1100;
-/** Largeur maximale d'un formulaire ou d'une fiche lue d'une traite. */
+/** Largeur maximale du cadre de l'app selon l'appareil. */
+export const FRAME_MAX: Record<DeviceKind, number> = { phone: Number.POSITIVE_INFINITY, tablet: 760, desktop: 480 };
+/** Largeur maximale d'un formulaire ou d'une fiche lue d'une traite (dans le cadre). */
 export const FORM_MAX = 760;
-/** Largeur maximale des écrans principaux. */
-export const PAGE_MAX = 1240;
+export const PAGE_MAX = 760;
 
-export function layoutFor(width: number): Layout {
-  const kind = width >= DESKTOP_MIN ? "desktop" : width >= TABLET_MIN ? "tablet" : "phone";
+export function kindFor(windowWidth: number): DeviceKind {
+  return windowWidth >= DESKTOP_MIN ? "desktop" : windowWidth >= TABLET_MIN ? "tablet" : "phone";
+}
+
+export function layoutFor(windowWidth: number): Layout {
+  const kind = kindFor(windowWidth);
   return {
-    width,
+    width: Math.min(windowWidth, FRAME_MAX[kind]),
     kind,
-    rail: kind !== "phone",
-    railExpanded: kind === "desktop",
-    columns: kind === "desktop" ? 3 : kind === "tablet" ? 2 : 1,
+    textScale: kind === "tablet" ? 1.08 : 1,
   };
 }
 
+/** Le cadre de l'app (posé à la racine) ; sans cadre, la fenêtre entière. */
+export const FrameContext = createContext<Layout | null>(null);
+
 export function useLayout(): Layout {
+  const framed = useContext(FrameContext);
   const { width } = useWindowDimensions();
-  return layoutFor(width);
+  return framed ?? layoutFor(width);
 }
 
 /** Colonne centrée de formulaire : à étaler dans `contentContainerStyle`. */

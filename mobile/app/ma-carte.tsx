@@ -1,7 +1,7 @@
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
 import { Check, ChevronLeft, ChevronRight, Maximize, Route, Share2, Sprout, X } from "lucide-react-native";
 import { useCallback, useRef, useState } from "react";
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { RoundButton } from "@/components/agent-ui";
@@ -11,13 +11,14 @@ import { T } from "@/components/ui";
 import { hectares } from "@/lib/format";
 import type { Pack } from "@/lib/itinerary";
 import { loadMyFields } from "@/lib/itinerary-data";
-import { formColumn } from "@/lib/layout";
+import { formColumn, useLayout } from "@/lib/layout";
 import type { CachedParcel } from "@/lib/parcel-cache";
 import { initials } from "@/lib/pin";
 import { agroidUrl } from "@/lib/qr";
 import { useSession } from "@/lib/session";
 import { useSpaceData } from "@/lib/space-data";
 import { colors, shadow } from "@/theme";
+import { ModalFrame } from "@/components/app-frame";
 
 /**
  * Ma carte AgroID (lot 20A, maquette « Ma carte AgroID ») : une carte par champ enregistré, avec
@@ -28,7 +29,7 @@ export default function MyCardScreen() {
   const { status, workspace, me } = useSession();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width } = useLayout(); // largeur du cadre de l'app, pas de la fenêtre
   const { snapshot } = useSpaceData();
   const [index, setIndex] = useState(0);
   const [shown, setShown] = useState<CachedParcel | null>(null);
@@ -179,6 +180,7 @@ export default function MyCardScreen() {
       </ScrollView>
 
       <Modal visible={Boolean(shown)} animationType="fade" onRequestClose={() => setShown(null)}>
+        <ModalFrame>
         <Pressable onPress={() => setShown(null)} style={styles.full} accessibilityLabel="Fermer">
           {shown?.agroid ? (
             <>
@@ -191,6 +193,7 @@ export default function MyCardScreen() {
             <X size={26} color={colors.ink} />
           </View>
         </Pressable>
+        </ModalFrame>
       </Modal>
     </View>
   );

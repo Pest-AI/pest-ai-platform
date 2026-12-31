@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Chips } from "@/components/chips";
-import { Card, Input, T } from "@/components/ui";
+import { Field, Input, T } from "@/components/ui";
 import {
   ACCESS_FIELDS,
   FIELD_LABELS,
@@ -17,37 +17,42 @@ import { colors } from "@/theme";
 
 const SCHEMES_WITH_NAME = ["saed_large", "piv", "private"];
 
-function Section({
+/** Section repliable (sol, eau, accès) : même en-tête que les autres sections de l'app. */
+function FoldSection({
   title,
-  icon,
+  Icon,
   filled,
   children,
   defaultOpen,
 }: {
   title: string;
-  icon: React.ReactNode;
+  Icon: typeof Droplets;
   filled: number;
   children: React.ReactNode;
   defaultOpen: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <Card style={{ gap: 12 }}>
+    <View style={styles.section}>
       <Pressable
         onPress={() => setOpen((o) => !o)}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
+        style={[styles.head, open && styles.headOpen]}
       >
-        {icon}
-        <T style={{ flex: 1, fontSize: 16, fontWeight: "700" }} accessibilityRole="header">
-          {title}
-        </T>
-        <T style={{ color: filled ? colors.success : colors.muted, fontSize: 13 }}>{filled ? `${filled} renseigné${filled > 1 ? "s" : ""}` : "Facultatif"}</T>
-        {open ? <ChevronUp size={18} color={colors.muted} /> : <ChevronDown size={18} color={colors.muted} />}
+        <View style={styles.icon}>
+          <Icon size={20} color={colors.forest} strokeWidth={2.1} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <T style={{ fontSize: 18, fontWeight: "600" }} accessibilityRole="header">
+            {title}
+          </T>
+          <T style={{ color: filled ? colors.success : colors.muted, fontSize: 13 }}>{filled ? `${filled} renseigné${filled > 1 ? "s" : ""}` : "Facultatif"}</T>
+        </View>
+        {open ? <ChevronUp size={20} color={colors.muted} /> : <ChevronDown size={20} color={colors.muted} />}
       </Pressable>
-      {open ? children : null}
-    </Card>
+      {open ? <View>{children}</View> : null}
+    </View>
   );
 }
 
@@ -76,9 +81,8 @@ export function SiteForm({
     return <T style={{ color: colors.muted }}>Chargement des listes sol et eau… (réseau requis)</T>;
   }
 
-  const fieldBlock = (field: string) => (
-    <View key={field} style={{ gap: 6 }}>
-      <T style={styles.label}>{FIELD_LABELS[field] ?? field}</T>
+  const fieldBlock = (field: string, i: number) => (
+    <Field key={field} first={i === 0} label={FIELD_LABELS[field] ?? field}>
       <Chips label={FIELD_LABELS[field] ?? field} options={options(refs, field)} value={values[field] ?? ""} onChange={set(field)} clearable />
       {field === "scheme_type" && SCHEMES_WITH_NAME.includes(values.scheme_type ?? "") ? (
         <Input
@@ -88,21 +92,20 @@ export function SiteForm({
           onChangeText={set("scheme_name")}
         />
       ) : null}
-    </View>
+    </Field>
   );
 
   return (
     <View style={{ gap: 12 }}>
-      <Section title="Eau et irrigation" icon={<Droplets size={18} color={colors.forest} />} filled={count(WATER_FIELDS)} defaultOpen={defaultOpen}>
+      <FoldSection title="Eau et irrigation" Icon={Droplets} filled={count(WATER_FIELDS)} defaultOpen={defaultOpen}>
         {WATER_FIELDS.map(fieldBlock)}
-      </Section>
-      <Section title="Sol" icon={<Layers size={18} color={colors.forest} />} filled={count(SOIL_FIELDS)} defaultOpen={defaultOpen}>
+      </FoldSection>
+      <FoldSection title="Sol" Icon={Layers} filled={count(SOIL_FIELDS)} defaultOpen={defaultOpen}>
         {SOIL_FIELDS.map(fieldBlock)}
-      </Section>
-      <Section title="Accès" icon={<Route size={18} color={colors.forest} />} filled={count(ACCESS_FIELDS) + (values.distance_to_village_km ? 1 : 0)} defaultOpen={false}>
+      </FoldSection>
+      <FoldSection title="Accès" Icon={Route} filled={count(ACCESS_FIELDS) + (values.distance_to_village_km ? 1 : 0)} defaultOpen={false}>
         {ACCESS_FIELDS.map(fieldBlock)}
-        <View style={{ gap: 6 }}>
-          <T style={styles.label}>Distance au village (km)</T>
+        <Field label="Distance au village (km)">
           <Input
             accessibilityLabel="Distance au village en kilomètres"
             keyboardType="decimal-pad"
@@ -111,8 +114,8 @@ export function SiteForm({
             onChangeText={set("distance_to_village_km")}
             maxLength={5}
           />
-        </View>
-      </Section>
+        </Field>
+      </FoldSection>
       {anyOther ? (
         <View style={{ gap: 6 }}>
           <T style={styles.label}>Précisez « Autre »</T>
@@ -135,5 +138,9 @@ export function SiteForm({
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: 14, fontWeight: "700" },
+  label: { fontSize: 15, fontWeight: "600" },
+  section: { backgroundColor: colors.canvas, borderRadius: 24, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 16, paddingVertical: 14 },
+  head: { flexDirection: "row", alignItems: "center", gap: 12 },
+  headOpen: { paddingBottom: 14, marginBottom: 4, borderBottomWidth: 1, borderBottomColor: colors.subtle },
+  icon: { width: 40, height: 40, borderRadius: 13, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
 });

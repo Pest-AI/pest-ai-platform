@@ -26,7 +26,7 @@ import { ago } from "@/lib/format";
 import { distanceM, formatDistance } from "@/lib/geo";
 import { todayIso, todo } from "@/lib/itinerary";
 import { loadPack } from "@/lib/itinerary-data";
-import { pageColumn, useLayout } from "@/lib/layout";
+import { pageColumn } from "@/lib/layout";
 import { usePosition } from "@/lib/position";
 import { cachedGet } from "@/lib/offline-cache";
 import { useOutbox } from "@/lib/outbox";
@@ -44,13 +44,11 @@ import { colors, radius } from "@/theme";
 const STEPS = ["Producteur", "Contour", "Foncier", "Sol et eau", "Cultures", "Récapitulatif"];
 
 
-
 const today = () => new Date().toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
 
 export function AgentHome() {
   const { me, workspace } = useSession();
   const router = useRouter();
-  const layout = useLayout();
   const { canCreate, snapshot, syncing, error, sync, now, permissions } = useSpaceData();
   const { ops } = useOutbox();
   const [draft, setDraft] = useState<DraftMeta | null>(null);
@@ -187,7 +185,7 @@ export function AgentHome() {
         </View>
       </GreenBand>
 
-      <View style={[pageColumn, { paddingHorizontal: layout.rail ? 24 : 20, paddingTop: 16, gap: 14 }]}>
+      <View style={[pageColumn, { paddingHorizontal: 20, paddingTop: 16, gap: 14 }]}>
         {problems || waiting ? (
           <Pressable
             onPress={() => router.replace("/envois")}
@@ -202,7 +200,6 @@ export function AgentHome() {
           </Pressable>
         ) : null}
         {offline ? <Alert tone="warning">Sans réseau : tournée de la dernière mise à jour.</Alert> : null}
-
 
         {next ? (
           <>
@@ -402,7 +399,6 @@ export function AgentHome() {
             <ArrowRight size={18} color={colors.forest} />
           </Pressable>
         ) : null}
-
 
         <SyncStrip workspace={workspace as string} />
         <PushCard personal={false} />

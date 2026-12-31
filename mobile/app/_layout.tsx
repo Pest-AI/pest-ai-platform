@@ -7,11 +7,11 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AutoSync } from "@/components/auto-sync";
-import { BottomNav, NavRail } from "@/components/bottom-nav";
+import { AppFrame } from "@/components/app-frame";
+import { BottomNav } from "@/components/bottom-nav";
 import { OfflineBanner } from "@/components/offline-banner";
 import { startMonitoring } from "@/lib/monitoring";
 import { registerServiceWorker } from "@/lib/pwa";
@@ -41,15 +41,12 @@ export default function RootLayout() {
       <SessionProvider>
         <StatusBar style="dark" />
         <AutoSync />
-        {/* Téléphone : barre d'onglets en bas ; tablette et ordinateur : rail à gauche. */}
-        <View style={{ flex: 1, flexDirection: "row", backgroundColor: colors.surface }}>
-          <NavRail />
-          <View style={{ flex: 1 }}>
-            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }} />
-            <OfflineBanner />
-            <BottomNav />
-          </View>
-        </View>
+        {/* Forme d'app mobile partout : cadre centré selon l'appareil, barre d'onglets en bas. */}
+        <AppFrame>
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }} />
+          <OfflineBanner />
+          <BottomNav />
+        </AppFrame>
       </SessionProvider>
     </SafeAreaProvider>
   );

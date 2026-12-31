@@ -1,8 +1,9 @@
+import { CalendarDays, Sprout } from "lucide-react-native";
 import { View } from "react-native";
 
 import { Chips, MultiChips } from "@/components/chips";
 import { DateField } from "@/components/date-field";
-import { Card, T } from "@/components/ui";
+import { Card, Field, Section, T } from "@/components/ui";
 import { SEASONS } from "@/lib/agriculture";
 import { type CropPlan, togglePlan, updatePlan } from "@/lib/crop-intents";
 import { colors } from "@/theme";
@@ -33,8 +34,8 @@ export function CropsStep({
   const name = (code: string) => crops.find((c) => c.code === code)?.name_fr ?? code;
   return (
     <View style={{ gap: 12 }}>
-      <Card style={{ gap: 10 }}>
-        <T style={{ fontSize: 14, fontWeight: "700" }}>Quelles cultures sont prévues ?</T>
+      <Section Icon={Sprout} title="Cultures prévues" hint="Touchez toutes celles qui seront semées.">
+        <Field first label="Quelles cultures sont prévues ?">
         <MultiChips
           label="Cultures prévues"
           options={crops.map((c) => [c.code, c.name_fr] as const)}
@@ -45,11 +46,11 @@ export function CropsStep({
             onChange(next);
           }}
         />
-      </Card>
+        </Field>
+      </Section>
       {value.map((p) => (
-        <Card key={p.crop} style={{ gap: 10 }}>
-          <T style={{ fontSize: 15, fontWeight: "700" }}>{name(p.crop)}</T>
-          <T style={{ color: colors.muted, fontSize: 13 }}>Saison (facultatif)</T>
+        <Section key={p.crop} Icon={CalendarDays} title={name(p.crop)} hint="Facultatif : saison et semis prévus.">
+          <Field first label="Saison">
           <Chips
             label={`Saison pour ${name(p.crop)}`}
             options={SEASON_OPTIONS}
@@ -57,9 +58,11 @@ export function CropsStep({
             onChange={(season) => onChange(updatePlan(value, p.crop, { season }))}
             clearable
           />
-          <T style={{ color: colors.muted, fontSize: 13 }}>Semis prévu, même approximatif (facultatif)</T>
+          </Field>
+          <Field label="Semis prévu" hint="Même approximatif.">
           <DateField label={`Semis prévu pour ${name(p.crop)}`} value={p.sowing} onChange={(sowing) => onChange(updatePlan(value, p.crop, { sowing }))} />
-        </Card>
+          </Field>
+        </Section>
       ))}
     </View>
   );

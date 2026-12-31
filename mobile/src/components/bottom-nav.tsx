@@ -27,13 +27,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { T } from "@/components/ui";
 import { api } from "@/lib/client";
-import { useLayout } from "@/lib/layout";
 import { cachedGet } from "@/lib/offline-cache";
 import { useOutbox } from "@/lib/outbox";
 import { useSession } from "@/lib/session";
 import type { WorkspaceContext } from "@/lib/types";
 import { colors, radius } from "@/theme";
 import { ENROL_ROUTE, visitRoute } from "@/lib/routes";
+import { ModalFrame } from "@/components/app-frame";
 
 /** Menu de la tablette et de l'ordinateur (agent) : mêmes entrées que la barre du téléphone. */
 const TABS = [
@@ -69,10 +69,6 @@ const AGENT_TABS = [
 
 /** Écrans principaux : ils portent la navigation. Les fiches et formulaires s'ouvrent par-dessus. */
 export const TAB_ROUTES: readonly string[] = [...new Set([...TABS.map((t) => t.href), ...AGENT_TABS.map((t) => t.href), ...PRODUCER_TABS.map((t) => t.href)])];
-/** Parcours guidés (plein écran, avec leur propre barre d'étapes) : sans menu latéral. */
-const FLOW_ROUTES = [ENROL_ROUTE, "/visites/nouvelle", "/pesee", "/diagnostic/nouveau", "/maladie", "/demande-aide", "/connexion", "/activer", "/espaces", "/scanner"];
-/** Onglet d'un écran : la fiche d'une parcelle relève de « Parcelles »… */
-const tabOf = (pathname: string) => (TABS as readonly { href: string }[]).find((t) => pathname === t.href || pathname.startsWith(`${t.href}/`))?.href ?? (pathname.startsWith("/cycles") || pathname.startsWith("/visites") ? "/parcelles" : "");
 
 function useNav() {
   const pathname = usePathname();
@@ -84,8 +80,7 @@ function useNav() {
   const signed = status === "signedIn" && Boolean(workspace);
   const visible = signed && TAB_ROUTES.includes(pathname);
   // Tablette et PC : le menu latéral reste sur les fiches ; masqué dans les parcours en étapes.
-  const railVisible = signed && !FLOW_ROUTES.some((r) => pathname.startsWith(r));
-  return { pathname, visible, railVisible, badge: problems || waiting, problems, personal: workspace === "personal" };
+  return { pathname, visible, badge: problems || waiting, problems, personal: workspace === "personal" };
 }
 
 export function Badge({ count, danger }: { count: number; danger: boolean }) {
@@ -96,12 +91,11 @@ export function Badge({ count, danger }: { count: number; danger: boolean }) {
   );
 }
 
-/** Téléphone : barre d'onglets en bas, bouton central « + ». */
+/** Barre d'onglets en bas, bouton central « + » (sur tous les appareils, dans le cadre de l'app). */
 export function BottomNav() {
   const insets = useSafeAreaInsets();
-  const layout = useLayout();
   const { pathname, visible, personal, badge, problems } = useNav();
-  if (!visible || layout.rail) return null;
+  if (!visible) return null;
   if (!personal) return <AgentBar pathname={pathname} bottom={insets.bottom} badge={badge} danger={problems > 0} />;
   return <ProducerBar pathname={pathname} bottom={insets.bottom} />;
 }
@@ -239,6 +233,7 @@ export function NewSheet({ open, onClose }: { open: boolean; onClose: () => void
   const allowed = (c: Choice) => !perms || !c.need || c.need.some((n) => perms.includes(n));
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <ModalFrame>
       <Pressable style={styles.dim} onPress={onClose} accessibilityRole="button" accessibilityLabel="Fermer le menu" />
       <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]} accessibilityViewIsModal>
         <View style={styles.handle} />
@@ -278,80 +273,8 @@ export function NewSheet({ open, onClose }: { open: boolean; onClose: () => void
           <T style={{ color: "#fff", fontSize: 16, fontWeight: "600" }}>Fermer</T>
         </Pressable>
       </View>
+      </ModalFrame>
     </Modal>
-  );
-}
-
-/** Tablette et ordinateur : rail de navigation à gauche (libellés à côté sur ordinateur). */
-export function NavRail() {
-  const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const insets = useSafeAreaInsets();
-  const layout = useLayout();
-  const { pathname, railVisible, badge, problems, personal } = useNav();
-  if (!railVisible || !layout.rail) return null;
-  // Lot 20G : sur grand écran, le producteur a son propre menu (jamais celui de l'agent).
-  const items: readonly { href: string; label: string; Icon: (typeof TABS)[number]["Icon"] }[] = personal ? PRODUCER_TABS : TABS;
-  const cta = personal ? { href: "/maladie", label: "Photo d'une plante", Icon: Camera } : { href: "", label: "Nouveau", Icon: Plus };
-  const current = tabOf(pathname);
-  const wide = layout.railExpanded;
-  return (
-    <View style={[styles.rail, { width: wide ? 232 : 96, paddingTop: insets.top + 20 }]} accessibilityRole="tablist">
-      <View style={[styles.brand, !wide && { justifyContent: "center" }]}>
-        <View style={styles.logo}>
-          <T style={{ color: colors.gold, fontWeight: "700", fontSize: 15 }}>P</T>
-        </View>
-        {wide ? (
-          <T style={{ fontSize: 17, fontWeight: "700", color: colors.forest }}>
-            PEST AI <T style={{ color: colors.leaf, fontSize: 17, fontWeight: "700" }}>Terrain</T>
-          </T>
-        ) : null}
-      </View>
-      <Pressable
-        onPress={() => (cta.href ? router.push(cta.href) : setOpen(true))}
-        accessibilityRole="button"
-        accessibilityLabel={cta.label}
-        style={({ pressed }) => [styles.railCta, !wide && styles.railCtaCompact, pressed && { opacity: 0.9 }]}
-      >
-        <cta.Icon size={22} color="#fff" strokeWidth={2.6} />
-        {wide ? <T style={{ color: "#fff", fontWeight: "600", fontSize: 15 }}>{cta.label}</T> : null}
-      </Pressable>
-      <NewSheet open={open} onClose={() => setOpen(false)} />
-      <View style={{ gap: 4, marginTop: 8 }}>
-        {items.map((t) => {
-          const active = current === t.href;
-          return (
-            <Pressable
-              key={t.href}
-              onPress={() => pathname !== t.href && router.replace(t.href)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-              accessibilityLabel={t.href === "/envois" && badge ? `${t.label}, ${badge} à voir` : t.label}
-              style={({ pressed }) => [
-                styles.railItem,
-                wide ? styles.railItemWide : styles.railItemCompact,
-                active && styles.railItemActive,
-                pressed && !active && { backgroundColor: colors.subtle },
-              ]}
-            >
-              <View>
-                <t.Icon size={22} color={active ? colors.forest : colors.muted} strokeWidth={active ? 2.4 : 1.9} />
-                {t.href === "/envois" && badge ? <Badge count={badge} danger={problems > 0} /> : null}
-              </View>
-              <T
-                style={{
-                  fontSize: wide ? 15 : 11,
-                  color: active ? colors.forest : colors.muted,
-                  fontWeight: active ? "700" : "400",
-                }}
-              >
-                {t.label}
-              </T>
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
   );
 }
 
@@ -393,21 +316,6 @@ const styles = StyleSheet.create({
   moreRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingTop: 2 },
   more: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.line },
   close: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 56, borderRadius: 18, backgroundColor: colors.night },
-  rail: { backgroundColor: colors.canvas, borderRightWidth: 1, borderRightColor: colors.line, paddingHorizontal: 12, gap: 12 },
   brand: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 6, marginBottom: 8 },
   logo: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.forest, alignItems: "center", justifyContent: "center" },
-  railCta: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    height: 52,
-    borderRadius: radius.md,
-    backgroundColor: colors.forest,
-    paddingHorizontal: 16,
-  },
-  railCtaCompact: { justifyContent: "center", paddingHorizontal: 0, width: 56, alignSelf: "center" },
-  railItem: { borderRadius: radius.md, alignItems: "center" },
-  railItemWide: { flexDirection: "row", gap: 12, height: 48, paddingHorizontal: 14 },
-  railItemCompact: { gap: 4, paddingVertical: 10 },
-  railItemActive: { backgroundColor: colors.brand50 },
 });

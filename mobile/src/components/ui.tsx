@@ -17,6 +17,7 @@ import {
 } from "react-native";
 
 import { colors, fonts, radius, shadow } from "@/theme";
+import { useLayout } from "@/lib/layout";
 
 /** Pile de polices sur le web : la police livrée, puis celles du système si elle manque. */
 const WEB_STACK = (family: string) => `${family}, system-ui, sans-serif`;
@@ -32,7 +33,16 @@ export function fontFor(weight?: TextStyle["fontWeight"], mono?: boolean): TextS
 
 export function T({ style, mono, ...props }: TextProps & { mono?: boolean }) {
   const flat = StyleSheet.flatten(style) ?? {};
-  return <Text {...props} style={[{ color: colors.ink }, flat, fontFor(flat.fontWeight, mono)]} />;
+  // Tablette : textes un peu plus grands (lus à bout de bras), sans changer la mise en page.
+  const { textScale } = useLayout();
+  const scaled =
+    textScale !== 1 && typeof flat.fontSize === "number"
+      ? {
+          fontSize: Math.round(flat.fontSize * textScale),
+          ...(typeof flat.lineHeight === "number" ? { lineHeight: Math.round(flat.lineHeight * textScale) } : null),
+        }
+      : null;
+  return <Text {...props} style={[{ color: colors.ink }, flat, scaled, fontFor(flat.fontWeight, mono)]} />;
 }
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
@@ -169,6 +179,10 @@ export function initialsOf(first: string, last: string) {
 }
 
 const styles = StyleSheet.create({
+  section: { backgroundColor: colors.canvas, borderRadius: 24, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 6 },
+  sectionHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: 14, marginBottom: 4, borderBottomWidth: 1, borderBottomColor: colors.subtle },
+  sectionIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
+  question: { gap: 10, paddingVertical: 14, borderTopWidth: 1, borderTopColor: colors.subtle },
   button: {
     minHeight: 56,
     borderRadius: radius.lg,
@@ -210,3 +224,53 @@ const styles = StyleSheet.create({
   pill: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, paddingHorizontal: 10, height: 24 },
   dot: { width: 6, height: 6, borderRadius: 3 },
 });
+
+/**
+ * Section d'un formulaire ou d'une fiche : une carte à elle, un en-tête bien marqué (icône,
+ * titre, phrase d'aide), puis ses questions (`Field`) séparées par un trait fin.
+ */
+export function Section({
+  Icon,
+  title,
+  hint,
+  right,
+  tone = "default",
+  children,
+}: {
+  Icon: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
+  title: string;
+  hint?: string;
+  right?: React.ReactNode;
+  tone?: "default" | "danger";
+  children?: React.ReactNode;
+}) {
+  const danger = tone === "danger";
+  return (
+    <View style={[styles.section, danger && { borderColor: colors.danger }]}>
+      <View style={styles.sectionHead}>
+        <View style={[styles.sectionIcon, danger && { backgroundColor: colors.dangerBg }]}>
+          <Icon size={20} color={danger ? colors.danger : colors.forest} strokeWidth={2.1} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <T style={{ fontSize: 18, fontWeight: "600", color: danger ? colors.danger : colors.ink }} accessibilityRole="header">
+            {title}
+          </T>
+          {hint ? <T style={{ fontSize: 13, color: colors.muted, marginTop: 1 }}>{hint}</T> : null}
+        </View>
+        {right}
+      </View>
+      {children ? <View>{children}</View> : null}
+    </View>
+  );
+}
+
+/** Une question d'une section : libellé, aide facultative, réponse ; trait fin au-dessus sauf la première. */
+export function Field({ label, hint, first, children }: { label: string; hint?: string; first?: boolean; children: React.ReactNode }) {
+  return (
+    <View style={[styles.question, first && { borderTopWidth: 0, paddingTop: 4 }]}>
+      <T style={{ fontSize: 15, fontWeight: "600" }}>{label}</T>
+      {hint ? <T style={{ fontSize: 13, color: colors.muted, marginTop: -4 }}>{hint}</T> : null}
+      {children}
+    </View>
+  );
+}
