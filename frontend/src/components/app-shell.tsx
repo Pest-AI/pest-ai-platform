@@ -590,7 +590,7 @@ export function PageHeader({
   back?: { href: string; label: string };
   overline?: string;
   context?: string;
-  title: string;
+  title: string | React.ReactNode;
   description?: string | React.ReactNode;
   actions?: React.ReactNode;
 }) {
@@ -598,7 +598,7 @@ export function PageHeader({
     <div
       className={cn(
         // Pleine largeur de la colonne (100cqw) malgré le conteneur centré de <main>.
-        "relative mx-[calc((100%-100cqw)/2)] -mt-16 mb-4 rounded-b-[24px] bg-brand-800 sm:mb-6 sm:rounded-b-[36px]",
+        "relative mx-[calc((100%-100cqw)/2)] -mt-16 mb-4 bg-brand-800 sm:mb-6",
         "px-[calc((100cqw-100%)/2)] pt-5 pb-6 sm:pt-6 sm:pb-9",
       )}
     >
