@@ -1,10 +1,10 @@
 import { Redirect } from "expo-router";
-import { AlertTriangle, Check, CloudUpload, Clock, Link2 } from "lucide-react-native";
+import { AlertTriangle, Camera, Check, ClipboardCheck, Clock, CloudOff, CloudUpload, FileText, Footprints, Leaf, Link2, Scale, Sprout, UserPlus } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Alert, Button, Card, T } from "@/components/ui";
+import { Alert, Button, T } from "@/components/ui";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
 import { confirmAction } from "@/lib/confirm";
@@ -43,7 +43,22 @@ const KIND_LABELS: Record<string, string> = {
   itinerary_check: "Étape d'itinéraire",
   parcel_commune: "Commune de la parcelle",
   help_request: "Demande d'aide",
+  producer_consent: "Accords",
+  campaign_enrolment: "Ré-enrôlement",
+  parcel_crop_intent: "Culture prévue",
+  diagnostic_treated: "Traitement",
+  my_observation: "Observation",
+  my_photo: "Photo",
+  my_harvest: "Récolte",
+  my_step: "Étape",
 };
+
+/** Titre d'une saisie : son type, sauf si son libellé le dit déjà (« Accords · Binta Ndiaye »). */
+function titleOf(op: OutboxOp) {
+  const kind = KIND_LABELS[op.entity_type] ?? "Saisie";
+  const head = op.label.toLowerCase().startsWith(kind.toLowerCase()) ? op.label : `${kind} · ${op.label}`;
+  return op.operation === "update" ? `${head} (modification)` : head;
+}
 
 /** Envois : saisies gardées sur le téléphone, envoyées, ou à reprendre. */
 export default function SendsScreen() {
@@ -105,147 +120,189 @@ export default function SendsScreen() {
     );
   }
 
+  const today = new Date().toDateString();
+  const sentToday = sent.filter((o) => o.sent_at && new Date(o.sent_at).toDateString() === today);
+  const sentBefore = sent.filter((o) => !sentToday.includes(o));
+  const waiting = pending.length + problems.length;
+
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.surface }}
-      contentContainerStyle={[formColumn, { paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: insets.bottom + 32, gap: 14 }]}
+      contentContainerStyle={[formColumn, { paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: insets.bottom + 120, gap: 12 }]}
     >
-      <T style={{ fontSize: 28, fontWeight: "700", marginTop: 8 }} accessibilityRole="header">
-        Envois
-      </T>
+      <View style={{ marginTop: 4, marginBottom: 2 }}>
+        <T style={{ fontSize: 30, fontWeight: "600" }} accessibilityRole="header">
+          Envois
+        </T>
+        <T style={{ fontSize: 15, color: colors.muted }}>Tout est gardé sur le téléphone</T>
+      </View>
 
-      <Card style={{ alignItems: "center", paddingVertical: 28, gap: 10 }}>
-        <View style={[styles.statusIcon, pending.length ? { backgroundColor: colors.goldSoft } : null]}>
+      {waiting ? (
+        <View style={[styles.status, { backgroundColor: colors.goldSoft }]}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+            <View style={styles.statusIcon}>
+              {online ? <Clock size={26} color={colors.warning} /> : <CloudOff size={26} color={colors.warning} />}
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T style={{ fontSize: 18, fontWeight: "600", color: colors.warning }}>{online ? "À envoyer" : "Pas de réseau"}</T>
+              <T style={{ fontSize: 15, color: colors.warning }}>
+                {[pending.length ? `${pending.length} en attente` : "", problems.length ? `${problems.length} à reprendre` : ""].filter(Boolean).join(" · ")}
+              </T>
+            </View>
+          </View>
           {pending.length ? (
-            <T style={{ fontSize: 30, fontWeight: "700", color: colors.warning }}>{pending.length}</T>
-          ) : (
-            <Check size={36} color={colors.forest} strokeWidth={2.6} />
-          )}
-        </View>
-        <T style={{ fontSize: 20, fontWeight: "700", textAlign: "center" }}>
-          {pending.length
-            ? `saisie${pending.length > 1 ? "s" : ""} en attente d'envoi`
-            : problems.length
-              ? "Rien en attente d'envoi"
-              : "Tout est envoyé"}
-        </T>
-        <T style={{ color: colors.muted, lineHeight: 20, textAlign: "center", maxWidth: 320 }}>
-          Les saisies faites sans réseau restent sur ce téléphone et partent toutes seules au retour du réseau. Une saisie
-          n&apos;est jamais envoyée deux fois.
-        </T>
-        {pending.length ? (
-          <View style={{ alignSelf: "stretch", marginTop: 6 }}>
             <Button
-              label={syncing ? "Envoi en cours…" : "Envoyer maintenant"}
-              icon={<CloudUpload size={18} color="#fff" />}
+              label={syncing ? "Envoi en cours…" : "Tout envoyer maintenant"}
+              icon={<CloudUpload size={20} color="#fff" />}
               onPress={() => void sendNow()}
               loading={syncing}
               disabled={!online}
             />
+          ) : null}
+          <T style={{ fontSize: 13, color: colors.warning }}>
+            {online ? "Une saisie n'est jamais envoyée deux fois." : "Elles partiront toutes seules au retour du réseau."}
+          </T>
+        </View>
+      ) : (
+        <View style={[styles.status, { backgroundColor: colors.brand50, flexDirection: "row", alignItems: "center", gap: 14 }]}>
+          <View style={[styles.statusIcon, { backgroundColor: colors.success }]}>
+            <Check size={26} color="#fff" strokeWidth={2.8} />
           </View>
-        ) : null}
-        {!online && pending.length ? <T style={{ fontSize: 13, color: colors.warning }}>Hors ligne pour le moment.</T> : null}
-      </Card>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T style={{ fontSize: 18, fontWeight: "600", color: colors.forest }}>Tout est envoyé</T>
+            <T style={{ fontSize: 15, color: colors.muted }}>Rien n&apos;attend sur le téléphone.</T>
+          </View>
+        </View>
+      )}
 
       {message ? <Alert tone={message.tone}>{message.text}</Alert> : null}
 
-      {problems.length ? (
-        <View style={{ gap: 10 }}>
-          <T style={styles.section}>À reprendre</T>
-          {problems.map((op) => (
-            <Card key={op.id} style={{ gap: 10, borderColor: "#F5C2BD" }}>
-              <OpLine op={op} />
-              <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
-                <AlertTriangle size={16} color={colors.danger} style={{ marginTop: 2 }} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <T style={{ color: colors.danger, fontWeight: "700" }}>{problemLabel(op)}</T>
-                  {op.status === "conflict" ? (
-                    <T style={{ color: colors.muted, lineHeight: 20 }}>
-                      Votre changement n&apos;a pas été appliqué pour ne pas écraser celui du bureau. Les deux versions
-                      sont gardées : le gérant de la coopérative choisit la bonne dans le Web OS (Conflits de saisie).
-                    </T>
-                  ) : op.error_code !== "duplicate_candidates" ? (
-                    <T style={{ color: colors.muted, lineHeight: 20 }}>{problemDetail(op)}</T>
-                  ) : null}
-                </View>
-              </View>
-              {op.error_code === "duplicate_candidates" ? (
-                <DuplicateChoices
-                  op={op}
-                  busy={busy === op.id}
-                  online={online}
-                  onAttach={(c) =>
-                    run(op.id, async () => {
-                      await api.request("/api/v1/producers/attach/", {
-                        method: "POST",
-                        workspace,
-                        body: {
-                          producer_id: c.id,
-                          relationship_type: "member",
-                          membership_number: String(op.payload.membership_number ?? ""),
-                        },
-                      });
-                      await replaceWithExisting(op.id, c.id);
-                    })
-                  }
-                  onExisting={(c) => run(op.id, () => replaceWithExisting(op.id, c.id))}
-                  onCreate={() => run(op.id, async () => void (await retryWith(op.id, { confirm_new: true })))}
-                />
-              ) : null}
-              <Button
-                label={op.status === "conflict" ? "Compris, retirer du téléphone" : "Retirer cette saisie"}
-                variant="secondary"
-                onPress={() => void remove(op)}
-              />
-            </Card>
-          ))}
-        </View>
-      ) : null}
+      {problems.length || pending.length ? <T style={styles.section}>À envoyer</T> : null}
 
-      {pending.length ? (
-        <View style={{ gap: 10 }}>
-          <T style={styles.section}>En attente</T>
-          {pending.map((op) => (
-            <Card key={op.id} style={{ gap: 6 }}>
-              <OpLine op={op} />
-            </Card>
-          ))}
+      {problems.map((op) => (
+        <View key={op.id} style={[styles.row, { borderColor: "#F2C4B8", gap: 12, flexDirection: "column", alignItems: "stretch" }]}>
+          <OpLine op={op} />
+          {op.status === "conflict" ? (
+            <T style={{ color: colors.muted, lineHeight: 20 }}>
+              Votre changement n&apos;a pas été appliqué pour ne pas écraser celui du bureau. Les deux versions sont gardées : le
+              gérant de la coopérative choisit la bonne dans le Web OS (Conflits de saisie).
+            </T>
+          ) : op.error_code !== "duplicate_candidates" ? (
+            <T style={{ color: colors.muted, lineHeight: 20 }}>{problemDetail(op)}</T>
+          ) : null}
+          {op.error_code === "duplicate_candidates" ? (
+            <DuplicateChoices
+              op={op}
+              busy={busy === op.id}
+              online={online}
+              onAttach={(c) =>
+                run(op.id, async () => {
+                  await api.request("/api/v1/producers/attach/", {
+                    method: "POST",
+                    workspace,
+                    body: {
+                      producer_id: c.id,
+                      relationship_type: "member",
+                      membership_number: String(op.payload.membership_number ?? ""),
+                    },
+                  });
+                  await replaceWithExisting(op.id, c.id);
+                })
+              }
+              onExisting={(c) => run(op.id, () => replaceWithExisting(op.id, c.id))}
+              onCreate={() => run(op.id, async () => void (await retryWith(op.id, { confirm_new: true })))}
+            />
+          ) : null}
+          <Button
+            label={op.status === "conflict" ? "Compris, retirer du téléphone" : "Retirer cette saisie"}
+            variant="secondary"
+            onPress={() => void remove(op)}
+          />
         </View>
-      ) : null}
+      ))}
 
-      {sent.length ? (
-        <View style={{ gap: 10 }}>
-          <T style={styles.section}>Envoyées (7 derniers jours)</T>
-          {sent.map((op) => (
-            <Card key={op.id} style={{ gap: 6 }}>
-              <OpLine op={op} />
-            </Card>
-          ))}
+      {pending.map((op) => (
+        <View key={op.id} style={styles.row}>
+          <OpLine op={op} />
         </View>
-      ) : null}
+      ))}
+
+      {sentToday.length ? <T style={styles.section}>Envoyé aujourd&apos;hui</T> : null}
+      {sentToday.map((op) => (
+        <View key={op.id} style={styles.row}>
+          <OpLine op={op} />
+        </View>
+      ))}
+
+      {sentBefore.length ? <T style={styles.section}>Envoyé ces derniers jours</T> : null}
+      {sentBefore.map((op) => (
+        <View key={op.id} style={styles.row}>
+          <OpLine op={op} />
+        </View>
+      ))}
     </ScrollView>
   );
 }
 
+const KIND_ICONS: Record<string, typeof Check> = {
+  producer: UserPlus,
+  producer_consent: UserPlus,
+  parcel: Footprints,
+  visit: ClipboardCheck,
+  harvest: Scale,
+  my_harvest: Scale,
+  attachment: Camera,
+  diagnostic: Leaf,
+  diagnostic_crop: Leaf,
+  crop_cycle: Sprout,
+  crop_operation: Sprout,
+  itinerary_check: Sprout,
+};
+
+const hhmm = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "");
+
 function OpLine({ op }: { op: OutboxOp }) {
   const result = (op.result ?? {}) as { agroid?: string; producer_code?: string; code?: string };
   const ref = op.status === "applied" ? result.agroid || result.producer_code || result.code : null;
-  const Icon = op.status === "applied" ? Check : op.status === "pending" ? Clock : AlertTriangle;
-  const tone = op.status === "applied" ? colors.success : op.status === "pending" ? colors.muted : colors.danger;
+  const Icon = KIND_ICONS[op.entity_type] ?? FileText;
+  const tone =
+    op.status === "applied"
+      ? { fg: colors.forest, bg: colors.brand50 }
+      : op.status === "pending"
+        ? { fg: colors.warning, bg: colors.goldSoft }
+        : { fg: colors.danger, bg: colors.dangerBg };
+  const sub =
+    op.status === "applied"
+      ? `Envoyé${op.sent_at ? ` à ${hhmm(op.sent_at)}` : ""}`
+      : op.status === "pending"
+        ? `En attente · saisie ${freshness(op.client_created_at)}`
+        : problemLabel(op);
   return (
-    <View style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
-      <Icon size={18} color={tone} style={{ marginTop: 2 }} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <T style={{ fontSize: 12, color: colors.muted }}>
-          {KIND_LABELS[op.entity_type] ?? op.entity_type}
-          {op.operation === "update" ? " · modification" : ""} · saisie {freshness(op.client_created_at)}
+    <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
+      <View style={[styles.kind, { backgroundColor: tone.bg }]}>
+        <Icon size={24} color={tone.fg} strokeWidth={2} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <T style={{ fontSize: 16, fontWeight: "600" }} numberOfLines={2}>
+          {titleOf(op)}
         </T>
-        <T style={{ fontWeight: "700" }}>{op.label}</T>
+        <T style={{ fontSize: 14, color: op.status === "rejected" || op.status === "conflict" ? colors.danger : colors.muted }} numberOfLines={2}>
+          {sub}
+        </T>
         {ref ? (
           <T mono style={{ fontSize: 13, color: colors.forest }}>
             {ref}
           </T>
         ) : null}
+      </View>
+      <View style={[styles.badge, { backgroundColor: op.status === "applied" ? colors.success : tone.bg }]}>
+        {op.status === "applied" ? (
+          <Check size={16} color="#fff" strokeWidth={3} />
+        ) : op.status === "pending" ? (
+          <Clock size={16} color={colors.warning} />
+        ) : (
+          <AlertTriangle size={16} color={colors.danger} />
+        )}
       </View>
     </View>
   );
@@ -301,7 +358,11 @@ function DuplicateChoices({
 }
 
 const styles = StyleSheet.create({
-  statusIcon: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
-  section: { fontSize: 13, fontWeight: "700", color: colors.muted, textTransform: "uppercase", letterSpacing: 0.6 },
+  status: { borderRadius: 24, padding: 16, gap: 14 },
+  statusIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center" },
+  section: { fontSize: 17, fontWeight: "600", marginTop: 6 },
+  row: { backgroundColor: colors.canvas, borderRadius: 20, borderWidth: 1, borderColor: colors.line, padding: 14 },
+  kind: { width: 48, height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  badge: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
   candidate: { flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: radius.sm, backgroundColor: colors.subtle },
 });
