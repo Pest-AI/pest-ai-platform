@@ -1,6 +1,6 @@
 import * as Linking from "expo-linking";
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Camera, ChevronRight, ClipboardCheck, Phone, CloudOff, Droplets, Fingerprint, FlaskConical, Gauge, ListChecks, Navigation, Ruler, ShieldCheck, Sprout, TriangleAlert, UserRound } from "lucide-react-native";
+import { ArrowLeft, Camera, ChevronRight, ClipboardCheck, Phone, Scale, CloudOff, Droplets, Fingerprint, FlaskConical, Gauge, ListChecks, Navigation, Ruler, ShieldCheck, Sprout, TriangleAlert, UserRound } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Svg, { Circle as Ring } from "react-native-svg";
@@ -23,6 +23,7 @@ import { CAPTURE_LABELS, PARCEL_STATUS_LABELS, STATUS_TONES, VALIDATION_LABELS }
 import { type CachedParcel, freshness, loadSnapshot } from "@/lib/parcel-cache";
 import { useSession } from "@/lib/session";
 import { useTodayRound } from "@/lib/use-round";
+import { canWeigh } from "@/lib/weighing";
 import { kindOf } from "@/components/priority-kind";
 import { formatSoilValue } from "@/lib/soil";
 import { FIELD_LABELS, SOIL_FIELDS, WATER_FIELDS, labelOf, useSiteReferentials } from "@/lib/site";
@@ -150,6 +151,9 @@ export default function ParcelScreen() {
       ? { label: "Diagnostic", Icon: Camera, go: () => router.push({ pathname: "/diagnostic/nouveau", params: { parcelle: id ?? "" } }) }
       : null,
     canEdit && open ? { label: "Sol", Icon: Gauge, go: () => router.push({ pathname: "/parcelles/mesure-sol", params: { id: id ?? "", agroid: agroid ?? "", nom: name ?? "" } }) } : null,
+    canStartCycle && open && (cycles ?? []).some((c) => canWeigh(c.status) && !c.is_archived)
+      ? { label: "Pesée", Icon: Scale, go: () => router.push({ pathname: "/pesee", params: { parcelle: id ?? "" } }) }
+      : null,
     canStartCycle ? { label: "Itinéraire", Icon: ListChecks, go: () => router.push({ pathname: "/itineraire", params: { parcelle: id ?? "" } }) } : null,
   ].filter(Boolean) as { label: string; Icon: typeof Camera; go: () => void }[];
 

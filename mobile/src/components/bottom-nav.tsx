@@ -16,6 +16,7 @@ import {
   ScanLine,
   Sprout,
   UserCheck,
+  Scale,
   UserPlus,
   Users,
   X,
@@ -69,7 +70,7 @@ const AGENT_TABS = [
 /** Écrans principaux : ils portent la navigation. Les fiches et formulaires s'ouvrent par-dessus. */
 export const TAB_ROUTES: readonly string[] = [...new Set([...TABS.map((t) => t.href), ...AGENT_TABS.map((t) => t.href), ...PRODUCER_TABS.map((t) => t.href)])];
 /** Parcours guidés (plein écran, avec leur propre barre d'étapes) : sans menu latéral. */
-const FLOW_ROUTES = [ENROL_ROUTE, "/visites/nouvelle", "/diagnostic/nouveau", "/maladie", "/demande-aide", "/connexion", "/activer", "/espaces", "/scanner"];
+const FLOW_ROUTES = [ENROL_ROUTE, "/visites/nouvelle", "/pesee", "/diagnostic/nouveau", "/maladie", "/demande-aide", "/connexion", "/activer", "/espaces", "/scanner"];
 /** Onglet d'un écran : la fiche d'une parcelle relève de « Parcelles »… */
 const tabOf = (pathname: string) => (TABS as readonly { href: string }[]).find((t) => pathname === t.href || pathname.startsWith(`${t.href}/`))?.href ?? (pathname.startsWith("/cycles") || pathname.startsWith("/visites") ? "/parcelles" : "");
 
@@ -233,6 +234,7 @@ export function NewSheet({ open, onClose }: { open: boolean; onClose: () => void
     { key: "scan", Icon: ScanLine, label: "Scanner", hint: "", go: go("/scanner"), need: ["parcels.view"] },
     { key: "reen", Icon: UserCheck, label: "Ré-enrôlement", hint: "", go: go("/reenrolement"), need: ["producers.create"] },
     { key: "iti", Icon: ListChecks, label: "Itinéraires", hint: "", go: go("/itineraire"), need: ["crop_cycles.manage"] },
+    { key: "pes", Icon: Scale, label: "Pesée", hint: "", go: go("/pesee"), need: ["crop_cycles.manage"] },
   ];
   const allowed = (c: Choice) => !perms || !c.need || c.need.some((n) => perms.includes(n));
   return (

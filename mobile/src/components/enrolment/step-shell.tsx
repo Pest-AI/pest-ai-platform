@@ -85,12 +85,12 @@ export function StepShell({
               accessibilityValue={{ min: 1, max: steps.length, now: step + 1 }}
             >
               {steps.map((s, i) => (
-                <View key={s} style={[styles.segment, i <= step && { backgroundColor: colors.gold }]} />
+                <View key={s} style={[styles.segment, i <= step && { backgroundColor: colors.lime }]} />
               ))}
             </View>
           ) : null}
           <View style={styles.titleRow}>
-            {Icon ? <Icon size={26} color={colors.gold} strokeWidth={2} /> : null}
+            {Icon ? <Icon size={26} color={colors.lime} strokeWidth={2} /> : null}
             <T style={styles.title} accessibilityRole="header" numberOfLines={2}>
               {title}
             </T>
