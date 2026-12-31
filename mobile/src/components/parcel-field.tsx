@@ -1,9 +1,10 @@
 import { useRouter } from "expo-router";
-import { Camera, ClipboardList, CloudUpload, FileText, FlaskConical, Images, Leaf, X } from "lucide-react-native";
+import { Camera, ClipboardList, CloudUpload, FileText, FlaskConical, Leaf, X } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 
 import { RemoteImage } from "@/components/photos";
+import { CardHead } from "@/components/sheet-ui";
 import { T } from "@/components/ui";
 import { NetworkError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
@@ -64,11 +65,7 @@ export function ParcelVisits({ parcelId, canCreate, reload }: { parcelId: string
 
   return (
     <View style={styles.card}>
-      <View style={styles.head}>
-        <ClipboardList size={18} color={colors.forest} />
-        <T style={[styles.h2, { flex: 1 }]}>Visites</T>
-        {count > 3 ? <T style={styles.meta}>{count} visites</T> : null}
-      </View>
+      <CardHead art="notes" title="Visites" hint={count > 3 ? `${count} visites` : null} />
       {waiting ? (
         <View style={styles.waiting}>
           <CloudUpload size={16} color={colors.warning} />
@@ -193,11 +190,7 @@ export function ParcelMedia({ parcelId, label, canAdd, reload }: { parcelId: str
 
   return (
     <View style={styles.card}>
-      <View style={styles.head}>
-        <Images size={18} color={colors.forest} />
-        <T style={[styles.h2, { flex: 1 }]}>Photos et documents</T>
-        {items?.length ? <T style={styles.meta}>{items.length}</T> : null}
-      </View>
+      <CardHead art="camera" title="Photos et documents" hint={items?.length ? `${items.length} fichier${items.length > 1 ? "s" : ""}` : null} />
       {waiting ? (
         <View style={styles.waiting}>
           <CloudUpload size={16} color={colors.warning} />
@@ -294,7 +287,7 @@ function Viewer({ item, onClose }: { item: Attachment | null; onClose: () => voi
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.canvas, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: 16 },
+  card: { backgroundColor: colors.canvas, borderRadius: 24, padding: 18, shadowColor: "#1B1D1C", shadowOpacity: 0.06, shadowRadius: 16, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
   head: { flexDirection: "row", alignItems: "center", gap: 8 },
   h2: { fontSize: 17, fontWeight: "700" },
   meta: { color: colors.muted, fontSize: 13 },
@@ -308,7 +301,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.forest,
-    borderRadius: radius.md,
+    borderRadius: 25,
+    minHeight: 50,
     paddingVertical: 12,
     marginTop: 14,
   },
@@ -317,9 +311,9 @@ const styles = StyleSheet.create({
     gap: 8,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1.5,
-    borderColor: colors.forest,
-    borderRadius: radius.md,
+    backgroundColor: colors.brand50,
+    borderRadius: 25,
+    minHeight: 50,
     paddingVertical: 12,
     paddingHorizontal: 12,
     marginTop: 10,

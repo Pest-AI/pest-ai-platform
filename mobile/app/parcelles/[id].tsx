@@ -1,15 +1,20 @@
 import * as Linking from "expo-linking";
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Camera, ChevronRight, ClipboardCheck, Phone, Scale, CloudOff, Droplets, Fingerprint, FlaskConical, Gauge, ListChecks, Navigation, Ruler, ShieldCheck, Sprout, TriangleAlert, UserRound } from "lucide-react-native";
+import { ArrowLeft, ChevronRight, ClipboardCheck, CloudOff, Fingerprint, MapPin, Navigation, Phone, QrCode as QrIcon, TriangleAlert, X } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Svg, { Circle as Ring } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ParcelMedia, ParcelVisits } from "@/components/parcel-field";
 import { ParcelMap } from "@/components/parcel-map";
 import { QrCode } from "@/components/qr-code";
-import { Alert, StatusPill, T } from "@/components/ui";
+import { Alert, StatusPill, T, initialsOf } from "@/components/ui";
+import { FieldArt, type FieldArtKind } from "@/components/home-art";
+import { Pill } from "@/components/agent-ui";
+import { CardHead, EmptyLine, HeadLink, KeyValue, SheetButton, SheetCard } from "@/components/sheet-ui";
+import { classOf, cropPalette, formatIndex } from "@/lib/vegetation";
+import { useVegetation } from "@/lib/vegetation";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
 import { CommunePicker } from "@/components/commune-picker";
@@ -29,7 +34,7 @@ import { formatSoilValue } from "@/lib/soil";
 import { FIELD_LABELS, SOIL_FIELDS, WATER_FIELDS, labelOf, useSiteReferentials } from "@/lib/site";
 import type { components } from "@/lib/schema";
 import { formColumn } from "@/lib/layout";
-import { colors, radius, shadow } from "@/theme";
+import { colors, shadow } from "@/theme";
 
 type Detail = components["schemas"]["ParcelDetail"];
 type CycleRow = components["schemas"]["CropCycle"];
@@ -108,6 +113,8 @@ export default function ParcelScreen() {
   // App agent V2 : ce qui est attendu aujourd'hui sur cette parcelle, dit en clair en haut de la fiche.
   const { rows: todayRows } = useTodayRound(workspace);
   const prio = todayRows?.find((r) => r.parcel?.id === id) ?? null;
+  const vegetation = useVegetation(workspace);
+  const [qrOpen, setQrOpen] = useState(false);
 
   if (status === "signedOut") return <Redirect href="/connexion" />;
   if (!workspace) return <Redirect href="/espaces" />;
@@ -146,16 +153,16 @@ export default function ParcelScreen() {
   const has = (...codes: string[]) => codes.some((c) => perms.includes(c));
   const open = parcelStatus !== "retired";
   const actions = [
-    open && has("visits.create") ? { label: "Visite", Icon: ClipboardCheck, go: () => router.push({ pathname: "/visites/nouvelle", params: { parcelle: id ?? "" } }) } : null,
+    open && has("visits.create") ? { label: "Visite", art: "visit" as const, go: () => router.push({ pathname: "/visites/nouvelle", params: { parcelle: id ?? "" } }) } : null,
     open && has("diagnostics.request", "personal.diagnostics.request")
-      ? { label: "Diagnostic", Icon: Camera, go: () => router.push({ pathname: "/diagnostic/nouveau", params: { parcelle: id ?? "" } }) }
+      ? { label: "Diagnostic", art: "diag" as const, go: () => router.push({ pathname: "/diagnostic/nouveau", params: { parcelle: id ?? "" } }) }
       : null,
-    canEdit && open ? { label: "Sol", Icon: Gauge, go: () => router.push({ pathname: "/parcelles/mesure-sol", params: { id: id ?? "", agroid: agroid ?? "", nom: name ?? "" } }) } : null,
+    canEdit && open ? { label: "Sol", art: "soil" as const, go: () => router.push({ pathname: "/parcelles/mesure-sol", params: { id: id ?? "", agroid: agroid ?? "", nom: name ?? "" } }) } : null,
     canStartCycle && open && (cycles ?? []).some((c) => canWeigh(c.status) && !c.is_archived)
-      ? { label: "Pesée", Icon: Scale, go: () => router.push({ pathname: "/pesee", params: { parcelle: id ?? "" } }) }
+      ? { label: "Pesée", art: "weigh" as const, go: () => router.push({ pathname: "/pesee", params: { parcelle: id ?? "" } }) }
       : null,
-    canStartCycle ? { label: "Itinéraire", Icon: ListChecks, go: () => router.push({ pathname: "/itineraire", params: { parcelle: id ?? "" } }) } : null,
-  ].filter(Boolean) as { label: string; Icon: typeof Camera; go: () => void }[];
+    canStartCycle ? { label: "Étapes", art: "route" as const, go: () => router.push({ pathname: "/itineraire", params: { parcelle: id ?? "" } }) } : null,
+  ].filter(Boolean) as { label: string; art: FieldArtKind; go: () => void }[];
 
   const directions = () => {
     if (!centroid) return;
@@ -164,422 +171,477 @@ export default function ParcelScreen() {
   };
 
   const canVisit = open && has("visits.create");
+  const veg = id ? vegetation.byParcel[id] : undefined;
+  const ndviClass = classOf("ndvi", veg?.ndvi_mean ?? null);
+  const running = (cycles ?? []).find((c) => c.status === "in_progress") ?? (cycles ?? []).find((c) => c.status === "planned") ?? null;
+  const currentCrop = running?.crop.name_fr ?? veg?.crop ?? null;
+  const palette = cropPalette((cycles ?? []).map((c) => c.crop.name_fr));
+  const operatorName = operators.find((o) => o.operator_role === "primary")?.producer_name ?? operators[0]?.producer_name ?? cached?.operator_name ?? null;
+  const phone = prio?.producer_phone ?? null;
+  const call = () => phone && void Linking.openURL(`tel:${phone.replace(/\s/g, "")}`);
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
-    <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={[formColumn, { paddingBottom: insets.bottom + (canVisit ? 120 : 32) }]}>
-      <View>
-        {geometry ? (
-          <View style={{ height: 300 + insets.top }}>
-            <ParcelMap
-              parcels={[{ ...(cached as CachedParcel), id: id ?? "", status: parcelStatus, geometry, centroid }]}
-              base="satellite"
-              height={300 + insets.top}
-              still
-            />
-          </View>
-        ) : (
-          <View style={{ height: 140 + insets.top, backgroundColor: colors.forest }} />
-        )}
-        <View style={[styles.floating, { top: insets.top + 12 }]}>
-          <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Retour" hitSlop={8} style={styles.roundButton}>
-            <ArrowLeft size={22} color={colors.ink} />
-          </Pressable>
-          {centroid ? (
-            <Pressable onPress={directions} accessibilityRole="button" accessibilityLabel="Itinéraire vers la parcelle (Google Maps)" style={styles.pillButton}>
-              <Navigation size={16} color={colors.forest} />
-              <T style={{ color: colors.forest, fontWeight: "700" }}>Itinéraire</T>
+      <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={[formColumn, { paddingBottom: insets.bottom + (canVisit ? 120 : 32) }]}>
+        {/* Vue satellite de la parcelle */}
+        <View>
+          {geometry || centroid ? (
+            <View style={{ height: 300 + insets.top }}>
+              <ParcelMap
+                parcels={[{ ...(cached as CachedParcel), id: id ?? "", status: parcelStatus, geometry, centroid }]}
+                base="satellite"
+                height={300 + insets.top}
+                still
+                tints={{ [id ?? ""]: "#FFD54F" }}
+                creditOffset={60}
+              />
+            </View>
+          ) : (
+            <View style={{ height: 170 + insets.top, backgroundColor: colors.forest }} />
+          )}
+          <View style={[styles.floating, { top: insets.top + 12 }]}>
+            <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Retour" hitSlop={8} style={styles.roundButton}>
+              <ArrowLeft size={22} color={colors.ink} />
             </Pressable>
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              {agroid ? (
+                <Pressable onPress={() => setQrOpen(true)} accessibilityRole="button" accessibilityLabel="Afficher le QR code AgroID" hitSlop={6} style={styles.roundButton}>
+                  <QrIcon size={20} color={colors.ink} />
+                </Pressable>
+              ) : null}
+              {centroid ? (
+                <Pressable onPress={directions} accessibilityRole="button" accessibilityLabel="Itinéraire vers la parcelle (Google Maps)" style={styles.pillButton}>
+                  <Navigation size={17} color={colors.forest} />
+                  <T style={{ color: colors.forest, fontWeight: "600", fontSize: 15 }}>Y aller</T>
+                </Pressable>
+              ) : null}
+            </View>
+          </View>
+          {veg?.ndvi_mean !== null && veg?.ndvi_mean !== undefined ? (
+            <View style={[styles.heroBadge, { bottom: 64 }]}>
+              <View style={[styles.dot, { backgroundColor: ndviClass?.color ?? colors.muted }]} />
+              <T style={{ fontSize: 14, fontWeight: "600" }}>{`NDVI ${formatIndex(veg.ndvi_mean)} · ${ndviClass?.label.toLowerCase() ?? ""}`}</T>
+            </View>
           ) : null}
         </View>
-      </View>
 
-      <View style={styles.sheet}>
-        {loading && !cached ? (
-          <ActivityIndicator color={colors.forest} style={{ marginTop: 32 }} />
-        ) : error && !cached ? (
-          <Alert>{error}</Alert>
-        ) : (
-          <View style={{ gap: 12 }}>
-            <View style={{ flexDirection: "row", gap: 14, alignItems: "flex-start", paddingHorizontal: 4, paddingBottom: 6 }}>
-              <View style={{ flex: 1, gap: 8 }}>
-                <View style={styles.agroid}>
-                  <Fingerprint size={15} color={colors.gold} />
-                  <T mono style={{ color: "#fff", fontSize: 15 }} selectable>
-                    {agroid ?? "AgroID en attente"}
-                  </T>
-                </View>
-                <T style={{ fontSize: 28, fontWeight: "700", letterSpacing: -0.4, lineHeight: 33 }}>{name || "Parcelle sans nom"}</T>
-                <View style={{ flexDirection: "row", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-                  {parcelStatus ? (
-                    <StatusPill tone={STATUS_TONES[parcelStatus] ?? "neutral"} label={PARCEL_STATUS_LABELS[parcelStatus] ?? parcelStatus} />
-                  ) : null}
-                  <T style={{ color: colors.ink, fontSize: 15, fontWeight: "700" }}>{formatArea(area)}</T>
-                </View>
-                {centroid ? (
-                  <T mono style={{ color: colors.muted, fontSize: 12 }} selectable>
-                    {centroid[1].toFixed(5)}° N, {Math.abs(centroid[0]).toFixed(5)}° W
-                  </T>
-                ) : null}
-              </View>
-              {agroid ? (
-                <View style={styles.qr}>
-                  <QrCode value={agroidUrl(agroid)} size={76} label={`QR code de l'AgroID ${agroid}`} />
-                </View>
-              ) : null}
+        <View style={styles.body}>
+          {loading && !cached ? (
+            <View style={styles.identity}>
+              <ActivityIndicator color={colors.forest} />
             </View>
-
-            {prio ? (
-              <View style={[styles.today, { backgroundColor: kindOf(prio).bg }]} accessible accessibilityLabel={`Aujourd'hui : ${kindOf(prio).label}, ${prio.reason}`}>
-                <View style={[styles.todayIcon, { backgroundColor: kindOf(prio).fg }]}>
-                  {(() => {
-                    const K = kindOf(prio);
-                    return <K.Icon size={22} color="#fff" strokeWidth={2.2} />;
-                  })()}
-                </View>
-                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                  <T style={{ fontSize: 16, fontWeight: "600", color: kindOf(prio).fg }}>
-                    {prio.level === "critical" ? `Urgent : ${kindOf(prio).label.toLowerCase()}` : `À suivre : ${kindOf(prio).label.toLowerCase()}`}
-                  </T>
-                  <T style={{ fontSize: 14, color: colors.ink }}>{prio.reason}</T>
-                </View>
-              </View>
-            ) : null}
-
-            {actions.length ? (
-              <View style={styles.actions} accessibilityRole="menu">
-                {actions.map((a, i) => (
-                  <Pressable
-                    key={a.label}
-                    onPress={a.go}
-                    accessibilityRole="button"
-                    accessibilityLabel={a.label}
-                    style={({ pressed }) => [styles.action, i === 0 && { backgroundColor: colors.forest }, pressed && { transform: [{ scale: 0.97 }] }]}
-                  >
-                    <a.Icon size={26} color={i === 0 ? "#fff" : colors.forest} strokeWidth={1.9} />
-                    <T style={{ fontSize: 13, fontWeight: "600", color: i === 0 ? "#fff" : colors.night }} numberOfLines={1}>
-                      {a.label}
+          ) : error && !cached ? (
+            <View style={styles.identity}>
+              <Alert>{error}</Alert>
+            </View>
+          ) : (
+            <>
+              {/* Carte d'identité de la parcelle */}
+              <View style={styles.identity}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                  <View style={styles.agroid}>
+                    <Fingerprint size={15} color={colors.gold} />
+                    <T mono style={{ color: "#fff", fontSize: 14 }} selectable>
+                      {agroid ?? "AgroID en attente"}
                     </T>
-                  </Pressable>
-                ))}
-              </View>
-            ) : null}
-
-            {completeness ? <Completeness completeness={completeness} next={nextStep} /> : null}
-
-            {detail && workspace ? (
-              <CommunePicker
-                workspace={workspace}
-                parcelId={id ?? ""}
-                agroid={detail.agroid ?? ""}
-                current={detail.commune ? { code: detail.commune.code, name: detail.commune.name, department: detail.commune.department } : null}
-                editable={canEdit}
-                onExpire={expire}
-                onSaved={() => setReload((n) => n + 1)}
-              />
-            ) : null}
-
-            {weather ? <WeatherCard weather={weather.data} offline={weather.offline} /> : null}
-
-            {offline ? (
-              <View style={styles.offline}>
-                <CloudOff size={16} color={colors.warning} />
-                <T style={{ flex: 1, fontSize: 13, color: colors.warning }}>
-                  {detail
-                    ? "Hors ligne : fiche de la dernière consultation. Vos saisies partiront au retour du réseau."
-                    : `Hors ligne : copie ${syncedAt ? `mise à jour ${freshness(syncedAt)}` : "locale"}. Ouvrez une fois la fiche avec du réseau pour pouvoir y saisir hors ligne.`}
-                </T>
-              </View>
-            ) : null}
-
-          {validation ? (
-            <View style={styles.card}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                {validation.flags.length ? (
-                  <TriangleAlert size={18} color={colors.gold} />
-                ) : (
-                  <ShieldCheck size={18} color={colors.leaf} />
-                )}
-                <T style={styles.h2}>{VALIDATION_LABELS[validation.status] ?? validation.status}</T>
-              </View>
-              {validation.labels.map((label) => (
-                <T key={label} style={{ marginTop: 6 }}>
-                  • {label}
-                </T>
-              ))}
-              {detail?.current_geometry ? (
-                <T style={{ fontSize: 13, color: colors.muted, marginTop: 6 }}>
-                  Version {detail.current_geometry.version} ·{" "}
-                  {CAPTURE_LABELS[detail.current_geometry.capture_method] ?? detail.current_geometry.capture_method}
-                </T>
-              ) : null}
-            </View>
-          ) : null}
-
-          {detail ? (
-            <View style={styles.card}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <Ruler size={18} color={colors.forest} />
-                <T style={styles.h2}>Unités de culture</T>
-              </View>
-              {units.length ? (
-                units.map((u) => (
-                  <View key={u.id} style={{ marginTop: 8, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8 }}>
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                      <T mono style={{ fontWeight: "700" }}>
-                        {u.code}
-                      </T>
-                      <T style={{ flex: 1 }}>{u.name || ""}</T>
-                      <T mono style={{ color: colors.muted, fontSize: 13 }}>
-                        {formatArea(Number(u.area_m2 ?? 0) || null)}
-                      </T>
-                    </View>
-                    {u.status === "retired" ? (
-                      <T style={{ fontSize: 13, color: colors.muted }}>Retirée</T>
-                    ) : u.check.labels.length ? (
-                      <T style={{ fontSize: 13, color: colors.warning }}>{u.check.labels.join(" · ")}</T>
-                    ) : u.geometry ? (
-                      <T style={{ fontSize: 13, color: colors.success }}>Contour dans la parcelle</T>
-                    ) : null}
                   </View>
-                ))
-              ) : (
-                <T style={{ color: colors.muted, marginTop: 6 }}>Pas d&apos;unité : la parcelle est cultivée d&apos;un seul tenant.</T>
-              )}
-              {canAddUnit ? (
-                <Pressable
-                  onPress={() => router.push({ pathname: "/parcelles/unite", params: { id: id ?? "" } })}
-                  accessibilityRole="button"
-                  style={[styles.cta, { marginTop: 12, backgroundColor: colors.canvas, borderWidth: 1, borderColor: colors.forest }]}
-                >
-                  <T style={{ color: colors.forest, fontWeight: "700" }}>Ajouter une unité</T>
-                </Pressable>
-              ) : null}
-            </View>
-          ) : null}
-
-          {detail && cycles ? (
-            <View style={styles.card}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <Sprout size={18} color={colors.forest} />
-                <T style={styles.h2}>Cycles de culture</T>
-              </View>
-              {cycles.length ? (
-                cycles.slice(0, 8).map((c) => {
-                  const st = CYCLE_STATUS[c.status] ?? { label: c.status, tone: "neutral" as const };
-                  return (
-                    <Pressable
-                      key={c.id}
-                      onPress={() => router.push({ pathname: "/cycles/[id]", params: { id: c.id } })}
-                      accessibilityRole="button"
-                      style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8 }}
-                    >
-                      <View style={{ flex: 1 }}>
-                        <T style={{ fontWeight: "700" }}>
-                          {c.crop.name_fr}
-                          {c.cultivation_unit ? ` · ${c.cultivation_unit.code}` : ""}
-                        </T>
-                        <T style={{ fontSize: 13, color: colors.muted }}>
-                          {c.campaign?.name ?? "Hors campagne"} · {st.label}
-                        </T>
-                      </View>
-                      <ChevronRight size={18} color={colors.muted} />
-                    </Pressable>
-                  );
-                })
-              ) : (
-                <T style={{ color: colors.muted, marginTop: 6 }}>Aucun cycle de culture.</T>
-              )}
-              {canStartCycle && cycles.some((c) => c.status === "planned" || c.status === "in_progress") ? (
-                <Pressable
-                  onPress={() => router.push({ pathname: "/itineraire", params: { parcelle: id ?? "" } })}
-                  accessibilityRole="button"
-                  style={[styles.cta, { marginTop: 12, backgroundColor: colors.canvas, borderWidth: 1, borderColor: colors.brand100 }]}
-                >
-                  <T style={{ color: colors.forest, fontWeight: "700" }}>Itinéraire : cocher les étapes</T>
-                </Pressable>
-              ) : null}
-              {canStartCycle && parcelStatus !== "retired" ? (
-                <Pressable
-                  onPress={() => router.push({ pathname: "/cycles/nouveau", params: { parcelle: id ?? "" } })}
-                  accessibilityRole="button"
-                  style={[styles.cta, { marginTop: 12 }]}
-                >
-                  <T style={{ color: "#fff", fontWeight: "700" }}>Démarrer un cycle</T>
-                </Pressable>
-              ) : null}
-            </View>
-          ) : null}
-
-          {detail ? (
-            <View style={styles.card}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <Droplets size={18} color={colors.forest} />
-                <T style={styles.h2}>Sol et eau</T>
-              </View>
-              {siteLines.length ? (
-                siteLines.map(([label, value]) => (
-                  <View key={label} style={{ flexDirection: "row", justifyContent: "space-between", gap: 12, marginTop: 8 }}>
-                    <T style={{ color: colors.muted, fontSize: 14 }}>{label}</T>
-                    <T style={{ fontWeight: "700", fontSize: 14, flexShrink: 1, textAlign: "right" }}>{value}</T>
+                  <View style={{ flex: 1 }} />
+                  {parcelStatus ? <StatusPill tone={STATUS_TONES[parcelStatus] ?? "neutral"} label={PARCEL_STATUS_LABELS[parcelStatus] ?? parcelStatus} /> : null}
+                </View>
+                <View style={{ gap: 4 }}>
+                  <T style={styles.name}>{name || "Parcelle sans nom"}</T>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    <MapPin size={15} color={colors.muted} />
+                    <T style={{ color: colors.muted, fontSize: 15, flex: 1 }} numberOfLines={1}>
+                      {[detail?.commune?.name, operatorName].filter(Boolean).join(" · ") ||
+                        (centroid ? `${centroid[1].toFixed(4)}° N, ${Math.abs(centroid[0]).toFixed(4)}° W` : "Position non relevée")}
+                    </T>
                   </View>
-                ))
-              ) : (
-                <T style={{ color: colors.muted, marginTop: 6 }}>Pas encore renseigné.</T>
-              )}
-              {site?.scheme_name ? <T style={{ marginTop: 8, fontSize: 14 }}>{site.scheme_name}</T> : null}
-              {canEdit ? (
-                <Pressable
-                  onPress={() => router.push({ pathname: "/parcelles/site", params: { id: id ?? "", agroid: agroid ?? "" } })}
-                  accessibilityRole="button"
-                  style={[styles.cta, { marginTop: 12, backgroundColor: colors.canvas, borderWidth: 1, borderColor: colors.forest }]}
-                >
-                  <T style={{ color: colors.forest, fontWeight: "700" }}>{site ? "Mettre à jour" : "Compléter sol et eau"}</T>
-                </Pressable>
-              ) : null}
-            </View>
-          ) : null}
-
-          {detail ? (
-            <View style={styles.card}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <FlaskConical size={18} color={colors.forest} />
-                <T style={[styles.h2, { flex: 1 }]}>Mesures du sol</T>
-                {detail.soil_test_count > 1 ? (
-                  <T style={{ color: colors.muted, fontSize: 13 }}>{detail.soil_test_count} mesures</T>
-                ) : null}
+                </View>
+                <View style={styles.dashed} />
+                <View style={styles.stats}>
+                  <Stat label="Surface" value={formatArea(area)} />
+                  <Stat label="Culture" value={currentCrop ?? "—"} dot={currentCrop ? (palette[currentCrop] ?? undefined) : undefined} />
+                  <Stat label="NDVI" value={formatIndex(veg?.ndvi_mean)} dot={ndviClass?.color} />
+                  <Stat label="Fiche" value={completeness ? `${completeness.percent} %` : "—"} />
+                </View>
               </View>
-              {detail.latest_soil_test ? (
-                <>
-                  <T style={{ color: colors.muted, fontSize: 13, marginTop: 4 }}>
-                    {new Date(detail.latest_soil_test.measured_at).toLocaleDateString("fr-FR")}
-                    {detail.latest_soil_test.depth_cm ? ` · sonde à ${detail.latest_soil_test.depth_cm} cm` : ""}
-                    {detail.latest_soil_test.device_model ? ` · ${detail.latest_soil_test.device_model}` : ""}
+
+              {prio ? (
+                <View style={[styles.today, { backgroundColor: kindOf(prio).bg }]} accessible accessibilityLabel={`Aujourd'hui : ${kindOf(prio).label}, ${prio.reason}`}>
+                  <View style={[styles.todayIcon, { backgroundColor: kindOf(prio).fg }]}>
+                    {(() => {
+                      const K = kindOf(prio);
+                      return <K.Icon size={22} color="#fff" strokeWidth={2.2} />;
+                    })()}
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    <T style={{ fontSize: 16, fontWeight: "600", color: kindOf(prio).fg }}>
+                      {prio.level === "critical" ? `Urgent : ${kindOf(prio).label.toLowerCase()}` : `Aujourd'hui : ${kindOf(prio).label.toLowerCase()}`}
+                    </T>
+                    <T style={{ fontSize: 14, color: colors.ink }}>{prio.reason}</T>
+                  </View>
+                </View>
+              ) : null}
+
+              {actions.length ? (
+                <View style={{ gap: 12 }}>
+                  <T style={styles.h2}>Actions</T>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.actions} accessibilityRole="menu">
+                    {actions.map((a) => (
+                      <Pressable
+                        key={a.label}
+                        onPress={a.go}
+                        accessibilityRole="button"
+                        accessibilityLabel={a.label}
+                        style={({ pressed }) => [styles.action, pressed && { transform: [{ scale: 0.97 }] }]}
+                      >
+                        <FieldArt kind={a.art} size={38} />
+                        <T style={{ fontSize: 14, color: colors.ink }} numberOfLines={1}>
+                          {a.label}
+                        </T>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                </View>
+              ) : null}
+
+              {offline ? (
+                <View style={styles.offline}>
+                  <CloudOff size={18} color={colors.warning} />
+                  <T style={{ flex: 1, fontSize: 14, color: colors.warning }}>
+                    {detail
+                      ? "Hors ligne : fiche de la dernière consultation. Vos saisies partiront au retour du réseau."
+                      : `Hors ligne : copie ${syncedAt ? `mise à jour ${freshness(syncedAt)}` : "locale"}. Ouvrez une fois la fiche avec du réseau pour pouvoir y saisir hors ligne.`}
                   </T>
-                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
-                    {detail.latest_soil_test.values.map((v) => (
-                      <View key={v.parameter} style={[styles.measure, v.unusual && { backgroundColor: colors.warningBg }]}>
-                        <T style={{ fontSize: 12, color: v.unusual ? colors.warning : colors.muted }}>{v.label}</T>
-                        <T mono style={{ fontSize: 16 }}>
-                          {formatSoilValue(v.value, v.unit)}
-                        </T>
+                </View>
+              ) : null}
+
+              {completeness ? <Completeness completeness={completeness} next={nextStep} /> : null}
+
+              {detail && cycles ? (
+                <SheetCard>
+                  <CardHead art="cycle" title="Cycles de culture" hint={cycles.length ? `${cycles.length} cycle${cycles.length > 1 ? "s" : ""}` : null} />
+                  {cycles.length ? (
+                    <View>
+                      {cycles.slice(0, 8).map((c, i, list) => {
+                        const st = CYCLE_STATUS[c.status] ?? { label: c.status, tone: "neutral" as const };
+                        return (
+                          <Pressable
+                            key={c.id}
+                            onPress={() => router.push({ pathname: "/cycles/[id]", params: { id: c.id } })}
+                            accessibilityRole="button"
+                            style={({ pressed }) => [styles.listRow, i < list.length - 1 && styles.listLine, pressed && { opacity: 0.7 }]}
+                          >
+                            <View style={[styles.cropBadge, { backgroundColor: palette[c.crop.name_fr] ?? colors.leaf }]}>
+                              <T style={{ color: "#fff", fontWeight: "700", fontSize: 15 }}>{c.crop.name_fr.slice(0, 1).toUpperCase()}</T>
+                            </View>
+                            <View style={{ flex: 1, minWidth: 0 }}>
+                              <T style={{ fontWeight: "600", fontSize: 16 }} numberOfLines={1}>
+                                {c.crop.name_fr}
+                                {c.cultivation_unit ? ` · ${c.cultivation_unit.code}` : ""}
+                              </T>
+                              <T style={{ fontSize: 14, color: colors.muted }} numberOfLines={1}>
+                                {c.campaign?.name ?? "Hors campagne"}
+                              </T>
+                            </View>
+                            <Pill tone={st.tone} label={st.label} />
+                            <ChevronRight size={18} color={colors.muted} />
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  ) : (
+                    <EmptyLine>Aucun cycle de culture.</EmptyLine>
+                  )}
+                  {canStartCycle && parcelStatus !== "retired" ? (
+                    <View style={{ gap: 10 }}>
+                      {cycles.some((c) => c.status === "planned" || c.status === "in_progress") ? (
+                        <SheetButton label="Itinéraire : cocher les étapes" onPress={() => router.push({ pathname: "/itineraire", params: { parcelle: id ?? "" } })} />
+                      ) : null}
+                      <SheetButton label="Démarrer un cycle" tone="primary" onPress={() => router.push({ pathname: "/cycles/nouveau", params: { parcelle: id ?? "" } })} />
+                    </View>
+                  ) : null}
+                </SheetCard>
+              ) : null}
+
+              {weather ? <WeatherCard weather={weather.data} offline={weather.offline} /> : null}
+
+              {detail && workspace ? (
+                <CommunePicker
+                  workspace={workspace}
+                  parcelId={id ?? ""}
+                  agroid={detail.agroid ?? ""}
+                  current={detail.commune ? { code: detail.commune.code, name: detail.commune.name, department: detail.commune.department } : null}
+                  editable={canEdit}
+                  onExpire={expire}
+                  onSaved={() => setReload((n) => n + 1)}
+                />
+              ) : null}
+
+              {detail ? (
+                <SheetCard>
+                  <CardHead
+                    art="water"
+                    title="Sol et eau"
+                    hint={site?.scheme_name ?? null}
+                    right={canEdit && site ? <HeadLink label="Modifier" onPress={() => router.push({ pathname: "/parcelles/site", params: { id: id ?? "", agroid: agroid ?? "" } })} /> : null}
+                  />
+                  {siteLines.length ? (
+                    <View>
+                      {siteLines.map(([label, value], i) => (
+                        <KeyValue key={label} label={label} value={value} last={i === siteLines.length - 1} />
+                      ))}
+                    </View>
+                  ) : (
+                    <EmptyLine>Pas encore renseigné.</EmptyLine>
+                  )}
+                  {canEdit && !site ? (
+                    <SheetButton label="Compléter sol et eau" onPress={() => router.push({ pathname: "/parcelles/site", params: { id: id ?? "", agroid: agroid ?? "" } })} />
+                  ) : null}
+                </SheetCard>
+              ) : null}
+
+              {detail ? (
+                <SheetCard>
+                  <CardHead
+                    art="lab"
+                    title="Mesures du sol"
+                    hint={
+                      detail.latest_soil_test
+                        ? [
+                            new Date(detail.latest_soil_test.measured_at).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }),
+                            detail.latest_soil_test.depth_cm ? `sonde à ${detail.latest_soil_test.depth_cm} cm` : null,
+                            detail.soil_test_count > 1 ? `${detail.soil_test_count} mesures` : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")
+                        : null
+                    }
+                  />
+                  {detail.latest_soil_test ? (
+                    <>
+                      <View style={styles.measures}>
+                        {detail.latest_soil_test.values.map((v) => (
+                          <View key={v.parameter} style={[styles.measure, v.unusual && { backgroundColor: colors.warningBg }]}>
+                            <T style={{ fontSize: 13, color: v.unusual ? colors.warning : colors.muted }} numberOfLines={1}>
+                              {v.label}
+                            </T>
+                            <T style={{ fontSize: 18, fontWeight: "600" }}>{formatSoilValue(v.value, v.unit)}</T>
+                          </View>
+                        ))}
                       </View>
+                      {detail.latest_soil_test.values.some((v) => v.unusual) ? (
+                        <T style={{ color: colors.warning, fontSize: 13 }}>En orange : valeur inhabituelle, à vérifier à la prochaine mesure.</T>
+                      ) : null}
+                    </>
+                  ) : (
+                    <EmptyLine>Pas encore mesuré au kit.</EmptyLine>
+                  )}
+                  {canAddUnit ? (
+                    <SheetButton label="Mesurer le sol" onPress={() => router.push({ pathname: "/parcelles/mesure-sol", params: { id: id ?? "", agroid: agroid ?? "", nom: name ?? "" } })} />
+                  ) : null}
+                </SheetCard>
+              ) : null}
+
+              {detail && id && workspace ? (
+                <>
+                  <SoilAssessmentCard parcelId={id} workspace={workspace} reload={reload} canEdit={canEdit} onExpired={expire} />
+                  <Pressable
+                    onPress={() => router.push({ pathname: "/parcelles/bilan-sol", params: { id, nom: name ?? "" } })}
+                    accessibilityRole="button"
+                    style={({ pressed }) => [styles.linkCard, pressed && { opacity: 0.85 }]}
+                  >
+                    <View style={styles.linkArt}>
+                      <FieldArt kind="report" size={30} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <T style={{ fontSize: 16, fontWeight: "600" }}>Bilan de sol complet</T>
+                      <T style={{ fontSize: 13, color: colors.muted }}>Analyses, mesures et conseils de fertilisation</T>
+                    </View>
+                    <ChevronRight size={20} color={colors.muted} />
+                  </Pressable>
+                </>
+              ) : null}
+
+              {validation ? (
+                <SheetCard>
+                  <CardHead
+                    art="shield"
+                    title={VALIDATION_LABELS[validation.status] ?? validation.status}
+                    hint={
+                      detail?.current_geometry
+                        ? `Contour version ${detail.current_geometry.version} · ${CAPTURE_LABELS[detail.current_geometry.capture_method] ?? detail.current_geometry.capture_method}`
+                        : null
+                    }
+                  />
+                  {validation.labels.map((label) => (
+                    <View key={label} style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
+                      <TriangleAlert size={16} color={colors.warning} style={{ marginTop: 3 }} />
+                      <T style={{ flex: 1, fontSize: 15 }}>{label}</T>
+                    </View>
+                  ))}
+                </SheetCard>
+              ) : null}
+
+              {detail ? (
+                <SheetCard>
+                  <CardHead art="units" title="Unités de culture" hint={units.length ? `${units.length} unité${units.length > 1 ? "s" : ""}` : null} />
+                  {units.length ? (
+                    <View>
+                      {units.map((u, i) => (
+                        <View key={u.id} style={[styles.listRow, i < units.length - 1 && styles.listLine]}>
+                          <View style={styles.unitCode}>
+                            <T mono style={{ fontWeight: "700", fontSize: 13, color: colors.forest }}>
+                              {u.code}
+                            </T>
+                          </View>
+                          <View style={{ flex: 1, minWidth: 0 }}>
+                            <T style={{ fontSize: 15, fontWeight: "500" }} numberOfLines={1}>
+                              {u.name || `Unité ${u.code}`}
+                            </T>
+                            {u.status === "retired" ? (
+                              <T style={{ fontSize: 13, color: colors.muted }}>Retirée</T>
+                            ) : u.check.labels.length ? (
+                              <T style={{ fontSize: 13, color: colors.warning }}>{u.check.labels.join(" · ")}</T>
+                            ) : u.geometry ? (
+                              <T style={{ fontSize: 13, color: colors.success }}>Contour dans la parcelle</T>
+                            ) : null}
+                          </View>
+                          <T style={{ color: colors.muted, fontSize: 14 }}>{formatArea(Number(u.area_m2 ?? 0) || null)}</T>
+                        </View>
+                      ))}
+                    </View>
+                  ) : (
+                    <EmptyLine>Pas d&apos;unité : la parcelle est cultivée d&apos;un seul tenant.</EmptyLine>
+                  )}
+                  {canAddUnit ? <SheetButton label="Ajouter une unité" onPress={() => router.push({ pathname: "/parcelles/unite", params: { id: id ?? "" } })} /> : null}
+                </SheetCard>
+              ) : null}
+
+              {detail && id ? (
+                <>
+                  <ParcelVisits parcelId={id} canCreate={canEdit && perms.includes("visits.create")} reload={reload} />
+                  <ParcelMedia parcelId={id} label={agroid ?? name} canAdd={canEdit && perms.includes("files.create")} reload={reload} />
+                </>
+              ) : null}
+
+              <SheetCard>
+                <CardHead art="farmer" title="Exploitant" />
+                {operators.length ? (
+                  operators.map((o) => (
+                    <View key={o.id} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                      <View style={styles.avatar}>
+                        <T style={{ color: colors.forest, fontWeight: "700", fontSize: 16 }}>{initialsOf(...splitName(o.producer_name))}</T>
+                      </View>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <T style={{ fontWeight: "600", fontSize: 16 }} numberOfLines={1}>
+                          {o.producer_name}
+                        </T>
+                        <T style={{ fontSize: 14, color: colors.muted }}>{o.operator_role === "primary" ? "Exploitant principal" : "Co-exploitant"}</T>
+                      </View>
+                      {phone && o.operator_role === "primary" ? (
+                        <Pressable onPress={call} accessibilityRole="button" accessibilityLabel={`Appeler ${o.producer_name}`} style={styles.callBtn}>
+                          <Phone size={20} color={colors.forest} />
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  ))
+                ) : (
+                  <EmptyLine>{cached?.operator_name ?? (detail ? "Non renseigné" : "—")}</EmptyLine>
+                )}
+                {owners.length ? (
+                  <View style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12, gap: 4 }}>
+                    <T style={{ fontSize: 13, color: colors.muted }}>Propriété</T>
+                    {owners.map((o) => (
+                      <T key={o.id} style={{ fontWeight: "600", fontSize: 15 }}>
+                        {o.owner_display}
+                      </T>
                     ))}
                   </View>
-                  {detail.latest_soil_test.values.some((v) => v.unusual) ? (
-                    <T style={{ color: colors.warning, fontSize: 13, marginTop: 8 }}>En orange : valeur inhabituelle, à vérifier à la prochaine mesure.</T>
-                  ) : null}
-                </>
-              ) : (
-                <T style={{ color: colors.muted, marginTop: 6 }}>Pas encore mesuré au kit.</T>
-              )}
-              {canAddUnit ? (
-                <Pressable
-                  onPress={() => router.push({ pathname: "/parcelles/mesure-sol", params: { id: id ?? "", agroid: agroid ?? "", nom: name ?? "" } })}
-                  accessibilityRole="button"
-                  style={[styles.cta, { marginTop: 12, backgroundColor: colors.canvas, borderWidth: 1, borderColor: colors.forest }]}
-                >
-                  <T style={{ color: colors.forest, fontWeight: "700" }}>Mesurer le sol</T>
-                </Pressable>
-              ) : null}
-            </View>
-          ) : null}
-
-          {detail && id && workspace ? (
-            <>
-              <SoilAssessmentCard parcelId={id} workspace={workspace} reload={reload} canEdit={canEdit} onExpired={expire} />
-              <Pressable
-                onPress={() => router.push({ pathname: "/parcelles/bilan-sol", params: { id, nom: name ?? "" } })}
-                accessibilityRole="button"
-                style={[styles.cta, { backgroundColor: colors.canvas, borderWidth: 1, borderColor: colors.forest }]}
-              >
-                <T style={{ color: colors.forest, fontWeight: "700" }}>Bilan de sol complet</T>
-              </Pressable>
+                ) : null}
+              </SheetCard>
             </>
-          ) : null}
-
-          {detail && id ? (
-            <>
-              <ParcelVisits parcelId={id} canCreate={canEdit && perms.includes("visits.create")} reload={reload} />
-              <ParcelMedia parcelId={id} label={agroid ?? name} canAdd={canEdit && perms.includes("files.create")} reload={reload} />
-            </>
-          ) : null}
-
-          <View style={styles.card}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <UserRound size={18} color={colors.forest} />
-              <T style={styles.h2}>Exploitant</T>
-            </View>
-            {operators.length ? (
-              operators.map((o) => (
-                <View key={o.id} style={{ marginTop: 8 }}>
-                  <T style={{ fontWeight: "700" }}>{o.producer_name}</T>
-                  <T style={{ fontSize: 13, color: colors.muted }}>
-                    {o.operator_role === "primary" ? "Exploitant principal" : "Co-exploitant"}
-                  </T>
-                </View>
-              ))
-            ) : (
-              <T style={{ color: colors.muted, marginTop: 6 }}>{cached?.operator_name ?? (detail ? "Non renseigné" : "—")}</T>
-            )}
-            {owners.length ? (
-              <View style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 10 }}>
-                <T style={{ fontSize: 13, color: colors.muted }}>Propriété</T>
-                {owners.map((o) => (
-                  <T key={o.id} style={{ fontWeight: "700", marginTop: 4 }}>
-                    {o.owner_display}
-                  </T>
-                ))}
-              </View>
-            ) : null}
-          </View>
-          </View>
-        )}
-      </View>
-    </ScrollView>
-    {canVisit ? (
-      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 14) }]}>
-        <View style={[formColumn, { flexDirection: "row", gap: 10 }]}>
-          {prio?.producer_phone ? (
-            <Pressable
-              onPress={() => void Linking.openURL(`tel:${prio.producer_phone.replace(/\s/g, "")}`)}
-              accessibilityRole="button"
-              accessibilityLabel={`Appeler ${prio.producer_name || "le producteur"}`}
-              style={({ pressed }) => [styles.barSquare, pressed && { opacity: 0.85 }]}
-            >
-              <Phone size={22} color={colors.forest} />
-            </Pressable>
-          ) : null}
-          <Pressable
-            onPress={() => router.push({ pathname: "/visites/nouvelle", params: { parcelle: id ?? "" } })}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.barPrimary, pressed && { opacity: 0.9 }]}
-          >
-            <ClipboardCheck size={20} color="#fff" />
-            <T style={{ color: "#fff", fontSize: 16, fontWeight: "600" }}>Démarrer la visite</T>
-          </Pressable>
+          )}
         </View>
-      </View>
-    ) : null}
+      </ScrollView>
+
+      {canVisit ? (
+        <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 14) }]}>
+          <View style={[formColumn, { flexDirection: "row", gap: 10 }]}>
+            {phone ? (
+              <Pressable onPress={call} accessibilityRole="button" accessibilityLabel={`Appeler ${prio?.producer_name || "le producteur"}`} style={({ pressed }) => [styles.barSquare, pressed && { opacity: 0.85 }]}>
+                <Phone size={22} color={colors.forest} />
+              </Pressable>
+            ) : null}
+            <Pressable
+              onPress={() => router.push({ pathname: "/visites/nouvelle", params: { parcelle: id ?? "" } })}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.barPrimary, pressed && { opacity: 0.9 }]}
+            >
+              <ClipboardCheck size={20} color="#fff" />
+              <T style={{ color: "#fff", fontSize: 16, fontWeight: "600" }}>Démarrer la visite</T>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
+
+      <Modal visible={qrOpen} transparent animationType="fade" onRequestClose={() => setQrOpen(false)}>
+        <Pressable style={styles.scrim} onPress={() => setQrOpen(false)} accessibilityLabel="Fermer">
+          <View style={styles.qrSheet} accessibilityViewIsModal>
+            <Pressable onPress={() => setQrOpen(false)} accessibilityRole="button" accessibilityLabel="Fermer" hitSlop={10} style={[styles.roundButton, { alignSelf: "flex-end", backgroundColor: colors.surface }]}>
+              <X size={20} color={colors.ink} />
+            </Pressable>
+            {agroid ? <QrCode value={agroidUrl(agroid)} size={230} label={`QR code de l'AgroID ${agroid}`} /> : null}
+            <T style={{ fontSize: 20, fontWeight: "600", textAlign: "center" }}>{name || "Parcelle"}</T>
+            <T mono style={{ fontSize: 16, color: colors.muted, textAlign: "center" }} selectable>
+              {agroid}
+            </T>
+            <T style={{ fontSize: 14, color: colors.muted, textAlign: "center" }}>À scanner par un agent, un magasin d'intrants ou un acheteur.</T>
+          </View>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
 
 type NextStep = { label: string; go: () => void };
 
+function splitName(full: string): [string, string] {
+  const parts = full.trim().split(/\s+/);
+  return [parts[0] ?? "", parts.length > 1 ? (parts[parts.length - 1] ?? "") : ""];
+}
+
+function Stat({ label, value, dot }: { label: string; value: string; dot?: string }) {
+  return (
+    <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+      <T style={{ fontSize: 13, color: colors.muted }} numberOfLines={1}>
+        {label}
+      </T>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+        {dot ? <View style={[styles.dot, { backgroundColor: dot }]} /> : null}
+        <T style={{ fontSize: 16, fontWeight: "600", flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit>
+          {value}
+        </T>
+      </View>
+    </View>
+  );
+}
+
 /** Avancement de la fiche AgroID : anneau, ce qui reste, et l'action suivante quand elle existe. */
 function Completeness({ completeness, next }: { completeness: NonNullable<Detail["completeness"]>; next: NextStep | null }) {
-  const size = 68;
-  const stroke = 7;
+  const size = 72;
+  const stroke = 8;
   const r = (size - stroke) / 2;
   const length = 2 * Math.PI * r;
   const done = completeness.percent === 100;
   const left = completeness.blocks.filter((b) => !b.done);
   return (
-    <View style={styles.card}>
-      <View style={{ flexDirection: "row", gap: 14, alignItems: "center" }}>
+    <SheetCard>
+      <View style={{ flexDirection: "row", gap: 16, alignItems: "center" }}>
         <View style={{ width: size, height: size }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: completeness.percent }}>
           <Svg width={size} height={size}>
-            <Ring cx={size / 2} cy={size / 2} r={r} stroke={colors.subtle} strokeWidth={stroke} fill="none" />
+            <Ring cx={size / 2} cy={size / 2} r={r} stroke={colors.brand50} strokeWidth={stroke} fill="none" />
             <Ring
               cx={size / 2}
               cy={size / 2}
@@ -593,76 +655,77 @@ function Completeness({ completeness, next }: { completeness: NonNullable<Detail
             />
           </Svg>
           <View style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center" }]}>
-            <T style={{ fontSize: 17, fontWeight: "700" }}>{completeness.percent}%</T>
+            <T style={{ fontSize: 18, fontWeight: "600" }}>{completeness.percent}%</T>
           </View>
         </View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <T style={styles.h2}>{done ? "Fiche AgroID complète" : "Fiche AgroID"}</T>
-          <T style={{ color: colors.muted, fontSize: 14, lineHeight: 19 }}>
-            {done ? "Toutes les informations sont renseignées." : `Reste : ${left.map((b) => b.label.toLowerCase()).join(", ")}.`}
-          </T>
+        <View style={{ flex: 1, gap: 6 }}>
+          <T style={styles.h3}>{done ? "Fiche AgroID complète" : "Compléter la fiche AgroID"}</T>
+          {done ? (
+            <T style={{ color: colors.muted, fontSize: 14 }}>Toutes les informations sont renseignées.</T>
+          ) : (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+              {left.map((b) => (
+                <View key={b.key} style={styles.missing}>
+                  <T style={{ fontSize: 13, color: colors.ink }}>{b.label}</T>
+                </View>
+              ))}
+            </View>
+          )}
         </View>
       </View>
-      {next ? (
-        <Pressable onPress={next.go} accessibilityRole="button" style={({ pressed }) => [styles.cta, { marginTop: 14 }, pressed && { opacity: 0.85 }]}>
-          <T style={{ color: "#fff", fontWeight: "700" }}>{next.label}</T>
-          <ChevronRight size={18} color="#fff" />
-        </Pressable>
-      ) : null}
-    </View>
+      {next ? <SheetButton label={next.label} tone="primary" onPress={next.go} /> : null}
+    </SheetCard>
   );
 }
 
+const SOFT = { shadowColor: "#1B1D1C", shadowOpacity: 0.07, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 3 } as const;
+
 const styles = StyleSheet.create({
-  sheet: { marginTop: -32, borderTopLeftRadius: 32, borderTopRightRadius: 32, backgroundColor: colors.surface, padding: 20, paddingTop: 22 },
   floating: { position: "absolute", left: 16, right: 16, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  today: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 20, padding: 14 },
-  todayIcon: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  bottomBar: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: colors.canvas, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12, paddingHorizontal: 20 },
-  barPrimary: { flex: 1, height: 56, borderRadius: 18, backgroundColor: colors.forest, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  barSquare: { width: 56, height: 56, borderRadius: 18, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
   roundButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center", ...shadow.card },
   pillButton: { height: 44, borderRadius: 22, paddingHorizontal: 16, backgroundColor: colors.canvas, flexDirection: "row", alignItems: "center", gap: 8, ...shadow.card },
-  qr: { backgroundColor: colors.canvas, borderRadius: radius.lg, padding: 8, ...shadow.card },
-  measure: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 10, backgroundColor: colors.subtle, minWidth: "30%" },
-  card: { backgroundColor: colors.canvas, borderRadius: radius.xl, padding: 16, ...shadow.card },
-  actions: { flexDirection: "row", gap: 8 },
-  action: {
-    flex: 1,
-    height: 84,
-    borderRadius: radius.lg,
+  heroBadge: { position: "absolute", left: 20, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: "rgba(255,255,255,0.95)", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+  body: { paddingHorizontal: 20, marginTop: -44, gap: 20 },
+  identity: { backgroundColor: colors.canvas, borderRadius: 28, padding: 20, gap: 14, ...SOFT },
+  name: { fontSize: 27, fontWeight: "600", letterSpacing: -0.4, lineHeight: 33 },
+  dashed: { borderBottomWidth: 1.5, borderStyle: "dashed", borderColor: colors.lineStrong },
+  stats: { flexDirection: "row", gap: 10 },
+  agroid: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.forest, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  today: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 22, padding: 14 },
+  todayIcon: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  h2: { fontSize: 21, fontWeight: "500" },
+  h3: { fontSize: 18, fontWeight: "600" },
+  actions: { gap: 10, paddingBottom: 6, paddingRight: 4 },
+  action: { width: 92, alignItems: "center", gap: 8, paddingVertical: 14, paddingHorizontal: 6, borderRadius: 20, backgroundColor: colors.canvas, ...shadow.card },
+  offline: { flexDirection: "row", gap: 10, alignItems: "center", backgroundColor: colors.warningBg, borderRadius: 18, padding: 14 },
+  missing: { backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  listRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
+  listLine: { borderBottomWidth: 1, borderBottomColor: colors.line },
+  cropBadge: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  unitCode: { minWidth: 44, height: 32, borderRadius: 10, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+  measures: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  measure: { flexBasis: "45%", flexGrow: 1, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.surface, gap: 2 },
+  linkCard: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.canvas, borderRadius: 24, padding: 14, ...shadow.card },
+  linkArt: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
+  callBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
+  bottomBar: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
     backgroundColor: colors.canvas,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    ...shadow.card,
+    paddingTop: 12,
+    paddingHorizontal: 20,
+    shadowColor: "#1B1D1C",
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: -4 },
+    elevation: 8,
   },
-  h2: { fontSize: 17, fontWeight: "700" },
-  agroid: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: colors.night,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  offline: {
-    flexDirection: "row",
-    gap: 8,
-    alignItems: "center",
-    backgroundColor: colors.warningBg,
-    borderRadius: radius.md,
-    padding: 12,
-  },
-  cta: {
-    flexDirection: "row",
-    gap: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.forest,
-    borderRadius: radius.md,
-    paddingVertical: 12,
-  },
+  barPrimary: { flex: 1, height: 56, borderRadius: 28, backgroundColor: colors.forest, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  barSquare: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
+  scrim: { flex: 1, backgroundColor: "rgba(17,24,20,0.5)", alignItems: "center", justifyContent: "center", padding: 24 },
+  qrSheet: { width: "100%", maxWidth: 380, backgroundColor: colors.canvas, borderRadius: 28, padding: 20, gap: 10, alignItems: "center" },
 });
