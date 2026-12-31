@@ -80,7 +80,7 @@ const HERO_SCENES: Scene[] = [
   {
     act: "Satellite",
     title: "Carte de la coopérative",
-    text: "Toutes les parcelles de la coopérative sur l'image satellite, filtrées par spéculation, avec leur végétation.",
+    text: "Toutes les parcelles de la coopérative sur l'image satellite, avec leur végétation.",
     focus: "web",
     ms: 8000,
     frame: (t) => ({
@@ -104,7 +104,7 @@ const HERO_SCENES: Scene[] = [
   {
     act: "Satellite",
     title: "NDVI et stress hydrique",
-    text: "Tous les 5 jours, Sentinel-2 mesure chaque parcelle : vigueur de la végétation (NDVI), puis stress hydrique (NDMI).",
+    text: "Tous les 5 jours, le satellite mesure la santé de chaque parcelle.",
     focus: "web",
     ms: 11000,
     frame: (t) => ({
@@ -130,7 +130,7 @@ const HERO_SCENES: Scene[] = [
   {
     act: "Satellite",
     title: "Recommandation",
-    text: "PEST AI croise le satellite, la météo et l'historique : « Irriguer sous 48 h ». L'agronome valide, Fary le dit à Aminata.",
+    text: "Satellite et météo disent « Irriguer sous 48 h » ; l'agronome valide.",
     focus: "web",
     ms: 10000,
     frame: (t) => ({
@@ -157,7 +157,7 @@ const HERO_SCENES: Scene[] = [
   {
     act: "Fiche et score",
     title: "Fiche globale et score",
-    text: "La fiche globale de la productrice : parcelles, récoltes pesées, suivi, diagnostics, et son score de fiabilité.",
+    text: "Parcelles, récoltes pesées, diagnostics : sa fiche donne son score de fiabilité.",
     focus: "web",
     ms: 12000,
     frame: (t) => ({
@@ -181,7 +181,7 @@ const HERO_SCENES: Scene[] = [
   {
     act: "Terrain",
     title: "Enrôler",
-    text: "L'agent enrôle une productrice en deux minutes : identité, accords, et sa carte avec QR code.",
+    text: "L'agent enrôle une productrice en deux minutes, carte QR comprise.",
     focus: "phone",
     ms: 8000,
     frame: (t) => ({
@@ -204,7 +204,7 @@ const HERO_SCENES: Scene[] = [
   {
     act: "Terrain",
     title: "Tracer",
-    text: "Il marche autour du champ : le contour se dessine sur le téléphone et, en direct, sur l'image satellite.",
+    text: "Il fait le tour du champ : la parcelle apparaît sur le satellite.",
     focus: "both",
     ms: 8500,
     frame: (t) => {
@@ -226,7 +226,7 @@ const HERO_SCENES: Scene[] = [
   {
     act: "Terrain",
     title: "Kit sol",
-    text: "Avec le kit sol, il mesure la parcelle : PEST AI dit quelles cultures conviennent et quoi apporter avant de semer.",
+    text: "Le kit sol dit quelles cultures conviennent et quoi apporter.",
     focus: "phone",
     ms: 7500,
     frame: (t) => ({
@@ -240,7 +240,7 @@ const HERO_SCENES: Scene[] = [
   {
     act: "Terrain",
     title: "Visite",
-    text: "À chaque visite, il note ce qu'il voit, avec photo. L'observation arrive aussitôt dans la console.",
+    text: "Chaque visite, avec photo, arrive aussitôt dans la console.",
     focus: "both",
     ms: 7500,
     frame: (t) => ({
@@ -253,7 +253,7 @@ const HERO_SCENES: Scene[] = [
   {
     act: "Coopérative",
     title: "Itinéraire",
-    text: "Chaque culture suit son itinéraire technique validé par l'agronome. Les retards se voient tout de suite.",
+    text: "Chaque culture suit son itinéraire validé : les retards se voient aussitôt.",
     focus: "both",
     ms: 7000,
     frame: () => ({ desk: web("itineraires"), phone: app("travaux"), end: false }),
@@ -276,7 +276,7 @@ const HERO_SCENES: Scene[] = [
   {
     act: "Producteur",
     title: "Agronome",
-    text: "L'IA propose « Mildiou de la tomate » à 91 %. L'agronome de PEST AI vérifie, complète la recommandation et valide.",
+    text: "L'IA propose un diagnostic, l'agronome le vérifie et le valide.",
     focus: "web",
     ms: 10000,
     frame: (t) => ({
@@ -298,7 +298,7 @@ const HERO_SCENES: Scene[] = [
   {
     act: "Producteur",
     title: "Réponse en wolof",
-    text: "Aminata reçoit la réponse validée. Fary la lui lit à voix haute, en wolof : pas besoin de savoir lire.",
+    text: "Fary lui lit la réponse en wolof : pas besoin de savoir lire.",
     focus: "phone",
     ms: 8000,
     frame: () => ({ desk: web("ia-valide"), phone: app("diag-reponse"), end: false }),
@@ -309,7 +309,7 @@ const HERO_SCENES: Scene[] = [
   {
     act: "Producteur",
     title: "Conseils et météo",
-    text: "Chaque jour : la météo de son champ et ses conseils, que Fary lit dans sa langue.",
+    text: "Chaque jour, Fary lui lit la météo et ses conseils.",
     focus: "phone",
     ms: 7500,
     frame: (t) => ({
@@ -324,7 +324,7 @@ const HERO_SCENES: Scene[] = [
   {
     act: "Producteur",
     title: "Aide vocale",
-    text: "Un problème ? Elle parle à son agent. Il lui répond par un message vocal, depuis son téléphone.",
+    text: "Un problème ? Son agent lui répond par message vocal.",
     focus: "phone",
     ms: 11000,
     frame: (t) => ({
@@ -350,7 +350,7 @@ const HERO_SCENES: Scene[] = [
   {
     act: "Producteur",
     title: "Récolte",
-    text: "Elle déclare sa récolte en quelques touches. L'agent confirme la quantité dans la console.",
+    text: "Elle déclare sa récolte, l'agent confirme la quantité.",
     focus: "both",
     ms: 11500,
     frame: (t) => ({
@@ -373,7 +373,7 @@ export const ONG_SCENES: Scene[] = [
   {
     act: "Programme",
     title: "Vue d'ensemble",
-    text: "Tout le programme en un coup d'œil : 4 coopératives, 1 064 producteurs, ce qui demande votre attention. Chiffres agrégés, sans aucun nom.",
+    text: "Tout le programme en un coup d'œil, sans aucun nom.",
     focus: "web",
     ms: 7500,
     frame: () => ong({ screen: "accueil" }),
@@ -386,7 +386,7 @@ export const ONG_SCENES: Scene[] = [
   {
     act: "Carte",
     title: "Les coopératives sur la carte",
-    text: "Chaque coopérative accompagnée, avec ses cultures et ses chiffres par commune. Un clic ouvre son résumé.",
+    text: "Chaque coopérative sur la carte, avec ses cultures et ses chiffres.",
     focus: "web",
     ms: 9500,
     frame: (t) => ong({ screen: "carte", panel: t > 3500 }),
@@ -399,7 +399,7 @@ export const ONG_SCENES: Scene[] = [
   {
     act: "Coopératives",
     title: "Fiche de la coopérative",
-    text: "Progrès vers les cibles, alertes, production par culture, activité des agents, comparaison avec le programme.",
+    text: "Cibles, alertes, production et activité des agents, coopérative par coopérative.",
     focus: "web",
     ms: 10000,
     frame: (t) => ong({ screen: "fiche", scroll: t > 4200 ? 1 : 0 }),
@@ -412,7 +412,7 @@ export const ONG_SCENES: Scene[] = [
   {
     act: "Alertes",
     title: "Risques et satellite",
-    text: "Sécheresse, maladies, stress hydrique vu par satellite : les risques remontent par zone, et l'équipe est prévenue par e-mail.",
+    text: "Sécheresse, maladies, stress hydrique : les risques remontent par zone.",
     focus: "web",
     ms: 10000,
     frame: (t) => ong({ screen: "carte", risques: t > 2100, satellite: t > 4900, toast: t > 6800 }),
@@ -425,7 +425,7 @@ export const ONG_SCENES: Scene[] = [
   {
     act: "Partage détaillé",
     title: "Parcelles, avec l'accord de la coopérative",
-    text: "Si la coopérative l'autorise, l'ONG voit ses parcelles et leurs cultures, en lecture seule. Chaque consultation est enregistrée.",
+    text: "Avec l'accord de la coopérative, l'ONG voit ses parcelles en lecture seule.",
     focus: "web",
     ms: 9000,
     frame: (t) => ong({ screen: "parcelles", agroid: t > 4300 }),
@@ -437,7 +437,7 @@ export const ONG_SCENES: Scene[] = [
   {
     act: "Suivi-évaluation",
     title: "Cadre de résultats",
-    text: "Le cadre de résultats se calcule chaque nuit à partir du terrain : départ, cible et valeur actuelle de chaque indicateur.",
+    text: "Chaque nuit, les indicateurs se calculent depuis le terrain.",
     focus: "web",
     ms: 7500,
     frame: () => ong({ screen: "cadre" }),
@@ -450,7 +450,7 @@ export const ONG_SCENES: Scene[] = [
   {
     act: "Suivi-évaluation",
     title: "Fiche indicateur",
-    text: "Chaque indicateur suit sa trajectoire, campagne après campagne, avec le détail par coopérative et par sexe.",
+    text: "Chaque indicateur suit sa trajectoire, par coopérative et par sexe.",
     focus: "web",
     ms: 8000,
     frame: () => ong({ screen: "indicateur" }),
@@ -463,7 +463,7 @@ export const ONG_SCENES: Scene[] = [
   {
     act: "Suivi-évaluation",
     title: "Valeur déclarée",
-    text: "Une valeur saisie par l'ONG exige une pièce justificative, et c'est un collègue qui la valide.",
+    text: "Une valeur saisie exige une pièce, et un collègue la valide.",
     focus: "web",
     ms: 10000,
     frame: (t) =>
@@ -485,7 +485,7 @@ export const ONG_SCENES: Scene[] = [
   {
     act: "Rapport",
     title: "Rapport du bailleur",
-    text: "Le rapport est figé à sa date, puis exporté en PDF. Chaque chiffre renvoie au travail vérifié du terrain.",
+    text: "Le rapport s'exporte en PDF, chaque chiffre vérifié sur le terrain.",
     focus: "web",
     ms: 12000,
     frame: (t) =>
@@ -523,7 +523,7 @@ export const AGRO_SCENES: Scene[] = [
   {
     act: "Bassin",
     title: "Votre bassin, vu du ciel",
-    text: "Régie et producteurs sous contrat sur une même carte. On filtre par culture, on voit les volumes, et ce qui demande votre attention aujourd'hui.",
+    text: "Régie et producteurs sous contrat sur une même carte, avec leurs volumes.",
     focus: "web",
     ms: 9500,
     frame: (t) =>
@@ -542,7 +542,7 @@ export const AGRO_SCENES: Scene[] = [
   {
     act: "Satellite",
     title: "Une parcelle qui décroche, repérée tôt",
-    text: "Les images satellite montrent le casier C5 qui faiblit avant que ça se voie au champ. L'analyse chiffre le rendement en jeu ; un clic envoie la mission. Module en préparation.",
+    text: "Le satellite voit le casier C5 faiblir avant le champ. Module en préparation.",
     focus: "web",
     ms: 11500,
     frame: (t) =>
@@ -570,7 +570,7 @@ export const AGRO_SCENES: Scene[] = [
   {
     act: "Risques",
     title: "Les risques classés, avec quoi faire",
-    text: "Satellite, météo à 10 jours et visites des agents : chaque risque est chiffré en tonnes, avec sa recommandation. Un clic l'applique à toutes les parcelles concernées. Module en préparation.",
+    text: "Chaque risque est chiffré en tonnes, avec sa recommandation. Module en préparation.",
     focus: "web",
     ms: 11000,
     frame: (t) =>
@@ -593,7 +593,7 @@ export const AGRO_SCENES: Scene[] = [
   {
     act: "Objectifs",
     title: "Prévision face à vos objectifs",
-    text: "Le volume prévu, zone par zone, face à l'objectif fixé. Activez les actions recommandées : la prévision remonte de 93 % à 98 % de l'objectif. Module en préparation.",
+    text: "Le volume prévu face à l'objectif, et ce que les actions rattrapent. Module en préparation.",
     focus: "web",
     ms: 10500,
     frame: (t) =>
@@ -611,7 +611,7 @@ export const AGRO_SCENES: Scene[] = [
   {
     act: "Récolte",
     title: "Récolter au rythme de l'usine",
-    text: "La carte des dates de récolte estimées montre la semaine qui sature l'usine. Un clic lisse le planning, réserve les camions et prévient les coopératives. Module en préparation.",
+    text: "Les dates de récolte estimées lissent le planning de l'usine. Module en préparation.",
     focus: "web",
     ms: 10000,
     frame: (t) =>
@@ -629,7 +629,7 @@ export const AGRO_SCENES: Scene[] = [
   {
     act: "Collecte",
     title: "Réception et pesée",
-    text: "À l'usine, on scanne la carte AgroID, la bascule pèse et la qualité est contrôlée. Le lot est créé, rattaché à ses parcelles.",
+    text: "On scanne l'AgroID, on pèse : le lot est rattaché à ses parcelles.",
     focus: "web",
     ms: 10000,
     frame: (t) =>
@@ -652,7 +652,7 @@ export const AGRO_SCENES: Scene[] = [
   {
     act: "Traçabilité",
     title: "Traçabilité du lot",
-    text: "Pour chaque lot : les parcelles d'origine, les semences, les traitements validés par l'agronome. Le certificat d'origine se télécharge en PDF.",
+    text: "Chaque lot retrace ses parcelles et traitements ; le certificat sort en PDF.",
     focus: "web",
     ms: 10000,
     frame: (t) =>
@@ -673,7 +673,7 @@ export const AGRO_SCENES: Scene[] = [
   {
     act: "Automatisations",
     title: "Les tâches qui se font toutes seules",
-    text: "Une pesée validée calcule le paiement, un retard de semis prévient l'agent, le point des volumes part chaque lundi. Module en préparation.",
+    text: "Pesées, retards de semis, volumes : les alertes partent seules. Module en préparation.",
     focus: "web",
     ms: 10000,
     frame: (t) =>
@@ -697,7 +697,7 @@ export const AGRO_SCENES: Scene[] = [
   {
     act: "Paiements",
     title: "Payer à partir des pesées",
-    text: "Le lot de paiements se prépare seul, avances d'intrants déduites. Après validation, chaque producteur est payé et prévenu par SMS. Module en préparation.",
+    text: "Les paiements se préparent seuls, chaque producteur prévenu par SMS. Module en préparation.",
     focus: "web",
     ms: 11000,
     frame: (t) =>
@@ -726,7 +726,7 @@ export const FIN_SCENES: Scene[] = [
   {
     act: "Portefeuille",
     title: "Chaque crédit, sur sa parcelle",
-    text: "Le portefeuille sur la carte, coloré par risque de remboursement. On filtre, on ouvre le crédit le plus urgent : vigueur en baisse, récolte après l'échéance, et la recommandation. Module en préparation.",
+    text: "Le portefeuille sur la carte, coloré par risque de remboursement. Module en préparation.",
     focus: "web",
     ms: 11500,
     frame: (t) =>
@@ -746,7 +746,7 @@ export const FIN_SCENES: Scene[] = [
   {
     act: "Objectifs",
     title: "Le recouvrement, prévu par la récolte",
-    text: "Les encaissements attendus, mois par mois, face à vos objectifs. Recalez les échéances sur les dates de récolte : le remboursement prévu passe de 94 % à 97 %. Module en préparation.",
+    text: "Les échéances calées sur les récoltes : le remboursement prévu monte. Module en préparation.",
     focus: "web",
     ms: 9000,
     frame: (t) => fin({ screen: "objectifs", scenario: t > 4200 }),
@@ -759,7 +759,7 @@ export const FIN_SCENES: Scene[] = [
   {
     act: "Demandes",
     title: "De la demande au décaissement",
-    text: "Chaque demande arrive avec la parcelle mesurée, l'historique des campagnes et le score SFA. Un clic ouvre le dossier.",
+    text: "Chaque demande arrive avec la parcelle mesurée et le score SFA.",
     focus: "web",
     ms: 7500,
     frame: (t) => fin({ screen: "demandes", selected: t > 3300 }),
@@ -772,7 +772,7 @@ export const FIN_SCENES: Scene[] = [
   {
     act: "Dossier",
     title: "Le score SFA expliqué",
-    text: "Le score dit pourquoi, facteur par facteur. Le dossier de crédit s'exporte en PDF et part au comité, qui garde la décision.",
+    text: "Le score s'explique, et le comité garde la décision.",
     focus: "web",
     ms: 11000,
     frame: (t) =>
@@ -793,7 +793,7 @@ export const FIN_SCENES: Scene[] = [
   {
     act: "Vérification",
     title: "La parcelle vérifiée sans déplacement",
-    text: "L'image satellite confirme que la parcelle existe, sa surface, la culture et les saisons cultivées. Une visite terrain évitée par dossier. Module en préparation.",
+    text: "Le satellite confirme la parcelle, sa surface et sa culture. Module en préparation.",
     focus: "web",
     ms: 9000,
     frame: (t) =>
@@ -815,7 +815,7 @@ export const FIN_SCENES: Scene[] = [
   {
     act: "Sinistres",
     title: "Assurance récolte",
-    text: "Quand la pluie passe sous le seuil, le dossier se monte : indice de la zone, déclarations avec photos, visites de constat. Module en préparation.",
+    text: "Quand la pluie manque, le dossier d'assurance se monte seul. Module en préparation.",
     focus: "web",
     ms: 10500,
     frame: (t) =>
@@ -839,7 +839,7 @@ export const FIN_SCENES: Scene[] = [
   {
     act: "Automatisations",
     title: "Moins de relances à la main",
-    text: "Une récolte pesée rappelle l'échéance, une pluie déficitaire ouvre une pré-alerte, un score en baisse prévient le chargé. Module en préparation.",
+    text: "Récolte, pluie, score : chaque signal prévient le chargé de crédit. Module en préparation.",
     focus: "web",
     ms: 11000,
     frame: (t) =>
@@ -872,7 +872,7 @@ export const INST_SCENES: Scene[] = [
   {
     act: "Foyers",
     title: "La carte des foyers, semaine après semaine",
-    text: "Chaque cas vient d'une photo prise au champ et d'un diagnostic validé par un agronome. On voit les foyers apparaître, on choisit sa commune, on filtre par organisme, on ouvre le plus actif.",
+    text: "Chaque foyer vient d'une photo de terrain validée par un agronome.",
     focus: "web",
     ms: 15000,
     frame: (t) =>
@@ -903,7 +903,7 @@ export const INST_SCENES: Scene[] = [
   {
     act: "Surveillance",
     title: "Les zones à risque, avant les premiers cas",
-    text: "Sur la commune choisie : météo à 10 jours, foyers proches et stade des cultures. La carte montre où le risque monte ; un clic prévient les producteurs concernés. Module en préparation.",
+    text: "Météo, foyers proches et stade des cultures : où le risque monte. Module en préparation.",
     focus: "web",
     ms: 9500,
     frame: (t) => inst({ screen: "risques", geo: 2, sent: t > 5600 }),
@@ -917,7 +917,7 @@ export const INST_SCENES: Scene[] = [
   {
     act: "Riposte",
     title: "Prévenir, traiter, suivre",
-    text: "Une zone d'alerte autour du foyer, un message en wolof aux 312 producteurs concernés, les brigades affectées, et les surfaces traitées qui se mettent à jour. Module en préparation.",
+    text: "Une alerte en wolof aux producteurs concernés, et le suivi des traitements. Module en préparation.",
     focus: "web",
     ms: 11000,
     frame: (t) =>
@@ -940,7 +940,7 @@ export const INST_SCENES: Scene[] = [
   {
     act: "Programmes",
     title: "Les aides arrivent-elles aux bons producteurs ?",
-    text: "Chaque bénéficiaire d'un programme est rapproché de sa parcelle mesurée. Doublons et surfaces gonflées remontent ; l'agent vérifie, l'institution décide. Module en préparation.",
+    text: "Chaque bénéficiaire rapproché de sa parcelle : doublons et surfaces gonflées remontent. Module en préparation.",
     focus: "web",
     ms: 9500,
     frame: (t) => inst({ screen: "programmes", step: t > 5400 ? 1 : 0, toast: t > 5400 }),
@@ -953,7 +953,7 @@ export const INST_SCENES: Scene[] = [
   {
     act: "Production",
     title: "La production attendue, face aux objectifs",
-    text: "Riz, tomate, oignon : la production prévue, commune par commune, face aux objectifs de la campagne, et ce qu'elle devient si la riposte est menée à terme. Module en préparation.",
+    text: "La production prévue, commune par commune, face aux objectifs. Module en préparation.",
     focus: "web",
     ms: 8500,
     frame: (t) => inst({ screen: "production", geo: 2, scenario: t > 4100 }),
@@ -965,7 +965,7 @@ export const INST_SCENES: Scene[] = [
   {
     act: "Rapports",
     title: "Le rapport au bailleur, prêt à envoyer",
-    text: "Les indicateurs du cadre de résultats se calculent depuis le terrain, avec la part des femmes et des jeunes. Le rapport se télécharge en PDF, sans aucune donnée personnelle.",
+    text: "Les indicateurs, dont femmes et jeunes, en PDF, sans donnée personnelle.",
     focus: "web",
     ms: 9500,
     frame: (t) => inst({ screen: "rapports", step: t > 4300 ? 1 : 0 }, t > 7000),
