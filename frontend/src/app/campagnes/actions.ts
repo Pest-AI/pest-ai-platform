@@ -184,6 +184,9 @@ export async function createCycle(
       cultivation_unit: UUID.test(unit) ? unit : null,
       campaign: UUID.test(campaign) ? campaign : null,
       variety: UUID.test(variety) ? variety : null,
+      // ADR-0012 : « Locale / inconnue » (la culture sans variété l'est d'office côté API).
+      variety_unknown: variety === "unknown",
+      intercropped: form.get("intercropped") === "on",
       planned_sowing_date: optionalDate(form, "planned_sowing_date"),
       sowing_date: optionalDate(form, "sowing_date"),
       expected_harvest_date: optionalDate(form, "expected_harvest_date"),

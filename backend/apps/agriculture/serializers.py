@@ -269,6 +269,8 @@ class CropCycleSerializer(serializers.ModelSerializer):
             "planting_method",
             "previous_crop",
             "previous_fallow",
+            "variety_unknown",
+            "intercropped",
             "total_harvest_kg",
             "is_archived",
             "row_version",
@@ -338,16 +340,88 @@ class HarvestSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class HarvestForecastSerializer(serializers.Serializer):
+    """ADR-0012 : fenêtre de récolte prévue (semis + durée de la variété, sinon calendrier)."""
+
+    date = serializers.DateField(allow_null=True)
+    date_from = serializers.DateField(allow_null=True)
+    date_to = serializers.DateField(allow_null=True)
+    source = serializers.CharField(help_text="variety, calendar (vide : pas de prévision).")
+    source_label = serializers.CharField()
+    based_on = serializers.CharField(help_text="sowing (semis fait) ou planned_sowing.")
+
+    @staticmethod
+    def payload(f) -> dict:
+        return {
+            "date": f.date,
+            "date_from": f.date_from,
+            "date_to": f.date_to,
+            "source": f.source,
+            "source_label": f.source_label,
+            "based_on": f.based_on,
+        }
+
+
+class AreaUseSerializer(serializers.Serializer):
+    """ADR-0012 : surface occupée sur la période par les autres cycles (hors cultures associées)."""
+
+    capacity_m2 = serializers.DecimalField(
+        max_digits=14, decimal_places=2, allow_null=True, coerce_to_string=False
+    )
+    used_m2 = serializers.DecimalField(max_digits=14, decimal_places=2, coerce_to_string=False)
+    free_m2 = serializers.DecimalField(
+        max_digits=14, decimal_places=2, allow_null=True, coerce_to_string=False
+    )
+    cycle_m2 = serializers.DecimalField(
+        max_digits=14, decimal_places=2, allow_null=True, coerce_to_string=False
+    )
+    scope = serializers.CharField(help_text="parcelle ou unité.")
+    exceeds = serializers.BooleanField(help_text="La surface du cycle dépasse la surface libre.")
+
+    @staticmethod
+    def payload(cycle) -> dict:
+        from apps.agriculture.forecast import AREA_TOLERANCE, area_use
+
+        u = area_use(cycle)
+        exceeds = bool(
+            not cycle.intercropped
+            and u.capacity_m2 is not None
+            and u.cycle_m2 is not None
+            and u.used_m2 + u.cycle_m2 > u.capacity_m2 * AREA_TOLERANCE
+        )
+        return {
+            "capacity_m2": u.capacity_m2,
+            "used_m2": u.used_m2,
+            "free_m2": u.free_m2,
+            "cycle_m2": u.cycle_m2,
+            "scope": u.scope,
+            "exceeds": exceeds,
+        }
+
+
 class CropCycleDetailSerializer(CropCycleSerializer):
     operations = serializers.SerializerMethodField()
     harvests = serializers.SerializerMethodField()
     overlaps = serializers.SerializerMethodField(
-        help_text="D-17 : cycles du même espace qui se chevauchent (signalés, jamais bloqués)."
+        help_text="D-17 : cycles du même espace qui se chevauchent (signalés)."
     )
+    harvest_forecast = serializers.SerializerMethodField()
 
     class Meta(CropCycleSerializer.Meta):
-        fields = [*CropCycleSerializer.Meta.fields, "operations", "harvests", "overlaps"]
+        fields = [
+            *CropCycleSerializer.Meta.fields,
+            "operations",
+            "harvests",
+            "overlaps",
+            "harvest_forecast",
+        ]
         read_only_fields = fields
+
+    @extend_schema_field(HarvestForecastSerializer)
+    def get_harvest_forecast(self, cycle):
+        from apps.agriculture.forecast import harvest_forecast
+
+        return HarvestForecastSerializer.payload(harvest_forecast(cycle))
 
     @extend_schema_field(OperationSerializer(many=True))
     def get_operations(self, cycle):
@@ -433,6 +507,30 @@ class CropCycleCreateSerializer(_CycleContextFields):
     status = serializers.ChoiceField(
         choices=[CropCycleStatus.PLANNED, CropCycleStatus.IN_PROGRESS], required=False
     )
+    variety_unknown = serializers.BooleanField(
+        required=False, help_text="Semence locale ou variété inconnue (à la place de `variety`)."
+    )
+    intercropped = serializers.BooleanField(
+        required=False,
+        help_text="Culture associée : partage la surface d'un autre cycle (pas de contrôle).",
+    )
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        # ADR-0012 : la variété se choisit toujours, quitte à dire « locale / inconnue ». Une
+        # culture sans variété validée dans le référentiel n'offre aucun choix : « inconnue ».
+        if attrs.get("variety") is None and not attrs.get("variety_unknown"):
+            crop = attrs.get("declared_crop")
+            if crop is not None and crop.varieties.filter(is_active=True, status="validated"):
+                raise serializers.ValidationError(
+                    {"variety": "Choisissez la variété, ou « Variété locale / inconnue »."}
+                )
+            attrs["variety_unknown"] = True
+        if attrs.get("variety") is not None and attrs.get("variety_unknown"):
+            raise serializers.ValidationError(
+                {"variety": "Variété connue ou « locale / inconnue », pas les deux."}
+            )
+        return attrs
 
 
 class CropCycleUpdateSerializer(_CycleContextFields):
@@ -451,6 +549,8 @@ class CropCycleUpdateSerializer(_CycleContextFields):
         max_digits=14, decimal_places=2, min_value=Decimal("0.01"), required=False, allow_null=True
     )
     status = serializers.ChoiceField(choices=CropCycleStatus.choices, required=False)
+    variety_unknown = serializers.BooleanField(required=False)
+    intercropped = serializers.BooleanField(required=False)
 
 
 class ConfirmCropSerializer(serializers.Serializer):
@@ -555,3 +655,17 @@ class EnrolmentDecisionResultSerializer(serializers.Serializer):
     producer = serializers.UUIDField(source="producer_id")
     status = serializers.CharField()
     decided_on = serializers.DateField()
+
+
+def _cycle_yield_serializer():
+    from apps.itineraries.serializers import CycleYieldSerializer
+
+    return CycleYieldSerializer
+
+
+class CyclePreviewSerializer(serializers.Serializer):
+    """Prévisions d'un cycle avant de l'enregistrer (ADR-0012) : récolte, surface, rendement."""
+
+    harvest_forecast = HarvestForecastSerializer()
+    area = AreaUseSerializer()
+    yield_estimate = _cycle_yield_serializer()()

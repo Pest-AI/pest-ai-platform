@@ -2062,8 +2062,11 @@ paths:
       operationId: crop_cycles_create
       description: Sur une parcelle de l'espace (lien actif, ou accès personnel),
         éventuellement une de ses unités, dans une campagne du même espace. L'exploitant
-        par défaut est l'exploitant principal de la parcelle. Un chevauchement avec
-        un autre cycle est accepté et signalé dans `overlaps` (D-17).
+        par défaut est l'exploitant principal de la parcelle. Variété obligatoire
+        (ou `variety_unknown`). Un chevauchement est signalé dans `overlaps` (D-17)
+        ; la surface des cycles qui se chevauchent ne dépasse pas celle de la parcelle
+        ou de l'unité, sauf culture associée (`intercropped`) (ADR-0012). Sans date
+        de récolte prévue, elle est calculée.
       summary: Démarrer un cycle de culture
       parameters:
       - in: header
@@ -2686,6 +2689,46 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CycleYield'
+          description: ''
+  /api/v1/crop-cycles/preview/:
+    post:
+      operationId: crop_cycles_preview_create
+      description: 'Même corps que la création, rien n''est enregistré (ADR-0012)
+        : date de récolte prévue, surface libre sur la période et rendement prévu
+        (variété, zone, surface). Les erreurs de saisie sont renvoyées comme à la
+        création ; un dépassement de surface est signalé dans `area.exceeds`.'
+      summary: Prévisions d'un cycle avant de l'enregistrer
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - agriculture
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CropCycleCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CropCycleCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CropCycleCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CyclePreview'
           description: ''
   /api/v1/crops/:
     get:
@@ -15902,6 +15945,55 @@ components:
           minLength: 3
       required:
       - reason
+    AreaUse:
+      type: object
+      description: 'ADR-0012 : surface occupée sur la période par les autres cycles
+        (hors cultures associées).'
+      properties:
+        capacity_m2:
+          type: number
+          format: double
+          maximum: 1000000000000
+          minimum: -1000000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          nullable: true
+        used_m2:
+          type: number
+          format: double
+          maximum: 1000000000000
+          minimum: -1000000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        free_m2:
+          type: number
+          format: double
+          maximum: 1000000000000
+          minimum: -1000000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          nullable: true
+        cycle_m2:
+          type: number
+          format: double
+          maximum: 1000000000000
+          minimum: -1000000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          nullable: true
+        scope:
+          type: string
+          description: parcelle ou unité.
+        exceeds:
+          type: boolean
+          description: La surface du cycle dépasse la surface libre.
+      required:
+      - capacity_m2
+      - cycle_m2
+      - exceeds
+      - free_m2
+      - scope
+      - used_m2
     ArrangementTypeEnum:
       enum:
       - owner_operated
@@ -18541,6 +18633,15 @@ components:
           type: boolean
           readOnly: true
           description: La saison précédente, la parcelle était en jachère.
+        variety_unknown:
+          type: boolean
+          readOnly: true
+          description: Semence locale ou variété inconnue du producteur.
+        intercropped:
+          type: boolean
+          readOnly: true
+          description: 'Culture associée : partage la surface d''un autre cycle (pas
+            de contrôle).'
         total_harvest_kg:
           type: string
           format: decimal
@@ -18573,6 +18674,7 @@ components:
       - expected_harvest_date
       - harvest_end_date
       - id
+      - intercropped
       - is_archived
       - operator
       - parcel
@@ -18588,6 +18690,7 @@ components:
       - transplanting_date
       - updated_at
       - variety
+      - variety_unknown
     CropCycleCreateRequest:
       type: object
       description: Semence, implantation et précédent cultural (J18d, addendum v2.3).
@@ -18660,6 +18763,13 @@ components:
           nullable: true
         status:
           $ref: '#/components/schemas/CropCycleCreateStatusEnum'
+        variety_unknown:
+          type: boolean
+          description: Semence locale ou variété inconnue (à la place de `variety`).
+        intercropped:
+          type: boolean
+          description: 'Culture associée : partage la surface d''un autre cycle (pas
+            de contrôle).'
       required:
       - declared_crop
       - parcel
@@ -18771,6 +18881,15 @@ components:
           type: boolean
           readOnly: true
           description: La saison précédente, la parcelle était en jachère.
+        variety_unknown:
+          type: boolean
+          readOnly: true
+          description: Semence locale ou variété inconnue du producteur.
+        intercropped:
+          type: boolean
+          readOnly: true
+          description: 'Culture associée : partage la surface d''un autre cycle (pas
+            de contrôle).'
         total_harvest_kg:
           type: string
           format: decimal
@@ -18806,8 +18925,11 @@ components:
           items:
             $ref: '#/components/schemas/CycleOverlap'
           readOnly: true
-          description: 'D-17 : cycles du même espace qui se chevauchent (signalés,
-            jamais bloqués).'
+          description: 'D-17 : cycles du même espace qui se chevauchent (signalés).'
+        harvest_forecast:
+          allOf:
+          - $ref: '#/components/schemas/HarvestForecast'
+          readOnly: true
       required:
       - campaign
       - confirmed_at
@@ -18819,8 +18941,10 @@ components:
       - declared_crop
       - expected_harvest_date
       - harvest_end_date
+      - harvest_forecast
       - harvests
       - id
+      - intercropped
       - is_archived
       - operations
       - operator
@@ -18838,6 +18962,7 @@ components:
       - transplanting_date
       - updated_at
       - variety
+      - variety_unknown
     CropCycleStatusEnum:
       enum:
       - planned
@@ -19387,6 +19512,21 @@ components:
       - next_step
       - references
       - steps
+    CyclePreview:
+      type: object
+      description: 'Prévisions d''un cycle avant de l''enregistrer (ADR-0012) : récolte,
+        surface, rendement.'
+      properties:
+        harvest_forecast:
+          $ref: '#/components/schemas/HarvestForecast'
+        area:
+          $ref: '#/components/schemas/AreaUse'
+        yield_estimate:
+          $ref: '#/components/schemas/CycleYield'
+      required:
+      - area
+      - harvest_forecast
+      - yield_estimate
     CycleSoilPreparation:
       type: object
       properties:
@@ -19429,6 +19569,36 @@ components:
         reference:
           allOf:
           - $ref: '#/components/schemas/YieldReferenceRef'
+          nullable: true
+        basis:
+          type: string
+          description: 'Base du calcul : reference_variety, variety_sheet, reference_crop
+            (ou vide).'
+        basis_label:
+          type: string
+        basis_low_t_ha:
+          type: number
+          format: double
+          maximum: 10000
+          minimum: -10000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          nullable: true
+        basis_typical_t_ha:
+          type: number
+          format: double
+          maximum: 10000
+          minimum: -10000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          nullable: true
+        basis_high_t_ha:
+          type: number
+          format: double
+          maximum: 10000
+          minimum: -10000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
           nullable: true
         water_regime_label:
           type: string
@@ -19479,6 +19649,11 @@ components:
       - adjustments
       - area_m2
       - area_source_label
+      - basis
+      - basis_high_t_ha
+      - basis_label
+      - basis_low_t_ha
+      - basis_typical_t_ha
       - estimate_kg
       - expected_kg
       - gap_pct
@@ -21337,6 +21512,38 @@ components:
       - harvest_date
       - measurement_method
       - quantity_kg
+    HarvestForecast:
+      type: object
+      description: 'ADR-0012 : fenêtre de récolte prévue (semis + durée de la variété,
+        sinon calendrier).'
+      properties:
+        date:
+          type: string
+          format: date
+          nullable: true
+        date_from:
+          type: string
+          format: date
+          nullable: true
+        date_to:
+          type: string
+          format: date
+          nullable: true
+        source:
+          type: string
+          description: 'variety, calendar (vide : pas de prévision).'
+        source_label:
+          type: string
+        based_on:
+          type: string
+          description: sowing (semis fait) ou planned_sowing.
+      required:
+      - based_on
+      - date
+      - date_from
+      - date_to
+      - source
+      - source_label
     Help:
       type: object
       properties:
@@ -27571,6 +27778,10 @@ components:
           nullable: true
         status:
           $ref: '#/components/schemas/CropCycleStatusEnum'
+        variety_unknown:
+          type: boolean
+        intercropped:
+          type: boolean
     PatchedCurveRequest:
       type: object
       properties:
@@ -28301,6 +28512,11 @@ components:
           type: string
           minLength: 1
           description: rice, onion, tomato, maize, chili…
+        variety:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'Variété de la culture (vide : toutes les variétés).'
         zone:
           type: string
           minLength: 1
@@ -32864,6 +33080,10 @@ components:
           format: uuid
         crop:
           $ref: '#/components/schemas/ItinCropRef'
+        variety:
+          allOf:
+          - $ref: '#/components/schemas/ReferenceYieldVarietyRef'
+          nullable: true
         zone:
           allOf:
           - $ref: '#/components/schemas/ItinZoneRef'
@@ -32935,8 +33155,20 @@ components:
       - updated_at
       - validated_at
       - validated_by_name
+      - variety
       - water_regime
       - zone
+    ReferenceYieldVarietyRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
     ReferenceYieldWriteRequest:
       type: object
       properties:
@@ -32944,6 +33176,11 @@ components:
           type: string
           minLength: 1
           description: rice, onion, tomato, maize, chili…
+        variety:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'Variété de la culture (vide : toutes les variétés).'
         zone:
           type: string
           minLength: 1

@@ -11,6 +11,11 @@ Choix du référentiel : culture retenue du cycle, saison de sa campagne, secteu
 zone de la parcelle, régime hydrique du profil de site courant ; le plus précis d'abord, validé
 avant brouillon (brouillons seulement si ``ITINERARY_USE_DRAFTS``).
 
+ADR-0012, base du calcul, dans l'ordre : 1. rendement de référence de la variété du cycle (la
+zone la plus précise d'abord) ; 2. fourchette de la fiche variété (rendement min et max annoncé,
+« habituel » au milieu), avec les taux de pertes du référentiel de la culture s'il existe ;
+3. rendement de référence de la culture.
+
 Surface : unité de culture mesurée, sinon surface déclarée du cycle, sinon surface de la
 parcelle.
 """
@@ -31,6 +36,7 @@ from apps.itineraries.models import ItineraryStatus, ReferenceYield, YieldWaterR
 FINAL_STATUSES = ("harvested",)
 FIELDS = (
     "crop",
+    "variety",
     "zone",
     "sector",
     "season_type",
@@ -47,6 +53,11 @@ AREA_SOURCES = [
     ("unit", "Unité de culture"),
     ("declared", "Surface déclarée du cycle"),
     ("parcel", "Surface de la parcelle"),
+]
+BASES = [
+    ("reference_variety", "Rendement de référence de la variété"),
+    ("variety_sheet", "Fiche de la variété"),
+    ("reference_crop", "Rendement de référence de la culture"),
 ]
 YIELD_STATES = [
     ("no_reference", "Pas de rendement de référence"),
@@ -79,12 +90,14 @@ def reference_for(cycle, *, zone=None, sector=None, regime=None):
     sector = sector if sector is not None else sector_of_parcel(cycle.parcel)
     regime = regime if regime is not None else water_regime_of(cycle.parcel)
     season = cycle.campaign.season_type if cycle.campaign_id else ""
+    variety_id = cycle.variety_id
     items = [
         r
         for r in ReferenceYield.objects.filter(
             crop=cycle.crop, status__in=usable_statuses()
-        ).select_related("zone", "crop")
-        if (r.zone_id is None or (zone is not None and r.zone_id == zone.pk))
+        ).select_related("zone", "crop", "variety")
+        if (r.variety_id is None or r.variety_id == variety_id)
+        and (r.zone_id is None or (zone is not None and r.zone_id == zone.pk))
         and (r.sector == "" or r.sector == sector)
         and (r.season_type == "" or r.season_type == season)
         and (r.water_regime == "" or r.water_regime == regime)
@@ -94,6 +107,7 @@ def reference_for(cycle, *, zone=None, sector=None, regime=None):
 
     def rank(r):
         return (
+            0 if r.variety_id else 1,
             0 if r.sector else 1,
             0 if r.zone_id else 1,
             0 if r.water_regime else 1,
@@ -102,6 +116,62 @@ def reference_for(cycle, *, zone=None, sector=None, regime=None):
         )
 
     return sorted(items, key=rank)[0]
+
+
+@dataclass
+class Basis:
+    """Fourchette en t/ha retenue pour le calcul, et d'où elle vient."""
+
+    kind: str
+    low_t_ha: Decimal
+    typical_t_ha: Decimal
+    high_t_ha: Decimal
+    late_sowing_loss_pct: int | None = None
+    severe_problem_loss_pct: int | None = None
+
+    @property
+    def label(self) -> str:
+        return dict(BASES)[self.kind]
+
+
+def variety_sheet_basis(variety) -> Basis | None:
+    """Fourchette annoncée sur la fiche variété ; « habituel » au milieu."""
+    if variety is None:
+        return None
+    low, high = variety.yield_min_t_ha, variety.yield_max_t_ha
+    if low is None and high is None:
+        return None
+    low = Decimal(low if low is not None else high)
+    high = Decimal(high if high is not None else low)
+    if low <= 0:
+        return None
+    typical = ((low + high) / 2).quantize(Decimal("0.01"))
+    return Basis("variety_sheet", low, typical, high)
+
+
+def basis_for(cycle, ref) -> Basis | None:
+    """ADR-0012 : référence de la variété, puis fiche variété, puis référence de la culture."""
+    variety = cycle.variety if cycle.variety_id else None
+
+    def from_ref(kind: str) -> Basis:
+        return Basis(
+            kind,
+            ref.low_t_ha,
+            ref.typical_t_ha,
+            ref.high_t_ha,
+            ref.late_sowing_loss_pct,
+            ref.severe_problem_loss_pct,
+        )
+
+    if ref is not None and ref.variety_id:
+        return from_ref("reference_variety")
+    sheet = variety_sheet_basis(variety)
+    if sheet is not None:
+        if ref is not None:  # pertes réglées par l'équipe agronomique pour la culture
+            sheet.late_sowing_loss_pct = ref.late_sowing_loss_pct
+            sheet.severe_problem_loss_pct = ref.severe_problem_loss_pct
+        return sheet
+    return from_ref("reference_crop") if ref is not None else None
 
 
 def area_of(cycle) -> tuple[Decimal | None, str]:
@@ -116,6 +186,8 @@ def area_of(cycle) -> tuple[Decimal | None, str]:
 
 
 def has_severe_problem(cycle) -> bool:
+    if cycle._state.adding:  # cycle pas encore enregistré (prévision avant saisie)
+        return False
     from apps.diagnostics.models import Diagnostic, DiagnosticStatus, Severity
 
     return Diagnostic.objects.filter(
@@ -148,6 +220,7 @@ class Adjustment:
 class YieldEstimate:
     state: str
     reference: ReferenceYield | None = None
+    basis: Basis | None = None
     water_regime: str = ""
     area_m2: Decimal | None = None
     area_source: str = ""
@@ -168,16 +241,22 @@ def estimate(cycle, *, today: date | None = None, zone=None) -> YieldEstimate:
     from apps.itineraries.services import zone_of
 
     zone = zone if zone is not None else zone_of(cycle)
-    harvests = cycle.harvests.filter(is_archived=False).aggregate(
-        kg=Sum("quantity_kg"), area=Sum("harvested_area_m2")
+    harvests = (
+        {"kg": None, "area": None}
+        if cycle._state.adding  # prévision avant saisie : aucune récolte
+        else cycle.harvests.filter(is_archived=False).aggregate(
+            kg=Sum("quantity_kg"), area=Sum("harvested_area_m2")
+        )
     )
     harvested = _kg(Decimal(harvests["kg"] or 0))
     area, area_source = area_of(cycle)
     regime = water_regime_of(cycle.parcel)
     ref = reference_for(cycle, zone=zone, regime=regime)
+    basis = basis_for(cycle, ref)
     result = YieldEstimate(
         state="estimated",
         reference=ref,
+        basis=basis,
         water_regime=regime,
         area_m2=area,
         area_source=area_source,
@@ -194,16 +273,16 @@ def estimate(cycle, *, today: date | None = None, zone=None) -> YieldEstimate:
         result.state = "abandoned"
         result.expected_kg = harvested
         return result
-    if ref is not None and area is not None:
+    if basis is not None and area is not None:
         ha = area / Decimal(10000)
-        result.low_kg = _kg(ref.low_t_ha * ha * 1000)
-        result.typical_kg = _kg(ref.typical_t_ha * ha * 1000)
-        result.high_kg = _kg(ref.high_t_ha * ha * 1000)
+        result.low_kg = _kg(basis.low_t_ha * ha * 1000)
+        result.typical_kg = _kg(basis.typical_t_ha * ha * 1000)
+        result.high_kg = _kg(basis.high_t_ha * ha * 1000)
         factor = Decimal(1)
         if sown_late(cycle, today=today, zone=zone):
             result.adjustments.append(
                 Adjustment(
-                    "late_sowing", "Semé après la fenêtre de semis", ref.late_sowing_loss_pct
+                    "late_sowing", "Semé après la fenêtre de semis", basis.late_sowing_loss_pct
                 )
             )
         if has_severe_problem(cycle):
@@ -211,7 +290,7 @@ def estimate(cycle, *, today: date | None = None, zone=None) -> YieldEstimate:
                 Adjustment(
                     "severe_problem",
                     "Problème grave validé par un agronome",
-                    ref.severe_problem_loss_pct,
+                    basis.severe_problem_loss_pct,
                 )
             )
         for adj in result.adjustments:
@@ -224,7 +303,7 @@ def estimate(cycle, *, today: date | None = None, zone=None) -> YieldEstimate:
         if result.estimate_kg:
             result.gap_pct = round((harvested - result.estimate_kg) * 100 / result.estimate_kg)
         return result
-    if ref is None:
+    if basis is None:
         result.state = "no_reference"
     elif area is None:
         result.state = "no_area"
@@ -238,7 +317,8 @@ def estimate(cycle, *, today: date | None = None, zone=None) -> YieldEstimate:
 
 
 def payload(e: YieldEstimate) -> dict:
-    ref = e.reference
+    # Fiche variété : la référence de la culture ne sert qu'aux taux de pertes, on ne l'affiche pas.
+    ref = e.reference if e.basis is None or e.basis.kind != "variety_sheet" else None
     labels = dict(YieldWaterRegime.choices)
     return {
         "state": e.state,
@@ -256,6 +336,11 @@ def payload(e: YieldEstimate) -> dict:
             if ref
             else None
         ),
+        "basis": e.basis.kind if e.basis else "",
+        "basis_label": e.basis.label if e.basis else "",
+        "basis_low_t_ha": e.basis.low_t_ha if e.basis else None,
+        "basis_typical_t_ha": e.basis.typical_t_ha if e.basis else None,
+        "basis_high_t_ha": e.basis.high_t_ha if e.basis else None,
         "water_regime_label": labels.get(e.water_regime, ""),
         "area_m2": e.area_m2,
         "area_source_label": dict(AREA_SOURCES).get(e.area_source, ""),
@@ -277,7 +362,8 @@ def scope_label(r: ReferenceYield) -> str:
     from apps.agriculture.models import SeasonType
     from apps.geo.models import Sector
 
-    parts = [dict(SeasonType.choices).get(r.season_type, "Toutes saisons")]
+    parts = [r.variety.name] if r.variety_id else []
+    parts.append(dict(SeasonType.choices).get(r.season_type, "Toutes saisons"))
     if r.sector:
         parts.append(dict(Sector.choices).get(r.sector, r.sector))
     elif r.zone_id:
@@ -297,6 +383,9 @@ def _check(data: dict) -> None:
         raise ValidationError({"typical_t_ha": "Il faut bas ≤ habituel ≤ haut."})
     if not str(data.get("source", "")).strip():
         raise ValidationError({"source": "La source est obligatoire (SAED, ISRA, essai…)."})
+    variety, crop = data.get("variety"), data.get("crop")
+    if variety is not None and crop is not None and variety.crop_id != crop.pk:
+        raise ValidationError({"variety": "Cette variété n'appartient pas à la culture choisie."})
 
 
 @transaction.atomic

@@ -287,6 +287,15 @@ class ReferenceYield(BaseModel):
     repasse en brouillon. Vide au départ : aucun chiffre inventé."""
 
     crop = models.ForeignKey("agriculture.Crop", on_delete=models.PROTECT, related_name="+")
+    # ADR-0012 : rendement propre à une variété (vide : toutes les variétés de la culture).
+    variety = models.ForeignKey(
+        "agriculture.CropVariety",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+        help_text="Vide : toutes les variétés.",
+    )
     zone = models.ForeignKey(
         "diagnostics.AgroZone", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )

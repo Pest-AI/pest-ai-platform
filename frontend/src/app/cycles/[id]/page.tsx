@@ -458,8 +458,8 @@ function YieldSection({ crop, data }: { crop: string; data: CycleYield }) {
             ) : null}
             {data.state === "no_reference" ? (
               <p className="mt-2 text-[14px] text-muted">
-                Pas encore de rendement de référence validé pour « {crop} » dans cette zone, cette saison et ce régime
-                d&apos;eau.
+                Pas encore de rendement de référence validé pour « {crop} » (variété, zone, saison et régime
+                d&apos;eau), ni de rendement sur la fiche de la variété.
                 {data.harvested_kg
                   ? " La production affichée est celle déjà récoltée."
                   : " Rien n'est estimé tant qu'il manque."}
@@ -470,15 +470,17 @@ function YieldSection({ crop, data }: { crop: string; data: CycleYield }) {
                 Surface inconnue : renseignez la surface cultivée du cycle ou mesurez l&apos;unité de culture.
               </p>
             ) : null}
-            {ref ? (
+            {data.basis ? (
               <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-line pt-3 text-[14px]">
-                <dt className="text-muted">Référence</dt>
+                <dt className="text-muted">Base du calcul</dt>
                 <dd>
-                  {String(ref.low_t_ha).replace(".", ",")} à {String(ref.high_t_ha).replace(".", ",")} t/ha, habituel{" "}
-                  {String(ref.typical_t_ha).replace(".", ",")}
+                  {String(data.basis_low_t_ha).replace(".", ",")} à {String(data.basis_high_t_ha).replace(".", ",")} t/ha,
+                  habituel {String(data.basis_typical_t_ha).replace(".", ",")}
                   <span className="block text-[13px] text-muted">
-                    {ref.scope}
-                    {ref.status === "draft" ? " · brouillon (staging)" : ""} · {ref.source}
+                    {data.basis_label}
+                    {ref
+                      ? ` · ${ref.scope}${ref.status === "draft" ? " · brouillon (staging)" : ""} · ${ref.source}`
+                      : " · performances annoncées par le semencier"}
                   </span>
                 </dd>
                 <dt className="text-muted">Surface</dt>

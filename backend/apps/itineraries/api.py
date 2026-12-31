@@ -879,9 +879,9 @@ class ReferenceYieldViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     pagination_class = None
 
     def get_queryset(self):
-        return ReferenceYield.objects.select_related("crop", "zone", "validated_by").order_by(
-            "crop__name_fr", "season_type", "sector", "water_regime"
-        )
+        return ReferenceYield.objects.select_related(
+            "crop", "variety", "zone", "validated_by"
+        ).order_by("crop__name_fr", "season_type", "sector", "water_regime")
 
     def _one(self, pk):
         item = self.get_queryset().filter(pk=pk).first()
