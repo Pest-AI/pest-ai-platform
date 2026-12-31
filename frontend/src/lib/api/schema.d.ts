@@ -13953,6 +13953,8 @@ export interface components {
             /** Format: date-time */
             since: string | null;
             producer_name: string;
+            /** @description Téléphone du producteur (vide s'il n'en a pas), pour l'appeler avant la visite. */
+            producer_phone: string;
             parcel: components["schemas"]["PriorityParcel"] | null;
             target: components["schemas"]["PriorityTarget"];
             /** @description Déjà dans l'agenda de l'agent aujourd'hui. */

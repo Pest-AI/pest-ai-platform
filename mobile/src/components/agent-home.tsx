@@ -9,7 +9,7 @@
  */
 import * as Linking from "expo-linking";
 import { useFocusEffect, useRouter } from "expo-router";
-import { ArrowRight, Bell, Bug, CalendarDays, Check, ChevronRight, ClipboardCheck, CloudUpload, Footprints, Inbox, ListChecks, Mic, Navigation, TriangleAlert } from "lucide-react-native";
+import { ArrowRight, Bell, Bug, CalendarDays, Check, ChevronRight, ClipboardCheck, CloudUpload, Footprints, Inbox, ListChecks, LocateFixed, Mic, Navigation, Phone, Sprout, TriangleAlert } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
@@ -26,6 +26,7 @@ import { distanceM, formatDistance } from "@/lib/geo";
 import { todayIso, todo } from "@/lib/itinerary";
 import { loadPack } from "@/lib/itinerary-data";
 import { pageColumn, useLayout } from "@/lib/layout";
+import { usePosition } from "@/lib/position";
 import { cachedGet } from "@/lib/offline-cache";
 import { useOutbox } from "@/lib/outbox";
 import { freshness } from "@/lib/parcel-cache";
@@ -41,17 +42,19 @@ import { colors, radius } from "@/theme";
 /** Étapes du brouillon d'enrôlement (lot 19F). */
 const STEPS = ["Producteur", "Contour", "Foncier", "Sol et eau", "Cultures", "Récapitulatif"];
 
-/** Couleurs des niveaux de priorité (pastille de la visite). */
-const LEVEL: Record<string, { fg: string; bg: string }> = {
-  critical: { fg: colors.danger, bg: colors.dangerBg },
-  high: { fg: colors.orange, bg: colors.orangeBg },
-  medium: { fg: colors.warning, bg: colors.warningBg },
+/**
+ * Type de visite, dit avec une icône et une couleur (et non le niveau « Critique / Élevé ») :
+ * l'agent voit d'un coup d'œil s'il s'agit d'une maladie, d'une demande, d'un retard ou d'un contour.
+ */
+const KIND: Record<string, { Icon: typeof Bug; label: string; fg: string; bg: string }> = {
+  diagnostic: { Icon: Bug, label: "Maladie", fg: colors.danger, bg: colors.dangerBg },
+  help: { Icon: Inbox, label: "Demande d'aide", fg: colors.info, bg: colors.infoBg },
+  itinerary: { Icon: Sprout, label: "Travaux en retard", fg: colors.warning, bg: colors.warningBg },
+  parcel: { Icon: Footprints, label: "Contour à vérifier", fg: colors.forest, bg: colors.brand50 },
 };
+const kindOf = (r: Priority) => KIND[r.kind] ?? KIND.parcel!;
 
-const today = () => {
-  const s = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-  return s.charAt(0).toUpperCase() + s.slice(1);
-};
+const today = () => new Date().toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
 
 export function AgentHome() {
   const { me, workspace } = useSession();
@@ -110,7 +113,8 @@ export function AgentHome() {
   const [next, ...rest] = round.todo;
   const answered = countOf(badges, ["diagnostic_answered"]);
 
-  // Distance de la prochaine visite : seulement si le navigateur a déjà donné la position.
+  // Distance des visites : position déjà accordée au navigateur, ou demandée d'un toucher.
+  const { fix, locate } = usePosition();
   const [here, setHere] = useState<[number, number] | null>(null);
   useEffect(() => {
     if (typeof navigator === "undefined" || !navigator.permissions || !navigator.geolocation) return;
@@ -121,6 +125,9 @@ export function AgentHome() {
       })
       .catch(() => undefined);
   }, []);
+  useEffect(() => {
+    if (fix) setHere(fix.position);
+  }, [fix]);
   const where = (r: Priority) => (here && r.parcel?.centroid ? formatDistance(distanceM(here, r.parcel.centroid as [number, number])) : null);
 
   const start = (r: Priority) => {
@@ -132,6 +139,9 @@ export function AgentHome() {
     if (url) void Linking.openURL(url);
   };
   const name = (r: Priority) => r.producer_name || r.parcel?.local_name || "Parcelle";
+  const call = (r: Priority) => {
+    if (r.producer_phone) void Linking.openURL(`tel:${r.producer_phone.replace(/\s/g, "")}`);
+  };
 
   return (
     <ScrollView
@@ -152,7 +162,7 @@ export function AgentHome() {
             </Pressable>
             <View style={{ flex: 1, minWidth: 0 }}>
               <T style={styles.date} numberOfLines={1}>
-                {today()}
+                {me?.first_name ? `Bonjour ${me.first_name} · ${today()}` : today()}
               </T>
               <T style={styles.title} accessibilityRole="header">
                 Ma tournée
@@ -201,15 +211,7 @@ export function AgentHome() {
           </Pressable>
         ) : null}
         {offline ? <Alert tone="warning">Sans réseau : tournée de la dernière mise à jour.</Alert> : null}
-        {answered && can("diagnostics.view") ? (
-          <Pressable onPress={() => router.push("/diagnostic")} accessibilityRole="button" style={({ pressed }) => [styles.outbox, { backgroundColor: colors.infoBg }, pressed && { opacity: 0.85 }]}>
-            <Bug size={20} color={colors.info} />
-            <T style={[styles.outboxText, { color: colors.info }]} numberOfLines={2}>
-              {`${answered} diagnostic${answered > 1 ? "s" : ""} avec la réponse de l'agronome`}
-            </T>
-            <T style={[styles.outboxGo, { color: colors.info }]}>Voir</T>
-          </Pressable>
-        ) : null}
+
 
         {next ? (
           <>
@@ -230,13 +232,27 @@ export function AgentHome() {
                 <ChevronRight size={20} color={colors.muted} />
               </Pressable>
               <View style={styles.tags}>
-                <View style={[styles.tag, { backgroundColor: (LEVEL[next.level] ?? LEVEL.medium!).bg }]}>
-                  <T style={[styles.tagText, { color: (LEVEL[next.level] ?? LEVEL.medium!).fg }]}>{next.level_label}</T>
+                <View style={[styles.tag, styles.tagIcon, { backgroundColor: kindOf(next).bg }]}>
+                  {(() => {
+                    const K = kindOf(next);
+                    return <K.Icon size={14} color={K.fg} strokeWidth={2.4} />;
+                  })()}
+                  <T style={[styles.tagText, { color: kindOf(next).fg }]}>{kindOf(next).label}</T>
                 </View>
+                {next.level === "critical" ? (
+                  <View style={[styles.tag, { backgroundColor: colors.danger }]}>
+                    <T style={[styles.tagText, { color: "#fff" }]}>Urgent</T>
+                  </View>
+                ) : null}
                 {where(next) ? (
                   <View style={[styles.tag, { backgroundColor: colors.subtle }]}>
                     <T style={[styles.tagText, { color: colors.muted }]}>{where(next)}</T>
                   </View>
+                ) : next.parcel?.centroid ? (
+                  <Pressable onPress={locate} accessibilityRole="button" style={[styles.tag, styles.tagIcon, { backgroundColor: colors.subtle }]}>
+                    <LocateFixed size={14} color={colors.forest} strokeWidth={2.4} />
+                    <T style={[styles.tagText, { color: colors.forest }]}>Distance</T>
+                  </Pressable>
                 ) : null}
                 {next.parcel?.local_name && next.producer_name ? (
                   <View style={[styles.tag, { backgroundColor: colors.subtle }]}>
@@ -250,9 +266,20 @@ export function AgentHome() {
                 <Pressable onPress={() => start(next)} accessibilityRole="button" style={({ pressed }) => [styles.primary, pressed && { opacity: 0.9 }]}>
                   <ClipboardCheck size={20} color="#fff" strokeWidth={2.2} />
                   <T style={{ color: "#fff", fontSize: 16, fontWeight: "600" }} numberOfLines={1}>
-                    {next.parcel && can("visits.create") && (next.kind === "parcel" || next.kind === "itinerary") ? "Démarrer la visite" : "Ouvrir"}
+                    {next.parcel && can("visits.create") && (next.kind === "parcel" || next.kind === "itinerary")
+                      ? "Démarrer la visite"
+                      : next.kind === "diagnostic"
+                        ? "Voir le diagnostic"
+                        : next.kind === "help"
+                          ? "Répondre"
+                          : "Ouvrir"}
                   </T>
                 </Pressable>
+                {next.producer_phone ? (
+                  <Pressable onPress={() => call(next)} accessibilityRole="button" accessibilityLabel={`Appeler ${name(next)}`} style={({ pressed }) => [styles.square, pressed && { opacity: 0.85 }]}>
+                    <Phone size={22} color={colors.forest} />
+                  </Pressable>
+                ) : null}
                 {next.parcel?.centroid ? (
                   <Pressable onPress={() => route(next)} accessibilityRole="button" accessibilityLabel="Itinéraire vers la parcelle" style={({ pressed }) => [styles.square, pressed && { opacity: 0.85 }]}>
                     <Navigation size={22} color={colors.forest} />
@@ -276,9 +303,9 @@ export function AgentHome() {
             <T style={styles.h2}>Ensuite</T>
             <View style={{ gap: 10 }}>
               {rest.slice(0, 4).map((r, i) => {
-                const L = LEVEL[r.level] ?? LEVEL.medium!;
+                const K = kindOf(r);
                 return (
-                  <Pressable key={r.id} onPress={() => router.push(targetPath(r) as never)} accessibilityRole="button" style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}>
+                  <Pressable key={r.id} onPress={() => router.push(targetPath(r) as never)} accessibilityRole="button" accessibilityLabel={`${name(r)} : ${K.label}, ${r.reason}`} style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}>
                     <View style={styles.rowNum}>
                       <T style={{ color: colors.forest, fontSize: 15, fontWeight: "600" }}>{round.done + 2 + i}</T>
                     </View>
@@ -290,8 +317,8 @@ export function AgentHome() {
                         {[r.reason, where(r)].filter(Boolean).join(" · ")}
                       </T>
                     </View>
-                    <View style={[styles.tag, { backgroundColor: L.bg }]}>
-                      <T style={[styles.tagText, { color: L.fg }]}>{r.level_label}</T>
+                    <View style={[styles.kindDot, { backgroundColor: K.bg }]}>
+                      <K.Icon size={18} color={K.fg} strokeWidth={2.2} />
                     </View>
                   </Pressable>
                 );
@@ -300,11 +327,30 @@ export function AgentHome() {
           </>
         ) : null}
 
-        <Pressable onPress={() => router.push("/priorites")} accessibilityRole="button" style={({ pressed }) => [styles.link, pressed && { opacity: 0.8 }]}>
-          <ListChecks size={20} color={colors.forest} />
-          <T style={styles.linkText}>Toutes les priorités du jour</T>
-          <ArrowRight size={18} color={colors.forest} />
-        </Pressable>
+        {answered && can("diagnostics.view") ? (
+          <Pressable onPress={() => router.push("/diagnostic")} accessibilityRole="button" style={({ pressed }) => [styles.outbox, { backgroundColor: colors.infoBg }, pressed && { opacity: 0.85 }]}>
+            <Bug size={20} color={colors.info} />
+            <T style={[styles.outboxText, { color: colors.info }]} numberOfLines={2}>
+              {`${answered} diagnostic${answered > 1 ? "s" : ""} avec la réponse de l'agronome`}
+            </T>
+            <T style={[styles.outboxGo, { color: colors.info }]}>Voir</T>
+          </Pressable>
+        ) : null}
+
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          <Pressable onPress={() => router.push("/priorites")} accessibilityRole="button" accessibilityLabel="Toutes les priorités du jour" style={({ pressed }) => [styles.half, pressed && { opacity: 0.8 }]}>
+            <ListChecks size={20} color={colors.forest} />
+            <T style={styles.halfText} numberOfLines={1}>
+              Priorités
+            </T>
+          </Pressable>
+          <Pressable onPress={() => router.push("/agenda")} accessibilityRole="button" accessibilityLabel="Mon agenda" style={({ pressed }) => [styles.half, pressed && { opacity: 0.8 }]}>
+            <CalendarDays size={20} color={colors.forest} />
+            <T style={styles.halfText} numberOfLines={1}>
+              Agenda
+            </T>
+          </Pressable>
+        </View>
 
         {canCreate && draft ? (
           <Pressable onPress={() => router.push("/parcelles/nouvelle")} accessibilityRole="button" style={styles.draft}>
@@ -319,7 +365,7 @@ export function AgentHome() {
           </Pressable>
         ) : null}
 
-        {can("producers.view") ? (
+        {can("producers.view") && help.length ? (
           <Panel style={{ paddingVertical: 4 }}>
             <Pressable onPress={() => router.push("/demandes")} accessibilityRole="button" accessibilityLabel={`Demandes d'aide : ${help.length} à traiter`} style={styles.helpHead}>
               <Inbox size={20} color={colors.forest} strokeWidth={2} />
@@ -328,10 +374,7 @@ export function AgentHome() {
                 <T style={{ fontSize: 13, fontWeight: "600", color: colors.night }}>{help.length}</T>
               </View>
             </Pressable>
-            {help.length === 0 ? (
-              <T style={styles.helpEmpty}>Aucune demande en attente.</T>
-            ) : (
-              help.slice(0, 2).map((h) => {
+            {help.slice(0, 3).map((h) => {
                 const [first = "", ...others] = h.producer.name.split(" ");
                 return (
                   <Pressable
@@ -357,8 +400,7 @@ export function AgentHome() {
                     ) : null}
                   </Pressable>
                 );
-              })
-            )}
+              })}
           </Panel>
         ) : null}
 
@@ -370,11 +412,6 @@ export function AgentHome() {
           </Pressable>
         ) : null}
 
-        <Pressable onPress={() => router.push("/agenda")} accessibilityRole="button" style={({ pressed }) => [styles.link, pressed && { opacity: 0.8 }]}>
-          <CalendarDays size={20} color={colors.forest} />
-          <T style={styles.linkText}>Mon agenda</T>
-          <ArrowRight size={18} color={colors.forest} />
-        </Pressable>
 
         <SyncStrip workspace={workspace as string} />
         <PushCard personal={false} />
@@ -405,6 +442,10 @@ const styles = StyleSheet.create({
   num: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.forest, alignItems: "center", justifyContent: "center" },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   tag: { borderRadius: 999, paddingHorizontal: 11, paddingVertical: 4, maxWidth: "100%" },
+  tagIcon: { flexDirection: "row", alignItems: "center", gap: 5 },
+  kindDot: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
+  half: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 52, borderRadius: 18, backgroundColor: colors.canvas, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 12 },
+  halfText: { fontSize: 15, fontWeight: "600", color: colors.forest },
   tagText: { fontSize: 13, fontWeight: "500" },
   primary: { flex: 1, height: 56, borderRadius: 16, backgroundColor: colors.forest, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 12 },
   square: { width: 56, height: 56, borderRadius: 16, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
@@ -415,7 +456,6 @@ const styles = StyleSheet.create({
   draft: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: radius.lg, backgroundColor: colors.brand50, padding: 14 },
   helpHead: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48 },
   count: { minWidth: 26, height: 26, borderRadius: 13, paddingHorizontal: 8, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
-  helpEmpty: { color: colors.muted, fontSize: 14, paddingBottom: 12 },
   helpRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 62, borderTopWidth: 1, borderTopColor: colors.line },
   play: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
 });
