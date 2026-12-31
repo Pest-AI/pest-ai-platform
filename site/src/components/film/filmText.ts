@@ -6,217 +6,199 @@
 export const FILM_EN: Record<string, string> = {
   Satellite: "Satellite",
   "Carte de la coopérative": "Cooperative map",
-  "Toutes les parcelles de la coopérative sur l'image satellite, filtrées par spéculation, avec leur végétation.":
-    "All of the cooperative's plots on the satellite image, filtered by crop, with their vegetation.",
+  "Toutes les parcelles de la coopérative sur l'image satellite, avec leur végétation.":
+    "All the cooperative's plots on the satellite image, with their vegetation.",
   "NDVI et stress hydrique": "NDVI and water stress",
-  "Tous les 5 jours, Sentinel-2 mesure chaque parcelle : vigueur de la végétation (NDVI), puis stress hydrique (NDMI).":
-    "Every 5 days, Sentinel-2 measures each plot: vegetation vigour (NDVI), then water stress (NDMI).",
+  "Tous les 5 jours, le satellite mesure la santé de chaque parcelle.":
+    "Every 5 days, the satellite measures the health of each plot.",
   Recommandation: "Recommendation",
-  "PEST AI croise le satellite, la météo et l'historique : « Irriguer sous 48 h ». L'agronome valide, Fary le dit à Aminata.":
-    "PEST AI combines satellite, weather and history: “Irrigate within 48 h”. The agronomist validates, and Fary tells Aminata.",
+  "Satellite et météo disent « Irriguer sous 48 h » ; l'agronome valide.":
+    "Satellite and weather say “Irrigate within 48 h”; the agronomist validates.",
   "Fary : irriguez votre champ sous 48 h": "Fary: irrigate your field within 48 h",
   "Wolof · 0:21": "Wolof · 0:21",
   "Fiche et score": "Profile and score",
   "Fiche globale et score": "Farmer profile and score",
-  "La fiche globale de la productrice : parcelles, récoltes pesées, suivi, diagnostics, et son score de fiabilité.":
-    "The farmer's full profile: plots, weighed harvests, follow-up, diagnoses, and her reliability score.",
+  "Parcelles, récoltes pesées, diagnostics : sa fiche donne son score de fiabilité.":
+    "Plots, weighed harvests, diagnoses: her profile gives her reliability score.",
   Terrain: "Field",
   Enrôler: "Enrol",
-  "L'agent enrôle une productrice en deux minutes : identité, accords, et sa carte avec QR code.":
-    "The agent enrols a farmer in two minutes: identity, consents, and her card with a QR code.",
+  "L'agent enrôle une productrice en deux minutes, carte QR comprise.":
+    "The agent enrols a farmer in two minutes, QR card included.",
   Tracer: "Map",
-  "Il marche autour du champ : le contour se dessine sur le téléphone et, en direct, sur l'image satellite.":
-    "He walks around the field: the boundary appears on the phone and, live, on the satellite image.",
+  "Il fait le tour du champ : la parcelle apparaît sur le satellite.":
+    "He walks around the field: the plot appears on the satellite image.",
   "Kit sol": "Soil kit",
-  "Avec le kit sol, il mesure la parcelle : PEST AI dit quelles cultures conviennent et quoi apporter avant de semer.":
-    "With the soil kit he measures the plot: PEST AI says which crops suit it and what to apply before sowing.",
+  "Le kit sol dit quelles cultures conviennent et quoi apporter.":
+    "The soil kit says which crops suit the plot and what to apply.",
   Visite: "Visit",
-  "À chaque visite, il note ce qu'il voit, avec photo. L'observation arrive aussitôt dans la console.":
-    "At every visit he records what he sees, with a photo. The observation reaches the console straight away.",
+  "Chaque visite, avec photo, arrive aussitôt dans la console.":
+    "Every visit, with a photo, reaches the console straight away.",
   Coopérative: "Cooperative",
   Itinéraire: "Crop plan",
-  "Chaque culture suit son itinéraire technique validé par l'agronome. Les retards se voient tout de suite.":
-    "Each crop follows its technical plan validated by the agronomist. Delays show up immediately.",
+  "Chaque culture suit son itinéraire validé : les retards se voient aussitôt.":
+    "Each crop follows its validated plan: delays show up immediately.",
   Producteur: "Farmer",
   Photo: "Photo",
   "Dans son application, Aminata photographie ses tomates malades et l'envoie à l'agronome.":
     "In her app, Aminata photographs her diseased tomatoes and sends the picture to the agronomist.",
   Agronome: "Agronomist",
-  "L'IA propose « Mildiou de la tomate » à 91 %. L'agronome de PEST AI vérifie, complète la recommandation et valide.":
-    "The AI suggests “Tomato late blight” at 91%. The PEST AI agronomist checks, completes the recommendation and validates.",
+  "L'IA propose un diagnostic, l'agronome le vérifie et le valide.":
+    "The AI suggests a diagnosis; the agronomist checks and validates it.",
   "Réponse en wolof": "Answer in Wolof",
-  "Aminata reçoit la réponse validée. Fary la lui lit à voix haute, en wolof : pas besoin de savoir lire.":
-    "Aminata receives the validated answer. Fary reads it aloud to her in Wolof: no need to be able to read.",
+  "Fary lui lit la réponse en wolof : pas besoin de savoir lire.":
+    "Fary reads her the answer in Wolof: no need to read.",
   "Fary lit la réponse": "Fary reads the answer",
   "Wolof · 0:38": "Wolof · 0:38",
   "Conseils et météo": "Advice and weather",
-  "Chaque jour : la météo de son champ et ses conseils, que Fary lit dans sa langue.":
-    "Every day: the weather for her field and her advice, read by Fary in her language.",
+  "Chaque jour, Fary lui lit la météo et ses conseils.":
+    "Every day, Fary reads her the weather and her advice.",
   "Fary lit vos conseils du jour": "Fary reads today's advice",
   "Wolof · 0:24": "Wolof · 0:24",
   "Aide vocale": "Voice help",
-  "Un problème ? Elle parle à son agent. Il lui répond par un message vocal, depuis son téléphone.":
-    "A problem? She talks to her agent. He replies with a voice message from his phone.",
+  "Un problème ? Son agent lui répond par message vocal.":
+    "A problem? Her agent replies with a voice message.",
   Récolte: "Harvest",
-  "Elle déclare sa récolte en quelques touches. L'agent confirme la quantité dans la console.":
-    "She reports her harvest in a few taps. The agent confirms the quantity in the console.",
+  "Elle déclare sa récolte, l'agent confirme la quantité.":
+    "She reports her harvest; the agent confirms the quantity.",
   Programme: "Programme",
   "Vue d'ensemble": "Overview",
-  "Tout le programme en un coup d'œil : 4 coopératives, 1 064 producteurs, ce qui demande votre attention. Chiffres agrégés, sans aucun nom.":
-    "The whole programme at a glance: 4 cooperatives, 1,064 farmers, and what needs your attention. Aggregated figures, no names.",
+  "Tout le programme en un coup d'œil, sans aucun nom.":
+    "The whole programme at a glance, with no names.",
   Carte: "Map",
   "Les coopératives sur la carte": "Cooperatives on the map",
-  "Chaque coopérative accompagnée, avec ses cultures et ses chiffres par commune. Un clic ouvre son résumé.":
-    "Every supported cooperative, with its crops and figures by municipality. One click opens its summary.",
+  "Chaque coopérative sur la carte, avec ses cultures et ses chiffres.":
+    "Every cooperative on the map, with its crops and figures.",
   Coopératives: "Cooperatives",
   "Fiche de la coopérative": "Cooperative profile",
-  "Progrès vers les cibles, alertes, production par culture, activité des agents, comparaison avec le programme.":
-    "Progress towards targets, alerts, production by crop, agent activity, comparison with the programme.",
+  "Cibles, alertes, production et activité des agents, coopérative par coopérative.":
+    "Targets, alerts, production and agent activity, cooperative by cooperative.",
   Alertes: "Alerts",
   "Risques et satellite": "Risks and satellite",
-  "Sécheresse, maladies, stress hydrique vu par satellite : les risques remontent par zone, et l'équipe est prévenue par e-mail.":
-    "Drought, disease, water stress seen by satellite: risks are reported by area, and the team is alerted by email.",
+  "Sécheresse, maladies, stress hydrique : les risques remontent par zone.":
+    "Drought, disease, water stress: risks are reported by area.",
   "Partage détaillé": "Detailed sharing",
   "Parcelles, avec l'accord de la coopérative": "Plots, with the cooperative's consent",
-  "Si la coopérative l'autorise, l'ONG voit ses parcelles et leurs cultures, en lecture seule. Chaque consultation est enregistrée.":
-    "If the cooperative allows it, the NGO sees its plots and crops, read-only. Every view is logged.",
+  "Avec l'accord de la coopérative, l'ONG voit ses parcelles en lecture seule.":
+    "With the cooperative's consent, the NGO sees its plots, read-only.",
   "Suivi-évaluation": "Monitoring and evaluation",
   "Cadre de résultats": "Results framework",
-  "Le cadre de résultats se calcule chaque nuit à partir du terrain : départ, cible et valeur actuelle de chaque indicateur.":
-    "The results framework is calculated every night from field data: baseline, target and current value of each indicator.",
+  "Chaque nuit, les indicateurs se calculent depuis le terrain.":
+    "Every night, indicators are calculated from the field.",
   "Fiche indicateur": "Indicator profile",
-  "Chaque indicateur suit sa trajectoire, campagne après campagne, avec le détail par coopérative et par sexe.":
-    "Each indicator follows its trajectory, season after season, broken down by cooperative and by sex.",
+  "Chaque indicateur suit sa trajectoire, par coopérative et par sexe.":
+    "Each indicator follows its trend, by cooperative and by gender.",
   "Valeur déclarée": "Reported value",
-  "Une valeur saisie par l'ONG exige une pièce justificative, et c'est un collègue qui la valide.":
-    "A value entered by the NGO requires supporting evidence, and a colleague validates it.",
+  "Une valeur saisie exige une pièce, et un collègue la valide.":
+    "An entered value needs a proof, and a colleague validates it.",
   Rapport: "Report",
   "Rapport du bailleur": "Donor report",
-  "Le rapport est figé à sa date, puis exporté en PDF. Chaque chiffre renvoie au travail vérifié du terrain.":
-    "The report is locked at its date, then exported to PDF. Every figure links back to verified field work.",
+  "Le rapport s'exporte en PDF, chaque chiffre vérifié sur le terrain.":
+    "The report exports to PDF, every figure checked in the field.",
   "Chaque parcelle suivie.": "Every plot tracked.",
   "Chaque producteur finançable.": "Every farmer bankable.",
   "De la parcelle au crédit, avec des preuves.": "From the plot to credit, with evidence.",
-  "Régie et producteurs sous contrat sur une même carte. On filtre par culture, on voit les volumes, et ce qui demande votre attention aujourd'hui.":
-    "Your own estates and contract farmers on one map. Filter by crop, see the volumes, and what needs your attention today.",
+  "Régie et producteurs sous contrat sur une même carte, avec leurs volumes.":
+    "Own estates and contract farmers on one map, with their volumes.",
   Risques: "Risks",
   "Les risques classés, avec quoi faire": "Risks ranked, with what to do",
-  "Satellite, météo à 10 jours et visites des agents : chaque risque est chiffré en tonnes, avec sa recommandation. Un clic l'applique à toutes les parcelles concernées. Module en préparation.":
-    "Satellite, 10-day weather and agent visits: every risk is sized in tonnes, with its recommendation. One click applies it to every plot concerned. Module in preparation.",
+  "Chaque risque est chiffré en tonnes, avec sa recommandation. Module en préparation.":
+    "Each risk is measured in tonnes, with its recommendation. Module in preparation.",
   Objectifs: "Targets",
   "Prévision face à vos objectifs": "Forecast against your targets",
-  "Le volume prévu, zone par zone, face à l'objectif fixé. Activez les actions recommandées : la prévision remonte de 93 % à 98 % de l'objectif. Module en préparation.":
-    "Forecast volume, area by area, against the target you set. Turn on the recommended actions: the forecast rises from 93% to 98% of target. Module in preparation.",
+  "Le volume prévu face à l'objectif, et ce que les actions rattrapent. Module en préparation.":
+    "Forecast volume against target, and what actions recover. Module in preparation.",
   "Récolter au rythme de l'usine": "Harvest at the plant's pace",
-  "La carte des dates de récolte estimées montre la semaine qui sature l'usine. Un clic lisse le planning, réserve les camions et prévient les coopératives. Module en préparation.":
-    "The estimated harvest-date map shows the week that overloads the plant. One click smooths the schedule, books the trucks and notifies the cooperatives. Module in preparation.",
+  "Les dates de récolte estimées lissent le planning de l'usine. Module en préparation.":
+    "Estimated harvest dates smooth out the factory schedule. Module in preparation.",
   "Chaque crédit, sur sa parcelle": "Every loan, on its plot",
-  "Le portefeuille sur la carte, coloré par risque de remboursement. On filtre, on ouvre le crédit le plus urgent : vigueur en baisse, récolte après l'échéance, et la recommandation. Module en préparation.":
-    "The portfolio on the map, coloured by repayment risk. Filter, open the most urgent loan: falling vigour, harvest after the due date, and the recommendation. Module in preparation.",
+  "Le portefeuille sur la carte, coloré par risque de remboursement. Module en préparation.":
+    "The portfolio on the map, coloured by repayment risk. Module in preparation.",
   "Le recouvrement, prévu par la récolte": "Collections, forecast from the harvest",
-  "Les encaissements attendus, mois par mois, face à vos objectifs. Recalez les échéances sur les dates de récolte : le remboursement prévu passe de 94 % à 97 %. Module en préparation.":
-    "Expected repayments, month by month, against your targets. Align due dates with harvest dates: forecast repayment rises from 94% to 97%. Module in preparation.",
+  "Les échéances calées sur les récoltes : le remboursement prévu monte. Module en préparation.":
+    "Due dates aligned with harvests: expected repayment rises. Module in preparation.",
   "Une parcelle qui décroche, repérée tôt": "A plot falling behind, spotted early",
-  "Les images satellite montrent le casier C5 qui faiblit avant que ça se voie au champ. L'analyse chiffre le rendement en jeu ; un clic envoie la mission. Module en préparation.":
-    "Satellite images show block C5 weakening before it shows in the field. The analysis sizes the yield at stake; one click sends the task. Module in preparation.",
+  "Le satellite voit le casier C5 faiblir avant le champ. Module en préparation.":
+    "The satellite sees plot C5 weakening before the field does. Module in preparation.",
   Foyers: "Outbreaks",
   "La carte des foyers, semaine après semaine": "The outbreak map, week by week",
-  "Chaque cas vient d'une photo prise au champ et d'un diagnostic validé par un agronome. On voit les foyers apparaître, on choisit sa commune, on filtre par organisme, on ouvre le plus actif.":
-    "Every case comes from a field photo and a diagnosis validated by an agronomist. Watch outbreaks appear, pick your district, filter by pest or disease, open the most active one.",
+  "Chaque foyer vient d'une photo de terrain validée par un agronome.":
+    "Each outbreak comes from a field photo validated by an agronomist.",
   Surveillance: "Monitoring",
   "Les zones à risque, avant les premiers cas": "Risk areas, before the first cases",
-  "Sur la commune choisie : météo à 10 jours, foyers proches et stade des cultures. La carte montre où le risque monte ; un clic prévient les producteurs concernés. Module en préparation.":
-    "For the chosen district: 10-day weather, nearby outbreaks and crop stage. The map shows where risk is rising; one click warns the farmers concerned. Module in preparation.",
+  "Météo, foyers proches et stade des cultures : où le risque monte. Module en préparation.":
+    "Weather, nearby outbreaks and crop stage: where risk is rising. Module in preparation.",
   Riposte: "Response",
   "Prévenir, traiter, suivre": "Warn, treat, track",
-  "Une zone d'alerte autour du foyer, un message en wolof aux 312 producteurs concernés, les brigades affectées, et les surfaces traitées qui se mettent à jour. Module en préparation.":
-    "An alert zone around the outbreak, a message in Wolof to the 312 farmers concerned, response teams assigned, and treated areas updating live. Module in preparation.",
+  "Une alerte en wolof aux producteurs concernés, et le suivi des traitements. Module en préparation.":
+    "An alert in Wolof to the farmers concerned, and treatment follow-up. Module in preparation.",
   Programmes: "Programmes",
   "Les aides arrivent-elles aux bons producteurs ?": "Is support reaching the right farmers?",
-  "Chaque bénéficiaire d'un programme est rapproché de sa parcelle mesurée. Doublons et surfaces gonflées remontent ; l'agent vérifie, l'institution décide. Module en préparation.":
-    "Every programme beneficiary is matched to their measured plot. Duplicates and inflated areas surface; the agent checks, the institution decides. Module in preparation.",
+  "Chaque bénéficiaire rapproché de sa parcelle : doublons et surfaces gonflées remontent. Module en préparation.":
+    "Each beneficiary matched to their plot: duplicates and inflated areas surface. Module in preparation.",
   Production: "Production",
   "La production attendue, face aux objectifs": "Expected production, against targets",
-  "Riz, tomate, oignon : la production prévue, commune par commune, face aux objectifs de la campagne, et ce qu'elle devient si la riposte est menée à terme. Module en préparation.":
-    "Rice, tomato, onion: forecast production, district by district, against the season's targets, and what it becomes if the response is completed. Module in preparation.",
+  "La production prévue, commune par commune, face aux objectifs. Module en préparation.":
+    "Forecast production, municipality by municipality, against targets. Module in preparation.",
   Rapports: "Reports",
   "Le rapport au bailleur, prêt à envoyer": "The donor report, ready to send",
-  "Les indicateurs du cadre de résultats se calculent depuis le terrain, avec la part des femmes et des jeunes. Le rapport se télécharge en PDF, sans aucune donnée personnelle.":
-    "Results-framework indicators are calculated from the field, including the share of women and young people. The report downloads as a PDF, with no personal data.",
+  "Les indicateurs, dont femmes et jeunes, en PDF, sans donnée personnelle.":
+    "Indicators, including women and youth, in PDF, with no personal data.",
   "Chaque foyer localisé.": "Every outbreak located.",
   "Chaque aide vérifiée.": "Every subsidy verified.",
   "Des décisions publiques fondées sur le terrain.": "Public decisions grounded in the field.",
   "Votre bassin, vu du ciel": "Your sourcing area, seen from above",
-  "Régie et producteurs sous contrat sur une même carte : surfaces mesurées, volumes prévus, et ce qui demande votre attention aujourd'hui.":
-    "Your own estates and contract farmers on one map: measured areas, forecast volumes, and what needs your attention today.",
   "Le satellite voit la parcelle décrocher": "Satellite spots the plot falling behind",
-  "Une nouvelle image tous les cinq jours. La couche vigueur montre le casier C5 qui faiblit, passage après passage, avant que ça se voie au champ. Module en préparation.":
-    "A new image every five days. The crop vigour layer shows block C5 weakening, pass after pass, before it shows in the field. Module in preparation.",
   Action: "Action",
   "Agir à temps, au bon endroit": "Act in time, in the right place",
-  "Vigueur, stress hydrique, rendement en jeu : l'analyse propose une action. Un clic envoie la mission et la prévision du bassin se met à jour.":
-    "Vigour, water stress, yield at stake: the analysis proposes an action. One click sends the task and the area forecast updates.",
   Vérification: "Verification",
   "La parcelle vérifiée sans déplacement": "The plot verified without a field trip",
-  "L'image satellite confirme que la parcelle existe, sa surface, la culture et les saisons cultivées. Une visite terrain évitée par dossier. Module en préparation.":
-    "Satellite imagery confirms the plot exists, its area, the crop and the seasons farmed. One field visit saved per loan file. Module in preparation.",
-  "La carte du stress hydrique montre la sécheresse avant les déclarations. Le dossier se monte : indice de pluie, déclarations avec photos, visites de constat. Module en préparation.":
-    "The water-stress map shows the drought before farmers report it. The claim file builds itself: rainfall index, reports with photos, inspection visits. Module in preparation.",
+  "Le satellite confirme la parcelle, sa surface et sa culture. Module en préparation.":
+    "The satellite confirms the plot, its area and its crop. Module in preparation.",
   Bassin: "Sourcing",
   "Bassin d'approvisionnement": "Sourcing area",
-  "Tous vos producteurs sous contrat en un coup d'œil : surfaces mesurées, volume prévu, déjà collecté, et ce qui demande votre attention.":
-    "All your contract farmers at a glance: measured areas, forecast volume, already collected, and what needs your attention.",
   Prévision: "Forecast",
   "Prévision des volumes": "Volume forecast",
-  "Ce qui arrivera à l'usine, semaine par semaine. Le satellite corrige la prévision quand une zone souffre du manque d'eau.":
-    "What will reach your plant, week by week. Satellite data corrects the forecast when an area is short of water.",
   Contrats: "Contracts",
   "Contrats producteurs": "Farmer contracts",
-  "Chaque contrat est rattaché à une parcelle AgroID : volume engagé, avances d'intrants, qualité attendue et suivi de la culture.":
-    "Every contract is linked to an AgroID plot: committed volume, input advances, expected quality and crop follow-up.",
   Collecte: "Collection",
   "Réception et pesée": "Intake and weighing",
-  "À l'usine, on scanne la carte AgroID, la bascule pèse et la qualité est contrôlée. Le lot est créé, rattaché à ses parcelles.":
-    "At the plant, the AgroID card is scanned, the scale weighs and quality is checked. The lot is created, linked to its plots.",
+  "On scanne l'AgroID, on pèse : le lot est rattaché à ses parcelles.":
+    "Scan the AgroID, weigh: the lot is linked to its plots.",
   Traçabilité: "Traceability",
   "Traçabilité du lot": "Lot traceability",
-  "Pour chaque lot : les parcelles d'origine, les semences, les traitements validés par l'agronome. Le certificat d'origine se télécharge en PDF.":
-    "For every lot: the plots of origin, the seed, the treatments validated by the agronomist. The certificate of origin downloads as a PDF.",
+  "Chaque lot retrace ses parcelles et traitements ; le certificat sort en PDF.":
+    "Each lot traces its plots and treatments; the certificate exports to PDF.",
   Automatisations: "Automation",
   "Les tâches qui se font toutes seules": "Tasks that run themselves",
-  "Une pesée validée calcule le paiement, un retard de semis prévient l'agent, le point des volumes part chaque lundi. Module en préparation.":
-    "A validated weighing calculates the payment, a sowing delay alerts the agent, the volume update goes out every Monday. Module in preparation.",
+  "Pesées, retards de semis, volumes : les alertes partent seules. Module en préparation.":
+    "Weighings, sowing delays, volumes: alerts go out on their own. Module in preparation.",
   Paiements: "Payments",
   "Payer à partir des pesées": "Pay from weighings",
-  "Le lot de paiements se prépare seul, avances d'intrants déduites. Après validation, chaque producteur est payé et prévenu par SMS. Module en préparation.":
-    "The payment batch is prepared automatically, with input advances deducted. Once validated, every farmer is paid and notified by SMS. Module in preparation.",
+  "Les paiements se préparent seuls, chaque producteur prévenu par SMS. Module en préparation.":
+    "Payments prepare themselves; each farmer is notified by SMS. Module in preparation.",
   "Chaque contrat suivi.": "Every contract tracked.",
   "Chaque tonne tracée.": "Every tonne traced.",
   "De la parcelle à l'usine, avec des volumes que vous pouvez prévoir.":
     "From the plot to the plant, with volumes you can forecast.",
   Portefeuille: "Portfolio",
   "Votre portefeuille agricole": "Your agricultural portfolio",
-  "Encours, retards, score SFA médian et récoltes déjà pesées, coopérative par coopérative. Les risques de la saison remontent d'eux-mêmes.":
-    "Outstanding loans, arrears, median SFA score and harvests already weighed, cooperative by cooperative. The season's risks surface on their own.",
   Demandes: "Applications",
   "De la demande au décaissement": "From application to disbursement",
-  "Chaque demande arrive avec la parcelle mesurée, l'historique des campagnes et le score SFA. Un clic ouvre le dossier.":
-    "Every application comes with the measured plot, the season history and the SFA score. One click opens the file.",
+  "Chaque demande arrive avec la parcelle mesurée et le score SFA.":
+    "Each request arrives with the measured plot and the SFA score.",
   Dossier: "Loan file",
   "Le score SFA expliqué": "The SFA score explained",
-  "Le score dit pourquoi, facteur par facteur. Le dossier de crédit s'exporte en PDF et part au comité, qui garde la décision.":
-    "The score explains why, factor by factor. The loan file exports to PDF and goes to the committee, which keeps the decision.",
+  "Le score s'explique, et le comité garde la décision.":
+    "The score explains itself, and the committee keeps the decision.",
   Échéances: "Repayments",
   "Des échéances calées sur la récolte": "Repayments aligned with the harvest",
-  "La date de récolte vient de l'itinéraire technique, puis la pesée la confirme. Un retard de récolte se voit avant l'impayé.":
-    "The harvest date comes from the crop plan, then the weighing confirms it. A late harvest shows up before a missed payment.",
   Sinistres: "Claims",
   "Assurance récolte": "Crop insurance",
-  "Quand la pluie passe sous le seuil, le dossier se monte : indice de la zone, déclarations avec photos, visites de constat. Module en préparation.":
-    "When rainfall drops below the threshold, the claim file builds itself: area index, reports with photos, inspection visits. Module in preparation.",
+  "Quand la pluie manque, le dossier d'assurance se monte seul. Module en préparation.":
+    "When rain falls short, the insurance claim builds itself. Module in preparation.",
   "Moins de relances à la main": "Fewer manual follow-ups",
-  "Une récolte pesée rappelle l'échéance, une pluie déficitaire ouvre une pré-alerte, un score en baisse prévient le chargé. Module en préparation.":
-    "A weighed harvest triggers a repayment reminder, low rainfall opens a pre-alert, a falling score alerts the loan officer. Module in preparation.",
+  "Récolte, pluie, score : chaque signal prévient le chargé de crédit. Module en préparation.":
+    "Harvest, rain, score: every signal alerts the loan officer. Module in preparation.",
   "Chaque crédit suivi.": "Every loan tracked.",
   "Chaque décision documentée.": "Every decision documented.",
   "Du champ au comité de crédit, avec des preuves.":
