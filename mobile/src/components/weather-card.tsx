@@ -1,10 +1,10 @@
-import { CloudRain } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 
+import { CardHead } from "@/components/sheet-ui";
 import { T } from "@/components/ui";
 import type { components } from "@/lib/schema";
 import { dayLabel, deg, mm, rainHeights, summaryLine } from "@/lib/weather";
-import { colors, radius } from "@/theme";
+import { colors } from "@/theme";
 
 export type ParcelWeather = components["schemas"]["ParcelWeather"];
 
@@ -20,10 +20,7 @@ export function WeatherCard({
   const line = summaryLine(weather.summary);
   return (
     <View style={styles.card}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <CloudRain size={18} color={colors.forest} />
-        <T style={{ fontSize: 16, fontWeight: "700", flex: 1 }}>Météo</T>
-      </View>
+      <CardHead art="weather" title="Météo de la parcelle" />
       {!weather.available ? (
         <T style={styles.muted}>
           La météo s&apos;affichera après le relevé du contour.
@@ -90,13 +87,7 @@ export function WeatherCard({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.canvas,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
-    padding: 16,
-  },
+  card: { backgroundColor: colors.canvas, borderRadius: 24, padding: 18, shadowColor: "#1B1D1C", shadowOpacity: 0.06, shadowRadius: 16, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
   muted: { marginTop: 6, color: colors.muted, fontSize: 13 },
   bars: {
     flexDirection: "row",

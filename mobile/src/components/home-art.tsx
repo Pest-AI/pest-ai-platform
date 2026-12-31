@@ -122,3 +122,134 @@ export function SunArc({ progress, width = 180, height = 56 }: { progress: numbe
     </Svg>
   );
 }
+
+export type FieldArtKind =
+  | "visit"
+  | "diag"
+  | "weigh"
+  | "soil"
+  | "route"
+  | "cycle"
+  | "water"
+  | "units"
+  | "farmer"
+  | "lab"
+  | "shield"
+  | "place"
+  | "weather"
+  | "camera"
+  | "report"
+  | "notes"
+  | "vegetation";
+
+/**
+ * Illustrations de la fiche parcelle : même trait que les raccourcis de l'accueil (contour
+ * sombre, aplats vert, jaune et bleu). `visit`, `diag` et `weigh` reprennent ceux de l'accueil.
+ */
+export function FieldArt({ kind, size = 40 }: { kind: FieldArtKind; size?: number }) {
+  if (kind === "visit" || kind === "diag" || kind === "weigh") return <ShortcutArt kind={kind} size={size} />;
+  return (
+    <View style={{ width: size, height: size }}>
+      <Svg width={size} height={size} viewBox="0 0 64 64" {...hidden}>
+        <G stroke={INK} strokeWidth={2.4} strokeLinejoin="round" strokeLinecap="round">
+          {kind === "soil" ? (
+            <>
+              <Path d="M6 30 L58 30 L58 56 L6 56 Z" fill="#B7814F" />
+              <Path d="M6 40 L58 40 M6 48 L58 48" fill="none" />
+              <Path d="M18 30 C18 22 22 16 30 14 C30 22 26 28 18 30 Z" fill="#5CC27F" />
+              <Path d="M24 30 L24 20" fill="none" />
+              <Rect x={40} y={8} width={8} height={36} rx={3} fill="#FFC83D" />
+              <Circle cx={44} cy={14} r={2} fill={INK} strokeWidth={0} />
+            </>
+          ) : kind === "route" ? (
+            <>
+              <Rect x={10} y={8} width={40} height={50} rx={6} fill="#FFFFFF" />
+              <Path d="M18 20 L22 24 L28 17 M18 34 L22 38 L28 31" fill="none" stroke="#00623A" strokeWidth={3} />
+              <Path d="M33 21 L43 21 M33 35 L43 35 M33 48 L43 48" fill="none" />
+              <Rect x={18} y={44} width={8} height={8} rx={2} fill="#FFC83D" />
+              <Circle cx={50} cy={50} r={9} fill="#2FA36B" />
+              <Path d="M47 50 L53 50 M50 47 L53 50 L50 53" fill="none" stroke="#FFFFFF" strokeWidth={2.6} />
+            </>
+          ) : kind === "cycle" ? (
+            <>
+              <Path d="M16 40 L48 40 L44 58 L20 58 Z" fill="#D9824B" />
+              <Path d="M32 40 L32 22" fill="none" />
+              <Path d="M32 28 C22 28 16 22 15 12 C26 12 32 18 32 28 Z" fill="#5CC27F" />
+              <Path d="M32 24 C40 24 47 19 49 9 C39 9 32 14 32 24 Z" fill="#2FA36B" />
+            </>
+          ) : kind === "water" || kind === "vegetation" ? (
+            kind === "water" ? (
+              <>
+                <Path d="M32 6 C32 6 12 30 12 42 C12 53 21 60 32 60 C43 60 52 53 52 42 C52 30 32 6 32 6 Z" fill="#5BB8F0" />
+                <Path d="M22 44 C22 50 26 53 31 54" fill="none" stroke="#FFFFFF" strokeWidth={3} />
+              </>
+            ) : (
+              <>
+                <Rect x={6} y={10} width={52} height={44} rx={6} fill="#FFFFFF" />
+                <Rect x={12} y={16} width={18} height={14} rx={2} fill="#1F8A4C" />
+                <Rect x={34} y={16} width={18} height={14} rx={2} fill="#8CC26A" />
+                <Rect x={12} y={34} width={18} height={14} rx={2} fill="#E9CF7A" />
+                <Rect x={34} y={34} width={18} height={14} rx={2} fill="#E8875A" />
+              </>
+            )
+          ) : kind === "units" ? (
+            <>
+              <Path d="M8 16 L56 10 L58 52 L6 56 Z" fill="#8CC26A" />
+              <Path d="M32 13 L32 54 M7 34 L57 31" fill="none" />
+              <Path d="M14 22 L26 21 M38 20 L50 19 M14 42 L26 41 M38 40 L50 39" fill="none" stroke="#2F7A3E" strokeWidth={2} />
+            </>
+          ) : kind === "farmer" ? (
+            <>
+              <Path d="M8 58 C8 44 18 38 32 38 C46 38 56 44 56 58 Z" fill="#2FA36B" />
+              <Circle cx={32} cy={24} r={11} fill="#C68A5C" />
+              <Path d="M14 17 C20 15 44 15 50 17 L44 12 C40 6 24 6 20 12 Z" fill="#FFC83D" />
+            </>
+          ) : kind === "lab" ? (
+            <>
+              <Path d="M24 6 L40 6 M27 6 L27 24 L12 52 C10 56 13 59 17 59 L47 59 C51 59 54 56 52 52 L37 24 L37 6" fill="#FFFFFF" />
+              <Path d="M17 44 L47 44 L52 52 C54 56 51 59 47 59 L17 59 C13 59 10 56 12 52 Z" fill="#5CC27F" />
+              <Circle cx={28} cy={50} r={2.5} fill="#FFFFFF" strokeWidth={1.4} />
+              <Circle cx={37} cy={53} r={2} fill="#FFFFFF" strokeWidth={1.4} />
+            </>
+          ) : kind === "shield" ? (
+            <>
+              <Path d="M32 6 L54 14 L54 32 C54 46 44 55 32 60 C20 55 10 46 10 32 L10 14 Z" fill="#2FA36B" />
+              <Path d="M22 32 L29 39 L43 25" fill="none" stroke="#FFFFFF" strokeWidth={3.6} />
+            </>
+          ) : kind === "place" ? (
+            <>
+              <Path d="M8 50 L22 44 L40 50 L56 44 L56 58 L40 62 L22 56 L8 62 Z" fill="#CFE8DB" />
+              <Path d="M32 4 C22 4 15 11 15 21 C15 33 32 48 32 48 C32 48 49 33 49 21 C49 11 42 4 32 4 Z" fill="#E5533D" />
+              <Circle cx={32} cy={20} r={6} fill="#FFFFFF" />
+            </>
+          ) : kind === "weather" ? (
+            <>
+              <Circle cx={24} cy={22} r={11} fill="#FFC83D" />
+              <Path d="M18 52 C10 52 8 44 13 40 C14 32 24 30 28 36 C32 28 46 30 46 40 C54 40 56 52 48 52 Z" fill="#CFE6F7" />
+            </>
+          ) : kind === "camera" ? (
+            <>
+              <Rect x={6} y={18} width={52} height={36} rx={7} fill="#3B8FD9" />
+              <Path d="M22 18 L26 10 L38 10 L42 18" fill="#FFC83D" />
+              <Circle cx={32} cy={36} r={11} fill="#FFFFFF" />
+              <Circle cx={32} cy={36} r={5} fill="#1B1D1C" strokeWidth={0} />
+            </>
+          ) : kind === "report" ? (
+            <>
+              <Rect x={10} y={6} width={44} height={52} rx={6} fill="#FFFFFF" />
+              <Rect x={18} y={36} width={6} height={14} fill="#5CC27F" />
+              <Rect x={29} y={26} width={6} height={24} fill="#2FA36B" />
+              <Rect x={40} y={18} width={6} height={32} fill="#FFC83D" />
+              <Path d="M16 14 L34 14" fill="none" />
+            </>
+          ) : (
+            <>
+              <Rect x={10} y={6} width={44} height={52} rx={6} fill="#FFF3D1" />
+              <Path d="M18 20 L46 20 M18 30 L46 30 M18 40 L36 40" fill="none" />
+            </>
+          )}
+        </G>
+      </Svg>
+    </View>
+  );
+}
