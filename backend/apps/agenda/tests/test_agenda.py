@@ -201,6 +201,7 @@ def test_priorites_classees_par_gravite(agent, agent_user, org, farmer, parcel):
     # App agent V2 : le téléphone du producteur, pour l'appeler avant la visite.
     assert rows[0]["producer_phone"] == "+221771230000"
     assert rows[1]["producer_phone"] == "+221771230000"
+    assert rows[0]["producer_id"] == str(farmer.pk) and rows[1]["producer_id"] == str(farmer.pk)
     assert rows[1]["kind"] == "help" and "sans réponse depuis 2 j" in rows[1]["reason"]
     assert rows[2]["parcel"]["local_name"] == "Champ d'Awa"
     assert not rows[0]["planned"]

@@ -21,6 +21,13 @@ const PIN_ICONS: Record<string, string> = {
   draft: '<path d="M21.2 6.8a1 1 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8l-1.3 4.4a.5.5 0 0 0 .6.6l4.4-1.3a2 2 0 0 0 .8-.5z"/>',
 };
 
+/** Repère rond numéroté (tournée du jour) : le numéro de passage, ou ✓ / ! pour faites et alertes. */
+function labelIcon(label: { text: string; color: string }, selected: boolean): L.DivIcon {
+  const size = selected ? 50 : 40;
+  const html = `<span style="display:flex;width:${size}px;height:${size}px;border-radius:50%;background:${label.color};color:#fff;align-items:center;justify-content:center;box-sizing:border-box;border:3px solid #fff;box-shadow:0 4px 10px rgba(11,25,41,.3);font:600 ${selected ? 19 : 16}px Poppins_600SemiBold,system-ui,sans-serif">${label.text.replace(/[<>&"]/g, "")}</span>`;
+  return L.divIcon({ html, className: "pest-pin", iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
+}
+
 function pinIcon(p: CachedParcel, selected: boolean): L.DivIcon {
   const color = STATUS_COLORS[p.status] ?? colors.muted;
   const ink = p.status === "pending_validation" ? colors.night : "#fff";
@@ -31,7 +38,7 @@ function pinIcon(p: CachedParcel, selected: boolean): L.DivIcon {
   return L.divIcon({ html, className: "pest-pin", iconSize: [size, size], iconAnchor: [size / 2, size * 1.2] });
 }
 
-export function ParcelMap({ parcels, selectedId, onSelect, position, accuracy, base = "plan", height, fitKey, still }: ParcelMapProps) {
+export function ParcelMap({ parcels, selectedId, onSelect, position, accuracy, base = "plan", height, fitKey, still, labels }: ParcelMapProps) {
   const host = useRef<unknown>(null);
   const map = useRef<L.Map | null>(null);
   const tiles = useRef<L.TileLayer | null>(null);
@@ -107,7 +114,7 @@ export function ParcelMap({ parcels, selectedId, onSelect, position, accuracy, b
       if (p.centroid && !still) {
         const [lon, lat] = p.centroid;
         const marker = L.marker([lat, lon], {
-          icon: pinIcon(p, isSel),
+          icon: labels?.[p.id] ? labelIcon(labels[p.id]!, isSel) : pinIcon(p, isSel),
           zIndexOffset: isSel ? 1000 : 0,
           title: `${p.local_name || "Parcelle"}${p.agroid ? ` · ${p.agroid}` : ""}`,
           keyboard: true,
@@ -128,7 +135,7 @@ export function ParcelMap({ parcels, selectedId, onSelect, position, accuracy, b
       m.fitBounds(bounds, { padding: still ? [16, 16] : [48, 48], maxZoom: 18 });
       fitted.current = key;
     }
-  }, [parcels, selectedId, fitKey, still]);
+  }, [parcels, selectedId, fitKey, still, labels]);
 
   // Position de l'agent (point bleu et cercle de précision).
   useEffect(() => {
