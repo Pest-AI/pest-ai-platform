@@ -30190,6 +30190,10 @@ components:
           nullable: true
         producer_name:
           type: string
+        producer_phone:
+          type: string
+          description: Téléphone du producteur (vide s'il n'en a pas), pour l'appeler
+            avant la visite.
         parcel:
           allOf:
           - $ref: '#/components/schemas/PriorityParcel'
@@ -30207,6 +30211,7 @@ components:
       - parcel
       - planned
       - producer_name
+      - producer_phone
       - reason
       - since
       - target

@@ -9,6 +9,7 @@ const prio = (id: string, level: string, parcel: string | null, centroid: [numbe
   reason: "Manque d'eau",
   since: null,
   producer_name: `Producteur ${id}`,
+  producer_phone: "",
   parcel: parcel ? { id: parcel, agroid: null, local_name: parcel, centroid } : null,
   target: { screen: "parcel", id: parcel ?? id },
   planned: false,

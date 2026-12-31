@@ -28,6 +28,9 @@ class PrioritySerializer(serializers.Serializer):
     reason = serializers.CharField()
     since = serializers.DateTimeField(allow_null=True)
     producer_name = serializers.CharField()
+    producer_phone = serializers.CharField(
+        help_text="Téléphone du producteur (vide s'il n'en a pas), pour l'appeler avant la visite."
+    )
     parcel = PriorityParcelSerializer(allow_null=True)
     target = PriorityTargetSerializer()
     planned = serializers.BooleanField(help_text="Déjà dans l'agenda de l'agent aujourd'hui.")
