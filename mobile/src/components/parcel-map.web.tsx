@@ -24,7 +24,7 @@ const PIN_ICONS: Record<string, string> = {
 /** Repère rond numéroté (tournée du jour) : le numéro de passage, ou ✓ / ! pour faites et alertes. */
 function labelIcon(label: { text: string; color: string }, selected: boolean): L.DivIcon {
   const size = selected ? 50 : 40;
-  const html = `<span style="display:flex;width:${size}px;height:${size}px;border-radius:50%;background:${label.color};color:#fff;align-items:center;justify-content:center;box-sizing:border-box;border:3px solid #fff;box-shadow:0 4px 10px rgba(11,25,41,.3);font:600 ${selected ? 19 : 16}px Manrope_600SemiBold,system-ui,sans-serif">${label.text.replace(/[<>&"]/g, "")}</span>`;
+  const html = `<span style="display:flex;width:${size}px;height:${size}px;border-radius:50%;background:${label.color};color:#fff;align-items:center;justify-content:center;box-sizing:border-box;border:3px solid #fff;box-shadow:0 4px 10px rgba(11,25,41,.3);font:600 ${selected ? 19 : 16}px Outfit_600SemiBold,system-ui,sans-serif">${label.text.replace(/[<>&"]/g, "")}</span>`;
   return L.divIcon({ html, className: "pest-pin", iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
 }
 

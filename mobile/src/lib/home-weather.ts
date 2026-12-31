@@ -76,3 +76,35 @@ export function degrees(n: number | null): string {
 export function greeting(hour: number): string {
   return hour >= 18 || hour < 4 ? "Bonsoir" : "Bonjour";
 }
+
+/**
+ * Lever et coucher du soleil (algorithme simplifié de la NOAA, précision de quelques minutes),
+ * calculés sur le téléphone à partir de la position : aucun service extérieur.
+ */
+export function sunTimes(lat: number, lon: number, date: Date): { sunrise: Date; sunset: Date } | null {
+  const rad = Math.PI / 180;
+  const start = Date.UTC(date.getFullYear(), 0, 0);
+  const dayOfYear = Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - start) / 86_400_000);
+  const gamma = ((2 * Math.PI) / 365) * (dayOfYear - 1);
+  const eqTime =
+    229.18 * (0.000075 + 0.001868 * Math.cos(gamma) - 0.032077 * Math.sin(gamma) - 0.014615 * Math.cos(2 * gamma) - 0.040849 * Math.sin(2 * gamma));
+  const decl =
+    0.006918 - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma) - 0.006758 * Math.cos(2 * gamma) + 0.000907 * Math.sin(2 * gamma) - 0.002697 * Math.cos(3 * gamma) + 0.00148 * Math.sin(3 * gamma);
+  const cosH = Math.cos(90.833 * rad) / (Math.cos(lat * rad) * Math.cos(decl)) - Math.tan(lat * rad) * Math.tan(decl);
+  if (cosH < -1 || cosH > 1) return null; // jour ou nuit polaire
+  const ha = Math.acos(cosH) / rad;
+  const midnight = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  const at = (minutes: number) => new Date(midnight + minutes * 60_000);
+  return { sunrise: at(720 - 4 * (lon + ha) - eqTime), sunset: at(720 - 4 * (lon - ha) - eqTime) };
+}
+
+/** Avancement du soleil dans la journée : 0 au lever, 1 au coucher (borné). */
+export function sunProgress(now: Date, sun: { sunrise: Date; sunset: Date }): number {
+  const t = (now.getTime() - sun.sunrise.getTime()) / (sun.sunset.getTime() - sun.sunrise.getTime());
+  return Math.min(1, Math.max(0, t));
+}
+
+/** « 7 h 37 ». */
+export function hourText(d: Date): string {
+  return d.toLocaleTimeString("fr-FR", { hour: "numeric", minute: "2-digit" }).replace(":", " h ");
+}

@@ -26,7 +26,7 @@ const WEB_STACK = (family: string) => `${family}, system-ui, sans-serif`;
 export function fontFor(weight?: TextStyle["fontWeight"], mono?: boolean): TextStyle {
   if (mono) return { fontFamily: fonts.mono };
   const n = weight === "bold" ? 700 : weight === undefined || weight === "normal" ? 400 : Number(weight) || 400;
-  const family = n >= 700 ? fonts.heavy : n >= 600 ? fonts.bold : n >= 500 ? fonts.medium : fonts.sans;
+  const family = n >= 700 ? fonts.heavy : n >= 600 ? fonts.bold : n >= 500 ? fonts.medium : n <= 300 ? fonts.light : fonts.sans;
   // Chaque graisse a sa propre famille : jamais de faux gras par-dessus (web comme mobile).
   return { fontFamily: Platform.OS === "web" ? WEB_STACK(family) : family, fontWeight: "normal" };
 }
@@ -179,7 +179,7 @@ export function initialsOf(first: string, last: string) {
 }
 
 const styles = StyleSheet.create({
-  section: { backgroundColor: colors.canvas, borderRadius: 24, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 6 },
+  section: { backgroundColor: colors.canvas, borderRadius: 24, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 6, ...shadow.card },
   sectionHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: 14, marginBottom: 4, borderBottomWidth: 1, borderBottomColor: colors.subtle },
   sectionIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
   question: { gap: 10, paddingVertical: 14, borderTopWidth: 1, borderTopColor: colors.subtle },
@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.canvas,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     padding: 16,
     ...shadow.card,
   },
