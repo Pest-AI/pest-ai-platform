@@ -1,6 +1,6 @@
 import { MapPin, Pause, Play, Plus, RotateCcw, Undo2 } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
 
 import { TrackPreview } from "@/components/track-preview";
 import { Alert, Button, Card, Input, T } from "@/components/ui";
@@ -15,7 +15,7 @@ import {
   perimeterM,
   ringAreaM2,
 } from "@/lib/gps-track";
-import { colors, radius } from "@/theme";
+import { colors, shadow } from "@/theme";
 
 export type CaptureMode = "walk" | "corners" | "position";
 
@@ -92,11 +92,17 @@ export function CaptureStep({
             accessibilityState={{ checked: mode === m.value }}
             style={[styles.segmentItem, mode === m.value && styles.segmentOn]}
           >
-            <T style={{ fontSize: 14, fontWeight: "700", color: mode === m.value ? "#fff" : colors.ink }}>{m.label}</T>
+            <T style={{ fontSize: 14, fontWeight: "600", color: mode === m.value ? "#fff" : colors.ink }}>{m.label}</T>
           </Pressable>
         ))}
       </View>
-      <T style={{ color: colors.muted, lineHeight: 20 }}>{MODES.find((m) => m.value === mode)?.hint}</T>
+      {/* Fary explique la méthode choisie. */}
+      <View style={styles.tip}>
+        <Image source={require("../../../assets/brand/fary.png")} style={styles.fary} resizeMode="contain" accessibilityIgnoresInvertColors accessible={false} />
+        <View style={styles.bubble}>
+          <T style={{ fontSize: 15, lineHeight: 21, color: colors.ink }}>{MODES.find((m) => m.value === mode)?.hint}</T>
+        </View>
+      </View>
 
       {!supported ? (
         <Alert tone="info">Le relevé GPS se fait pour l&apos;instant dans l&apos;app navigateur (terrain.pestai.africa).</Alert>
@@ -106,15 +112,16 @@ export function CaptureStep({
 
       <View style={styles.gps}>
         <View style={[styles.dot, { backgroundColor: tone.color }]} />
-        <T style={{ flex: 1, fontWeight: "700", color: tone.color }}>{tone.label}</T>
-        {fix ? <T mono>± {Math.round(fix.accuracy)} m</T> : null}
+        <T style={{ flex: 1, fontWeight: "600", color: tone.color }}>{tone.label}</T>
+        {fix ? <T style={{ fontWeight: "600", color: colors.ink }}>± {Math.round(fix.accuracy)} m</T> : null}
       </View>
 
       {mode === "position" ? (
         <Card style={{ gap: 10 }}>
+          <TrackPreview points={position ? [position] : []} current={fix} closed={false} height={220} />
           {position ? (
             <>
-              <T style={{ fontWeight: "700", color: colors.success }}>Position enregistrée</T>
+              <T style={{ fontWeight: "600", color: colors.success }}>Position enregistrée</T>
               <T mono style={{ color: colors.muted }}>
                 {position.position[1].toFixed(5)}, {position.position[0].toFixed(5)} · ± {Math.round(position.accuracy)} m
               </T>
@@ -131,19 +138,19 @@ export function CaptureStep({
         </Card>
       ) : (
         <>
-          <TrackPreview points={points} current={fix} closed={!recording && points.length >= 3} />
+          <TrackPreview points={points} current={fix} closed={!recording && points.length >= 3} height={320} />
           <View style={styles.stats}>
             <View style={styles.stat}>
               <T style={styles.statLabel}>Points</T>
-              <T mono style={styles.statValue}>{points.length}</T>
+              <T style={styles.statValue}>{points.length}</T>
             </View>
             <View style={styles.stat}>
               <T style={styles.statLabel}>Surface</T>
-              <T mono style={styles.statValue}>{points.length >= 3 ? formatArea(ringAreaM2(ring)) : "—"}</T>
+              <T style={styles.statValue}>{points.length >= 3 ? formatArea(ringAreaM2(ring)) : "—"}</T>
             </View>
             <View style={styles.stat}>
               <T style={styles.statLabel}>Périmètre</T>
-              <T mono style={styles.statValue}>{points.length >= 2 ? formatDistance(perimeterM(ring, points.length >= 3)) : "—"}</T>
+              <T style={styles.statValue}>{points.length >= 2 ? formatDistance(perimeterM(ring, points.length >= 3)) : "—"}</T>
             </View>
           </View>
           {mode === "walk" && recording && gap !== null ? (
@@ -181,14 +188,17 @@ export function CaptureStep({
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: 14, fontWeight: "700" },
-  segment: { flexDirection: "row", gap: 6, padding: 4, borderRadius: radius.md, backgroundColor: colors.subtle },
-  segmentItem: { flex: 1, height: 44, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
+  label: { fontSize: 15, fontWeight: "600" },
+  segment: { flexDirection: "row", gap: 6, padding: 5, borderRadius: 18, backgroundColor: colors.subtle },
+  segmentItem: { flex: 1, height: 46, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   segmentOn: { backgroundColor: colors.forest },
-  gps: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: colors.canvas, borderWidth: 1, borderColor: colors.line },
+  tip: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
+  fary: { width: 54, height: 54 },
+  bubble: { flex: 1, backgroundColor: colors.canvas, borderRadius: 20, borderBottomLeftRadius: 6, paddingHorizontal: 14, paddingVertical: 12, ...shadow.card },
+  gps: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, height: 50, borderRadius: 25, backgroundColor: colors.canvas, ...shadow.card },
   dot: { width: 12, height: 12, borderRadius: 6 },
   stats: { flexDirection: "row", gap: 10 },
-  stat: { flex: 1, padding: 12, borderRadius: radius.md, backgroundColor: colors.canvas, borderWidth: 1, borderColor: colors.line },
-  statLabel: { fontSize: 12, color: colors.muted },
-  statValue: { fontSize: 17, marginTop: 2 },
+  stat: { flex: 1, padding: 14, borderRadius: 20, backgroundColor: colors.canvas, ...shadow.card },
+  statLabel: { fontSize: 13, color: colors.muted },
+  statValue: { fontSize: 19, fontWeight: "600", marginTop: 2 },
 });

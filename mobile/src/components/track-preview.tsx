@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
 import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
-import Svg, { Circle, Line, Polygon, Polyline } from "react-native-svg";
+import Svg, { Circle, G, Line, Path, Polygon, Polyline } from "react-native-svg";
+
+import { WALKER_PATHS } from "@/components/home-art";
 
 import { T } from "@/components/ui";
 import { type Bbox, type Position, projector } from "@/lib/geo";
 import type { Fix } from "@/lib/gps-track";
-import { colors, radius } from "@/theme";
+import { colors } from "@/theme";
 
 const MIN_SPAN_DEG = 0.0004; // ~40 m : un premier point ne remplit pas tout l'écran
 
@@ -77,7 +79,19 @@ export function TrackPreview({
           {here ? (
             <>
               <Circle cx={here[0]} cy={here[1]} r={14} fill="#2F80ED" fillOpacity={0.18} />
-              <Circle cx={here[0]} cy={here[1]} r={6} fill="#2F80ED" stroke="#fff" strokeWidth={2} />
+              <Circle cx={here[0]} cy={here[1]} r={5} fill="#2F80ED" stroke="#fff" strokeWidth={2} />
+              {/* Marcheur : la pointe du repère est sur la position de l'agent. */}
+              <G transform={`translate(${here[0] - 22} ${here[1] - 56})`}>
+                <Path d="M22 54 L14 40 A19 19 0 1 1 30 40 Z" fill={colors.forest} stroke="#fff" strokeWidth={2.5} strokeLinejoin="round" />
+                <Circle cx={22} cy={22} r={14} fill="#1F8A55" />
+                <G transform="translate(11 11) scale(0.92)" fill="none" stroke="#fff" strokeWidth={2.3} strokeLinecap="round" strokeLinejoin="round">
+                  <Circle cx={WALKER_PATHS.head.cx} cy={WALKER_PATHS.head.cy} r={WALKER_PATHS.head.r} fill="#fff" />
+                  <Path d={WALKER_PATHS.hat} stroke="#FFD54F" strokeWidth={2.6} />
+                  <Path d={WALKER_PATHS.body} />
+                  <Path d={WALKER_PATHS.arms} />
+                  <Path d={WALKER_PATHS.legs} />
+                </G>
+              </G>
             </>
           ) : null}
         </Svg>
@@ -91,6 +105,6 @@ export function TrackPreview({
 }
 
 const styles = StyleSheet.create({
-  frame: { borderRadius: radius.lg, overflow: "hidden", backgroundColor: "#16301F" },
+  frame: { borderRadius: 24, overflow: "hidden", backgroundColor: "#16301F" },
   empty: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
 });
