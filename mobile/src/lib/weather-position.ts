@@ -36,19 +36,41 @@ function locate(): Promise<Cell | null> {
   });
 }
 
-/** Maille du téléphone : position du moment si permise, sinon la dernière connue. */
-export async function deviceCell(): Promise<Cell | null> {
-  const supported = Platform.OS === "web" && typeof navigator !== "undefined" && "geolocation" in navigator;
-  if (!supported) return lastCell();
-  let state: string = "prompt";
+export type LocationPermission = "granted" | "prompt" | "denied" | "unsupported";
+
+const geoSupported = () => Platform.OS === "web" && typeof navigator !== "undefined" && "geolocation" in navigator;
+
+/** Accord du navigateur pour la position (sans rien demander). */
+export async function locationPermission(): Promise<LocationPermission> {
+  if (!geoSupported()) return "unsupported";
   try {
-    state = (await navigator.permissions?.query({ name: "geolocation" as PermissionName }))?.state ?? "prompt";
+    const state = (await navigator.permissions?.query({ name: "geolocation" as PermissionName }))?.state;
+    return state === "granted" || state === "denied" ? state : "prompt";
   } catch {
-    state = "prompt";
+    return "prompt";
   }
+}
+
+/** Demande la position (fenêtre du navigateur si besoin) ; la maille est gardée pour la suite. */
+export async function askLocation(): Promise<Cell | null> {
+  if (!geoSupported()) return null;
+  await STORE.set(ASKED, "1").catch(() => undefined);
+  const cell = await locate();
+  if (cell) await STORE.set(LAST, JSON.stringify(cell)).catch(() => undefined);
+  return cell;
+}
+
+/**
+ * Maille du téléphone : position du moment si permise, sinon la dernière connue.
+ * `ask: false` : ne déclenche jamais la demande du navigateur (l'accueil de l'agent la fait
+ * lui-même, avec une fenêtre qui explique pourquoi).
+ */
+export async function deviceCell({ ask = true }: { ask?: boolean } = {}): Promise<Cell | null> {
+  if (!geoSupported()) return lastCell();
+  const state = await locationPermission();
   if (state === "denied") return null;
   if (state === "prompt") {
-    if (await STORE.get(ASKED).catch(() => null)) return lastCell();
+    if (!ask || (await STORE.get(ASKED).catch(() => null))) return lastCell();
     await STORE.set(ASKED, "1").catch(() => undefined);
   }
   const cell = await locate();
@@ -82,7 +104,7 @@ export async function agentWeather(
   workspace: string,
   fallbackParcel: string | null,
 ): Promise<{ weather: ParcelWeatherData; place: string; here: boolean; cell: Cell | null } | null> {
-  const cell = await deviceCell();
+  const cell = await deviceCell({ ask: false });
   if (cell) {
     try {
       const r = await cachedGet<HereWeather>(api, "/api/v1/weather/here/", { workspace, query: cell });

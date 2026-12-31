@@ -8,9 +8,9 @@
  */
 import * as Linking from "expo-linking";
 import { useFocusEffect, useRouter } from "expo-router";
-import { ArrowRight, Bell, Bug, Check, ChevronDown, ClipboardCheck, CloudUpload, Footprints, Inbox, ListChecks, LocateFixed, MapPin, MapPinned, Mic, Navigation, Phone, ScanLine, Search, Sprout, TriangleAlert } from "lucide-react-native";
+import { ArrowRight, Bell, LocateOff, Bug, Check, ChevronDown, ClipboardCheck, CloudUpload, Footprints, Inbox, ListChecks, LocateFixed, MapPin, MapPinned, Mic, Navigation, Phone, ScanLine, Search, Sprout, TriangleAlert } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ImageBackground, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Initials, Panel } from "@/components/agent-ui";
@@ -32,7 +32,9 @@ import { usePosition } from "@/lib/position";
 import { cachedGet } from "@/lib/offline-cache";
 import { useOutbox } from "@/lib/outbox";
 import { degrees, greeting, hourText, skyOf, sprayHint, sunProgress, sunTimes, todayWeather } from "@/lib/home-weather";
-import { agentWeather } from "@/lib/weather-position";
+import { type LocationPermission, agentWeather, askLocation, locationPermission } from "@/lib/weather-position";
+import { ParcelView } from "@/components/parcel-view";
+import { classOf, formatIndex, useVegetation } from "@/lib/vegetation";
 import { photoFor } from "@/lib/crop-photos";
 import { freshness } from "@/lib/parcel-cache";
 import type { HelpRequest } from "@/lib/producer";
@@ -145,6 +147,68 @@ export function AgentHome() {
   const fallbackParcel = next?.parcel?.id ?? snapshot?.parcels[0]?.id ?? null;
   const [wxData, setWxData] = useState<Awaited<ReturnType<typeof agentWeather>>>(null);
   const [wxLoading, setWxLoading] = useState(true);
+  // Localisation : fenêtre qui explique et lance la demande ; si refusée, bouton sur la carte météo.
+  const [loc, setLoc] = useState<LocationPermission | null>(null);
+  const [locOpen, setLocOpen] = useState(false);
+  const [locBusy, setLocBusy] = useState(false);
+  const [wxKey, setWxKey] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    void locationPermission().then(async (state) => {
+      if (!alive) return;
+      setLoc(state);
+      // Une fois par jour au plus, tant que l'agent n'a ni accepté ni refusé.
+      if (state === "prompt" && (await store.get(LOC_LATER).catch(() => null)) !== todayIso()) setLocOpen(true);
+    });
+    // Le navigateur prévient quand l'accord change (réglages du site).
+    let status: PermissionStatus | null = null;
+    const onChange = () => {
+      if (!status) return;
+      setLoc(status.state === "granted" || status.state === "denied" ? status.state : "prompt");
+      if (status.state === "granted") setWxKey((k) => k + 1);
+    };
+    if (typeof navigator !== "undefined" && navigator.permissions) {
+      void navigator.permissions
+        .query({ name: "geolocation" as PermissionName })
+        .then((s) => {
+          status = s;
+          s.addEventListener("change", onChange);
+        })
+        .catch(() => undefined);
+    }
+    return () => {
+      alive = false;
+      status?.removeEventListener("change", onChange);
+    };
+  }, []);
+  const activate = async () => {
+    setLocBusy(true);
+    const cell = await askLocation();
+    setLocBusy(false);
+    const state = await locationPermission();
+    setLoc(cell ? "granted" : state);
+    if (cell) {
+      setLocOpen(false);
+      setWxKey((k) => k + 1);
+    }
+  };
+  const later = () => {
+    setLocOpen(false);
+    void store.set(LOC_LATER, todayIso()).catch(() => undefined);
+  };
+  const vegetation = useVegetation(workspace);
+  const parcelOf = (r: Priority) => (r.parcel?.id ? snapshot?.parcels.find((p) => p.id === r.parcel?.id) : undefined);
+  const ndviBadge = (r: Priority) => {
+    const row = r.parcel?.id ? vegetation.byParcel[r.parcel.id] : undefined;
+    if (!row || row.ndvi_mean === null) return null;
+    const c = classOf("ndvi", row.ndvi_mean);
+    return (
+      <View style={styles.ndvi}>
+        <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c?.color ?? "#999" }} />
+        <T style={styles.badgeText}>{`NDVI ${formatIndex(row.ndvi_mean)}`}</T>
+      </View>
+    );
+  };
   useEffect(() => {
     if (!workspace) return;
     let alive = true;
@@ -156,7 +220,7 @@ export function AgentHome() {
     return () => {
       alive = false;
     };
-  }, [workspace, fallbackParcel]);
+  }, [workspace, fallbackParcel, wxKey]);
   const wx = todayWeather(wxData?.weather, todayIso());
   const hint = wx ? sprayHint(wx) : null;
   const sun = wxData?.cell ? sunTimes(wxData.cell.lat, wxData.cell.lon, new Date()) : null;
@@ -237,6 +301,15 @@ export function AgentHome() {
               {place}
             </T>
           </View>
+          {loc === "prompt" || loc === "denied" ? (
+            <Pressable onPress={() => setLocOpen(true)} accessibilityRole="button" style={({ pressed }) => [styles.locRow, pressed && { opacity: 0.85 }]}>
+              <LocateOff size={18} color={colors.warning} strokeWidth={2} />
+              <T style={styles.locText} numberOfLines={2}>
+                {wxData && !wxData.here ? "Météo de la parcelle : votre position n'est pas activée." : "Votre position n'est pas activée."}
+              </T>
+              <T style={styles.locGo}>Activer</T>
+            </Pressable>
+          ) : null}
           {wx ? (
             <>
               <View style={styles.tempRow}>
@@ -282,7 +355,7 @@ export function AgentHome() {
             </>
           ) : (
             <T style={{ color: colors.muted, fontSize: 15, marginTop: 12 }}>
-              {wxLoading ? "Météo en cours de chargement…" : "Météo indisponible : autorisez la localisation, ou réessayez avec du réseau."}
+              {wxLoading ? "Météo en cours de chargement…" : loc === "granted" ? "Météo indisponible : réessayez avec du réseau." : "Activez votre position pour voir la météo là où vous êtes."}
             </T>
           )}
         </View>
@@ -334,7 +407,7 @@ export function AgentHome() {
           {next ? (
             <View style={styles.next}>
               <Pressable onPress={() => router.push(targetPath(next) as never)} accessibilityRole="button" accessibilityLabel={`Prochaine visite : ${name(next)}, ${next.reason}`}>
-                <ImageBackground source={photoFor(`${next.reason} ${next.parcel?.local_name ?? ""}`, 0)} style={styles.photo} imageStyle={{ borderRadius: 20 }} resizeMode="cover">
+                <ParcelView parcel={parcelOf(next)} fallback={photoFor(`${next.reason} ${next.parcel?.local_name ?? ""}`, 0)} height={170} radius={20}>
                   <View style={styles.photoTop}>
                     <View style={styles.badge}>
                       <T style={styles.badgeText}>{`Prochaine · n° ${round.done + 1}`}</T>
@@ -345,7 +418,8 @@ export function AgentHome() {
                       </View>
                     ) : null}
                   </View>
-                </ImageBackground>
+                  <View style={styles.photoBottom}>{ndviBadge(next)}</View>
+                </ParcelView>
               </Pressable>
               <View style={{ paddingHorizontal: 4, paddingTop: 14, gap: 12 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -405,7 +479,7 @@ export function AgentHome() {
                 const K = kindOf(r);
                 return (
                   <Pressable key={r.id} onPress={() => router.push(targetPath(r) as never)} accessibilityRole="button" accessibilityLabel={`${name(r)} : ${K.label}, ${r.reason}`} style={({ pressed }) => [styles.card, pressed && { opacity: 0.9 }]}>
-                    <ImageBackground source={photoFor(`${r.reason} ${r.parcel?.local_name ?? ""}`, i + 1)} style={styles.cardPhoto} imageStyle={{ borderRadius: 16 }} resizeMode="cover">
+                    <ParcelView parcel={parcelOf(r)} fallback={photoFor(`${r.reason} ${r.parcel?.local_name ?? ""}`, i + 1)} height={112} radius={16}>
                       <View style={styles.photoTop}>
                         <View style={styles.badge}>
                           <T style={styles.badgeText}>{`n° ${round.done + 2 + i}`}</T>
@@ -414,7 +488,8 @@ export function AgentHome() {
                           <K.Icon size={15} color={K.fg} strokeWidth={2.2} />
                         </View>
                       </View>
-                    </ImageBackground>
+                      <View style={styles.photoBottom}>{ndviBadge(r)}</View>
+                    </ParcelView>
                     <View style={{ paddingHorizontal: 4, paddingTop: 10, gap: 2 }}>
                       <T style={{ fontSize: 15, fontWeight: "600" }} numberOfLines={1}>
                         {name(r)}
@@ -504,6 +579,36 @@ export function AgentHome() {
         <PushCard personal={false} />
         {error && !snapshot ? <Alert tone="info">{error}</Alert> : null}
       </View>
+      <Modal visible={locOpen} transparent animationType="fade" onRequestClose={later}>
+        <View style={styles.scrim}>
+          <View style={styles.sheet} accessibilityViewIsModal>
+            <View style={styles.sheetIcon}>
+              <MapPinned size={30} color={colors.forest} strokeWidth={1.9} />
+            </View>
+            <T style={styles.sheetTitle} accessibilityRole="header">
+              {loc === "denied" ? "La position est bloquée" : "Activer votre position"}
+            </T>
+            <T style={styles.sheetText}>
+              {loc === "denied"
+                ? "Le navigateur a refusé l'accès à votre position. Touchez le cadenas à côté de l'adresse en haut de l'écran, ouvrez « Autorisations » puis autorisez la position. Revenez ensuite ici."
+                : "PEST AI s'en sert pour la météo là où vous êtes et la distance jusqu'aux parcelles. Seule une zone d'environ 10 km est envoyée pour la météo."}
+            </T>
+            {loc === "denied" ? (
+              <Pressable onPress={() => void activate()} accessibilityRole="button" style={({ pressed }) => [styles.sheetBtn, pressed && { opacity: 0.9 }]}>
+                <T style={{ color: "#fff", fontSize: 16, fontWeight: "600" }}>{locBusy ? "Vérification…" : "J'ai autorisé, réessayer"}</T>
+              </Pressable>
+            ) : (
+              <Pressable onPress={() => void activate()} disabled={locBusy} accessibilityRole="button" style={({ pressed }) => [styles.sheetBtn, pressed && { opacity: 0.9 }]}>
+                <LocateFixed size={20} color="#fff" strokeWidth={2} />
+                <T style={{ color: "#fff", fontSize: 16, fontWeight: "600" }}>{locBusy ? "En attente du téléphone…" : "Activer ma position"}</T>
+              </Pressable>
+            )}
+            <Pressable onPress={later} accessibilityRole="button" style={{ alignItems: "center", paddingVertical: 10 }} hitSlop={6}>
+              <T style={{ color: colors.muted, fontSize: 15 }}>Plus tard</T>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 }
@@ -521,7 +626,20 @@ function Metric({ label, value }: { label: string; value: string }) {
   );
 }
 
+const LOC_LATER = "pest.home.location-later";
+
 const styles = StyleSheet.create({
+  locRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 12, borderRadius: 14, backgroundColor: colors.warningBg, paddingHorizontal: 12, paddingVertical: 10 },
+  locText: { flex: 1, fontSize: 14, color: colors.ink },
+  locGo: { fontSize: 15, fontWeight: "600", color: colors.forest },
+  photoBottom: { position: "absolute", left: 10, bottom: 10, flexDirection: "row" },
+  ndvi: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(255,255,255,0.94)", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  scrim: { flex: 1, backgroundColor: "rgba(17,24,20,0.45)", alignItems: "center", justifyContent: "center", padding: 24 },
+  sheet: { width: "100%", maxWidth: 420, backgroundColor: colors.canvas, borderRadius: 28, padding: 24, gap: 14 },
+  sheetIcon: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
+  sheetTitle: { fontSize: 22, fontWeight: "600" },
+  sheetBtn: { height: 54, borderRadius: 27, backgroundColor: colors.forest, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 16, marginTop: 4 },
+  sheetText: { fontSize: 15, color: colors.muted, lineHeight: 22 },
   kindRoundSmall: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   cardPhoto: { height: 112, borderRadius: 16, overflow: "hidden" },
   photoTop: { position: "absolute", top: 10, left: 10, right: 10, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
