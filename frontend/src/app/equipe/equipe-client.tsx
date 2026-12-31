@@ -75,12 +75,16 @@ export function TeamClient({
   const [q, setQ] = useState(initialQuery);
   const [uiPage, setUiPage] = useState(1);
 
- useEffect(() => {
-  setItems(initialItems);
-  setTotalCount(initialTotal);
-  setLoadedPage(1);
-  setHasMoreOnServer(initialHasMore);
-}, [initialItems, initialTotal, initialHasMore]);
+  const initialSeed = `${initialItems[0]?.id ?? "empty"}:${initialItems.length}:${initialTotal}:${initialHasMore}`;
+  const [prevSeed, setPrevSeed] = useState(initialSeed);
+
+  if (prevSeed !== initialSeed) {
+    setPrevSeed(initialSeed);
+    setItems(initialItems);
+    setTotalCount(initialTotal);
+    setLoadedPage(1);
+    setHasMoreOnServer(initialHasMore);
+  }
 
   // Keep URL query params in sync without triggering an SSR reload.
   useEffect(() => {
@@ -115,7 +119,7 @@ export function TeamClient({
   const pageItems = filteredItems.slice((safeUiPage - 1) * UI_PAGE_SIZE, safeUiPage * UI_PAGE_SIZE);
 
   async function loadNextBatch() {
-    if (loadingMore || !hasMoreOnServer) return;
+    if (loadingMore || !hasMoreOnServer) return false;
     setLoadingMore(true);
     setError(null);
     const nextPage = loadedPage + 1;
@@ -149,8 +153,10 @@ export function TeamClient({
       setUiPage((p) => p + 1);
       return;
     }
-    await loadNextBatch();
-    setUiPage((p) => p + 1);
+    const loaded = await loadNextBatch();
+    if (loaded){
+      setUiPage((p) => p + 1);
+    }
   }
 
   return (
