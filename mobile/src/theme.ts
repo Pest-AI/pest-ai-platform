@@ -1,47 +1,53 @@
-/** Charte PEST AI OS (mêmes couleurs et polices que le Web OS, maquette AI Studio). */
 /**
- * Équilibre (J21) : fond neutre clair, cartes blanches, vert forêt pour l'action principale et
- * la navigation active, vert feuille pour les réussites et la progression, or réservé aux
- * accents (badges, éléments à remarquer). Contrastes du texte ≥ 4,5:1 (WCAG AA).
+ * Charte de l'app mobile, version « terrain d'abord » (2027, maquettes Figma V2) : vert forêt pour
+ * l'action principale et la navigation active, vert tilleul pour la progression sur fond vert, or
+ * pour les accents (badges, attente). Fonds clairs légèrement verts, cartes blanches. Texte foncé et
+ * gris assez soutenu pour être lu au soleil : contrastes du texte ≥ 4,5:1 (WCAG AA).
+ * Les noms des clés ne changent pas : tous les écrans prennent les nouvelles couleurs d'un coup.
  */
 export const colors = {
-  forest: "#184429",
-  forestHover: "#22593A",
-  leaf: "#3A9442",
-  gold: "#E8AA17",
-  goldSoft: "#FFF4D6",
-  night: "#0B1929",
+  forest: "#2F5A1E",
+  forestHover: "#23441A",
+  /** Vert le plus foncé : fond des dégradés d'en-tête. */
+  deep: "#23441A",
+  leaf: "#4E8A2C",
+  /** Vert tilleul : barres de progression et chiffres sur fond vert. */
+  lime: "#B5DB7C",
+  gold: "#F5B400",
+  goldSoft: "#FFF2CC",
+  night: "#16210F",
   canvas: "#FFFFFF",
-  surface: "#F4F8F5",
-  subtle: "#EDF2EF",
-  line: "#E2E8E4",
-  lineStrong: "#C9D4CE",
-  ink: "#0B1929",
-  muted: "#4A5B69",
-  brand50: "#E8F4EA",
-  brand100: "#D3EAD7",
-  success: "#2F7D37",
-  warning: "#8A5A00",
-  warningBg: "#FDF1D4",
+  surface: "#F3F6EF",
+  subtle: "#EAF0E3",
+  line: "#D8E0CF",
+  lineStrong: "#C2CEB6",
+  ink: "#16210F",
+  muted: "#55624F",
+  brand50: "#EAF3DE",
+  brand100: "#D3E6C0",
+  success: "#3F7A22",
+  warning: "#7A5300",
+  warningBg: "#FFF2CC",
   /** Texte clair sur le vert forêt (sous-titres de l'en-tête). */
-  onForestMuted: "#CFE3D4",
+  onForestMuted: "#D9EBC8",
   /** Repères de gravité (lot 19). */
-  orange: "#C2410C",
+  orange: "#B4440E",
   orangeBg: "#FDEBDC",
-  info: "#2F7ED8",
-  infoBg: "#E4EFFB",
-  danger: "#B42318",
-  dangerBg: "#FDE8E6",
+  info: "#1F6FB0",
+  infoBg: "#E3F0FA",
+  danger: "#B9381A",
+  dangerBg: "#FCE9E3",
 } as const;
 
 /**
- * Polices (lot 19) : Century Gothic quand l'appareil l'a (navigateur), sinon TeX Gyre Adventor,
- * sa version libre (licence GUST, voir assets/fonts/LICENCE.md), en deux graisses. Le gras passe
- * par la famille `bold` : `T` la choisit tout seul pour un `fontWeight` de 600 ou plus.
+ * Polices (2027) : Poppins, livrée avec l'app (licence SIL Open Font License, paquet
+ * @expo-google-fonts/poppins), en trois graisses : normale, moyenne (500) et demi-grasse (600 et
+ * plus). `T` choisit la bonne famille d'après le `fontWeight` du style.
  */
 export const fonts = {
-  sans: "PestGothic",
-  bold: "PestGothicBold",
+  sans: "Poppins_400Regular",
+  medium: "Poppins_500Medium",
+  bold: "Poppins_600SemiBold",
   mono: "JetBrainsMono_500Medium",
 } as const;
 

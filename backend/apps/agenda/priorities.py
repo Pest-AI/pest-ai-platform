@@ -33,6 +33,8 @@ class Priority:
     parcel: object | None = None
     producer_name: str = ""
     target: dict = field(default_factory=dict)
+    producer_id: object | None = None
+    producer_phone: str = ""
 
     def as_dict(self, planned: set) -> dict:
         p = self.parcel
@@ -44,6 +46,8 @@ class Priority:
             "reason": self.reason,
             "since": self.since,
             "producer_name": self.producer_name,
+            "producer_phone": self.producer_phone,
+            "producer_id": self.producer_id,
             "parcel": (
                 {
                     "id": p.pk,
@@ -69,13 +73,30 @@ def _centroid(parcel) -> list[float] | None:
     return [round(point.x, 6), round(point.y, 6)]
 
 
-def _operator_names(parcel_ids) -> dict:
+def _operators(parcel_ids) -> dict:
+    """Exploitant principal de chaque parcelle : {parcel_id: (producer_id, nom)}."""
     from apps.parcels.models import OperatorRole, ParcelOperatorAssignment
 
     rows = ParcelOperatorAssignment.objects.filter(
         parcel_id__in=list(parcel_ids), operator_role=OperatorRole.PRIMARY, end_date__isnull=True
     ).select_related("producer")
-    return {r.parcel_id: f"{r.producer.first_name} {r.producer.last_name}".strip() for r in rows}
+    return {
+        r.parcel_id: (r.producer_id, f"{r.producer.first_name} {r.producer.last_name}".strip())
+        for r in rows
+    }
+
+
+def _phones(producer_ids) -> dict:
+    """Téléphone de chaque producteur (le principal d'abord), en une seule requête."""
+    from apps.actors.models import ProducerContact
+
+    phones: dict = {}
+    rows = ProducerContact.objects.filter(
+        producer_id__in=list(producer_ids), contact_type="phone"
+    ).order_by("producer_id", "-is_primary", "created_at")
+    for c in rows:
+        phones.setdefault(c.producer_id, c.value)
+    return phones
 
 
 def _diagnostics(workspace) -> list[Priority]:
@@ -146,6 +167,7 @@ def _help(workspace, now) -> list[Priority]:
                 since=r.created_at,
                 parcel=r.parcel,
                 producer_name=f"{r.producer.first_name} {r.producer.last_name}".strip(),
+                producer_id=r.producer_id,
                 target={"screen": "conversation", "id": str(r.pk)},
             )
         )
@@ -194,6 +216,7 @@ def _cycles(workspace, today) -> list[Priority]:
                     if cycle.operator_id
                     else ""
                 ),
+                producer_id=cycle.operator_id,
                 target={"screen": "itinerary", "id": str(cycle.pk)},
             )
         )
@@ -233,10 +256,17 @@ def priorities_for(workspace, agent, *, now: datetime | None = None, limit: int 
         if slot not in best or LEVELS.index(it.level) < LEVELS.index(best[slot].level):
             best[slot] = it
     kept = list(best.values())
-    names = _operator_names(it.parcel.pk for it in kept if it.parcel is not None)
+    operators = _operators(it.parcel.pk for it in kept if it.parcel is not None)
     for it in kept:
-        if not it.producer_name and it.parcel is not None:
-            it.producer_name = names.get(it.parcel.pk, "")
+        if it.parcel is not None and it.parcel.pk in operators:
+            pid, name = operators[it.parcel.pk]
+            it.producer_name = it.producer_name or name
+            it.producer_id = it.producer_id or pid
+    # App agent V2 : le téléphone du producteur, pour l'appeler avant la visite (même droit que
+    # l'agenda, qui le donne déjà).
+    phones = _phones({it.producer_id for it in kept if it.producer_id})
+    for it in kept:
+        it.producer_phone = phones.get(it.producer_id, "") if it.producer_id else ""
     kept.sort(key=lambda it: (LEVELS.index(it.level), it.since or now))
     planned = set(
         AgendaItem.objects.filter(

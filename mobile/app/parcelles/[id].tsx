@@ -1,6 +1,6 @@
 import * as Linking from "expo-linking";
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Camera, ChevronRight, ClipboardCheck, CloudOff, Droplets, Fingerprint, FlaskConical, Gauge, ListChecks, Navigation, Ruler, ShieldCheck, Sprout, TriangleAlert, UserRound } from "lucide-react-native";
+import { ArrowLeft, Camera, ChevronRight, ClipboardCheck, Phone, Scale, CloudOff, Droplets, Fingerprint, FlaskConical, Gauge, ListChecks, Navigation, Ruler, ShieldCheck, Sprout, TriangleAlert, UserRound } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Svg, { Circle as Ring } from "react-native-svg";
@@ -22,6 +22,9 @@ import { agroidUrl } from "@/lib/qr";
 import { CAPTURE_LABELS, PARCEL_STATUS_LABELS, STATUS_TONES, VALIDATION_LABELS } from "@/lib/parcel-labels";
 import { type CachedParcel, freshness, loadSnapshot } from "@/lib/parcel-cache";
 import { useSession } from "@/lib/session";
+import { useTodayRound } from "@/lib/use-round";
+import { canWeigh } from "@/lib/weighing";
+import { kindOf } from "@/components/priority-kind";
 import { formatSoilValue } from "@/lib/soil";
 import { FIELD_LABELS, SOIL_FIELDS, WATER_FIELDS, labelOf, useSiteReferentials } from "@/lib/site";
 import type { components } from "@/lib/schema";
@@ -102,6 +105,10 @@ export default function ParcelScreen() {
     }, []),
   );
 
+  // App agent V2 : ce qui est attendu aujourd'hui sur cette parcelle, dit en clair en haut de la fiche.
+  const { rows: todayRows } = useTodayRound(workspace);
+  const prio = todayRows?.find((r) => r.parcel?.id === id) ?? null;
+
   if (status === "signedOut") return <Redirect href="/connexion" />;
   if (!workspace) return <Redirect href="/espaces" />;
 
@@ -144,6 +151,9 @@ export default function ParcelScreen() {
       ? { label: "Diagnostic", Icon: Camera, go: () => router.push({ pathname: "/diagnostic/nouveau", params: { parcelle: id ?? "" } }) }
       : null,
     canEdit && open ? { label: "Sol", Icon: Gauge, go: () => router.push({ pathname: "/parcelles/mesure-sol", params: { id: id ?? "", agroid: agroid ?? "", nom: name ?? "" } }) } : null,
+    canStartCycle && open && (cycles ?? []).some((c) => canWeigh(c.status) && !c.is_archived)
+      ? { label: "Pesée", Icon: Scale, go: () => router.push({ pathname: "/pesee", params: { parcelle: id ?? "" } }) }
+      : null,
     canStartCycle ? { label: "Itinéraire", Icon: ListChecks, go: () => router.push({ pathname: "/itineraire", params: { parcelle: id ?? "" } }) } : null,
   ].filter(Boolean) as { label: string; Icon: typeof Camera; go: () => void }[];
 
@@ -153,8 +163,10 @@ export default function ParcelScreen() {
     void Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`);
   };
 
+  const canVisit = open && has("visits.create");
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={[formColumn, { paddingBottom: insets.bottom + 32 }]}>
+    <View style={{ flex: 1, backgroundColor: colors.surface }}>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={[formColumn, { paddingBottom: insets.bottom + (canVisit ? 120 : 32) }]}>
       <View>
         {geometry ? (
           <View style={{ height: 300 + insets.top }}>
@@ -216,6 +228,23 @@ export default function ParcelScreen() {
               ) : null}
             </View>
 
+            {prio ? (
+              <View style={[styles.today, { backgroundColor: kindOf(prio).bg }]} accessible accessibilityLabel={`Aujourd'hui : ${kindOf(prio).label}, ${prio.reason}`}>
+                <View style={[styles.todayIcon, { backgroundColor: kindOf(prio).fg }]}>
+                  {(() => {
+                    const K = kindOf(prio);
+                    return <K.Icon size={22} color="#fff" strokeWidth={2.2} />;
+                  })()}
+                </View>
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                  <T style={{ fontSize: 16, fontWeight: "600", color: kindOf(prio).fg }}>
+                    {prio.level === "critical" ? `Urgent : ${kindOf(prio).label.toLowerCase()}` : `À suivre : ${kindOf(prio).label.toLowerCase()}`}
+                  </T>
+                  <T style={{ fontSize: 14, color: colors.ink }}>{prio.reason}</T>
+                </View>
+              </View>
+            ) : null}
+
             {actions.length ? (
               <View style={styles.actions} accessibilityRole="menu">
                 {actions.map((a, i) => (
@@ -224,10 +253,10 @@ export default function ParcelScreen() {
                     onPress={a.go}
                     accessibilityRole="button"
                     accessibilityLabel={a.label}
-                    style={({ pressed }) => [styles.action, i === 0 && { backgroundColor: colors.gold }, pressed && { transform: [{ scale: 0.97 }] }]}
+                    style={({ pressed }) => [styles.action, i === 0 && { backgroundColor: colors.forest }, pressed && { transform: [{ scale: 0.97 }] }]}
                   >
-                    <a.Icon size={26} color={i === 0 ? colors.night : colors.forest} strokeWidth={1.9} />
-                    <T style={{ fontSize: 12, fontWeight: "700", color: colors.night }} numberOfLines={1}>
+                    <a.Icon size={26} color={i === 0 ? "#fff" : colors.forest} strokeWidth={1.9} />
+                    <T style={{ fontSize: 13, fontWeight: "600", color: i === 0 ? "#fff" : colors.night }} numberOfLines={1}>
                       {a.label}
                     </T>
                   </Pressable>
@@ -507,6 +536,31 @@ export default function ParcelScreen() {
         )}
       </View>
     </ScrollView>
+    {canVisit ? (
+      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 14) }]}>
+        <View style={[formColumn, { flexDirection: "row", gap: 10 }]}>
+          {prio?.producer_phone ? (
+            <Pressable
+              onPress={() => void Linking.openURL(`tel:${prio.producer_phone.replace(/\s/g, "")}`)}
+              accessibilityRole="button"
+              accessibilityLabel={`Appeler ${prio.producer_name || "le producteur"}`}
+              style={({ pressed }) => [styles.barSquare, pressed && { opacity: 0.85 }]}
+            >
+              <Phone size={22} color={colors.forest} />
+            </Pressable>
+          ) : null}
+          <Pressable
+            onPress={() => router.push({ pathname: "/visites/nouvelle", params: { parcelle: id ?? "" } })}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.barPrimary, pressed && { opacity: 0.9 }]}
+          >
+            <ClipboardCheck size={20} color="#fff" />
+            <T style={{ color: "#fff", fontSize: 16, fontWeight: "600" }}>Démarrer la visite</T>
+          </Pressable>
+        </View>
+      </View>
+    ) : null}
+    </View>
   );
 }
 
@@ -562,6 +616,11 @@ function Completeness({ completeness, next }: { completeness: NonNullable<Detail
 const styles = StyleSheet.create({
   sheet: { marginTop: -32, borderTopLeftRadius: 32, borderTopRightRadius: 32, backgroundColor: colors.surface, padding: 20, paddingTop: 22 },
   floating: { position: "absolute", left: 16, right: 16, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  today: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 20, padding: 14 },
+  todayIcon: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  bottomBar: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: colors.canvas, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12, paddingHorizontal: 20 },
+  barPrimary: { flex: 1, height: 56, borderRadius: 18, backgroundColor: colors.forest, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  barSquare: { width: 56, height: 56, borderRadius: 18, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
   roundButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center", ...shadow.card },
   pillButton: { height: 44, borderRadius: 22, paddingHorizontal: 16, backgroundColor: colors.canvas, flexDirection: "row", alignItems: "center", gap: 8, ...shadow.card },
   qr: { backgroundColor: colors.canvas, borderRadius: radius.lg, padding: 8, ...shadow.card },

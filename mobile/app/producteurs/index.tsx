@@ -6,16 +6,35 @@ import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Vie
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BandTitle, GreenBand, Initials, RoundButton } from "@/components/agent-ui";
+import { isAlert, kindOf } from "@/components/priority-kind";
 import { Alert, Button, Input, T, initialsOf } from "@/components/ui";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
 import { formatPhone } from "@/lib/phone";
 import { pageColumn, useLayout } from "@/lib/layout";
+import { type Priority, targetPath } from "@/lib/round";
 import { useSession } from "@/lib/session";
+import { useTodayRound } from "@/lib/use-round";
 import type { Organization, Paginated, Producer, WorkspaceContext } from "@/lib/types";
 import { colors, radius, shadow } from "@/theme";
 
-/** Producteurs de l'espace : registre (lecture), recherche, appel direct. */
+type Filter = "all" | "tour" | "alerts";
+
+/** Un producteur par ligne : sa priorité la plus grave (les priorités arrivent déjà classées). */
+function byProducer(rows: Priority[]): Priority[] {
+  const seen = new Set<string>();
+  return rows.filter((r) => {
+    const key = r.producer_id ?? r.producer_name ?? r.id;
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/**
+ * Producteurs de l'espace (app agent V2) : registre, recherche, appel direct, et deux filtres
+ * tirés de la tournée du jour : « À visiter » et « Alertes » (maladie, demande d'aide, urgence).
+ */
 export default function ProducersScreen() {
   const { status, me, workspace, expire } = useSession();
   const router = useRouter();
@@ -32,6 +51,8 @@ export default function ProducersScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [filter, setFilter] = useState<Filter>("all");
+  const { rows, round } = useTodayRound(workspace);
 
   const handle = useCallback(
     async (e: unknown) => {
@@ -88,6 +109,12 @@ export default function ProducersScreen() {
   if (!workspace) return <Redirect href="/espaces" />;
 
   const membership = me?.memberships.find((m) => m.workspace === workspace);
+  const tourRows = byProducer(round.todo);
+  const alertRows = byProducer((rows ?? []).filter(isAlert));
+  const flagged = new Map<string, Priority>();
+  for (const r of rows ?? []) if (r.producer_id && !flagged.has(r.producer_id)) flagged.set(r.producer_id, r);
+  const q = query.trim().toLowerCase();
+  const picked = (filter === "tour" ? tourRows : alertRows).filter((r) => !q || r.producer_name.toLowerCase().includes(q) || r.producer_phone.replace(/\s/g, "").includes(q.replace(/\s/g, "")));
 
   function onSearch(text: string) {
     setQuery(text);
@@ -140,6 +167,32 @@ export default function ProducersScreen() {
           </View>
         ) : null}
 
+        {canView ? (
+          <View style={styles.chips} accessibilityRole="tablist">
+            {(
+              [
+                ["all", "Tous", count],
+                ["tour", "À visiter", tourRows.length],
+                ["alerts", "Alertes", alertRows.length],
+              ] as const
+            ).map(([key, label, n]) => {
+              const on = filter === key;
+              return (
+                <Pressable
+                  key={key}
+                  onPress={() => setFilter(key)}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={`${label} : ${n}`}
+                  style={[styles.chip, on && styles.chipOn, key === "alerts" && !on && n > 0 && { borderColor: colors.danger }]}
+                >
+                  <T style={{ fontSize: 14, fontWeight: "600", color: on ? "#fff" : key === "alerts" && n > 0 ? colors.danger : colors.ink }}>{`${label} · ${n}`}</T>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+
         {error ? (
           <View style={{ marginTop: 14, gap: 10 }}>
             <Alert>{error}</Alert>
@@ -161,7 +214,7 @@ export default function ProducersScreen() {
       numColumns={layout.columns}
       columnWrapperStyle={layout.columns > 1 ? { gap: 12, paddingHorizontal: 24, ...pageColumn } : undefined}
       style={{ flex: 1, backgroundColor: colors.surface }}
-      data={canView ? items : []}
+      data={(canView ? (filter === "all" ? items : picked) : []) as (Producer | Priority)[]}
       keyExtractor={(p) => p.id}
       ListHeaderComponent={header}
       contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
@@ -170,7 +223,46 @@ export default function ProducersScreen() {
       onEndReachedThreshold={0.4}
       ItemSeparatorComponent={() => <View style={{ height: layout.columns > 1 ? 12 : 8 }} />}
       ListHeaderComponentStyle={{ marginBottom: 14 }}
-      renderItem={({ item: p }) => (
+      renderItem={({ item }) => {
+        if (filter !== "all") {
+          const r = item as Priority;
+          const K = kindOf(r);
+          return (
+            <Pressable
+              onPress={() => router.push((r.producer_id ? `/producteurs/${r.producer_id}` : targetPath(r)) as never)}
+              accessibilityRole="button"
+              accessibilityLabel={`${r.producer_name} : ${K.label}, ${r.reason}`}
+              style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.subtle }]}
+            >
+              <View style={[styles.kind, { backgroundColor: K.bg }]}>
+                <K.Icon size={20} color={K.fg} strokeWidth={2.2} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <T style={{ fontSize: 16, fontWeight: "600" }} numberOfLines={1}>
+                  {r.producer_name || r.parcel?.local_name || "Producteur"}
+                </T>
+                <T style={{ fontSize: 13, color: colors.muted }} numberOfLines={2}>
+                  {r.reason}
+                </T>
+              </View>
+              {r.producer_phone ? (
+                <Pressable
+                  onPress={() => Linking.openURL(`tel:${r.producer_phone.replace(/\s/g, "")}`)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Appeler ${formatPhone(r.producer_phone)}`}
+                  hitSlop={8}
+                  style={styles.call}
+                >
+                  <Phone size={20} color={colors.forest} />
+                </Pressable>
+              ) : null}
+            </Pressable>
+          );
+        }
+        const p = item as Producer;
+        const flag = flagged.get(p.id);
+        const K = flag ? kindOf(flag) : null;
+        return (
         <Pressable
           onPress={() => router.push(`/producteurs/${p.id}`)}
           accessibilityRole="button"
@@ -184,14 +276,21 @@ export default function ProducersScreen() {
           <Initials text={initialsOf(p.first_name, p.last_name)} seed={p.id} size={46} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <T style={{ fontSize: 16, fontWeight: "700", flexShrink: 1 }} numberOfLines={1}>
+              <T style={{ fontSize: 16, fontWeight: "600", flexShrink: 1 }} numberOfLines={1}>
                 {p.first_name} {p.last_name}
               </T>
               {p.sms_consent ? <MessageSquareText size={15} color={colors.leaf} strokeWidth={2.2} accessibilityLabel="Accepte les SMS" /> : null}
+              {K ? (
+                <View style={[styles.tag, { backgroundColor: K.bg }]}>
+                  <T style={{ fontSize: 12, fontWeight: "500", color: K.fg }} numberOfLines={1}>
+                    {K.label}
+                  </T>
+                </View>
+              ) : null}
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 }}>
               <MapPin size={13} color={colors.muted} />
-              <T style={{ fontSize: 13, fontWeight: "700", color: colors.muted, flexShrink: 1 }} numberOfLines={1}>
+              <T style={{ fontSize: 13, color: colors.muted, flexShrink: 1 }} numberOfLines={1}>
                 {p.locality_text || "Village non renseigné"}
                 {p.assignment?.membership_number ? ` · ${p.assignment.membership_number}` : ""}
               </T>
@@ -205,24 +304,31 @@ export default function ProducersScreen() {
               hitSlop={8}
               style={styles.call}
             >
-              <Phone size={18} color={colors.forest} />
+              <Phone size={20} color={colors.forest} />
             </Pressable>
           ) : null}
           <ChevronRight size={18} color={colors.muted} />
         </Pressable>
-      )}
+        );
+      }}
       ListEmptyComponent={
         loading ? (
           <ActivityIndicator color={colors.forest} style={{ marginTop: 24 }} />
         ) : canView && !error ? (
           <View style={styles.empty}>
             <UsersRound size={28} color={colors.forest} />
-            <T style={{ fontSize: 16, fontWeight: "700", marginTop: 10 }}>
-              {query ? `Aucun résultat pour « ${query} »` : "Aucun producteur pour le moment"}
+            <T style={{ fontSize: 16, fontWeight: "600", marginTop: 10, textAlign: "center" }}>
+              {filter === "tour"
+                ? "Aucune visite prévue aujourd'hui"
+                : filter === "alerts"
+                  ? "Aucune alerte en ce moment"
+                  : query
+                    ? `Aucun résultat pour « ${query} »`
+                    : "Aucun producteur pour le moment"}
             </T>
-            {!query ? (
+            {!query && filter === "all" ? (
               <T style={{ fontSize: 14, color: colors.muted, textAlign: "center", marginTop: 4 }}>
-                Touchez le bouton or en haut pour enrôler le premier.
+                Touchez le bouton + de la barre du bas pour enrôler le premier.
               </T>
             ) : null}
           </View>
@@ -236,6 +342,11 @@ export default function ProducersScreen() {
 const styles = StyleSheet.create({
   search: { borderRadius: radius.lg, ...shadow.card, shadowOpacity: 0.12, shadowRadius: 14 },
   count: { fontSize: 15, fontWeight: "700", paddingRight: 16, color: colors.ink },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 14 },
+  chip: { minHeight: 44, justifyContent: "center", paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.canvas },
+  chipOn: { backgroundColor: colors.forest, borderColor: colors.forest },
+  kind: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },
+  tag: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, flexShrink: 1 },
   row: {
     marginHorizontal: 20,
     flexDirection: "row",
@@ -245,11 +356,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     paddingVertical: 12,
     paddingHorizontal: 14,
-    ...shadow.card,
+    borderWidth: 1,
+    borderColor: colors.line,
   },
   call: {
-    width: 42,
-    height: 42,
+    width: 46,
+    height: 46,
     borderRadius: 21,
     backgroundColor: colors.brand50,
     alignItems: "center",

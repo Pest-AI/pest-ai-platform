@@ -30,6 +30,8 @@ export type ParcelMapProps = {
   accuracy?: number | null;
   base?: BaseLayer;
   height?: number;
+  /** Repère numéroté (tournée du jour) : texte court et couleur, par identifiant de parcelle. */
+  labels?: Record<string, { text: string; color: string }>;
   /** Change quand la sélection de parcelles change (filtre, recherche) : la carte se recadre. */
   fitKey?: string;
   /** Rien d'autre que les contours (mini-carte d'une fiche) : pas de repère, pas de zoom. */
@@ -59,6 +61,14 @@ export function countByFilter(parcels: CachedParcel[]): Record<MapFilter, number
 }
 
 /** Lien d'itinéraire vers la parcelle (Google Maps, ouvert par le téléphone). */
+/** Couches de la tournée du jour (app agent V2), avant les filtres par statut. */
+export const TOUR_FILTERS = [
+  { key: "tour", label: "À visiter" },
+  { key: "alerts", label: "Alertes" },
+  { key: "done", label: "Faites" },
+] as const;
+export type TourFilter = (typeof TOUR_FILTERS)[number]["key"];
+
 export function directionsUrl(centroid: Position): string {
   const [lon, lat] = centroid;
   return `https://www.google.com/maps/dir/?api=1&destination=${lat.toFixed(6)},${lon.toFixed(6)}&travelmode=walking`;

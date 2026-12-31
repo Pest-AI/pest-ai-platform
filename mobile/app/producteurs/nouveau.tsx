@@ -16,6 +16,7 @@ import {
   Route,
   Share2,
   ShieldCheck,
+  Sprout,
   Square,
   User,
   Users,
@@ -62,7 +63,7 @@ type Candidate = {
   can_attach: boolean;
 };
 
-type Done = { id: string; code: string | null; pending: boolean; name: string; locality: string; phone: string };
+type Done = { id: string; code: string | null; pending: boolean; name: string; locality: string; phone: string; photo: string | null };
 
 const STEPS = ["Identité", "Accords", "Carte"] as const;
 const BARS = [8, 14, 22, 12, 26, 18, 10, 24, 28, 16, 12, 22, 26, 14];
@@ -242,6 +243,7 @@ export default function NewProducerScreen() {
         name: fullName,
         locality: f.locality.trim(),
         phone: phoneE164(f.phone),
+        photo: photo ? previewUri(photo) : null,
       });
       setStep(2);
     } catch (e) {
@@ -467,6 +469,16 @@ export default function NewProducerScreen() {
   );
 }
 
+/** Initiales pour la carte sans photo (« Awa Diop » → « AD »). */
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+}
+
 /** Écran final : la carte producteur, à envoyer par SMS, partager ou imprimer. */
 function ProducerCard({ done, orgName }: { done: Done; orgName?: string }) {
   const router = useRouter();
@@ -504,22 +516,50 @@ function ProducerCard({ done, orgName }: { done: Done; orgName?: string }) {
         </T>
       </View>
 
-      <View style={styles.card}>
-        {done.code ? (
-          <QrCode value={done.code} size={176} label={`QR code de l'identifiant ${done.code}`} />
-        ) : (
-          <View style={styles.qrWait}>
-            <CloudUpload size={40} color={colors.lineStrong} />
-            <T style={{ color: colors.muted, textAlign: "center", fontWeight: "700" }}>La carte s&apos;affichera après l&apos;envoi, au retour du réseau.</T>
+      <View style={styles.card} accessible accessibilityLabel={`Carte producteur de ${done.name}${done.code ? `, identifiant ${done.code}` : ""}`}>
+        <View style={styles.cardBand}>
+          <View style={styles.cardLogo}>
+            <Sprout size={18} color={colors.forest} strokeWidth={2.4} />
           </View>
-        )}
-        <T style={{ marginTop: 12, fontSize: 22, fontWeight: "700", textAlign: "center" }}>{done.name}</T>
-        {done.code ? (
-          <T style={{ marginTop: 4, fontSize: 15, fontWeight: "700", letterSpacing: 0.6, color: colors.leaf }} accessibilityLabel={`Identifiant ${done.code}`}>
-            {done.code}
-          </T>
-        ) : null}
-        {done.locality ? <T style={{ marginTop: 4, fontSize: 13, fontWeight: "700", color: colors.muted }}>{done.locality}</T> : null}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T style={{ color: "#fff", fontSize: 15, fontWeight: "600" }}>Carte producteur</T>
+            <T style={{ color: colors.onForestMuted, fontSize: 12 }} numberOfLines={1}>
+              {orgName ? `PEST AI · ${orgName}` : "PEST AI"}
+            </T>
+          </View>
+        </View>
+        <View style={styles.cardBody}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, alignSelf: "stretch" }}>
+            <View style={styles.avatar}>
+              {done.photo ? (
+                <Image source={{ uri: done.photo }} style={{ width: "100%", height: "100%" }} accessibilityIgnoresInvertColors />
+              ) : (
+                <T style={{ fontSize: 22, fontWeight: "600", color: colors.forest }}>{initials(done.name)}</T>
+              )}
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T style={{ fontSize: 20, fontWeight: "600" }} numberOfLines={2}>
+                {done.name}
+              </T>
+              {done.locality ? <T style={{ fontSize: 14, color: colors.muted }}>{done.locality}</T> : null}
+            </View>
+          </View>
+          {done.code ? (
+            <QrCode value={done.code} size={184} label={`QR code de l'identifiant ${done.code}`} />
+          ) : (
+            <View style={styles.qrWait}>
+              <CloudUpload size={40} color={colors.lineStrong} />
+              <T style={{ color: colors.muted, textAlign: "center", fontWeight: "600" }}>La carte s&apos;affichera après l&apos;envoi, au retour du réseau.</T>
+            </View>
+          )}
+          {done.code ? (
+            <View style={styles.codePill}>
+              <T mono style={{ fontSize: 16, letterSpacing: 1, color: colors.forest }} accessibilityLabel={`Identifiant ${done.code}`}>
+                {done.code}
+              </T>
+            </View>
+          ) : null}
+        </View>
       </View>
 
       <View style={{ flexDirection: "row", justifyContent: "space-around" }}>
@@ -577,7 +617,12 @@ const styles = StyleSheet.create({
   more: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, paddingHorizontal: 4 },
   voice: { marginTop: 6, borderRadius: 24, backgroundColor: colors.night, padding: 16, flexDirection: "row", alignItems: "center", gap: 14 },
   mic: { width: 72, height: 72, borderRadius: 36, alignItems: "center", justifyContent: "center" },
-  card: { backgroundColor: colors.canvas, borderRadius: 28, padding: 20, alignItems: "center", marginHorizontal: 16 },
+  card: { backgroundColor: colors.canvas, borderRadius: 28, overflow: "hidden", marginHorizontal: 8 },
+  cardBand: { backgroundColor: colors.deep, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 12 },
+  cardLogo: { width: 32, height: 32, borderRadius: 10, backgroundColor: colors.lime, alignItems: "center", justifyContent: "center" },
+  cardBody: { padding: 18, alignItems: "center", gap: 14 },
+  avatar: { width: 56, height: 56, borderRadius: 18, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  codePill: { backgroundColor: colors.brand50, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 6 },
   qrWait: { width: 176, height: 176, alignItems: "center", justifyContent: "center", gap: 10 },
   shareBtn: { width: 56, height: 56, borderRadius: 28, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
   gold: { height: 64, borderRadius: 22, backgroundColor: colors.gold, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },

@@ -1,4 +1,7 @@
 import { JetBrainsMono_500Medium } from "@expo-google-fonts/jetbrains-mono";
+import { Poppins_400Regular } from "@expo-google-fonts/poppins/400Regular";
+import { Poppins_500Medium } from "@expo-google-fonts/poppins/500Medium";
+import { Poppins_600SemiBold } from "@expo-google-fonts/poppins/600SemiBold";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -13,14 +16,16 @@ import { OfflineBanner } from "@/components/offline-banner";
 import { startMonitoring } from "@/lib/monitoring";
 import { registerServiceWorker } from "@/lib/pwa";
 import { SessionProvider } from "@/lib/session";
+import { colors } from "@/theme";
 
 void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [loaded] = useFonts({
-    // Lot 19 : TeX Gyre Adventor (famille de Century Gothic, licence GUST) en deux graisses.
-    PestGothic: require("../assets/fonts/texgyreadventor-regular.otf"),
-    PestGothicBold: require("../assets/fonts/texgyreadventor-bold.otf"),
+    // 2027 : Poppins (licence OFL) en trois graisses ; seules celles-ci entrent dans l'app.
+    Poppins_400Regular,
+    Poppins_500Medium,
+    Poppins_600SemiBold,
     JetBrainsMono_500Medium,
   });
   useEffect(() => {
@@ -37,10 +42,10 @@ export default function RootLayout() {
         <StatusBar style="dark" />
         <AutoSync />
         {/* Téléphone : barre d'onglets en bas ; tablette et ordinateur : rail à gauche. */}
-        <View style={{ flex: 1, flexDirection: "row", backgroundColor: "#F4F8F5" }}>
+        <View style={{ flex: 1, flexDirection: "row", backgroundColor: colors.surface }}>
           <NavRail />
           <View style={{ flex: 1 }}>
-            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "#F4F8F5" } }} />
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }} />
             <OfflineBanner />
             <BottomNav />
           </View>
