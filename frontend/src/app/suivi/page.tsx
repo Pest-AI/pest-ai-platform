@@ -16,18 +16,22 @@ export default async function FieldInboxPage({
   const type = (await searchParams).type ?? "";
   const ctx = await loadOrgContext();
   const header = ctx.header;
+
+  const shouldLoadHelp = !type || type === "help";
+  const shouldLoadDeclarations = !type || type === "declarations";
+  const shouldLoadDiagnostics = !type || type === "diagnostics";
+  const shouldLoadConflicts = (!type || type === "conflicts") && ctx.can("sync.conflicts.view");
+
   const [help, declarations, diagnostics, conflicts] = await Promise.all([
-    ctx.api.GET("/api/v1/help-requests/", { params: { header, query: { status: "open" } } }),
-    ctx.api.GET("/api/v1/producer-declarations/", { params: { header, query: { status: "pending" } } }),
-    ctx.api.GET("/api/v1/diagnostics/", { params: { header } }),
-    ctx.can("sync.conflicts.view")
-      ? ctx.api.GET("/api/v1/sync/conflicts/", { params: { header, query: { status: "open" } } })
-      : Promise.resolve(null),
+    shouldLoadHelp ? ctx.api.GET("/api/v1/help-requests/", { params: { header, query: { status: "open" } } }) : Promise.resolve(null),
+    shouldLoadDeclarations ? ctx.api.GET("/api/v1/producer-declarations/", { params: { header, query: { status: "pending" } } }) : Promise.resolve(null),
+    shouldLoadDiagnostics ?  ctx.api.GET("/api/v1/diagnostics/", { params: { header } }) : Promise.resolve(null),
+    shouldLoadConflicts ? ctx.api.GET("/api/v1/sync/conflicts/", { params: { header, query: { status: "open" } } }) : Promise.resolve(null),
   ]);
   const all = buildInbox({
-    help: help.data ?? null,
-    declarations: declarations.data ?? null,
-    diagnostics: diagnostics.data?.results ?? null,
+    help: help?.data ?? null,
+    declarations: declarations?.data ?? null,
+    diagnostics: diagnostics?.data?.results ?? null,
     conflicts: conflicts?.data?.results ?? null,
   });
   const now = new Date();

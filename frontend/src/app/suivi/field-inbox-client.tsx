@@ -2,9 +2,9 @@
 
 import { Activity, ArrowRight, GitMerge, LifeBuoy, Package } from "lucide-react";
 import Link from "next/link";
+import { useMemo } from "react";
 
 import { Card } from "@/components/ui/card";
-import { useCategoryFilter } from "@/hooks/use-category-filter";
 import { INBOX_KINDS, type InboxKind, ageLabel, type buildInbox } from "@/lib/field-inbox";
 import { cn } from "@/lib/utils";
 
@@ -18,18 +18,12 @@ const ICONS: Record<InboxKind, { icon: React.ComponentType<{ className?: string 
   conflict: { icon: GitMerge, tone: "bg-info-bg text-info" },
 };
 
-// Fonction définie hors du composant : sa référence reste stable entre les rendus
-// (évite de recalculer inutilement les useMemo dans useCategoryFilter)
-function getInboxCategory(item: InboxItem): InboxKind {
-  return item.kind;
-}
-
 // Convertit un paramètre URL (?type=diagnostics) en clé interne (InboxKind | "")
-function resolveInitialKind(typeParam: string): InboxKind | "" {
+function resolveActiveFilter(typeParam: string): string {
   const match = (Object.keys(INBOX_KINDS) as InboxKind[]).find(
     (k) => INBOX_KINDS[k].filter === typeParam,
   );
-  return match ?? "";
+  return match ? INBOX_KINDS[match].filter : "";
 }
 
 export function FieldInboxClient({
@@ -39,30 +33,16 @@ export function FieldInboxClient({
   items: readonly InboxItem[];
   initialType?: string;
 }) {
-  // Initialise le filtre en mémoire à partir des données passées par le serveur
-  const { activeKey, setActiveKey, filteredItems, counts, totalCount } = useCategoryFilter(
-    items,
-    getInboxCategory,
-    resolveInitialKind(initialType),
-  );
-
-  const now = new Date();
-
-  // Met à jour l'onglet actif en mémoire ET synchronise l'URL sans relancer le Server Component
-  function handleSelectTab(nextKind: InboxKind | "") {
-    setActiveKey(nextKind);
-    const filterSlug = nextKind ? INBOX_KINDS[nextKind].filter : "";
-    const nextUrl = filterSlug ? `/suivi?type=${filterSlug}` : "/suivi";
-    window.history.replaceState(null, "", nextUrl);
-  }
-
+  const activeFilter = resolveActiveFilter(initialType);
+  const now = useMemo(() => new Date(), [items, activeFilter]);
+ 
   // Construction de la liste des onglets : "À traiter" (tout) + chaque type défini dans INBOX_KINDS
-  const tabs: Array<{ key: InboxKind | ""; label: string; count: number }> = [
-    { key: "", label: "À traiter", count: totalCount },
+  const tabs: Array<{ filter: string;  label: string; href: string }> = [
+    { filter: "", label: "À traiter", href: "/suivi"},
     ...(Object.keys(INBOX_KINDS) as InboxKind[]).map((k) => ({
-      key: k,
+      filter: k,
       label: INBOX_KINDS[k].label,
-      count: counts[k] ?? 0,
+      href: `/suivi?type=${INBOX_KINDS[k].filter}`
     })),
   ];
 
@@ -71,29 +51,25 @@ export function FieldInboxClient({
       {/* <button type="button"> au lieu de <Link> : évite une navigation serveur et garde les données en mémoire */}
       <nav aria-label="Type" className="flex w-fit max-w-full flex-wrap gap-1 rounded-2xl bg-canvas p-1 shadow-card">
         {tabs.map((tab) => {
-          const active = tab.key === activeKey;
+          const active = tab.filter === activeFilter;
           return (
-            <button
+            <Link
               key={tab.label}
-              type="button"
-              onClick={() => handleSelectTab(tab.key)}
-              aria-pressed={active}
+              href={tab.href}
+              aria-current={active ? "page" : undefined} 
               className={cn(
                 "inline-flex h-9 items-center gap-2 rounded-full px-4 text-[13.5px] transition-colors",
                 active ? "bg-forest font-bold text-white" : "font-medium hover:bg-surface",
               )}
             >
               {tab.label}
-              <span className={cn("tabular font-mono text-[12px]", active ? "text-gold" : "text-muted")}>
-                {tab.count}
-              </span>
-            </button>
+            </Link>
           );
         })}
       </nav>
 
       {/* Affichage de la liste filtrée en mémoire (zéro appel API au clic) */}
-      {filteredItems.length === 0 ? (
+      {items.length === 0 ? (
         <Card className="mt-4 px-6 py-14 text-center">
           <p className="font-display text-[18px] font-bold">Rien à traiter</p>
           <p className="mt-1 text-[13.5px] text-muted">
@@ -102,7 +78,7 @@ export function FieldInboxClient({
         </Card>
       ) : (
         <ul className="mt-4 space-y-3" aria-label="Éléments à traiter">
-          {filteredItems.map((item) => {
+          {items.map((item) => {
             const look = ICONS[item.kind];
             const Icon = look.icon;
             const age = ageLabel(item.createdAt, now);
