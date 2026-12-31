@@ -18,17 +18,16 @@ import {
 
 import { colors, fonts, radius, shadow } from "@/theme";
 
-/** Pile de polices sur le web : Century Gothic si l'appareil l'a, sinon la police livrée. */
-const WEB_STACK = (family: string) => `"Century Gothic", ${family}, sans-serif`;
+/** Pile de polices sur le web : la police livrée, puis celles du système si elle manque. */
+const WEB_STACK = (family: string) => `${family}, system-ui, sans-serif`;
 
-/** Famille à utiliser pour un texte : le gras (600 et plus) passe par la famille grasse. */
+/** Famille à utiliser pour un texte : 500 en moyenne, 600 et plus en demi-gras. */
 export function fontFor(weight?: TextStyle["fontWeight"], mono?: boolean): TextStyle {
   if (mono) return { fontFamily: fonts.mono };
-  const bold = weight !== undefined && weight !== "normal" && (weight === "bold" || Number(weight) >= 600);
-  const family = bold ? fonts.bold : fonts.sans;
-  if (Platform.OS === "web") return { fontFamily: WEB_STACK(family), fontWeight: bold ? "700" : "400" };
-  // Mobile : la famille grasse porte déjà le gras ; pas de faux gras par-dessus.
-  return { fontFamily: family, fontWeight: "normal" };
+  const n = weight === "bold" ? 700 : weight === undefined || weight === "normal" ? 400 : Number(weight) || 400;
+  const family = n >= 600 ? fonts.bold : n >= 500 ? fonts.medium : fonts.sans;
+  // Chaque graisse a sa propre famille : jamais de faux gras par-dessus (web comme mobile).
+  return { fontFamily: Platform.OS === "web" ? WEB_STACK(family) : family, fontWeight: "normal" };
 }
 
 export function T({ style, mono, ...props }: TextProps & { mono?: boolean }) {
