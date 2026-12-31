@@ -47,6 +47,7 @@ class Priority:
             "since": self.since,
             "producer_name": self.producer_name,
             "producer_phone": self.producer_phone,
+            "producer_id": self.producer_id,
             "parcel": (
                 {
                     "id": p.pk,

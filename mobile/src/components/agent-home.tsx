@@ -9,12 +9,13 @@
  */
 import * as Linking from "expo-linking";
 import { useFocusEffect, useRouter } from "expo-router";
-import { ArrowRight, Bell, Bug, CalendarDays, Check, ChevronRight, ClipboardCheck, CloudUpload, Footprints, Inbox, ListChecks, LocateFixed, Mic, Navigation, Phone, Sprout, TriangleAlert } from "lucide-react-native";
+import { ArrowRight, Bell, Bug, CalendarDays, Check, ChevronRight, ClipboardCheck, CloudUpload, Footprints, Inbox, ListChecks, LocateFixed, Mic, Navigation, Phone, TriangleAlert } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { GreenBand, Initials, Panel, RoundButton } from "@/components/agent-ui";
 import { setHelpCount } from "@/components/bottom-nav";
+import { kindOf } from "@/components/priority-kind";
 import { PushCard } from "@/components/push-card";
 import { SyncStrip } from "@/components/sync-strip";
 import { Alert, T, initialsOf } from "@/components/ui";
@@ -42,17 +43,7 @@ import { colors, radius } from "@/theme";
 /** Étapes du brouillon d'enrôlement (lot 19F). */
 const STEPS = ["Producteur", "Contour", "Foncier", "Sol et eau", "Cultures", "Récapitulatif"];
 
-/**
- * Type de visite, dit avec une icône et une couleur (et non le niveau « Critique / Élevé ») :
- * l'agent voit d'un coup d'œil s'il s'agit d'une maladie, d'une demande, d'un retard ou d'un contour.
- */
-const KIND: Record<string, { Icon: typeof Bug; label: string; fg: string; bg: string }> = {
-  diagnostic: { Icon: Bug, label: "Maladie", fg: colors.danger, bg: colors.dangerBg },
-  help: { Icon: Inbox, label: "Demande d'aide", fg: colors.info, bg: colors.infoBg },
-  itinerary: { Icon: Sprout, label: "Travaux en retard", fg: colors.warning, bg: colors.warningBg },
-  parcel: { Icon: Footprints, label: "Contour à vérifier", fg: colors.forest, bg: colors.brand50 },
-};
-const kindOf = (r: Priority) => KIND[r.kind] ?? KIND.parcel!;
+
 
 const today = () => new Date().toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
 

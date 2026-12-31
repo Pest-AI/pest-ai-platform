@@ -14,7 +14,7 @@ import {
   Search,
   X,
 } from "lucide-react-native";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -25,7 +25,9 @@ import { Alert, Button, Input, T } from "@/components/ui";
 import { matchesParcel } from "@/lib/agroid";
 import { type MultiPolygon, distanceM, formatArea, formatDistance } from "@/lib/geo";
 import { pageColumn, useLayout } from "@/lib/layout";
-import { type BaseLayer, MAP_FILTERS, type MapFilter, countByFilter, directionsUrl, filterParcels } from "@/lib/map";
+import { type BaseLayer, MAP_FILTERS, type MapFilter, TOUR_FILTERS, type TourFilter, countByFilter, directionsUrl, filterParcels } from "@/lib/map";
+import { isAlert } from "@/components/priority-kind";
+import { useTodayRound } from "@/lib/use-round";
 import { useOnline } from "@/lib/network";
 import { type CachedParcel, freshness } from "@/lib/parcel-cache";
 import { PARCEL_STATUS_LABELS, STATUS_COLORS, STATUS_TONES } from "@/lib/parcel-labels";
@@ -47,7 +49,8 @@ export default function ParcelsHome() {
   const { fix, error: positionError, locate } = usePosition();
   const [query, setQuery] = useState("");
   const [view, setView] = useState<"liste" | "carte">("carte");
-  const [filter, setFilter] = useState<MapFilter>("all");
+  const [filter, setFilter] = useState<MapFilter | TourFilter>("all");
+  const chose = useRef(false);
   const [base, setBase] = useState<BaseLayer>("plan");
   const [selected, setSelected] = useState<CachedParcel | null>(null);
   const { org, canView, snapshot, syncing, error, sync, now } = useSpaceData();
@@ -55,15 +58,45 @@ export default function ParcelsHome() {
   const split = layout.rail;
 
   const all = snapshot?.parcels ?? [];
-  const counts = useMemo(() => countByFilter(all.filter((p) => matchesParcel(query, p))), [all, query]);
+  // Couches de la tournée du jour (V2) : à visiter (dans l'ordre), alertes, faites aujourd'hui.
+  const { rows, round, visited } = useTodayRound(workspace);
+  const tourIds = useMemo(() => round.todo.map((r) => r.parcel?.id).filter(Boolean) as string[], [round]);
+  const alertIds = useMemo(() => new Set((rows ?? []).filter(isAlert).map((r) => r.parcel?.id).filter(Boolean) as string[]), [rows]);
+  const tourSets = useMemo(
+    () => ({ tour: new Set(tourIds), alerts: alertIds, done: visited.parcels }) as Record<TourFilter, Set<string>>,
+    [tourIds, alertIds, visited],
+  );
+  // Ouverture : la couche « À visiter » s'il y a une tournée (tant que l'agent n'a rien choisi).
+  useEffect(() => {
+    if (!chose.current && tourIds.length) setFilter("tour");
+  }, [tourIds.length]);
+  const isTour = (f: string): f is TourFilter => TOUR_FILTERS.some((t) => t.key === f);
+  const counts = useMemo(() => {
+    const visible = all.filter((p) => matchesParcel(query, p));
+    const out = countByFilter(visible) as Record<MapFilter | TourFilter, number>;
+    for (const t of TOUR_FILTERS) out[t.key] = visible.filter((p) => tourSets[t.key].has(p.id)).length;
+    return out;
+  }, [all, query, tourSets]);
+  const labels = useMemo(() => {
+    const out: Record<string, { text: string; color: string }> = {};
+    if (filter === "tour") tourIds.forEach((id, i) => (out[id] = { text: String(round.done + 1 + i), color: alertIds.has(id) ? colors.danger : colors.forest }));
+    if (filter === "alerts") alertIds.forEach((id) => (out[id] = { text: "!", color: colors.danger }));
+    if (filter === "done") visited.parcels.forEach((id) => (out[id] = { text: "✓", color: colors.leaf }));
+    return out;
+  }, [filter, tourIds, alertIds, visited, round.done]);
   const parcels = useMemo(() => {
+    if (isTour(filter)) {
+      const found = all.filter((p) => tourSets[filter].has(p.id) && matchesParcel(query, p));
+      // « À visiter » : dans l'ordre de passage de la tournée.
+      return filter === "tour" ? found.sort((a, b) => tourIds.indexOf(a.id) - tourIds.indexOf(b.id)) : found;
+    }
     const found = filterParcels(all, filter).filter((p) => matchesParcel(query, p));
     if (!fix) return found;
     return [...found].sort(
       (a, b) =>
         (a.centroid ? distanceM(fix.position, a.centroid) : Infinity) - (b.centroid ? distanceM(fix.position, b.centroid) : Infinity),
     );
-  }, [all, query, filter, fix]);
+  }, [all, query, filter, fix, tourSets, tourIds]);
 
   if (status === "signedOut") return <Redirect href="/connexion" />;
   if (!workspace) return <Redirect href="/espaces" />;
@@ -97,26 +130,46 @@ export default function ParcelsHome() {
     />
   );
 
+  const pick = (f: MapFilter | TourFilter) => {
+    chose.current = true;
+    setFilter(f);
+    setSelected(null);
+  };
   const chips = (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 16 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 16, alignItems: "center" }}>
+      {TOUR_FILTERS.map((f) => {
+        const on = filter === f.key;
+        const tint = f.key === "alerts" ? colors.danger : f.key === "done" ? colors.leaf : colors.forest;
+        return (
+          <Pressable
+            key={f.key}
+            onPress={() => pick(f.key)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={`${f.label} : ${counts[f.key]}`}
+            style={[styles.chip, on && { backgroundColor: tint, borderColor: tint }]}
+          >
+            <T style={{ fontSize: 14, fontWeight: "600", color: on ? "#fff" : tint }}>{f.label}</T>
+            <T style={{ fontSize: 14, fontWeight: "600", color: on ? "rgba(255,255,255,0.8)" : colors.muted }}>{counts[f.key]}</T>
+          </Pressable>
+        );
+      })}
+      <View style={{ width: 1, height: 24, backgroundColor: colors.lineStrong, marginHorizontal: 2 }} />
       {MAP_FILTERS.map((f) => {
         const on = filter === f.key;
         const dot = f.statuses ? STATUS_COLORS[f.statuses[0]] : null;
         return (
           <Pressable
             key={f.key}
-            onPress={() => {
-              setFilter(f.key);
-              setSelected(null);
-            }}
+            onPress={() => pick(f.key)}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
             accessibilityLabel={`${f.label} : ${counts[f.key]}`}
             style={[styles.chip, on && styles.chipOn]}
           >
             {dot ? <View style={[styles.chipDot, { backgroundColor: dot }]} /> : null}
-            <T style={{ fontSize: 14, fontWeight: "700", color: on ? "#fff" : colors.ink }}>{f.label}</T>
-            <T style={{ fontSize: 14, fontWeight: "700", color: on ? "rgba(255,255,255,0.7)" : colors.muted }}>{counts[f.key]}</T>
+            <T style={{ fontSize: 14, fontWeight: "600", color: on ? "#fff" : colors.ink }}>{f.label}</T>
+            <T style={{ fontSize: 14, fontWeight: "600", color: on ? "rgba(255,255,255,0.7)" : colors.muted }}>{counts[f.key]}</T>
           </Pressable>
         );
       })}
@@ -164,6 +217,7 @@ export default function ParcelsHome() {
           accuracy={fix?.accuracy ?? null}
           base={base}
           fitKey={fitKey}
+          labels={labels}
         />
         <View style={[styles.mapTop, { paddingTop: insets.top + 12 }]} pointerEvents="box-none">
           <View style={{ flexDirection: "row", gap: 8 }}>
@@ -288,6 +342,7 @@ export default function ParcelsHome() {
                   accuracy={fix?.accuracy ?? null}
                   base={base}
                   fitKey={fitKey}
+                  labels={labels}
                 />
                 <View style={{ position: "absolute", top: 12, right: 12 }}>
                   <FloatButton Icon={Layers} label={base === "plan" ? "Passer au satellite" : "Passer au plan"} active={base === "satellite"} onPress={() => setBase(base === "plan" ? "satellite" : "plan")} />
