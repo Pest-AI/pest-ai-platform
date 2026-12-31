@@ -1,5 +1,23 @@
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-import { Check, ClipboardList, CloudUpload, Pencil, Plus, Trash2 } from "lucide-react-native";
+import {
+  Ban,
+  Bird,
+  Bug,
+  Camera,
+  Check,
+  CircleCheck,
+  ClipboardList,
+  CloudUpload,
+  Droplets,
+  Leaf,
+  LeafyGreen,
+  Minus,
+  Sprout,
+  TriangleAlert,
+  Waves,
+  Worm,
+} from "lucide-react-native";
+import type { LucideIcon } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -21,10 +39,11 @@ import { isLocalRef, submit as submitOp } from "@/lib/outbox";
 import { type LocalFile, attachmentBody } from "@/lib/photos";
 import { useSession } from "@/lib/session";
 import type { Paginated } from "@/lib/types";
+import { ADVICE, NONE, PROBLEMS, type ProblemTone, type VisitDraft, addAdvice, emptyDraft, fromLegacy, missing, observationsOf, realProblems, toggleProblem } from "@/lib/visit-form";
 import { colors, radius } from "@/theme";
 import { VISIT_START_ROUTE } from "@/lib/routes";
 
-const STEPS = ["Contexte", "Observations", "Photos", "Récapitulatif"] as const;
+const STEPS = ["État de la culture", "Problèmes et conseil", "Récapitulatif"] as const;
 
 type Item = { value: string; label: string };
 type Refs = {
@@ -37,39 +56,64 @@ type Refs = {
 };
 type CycleRow = { id: string; status: string; crop: { name_fr: string }; cultivation_unit: { id: string; code: string } | null };
 
-type ObsDraft = {
-  id: string;
-  observation_type: string;
-  symptoms: string[];
-  severity: string;
-  affected_share: string;
-  description: string;
-  photos: LocalFile[];
-};
-type Draft = {
-  step: number;
-  unit: string;
-  cycle: string;
-  stage: string;
-  condition: string;
-  notes: string;
-  observations: ObsDraft[];
-  photos: LocalFile[];
-};
-const EMPTY: Draft = { step: 0, unit: "", cycle: "", stage: "", condition: "", notes: "", observations: [], photos: [] };
-const newObservation = (): ObsDraft => ({
-  id: uuid4(),
-  observation_type: "plant_health",
-  symptoms: [],
-  severity: "",
-  affected_share: "",
-  description: "",
-  photos: [],
-});
 const pairs = (items: Item[] | undefined) => (items ?? []).map((i) => [i.value, i.label] as const);
 const labelOf = (items: Item[] | undefined, v: string) => items?.find((i) => i.value === v)?.label ?? v;
 
-/** Visite de terrain (J21) : contexte, observations avec photos, photos générales, envoi. */
+/** Couleurs des tuiles (fond, trait, icône), choisies dans la charte V2. */
+const TONE: Record<ProblemTone | "good" | "average" | "poor", { fg: string; bg: string }> = {
+  water: { fg: colors.info, bg: colors.infoBg },
+  danger: { fg: colors.danger, bg: colors.dangerBg },
+  warning: { fg: colors.warning, bg: colors.warningBg },
+  leaf: { fg: colors.leaf, bg: colors.brand50 },
+  neutral: { fg: colors.muted, bg: colors.subtle },
+  good: { fg: colors.leaf, bg: colors.brand50 },
+  average: { fg: colors.warning, bg: colors.warningBg },
+  poor: { fg: colors.danger, bg: colors.dangerBg },
+};
+const PROBLEM_ICON: Record<string, LucideIcon> = {
+  drought_stress: Droplets,
+  leaf_spots: Leaf,
+  insects_seen: Bug,
+  larvae_seen: Worm,
+  weeds: Sprout,
+  birds_animals: Bird,
+  yellowing: LeafyGreen,
+  waterlogging: Waves,
+};
+const CONDITION_ICON: Record<string, LucideIcon> = { good: CircleCheck, average: Minus, poor: TriangleAlert };
+
+/** Grande tuile à toucher (choix de l'état, d'un problème). */
+function Tile({ label, Icon, tone, on, onPress }: { label: string; Icon: LucideIcon; tone: keyof typeof TONE; on: boolean; onPress: () => void }) {
+  const c = TONE[tone];
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: on }}
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.tile, on && { backgroundColor: c.bg, borderColor: c.fg, borderWidth: 2.5 }, pressed && { opacity: 0.85 }]}
+    >
+      <View style={[styles.tileIcon, { backgroundColor: on ? c.fg : c.bg }]}>
+        <Icon size={24} color={on ? "#fff" : c.fg} strokeWidth={2.3} />
+      </View>
+      <T style={styles.tileLabel} numberOfLines={2}>
+        {label}
+      </T>
+      {on ? (
+        <View style={[styles.tileCheck, { backgroundColor: c.fg }]}>
+          <Check size={12} color="#fff" strokeWidth={3} />
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+/**
+ * Visite de terrain (app agent V2, lot 2) : 3 étapes à toucher plutôt qu'à écrire.
+ * 1. État de la culture (état, stade, photos) ; 2. problèmes, gravité, photos et conseil ;
+ * 3. récapitulatif et envoi. Même format de visite qu'avant pour l'API ; hors ligne, la visite
+ * et ses photos partent au retour du réseau.
+ */
 export default function NewVisitScreen() {
   const { parcelle } = useLocalSearchParams<{ parcelle: string }>();
   const { status, workspace, expire } = useSession();
@@ -78,12 +122,12 @@ export default function NewVisitScreen() {
   const [parcel, setParcel] = useState<FieldParcel | null>(null);
   const [cycles, setCycles] = useState<CycleRow[]>([]);
   const [refs, setRefs] = useState<Refs | null>(null);
-  const [d, setD] = useState<Draft>(EMPTY);
-  const [editing, setEditing] = useState<number | null>(null);
+  const [d, setD] = useState<VisitDraft>(() => emptyDraft(uuid4()));
+  const [more, setMore] = useState(false);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<{ pending: boolean; observations: number; photos: number; warning: string | null } | null>(null);
+  const [done, setDone] = useState<{ pending: boolean; problems: number; photos: number; warning: string | null } | null>(null);
   const { fix } = useLiveFix(ready && !done && status === "signedIn");
   const draftKey = workspace && parcelle ? `${workspace}:visite:${parcelle}` : null;
 
@@ -99,14 +143,20 @@ export default function NewVisitScreen() {
         if (!alive) return;
         setParcel(p);
         setRefs(r.data);
+        let open: CycleRow[] = [];
         if (!isLocalRef(p.id)) {
           const list = await cachedGet<Paginated<CycleRow>>(api, "/api/v1/crop-cycles/", { workspace, query: { parcel: p.id } }).catch(() => null);
-          if (alive && list) setCycles(list.data.results.filter((c) => c.status === "in_progress" || c.status === "planned"));
+          open = list ? list.data.results.filter((c) => c.status === "in_progress" || c.status === "planned") : [];
+          if (alive) setCycles(open);
         }
-        const saved = draftKey ? await loadDraft<Draft>(draftKey) : null;
+        const saved = draftKey ? await loadDraft<Record<string, unknown>>(draftKey) : null;
         if (alive && saved) {
           const { meta: _meta, ...rest } = saved;
-          setD({ ...EMPTY, ...rest });
+          setD(fromLegacy(rest, uuid4()));
+        } else if (alive && open.length === 1) {
+          // Un seul cycle en cours : choisi d'office, une question de moins.
+          const only = open[0]!;
+          setD((cur) => ({ ...cur, cycle: only.id, unit: only.cultivation_unit?.id ?? "" }));
         }
       } catch (e) {
         if (e instanceof SessionExpiredError) return expire();
@@ -126,15 +176,15 @@ export default function NewVisitScreen() {
     void saveDraft(draftKey, d, { step: d.step, saved_at: new Date().toISOString(), label: parcel?.agroid ?? "Visite" });
   }, [d, ready, draftKey, done, parcel]);
 
-  const photoCount = useMemo(() => d.photos.length + d.observations.reduce((n, o) => n + o.photos.length, 0), [d]);
+  const problems = realProblems(d);
+  const photoCount = useMemo(() => d.photos.length + (problems.length ? d.problemPhotos.length : 0), [d, problems.length]);
 
   if (status !== "signedIn") return <Redirect href="/connexion" />;
   if (!workspace) return <Redirect href="/espaces" />;
 
-  const update = (patch: Partial<Draft>) => setD((cur) => ({ ...cur, ...patch }));
+  const update = (patch: Partial<VisitDraft>) => setD((cur) => ({ ...cur, ...patch }));
   const go = (step: number) => {
     setError(null);
-    setEditing(null);
     update({ step });
   };
   const leave = () => (router.canGoBack() ? router.back() : router.replace("/accueil"));
@@ -142,16 +192,13 @@ export default function NewVisitScreen() {
   const close = () =>
     confirmAction("Quitter la visite ?", "Votre saisie est gardée sur le téléphone : vous la reprendrez depuis la fiche de la parcelle.", "Quitter", leave);
 
-  const obs = editing !== null ? d.observations[editing] : null;
-  const setObs = (patch: Partial<ObsDraft>) =>
-    setD((cur) => ({ ...cur, observations: cur.observations.map((o, i) => (i === editing ? { ...o, ...patch } : o)) }));
-  const obsValid = (o: ObsDraft) => o.observation_type !== "plant_health" || o.symptoms.length > 0 || o.description.trim().length > 0;
 
   async function save() {
     if (!parcel || !workspace) return;
     setBusy(true);
     setError(null);
     const cycle = cycles.find((c) => c.id === d.cycle);
+    const observations = observationsOf(d);
     const payload = {
       parcel: parcel.id,
       cultivation_unit: d.unit || null,
@@ -160,16 +207,8 @@ export default function NewVisitScreen() {
       location: fix && fix.accuracy <= 50 ? fix.position : null,
       gps_accuracy_m: fix && fix.accuracy <= 50 ? Number(fix.accuracy.toFixed(2)) : null,
       general_condition: d.condition,
-      notes: d.notes.trim(),
-      observations: d.observations.map((o) => ({
-        id: o.id,
-        observation_type: o.observation_type,
-        observed_stage: d.stage,
-        severity: o.severity,
-        symptoms: o.symptoms,
-        affected_share: o.affected_share,
-        description: o.description.trim(),
-      })),
+      notes: d.advice.trim(),
+      observations,
     };
     const label = `Visite · ${parcel.agroid ?? parcel.local_name ?? "parcelle"}${cycle ? ` · ${cycle.crop.name_fr}` : ""}`;
     try {
@@ -179,7 +218,7 @@ export default function NewVisitScreen() {
       // Photos : envoyées après la visite (elles attendent la visite si elle est en attente).
       let failed = 0;
       const files: [LocalFile, Record<string, string>, string][] = [
-        ...d.observations.flatMap((o) => o.photos.map((p) => [p, { observation: o.id }, "photo_symptom"] as [LocalFile, Record<string, string>, string])),
+        ...(observations.length ? d.problemPhotos.map((p) => [p, { observation: d.obsId }, "photo_symptom"] as [LocalFile, Record<string, string>, string]) : []),
         ...d.photos.map((p) => [p, { visit: visitRef }, "photo_overview"] as [LocalFile, Record<string, string>, string]),
       ];
       let pending = sent.kind !== "applied";
@@ -201,7 +240,7 @@ export default function NewVisitScreen() {
       await clearDraft(draftKey as string);
       setDone({
         pending,
-        observations: d.observations.length,
+        problems: observations.length ? observations[0]!.symptoms.length : 0,
         photos: files.length - failed,
         warning: failed ? `${failed} photo${failed > 1 ? "s" : ""} refusée${failed > 1 ? "s" : ""} par le serveur (format ou taille).` : null,
       });
@@ -218,22 +257,15 @@ export default function NewVisitScreen() {
   if (done) {
     return (
       <ScrollView style={{ flex: 1, backgroundColor: colors.canvas }} contentContainerStyle={[formColumn, { padding: 24, paddingTop: insets.top + 48, gap: 14 }]}>
-        <View style={styles.badge}>{done.pending ? <CloudUpload size={32} color={colors.forest} /> : <Check size={34} color={colors.forest} />}</View>
-        <T style={{ fontSize: 22, fontWeight: "700", textAlign: "center" }}>{done.pending ? "Visite gardée sur le téléphone" : "Visite enregistrée"}</T>
-        <T style={{ color: colors.muted, textAlign: "center", lineHeight: 20 }}>
-          {done.observations} observation{done.observations > 1 ? "s" : ""} · {done.photos} photo{done.photos > 1 ? "s" : ""}
+        <View style={styles.badge}>{done.pending ? <CloudUpload size={34} color={colors.forest} /> : <Check size={36} color={colors.forest} strokeWidth={2.6} />}</View>
+        <T style={{ fontSize: 22, fontWeight: "600", textAlign: "center" }}>{done.pending ? "Visite gardée sur le téléphone" : "Visite enregistrée"}</T>
+        <T style={{ color: colors.muted, textAlign: "center", fontSize: 15, lineHeight: 22 }}>
+          {done.problems ? `${done.problems} problème${done.problems > 1 ? "s" : ""} noté${done.problems > 1 ? "s" : ""}` : "Aucun problème"} · {done.photos} photo{done.photos > 1 ? "s" : ""}
           {done.pending ? "\nPas de réseau : tout partira au retour du réseau." : ""}
         </T>
         {done.warning ? <Alert tone="warning">{done.warning}</Alert> : null}
-        <Button label="Retour à la fiche" onPress={leave} />
-        <Button
-          label="Nouvelle visite"
-          variant="secondary"
-          onPress={() => {
-            setDone(null);
-            setD(EMPTY);
-          }}
-        />
+        <Button label="Retour à ma tournée" onPress={() => router.replace("/accueil")} />
+        <Button label="Retour à la fiche de la parcelle" variant="secondary" onPress={leave} />
       </ScrollView>
     );
   }
@@ -241,7 +273,7 @@ export default function NewVisitScreen() {
   const header = parcel ? (
     <View style={styles.parcel}>
       <ClipboardList size={18} color={colors.forest} />
-      <T style={{ flex: 1, fontWeight: "700" }} numberOfLines={1}>
+      <T style={{ flex: 1, fontSize: 15, fontWeight: "600" }} numberOfLines={1}>
         {parcel.agroid ?? "Parcelle en attente d'envoi"} · {parcel.local_name || "Parcelle"}
       </T>
     </View>
@@ -253,6 +285,10 @@ export default function NewVisitScreen() {
       {children}
     </StepShell>
   );
+  const nextOf = (step: number, label: string, onPress: () => void) => {
+    const why = missing(d, step);
+    return { label, onPress, disabled: Boolean(why), reason: why };
+  };
 
   // Ouvert sans parcelle (raccourci, lien ancien) : on guide au lieu d'attendre une parcelle qui ne viendra pas.
   if (!parcelle)
@@ -265,12 +301,26 @@ export default function NewVisitScreen() {
     const units = parcel.units.filter((u) => !u.pending);
     return shell(
       0,
-      "Contexte",
-      { label: "Continuer", onPress: () => go(1) },
+      "Comment est la culture ?",
+      nextOf(0, "Suivant", () => go(1)),
       <>
-        {cycles.length ? (
-          <Card style={{ gap: 8 }}>
-            <T style={styles.label}>Cycle suivi</T>
+        <View style={styles.tiles}>
+          {(refs.general_conditions.length ? refs.general_conditions : [{ value: "good", label: "Bon" }, { value: "average", label: "Moyen" }, { value: "poor", label: "Mauvais" }]).map((c) => (
+            <Tile
+              key={c.value}
+              label={c.label}
+              Icon={CONDITION_ICON[c.value] ?? CircleCheck}
+              tone={(c.value in TONE ? c.value : "neutral") as keyof typeof TONE}
+              on={d.condition === c.value}
+              onPress={() => update({ condition: d.condition === c.value ? "" : c.value })}
+            />
+          ))}
+        </View>
+        <T style={styles.h}>Stade de la culture</T>
+        <Chips label="Stade de la culture" options={pairs(refs.stages)} value={d.stage} onChange={(stage) => update({ stage })} clearable />
+        {cycles.length > 1 ? (
+          <>
+            <T style={styles.h}>Cycle suivi</T>
             <Chips
               label="Cycle suivi"
               options={cycles.map((c) => [c.id, `${c.crop.name_fr}${c.cultivation_unit ? ` · ${c.cultivation_unit.code}` : ""}`] as const)}
@@ -278,191 +328,149 @@ export default function NewVisitScreen() {
               onChange={(cycle) => update({ cycle, unit: cycles.find((c) => c.id === cycle)?.cultivation_unit?.id ?? d.unit })}
               clearable
             />
-          </Card>
+          </>
         ) : null}
-        {units.length ? (
-          <Card style={{ gap: 8 }}>
-            <T style={styles.label}>Unité de culture (facultatif)</T>
+        {units.length > 1 && !d.cycle ? (
+          <>
+            <T style={styles.h}>Unité de culture (facultatif)</T>
             <Chips label="Unité de culture" options={units.map((u) => [u.id, u.name ? `${u.code} · ${u.name}` : u.code] as const)} value={d.unit} onChange={(unit) => update({ unit })} clearable />
-          </Card>
+          </>
         ) : null}
-        <Card style={{ gap: 8 }}>
-          <T style={styles.label}>Stade de la culture</T>
-          <Chips label="Stade de la culture" options={pairs(refs.stages)} value={d.stage} onChange={(stage) => update({ stage })} clearable />
-        </Card>
-        <Card style={{ gap: 8 }}>
-          <T style={styles.label}>État général de la parcelle</T>
-          <Chips label="État général" options={pairs(refs.general_conditions)} value={d.condition} onChange={(condition) => update({ condition })} clearable />
-        </Card>
+        <View style={styles.hRow}>
+          <T style={styles.h}>Photos de la parcelle</T>
+          <T style={styles.muted}>{d.photos.length ? `${d.photos.length} photo${d.photos.length > 1 ? "s" : ""}` : "Facultatif"}</T>
+        </View>
+        <T style={styles.muted}>Depuis un coin, toute la parcelle dans le cadre.</T>
+        <PhotoStrip files={d.photos} onChange={(photos) => update({ photos })} />
         <T style={{ color: fix && fix.accuracy <= 50 ? colors.success : colors.muted, fontSize: 13 }}>
           {fix ? `Position de la visite : ± ${Math.round(fix.accuracy)} m` : "Recherche de la position GPS (facultative)…"}
         </T>
       </>,
-      "Ce que vous voyez en arrivant : tout est facultatif.",
     );
   }
 
   if (d.step === 1) {
+    const extra = refs.symptoms.filter((s) => !PROBLEMS.some((p) => p.symptom === s.value));
     return shell(
       1,
-      "Observations",
-      obs
-        ? {
-            label: "Valider l'observation",
-            icon: <Check size={18} color="#fff" />,
-            onPress: () => setEditing(null),
-            disabled: !obsValid(obs),
-            reason: "Choisissez au moins un symptôme, ou décrivez ce que vous voyez.",
-          }
-        : { label: d.observations.length ? "Continuer" : "Rien à signaler : continuer", onPress: () => go(2) },
-      obs ? (
-        <>
-          <Card style={{ gap: 8 }}>
-            <T style={styles.label}>Type d&apos;observation</T>
-            <Chips label="Type d'observation" options={pairs(refs.observation_types)} value={obs.observation_type} onChange={(v) => v && setObs({ observation_type: v })} />
-          </Card>
-          <Card style={{ gap: 8 }}>
-            <T style={styles.label}>Ce que vous voyez</T>
-            <MultiChips label="Symptômes observés" options={pairs(refs.symptoms)} value={obs.symptoms} onChange={(symptoms) => setObs({ symptoms })} />
-          </Card>
-          <Card style={{ gap: 12 }}>
-            <View style={{ gap: 8 }}>
-              <T style={styles.label}>Gravité</T>
-              <Chips label="Gravité" options={pairs(refs.severities)} value={obs.severity} onChange={(severity) => setObs({ severity })} clearable />
+      "Problèmes constatés",
+      nextOf(1, "Suivant", () => go(2)),
+      <>
+        <T style={styles.muted}>Touchez tout ce que vous voyez. Plusieurs choix possibles.</T>
+        <View style={styles.tiles}>
+          {PROBLEMS.map((p) => (
+            <Tile key={p.key} label={p.label} Icon={PROBLEM_ICON[p.symptom] ?? Leaf} tone={p.tone} on={d.problems.includes(p.symptom)} onPress={() => update({ problems: toggleProblem(d.problems, p.symptom) })} />
+          ))}
+          <Tile label="Aucun" Icon={Ban} tone="neutral" on={d.problems.includes(NONE)} onPress={() => update({ problems: toggleProblem(d.problems, NONE) })} />
+        </View>
+        {extra.length ? (
+          more || problems.some((c) => extra.some((e) => e.value === c)) ? (
+            <MultiChips
+              label="Autres symptômes"
+              options={pairs(extra)}
+              value={problems.filter((c) => extra.some((e) => e.value === c))}
+              onChange={(v) => update({ problems: [...problems.filter((c) => PROBLEMS.some((p) => p.symptom === c)), ...v] })}
+            />
+          ) : (
+            <Pressable onPress={() => setMore(true)} accessibilityRole="button" style={styles.moreLink}>
+              <T style={{ color: colors.forest, fontSize: 15, fontWeight: "600" }}>Autres symptômes…</T>
+            </Pressable>
+          )
+        ) : null}
+        {problems.length ? (
+          <>
+            {problems.includes("leaf_spots") || problems.includes("insects_seen") || problems.includes("larvae_seen") ? (
+              <Pressable
+                onPress={() => router.push({ pathname: "/diagnostic/nouveau", params: { parcelle: parcel.id } })}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.diag, pressed && { opacity: 0.85 }]}
+              >
+                <Camera size={20} color={colors.danger} />
+                <T style={{ flex: 1, color: colors.danger, fontSize: 14, fontWeight: "600" }}>Faire un diagnostic photo de la plante</T>
+              </Pressable>
+            ) : null}
+            <T style={styles.h}>Gravité</T>
+            <Chips label="Gravité" options={pairs(refs.severities)} value={d.severity} onChange={(severity) => update({ severity })} clearable />
+            <T style={styles.h}>Part de la parcelle touchée</T>
+            <Chips label="Part touchée" options={pairs(refs.affected_share)} value={d.affected_share} onChange={(affected_share) => update({ affected_share })} clearable />
+            <View style={styles.hRow}>
+              <T style={styles.h}>Photos du problème</T>
+              <T style={styles.muted}>Facultatif</T>
             </View>
-            <View style={{ gap: 8 }}>
-              <T style={styles.label}>Part de la parcelle touchée</T>
-              <Chips label="Part touchée" options={pairs(refs.affected_share)} value={obs.affected_share} onChange={(affected_share) => setObs({ affected_share })} clearable />
-            </View>
-          </Card>
-          <Card style={{ gap: 8 }}>
-            <T style={styles.label}>Photos du problème</T>
-            <T style={{ color: colors.muted, fontSize: 13 }}>De près (feuille, insecte), puis la plante entière. Elles serviront au diagnostic.</T>
-            <PhotoStrip files={obs.photos} onChange={(photos) => setObs({ photos })} />
-          </Card>
-          <Card style={{ gap: 6 }}>
-            <T style={styles.label}>Description (facultatif)</T>
-            <Input accessibilityLabel="Description" value={obs.description} onChangeText={(description) => setObs({ description })} placeholder="ex. pucerons sous les feuilles, côté canal" multiline style={{ minHeight: 72 }} />
-          </Card>
-          <Button
-            label="Supprimer cette observation"
-            variant="ghost"
-            icon={<Trash2 size={16} color={colors.danger} />}
-            onPress={() => {
-              setD((cur) => ({ ...cur, observations: cur.observations.filter((_, i) => i !== editing) }));
-              setEditing(null);
-            }}
-          />
-        </>
-      ) : (
-        <>
-          {d.observations.map((o, i) => (
-            <Pressable key={o.id} onPress={() => setEditing(i)} accessibilityRole="button" accessibilityLabel={`Modifier l'observation ${i + 1}`}>
-              <Card style={{ gap: 6 }}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                  <T style={{ flex: 1, fontWeight: "700" }}>
-                    {i + 1}. {labelOf(refs.observation_types, o.observation_type)}
-                  </T>
-                  <Pencil size={16} color={colors.forest} />
-                </View>
-                <T style={{ color: colors.muted }}>
-                  {[o.symptoms.map((s) => labelOf(refs.symptoms, s)).join(", "), o.severity ? `gravité ${labelOf(refs.severities, o.severity).toLowerCase()}` : "", o.photos.length ? `${o.photos.length} photo${o.photos.length > 1 ? "s" : ""}` : ""]
-                    .filter(Boolean)
-                    .join(" · ") || o.description}
-                </T>
-              </Card>
+            <T style={styles.muted}>De près (feuille, insecte), puis la plante entière.</T>
+            <PhotoStrip files={d.problemPhotos} onChange={(problemPhotos) => update({ problemPhotos })} />
+          </>
+        ) : null}
+        <T style={styles.h}>Conseil donné au producteur</T>
+        <View style={styles.adviceRow}>
+          {ADVICE.map((a) => (
+            <Pressable key={a} onPress={() => update({ advice: addAdvice(d.advice, a) })} accessibilityRole="button" style={({ pressed }) => [styles.adviceChip, pressed && { opacity: 0.8 }]}>
+              <T style={{ color: colors.forest, fontSize: 14, fontWeight: "600" }}>+ {a}</T>
             </Pressable>
           ))}
-          <Pressable
-            onPress={() => {
-              setD((cur) => ({ ...cur, observations: [...cur.observations, newObservation()] }));
-              setEditing(d.observations.length);
-            }}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.add, pressed && { opacity: 0.8 }]}
-          >
-            <Plus size={20} color={colors.forest} />
-            <T style={{ fontWeight: "700", color: colors.forest }}>Ajouter une observation</T>
-          </Pressable>
-        </>
-      ),
-      obs ? undefined : "Ravageurs, maladies, état de la culture, dégâts : une observation par problème.",
-    );
-  }
-
-  if (d.step === 2) {
-    return shell(
-      2,
-      "Photos et remarques",
-      { label: d.photos.length || d.notes.trim() ? "Continuer" : "Passer", onPress: () => go(3) },
-      <>
-        <Card style={{ gap: 8 }}>
-          <T style={styles.label}>Vue d&apos;ensemble de la parcelle</T>
-          <T style={{ color: colors.muted, fontSize: 13 }}>Depuis un coin, toute la parcelle dans le cadre.</T>
-          <PhotoStrip files={d.photos} onChange={(photos) => update({ photos })} />
-        </Card>
-        <Card style={{ gap: 6 }}>
-          <T style={styles.label}>Remarques</T>
-          <Input accessibilityLabel="Remarques" value={d.notes} onChangeText={(notes) => update({ notes })} placeholder="Échanges avec le producteur, conseils donnés…" multiline style={{ minHeight: 80 }} />
-        </Card>
+        </View>
+        <Input accessibilityLabel="Conseil donné et remarques" value={d.advice} onChangeText={(advice) => update({ advice })} placeholder="Conseil donné, remarques du producteur…" multiline style={{ minHeight: 76 }} />
       </>,
     );
   }
 
+  const rows: [string, string][] = [
+    ["État", d.condition ? labelOf(refs.general_conditions, d.condition) : "Non renseigné"],
+    ["Stade", d.stage ? labelOf(refs.stages, d.stage) : "Non renseigné"],
+    ...(cycles.find((c) => c.id === d.cycle) ? ([["Cycle", cycles.find((c) => c.id === d.cycle)!.crop.name_fr]] as [string, string][]) : []),
+    ["Problèmes", problems.length ? problems.map((c) => PROBLEMS.find((p) => p.symptom === c)?.label ?? labelOf(refs.symptoms, c)).join(", ") : "Aucun"],
+    ...(problems.length && d.severity ? ([["Gravité", labelOf(refs.severities, d.severity)]] as [string, string][]) : []),
+    ...(problems.length && d.affected_share ? ([["Part touchée", labelOf(refs.affected_share, d.affected_share)]] as [string, string][]) : []),
+    ["Photos", photoCount ? `${photoCount} photo${photoCount > 1 ? "s" : ""}` : "Aucune"],
+    ["Conseil", d.advice.trim() || "Aucun"],
+  ];
   return shell(
-    3,
-    "Récapitulatif",
-    { label: "Enregistrer la visite", icon: <Check size={18} color="#fff" />, onPress: () => void save(), loading: busy },
+    2,
+    "Vérifier et terminer",
+    { label: "Terminer la visite", icon: <Check size={18} color="#fff" />, onPress: () => void save(), loading: busy },
     <>
-      <Card style={{ gap: 6 }}>
-        <T style={styles.kicker}>Contexte</T>
-        <T>
-          {[
-            cycles.find((c) => c.id === d.cycle)?.crop.name_fr,
-            d.stage ? labelOf(refs.stages, d.stage) : "",
-            d.condition ? `état ${labelOf(refs.general_conditions, d.condition).toLowerCase()}` : "",
-          ]
-            .filter(Boolean)
-            .join(" · ") || "Non renseigné"}
-        </T>
+      <Card style={{ paddingVertical: 4, paddingHorizontal: 0 }}>
+        {rows.map(([k, v], i) => (
+          <View key={k} style={[styles.row, i > 0 && { borderTopWidth: 1, borderTopColor: colors.line }]}>
+            <T style={styles.rowKey}>{k}</T>
+            <T style={styles.rowVal}>{v}</T>
+          </View>
+        ))}
       </Card>
-      <Card style={{ gap: 6 }}>
-        <T style={styles.kicker}>Observations</T>
-        {d.observations.length ? (
-          d.observations.map((o, i) => (
-            <T key={o.id}>
-              {i + 1}. {labelOf(refs.observation_types, o.observation_type)}
-              {o.symptoms.length ? ` — ${o.symptoms.map((s) => labelOf(refs.symptoms, s)).join(", ")}` : ""}
-            </T>
-          ))
-        ) : (
-          <T style={{ color: colors.muted }}>Rien à signaler</T>
-        )}
-      </Card>
-      <Card style={{ gap: 6 }}>
-        <T style={styles.kicker}>Photos</T>
-        <T>{photoCount ? `${photoCount} photo${photoCount > 1 ? "s" : ""}, envoyée${photoCount > 1 ? "s" : ""} après la visite` : "Aucune"}</T>
-      </Card>
+      <T style={styles.muted}>Sans réseau, la visite et ses photos partiront plus tard, toutes seules.</T>
     </>,
-    "Vérifiez, puis enregistrez : sans réseau, la visite et ses photos partiront plus tard.",
   );
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: 14, fontWeight: "700" },
-  kicker: { fontSize: 12, fontWeight: "700", color: colors.muted, textTransform: "uppercase", letterSpacing: 0.6 },
+  h: { fontSize: 17, fontWeight: "600", marginTop: 6 },
+  hRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", marginTop: 6 },
+  muted: { color: colors.muted, fontSize: 14 },
   parcel: { flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderRadius: radius.md, backgroundColor: colors.brand50 },
-  add: {
-    flexDirection: "row",
+  tiles: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  tile: {
+    flexBasis: "30%",
+    flexGrow: 1,
+    minHeight: 112,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.canvas,
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    height: 56,
-    borderRadius: radius.lg,
-    borderWidth: 1.5,
-    borderStyle: "dashed",
-    borderColor: colors.brand100,
-    backgroundColor: colors.canvas,
+    paddingHorizontal: 6,
+    paddingVertical: 12,
   },
-  badge: { alignSelf: "center", width: 72, height: 72, borderRadius: 36, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
+  tileIcon: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },
+  tileLabel: { fontSize: 14, fontWeight: "600", textAlign: "center" },
+  tileCheck: { position: "absolute", top: 8, right: 8, width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center" },
+  moreLink: { minHeight: 44, justifyContent: "center" },
+  diag: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, borderRadius: 16, backgroundColor: colors.dangerBg, paddingHorizontal: 14 },
+  adviceRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  adviceChip: { minHeight: 44, justifyContent: "center", paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.brand100, backgroundColor: colors.brand50 },
+  row: { flexDirection: "row", gap: 12, paddingHorizontal: 16, paddingVertical: 13 },
+  rowKey: { width: 104, color: colors.muted, fontSize: 14 },
+  rowVal: { flex: 1, fontSize: 15, fontWeight: "600", textAlign: "right" },
+  badge: { alignSelf: "center", width: 76, height: 76, borderRadius: 38, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
 });
