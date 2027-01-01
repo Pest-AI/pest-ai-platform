@@ -1,20 +1,24 @@
-import { Redirect, useFocusEffect, useRouter } from "expo-router";
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import type { LucideIcon } from "lucide-react-native";
-import { Check, ChevronLeft, Eye, List, ListChecks, ShieldCheck, Sprout, Wheat } from "lucide-react-native";
+import { Check, ChevronLeft, ChevronRight, List, ListChecks, Sprout, Wheat } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle } from "react-native-svg";
 
-import { RoundButton } from "@/components/agent-ui";
-import { CROP_ICONS } from "@/components/enrolment/pilot-crops-step";
+import { Pill, RoundButton } from "@/components/agent-ui";
+import { CropArt, type CropArtKind, FieldArt, type FieldArtKind, ShortcutArt } from "@/components/home-art";
+import { ParcelView } from "@/components/parcel-view";
+import { CardHead, SheetButton, SheetCard } from "@/components/sheet-ui";
 import { T } from "@/components/ui";
 import { SEASONS } from "@/lib/agriculture";
-import { formatTonnes, type Pack } from "@/lib/itinerary";
+import { photoFor } from "@/lib/crop-photos";
+import { formatTonnes, type Pack, todayIso } from "@/lib/itinerary";
 import { loadMyFields } from "@/lib/itinerary-data";
 import { formColumn } from "@/lib/layout";
-import { cycleTab, ringProgress, shortDay, shortStage, stageTrack } from "@/lib/producer-fields";
+import { cycleTab, ringProgress, shortDay, shortStage, stageTrack, weekTasks } from "@/lib/producer-fields";
 import { useSession } from "@/lib/session";
+import { useSpaceData } from "@/lib/space-data";
 import { colors, shadow } from "@/theme";
 
 /**
@@ -24,6 +28,8 @@ import { colors, shadow } from "@/theme";
  */
 export default function MyFieldsScreen() {
   const { status, workspace } = useSession();
+  const { cycle: wanted } = useLocalSearchParams<{ cycle?: string }>();
+  const { snapshot } = useSpaceData();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [pack, setPack] = useState<Pack | null>(null);
@@ -37,11 +43,11 @@ export default function MyFieldsScreen() {
       void loadMyFields(workspace)
         .then((r) => {
           setPack(r.pack);
-          setCurrent((c) => c ?? r.pack?.cycles[0]?.id ?? null);
+          setCurrent((c) => c ?? (wanted && r.pack?.cycles.some((x) => x.id === wanted) ? wanted : null) ?? r.pack?.cycles[0]?.id ?? null);
         })
         .catch(() => undefined)
         .finally(() => setLoading(false));
-    }, [workspace]),
+    }, [workspace, wanted]),
   );
 
   if (status === "signedOut") return <Redirect href="/connexion" />;
@@ -51,7 +57,9 @@ export default function MyFieldsScreen() {
   const c = cycles.find((x) => x.id === current) ?? cycles[0];
   const track = c ? stageTrack(c) : [];
   const progress = c ? ringProgress(c) : 0;
-  const Icon = (c && CROP_ICONS[c.crop_code]) || Sprout;
+  const art = c && CROP_ART.has(c.crop_code) ? (c.crop_code as CropArtKind) : null;
+  const next = c && pack ? (weekTasks(pack, [], todayIso()).week.find((t) => !t.done && t.view.cycle.id === c.id) ?? null) : null;
+  const parcel = c ? snapshot?.parcels.find((p) => p.id === c.parcel.id) : undefined;
   const R = 52;
   const L = 2 * Math.PI * R;
   const watch = c?.delays[0];
@@ -63,7 +71,7 @@ export default function MyFieldsScreen() {
           <View style={[formColumn, { gap: 16 }]}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               <RoundButton Icon={ChevronLeft} label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
-              <T style={{ flex: 1, color: "#fff", fontSize: 22, fontWeight: "700" }} accessibilityRole="header">
+              <T style={{ flex: 1, color: "#fff", fontSize: 22, fontWeight: "600" }} accessibilityRole="header">
                 Mes champs
               </T>
             </View>
@@ -79,7 +87,8 @@ export default function MyFieldsScreen() {
                       accessibilityState={{ selected: on }}
                       style={[styles.tab, on && { backgroundColor: "#fff" }]}
                     >
-                      <T style={{ fontSize: 15, fontWeight: "700", color: on ? colors.forest : "#fff" }} numberOfLines={1}>
+                      {CROP_ART.has(x.crop_code) ? <CropArt kind={x.crop_code as CropArtKind} size={24} /> : null}
+                      <T style={{ fontSize: 15, fontWeight: "600", color: on ? colors.forest : "#fff" }} numberOfLines={1}>
                         {cycleTab(x)}
                       </T>
                     </Pressable>
@@ -110,37 +119,46 @@ export default function MyFieldsScreen() {
                   </Svg>
                   {c.day != null && c.day >= 0 ? (
                     <>
-                      <T style={{ color: "#fff", fontSize: 34, fontWeight: "700", lineHeight: 38 }}>{c.day}</T>
-                      <T style={{ color: colors.onForestMuted, fontSize: 13, fontWeight: "700" }}>jours</T>
+                      <T style={{ color: "#fff", fontSize: 34, fontWeight: "600", lineHeight: 38 }}>{c.day}</T>
+                      <T style={{ color: colors.onForestMuted, fontSize: 13 }}>jours</T>
                     </>
+                  ) : art ? (
+                    <CropArt kind={art} size={56} />
                   ) : (
-                    <Icon size={40} color={colors.gold} strokeWidth={1.8} />
+                    <Sprout size={40} color={colors.gold} strokeWidth={1.8} />
                   )}
                 </View>
                 <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
                   {c.season ? (
                     <View style={styles.season}>
-                      <T style={{ color: colors.night, fontSize: 12, fontWeight: "700" }}>{SEASONS[c.season] ?? c.season}</T>
+                      <T style={{ color: colors.night, fontSize: 12, fontWeight: "600" }}>{SEASONS[c.season] ?? c.season}</T>
                     </View>
                   ) : null}
-                  <T style={{ color: "#fff", fontSize: 28, fontWeight: "700" }} numberOfLines={1}>
-                    {c.crop}
-                  </T>
-                  <T style={{ color: colors.onForestMuted, fontSize: 14, fontWeight: "700" }} numberOfLines={2}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                    {art && c.day != null && c.day >= 0 ? (
+                      <View style={styles.cropBadge}>
+                        <CropArt kind={art} size={30} />
+                      </View>
+                    ) : null}
+                    <T style={{ color: "#fff", fontSize: 28, fontWeight: "600", flexShrink: 1 }} numberOfLines={1}>
+                      {c.crop}
+                    </T>
+                  </View>
+                  <T style={{ color: colors.onForestMuted, fontSize: 14 }} numberOfLines={2}>
                     {c.day != null && c.day < 0 ? `Semis le ${shortDay(c.sowing)}` : c.stage || c.parcel.local_name}
                   </T>
                   {c.harvest_from ? (
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                       <Wheat size={15} color={colors.gold} />
-                      <T style={{ color: "#fff", fontSize: 14, fontWeight: "700" }}>récolte {shortDay(c.harvest_from)}</T>
+                      <T style={{ color: "#fff", fontSize: 14, fontWeight: "600" }}>récolte vers le {shortDay(c.harvest_from)}</T>
                     </View>
                   ) : null}
                 </View>
               </View>
             ) : (
               <View style={{ paddingVertical: 24, gap: 8 }}>
-                <T style={{ color: "#fff", fontSize: 18, fontWeight: "700" }}>Pas de culture en cours</T>
-                <T style={{ color: colors.onForestMuted, fontWeight: "700" }}>Votre agent ajoute vos cultures. Vos champs restent visibles dans la liste.</T>
+                <T style={{ color: "#fff", fontSize: 18, fontWeight: "600" }}>Pas de culture en cours</T>
+                <T style={{ color: colors.onForestMuted }}>Votre agent ajoute vos cultures. Vos champs restent visibles dans la liste.</T>
               </View>
             )}
           </View>
@@ -175,26 +193,46 @@ export default function MyFieldsScreen() {
               </View>
             ) : null}
 
+            <SheetCard>
+              <CardHead art="route" title="Prochaine étape" hint={next ? null : "Rien à faire pour le moment"} />
+              {next ? (
+                <View style={styles.next}>
+                  <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                    <T style={{ fontSize: 18, fontWeight: "600" }} numberOfLines={2}>
+                      {next.step.title}
+                    </T>
+                    <Pill label={next.when} tone={next.step.state === "late" ? "danger" : next.step.state === "now" ? "warning" : "neutral"} />
+                  </View>
+                </View>
+              ) : null}
+              <SheetButton label="Mes travaux" tone="primary" icon={<ListChecks size={20} color="#fff" />} onPress={() => router.push({ pathname: "/travaux", params: { cycle: c.id } })} />
+            </SheetCard>
             <View style={{ flexDirection: "row", gap: 12 }}>
-              <Card
-                Icon={Wheat}
-                tone="green"
+              <Stat
+                art={<ShortcutArt kind="weigh" size={38} />}
                 big={c.harvest.expected_kg ? formatTonnes(c.harvest.expected_kg) : "—"}
                 sub={c.harvest.harvested_kg ? `dont ${formatTonnes(c.harvest.harvested_kg)} récoltés` : "récolte prévue"}
               />
-              <Card Icon={watch ? Eye : ShieldCheck} tone={watch ? "gold" : "green"} big={watch ? "À surveiller" : "Tout va bien"} sub={watch ?? "Aucun retard"} small />
+              <Stat art={<FieldArt kind={(watch ? "weather" : "shield") as FieldArtKind} size={38} />} big={watch ? "À surveiller" : "Tout va bien"} sub={watch ?? "Aucun retard"} warn={Boolean(watch)} small />
             </View>
-
             <Pressable
-              onPress={() => router.push({ pathname: "/travaux", params: { cycle: c.id } })}
+              onPress={() => router.push({ pathname: "/parcelles/[id]", params: { id: c.parcel.id } })}
               accessibilityRole="button"
-              style={({ pressed }) => [styles.cta, pressed && { opacity: 0.88 }]}
+              accessibilityLabel={`Voir le champ ${c.parcel.local_name || c.parcel.agroid}`}
+              style={({ pressed }) => [styles.field, pressed && { opacity: 0.9 }]}
             >
-              <ListChecks size={22} color="#fff" />
-              <T style={{ color: "#fff", fontSize: 17, fontWeight: "700" }}>Mes travaux</T>
-            </Pressable>
-            <Pressable onPress={() => router.push({ pathname: "/parcelles/[id]", params: { id: c.parcel.id } })} accessibilityRole="button" style={{ alignSelf: "center", padding: 10 }}>
-              <T style={{ color: colors.forest, fontWeight: "700" }}>Voir le champ « {c.parcel.local_name || c.parcel.agroid} »</T>
+              <ParcelView parcel={parcel} fallback={photoFor(`${c.crop} ${c.parcel.local_name}`, 0)} height={150} radius={20} />
+              <View style={styles.fieldRow}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <T style={{ fontSize: 16, fontWeight: "600" }} numberOfLines={1}>
+                    {c.parcel.local_name || "Mon champ"}
+                  </T>
+                  <T style={{ fontSize: 13, color: colors.muted }} numberOfLines={1}>
+                    {[c.parcel.agroid, c.commune].filter(Boolean).join(" · ")}
+                  </T>
+                </View>
+                <ChevronRight size={20} color={colors.muted} />
+              </View>
             </Pressable>
           </View>
         ) : null}
@@ -203,30 +241,34 @@ export default function MyFieldsScreen() {
   );
 }
 
-function Card({ Icon, big, sub, tone, small }: { Icon: LucideIcon; big: string; sub: string; tone: "green" | "gold"; small?: boolean }) {
+function Stat({ art, big, sub, warn, small }: { art: React.ReactNode; big: string; sub: string; warn?: boolean; small?: boolean }) {
   return (
     <View style={styles.card}>
-      <View style={[styles.cardIcon, tone === "gold" && { backgroundColor: "#FCEFC7" }]}>
-        <Icon size={22} color={tone === "gold" ? colors.warning : colors.forest} strokeWidth={2} />
-      </View>
-      <T style={{ fontSize: small ? 18 : 26, fontWeight: "700", marginTop: 8 }} numberOfLines={1}>
+      <View style={[styles.cardIcon, warn && { backgroundColor: "#FCEFC7" }]}>{art}</View>
+      <T style={{ fontSize: small ? 18 : 26, fontWeight: "600", marginTop: 8 }} numberOfLines={1}>
         {big}
       </T>
-      <T style={{ fontSize: 13, fontWeight: "700", color: tone === "gold" ? colors.warning : colors.muted }} numberOfLines={2}>
+      <T style={{ fontSize: 13, color: warn ? colors.warning : colors.muted }} numberOfLines={2}>
         {sub}
       </T>
     </View>
   );
 }
 
+const CROP_ART = new Set<string>(["rice", "onion", "tomato", "maize", "chili", "cabbage", "potato", "okra", "sweet_potato"]);
+
 const styles = StyleSheet.create({
   band: { backgroundColor: colors.forest, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, paddingHorizontal: 20, paddingBottom: 48 },
-  tab: { height: 44, paddingHorizontal: 16, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.14)", justifyContent: "center", maxWidth: 160 },
+  tab: { height: 44, paddingHorizontal: 14, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.14)", flexDirection: "row", alignItems: "center", gap: 6, maxWidth: 190 },
+  cropBadge: { width: 40, height: 40, borderRadius: 14, backgroundColor: "#F3F7F4", alignItems: "center", justifyContent: "center" },
+  next: { flexDirection: "row", alignItems: "center", gap: 12 },
+  field: { borderRadius: 24, backgroundColor: colors.canvas, padding: 8, ...shadow.card },
+  fieldRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 8, paddingTop: 10, paddingBottom: 4 },
   season: { alignSelf: "flex-start", height: 26, paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.gold, justifyContent: "center" },
   track: { flexDirection: "row", backgroundColor: colors.canvas, borderRadius: 26, paddingVertical: 14, paddingHorizontal: 6, ...shadow.card },
   node: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#EDF1EE", alignItems: "center", justifyContent: "center" },
-  stageName: { fontSize: 10, fontWeight: "700", textAlign: "center", color: colors.ink },
+  stageName: { fontSize: 10, fontWeight: "600", textAlign: "center", color: colors.ink },
   card: { flex: 1, borderRadius: 24, backgroundColor: colors.canvas, padding: 14, ...shadow.card },
-  cardIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
+  cardIcon: { width: 52, height: 52, borderRadius: 16, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   cta: { height: 60, borderRadius: 22, backgroundColor: colors.forest, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
 });

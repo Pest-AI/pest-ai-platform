@@ -5,8 +5,8 @@ import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { RoundButton } from "@/components/agent-ui";
-import { CROP_ICONS } from "@/components/enrolment/pilot-crops-step";
-import { QrCode } from "@/components/qr-code";
+import { BrandQr } from "@/components/brand-qr";
+import { CropArt, type CropArtKind } from "@/components/home-art";
 import { T } from "@/components/ui";
 import { hectares } from "@/lib/format";
 import type { Pack } from "@/lib/itinerary";
@@ -78,7 +78,7 @@ export default function MyCardScreen() {
       <ScrollView contentContainerStyle={[formColumn, { paddingHorizontal: 20, paddingTop: insets.top + 14, paddingBottom: insets.bottom + 24, gap: 16 }]}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 8 }}>
           <RoundButton Icon={ChevronLeft} label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
-          <T style={{ color: "#fff", fontSize: 22, fontWeight: "700" }} accessibilityRole="header">
+          <T style={{ color: "#fff", fontSize: 22, fontWeight: "600" }} accessibilityRole="header">
             Ma carte AgroID
           </T>
         </View>
@@ -97,21 +97,24 @@ export default function MyCardScreen() {
               {cards.map((p) => (
                 <View key={p.id} style={[styles.card, { width: pageWidth }]}>
                   <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", alignSelf: "stretch" }}>
-                    <T style={{ fontSize: 15, fontWeight: "700", color: colors.forest }}>AgroID</T>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                      <T style={{ fontSize: 15, fontWeight: "600", color: colors.forest }}>AgroID</T>
+                      {cropsOf(p.id)[0] && CROP_ART.has(cropsOf(p.id)[0]?.crop_code ?? "") ? <CropArt kind={cropsOf(p.id)[0]?.crop_code as CropArtKind} size={26} /> : null}
+                    </View>
                     {p.validation_status === "valid" ? (
                       <View style={styles.ok} accessibilityLabel="Vérifié par l'agent">
                         <Check size={16} color={colors.success} strokeWidth={2.8} />
                       </View>
                     ) : null}
                   </View>
-                  <QrCode value={agroidUrl(p.agroid as string)} size={Math.min(220, pageWidth - 80)} label={`QR code AgroID ${p.agroid}`} />
+                  <BrandQr value={agroidUrl(p.agroid as string)} size={Math.min(230, pageWidth - 70)} label={`QR code AgroID ${p.agroid}`} />
                   <T style={styles.code}>{p.agroid}</T>
                   <View style={styles.owner}>
                     <View style={styles.initials}>
                       <T style={{ color: "#fff", fontWeight: "700" }}>{initials(me?.first_name ?? "", me?.last_name ?? "")}</T>
                     </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <T style={{ fontSize: 16, fontWeight: "700" }} numberOfLines={1}>
+                      <T style={{ fontSize: 16, fontWeight: "600" }} numberOfLines={1}>
                         {name || "Mon champ"}
                       </T>
                       <T style={{ fontSize: 13, color: colors.muted }} numberOfLines={1}>
@@ -132,31 +135,31 @@ export default function MyCardScreen() {
             <View style={{ flexDirection: "row", gap: 10 }}>
               <Pressable onPress={() => current && setShown(current)} accessibilityRole="button" style={[styles.btn, { backgroundColor: colors.forest }]}>
                 <Maximize size={20} color="#fff" />
-                <T style={{ color: "#fff", fontSize: 16, fontWeight: "700" }}>Montrer</T>
+                <T style={{ color: "#fff", fontSize: 16, fontWeight: "600" }}>Montrer</T>
               </Pressable>
               <Pressable onPress={() => void share()} accessibilityRole="button" style={[styles.btn, { backgroundColor: colors.canvas }]}>
                 <Share2 size={20} color={colors.forest} />
-                <T style={{ color: colors.forest, fontSize: 16, fontWeight: "700" }}>Partager</T>
+                <T style={{ color: colors.forest, fontSize: 16, fontWeight: "600" }}>Partager</T>
               </Pressable>
             </View>
-            {note ? <T style={{ textAlign: "center", color: colors.muted, fontWeight: "700" }}>{note}</T> : null}
+            {note ? <T style={{ textAlign: "center", color: colors.muted }}>{note}</T> : null}
 
             {cards.length > 1 ? (
               <>
-                <T style={{ fontSize: 17, fontWeight: "700", marginTop: 6 }}>Mes champs</T>
+                <T style={{ fontSize: 17, fontWeight: "600", marginTop: 6 }}>Mes champs</T>
                 {cards.map((p, i) => {
                   const cycle = cropsOf(p.id)[0];
-                  const Icon = (cycle && CROP_ICONS[cycle.crop_code]) || Sprout;
+                  const art = cycle && CROP_ART.has(cycle.crop_code) ? (cycle.crop_code as CropArtKind) : null;
                   return (
                     <Pressable key={p.id} onPress={() => goTo(i)} accessibilityRole="button" accessibilityState={{ selected: i === index }} style={[styles.field, i === index && { borderColor: colors.gold }]}>
                       <View style={styles.fIcon}>
-                        <Icon size={22} color={colors.forest} />
+                        {art ? <CropArt kind={art} size={36} /> : <Sprout size={22} color={colors.forest} />}
                       </View>
                       <View style={{ flex: 1, minWidth: 0 }}>
-                        <T style={{ fontSize: 16, fontWeight: "700" }} numberOfLines={1}>
+                        <T style={{ fontSize: 16, fontWeight: "600" }} numberOfLines={1}>
                           {p.local_name || cycle?.unit || "Mon champ"}
                         </T>
-                        <T style={{ fontSize: 13, fontWeight: "700", color: colors.muted, letterSpacing: 0.5 }} numberOfLines={1}>
+                        <T style={{ fontSize: 13, color: colors.muted, letterSpacing: 0.5 }} numberOfLines={1}>
                           {[p.agroid, cycle?.crop].filter(Boolean).join(" · ")}
                         </T>
                       </View>
@@ -169,11 +172,11 @@ export default function MyCardScreen() {
           </>
         ) : (
           <View style={[styles.card, { gap: 14 }]}>
-            <T style={{ fontSize: 18, fontWeight: "700", textAlign: "center" }}>Pas encore de champ enregistré</T>
-            <T style={{ color: colors.muted, textAlign: "center", fontWeight: "700" }}>Votre agent trace votre champ, ou tracez-le vous-même : sa carte AgroID apparaîtra ici.</T>
+            <T style={{ fontSize: 18, fontWeight: "600", textAlign: "center" }}>Pas encore de champ enregistré</T>
+            <T style={{ color: colors.muted, textAlign: "center" }}>Votre agent trace votre champ, ou tracez-le vous-même : sa carte AgroID apparaîtra ici.</T>
             <Pressable onPress={() => router.push("/parcelles/nouvelle")} accessibilityRole="button" style={[styles.btn, { backgroundColor: colors.forest, alignSelf: "stretch", flex: 0 }]}>
               <Route size={20} color="#fff" />
-              <T style={{ color: "#fff", fontSize: 16, fontWeight: "700" }}>Tracer mon champ</T>
+              <T style={{ color: "#fff", fontSize: 16, fontWeight: "600" }}>Tracer mon champ</T>
             </Pressable>
           </View>
         )}
@@ -184,9 +187,9 @@ export default function MyCardScreen() {
         <Pressable onPress={() => setShown(null)} style={styles.full} accessibilityLabel="Fermer">
           {shown?.agroid ? (
             <>
-              <QrCode value={agroidUrl(shown.agroid)} size={Math.min(width - 48, 420)} label={`QR code AgroID ${shown.agroid}`} />
+              <BrandQr value={agroidUrl(shown.agroid)} size={Math.min(width - 48, 420)} label={`QR code AgroID ${shown.agroid}`} />
               <T style={[styles.code, { fontSize: 26, marginTop: 18 }]}>{shown.agroid}</T>
-              <T style={{ color: colors.muted, fontWeight: "700", marginTop: 6 }}>{shown.local_name}</T>
+              <T style={{ color: colors.muted, marginTop: 6 }}>{shown.local_name}</T>
             </>
           ) : null}
           <View style={styles.close}>
@@ -199,17 +202,19 @@ export default function MyCardScreen() {
   );
 }
 
+const CROP_ART = new Set<string>(["rice", "onion", "tomato", "maize", "chili", "cabbage", "potato", "okra", "sweet_potato"]);
+
 const styles = StyleSheet.create({
   band: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: colors.forest, borderBottomLeftRadius: 36, borderBottomRightRadius: 36 },
   card: { backgroundColor: colors.canvas, borderRadius: 30, padding: 20, alignItems: "center", gap: 12, ...shadow.card },
   ok: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
-  code: { fontSize: 20, fontWeight: "700", letterSpacing: 1.5, color: colors.ink },
+  code: { fontSize: 20, fontWeight: "600", letterSpacing: 1.5, color: colors.ink },
   owner: { flexDirection: "row", alignItems: "center", gap: 12, alignSelf: "stretch", borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12 },
   initials: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.forest, alignItems: "center", justifyContent: "center" },
   pageDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#C9D6CF" },
   btn: { flex: 1, height: 60, borderRadius: 22, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, ...shadow.card },
   full: { flex: 1, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", padding: 24 },
   field: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 72, borderRadius: 22, borderWidth: 2, borderColor: "transparent", backgroundColor: colors.canvas, padding: 12, ...shadow.card },
-  fIcon: { width: 46, height: 46, borderRadius: 16, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
+  fIcon: { width: 50, height: 50, borderRadius: 16, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   close: { position: "absolute", top: 40, right: 24, width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
 });
