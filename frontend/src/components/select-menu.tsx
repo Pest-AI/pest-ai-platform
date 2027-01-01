@@ -31,23 +31,25 @@ export function SelectMenu({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
-  async function choose(v: string) {
+  function choose(v: string) {
     if (ref.current) ref.current.open = false;
     const data = new URLSearchParams({...hidden, [name]: v});
 
-    if (method === "post"){
-        const res = await fetch(action, { method: "POST", body: data});
-        if (!res.ok){
-            alert("Impossible de charger la selection");
-            return;
+    startTransition(async () => {
+        if (method === "post"){
+            const res = await fetch(action, { method: "POST", body: data});
+            if (!res.ok){
+                alert("Impossible de charger la selection");
+                return;
+            }
+            startTransition(() => router.refresh());
+        }else{
+            for (const [key, val] of [...data]) if (!val) data.delete(key);
+            startTransition(() => 
+                router.push(data.size ? `${action}?${data}` : action, { scroll: false}),
+            );
         }
-        startTransition(() => router.refresh());
-    }else{
-        for (const [key, val] of [...data]) if (!val) data.delete(key);
-        startTransition(() => 
-            router.push(data.size ? `${action}?${data}` : action, { scroll: false}),
-        );
-    }
+    });
   }
 
   useEffect(() => {
@@ -71,8 +73,8 @@ export function SelectMenu({
       <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl bg-canvas px-3 py-2 text-[13.5px] text-ink shadow-card [&::-webkit-details-marker]:hidden">
         {icon ? <span className="shrink-0 text-forest">{icon}</span> : null}
         <span className="shrink-0 text-muted">{label} /</span>
-        <span className="max-w-44 truncate font-bold">
-          {current?.[1] ?? "Choisir"}
+        <span className="max-w-44 truncate font-bold" aria-live="polite">
+          {pending ? "chargement..." : (current?.[1] ?? "Choisir")}
         </span>
         <ChevronDown
           className="size-4 shrink-0 text-muted group-open:rotate-180"
