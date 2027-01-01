@@ -32,7 +32,7 @@ const config: ExpoConfig = {
     "expo-secure-store",
     "expo-font",
     "expo-image",
-    ["expo-splash-screen", { image: "./assets/splash-icon.png", imageWidth: 160, backgroundColor: "#FFFFFF" }],
+    ["expo-splash-screen", { image: "./assets/splash-icon.png", imageWidth: 176, backgroundColor: "#00623A" }],
   ],
   experiments: { typedRoutes: false },
 };
