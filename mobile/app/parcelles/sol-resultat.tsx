@@ -20,6 +20,7 @@ import { useSession } from "@/lib/session";
 import { type SoilTestRow, idealsOf } from "@/lib/soil-evolution";
 import { dayBadge, findingsLine, headline, nextSowing, prepSteps } from "@/lib/soil-view";
 import { colors, shadow } from "@/theme";
+import { StatusLight } from "@/lib/status-bar";
 
 const PILL = {
   success: { bg: colors.leaf, fg: "#fff" },
@@ -76,6 +77,7 @@ export default function SoilResultScreen() {
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
         <View style={[styles.band, { paddingTop: insets.top + 14 }]}>
+          <StatusLight />
           <View style={[formColumn, { gap: 16 }]}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               <RoundButton Icon={ChevronLeft} label="Retour" onPress={() => (router.canGoBack() ? router.back() : toSheet())} />

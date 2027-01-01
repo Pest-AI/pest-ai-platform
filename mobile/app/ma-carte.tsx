@@ -11,7 +11,7 @@ import { T } from "@/components/ui";
 import { hectares } from "@/lib/format";
 import type { Pack } from "@/lib/itinerary";
 import { loadMyFields } from "@/lib/itinerary-data";
-import { formColumn, useLayout } from "@/lib/layout";
+import { formColumn, useLayout, NAV_CLEARANCE } from "@/lib/layout";
 import type { CachedParcel } from "@/lib/parcel-cache";
 import { initials } from "@/lib/pin";
 import { agroidUrl } from "@/lib/qr";
@@ -75,7 +75,7 @@ export default function MyCardScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <PageHeader title="Ma carte AgroID" right={null} />
-      <ScrollView contentContainerStyle={[formColumn, { paddingHorizontal: 20, paddingTop: 4, paddingBottom: insets.bottom + 24, gap: 16 }]}>
+      <ScrollView contentContainerStyle={[formColumn, { paddingHorizontal: 20, paddingTop: 4, paddingBottom: insets.bottom + NAV_CLEARANCE, gap: 16 }]}>
         {cards.length ? (
           <>
             <ScrollView

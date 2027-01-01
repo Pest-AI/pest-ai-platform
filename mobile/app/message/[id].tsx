@@ -19,6 +19,7 @@ import { markThreadSeen } from "@/lib/producer-messages";
 import { useSession } from "@/lib/session";
 import { clock } from "@/lib/voice-recorder";
 import { colors, shadow, radius } from "@/theme";
+import { StatusLight } from "@/lib/status-bar";
 
 /**
  * Une conversation du producteur avec son agent (lot 20D) : sa demande (texte et message vocal à
@@ -70,6 +71,7 @@ export default function HelpThreadScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <View style={[styles.band, { paddingTop: insets.top + 14 }]}>
+        <StatusLight />
         <View style={[formColumn, { flexDirection: "row", alignItems: "center", gap: 12 }]}>
           <HeaderButton Icon={ChevronLeft} label="Retour" onPress={back} />
           <View style={styles.topic}>

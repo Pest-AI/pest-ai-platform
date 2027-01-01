@@ -10,6 +10,7 @@ import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { T } from "@/components/ui";
+import { StatusLight } from "@/lib/status-bar";
 import { colors, radius, shadow } from "@/theme";
 
 export type Tone = "forest" | "success" | "warning" | "danger" | "orange" | "info" | "neutral";
@@ -28,7 +29,12 @@ export const TONES: Record<Tone, { fg: string; bg: string }> = {
 /** Bande verte en haut de l'écran, arrondie en bas ; le contenu passe par-dessus. */
 export function GreenBand({ children, style, bottom = 28 }: { children?: React.ReactNode; style?: ViewStyle; bottom?: number }) {
   const insets = useSafeAreaInsets();
-  return <View style={[styles.band, { paddingTop: insets.top + 18, paddingBottom: bottom }, style]}>{children}</View>;
+  return (
+    <View style={[styles.band, { paddingTop: insets.top + 18, paddingBottom: bottom }, style]}>
+      <StatusLight />
+      {children}
+    </View>
+  );
 }
 
 /** Style du titre de la bande verte : partagé avec les écrans du producteur (2027). */

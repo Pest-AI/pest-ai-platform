@@ -52,6 +52,7 @@ import {
 import { useSession } from "@/lib/session";
 import { type Recorder, type Recording, canRecord, clock, startRecording, toBase64 } from "@/lib/voice-recorder";
 import { colors, shadow } from "@/theme";
+import { StatusLight } from "@/lib/status-bar";
 
 type Candidate = {
   id: string;
@@ -507,6 +508,7 @@ function ProducerCard({ done, orgName }: { done: Done; orgName?: string }) {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.forest }} contentContainerStyle={[formColumn, { paddingTop: insets.top + 18, paddingBottom: insets.bottom + 24, paddingHorizontal: 20, gap: 18 }]}>
+      <StatusLight />
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         {done.pending ? <CloudUpload size={26} color={colors.gold} /> : <Check size={26} color={colors.gold} strokeWidth={2.6} />}
         <T style={{ color: "#fff", fontSize: 24, fontWeight: "700", flex: 1 }} accessibilityRole="header">

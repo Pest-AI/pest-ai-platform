@@ -27,6 +27,7 @@ import type { components } from "@/lib/schema";
 import { useSession } from "@/lib/session";
 import type { Paginated, Producer, WorkspaceContext } from "@/lib/types";
 import { colors, shadow } from "@/theme";
+import { StatusLight } from "@/lib/status-bar";
 
 type ParcelRow = components["schemas"]["ParcelList"];
 
@@ -128,6 +129,7 @@ export default function ProducerScreen() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
       <View style={[styles.hero, { paddingTop: insets.top + 14 }]}>
+        <StatusLight />
         <View style={[formColumn, { width: "100%", paddingHorizontal: 20, gap: 18 }]}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Retour" hitSlop={8} style={styles.back}>
