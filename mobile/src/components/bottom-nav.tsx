@@ -224,6 +224,7 @@ export function NewSheet({ open, onClose }: { open: boolean; onClose: () => void
     { key: "reen", art: <FieldArt kind="farmer" size={34} />, label: "Ré-enrôler", hint: "Mettre à jour un producteur", go: go("/reenrolement"), need: ["producers.create"] },
     { key: "iti", art: <FieldArt kind="route" size={34} />, label: "Itinéraires", hint: "Cocher les étapes", go: go("/itineraire"), need: ["crop_cycles.manage"] },
     { key: "pes", art: <FieldArt kind="weigh" size={34} />, label: "Pesée", hint: "Peser une récolte", go: go("/pesee"), need: ["crop_cycles.manage"] },
+    { key: "meteo", art: <FieldArt kind="weather" size={34} />, label: "Météo", hint: "Envoyer un conseil météo", go: go("/conseil-meteo"), need: ["visits.create"] },
   ];
   const allowed = (c: Choice) => !perms || !c.need || c.need.some((n) => perms.includes(n));
   return (
@@ -320,8 +321,8 @@ const styles = StyleSheet.create({
   choice: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 72, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 12, backgroundColor: colors.canvas },
   choiceFirst: { backgroundColor: colors.brand50, borderColor: colors.lime },
   choiceIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
-  moreRow: { flexDirection: "row", gap: 10 },
-  more: { flex: 1, minWidth: 0, alignItems: "center", gap: 6, paddingVertical: 12, paddingHorizontal: 4, borderRadius: 20, backgroundColor: colors.canvas, ...shadow.card },
+  moreRow: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  more: { width: "30.5%", minWidth: 0, alignItems: "center", gap: 6, paddingVertical: 12, paddingHorizontal: 4, borderRadius: 20, backgroundColor: colors.canvas, ...shadow.card },
   close: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 56, borderRadius: 18, backgroundColor: colors.night },
   brand: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 6, marginBottom: 8 },
   logo: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.forest, alignItems: "center", justifyContent: "center" },

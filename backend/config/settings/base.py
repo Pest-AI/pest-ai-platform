@@ -258,6 +258,7 @@ SPECTACULAR_SETTINGS = {
     "SCHEMA_PATH_PREFIX": r"/api/v1",
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
+        "ClimateSourceEnum": "apps.messaging.models.ClimateSource",
         "ProspectStageEnum": "apps.prospects.models.Stage",
         "LaunchProgrammeEnum": "apps.workplan.starter.PACK_CHOICES",
         "VegetationStateEnum": "apps.satellite.selectors.VEGETATION_STATES",

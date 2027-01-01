@@ -1143,6 +1143,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/climate-advice/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Conseils météo envoyés
+         * @description ADR-0014. Les 30 derniers conseils météo envoyés dans l'organisation.
+         */
+        get: operations["climate_advice_list"];
+        put?: never;
+        /**
+         * Envoyer un conseil météo
+         * @description ADR-0014. L'agent envoie le texte relu à un producteur ou à un groupe de la coopérative, par SMS et/ou dans l'app. Refusé s'il parle d'un produit ou d'une dose. SMS : règles habituelles (accord, contrat, 4 par semaine, pas de SMS si l'app a les notifications). Passe aussi par la file d'envoi hors ligne (`climate_advice`).
+         */
+        post: operations["climate_advice_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/climate-advice/draft/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Proposer un conseil météo
+         * @description ADR-0014. Météo de la zone des producteurs choisis (sinon position du téléphone, arrondie à 0,1°) et texte proposé par l'IA ; sans IA, texte automatique. `instruction` et `previous` pour demander une autre version. Rien n'est enregistré.
+         */
+        post: operations["climate_advice_draft_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/communes/": {
         parameters: {
             query?: never;
@@ -7732,7 +7776,7 @@ export interface components {
         };
         AdviceItem: {
             id: string;
-            /** @description delay, step, weather, stage, production, agronomist */
+            /** @description delay, step, weather, stage, production, agronomist, climate */
             kind: string;
             title: string;
             text: string;
@@ -8613,6 +8657,111 @@ export interface components {
             /** Format: uuid */
             itinerary: string;
         };
+        ClimateAdvice: {
+            /** Format: uuid */
+            readonly id: string;
+            text: string;
+            source: components["schemas"]["ClimateSourceEnum"];
+            readonly source_label: string;
+            readonly area_label: string;
+            readonly by_sms: boolean;
+            readonly by_app: boolean;
+            readonly recipients: number;
+            readonly app_sent: number;
+            readonly sms_queued: number;
+            /** Format: date */
+            visible_until: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly author: string;
+        };
+        ClimateDraft: {
+            text: string;
+            /** @description `ai` (proposé par l'IA) ou `rules` (texte automatique). */
+            source: string;
+            source_label: string;
+            area_label: string;
+            cell: number[] | null;
+            forecast: components["schemas"]["ClimateForecastDay"][];
+            /** @description Producteurs visés. */
+            recipients: number;
+            /** @description Dont ceux qui ont l'application. */
+            with_app: number;
+            sms_limit: number;
+        };
+        ClimateDraftInputRequest: {
+            producers?: string[];
+            /**
+             * @description Tous les producteurs de la coopérative.
+             * @default false
+             */
+            everyone: boolean;
+            /**
+             * @description Avec `everyone` : une culture.
+             * @default
+             */
+            crop: string;
+            /** Format: double */
+            lat?: number | null;
+            /** Format: double */
+            lon?: number | null;
+            /**
+             * @description Demande à l'IA : « plus court », « parle du vent »…
+             * @default
+             */
+            instruction: string;
+            /**
+             * @description Version à retravailler.
+             * @default
+             */
+            previous: string;
+        };
+        ClimateForecastDay: {
+            /** Format: date */
+            day: string;
+            /** Format: double */
+            rain_mm: number | null;
+            rain_chance_pct: number | null;
+            /** Format: double */
+            tmax_c: number | null;
+            /** Format: double */
+            tmin_c: number | null;
+            /** Format: double */
+            humidity_pct: number | null;
+        };
+        ClimateSendRequest: {
+            producers?: string[];
+            /**
+             * @description Tous les producteurs de la coopérative.
+             * @default false
+             */
+            everyone: boolean;
+            /**
+             * @description Avec `everyone` : une culture.
+             * @default
+             */
+            crop: string;
+            text: string;
+            /** @default manual */
+            source: components["schemas"]["ClimateSourceEnum"];
+            /** @default  */
+            ai_draft: string;
+            /** @default true */
+            by_sms: boolean;
+            /** @default true */
+            by_app: boolean;
+            /** @default  */
+            area_label: string;
+            cell?: number[] | null;
+        };
+        /**
+         * @description * `ai` - Proposé par l'IA
+         *     * `ai_edited` - Proposé par l'IA, modifié par l'agent
+         *     * `rules` - Texte automatique (météo)
+         *     * `manual` - Écrit par l'agent
+         * @enum {string}
+         */
+        ClimateSourceEnum: "ai" | "ai_edited" | "rules" | "manual";
         CloseSessionsResult: {
             sessions_closed: number;
         };
@@ -9920,6 +10069,7 @@ export interface components {
         /**
          * @description * `attachment` - attachment
          *     * `campaign_enrolment` - campaign_enrolment
+         *     * `climate_advice` - climate_advice
          *     * `crop_cycle` - crop_cycle
          *     * `crop_operation` - crop_operation
          *     * `cultivation_unit` - cultivation_unit
@@ -9944,7 +10094,7 @@ export interface components {
          *     * `visit` - visit
          * @enum {string}
          */
-        EntityTypeEnum: "attachment" | "campaign_enrolment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "diagnostic_crop" | "diagnostic_field_report" | "diagnostic_treated" | "harvest" | "help_request" | "itinerary_check" | "my_harvest" | "my_observation" | "my_photo" | "my_step" | "parcel" | "parcel_commune" | "parcel_crop_intent" | "parcel_site" | "producer" | "producer_consent" | "soil_test" | "visit";
+        EntityTypeEnum: "attachment" | "campaign_enrolment" | "climate_advice" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "diagnostic_crop" | "diagnostic_field_report" | "diagnostic_treated" | "harvest" | "help_request" | "itinerary_check" | "my_harvest" | "my_observation" | "my_photo" | "my_step" | "parcel" | "parcel_commune" | "parcel_crop_intent" | "parcel_site" | "producer" | "producer_consent" | "soil_test" | "visit";
         Error: {
             detail: string;
         };
@@ -19811,6 +19961,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CampaignOptions"];
+                };
+            };
+        };
+    };
+    climate_advice_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClimateAdvice"][];
+                };
+            };
+        };
+    };
+    climate_advice_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClimateSendRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ClimateSendRequest"];
+                "multipart/form-data": components["schemas"]["ClimateSendRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClimateAdvice"];
+                };
+            };
+        };
+    };
+    climate_advice_draft_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ClimateDraftInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ClimateDraftInputRequest"];
+                "multipart/form-data": components["schemas"]["ClimateDraftInputRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClimateDraft"];
                 };
             };
         };

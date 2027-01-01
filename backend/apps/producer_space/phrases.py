@@ -111,6 +111,8 @@ TITLES = {
     "weekly": {"fr": "Votre semaine", "wo": "Sa ayu-bis"},
     # Lot 25D : présenté en français (texte libre de l'agronome).
     "agronomist": {"fr": "Conseil de votre agronome", "wo": "Conseil de votre agronome"},
+    # ADR-0014 : conseil météo de l'agent, présenté en français (texte libre relu par l'agent).
+    "climate": {"fr": "Météo : conseil de votre agent", "wo": "Météo : conseil de votre agent"},
 }
 
 

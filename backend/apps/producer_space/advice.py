@@ -41,7 +41,7 @@ def wolof_enabled() -> bool:
 @dataclass
 class Advice:
     id: str
-    kind: str  # delay | step | weather | stage | production | soil | agronomist
+    kind: str  # delay | step | weather | stage | production | soil | agronomist | climate
     priority: int
     parcel: dict
     cycle: str
@@ -52,7 +52,7 @@ class Advice:
 
     def payload(self, lang: str) -> dict:
         # Conseil de l'agronome (lot 25D) : texte libre en français, jamais présenté en wolof.
-        wo = lang == "wo" and wolof_enabled() and self.kind != "agronomist"
+        wo = lang == "wo" and wolof_enabled() and self.kind not in ("agronomist", "climate")
         return {
             "id": self.id,
             "kind": self.kind,
@@ -221,6 +221,7 @@ def build(producer, *, today=None) -> list[Advice]:
     out.extend(_soil_advice(producer, today))
     out.extend(_agronomist_advice(producer, today))
     out.extend(_satellite_advice(producer, today))
+    out.extend(_climate_advice(producer, today))
     out.sort(key=lambda a: a.priority)
     return out[:MAX_ITEMS]
 
@@ -276,6 +277,31 @@ def _satellite_advice(producer, today) -> list[Advice]:
                 cycle=str(cycle.pk),
                 fr=rec.text,
                 wo=rec.text,
+            )
+        )
+    return out
+
+
+def _climate_advice(producer, today) -> list[Advice]:
+    """ADR-0014 : conseil météo de la semaine envoyé par l'agent (en français)."""
+    from apps.messaging.climate import for_producer
+
+    out = []
+    for advice, cycle in for_producer(producer, list(producer_cycles(producer)), today):
+        parcel = cycle.parcel
+        out.append(
+            Advice(
+                id=f"climate:{advice.pk}",
+                kind="climate",
+                priority=1,
+                parcel={
+                    "id": str(parcel.pk),
+                    "agroid": parcel.agroid,
+                    "local_name": parcel.local_name,
+                },
+                cycle=str(cycle.pk),
+                fr=advice.text,
+                wo=advice.text,
             )
         )
     return out

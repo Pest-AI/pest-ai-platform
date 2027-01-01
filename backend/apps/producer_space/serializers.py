@@ -12,7 +12,9 @@ class AdviceParcelSerializer(serializers.Serializer):
 
 class AdviceItemSerializer(serializers.Serializer):
     id = serializers.CharField()
-    kind = serializers.CharField(help_text="delay, step, weather, stage, production, agronomist")
+    kind = serializers.CharField(
+        help_text="delay, step, weather, stage, production, agronomist, climate"
+    )
     title = serializers.CharField()
     text = serializers.CharField()
     language = serializers.CharField()

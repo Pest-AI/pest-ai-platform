@@ -71,6 +71,8 @@ ROUTES = {
     ("parcel_commune", "create"): ("POST", "/api/v1/parcels/{parcel}/commune/"),
     ("parcel_crop_intent", "create"): ("POST", "/api/v1/parcels/{parcel}/crop-intents/"),
     # Lot 24J : ré-enrôlement saisi hors ligne par l'agent.
+    # ADR-0014 : conseil météo relu par l'agent, envoyé au retour du réseau.
+    ("climate_advice", "create"): ("POST", "/api/v1/climate-advice/"),
     ("campaign_enrolment", "create"): ("POST", "/api/v1/campaigns/{campaign}/enrolment/decide/"),
 }
 # Objets dont la modification vérifie la version connue de l'appareil.

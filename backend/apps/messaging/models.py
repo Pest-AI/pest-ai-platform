@@ -88,3 +88,56 @@ class SmsMessage(BaseModel):
 
     def __str__(self) -> str:
         return f"{self.get_kind_display()} → {self.phone}"
+
+
+class ClimateSource(models.TextChoices):
+    AI = "ai", "Proposé par l'IA"
+    AI_EDITED = "ai_edited", "Proposé par l'IA, modifié par l'agent"
+    RULES = "rules", "Texte automatique (météo)"
+    MANUAL = "manual", "Écrit par l'agent"
+
+
+class ClimateAdvice(BaseModel):
+    """Lot B (ADR-0014) : conseil météo de la semaine, proposé par l'IA pour la zone, relu et
+    envoyé par l'agent à un producteur ou à un groupe, par SMS et dans l'app. Jamais modifié
+    ni supprimé après l'envoi ; jamais de produit phytosanitaire."""
+
+    organization = models.ForeignKey(
+        "organizations.Organization", on_delete=models.PROTECT, related_name="+"
+    )
+    text = models.TextField(max_length=320)
+    source = models.CharField(max_length=10, choices=ClimateSource.choices)
+    ai_draft = models.TextField(blank=True, default="", help_text="Texte proposé par l'IA.")
+    area_label = models.CharField(max_length=80, blank=True, default="")
+    cell_lat = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
+    cell_lon = models.DecimalField(max_digits=6, decimal_places=1, null=True, blank=True)
+    weather = models.JSONField(default=dict, blank=True, help_text="Résumé météo utilisé.")
+    by_sms = models.BooleanField(default=True)
+    by_app = models.BooleanField(default=True)
+    producers = models.ManyToManyField(
+        "actors.Producer", related_name="climate_advice", db_table="messaging_climate_recipient"
+    )
+    recipients = models.PositiveIntegerField(default=0)
+    app_sent = models.PositiveIntegerField(default=0)
+    sms_queued = models.PositiveIntegerField(default=0)
+    visible_until = models.DateField()
+
+    class Meta:
+        db_table = "messaging_climate_advice"
+        ordering = ["-created_at"]
+        verbose_name = "conseil météo"
+        verbose_name_plural = "conseils météo"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(source__in=ClimateSource.values), name="climate_source_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(by_sms=True) | Q(by_app=True), name="climate_one_channel"
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["organization", "-created_at"], name="climate_org_created_idx")
+        ]
+
+    def __str__(self) -> str:
+        return self.text[:40]
