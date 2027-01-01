@@ -14,6 +14,7 @@ export type DiagnosticRequest = {
   cycle: string | null;
   /** Culture déclarée quand il n'y a pas de cycle en cours. */
   crop?: string;
+  /** Partie de la plante ; vide : l'IA la reconnaît (parcours du producteur, 01/01/2027). */
   part: string;
   partLabel: string;
   symptoms?: string[];
@@ -38,7 +39,7 @@ export async function sendDiagnostic(r: DiagnosticRequest): Promise<DiagnosticSe
   const label = `Diagnostic · ${place}${r.cropName ? ` · ${r.cropName}` : ""}`;
   // Espace personnel (lot 20C) : observation et photos du producteur, sans visite d'agent.
   const personal = r.workspace === "personal";
-  const description = note || `Photo pour diagnostic (${r.partLabel.toLowerCase()}).`;
+  const description = note || (r.partLabel ? `Photo pour diagnostic (${r.partLabel.toLowerCase()}).` : "Photo pour diagnostic.");
   const sent = personal
     ? await submitOp(api, {
         workspace: r.workspace,

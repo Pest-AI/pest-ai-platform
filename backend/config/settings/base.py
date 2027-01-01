@@ -428,6 +428,9 @@ DIAGNOSTIC_AI_MAX_TOKENS = env.int("DIAGNOSTIC_AI_MAX_TOKENS", default=8000)
 DIAGNOSTIC_AI_MONTHLY_LIMIT = env.int("DIAGNOSTIC_AI_MONTHLY_LIMIT", default=500)
 # Diagnostics demandés par le producteur lui-même : par parcelle et par mois (lot 9).
 PRODUCER_DIAGNOSTICS_PER_MONTH = env.int("PRODUCER_DIAGNOSTICS_PER_MONTH", default=3)
+# Décision du 01/01/2027 : diagnostic du producteur ouvert ces jours avant et après une étape
+# « à surveiller » de son itinéraire (sans étape à surveiller : règle d'avant).
+DIAGNOSTIC_WATCH_DAYS = env.int("DIAGNOSTIC_WATCH_DAYS", default=5)
 # Messages vocaux des producteurs : traitement à part (thread), "inline" en test, "off".
 PRODUCER_VOICE_MODE = env("PRODUCER_VOICE_MODE", default="thread")
 # Notifications sur le téléphone (Web Push, lot 8) : clés VAPID générées une fois par

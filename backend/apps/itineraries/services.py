@@ -321,6 +321,7 @@ STEP_FIELDS = (
     "day_offset",
     "window_days",
     "is_key",
+    "watch",
     "inputs",
 )
 

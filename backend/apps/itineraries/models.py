@@ -146,6 +146,11 @@ class ItineraryStep(BaseModel):
         default=3, help_text="Tolérance, en jours, avant et après la date prévue."
     )
     is_key = models.BooleanField(default=False, help_text="Étape clé : un retard est signalé.")
+    watch = models.BooleanField(
+        default=False,
+        help_text="Étape à surveiller : le producteur peut demander un diagnostic photo "
+        "quelques jours avant et après (DIAGNOSTIC_WATCH_DAYS).",
+    )
     inputs = models.CharField(
         max_length=255,
         blank=True,

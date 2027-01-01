@@ -228,8 +228,37 @@ class ContractView(PlatformMixin, APIView):
         s = S.ContractWriteSerializer(data=request.data, partial=True)
         s.is_valid(raise_exception=True)
         d = dict(s.validated_data)
-        d.pop("offer", None)  # l'offre d'un contrat signé ne change pas : nouveau contrat.
+        # L'offre ne change pas ici : « Changer de formule » (change-offer) s'en charge.
+        d.pop("offer", None)
         c = _run(services.update_contract, self.contract(pk), by=request.user, **d)
+        return Response(S.ContractSerializer(c).data)
+
+
+class ContractChangeOfferView(ContractView):
+    @extend_schema(
+        tags=TAG,
+        summary="Changer de formule",
+        description="Passe le contrat sur une autre offre à la date d'effet. Avant le début du "
+        "contrat (ou à sa date de début), la formule change sur le contrat ; sinon le contrat "
+        "s'arrête la veille et un nouveau contrat, lié au précédent, prend le relais jusqu'à la "
+        "même fin. Les campagnes qui commencent à partir de la date d'effet le suivent. Répond "
+        "le contrat de la nouvelle formule.",
+        request=S.ChangeOfferSerializer,
+        responses=S.ContractSerializer,
+    )
+    def post(self, request, pk):
+        s = S.ChangeOfferSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = dict(s.validated_data)
+        c = _run(
+            services.change_offer,
+            self.contract(pk),
+            offer=d.pop("offer"),
+            effective_date=d.pop("effective_date"),
+            by=request.user,
+            note=d.pop("note", ""),
+            **d,
+        )
         return Response(S.ContractSerializer(c).data)
 
 

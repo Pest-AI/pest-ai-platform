@@ -1863,6 +1863,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/diagnostics/{id}/listen/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Écouter le diagnostic
+         * @description 01/01/2027. Espace personnel : audio WAV de ce que l'écran du producteur affiche (problème, gestes, produit de l'agronome après sa réponse ; jamais de produit ni de pourcentage de l'IA), lu par la voix ADIA. Texte construit par le serveur, gardé après la première lecture. 403 hors espace personnel ou sans le service voix du contrat, 503 si la voix n'est pas activée ou ne répond pas, 429 au-delà de la limite du jour.
+         */
+        post: operations["diagnostics_listen_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/diagnostics/{id}/treated/": {
         parameters: {
             query?: never;
@@ -3170,7 +3190,7 @@ export interface paths {
         };
         /**
          * Où puis-je demander un diagnostic ?
-         * @description Par parcelle : culture en cours déjà semée ou repiquée, et au plus PRODUCER_DIAGNOSTICS_PER_MONTH demandes par mois. Sinon, passer par son agent.
+         * @description Par parcelle : culture en cours déjà semée ou repiquée, autour d'une étape à surveiller de l'itinéraire quand il en a (DIAGNOSTIC_WATCH_DAYS jours avant et après), et au plus PRODUCER_DIAGNOSTICS_PER_MONTH demandes par mois. Sinon, passer par son agent.
          */
         get: operations["me_diagnostic_eligibility_retrieve"];
         put?: never;
@@ -5132,6 +5152,27 @@ export interface paths {
         head?: never;
         /** Modifier un contrat */
         patch: operations["platform_contracts_cancel_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/platform/contracts/{id}/change-offer/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Changer de formule
+         * @description Passe le contrat sur une autre offre à la date d'effet. Avant le début du contrat (ou à sa date de début), la formule change sur le contrat ; sinon le contrat s'arrête la veille et un nouveau contrat, lié au précédent, prend le relais jusqu'à la même fin. Les campagnes qui commencent à partir de la date d'effet le suivent. Répond le contrat de la nouvelle formule.
+         */
+        post: operations["platform_contracts_change_offer_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier un contrat */
+        patch: operations["platform_contracts_change_offer_partial_update"];
         trace?: never;
     };
     "/api/v1/platform/contracts/{id}/document/": {
@@ -8653,6 +8694,29 @@ export interface components {
             /** @description Jeton d'étape reçu à la connexion (5 minutes). */
             mfa_token: string;
         };
+        /** @description Changer de formule : la nouvelle offre préremplit limites et services, ajustables. */
+        ChangeOfferRequest: {
+            duration_seasons?: number | null;
+            max_producers?: number | null;
+            max_agents?: number | null;
+            /** Format: decimal */
+            max_hectares?: string | null;
+            coop_can_add_producers?: boolean;
+            services?: components["schemas"]["ServicesEnum"][];
+            price_fcfa?: number | null;
+            billing_period?: components["schemas"]["BillingPeriodEnum"] | components["schemas"]["BlankEnum"];
+            /** Format: uuid */
+            offer: string;
+            /**
+             * Format: date
+             * @description Date d'effet de la nouvelle formule.
+             */
+            effective_date: string;
+            /** Format: date */
+            signed_on?: string | null;
+            signatory?: string;
+            note?: string;
+        };
         CheckRef: {
             status: string;
             /** Format: date */
@@ -9043,9 +9107,35 @@ export interface components {
             /** Format: date-time */
             cancelled_at?: string | null;
             cancel_reason?: string;
+            /**
+             * Format: uuid
+             * @description Contrat précédent quand la coopérative change de formule.
+             */
+            replaces?: string | null;
+            readonly replaces_offer_name: string | null;
+            /** @description Historique du contrat (modifications, changements de formule), récent d'abord. */
+            readonly changes: components["schemas"]["ContractChange"][];
             /** Format: date-time */
             readonly created_at: string;
         };
+        ContractChange: {
+            /** Format: uuid */
+            readonly id: string;
+            kind: components["schemas"]["ContractChangeKindEnum"];
+            /** @description Ce qui a changé, en une phrase lisible. */
+            summary: string;
+            /** @description Motif saisi dans la console. */
+            note?: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly author: string;
+        };
+        /**
+         * @description * `amend` - Contrat modifié
+         *     * `switch` - Changement de formule
+         * @enum {string}
+         */
+        ContractChangeKindEnum: "amend" | "switch";
         ContractWriteRequest: {
             duration_seasons?: number | null;
             max_producers?: number | null;
@@ -9066,6 +9156,8 @@ export interface components {
             signed_on?: string | null;
             signatory?: string;
             notes?: string;
+            /** @description Motif, inscrit à l'historique. */
+            note?: string;
         };
         CostAI: {
             analyses: number;
@@ -10088,11 +10180,18 @@ export interface components {
         EligibilityRow: {
             parcel: components["schemas"]["AdviceParcel"];
             allowed: boolean;
-            /** @description no_cycle, not_started, limit (vide si permis). */
+            /** @description no_cycle, not_started, outside_window, limit (vide si permis). */
             reason: string;
             message: string;
             remaining: number;
             crop: string;
+            /**
+             * Format: date
+             * @description Prochaine ouverture (étape à surveiller), si fermé.
+             */
+            opens_on: string | null;
+            /** @description Étape à surveiller qui ouvre le diagnostic. */
+            step: string;
         };
         /**
          * @description * `pest_ai` - PEST AI
@@ -11169,6 +11268,8 @@ export interface components {
             readonly window_days: number;
             /** @description Étape clé : un retard est signalé. */
             readonly is_key: boolean;
+            /** @description Étape à surveiller : le producteur peut demander un diagnostic photo quelques jours avant et après (DIAGNOSTIC_WATCH_DAYS). */
+            readonly watch: boolean;
             /** @description Intrants et doses (engrais, semence). Jamais de produit phytosanitaire. */
             readonly inputs: string;
         };
@@ -13233,6 +13334,8 @@ export interface components {
             signed_on?: string | null;
             signatory?: string;
             notes?: string;
+            /** @description Motif, inscrit à l'historique. */
+            note?: string;
         };
         /** @description Semence, implantation et précédent cultural (J18d, addendum v2.3). */
         PatchedCropCycleUpdateRequest: {
@@ -17054,6 +17157,11 @@ export interface components {
             window_days: number;
             /** @default false */
             is_key: boolean;
+            /**
+             * @description Étape à surveiller : diagnostic du producteur.
+             * @default false
+             */
+            watch: boolean;
             /** @default  */
             inputs: string;
         };
@@ -21285,6 +21393,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Diagnostic"];
+                };
+            };
+        };
+    };
+    diagnostics_listen_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) diagnostic. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/wav": string;
                 };
             };
         };
@@ -26607,6 +26740,60 @@ export interface operations {
         };
     };
     platform_contracts_cancel_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedContractWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedContractWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedContractWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contract"];
+                };
+            };
+        };
+    };
+    platform_contracts_change_offer_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeOfferRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChangeOfferRequest"];
+                "multipart/form-data": components["schemas"]["ChangeOfferRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contract"];
+                };
+            };
+        };
+    };
+    platform_contracts_change_offer_partial_update: {
         parameters: {
             query?: never;
             header?: never;

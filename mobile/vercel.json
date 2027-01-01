@@ -76,7 +76,9 @@
   ],
   "git": {
     "deploymentEnabled": {
-      "lot/**": false
+      "**": false,
+      "main": true,
+      "production": true
     }
   }
 }

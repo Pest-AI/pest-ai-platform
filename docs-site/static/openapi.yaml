@@ -3524,6 +3524,44 @@ paths:
               schema:
                 $ref: '#/components/schemas/Diagnostic'
           description: ''
+  /api/v1/diagnostics/{id}/listen/:
+    post:
+      operationId: diagnostics_listen_create
+      description: '01/01/2027. Espace personnel : audio WAV de ce que l''écran du
+        producteur affiche (problème, gestes, produit de l''agronome après sa réponse
+        ; jamais de produit ni de pourcentage de l''IA), lu par la voix ADIA. Texte
+        construit par le serveur, gardé après la première lecture. 403 hors espace
+        personnel ou sans le service voix du contrat, 503 si la voix n''est pas activée
+        ou ne répond pas, 429 au-delà de la limite du jour.'
+      summary: Écouter le diagnostic
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) diagnostic.
+        required: true
+      tags:
+      - diagnostics
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            audio/wav:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/v1/diagnostics/{id}/treated/:
     post:
       operationId: diagnostics_treated_create
@@ -6285,9 +6323,10 @@ paths:
   /api/v1/me/diagnostic-eligibility/:
     get:
       operationId: me_diagnostic_eligibility_retrieve
-      description: 'Par parcelle : culture en cours déjà semée ou repiquée, et au
-        plus PRODUCER_DIAGNOSTICS_PER_MONTH demandes par mois. Sinon, passer par son
-        agent.'
+      description: 'Par parcelle : culture en cours déjà semée ou repiquée, autour
+        d''une étape à surveiller de l''itinéraire quand il en a (DIAGNOSTIC_WATCH_DAYS
+        jours avant et après), et au plus PRODUCER_DIAGNOSTICS_PER_MONTH demandes
+        par mois. Sinon, passer par son agent.'
       summary: Où puis-je demander un diagnostic ?
       parameters:
       - in: header
@@ -10270,6 +10309,77 @@ paths:
           description: ''
     patch:
       operationId: platform_contracts_cancel_partial_update
+      summary: Modifier un contrat
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Offres et contrats
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedContractWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedContractWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedContractWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+          description: ''
+  /api/v1/platform/contracts/{id}/change-offer/:
+    post:
+      operationId: platform_contracts_change_offer_create
+      description: Passe le contrat sur une autre offre à la date d'effet. Avant le
+        début du contrat (ou à sa date de début), la formule change sur le contrat
+        ; sinon le contrat s'arrête la veille et un nouveau contrat, lié au précédent,
+        prend le relais jusqu'à la même fin. Les campagnes qui commencent à partir
+        de la date d'effet le suivent. Répond le contrat de la nouvelle formule.
+      summary: Changer de formule
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Offres et contrats
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeOfferRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChangeOfferRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChangeOfferRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+          description: ''
+    patch:
+      operationId: platform_contracts_change_offer_partial_update
       summary: Modifier un contrat
       parameters:
       - in: path
@@ -17609,6 +17719,62 @@ components:
           description: Jeton d'étape reçu à la connexion (5 minutes).
       required:
       - mfa_token
+    ChangeOfferRequest:
+      type: object
+      description: 'Changer de formule : la nouvelle offre préremplit limites et services,
+        ajustables.'
+      properties:
+        duration_seasons:
+          type: integer
+          minimum: 1
+          nullable: true
+        max_producers:
+          type: integer
+          minimum: 0
+          nullable: true
+        max_agents:
+          type: integer
+          minimum: 0
+          nullable: true
+        max_hectares:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        coop_can_add_producers:
+          type: boolean
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServicesEnum'
+        price_fcfa:
+          type: integer
+          minimum: 0
+          nullable: true
+        billing_period:
+          oneOf:
+          - $ref: '#/components/schemas/BillingPeriodEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        offer:
+          type: string
+          format: uuid
+        effective_date:
+          type: string
+          format: date
+          description: Date d'effet de la nouvelle formule.
+        signed_on:
+          type: string
+          format: date
+          nullable: true
+        signatory:
+          type: string
+          maxLength: 160
+        note:
+          type: string
+          maxLength: 1000
+      required:
+      - effective_date
+      - offer
     CheckRef:
       type: object
       properties:
@@ -18477,12 +18643,29 @@ components:
           nullable: true
         cancel_reason:
           type: string
+        replaces:
+          type: string
+          format: uuid
+          nullable: true
+          description: Contrat précédent quand la coopérative change de formule.
+        replaces_offer_name:
+          type: string
+          readOnly: true
+          nullable: true
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContractChange'
+          readOnly: true
+          description: Historique du contrat (modifications, changements de formule),
+            récent d'abord.
         created_at:
           type: string
           format: date-time
           readOnly: true
       required:
       - campaigns_used
+      - changes
       - created_at
       - has_document
       - id
@@ -18490,10 +18673,47 @@ components:
       - offer_name
       - organization
       - organization_name
+      - replaces_offer_name
       - services
       - services_detail
       - start_date
       - status
+    ContractChange:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          $ref: '#/components/schemas/ContractChangeKindEnum'
+        summary:
+          type: string
+          description: Ce qui a changé, en une phrase lisible.
+        note:
+          type: string
+          description: Motif saisi dans la console.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        author:
+          type: string
+          readOnly: true
+      required:
+      - author
+      - created_at
+      - id
+      - kind
+      - summary
+    ContractChangeKindEnum:
+      enum:
+      - amend
+      - switch
+      type: string
+      description: |-
+        * `amend` - Contrat modifié
+        * `switch` - Changement de formule
     ContractWriteRequest:
       type: object
       properties:
@@ -18547,6 +18767,10 @@ components:
           maxLength: 160
         notes:
           type: string
+        note:
+          type: string
+          description: Motif, inscrit à l'historique.
+          maxLength: 1000
     CostAI:
       type: object
       properties:
@@ -21159,20 +21383,30 @@ components:
           type: boolean
         reason:
           type: string
-          description: no_cycle, not_started, limit (vide si permis).
+          description: no_cycle, not_started, outside_window, limit (vide si permis).
         message:
           type: string
         remaining:
           type: integer
         crop:
           type: string
+        opens_on:
+          type: string
+          format: date
+          nullable: true
+          description: Prochaine ouverture (étape à surveiller), si fermé.
+        step:
+          type: string
+          description: Étape à surveiller qui ouvre le diagnostic.
       required:
       - allowed
       - crop
       - message
+      - opens_on
       - parcel
       - reason
       - remaining
+      - step
     EmployerEnum:
       enum:
       - pest_ai
@@ -23779,6 +24013,11 @@ components:
           type: boolean
           readOnly: true
           description: 'Étape clé : un retard est signalé.'
+        watch:
+          type: boolean
+          readOnly: true
+          description: 'Étape à surveiller : le producteur peut demander un diagnostic
+            photo quelques jours avant et après (DIAGNOSTIC_WATCH_DAYS).'
         inputs:
           type: string
           readOnly: true
@@ -23795,6 +24034,7 @@ components:
       - kind_label
       - position
       - title
+      - watch
       - window_days
     ItineraryWriteRequest:
       type: object
@@ -28466,6 +28706,10 @@ components:
           maxLength: 160
         notes:
           type: string
+        note:
+          type: string
+          description: Motif, inscrit à l'historique.
+          maxLength: 1000
     PatchedCropCycleUpdateRequest:
       type: object
       description: Semence, implantation et précédent cultural (J18d, addendum v2.3).
@@ -37684,6 +37928,10 @@ components:
         is_key:
           type: boolean
           default: false
+        watch:
+          type: boolean
+          default: false
+          description: 'Étape à surveiller : diagnostic du producteur.'
         inputs:
           type: string
           default: ''

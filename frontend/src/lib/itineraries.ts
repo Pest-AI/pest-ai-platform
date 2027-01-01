@@ -64,6 +64,8 @@ export type EditableStep = {
   day_offset: number;
   window_days: number;
   is_key: boolean;
+  /** Étape à surveiller : le producteur peut demander un diagnostic photo autour d'elle. */
+  watch: boolean;
   inputs: string;
 };
 
