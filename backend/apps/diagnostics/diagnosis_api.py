@@ -13,7 +13,8 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db.models import Count, Q
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponse
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import (
     OpenApiParameter,
     OpenApiResponse,
@@ -1006,6 +1007,39 @@ class DiagnosticViewSet(
         )
         diagnostic.refresh_from_db()
         return Response(DiagnosticSerializer(diagnostic).data)
+
+    @extend_schema(
+        tags=["diagnostics"],
+        summary="Écouter le diagnostic",
+        description="01/01/2027. Espace personnel : audio WAV de ce que l'écran du producteur "
+        "affiche (problème, gestes, produit de l'agronome après sa réponse ; jamais de produit ni "
+        "de pourcentage de l'IA), lu par la voix ADIA. Texte construit par le serveur, gardé après "
+        "la première lecture. 403 hors espace personnel ou sans le service voix du contrat, 503 si "
+        "la voix n'est pas activée ou ne répond pas, 429 au-delà de la limite du jour.",
+        request=None,
+        responses={(200, "audio/wav"): OpenApiResponse(OpenApiTypes.BINARY)},
+    )
+    @action(detail=True, methods=["post"])
+    def listen(self, request, pk=None):
+        from rest_framework.exceptions import PermissionDenied
+
+        from apps.contracts.services import require_producer_service
+        from apps.diagnostics.spoken import spoken_text
+        from apps.producer_space import voice
+
+        producer = getattr(request.workspace, "producer", None)
+        if request.workspace.kind != "personal" or producer is None:
+            raise PermissionDenied("La lecture vocale du diagnostic est réservée au producteur.")
+        diagnostic = self.get_object()
+        require_producer_service(producer, "voice")
+        text = spoken_text(DiagnosticSerializer(diagnostic).data)
+        try:
+            audio = voice.audio_for(text, language="fr", user=request.user)
+        except voice.VoiceError as exc:
+            return Response({"detail": str(exc)}, status=exc.status)
+        response = HttpResponse(audio, content_type="audio/wav")
+        response["Cache-Control"] = "private, max-age=86400"
+        return response
 
 
 # --- Équipe agronomique PEST AI ---------------------------------------------------------------

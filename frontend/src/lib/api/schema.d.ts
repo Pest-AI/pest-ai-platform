@@ -1863,6 +1863,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/diagnostics/{id}/listen/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Écouter le diagnostic
+         * @description 01/01/2027. Espace personnel : audio WAV de ce que l'écran du producteur affiche (problème, gestes, produit de l'agronome après sa réponse ; jamais de produit ni de pourcentage de l'IA), lu par la voix ADIA. Texte construit par le serveur, gardé après la première lecture. 403 hors espace personnel ou sans le service voix du contrat, 503 si la voix n'est pas activée ou ne répond pas, 429 au-delà de la limite du jour.
+         */
+        post: operations["diagnostics_listen_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/diagnostics/{id}/treated/": {
         parameters: {
             query?: never;
@@ -21373,6 +21393,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Diagnostic"];
+                };
+            };
+        };
+    };
+    diagnostics_listen_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) diagnostic. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/wav": string;
                 };
             };
         };

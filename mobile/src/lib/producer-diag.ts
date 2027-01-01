@@ -1,6 +1,6 @@
 /**
  * Diagnostic côté producteur (lot 20C) : champs où il peut photographier, dose « pour tout votre
- * champ » calculée sur la dose de l'agronome, étapes de la demande. Règles sans écran.
+ * champ » calculée sur la dose de l'agronome. Règles sans écran.
  */
 import type { Eligibility } from "./eligibility";
 import type { Pack } from "./itinerary";
@@ -63,18 +63,4 @@ export function doseForField(dose: string, areaHa: number | null | undefined): s
   if ((m[2] ?? "").toLowerCase() === "kg" && value < 0.1) return `${fr(Math.round(value * 1000))} grammes`;
   const rounded = value < 10 ? Math.round(value * 10) / 10 : Math.round(value);
   return `${fr(rounded, 1)} ${rounded <= 1 ? unit[0] : unit[1]}`;
-}
-
-export type TrackItem = { label: string; state: "done" | "now" | "next" };
-
-/** Photo, Analyse, Agronome, Réponse : où en est la demande. */
-export function diagnosticTrack(status: string): TrackItem[] {
-  const analysing = status === "queued" || status === "analysing";
-  const answered = status === "validated" || status === "rejected";
-  return [
-    { label: "Photo", state: "done" },
-    { label: "Analyse", state: analysing ? "now" : "done" },
-    { label: "Agronome", state: answered ? "done" : analysing ? "next" : "now" },
-    { label: "Réponse", state: answered ? "done" : "next" },
-  ];
 }
