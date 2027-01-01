@@ -1,10 +1,23 @@
 /** Libellés et champs de la base de connaissances (utilisables côté serveur et navigateur). */
+import type { components } from "@/lib/api/schema";
 
 export const STATUS = {
   draft: { label: "À valider", tone: "warning" },
   validated: { label: "Validé", tone: "success" },
   retired: { label: "Retiré", tone: "neutral" },
-} as const;
+} as const satisfies Record<
+  string,
+  { label: string; tone: "success" | "warning" | "danger" | "neutral" }
+>;
+
+
+export const STATUS_FILTERS = [
+  ["", "Statut : tous sauf retirés"],
+  ["to_review", "Avec des éléments à valider"],
+  ["validated", "Problème validé"],
+  ["draft", "Problème à valider"],
+  ["retired", "Retiré"],
+] as const satisfies readonly (readonly [string, string])[];
 
 export const ISSUE_TYPES: Record<string, string> = {
   fungus: "Champignon",
@@ -20,7 +33,18 @@ export const ISSUE_TYPES: Record<string, string> = {
   deficiency: "Carence nutritive",
   abiotic: "Stress du milieu",
   other: "Autre",
-};
+} as const satisfies Record<string, string>;
+
+export type IssueType = keyof typeof ISSUE_TYPES;
+export type IssueStatusFilter = Exclude<(typeof STATUS_FILTERS)[number][0], "">
+
+export function isIssueType(value: string): value is components["schemas"]["IssueTypeEnum"]{
+  return Object.hasOwn(ISSUE_TYPES, value);
+}
+
+export function isIssueStatusFilter(value: string): value is IssueStatusFilter {
+  return STATUS_FILTERS.some(([status]) => status === value && status !== "");
+}
 
 export const PRESENCE: Record<string, string> = {
   confirmed: "Présent (confirmé)",
