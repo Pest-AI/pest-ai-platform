@@ -22,12 +22,14 @@ export function CultureSelect({
   value,
   currentQuery,
   className,
+  onSelect,
 }: {
   crops: CropOption[];
   value: string;
   /** Paramètres actuels (q, zone, type, statut, mes) pour ne pas les perdre au changement de culture */
   currentQuery: Record<string, string | undefined>;
   className?: string;
+  onSelect?: (code?: string) => void;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -71,24 +73,35 @@ export function CultureSelect({
       if (e.key === "Escape") setOpen(false);
     }
 
-    window.addEventListener("resize", updateCoords);
-    window.addEventListener("scroll", updateCoords, true);
-    document.addEventListener("mousedown", onOutside);
-    document.addEventListener("keydown", onKey);
+    const listeners: Array<[EventTarget, string, EventListenerOrEventListenerObject, AddEventListenerOptions?]> = [
+      [window, "resize", updateCoords],
+      [window, "scroll", updateCoords, { capture: true }],
+      [document, "mousedown", onOutside as EventListener],
+      [document, "keydown", onKey as EventListener],
+    ];
+    for (const [t, e, h, o] of listeners) t.addEventListener(e, h, o);
     return () => {
-      window.removeEventListener("resize", updateCoords);
-      window.removeEventListener("scroll", updateCoords, true);
-      document.removeEventListener("mousedown", onOutside);
-      document.removeEventListener("keydown", onKey);
+      for (const [t, e, h, o] of listeners) t.removeEventListener(e, h, o);
     };
+
   }, [open]);
 
   if (!crops.length) return null;
 
-  const selected = crops.find((c) => String(c.code) === value);
+  const items = crops.map((c) => ({
+    code: String(c.code),
+    name: String(c.name),
+    counts: `${String(c.validated)}/${String(c.issues)}`,
+    unsupported: c.ai_supported === false,
+  }));
+  const selected = items.find((c) => c.code === value);
 
   function selectCrop(code?: string) {
     setOpen(false);
+    if (onSelect) {
+      onSelect(code);
+      return;
+    }
     const u = new URLSearchParams();
     const all = { ...currentQuery, culture: code, page: undefined };
     for (const [k, v] of Object.entries(all)) {
@@ -112,23 +125,13 @@ export function CultureSelect({
           aria-label="Filtrer par culture"
           className="flex h-9 w-full min-w-0 items-center gap-2 rounded-xl bg-canvas px-2.5 text-left shadow-card transition-all focus:outline-none focus:ring-2 focus:ring-forest/50"
         >
-          {selected ? (
-            <CropIcon
-              code={String(selected.code)}
-              name={String(selected.name)}
-              size={24}
-            />
-          ) : (
-            <CropIcon code="" size={24} />
-          )}
-
+          <CropIcon code={selected?.code ?? ""} name={selected?.name} size={24} />
           <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink">
-            {selected ? String(selected.name) : `Cultures (${crops.length})`}
+            {selected ? selected.name : `Cultures (${items.length})`}
           </span>
-
           {selected ? (
             <span className="tabular shrink-0 font-mono text-[11.5px] font-semibold text-forest">
-              {String(selected.validated)}/{String(selected.issues)}
+              {selected.counts}
             </span>
           ) : null}
 
@@ -141,43 +144,91 @@ export function CultureSelect({
           />
         </button>
 
-        {open && coords && typeof document !== "undefined"
-          ? createPortal(
-              <ul
-                ref={menuRef}
-                role="listbox"
-                aria-label="Cultures"
-                style={{
-                  top: coords.top,
-                  left: coords.left,
-                  width: coords.width,
-                }}
-                className="fixed z-50 max-h-72 overflow-y-auto rounded-xl bg-canvas p-1.5 shadow-pop"
+        {open ? (
+          <ul
+            ref={menuRef}
+            role="listbox"
+            aria-label="Cultures"
+            className="absolute left-0 top-full z-50 mt-1.5 max-h-72 w-72 max-w-[calc(100vw-24px)] overflow-y-auto rounded-xl bg-canvas p-1.5 shadow-pop"
+          >
+            <li>
+              <button
+                type="button"
+                role="option"
+                aria-selected={!selected}
+                onClick={() => selectCrop(undefined)}
+                className={cn(
+                  "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13.5px] transition-colors",
+                  !selected
+                    ? "bg-deep font-semibold text-white"
+                    : "font-medium text-ink hover:bg-surface",
+                )}
               >
-                <li>
+                <CropIcon
+                  code=""
+                  size={28}
+                  className={
+                    !selected ? "bg-white/15 text-gold" : undefined
+                  }
+                />
+                <span className="min-w-0 flex-1 truncate">
+                  Toutes les cultures ({crops.length})
+                </span>
+                {!selected ? (
+                  <Check
+                    className="size-4 shrink-0 text-gold"
+                    aria-hidden
+                  />
+                ) : null}
+              </button>
+            </li>
+            {crops.map((c) => {
+              const code = String(c.code);
+              const active = value === code;
+              return (
+                <li key={code}>
                   <button
                     type="button"
                     role="option"
-                    aria-selected={!selected}
-                    onClick={() => selectCrop(undefined)}
+                    aria-selected={active}
+                    onClick={() => selectCrop(active ? undefined : code)}
                     className={cn(
                       "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13.5px] transition-colors",
-                      !selected
+                      active
                         ? "bg-deep font-semibold text-white"
                         : "font-medium text-ink hover:bg-surface",
                     )}
                   >
                     <CropIcon
-                      code=""
+                      code={code}
+                      name={String(c.name)}
                       size={28}
                       className={
-                        !selected ? "bg-white/15 text-gold" : undefined
+                        active ? "ring-2 ring-white/80" : undefined
                       }
                     />
                     <span className="min-w-0 flex-1 truncate">
-                      Toutes les cultures ({crops.length})
+                      {String(c.name)}
                     </span>
-                    {!selected ? (
+                    <span
+                      className={cn(
+                        "tabular shrink-0 font-mono text-[12px]",
+                        active ? "text-gold" : "text-muted",
+                      )}
+                    >
+                      {String(c.validated)}/{String(c.issues)}
+                    </span>
+                    {c.ai_supported === false ? (
+                      <span
+                        className={cn(
+                          "shrink-0 text-[11px] font-medium",
+                          active ? "text-white/75" : "text-muted",
+                        )}
+                      >
+                        hors IA
+                      </span>
+                    ) : null}
+                    {active ? (
                       <Check
                         className="size-4 shrink-0 text-gold"
                         aria-hidden
@@ -185,67 +236,10 @@ export function CultureSelect({
                     ) : null}
                   </button>
                 </li>
-
-                {crops.map((c) => {
-                  const code = String(c.code);
-                  const active = value === code;
-                  return (
-                    <li key={code}>
-                      <button
-                        type="button"
-                        role="option"
-                        aria-selected={active}
-                        onClick={() => selectCrop(active ? undefined : code)}
-                        className={cn(
-                          "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13.5px] transition-colors",
-                          active
-                            ? "bg-deep font-semibold text-white"
-                            : "font-medium text-ink hover:bg-surface",
-                        )}
-                      >
-                        <CropIcon
-                          code={code}
-                          name={String(c.name)}
-                          size={28}
-                          className={
-                            active ? "ring-2 ring-white/80" : undefined
-                          }
-                        />
-                        <span className="min-w-0 flex-1 truncate">
-                          {String(c.name)}
-                        </span>
-                        <span
-                          className={cn(
-                            "tabular shrink-0 font-mono text-[12px]",
-                            active ? "text-gold" : "text-muted",
-                          )}
-                        >
-                          {String(c.validated)}/{String(c.issues)}
-                        </span>
-                        {c.ai_supported === false ? (
-                          <span
-                            className={cn(
-                              "shrink-0 text-[11px] font-medium",
-                              active ? "text-white/75" : "text-muted",
-                            )}
-                          >
-                            hors IA
-                          </span>
-                        ) : null}
-                        {active ? (
-                          <Check
-                            className="size-4 shrink-0 text-gold"
-                            aria-hidden
-                          />
-                        ) : null}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>,
-              document.body,
-            )
-          : null}
+              );
+            })}
+          </ul>
+          ) : null}
       </div>
 
       {selected ? (
