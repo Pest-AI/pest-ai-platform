@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FileUp, FileText, Plus, XCircle } from "lucide-react";
+import { ArrowRightLeft, FileUp, FileText, History, PenLine, Plus, XCircle } from "lucide-react";
 import { useActionState, useRef, useState, useTransition } from "react";
 
 import {
@@ -19,8 +19,10 @@ import { Modal } from "@/components/ui/modal";
 
 import {
   type FormState,
+  amendContract,
   attachDocument,
   cancelContract,
+  changeOffer,
   signContract,
 } from "./actions";
 
@@ -170,6 +172,254 @@ export function SignContractDialog({
         </form>
       </FormSurface>
     </>
+  );
+}
+
+export type ContractValues = Omit<OfferOption, "name"> & {
+  id: string;
+  offer: string;
+  offer_name: string;
+  start_date: string;
+  end_date?: string | null;
+  status: string;
+};
+
+/** Modifier un contrat signé : ajouter ou retirer des services, changer limites et dates. */
+export function AmendContractDialog({
+  contract,
+  services,
+}: {
+  contract: ContractValues;
+  services: ServiceOption[];
+}) {
+  const [open, setOpen] = useState(false);
+  const [state, action, pending] = useActionState<FormState, FormData>(
+    async (prev: FormState, form: FormData) => {
+      const result = await amendContract(prev, form);
+      if (result.status === "done") setOpen(false);
+      return result;
+    },
+    { status: "idle" },
+  );
+  return (
+    <>
+      <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>
+        <PenLine aria-hidden />
+        Modifier
+      </Button>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title={`Modifier le contrat ${contract.offer_name}`}
+        description="Ajoutez ou retirez des services, changez les limites ou les dates. La formule reste la même ; chaque modification est inscrite à l'historique du contrat."
+      >
+        <form action={action} className="space-y-4 px-6 py-5">
+          <input type="hidden" name="id" value={contract.id} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="amend_start">Début</Label>
+              <Input
+                id="amend_start"
+                name="start_date"
+                type="date"
+                defaultValue={contract.start_date}
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="amend_end">Fin</Label>
+              <Input
+                id="amend_end"
+                name="end_date"
+                type="date"
+                defaultValue={contract.end_date ?? ""}
+              />
+            </div>
+          </div>
+          <LimitFields values={contract} services={services} />
+          <div className="space-y-1.5">
+            <Label htmlFor="amend_note">Motif (gardé dans l&apos;historique)</Label>
+            <Input
+              id="amend_note"
+              name="note"
+              placeholder="Par exemple : SMS ajoutés à la demande du président"
+            />
+          </div>
+          {state.status === "error" ? (
+            <Alert tone="danger">{state.message}</Alert>
+          ) : null}
+          <div className="flex justify-end gap-2 border-t border-line pt-4">
+            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+              Fermer
+            </Button>
+            <Button type="submit" disabled={pending}>
+              Enregistrer
+            </Button>
+          </div>
+        </form>
+      </Modal>
+    </>
+  );
+}
+
+/** Changer de formule : la nouvelle offre préremplit limites et services, ajustables. */
+export function ChangeOfferDialog({
+  contract,
+  offers,
+  services,
+}: {
+  contract: ContractValues;
+  offers: OfferOption[];
+  services: ServiceOption[];
+}) {
+  const [open, setOpen] = useState(false);
+  const choices = offers.filter((o) => o.id !== contract.offer);
+  const [offerId, setOfferId] = useState(choices[0]?.id ?? "");
+  const today = new Date().toISOString().slice(0, 10);
+  const upcoming = contract.start_date > today;
+  const [effective, setEffective] = useState(upcoming ? contract.start_date : today);
+  const [state, action, pending] = useActionState<FormState, FormData>(
+    async (prev: FormState, form: FormData) => {
+      const result = await changeOffer(prev, form);
+      if (result.status === "done") setOpen(false);
+      return result;
+    },
+    { status: "idle" },
+  );
+  const offer = choices.find((o) => o.id === offerId);
+  const inPlace = effective === contract.start_date;
+  const dayBefore = (() => {
+    const d = new Date(`${effective}T12:00:00`);
+    d.setDate(d.getDate() - 1);
+    return d.toLocaleDateString("fr-FR");
+  })();
+  return (
+    <>
+      <Button
+        size="sm"
+        variant="secondary"
+        onClick={() => setOpen(true)}
+        disabled={!choices.length}
+      >
+        <ArrowRightLeft aria-hidden />
+        Changer de formule
+      </Button>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title={`Changer de formule (${contract.offer_name} aujourd'hui)`}
+        description="Les limites et les services viennent de la nouvelle formule ; vous pouvez les ajuster pour cette coopérative."
+      >
+        <form action={action} className="space-y-4 px-6 py-5">
+          <input type="hidden" name="id" value={contract.id} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="new_offer">Nouvelle formule</Label>
+              <select
+                id="new_offer"
+                name="offer"
+                value={offerId}
+                onChange={(e) => setOfferId(e.target.value)}
+                className={SELECT}
+              >
+                {choices.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="effective_date">À partir du</Label>
+              <Input
+                id="effective_date"
+                name="effective_date"
+                type="date"
+                value={effective}
+                min={contract.start_date}
+                max={contract.end_date ?? undefined}
+                onChange={(e) => setEffective(e.target.value)}
+                required
+              />
+            </div>
+          </div>
+          <Alert tone="info">
+            {inPlace
+              ? "Le contrat n'a pas encore commencé : sa formule change directement."
+              : `Le contrat ${contract.offer_name} s'arrête le ${dayBefore}. Un nouveau contrat ${offer?.name ?? ""} prend le relais${contract.end_date ? ` jusqu'au ${new Date(`${contract.end_date}T12:00:00`).toLocaleDateString("fr-FR")}` : ""}, avec le même signataire. Les campagnes qui commencent à partir de cette date le suivent ; la campagne en cours reste couverte.`}
+          </Alert>
+          <div key={offerId} className="space-y-4">
+            <LimitFields values={offer} services={services} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="switch_note">Motif (gardé dans l&apos;historique)</Label>
+            <Input
+              id="switch_note"
+              name="note"
+              placeholder="Par exemple : passage au Standard pour la contre-saison"
+            />
+          </div>
+          {state.status === "error" ? (
+            <Alert tone="danger">{state.message}</Alert>
+          ) : null}
+          <div className="flex justify-end gap-2 border-t border-line pt-4">
+            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+              Fermer
+            </Button>
+            <Button type="submit" disabled={pending || !offerId}>
+              Changer de formule
+            </Button>
+          </div>
+        </form>
+      </Modal>
+    </>
+  );
+}
+
+export type ChangeRow = {
+  id: string;
+  kind: string;
+  summary: string;
+  note?: string;
+  created_at: string;
+  author: string;
+};
+
+/** Historique du contrat : modifications et changements de formule. */
+export function ContractHistory({
+  changes,
+  replaces,
+}: {
+  changes: ChangeRow[];
+  replaces?: string | null;
+}) {
+  if (!changes.length && !replaces) return null;
+  return (
+    <details className="mt-3 rounded-xl bg-surface px-3 py-2 text-[13px]">
+      <summary className="flex cursor-pointer items-center gap-1.5 font-semibold text-forest">
+        <History className="size-4" aria-hidden />
+        Historique du contrat
+        {changes.length ? ` (${changes.length})` : ""}
+      </summary>
+      <ul className="mt-2 space-y-2">
+        {replaces ? (
+          <li className="text-muted">Remplace le contrat {replaces}.</li>
+        ) : null}
+        {changes.map((c) => (
+          <li key={c.id}>
+            <p>
+              <span className="font-semibold">
+                {c.kind === "switch" ? "Changement de formule" : "Modification"}
+              </span>{" "}
+              · {new Date(c.created_at).toLocaleDateString("fr-FR")}
+              {c.author ? ` · ${c.author}` : ""}
+            </p>
+            <p className="text-muted">{c.summary}</p>
+            {c.note ? <p className="italic">« {c.note} »</p> : null}
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

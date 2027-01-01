@@ -25,6 +25,11 @@ urlpatterns = [
         name="platform-contract-cancel",
     ),
     path(
+        "platform/contracts/<uuid:pk>/change-offer/",
+        api.ContractChangeOfferView.as_view(),
+        name="platform-contract-change-offer",
+    ),
+    path(
         "platform/contracts/<uuid:pk>/document/",
         api.ContractDocumentView.as_view(),
         name="platform-contract-document",

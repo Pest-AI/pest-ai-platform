@@ -138,6 +138,14 @@ class OrganizationContract(BaseModel, Limits):
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
     cancel_reason = models.TextField(blank=True, default="")
+    replaces = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="replaced_by",
+        help_text="Contrat précédent quand la coopérative change de formule.",
+    )
 
     class Meta:
         db_table = "contracts_organization_contract"
@@ -169,3 +177,35 @@ class OrganizationContract(BaseModel, Limits):
         if self.end_date and self.end_date - day <= EXPIRING_WITHIN:
             return ContractStatus.EXPIRING
         return ContractStatus.ACTIVE
+
+
+class ContractChangeKind(models.TextChoices):
+    AMEND = "amend", "Contrat modifié"
+    SWITCH = "switch", "Changement de formule"
+
+
+class ContractChange(BaseModel):
+    """Historique d'un contrat : chaque modification (services, limites, dates) et chaque
+    changement de formule, avec qui, quand et ce qui a changé. Rien n'est effacé."""
+
+    contract = models.ForeignKey(
+        OrganizationContract, on_delete=models.PROTECT, related_name="changes"
+    )
+    kind = models.CharField(max_length=10, choices=ContractChangeKind.choices)
+    summary = models.TextField(help_text="Ce qui a changé, en une phrase lisible.")
+    before = models.JSONField(default=dict, blank=True)
+    after = models.JSONField(default=dict, blank=True)
+    note = models.TextField(blank=True, default="", help_text="Motif saisi dans la console.")
+
+    class Meta:
+        db_table = "contracts_contract_change"
+        ordering = ["-created_at"]
+        verbose_name = "changement de contrat"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(kind__in=ContractChangeKind.values), name="contract_change_kind_valid"
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["contract", "-created_at"], name="contract_change_by_contract")
+        ]

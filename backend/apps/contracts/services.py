@@ -19,6 +19,8 @@ from django.db.models import Sum
 from django.utils import timezone
 
 from apps.contracts.models import (
+    ContractChange,
+    ContractChangeKind,
     ContractStatus,
     Offer,
     OfferStatus,
@@ -116,12 +118,95 @@ def sign_contract(*, organization, offer: Offer, start_date, by, end_date=None, 
     return contract
 
 
+TRACKED = (*LIMIT_FIELDS, "start_date", "end_date", "signed_on", "signatory")
+_LABELS = {
+    "duration_seasons": "campagnes",
+    "max_producers": "producteurs",
+    "max_agents": "agents",
+    "max_hectares": "hectares",
+    "coop_can_add_producers": "ajout de producteurs par la coopérative",
+    "price_fcfa": "prix",
+    "billing_period": "facturation",
+    "start_date": "début",
+    "end_date": "fin",
+    "signed_on": "signature",
+    "signatory": "signataire",
+}
+
+
+def _plain(value):
+    if value is None:
+        return None
+    if isinstance(value, Decimal):
+        return str(value.normalize()) if value == value.to_integral() else str(value)
+    if hasattr(value, "isoformat"):
+        return value.isoformat()
+    return value
+
+
+def snapshot(contract: OrganizationContract) -> dict:
+    return {f: _plain(getattr(contract, f)) for f in TRACKED} | {"offer": contract.offer.name}
+
+
+def _service_label(code: str) -> str:
+    return Service(code).label if code in Service.values else code
+
+
+def _shown(v):
+    if v in (None, ""):
+        return "sans limite"
+    if v is True:
+        return "oui"
+    if v is False:
+        return "non"
+    return v
+
+
+def describe(before: dict, after: dict) -> str:
+    """« Services ajoutés : SMS ; producteurs : 200 → 300 », pour l'historique."""
+    parts: list[str] = []
+    if before.get("offer") != after.get("offer"):
+        parts.append(f"formule : {before.get('offer')} → {after.get('offer')}")
+    was, now = set(before.get("services") or []), set(after.get("services") or [])
+    if now - was:
+        parts.append(
+            "services ajoutés : " + ", ".join(_service_label(c) for c in sorted(now - was))
+        )
+    if was - now:
+        parts.append(
+            "services retirés : " + ", ".join(_service_label(c) for c in sorted(was - now))
+        )
+    for field, label in _LABELS.items():
+        a, b = before.get(field), after.get(field)
+        if a != b:
+            parts.append(f"{label} : {_shown(a)} → {_shown(b)}")
+    return " ; ".join(parts) or "Aucun changement."
+
+
+def _log(contract, *, kind, before, after, by, note=""):
+    return ContractChange.objects.create(
+        contract=contract,
+        kind=kind,
+        summary=describe(before, after),
+        before=before,
+        after=after,
+        note=note,
+        created_by=by,
+        updated_by=by,
+    )
+
+
 @transaction.atomic
-def update_contract(contract: OrganizationContract, *, by, **data) -> OrganizationContract:
+def update_contract(
+    contract: OrganizationContract, *, by, note: str = "", **data
+) -> OrganizationContract:
+    """Modifier un contrat signé (avenant) : services, limites, dates. Chaque modification est
+    inscrite à l'historique du contrat."""
     if contract.cancelled_at:
         raise ValidationError("Contrat annulé : signez-en un nouveau.")
     if "services" in data:
         data["services"] = clean_services(data["services"])
+    before = snapshot(contract)
     for key, value in data.items():
         setattr(contract, key, value)
     if contract.end_date and contract.end_date < contract.start_date:
@@ -129,7 +214,92 @@ def update_contract(contract: OrganizationContract, *, by, **data) -> Organizati
     contract.updated_by = by
     contract.full_clean()
     contract.save()
+    after = snapshot(contract)
+    if after != before:
+        _log(contract, kind=ContractChangeKind.AMEND, before=before, after=after, by=by, note=note)
     return contract
+
+
+@transaction.atomic
+def change_offer(
+    contract: OrganizationContract, *, offer: Offer, effective_date, by, note: str = "", **overrides
+) -> OrganizationContract:
+    """Changer de formule. Les limites et services viennent de la nouvelle offre (ajustables).
+
+    - Contrat pas encore commencé, ou changement à sa date de début : la formule change sur le
+      contrat lui-même.
+    - Sinon : le contrat s'arrête la veille et un nouveau contrat prend le relais jusqu'à la même
+      fin ; il garde le signataire et renvoie au précédent. Les campagnes qui commencent à partir
+      de la date de changement passent au nouveau contrat ; celle en cours reste sur l'ancien,
+      mais les services de la nouvelle formule s'appliquent dès la date de changement.
+    """
+    if contract.cancelled_at:
+        raise ValidationError("Contrat annulé : signez-en un nouveau.")
+    if offer.status != OfferStatus.ACTIVE:
+        raise ValidationError({"offer": "Cette offre est retirée."})
+    if offer.pk == contract.offer_id:
+        raise ValidationError({"offer": "C'est déjà la formule du contrat : modifiez-le plutôt."})
+    if effective_date < contract.start_date:
+        raise ValidationError(
+            {"effective_date": "Le changement ne peut pas précéder le début du contrat."}
+        )
+    if contract.end_date and effective_date > contract.end_date:
+        raise ValidationError(
+            {"effective_date": "Le contrat est déjà terminé à cette date : signez-en un nouveau."}
+        )
+    values = {f: getattr(offer, f) for f in LIMIT_FIELDS}
+    for key in LIMIT_FIELDS:
+        if key in overrides:
+            values[key] = overrides.pop(key)
+    values["services"] = clean_services(values["services"])
+    before = snapshot(contract)
+
+    if effective_date == contract.start_date:
+        contract.offer = offer
+        for key, value in values.items():
+            setattr(contract, key, value)
+        contract.updated_by = by
+        contract.full_clean()
+        contract.save()
+        _log(
+            contract,
+            kind=ContractChangeKind.SWITCH,
+            before=before,
+            after=snapshot(contract),
+            by=by,
+            note=note,
+        )
+        return contract
+
+    end = contract.end_date
+    contract.end_date = effective_date - timedelta(days=1)
+    contract.updated_by = by
+    contract.full_clean()
+    contract.save()
+    new = OrganizationContract(
+        organization=contract.organization,
+        offer=offer,
+        start_date=effective_date,
+        end_date=end,
+        signed_on=overrides.pop("signed_on", None) or timezone.localdate(),
+        signatory=overrides.pop("signatory", None) or contract.signatory,
+        notes=note,
+        replaces=contract,
+        created_by=by,
+        updated_by=by,
+        **values,
+    )
+    new.full_clean()
+    new.save()
+    # Les campagnes à venir suivent la nouvelle formule ; la campagne en cours reste couverte.
+    from apps.agriculture.coverage import attach_campaigns
+
+    contract.campaigns.filter(start_date__gte=effective_date).update(contract=new)
+    attach_campaigns(new)
+    after = snapshot(new)
+    _log(contract, kind=ContractChangeKind.SWITCH, before=before, after=after, by=by, note=note)
+    _log(new, kind=ContractChangeKind.SWITCH, before=before, after=after, by=by, note=note)
+    return new
 
 
 def cancel_contract(contract: OrganizationContract, *, by, reason: str) -> OrganizationContract:

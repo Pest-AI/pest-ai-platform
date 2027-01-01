@@ -19,8 +19,11 @@ import { ADMIN_NAV } from "@/lib/navigation";
 import { formatDate, organizationInitials } from "@/lib/spaces";
 
 import {
+  AmendContractDialog,
   CancelContractDialog,
+  ChangeOfferDialog,
   ContractDocument,
+  ContractHistory,
   SignContractDialog,
 } from "./contract-dialogs";
 
@@ -366,9 +369,31 @@ export default async function ContractsPage({
                               : null
                           }
                         />
+                        {["active", "expiring", "upcoming"].includes(c.status) ? (
+                          <>
+                            <AmendContractDialog
+                              contract={{ ...c, max_hectares: c.max_hectares ?? null }}
+                              services={services ?? []}
+                            />
+                            <ChangeOfferDialog
+                              contract={{ ...c, max_hectares: c.max_hectares ?? null }}
+                              offers={active.map((o) => ({
+                                ...o,
+                                max_hectares: o.max_hectares ?? null,
+                              }))}
+                              services={services ?? []}
+                            />
+                          </>
+                        ) : null}
                         <CancelContractDialog id={c.id} />
                       </span>
                     </div>
+                  ) : null}
+                  {c ? (
+                    <ContractHistory
+                      changes={c.changes}
+                      replaces={c.replaces_offer_name ? `${c.replaces_offer_name}` : null}
+                    />
                   ) : null}
                 </Card>
               );
