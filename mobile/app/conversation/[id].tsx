@@ -143,7 +143,7 @@ export default function ConversationScreen() {
               ) : null}
               {req.summary ? (
                 <View style={{ gap: 2 }}>
-                  <T style={{ fontSize: 14, fontWeight: "700", lineHeight: 20 }}>« {req.summary} »</T>
+                  <T style={{ fontSize: 14, fontWeight: "600", lineHeight: 20 }}>« {req.summary} »</T>
                   <T style={styles.meta}>Résumé en français du message vocal</T>
                 </View>
               ) : null}
@@ -172,7 +172,7 @@ export default function ConversationScreen() {
             {!open ? (
               <View style={styles.doneNote}>
                 <Check size={18} color={colors.success} />
-                <T style={{ flex: 1, fontWeight: "700", color: colors.success }}>Réponse envoyée au producteur.</T>
+                <T style={{ flex: 1, fontWeight: "600", color: colors.success }}>Réponse envoyée au producteur.</T>
               </View>
             ) : null}
           </>
@@ -249,16 +249,16 @@ export default function ConversationScreen() {
 }
 
 const styles = StyleSheet.create({
-  day: { textAlign: "center", fontSize: 12, fontWeight: "700", color: colors.muted, textTransform: "capitalize" },
+  day: { textAlign: "center", fontSize: 12, fontWeight: "600", color: colors.muted, textTransform: "capitalize" },
   bubble: { maxWidth: "88%", padding: 12, gap: 8 },
   theirs: { alignSelf: "flex-start", backgroundColor: colors.canvas, borderRadius: 22, borderBottomLeftRadius: 6 },
   mine: { alignSelf: "flex-end", backgroundColor: colors.forest, borderRadius: 22, borderBottomRightRadius: 6, minWidth: "60%" },
-  msg: { fontSize: 15, fontWeight: "700", lineHeight: 21 },
-  meta: { fontSize: 11, fontWeight: "700", color: colors.muted },
+  msg: { fontSize: 15, fontWeight: "600", lineHeight: 21 },
+  meta: { fontSize: 11, fontWeight: "600", color: colors.muted },
   doneNote: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.brand50, borderRadius: radius.lg, padding: 12 },
   composer: { backgroundColor: colors.surface, paddingHorizontal: 12, paddingTop: 10, gap: 10, borderTopWidth: 1, borderTopColor: colors.line },
   chip: { height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: colors.canvas, flexDirection: "row", alignItems: "center", gap: 6, maxWidth: 260 },
-  chipText: { fontSize: 13, fontWeight: "700", color: colors.forest },
+  chipText: { fontSize: 13, fontWeight: "600", color: colors.forest },
   bar: { flexDirection: "row", alignItems: "flex-end", gap: 8, backgroundColor: colors.canvas, borderRadius: 24, padding: 6, paddingLeft: 16 },
   input: { flex: 1, minHeight: 44, maxHeight: 120, fontSize: 15, color: colors.ink, paddingVertical: 12 },
   round: { width: 50, height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center" },

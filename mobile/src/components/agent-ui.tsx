@@ -5,7 +5,8 @@
  */
 import type { LucideIcon } from "lucide-react-native";
 import { ChevronLeft } from "lucide-react-native";
-import type * as React from "react";
+import * as React from "react";
+import { createContext, useContext } from "react";
 import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -26,13 +27,88 @@ export const TONES: Record<Tone, { fg: string; bg: string }> = {
   neutral: { fg: colors.muted, bg: colors.subtle },
 };
 
-/** Bande verte en haut de l'écran, arrondie en bas ; le contenu passe par-dessus. */
-export function GreenBand({ children, style, bottom = 28 }: { children?: React.ReactNode; style?: ViewStyle; bottom?: number }) {
+/**
+ * Haut des écrans (règle 2027) :
+ * - écrans de la barre du bas (`main`) : bande verte arrondie, le contenu passe par-dessus ;
+ * - écrans ouverts depuis un autre : en-tête clair (boutons ronds blancs, titre centré), puis le
+ *   reste de la bande (chiffres, étape, pastilles…) dans une carte verte. Sans autre contenu que le
+ *   titre, pas de carte.
+ */
+export function GreenBand({ children, style, bottom = 28, main = false }: { children?: React.ReactNode; style?: ViewStyle; bottom?: number; main?: boolean }) {
   const insets = useSafeAreaInsets();
+  if (main) {
+    return (
+      <View style={[styles.band, { paddingTop: insets.top + 18, paddingBottom: bottom }, style]}>
+        <StatusLight />
+        {children}
+      </View>
+    );
+  }
+  const head = findTitle(children);
+  const content = hasContent(children);
   return (
-    <View style={[styles.band, { paddingTop: insets.top + 18, paddingBottom: bottom }, style]}>
-      <StatusLight />
-      {children}
+    <View style={{ paddingTop: insets.top + 12, paddingBottom: content ? 4 : 0 }}>
+      {head ? <LightHeader {...head} /> : null}
+      {content ? (
+        <BandMode.Provider value="card">
+          <View style={[styles.heroCard, style]}>{children}</View>
+        </BandMode.Provider>
+      ) : null}
+    </View>
+  );
+}
+
+type TitleProps = { title: string; subtitle?: string; onBack?: () => void; right?: React.ReactNode };
+
+/** Où l'on dessine : dans la carte verte (le titre est déjà en haut), dans l'en-tête clair, ou ailleurs. */
+const BandMode = createContext<"card" | "header" | null>(null);
+
+function findTitle(children: React.ReactNode): TitleProps | null {
+  let found: TitleProps | null = null;
+  React.Children.forEach(children, (c) => {
+    if (found || !React.isValidElement(c)) return;
+    const el = c as React.ReactElement<{ children?: React.ReactNode }>;
+    if (el.type === BandTitle) found = el.props as unknown as TitleProps;
+    else if (el.type === View || el.type === React.Fragment) found = findTitle(el.props.children);
+  });
+  return found;
+}
+
+/** Vrai s'il reste autre chose que le titre (dans les vues qui l'enveloppent). */
+function hasContent(children: React.ReactNode): boolean {
+  let any = false;
+  React.Children.forEach(children, (c) => {
+    if (any || c === null || c === undefined || typeof c === "boolean") return;
+    if (!React.isValidElement(c)) {
+      any = true;
+      return;
+    }
+    const el = c as React.ReactElement<{ children?: React.ReactNode }>;
+    if (el.type === BandTitle) return;
+    if (el.type === View || el.type === React.Fragment) any = hasContent(el.props.children);
+    else any = true;
+  });
+  return any;
+}
+
+/** En-tête clair : retour et actions en boutons ronds blancs, titre au centre. */
+function LightHeader({ title, subtitle, onBack, right }: TitleProps) {
+  return (
+    <View style={styles.lightRow}>
+      <View style={styles.side}>{onBack ? <RoundButton Icon={ChevronLeft} label="Retour" onPress={onBack} light /> : null}</View>
+      <View style={{ flex: 1, minWidth: 0, alignItems: "center" }}>
+        <T accessibilityRole="header" style={styles.lightTitle} numberOfLines={1}>
+          {title}
+        </T>
+        {subtitle ? (
+          <T style={styles.lightSubtitle} numberOfLines={1}>
+            {subtitle}
+          </T>
+        ) : null}
+      </View>
+      <View style={[styles.side, { alignItems: "flex-end" }]}>
+        <BandMode.Provider value="header">{right}</BandMode.Provider>
+      </View>
     </View>
   );
 }
@@ -53,6 +129,7 @@ export function BandTitle({
   onBack?: () => void;
   right?: React.ReactNode;
 }) {
+  if (useContext(BandMode) === "card") return null;
   return (
     <View style={styles.titleRow}>
       {onBack ? <RoundButton Icon={ChevronLeft} label="Retour" onPress={onBack} /> : null}
@@ -78,23 +155,27 @@ export function RoundButton({
   onPress,
   dot,
   gold,
+  light: lightProp,
 }: {
   Icon: LucideIcon;
   label: string;
   onPress: () => void;
   dot?: boolean;
   gold?: boolean;
+  light?: boolean;
 }) {
+  const mode = useContext(BandMode);
+  const light = lightProp || mode === "header";
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={6}
-      style={({ pressed }) => [styles.round, gold && { backgroundColor: colors.gold }, pressed && { opacity: 0.8 }]}
+      style={({ pressed }) => [styles.round, light && styles.roundLight, gold && { backgroundColor: colors.gold }, pressed && { opacity: 0.8 }]}
     >
-      <Icon size={22} color={gold ? colors.night : "#fff"} strokeWidth={2.1} />
-      {dot ? <View style={styles.roundDot} /> : null}
+      <Icon size={22} color={gold || light ? colors.night : "#fff"} strokeWidth={2.1} />
+      {dot ? <View style={[styles.roundDot, light && { borderColor: colors.canvas }]} /> : null}
     </Pressable>
   );
 }
@@ -224,6 +305,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  lightRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 18, paddingBottom: 12, width: "100%", maxWidth: 760, alignSelf: "center" },
+  side: { minWidth: 44, flexDirection: "row", gap: 8 },
+  lightTitle: { fontSize: 20, fontWeight: "500", color: colors.night },
+  lightSubtitle: { fontSize: 13, color: colors.muted, marginTop: 1 },
+  roundLight: { backgroundColor: colors.canvas, ...shadow.card },
+  heroCard: { backgroundColor: colors.forest, borderRadius: radius.xl, marginHorizontal: 18, padding: 16, width: "auto", maxWidth: 724, alignSelf: "stretch" },
   title: bandTitleStyle,
   subtitle: bandSubtitleStyle,
   round: {

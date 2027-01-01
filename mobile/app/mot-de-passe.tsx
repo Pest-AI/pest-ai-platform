@@ -66,7 +66,7 @@ export default function PasswordScreen() {
           <BandTitle title="Mot de passe" subtitle="Connexion sans code PIN" onBack={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
         </View>
       </GreenBand>
-      <View style={[formColumn, { paddingHorizontal: 20, marginTop: -32, gap: 16 }]}>
+      <View style={[formColumn, { paddingHorizontal: 20, marginTop: 14, gap: 16 }]}>
         {done ? (
           <SheetCard style={{ alignItems: "center" }}>
             <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" }}>

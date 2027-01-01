@@ -462,7 +462,7 @@ export default function ParcelsHome() {
   // ── Liste (téléphone) ou liste et carte côte à côte (tablette) ─────────────
   const header = (
     <View>
-      <GreenBand bottom={44}>
+      <GreenBand bottom={44} main>
         <View style={[pageColumn, { width: "100%" }]}>
           <BandTitle
             title="Parcelles"

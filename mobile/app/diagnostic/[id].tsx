@@ -185,10 +185,10 @@ export default function DiagnosticScreen() {
 
             {!queued && check?.status === "mismatch" && pending ? (
               <Panel style={{ gap: 12, borderWidth: 2, borderColor: colors.gold }}>
-                <T style={{ fontSize: 17, fontWeight: "700" }}>Quelle est cette plante ?</T>
+                <T style={{ fontSize: 17, fontWeight: "600" }}>Quelle est cette plante ?</T>
                 <T style={{ lineHeight: 21 }}>
-                  La photo semble montrer <T style={{ fontWeight: "700" }}>{(check.detected_crop ?? "une autre plante").toLowerCase()}</T>, mais la
-                  parcelle est en <T style={{ fontWeight: "700" }}>{(check.declared_crop ?? "—").toLowerCase()}</T>.
+                  La photo semble montrer <T style={{ fontWeight: "600" }}>{(check.detected_crop ?? "une autre plante").toLowerCase()}</T>, mais la
+                  parcelle est en <T style={{ fontWeight: "600" }}>{(check.declared_crop ?? "—").toLowerCase()}</T>.
                 </T>
                 {check.detected_crop ? (
                   <Button
@@ -221,10 +221,10 @@ export default function DiagnosticScreen() {
                   <Panel key={p.id} style={{ gap: 2, paddingVertical: 8 }}>
                     <View style={styles.cardHead}>
                       <Package size={20} color={colors.forest} />
-                      <T style={{ fontSize: 16, fontWeight: "700", flex: 1 }}>Produit homologué</T>
+                      <T style={{ fontSize: 16, fontWeight: "600", flex: 1 }}>Produit homologué</T>
                     </View>
-                    <T style={{ fontSize: 19, fontWeight: "700" }}>{p.name}</T>
-                    <T style={{ fontSize: 13, fontWeight: "700", color: colors.muted, marginBottom: 6 }}>
+                    <T style={{ fontSize: 19, fontWeight: "600" }}>{p.name}</T>
+                    <T style={{ fontSize: 13, fontWeight: "600", color: colors.muted, marginBottom: 6 }}>
                       {[p.active_ingredients, p.registration_number ? `Homologation ${p.registration_number}` : null].filter(Boolean).join(" · ")}
                     </T>
                     <KeyValue label="Dose" value={p.dose} first />
@@ -245,7 +245,7 @@ export default function DiagnosticScreen() {
                     ).map(([Icon, label]) => (
                       <View key={label} style={styles.ppeItem}>
                         <Icon size={20} color={colors.danger} strokeWidth={2.2} />
-                        <T style={{ fontSize: 11, fontWeight: "700", color: colors.danger }}>{label}</T>
+                        <T style={{ fontSize: 11, fontWeight: "600", color: colors.danger }}>{label}</T>
                       </View>
                     ))}
                   </View>
@@ -254,7 +254,7 @@ export default function DiagnosticScreen() {
                   <Panel style={{ paddingVertical: 4 }}>
                     <View style={[styles.cardHead, { height: 46 }]}>
                       <ClipboardCheck size={20} color={colors.forest} />
-                      <T style={{ fontSize: 16, fontWeight: "700", flex: 1 }}>Avec le traitement</T>
+                      <T style={{ fontSize: 16, fontWeight: "600", flex: 1 }}>Avec le traitement</T>
                     </View>
                     {[...gestures(d.advice), ...gestures(protocol?.cultural_control)].map((g, i) => (
                       <GestureRow key={`${i}-${g}`} text={g} Icon={Check} first={i === 0} />
@@ -273,7 +273,7 @@ export default function DiagnosticScreen() {
               </>
             ) : d.status === "rejected" ? (
               <Panel style={{ gap: 8 }}>
-                <T style={{ fontWeight: "700" }}>Pas de diagnostic possible</T>
+                <T style={{ fontWeight: "600" }}>Pas de diagnostic possible</T>
                 <T style={{ lineHeight: 21 }}>{d.advice}</T>
               </Panel>
             ) : d.provisional ? (
@@ -281,7 +281,7 @@ export default function DiagnosticScreen() {
                 <Panel style={{ paddingVertical: 4 }}>
                   <View style={[styles.cardHead, { height: 46 }]}>
                     <ShieldCheck size={20} color={colors.forest} />
-                    <T style={{ fontSize: 16, fontWeight: "700", flex: 1 }}>À faire tout de suite</T>
+                    <T style={{ fontSize: 16, fontWeight: "600", flex: 1 }}>À faire tout de suite</T>
                     <Pill label="Sans produit" tone="success" />
                   </View>
                   {gestures(d.provisional.advice).map((g, i) => (
@@ -293,8 +293,8 @@ export default function DiagnosticScreen() {
                     <Package size={22} color={colors.warning} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <T style={{ fontSize: 15, fontWeight: "700" }}>Produit et dose</T>
-                    <T style={{ fontSize: 13, fontWeight: "700", color: colors.warning }}>L&apos;agronome valide et précise le traitement</T>
+                    <T style={{ fontSize: 15, fontWeight: "600" }}>Produit et dose</T>
+                    <T style={{ fontSize: 13, fontWeight: "600", color: colors.warning }}>L&apos;agronome valide et précise le traitement</T>
                   </View>
                   <Clock size={22} color={colors.warning} />
                 </View>
@@ -305,7 +305,7 @@ export default function DiagnosticScreen() {
                   <Panel style={{ paddingVertical: 4 }}>
                     <View style={[styles.cardHead, { height: 46 }]}>
                       <ScanEye size={20} color={colors.forest} />
-                      <T style={{ fontSize: 16, fontWeight: "700", flex: 1 }}>Pistes de l&apos;IA</T>
+                      <T style={{ fontSize: 16, fontWeight: "600", flex: 1 }}>Pistes de l&apos;IA</T>
                     </View>
                     {ai.candidates.map((c, i) => (
                       <CandidateBar key={c.name} name={c.name} value={c.confidence} first={i === 0} />
@@ -315,7 +315,7 @@ export default function DiagnosticScreen() {
                 {d.precaution ? <PrecautionCard precaution={d.precaution} /> : null}
                 <View style={styles.notice}>
                   <ShieldCheck size={20} color={colors.forest} />
-                  <T style={{ flex: 1, fontWeight: "700", lineHeight: 20 }}>
+                  <T style={{ flex: 1, fontWeight: "600", lineHeight: 20 }}>
                     {d.waiting_label || "En cours d'examen par un agronome."} Aucun produit avant sa réponse.
                   </T>
                 </View>
@@ -336,8 +336,8 @@ export default function DiagnosticScreen() {
 function KeyValue({ label, value, first }: { label: string; value: string; first?: boolean }) {
   return (
     <View style={[styles.kv, !first && { borderTopWidth: 1, borderTopColor: colors.line }]}>
-      <T style={{ color: colors.muted, fontWeight: "700", fontSize: 14 }}>{label}</T>
-      <T style={{ fontWeight: "700", fontSize: 15, flexShrink: 1, textAlign: "right" }}>{value}</T>
+      <T style={{ color: colors.muted, fontWeight: "600", fontSize: 14 }}>{label}</T>
+      <T style={{ fontWeight: "600", fontSize: 15, flexShrink: 1, textAlign: "right" }}>{value}</T>
     </View>
   );
 }
@@ -346,7 +346,7 @@ function Line({ label, value }: { label: string; value?: string | null }) {
   if (!value) return null;
   return (
     <View style={{ gap: 2 }}>
-      <T style={{ fontSize: 12, fontWeight: "700", color: colors.muted }}>
+      <T style={{ fontSize: 12, fontWeight: "600", color: colors.muted }}>
         {label}
       </T>
       <T style={{ lineHeight: 21 }}>{value}</T>
@@ -356,7 +356,7 @@ function Line({ label, value }: { label: string; value?: string | null }) {
 
 const styles = StyleSheet.create({
   hero: { flexDirection: "row", alignItems: "center", gap: 16, marginTop: 16 },
-  heroTitle: { color: "#fff", fontSize: 24, fontWeight: "700", lineHeight: 29 },
+  heroTitle: { color: "#fff", fontSize: 24, fontWeight: "600", lineHeight: 29 },
   verified: { width: 72, height: 72, borderRadius: 24, backgroundColor: "#7FD18A", alignItems: "center", justifyContent: "center" },
   cardHead: { flexDirection: "row", alignItems: "center", gap: 8 },
   kv: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12, minHeight: 46 },

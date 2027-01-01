@@ -248,13 +248,13 @@ export default function CycleItineraryScreen() {
             <SheetCard>
               <View style={{ flexDirection: "row", gap: 12, alignItems: "flex-start" }}>
                 <View style={[styles.bigNum, cur.step.state === "late" && { backgroundColor: colors.danger }]}>
-                  <T style={{ color: cur.step.state === "late" ? "#fff" : colors.night, fontSize: 20, fontWeight: "700" }}>{cur.index + 1}</T>
+                  <T style={{ color: cur.step.state === "late" ? "#fff" : colors.night, fontSize: 20, fontWeight: "600" }}>{cur.index + 1}</T>
                 </View>
                 <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
                   <T style={{ color: colors.muted, fontSize: 13 }}>
                     Étape {cur.index + 1} sur {total} · en cours
                   </T>
-                  <T style={{ fontSize: 21, fontWeight: "700", lineHeight: 26 }} accessibilityRole="header">
+                  <T style={{ fontSize: 21, fontWeight: "600", lineHeight: 26 }} accessibilityRole="header">
                     {cur.step.title}
                   </T>
                   <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
@@ -333,7 +333,7 @@ export default function CycleItineraryScreen() {
             <SheetCard>
               <View style={{ alignItems: "center", gap: 8, paddingVertical: 6 }}>
                 <PartyPopper size={36} color={colors.forest} />
-                <T style={{ fontSize: 19, fontWeight: "700" }}>Itinéraire terminé</T>
+                <T style={{ fontSize: 19, fontWeight: "600" }}>Itinéraire terminé</T>
                 <T style={{ color: colors.muted, textAlign: "center" }}>Toutes les étapes sont fermées pour ce cycle.</T>
               </View>
             </SheetCard>
@@ -372,7 +372,7 @@ export default function CycleItineraryScreen() {
                     >
                       {st.state === "done" ? <Check size={15} color="#fff" strokeWidth={3} /> : null}
                       {st.state === "skipped" ? <CircleSlash size={14} color="#fff" /> : null}
-                      {isCur ? <T style={{ fontSize: 13, fontWeight: "700", color: st.state === "late" ? "#fff" : colors.night }}>{i + 1}</T> : null}
+                      {isCur ? <T style={{ fontSize: 13, fontWeight: "600", color: st.state === "late" ? "#fff" : colors.night }}>{i + 1}</T> : null}
                       {locked ? <Lock size={13} color={colors.muted} /> : null}
                     </View>
                     <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
@@ -411,7 +411,7 @@ export default function CycleItineraryScreen() {
             <View style={[styles.sheet, { paddingBottom: insets.bottom + 24 }]} accessibilityViewIsModal>
               <View style={styles.grip} />
               <ScrollView contentContainerStyle={{ gap: 12 }}>
-                <T style={{ fontSize: 20, fontWeight: "700" }}>{detail.title}</T>
+                <T style={{ fontSize: 20, fontWeight: "600" }}>{detail.title}</T>
                 <T style={{ color: colors.muted }}>
                   {closedLine(detail)}
                   {detail.fromCycle ? " · date enregistrée sur le cycle" : ""}

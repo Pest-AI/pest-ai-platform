@@ -86,14 +86,14 @@ export default function DiagnosticsScreen() {
           <BandTitle title="Diagnostics" onBack={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
         </View>
       </GreenBand>
-      <View style={[formColumn, { paddingHorizontal: 20, marginTop: -32, gap: 10 }]}>
+      <View style={[formColumn, { paddingHorizontal: 20, marginTop: 14, gap: 10 }]}>
         <Pressable
           onPress={() => router.push("/diagnostic/nouveau")}
           accessibilityRole="button"
           style={({ pressed }) => [styles.cta, pressed && { transform: [{ scale: 0.99 }] }]}
         >
           <Camera size={26} color={colors.night} strokeWidth={2} />
-          <T style={{ flex: 1, fontSize: 17, fontWeight: "700", color: colors.night }}>Nouveau diagnostic</T>
+          <T style={{ flex: 1, fontSize: 17, fontWeight: "600", color: colors.night }}>Nouveau diagnostic</T>
           <ChevronRight size={22} color={colors.night} />
         </Pressable>
         {waiting ? (
@@ -104,7 +104,7 @@ export default function DiagnosticsScreen() {
         {offline ? <Alert tone="info">Hors ligne : dernière liste enregistrée sur le téléphone.</Alert> : null}
         {error ? <Alert tone="info">{error}</Alert> : null}
         {rows && rows.length === 0 ? (
-          <T style={{ color: colors.muted, textAlign: "center", marginTop: 24, fontWeight: "700" }}>
+          <T style={{ color: colors.muted, textAlign: "center", marginTop: 24, fontWeight: "600" }}>
             Aucune demande pour l&apos;instant. Photographiez une plante malade pour commencer.
           </T>
         ) : null}
@@ -122,10 +122,10 @@ export default function DiagnosticsScreen() {
             >
               <IconBox Icon={d.status === "validated" ? ShieldCheck : d.provisional ? Sprout : Hourglass} tone={tone === "neutral" ? "neutral" : tone} size={52} />
               <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
-                <T style={{ fontWeight: "700", fontSize: 16 }} numberOfLines={1}>
+                <T style={{ fontWeight: "600", fontSize: 16 }} numberOfLines={1}>
                   {d.status === "validated" && d.issue ? d.issue.name_fr : d.provisional ? `${d.provisional.issue} probable` : (d.crop ?? "Culture non précisée")}
                 </T>
-                <T style={{ color: colors.muted, fontWeight: "700", fontSize: 13 }} numberOfLines={1}>
+                <T style={{ color: colors.muted, fontWeight: "600", fontSize: 13 }} numberOfLines={1}>
                   {[d.parcel.local_name || d.parcel.agroid, d.crop, new Date(d.created_at).toLocaleDateString("fr-FR")].filter(Boolean).join(" · ")}
                 </T>
               </View>
