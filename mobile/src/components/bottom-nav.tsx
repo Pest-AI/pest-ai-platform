@@ -2,10 +2,7 @@ import { usePathname, useRouter } from "expo-router";
 import {
   CalendarDays,
   Camera,
-  ChevronRight,
-  ClipboardCheck,
   CloudUpload,
-  Footprints,
   House,
   Inbox,
   ListChecks,
@@ -13,25 +10,23 @@ import {
   MessageCircle,
   Plus,
   QrCode,
-  ScanLine,
   Sprout,
-  UserCheck,
-  Scale,
-  UserPlus,
   Users,
   X,
 } from "lucide-react-native";
+import type * as React from "react";
 import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { FieldArt, ShortcutArt, StepArt } from "@/components/home-art";
 import { T } from "@/components/ui";
 import { api } from "@/lib/client";
 import { cachedGet } from "@/lib/offline-cache";
 import { useOutbox } from "@/lib/outbox";
 import { useSession } from "@/lib/session";
 import type { WorkspaceContext } from "@/lib/types";
-import { colors, radius } from "@/theme";
+import { colors, radius, shadow } from "@/theme";
 import { ENROL_ROUTE, visitRoute } from "@/lib/routes";
 import { ModalFrame } from "@/components/app-frame";
 
@@ -197,7 +192,7 @@ function AgentBar({ pathname, bottom, badge, danger }: { pathname: string; botto
   );
 }
 
-type Choice = { key: string; Icon: typeof Plus; label: string; hint: string; go: () => void; need?: string[] };
+type Choice = { key: string; art: React.ReactNode; label: string; hint: string; go: () => void; need?: string[] };
 
 /**
  * Menu « Nouveau » (V2) : une seule entrée pour tout ce que l'agent crée sur le terrain. Les choix
@@ -219,16 +214,16 @@ export function NewSheet({ open, onClose }: { open: boolean; onClose: () => void
     router.push(href);
   };
   const main: Choice[] = [
-    { key: "visit", Icon: ClipboardCheck, label: "Nouvelle visite", hint: "Choisir la parcelle, puis remplir la fiche", go: go(visitRoute()), need: ["visits.create"] },
-    { key: "prod", Icon: UserPlus, label: "Enrôler un producteur", hint: "Identité, accord, carte QR", go: go("/producteurs/nouveau"), need: ["producers.create"] },
-    { key: "parc", Icon: Footprints, label: "Enrôler une parcelle", hint: "Faire le tour du champ au GPS", go: go(ENROL_ROUTE), need: ["parcels.create"] },
-    { key: "diag", Icon: Camera, label: "Diagnostic photo", hint: "Photographier une feuille malade", go: go("/diagnostic/nouveau"), need: ["diagnostics.request"] },
+    { key: "visit", art: <ShortcutArt kind="visit" size={52} />, label: "Nouvelle visite", hint: "Choisir la parcelle, remplir la fiche", go: go(visitRoute()), need: ["visits.create"] },
+    { key: "parc", art: <FieldArt kind="units" size={52} />, label: "Enrôler une parcelle", hint: "Tour du champ au GPS, AgroID", go: go(ENROL_ROUTE), need: ["parcels.create"] },
+    { key: "prod", art: <ShortcutArt kind="enrol" size={52} />, label: "Enrôler un producteur", hint: "Identité et accord", go: go("/producteurs/nouveau"), need: ["producers.create"] },
+    { key: "diag", art: <ShortcutArt kind="diag" size={52} />, label: "Diagnostic photo", hint: "Photographier une plante malade", go: go("/diagnostic/nouveau"), need: ["diagnostics.request"] },
   ];
   const more: Choice[] = [
-    { key: "scan", Icon: ScanLine, label: "Scanner", hint: "", go: go("/scanner"), need: ["parcels.view"] },
-    { key: "reen", Icon: UserCheck, label: "Ré-enrôlement", hint: "", go: go("/reenrolement"), need: ["producers.create"] },
-    { key: "iti", Icon: ListChecks, label: "Itinéraires", hint: "", go: go("/itineraire"), need: ["crop_cycles.manage"] },
-    { key: "pes", Icon: Scale, label: "Pesée", hint: "", go: go("/pesee"), need: ["crop_cycles.manage"] },
+    { key: "scan", art: <StepArt kind="scan" size={34} />, label: "Scanner", hint: "Lire un QR AgroID", go: go("/scanner"), need: ["parcels.view"] },
+    { key: "reen", art: <FieldArt kind="farmer" size={34} />, label: "Ré-enrôler", hint: "Mettre à jour un producteur", go: go("/reenrolement"), need: ["producers.create"] },
+    { key: "iti", art: <FieldArt kind="route" size={34} />, label: "Itinéraires", hint: "Cocher les étapes", go: go("/itineraire"), need: ["crop_cycles.manage"] },
+    { key: "pes", art: <FieldArt kind="weigh" size={34} />, label: "Pesée", hint: "Peser une récolte", go: go("/pesee"), need: ["crop_cycles.manage"] },
   ];
   const allowed = (c: Choice) => !perms || !c.need || c.need.some((n) => perms.includes(n));
   return (
@@ -237,41 +232,50 @@ export function NewSheet({ open, onClose }: { open: boolean; onClose: () => void
       <Pressable style={styles.dim} onPress={onClose} accessibilityRole="button" accessibilityLabel="Fermer le menu" />
       <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]} accessibilityViewIsModal>
         <View style={styles.handle} />
-        <T style={styles.sheetTitle} accessibilityRole="header">
-          Que voulez-vous faire ?
-        </T>
-        <ScrollView contentContainerStyle={{ gap: 10 }} bounces={false}>
-          {main.filter(allowed).map((c, i) => (
-            <Pressable
-              key={c.key}
-              onPress={c.go}
-              accessibilityRole="button"
-              accessibilityLabel={`${c.label}. ${c.hint}`}
-              style={({ pressed }) => [styles.choice, i === 0 && styles.choiceFirst, pressed && { opacity: 0.85 }]}
-            >
-              <View style={[styles.choiceIcon, i === 0 && { backgroundColor: colors.forest }]}>
-                <c.Icon size={24} color={i === 0 ? "#fff" : colors.forest} strokeWidth={2.2} />
-              </View>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <T style={{ fontSize: 16, fontWeight: "600" }}>{c.label}</T>
-                <T style={{ fontSize: 13, color: colors.muted }}>{c.hint}</T>
-              </View>
-              <ChevronRight size={20} color={NAV_IDLE} />
-            </Pressable>
-          ))}
-          <View style={styles.moreRow}>
-            {more.filter(allowed).map((c) => (
-              <Pressable key={c.key} onPress={c.go} accessibilityRole="button" style={({ pressed }) => [styles.more, pressed && { opacity: 0.85 }]}>
-                <c.Icon size={18} color={colors.forest} strokeWidth={2.2} />
-                <T style={{ fontSize: 14, fontWeight: "600", color: colors.forest }}>{c.label}</T>
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+          <T style={[styles.sheetTitle, { flex: 1 }]} accessibilityRole="header">
+            Que voulez-vous faire ?
+          </T>
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Fermer" hitSlop={10} style={styles.closeRound}>
+            <X size={20} color={colors.ink} strokeWidth={2.2} />
+          </Pressable>
+        </View>
+        <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 4 }} bounces={false}>
+          <View style={styles.grid}>
+            {main.filter(allowed).map((c) => (
+              <Pressable
+                key={c.key}
+                onPress={c.go}
+                accessibilityRole="button"
+                accessibilityLabel={`${c.label}. ${c.hint}`}
+                style={({ pressed }) => [styles.tileBig, pressed && { transform: [{ scale: 0.98 }], opacity: 0.9 }]}
+              >
+                {c.art}
+                <T style={{ fontSize: 16, fontWeight: "600", textAlign: "center" }} numberOfLines={2}>
+                  {c.label}
+                </T>
+                <T style={{ fontSize: 13, color: colors.muted, textAlign: "center" }} numberOfLines={2}>
+                  {c.hint}
+                </T>
               </Pressable>
             ))}
           </View>
+          {more.filter(allowed).length ? (
+            <>
+              <T style={{ fontSize: 14, color: colors.muted }}>Autres actions</T>
+              <View style={styles.moreRow}>
+                {more.filter(allowed).map((c) => (
+                  <Pressable key={c.key} onPress={c.go} accessibilityRole="button" accessibilityLabel={`${c.label}. ${c.hint}`} style={({ pressed }) => [styles.more, pressed && { opacity: 0.85 }]}>
+                    {c.art}
+                    <T style={{ fontSize: 13, fontWeight: "500", textAlign: "center" }} numberOfLines={1}>
+                      {c.label}
+                    </T>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          ) : null}
         </ScrollView>
-        <Pressable onPress={onClose} accessibilityRole="button" style={({ pressed }) => [styles.close, pressed && { opacity: 0.9 }]}>
-          <X size={20} color="#fff" strokeWidth={2.4} />
-          <T style={{ color: "#fff", fontSize: 16, fontWeight: "600" }}>Fermer</T>
-        </Pressable>
       </View>
       </ModalFrame>
     </Modal>
@@ -307,14 +311,17 @@ const styles = StyleSheet.create({
   badge: { position: "absolute", top: -4, right: 6, minWidth: 19, height: 19, borderRadius: 10, paddingHorizontal: 4, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.canvas },
   badgeText: { fontSize: 10, fontWeight: "700" },
   dim: { flex: 1, backgroundColor: "rgba(12,20,8,0.55)" },
-  sheet: { position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "88%", backgroundColor: colors.canvas, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 20, paddingTop: 12, gap: 12 },
+  sheet: { position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "90%", backgroundColor: colors.surface, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 20, paddingTop: 12, gap: 14 },
+  closeRound: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center", ...shadow.card },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  tileBig: { flexBasis: "47%", flexGrow: 1, minHeight: 168, borderRadius: 24, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center", gap: 6, padding: 14, ...shadow.card },
   handle: { width: 44, height: 5, borderRadius: 3, backgroundColor: colors.line, alignSelf: "center" },
-  sheetTitle: { fontSize: 20, fontWeight: "600" },
+  sheetTitle: { fontSize: 22, fontWeight: "600" },
   choice: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 72, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 12, backgroundColor: colors.canvas },
   choiceFirst: { backgroundColor: colors.brand50, borderColor: colors.lime },
   choiceIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
-  moreRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingTop: 2 },
-  more: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.line },
+  moreRow: { flexDirection: "row", gap: 10 },
+  more: { flex: 1, minWidth: 0, alignItems: "center", gap: 6, paddingVertical: 12, paddingHorizontal: 4, borderRadius: 20, backgroundColor: colors.canvas, ...shadow.card },
   close: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 56, borderRadius: 18, backgroundColor: colors.night },
   brand: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 6, marginBottom: 8 },
   logo: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.forest, alignItems: "center", justifyContent: "center" },
