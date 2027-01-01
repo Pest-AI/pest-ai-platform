@@ -1,11 +1,11 @@
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
-import { Bell, ChevronLeft, ChevronRight, ShieldCheck, Volume2 } from "lucide-react-native";
+import { Bell, ChevronRight, ShieldCheck, Volume2 } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { RoundButton, bandTitleStyle } from "@/components/agent-ui";
 import { FieldArt, type FieldArtKind, ShortcutArt } from "@/components/home-art";
+import { PageHeader } from "@/components/producer-ui";
 import { Alert, T } from "@/components/ui";
 import { canPlayAudio, useAdviceAudio } from "@/lib/advice-audio";
 import { api } from "@/lib/client";
@@ -67,16 +67,9 @@ export default function AlertsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-        <View style={[styles.band, { paddingTop: insets.top + 18 }]}>
-          <View style={[formColumn, { flexDirection: "row", alignItems: "center", gap: 12 }]}>
-            <RoundButton Icon={ChevronLeft} label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
-            <T style={[bandTitleStyle, { flex: 1 }]} numberOfLines={1} accessibilityRole="header">
-              Alertes
-            </T>
-          </View>
-        </View>
+        <PageHeader title="Alertes" right={null} />
 
-        <View style={[formColumn, { paddingHorizontal: 18, marginTop: -40, gap: 12 }]}>
+        <View style={[formColumn, { paddingHorizontal: 18, gap: 12 }]}>
           {audio.error ? <Alert>{audio.error}</Alert> : null}
           {rows === null ? (
             <ActivityIndicator color={colors.forest} style={{ marginTop: 60 }} />
@@ -90,7 +83,7 @@ export default function AlertsScreen() {
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                      <T style={{ fontSize: 17, fontWeight: "600", flexShrink: 1 }} numberOfLines={2}>
+                      <T style={{ fontSize: 17, fontWeight: "500", flexShrink: 1 }} numberOfLines={2}>
                         {r.title}
                       </T>
                       <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 2 }} accessibilityLabel={`Gravité ${r.level} sur 3`}>
@@ -114,13 +107,13 @@ export default function AlertsScreen() {
           ) : (
             <View style={[styles.row, { justifyContent: "center" }]}>
               <ShieldCheck size={24} color={colors.success} />
-              <T style={{ fontSize: 16, fontWeight: "600", color: colors.success }}>Aucune alerte en ce moment</T>
+              <T style={{ fontSize: 16, fontWeight: "500", color: colors.success }}>Aucune alerte en ce moment</T>
             </View>
           )}
 
           <Pressable onPress={() => router.push("/notifications")} accessibilityRole="button" style={styles.all}>
             <Bell size={20} color={colors.forest} />
-            <T style={{ flex: 1, color: colors.forest, fontWeight: "600" }}>Toutes mes notifications</T>
+            <T style={{ flex: 1, color: colors.forest, fontWeight: "500" }}>Toutes mes notifications</T>
             <ChevronRight size={20} color={colors.forest} />
           </Pressable>
         </View>

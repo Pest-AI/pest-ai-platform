@@ -4,8 +4,8 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { RoundButton, bandTitleStyle } from "@/components/agent-ui";
 import { FieldArt, type FieldArtKind, ShortcutArt } from "@/components/home-art";
+import { HeroCard, PageHeader } from "@/components/producer-ui";
 import { Alert, T } from "@/components/ui";
 import { canPlayAudio, useAdviceAudio } from "@/lib/advice-audio";
 import { SessionExpiredError } from "@/lib/api";
@@ -107,17 +107,16 @@ export default function AdviceScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-        <View style={[styles.band, { paddingTop: insets.top + 18 }]}>
-          <View style={[formColumn, { gap: 14 }]}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-              <RoundButton Icon={ChevronLeft} label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
-              <T style={[bandTitleStyle, { flex: 1 }]} numberOfLines={1} accessibilityRole="header">
-                {t.title}
-              </T>
-              <Pressable onPress={switchLang} accessibilityRole="button" accessibilityLabel="Changer de langue" style={styles.lang}>
-                <T style={{ color: "#fff", fontWeight: "600" }}>{LANG_SHORT[lang]}</T>
-              </Pressable>
-            </View>
+        <PageHeader
+          title={t.title}
+          right={
+            <Pressable onPress={switchLang} accessibilityRole="button" accessibilityLabel="Changer de langue" style={styles.lang}>
+              <T style={{ color: colors.ink, fontWeight: "500" }}>{LANG_SHORT[lang]}</T>
+            </Pressable>
+          }
+        />
+        <View style={[formColumn, { paddingHorizontal: 18 }]}>
+          <HeroCard style={{ gap: 14 }}>
             <Image source={require("../assets/brand/fary.png")} style={styles.fary} resizeMode="contain" accessibilityLabel="Fary, la mascotte PEST AI" />
 
             {loading && !data ? (
@@ -129,7 +128,7 @@ export default function AdviceScreen() {
                     {KIND_ART[item.kind] === "weigh" ? <ShortcutArt kind="weigh" size={44} /> : <FieldArt kind={(KIND_ART[item.kind] ?? "cycle") as FieldArtKind} size={44} />}
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <T style={{ color: "#fff", fontSize: 24, fontWeight: "600" }} numberOfLines={2}>
+                    <T style={{ color: "#fff", fontSize: 24, fontWeight: "500" }} numberOfLines={2}>
                       {item.title}
                     </T>
                     {item.parcel.local_name || item.parcel.agroid ? (
@@ -159,23 +158,23 @@ export default function AdviceScreen() {
                       )}
                     </Pressable>
                   ) : null}
-                  <T style={{ flex: 1, color: colors.onForestMuted, fontWeight: "600" }}>
+                  <T style={{ flex: 1, color: colors.onForestMuted, fontWeight: "500" }}>
                     {audio.loading === item.id ? t.preparing : voice ? (playing ? t.stop : listen) : offline ? "Voix disponible avec le réseau" : ""}
                   </T>
                   {items.length > 1 ? (
-                    <T style={{ color: "#fff", fontWeight: "600" }}>
+                    <T style={{ color: "#fff", fontWeight: "500" }}>
                       {Math.min(index, items.length - 1) + 1}/{items.length}
                     </T>
                   ) : null}
                 </View>
               </>
             ) : (
-              <T style={{ color: "#fff", fontSize: 18, fontWeight: "600", marginVertical: 20 }}>{failed ? "Conseils disponibles avec le réseau." : t.empty}</T>
+              <T style={{ color: "#fff", fontSize: 18, fontWeight: "500", marginVertical: 20 }}>{failed ? "Conseils disponibles avec le réseau." : t.empty}</T>
             )}
-          </View>
+          </HeroCard>
         </View>
 
-        <View style={[formColumn, { paddingHorizontal: 18, marginTop: -24, gap: 12 }]}>
+        <View style={[formColumn, { paddingHorizontal: 18, marginTop: 16, gap: 12 }]}>
           {audio.error ? <Alert>{audio.error}</Alert> : null}
           {item ? (
             <>
@@ -192,7 +191,7 @@ export default function AdviceScreen() {
                   <View style={styles.okTick}>
                     <Check size={20} color={colors.leaf} strokeWidth={3} />
                   </View>
-                  <T style={{ color: "#fff", fontSize: 18, fontWeight: "600" }}>C&apos;est noté</T>
+                  <T style={{ color: "#fff", fontSize: 18, fontWeight: "500" }}>C&apos;est noté</T>
                 </Pressable>
                 {index < items.length - 1 ? (
                   <Pressable onPress={() => setIndex(index + 1)} accessibilityRole="button" accessibilityLabel="Conseil suivant" style={styles.side}>
@@ -204,7 +203,7 @@ export default function AdviceScreen() {
           ) : null}
           <Pressable onPress={() => router.push("/demande-aide")} accessibilityRole="button" style={styles.help}>
             <LifeBuoy size={20} color={colors.forest} />
-            <T style={{ color: colors.forest, fontWeight: "600" }}>{t.help}</T>
+            <T style={{ color: colors.forest, fontWeight: "500" }}>{t.help}</T>
           </Pressable>
           {offline ? <T style={{ color: colors.muted, fontSize: 12, textAlign: "center" }}>Copie gardée sur le téléphone.</T> : null}
           {data && data.language !== lang ? <T style={{ color: colors.muted, fontSize: 12, textAlign: "center" }}>Conseils en français pour l&apos;instant.</T> : null}
@@ -216,7 +215,7 @@ export default function AdviceScreen() {
 
 const styles = StyleSheet.create({
   band: { backgroundColor: colors.forest, borderBottomLeftRadius: radius.xxl, borderBottomRightRadius: radius.xxl, paddingHorizontal: 20, paddingBottom: 44 },
-  lang: { width: 48, height: 48, borderRadius: 24, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" },
+  lang: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center", ...shadow.card },
   fary: { width: 120, height: 120, alignSelf: "center" },
   kind: { width: 64, height: 64, borderRadius: 20, backgroundColor: "#F3F7F4", alignItems: "center", justifyContent: "center" },
   play: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },

@@ -1,15 +1,16 @@
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import type { LucideIcon } from "lucide-react-native";
-import { Check, ChevronLeft, ChevronRight, List, ListChecks, Sprout, Wheat } from "lucide-react-native";
+import { Check, ChevronRight, List, ListChecks, Sprout, Wheat } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle } from "react-native-svg";
 
-import { Pill, RoundButton, bandTitleStyle } from "@/components/agent-ui";
+import { Pill, RoundButton } from "@/components/agent-ui";
 import { CropArt, type CropArtKind, FieldArt, type FieldArtKind, ShortcutArt } from "@/components/home-art";
 import { ParcelView } from "@/components/parcel-view";
 import { CardHead, SheetButton, SheetCard } from "@/components/sheet-ui";
+import { HeroCard, PageHeader } from "@/components/producer-ui";
 import { T } from "@/components/ui";
 import { SEASONS } from "@/lib/agriculture";
 import { photoFor } from "@/lib/crop-photos";
@@ -67,14 +68,9 @@ export default function MyFieldsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-        <View style={[styles.band, { paddingTop: insets.top + 18 }]}>
-          <View style={[formColumn, { gap: 16 }]}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-              <RoundButton Icon={ChevronLeft} label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
-              <T style={[bandTitleStyle, { flex: 1 }]} numberOfLines={1} accessibilityRole="header">
-                Mes champs
-              </T>
-            </View>
+        <PageHeader title="Mes champs" />
+        <View style={[formColumn, { paddingHorizontal: 18 }]}>
+          <HeroCard style={{ gap: 16 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 8 }}>
                 {cycles.map((x) => {
@@ -88,7 +84,7 @@ export default function MyFieldsScreen() {
                       style={[styles.tab, on && { backgroundColor: "#fff" }]}
                     >
                       {CROP_ART.has(x.crop_code) ? <CropArt kind={x.crop_code as CropArtKind} size={24} /> : null}
-                      <T style={{ fontSize: 15, fontWeight: "600", color: on ? colors.forest : "#fff" }} numberOfLines={1}>
+                      <T style={{ fontSize: 15, fontWeight: "500", color: on ? colors.forest : "#fff" }} numberOfLines={1}>
                         {cycleTab(x)}
                       </T>
                     </Pressable>
@@ -119,7 +115,7 @@ export default function MyFieldsScreen() {
                   </Svg>
                   {c.day != null && c.day >= 0 ? (
                     <>
-                      <T style={{ color: "#fff", fontSize: 34, fontWeight: "600", lineHeight: 38 }}>{c.day}</T>
+                      <T style={{ color: "#fff", fontSize: 34, fontWeight: "500", lineHeight: 38 }}>{c.day}</T>
                       <T style={{ color: colors.onForestMuted, fontSize: 13 }}>jours</T>
                     </>
                   ) : art ? (
@@ -131,7 +127,7 @@ export default function MyFieldsScreen() {
                 <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
                   {c.season ? (
                     <View style={styles.season}>
-                      <T style={{ color: colors.night, fontSize: 12, fontWeight: "600" }}>{SEASONS[c.season] ?? c.season}</T>
+                      <T style={{ color: colors.night, fontSize: 12, fontWeight: "500" }}>{SEASONS[c.season] ?? c.season}</T>
                     </View>
                   ) : null}
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -140,7 +136,7 @@ export default function MyFieldsScreen() {
                         <CropArt kind={art} size={30} />
                       </View>
                     ) : null}
-                    <T style={{ color: "#fff", fontSize: 28, fontWeight: "600", flexShrink: 1 }} numberOfLines={1}>
+                    <T style={{ color: "#fff", fontSize: 28, fontWeight: "500", flexShrink: 1 }} numberOfLines={1}>
                       {c.crop}
                     </T>
                   </View>
@@ -150,22 +146,22 @@ export default function MyFieldsScreen() {
                   {c.harvest_from ? (
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                       <Wheat size={15} color={colors.gold} />
-                      <T style={{ color: "#fff", fontSize: 14, fontWeight: "600" }}>récolte vers le {shortDay(c.harvest_from)}</T>
+                      <T style={{ color: "#fff", fontSize: 14, fontWeight: "500" }}>récolte vers le {shortDay(c.harvest_from)}</T>
                     </View>
                   ) : null}
                 </View>
               </View>
             ) : (
               <View style={{ paddingVertical: 24, gap: 8 }}>
-                <T style={{ color: "#fff", fontSize: 18, fontWeight: "600" }}>Pas de culture en cours</T>
+                <T style={{ color: "#fff", fontSize: 18, fontWeight: "500" }}>Pas de culture en cours</T>
                 <T style={{ color: colors.onForestMuted }}>Votre agent ajoute vos cultures. Vos champs restent visibles dans la liste.</T>
               </View>
             )}
-          </View>
+          </HeroCard>
         </View>
 
         {c ? (
-          <View style={[formColumn, { paddingHorizontal: 18, marginTop: -26, gap: 14 }]}>
+          <View style={[formColumn, { paddingHorizontal: 18, marginTop: 16, gap: 14 }]}>
             {track.length > 1 ? (
               <View style={styles.track} accessibilityLabel={`Stades : ${track.map((s) => `${s.name} ${s.state === "done" ? "fait" : s.state === "now" ? "en cours" : "à venir"}`).join(", ")}`}>
                 {track.map((s, i) => (
@@ -198,7 +194,7 @@ export default function MyFieldsScreen() {
               {next ? (
                 <View style={styles.next}>
                   <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-                    <T style={{ fontSize: 18, fontWeight: "600" }} numberOfLines={2}>
+                    <T style={{ fontSize: 18, fontWeight: "500" }} numberOfLines={2}>
                       {next.step.title}
                     </T>
                     <Pill label={next.when} tone={next.step.state === "late" ? "danger" : next.step.state === "now" ? "warning" : "neutral"} />
@@ -224,7 +220,7 @@ export default function MyFieldsScreen() {
               <ParcelView parcel={parcel} fallback={photoFor(`${c.crop} ${c.parcel.local_name}`, 0)} height={150} radius={20} />
               <View style={styles.fieldRow}>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <T style={{ fontSize: 16, fontWeight: "600" }} numberOfLines={1}>
+                  <T style={{ fontSize: 16, fontWeight: "500" }} numberOfLines={1}>
                     {c.parcel.local_name || "Mon champ"}
                   </T>
                   <T style={{ fontSize: 13, color: colors.muted }} numberOfLines={1}>
@@ -245,7 +241,7 @@ function Stat({ art, big, sub, warn, small }: { art: React.ReactNode; big: strin
   return (
     <View style={styles.card}>
       <View style={[styles.cardIcon, warn && { backgroundColor: "#FCEFC7" }]}>{art}</View>
-      <T style={{ fontSize: small ? 18 : 26, fontWeight: "600", marginTop: 8 }} numberOfLines={1}>
+      <T style={{ fontSize: small ? 18 : 26, fontWeight: "500", marginTop: 8 }} numberOfLines={1}>
         {big}
       </T>
       <T style={{ fontSize: 13, color: warn ? colors.warning : colors.muted }} numberOfLines={2}>
@@ -267,7 +263,7 @@ const styles = StyleSheet.create({
   season: { alignSelf: "flex-start", height: 26, paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.gold, justifyContent: "center" },
   track: { flexDirection: "row", backgroundColor: colors.canvas, borderRadius: 26, paddingVertical: 14, paddingHorizontal: 6, ...shadow.card },
   node: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#EDF1EE", alignItems: "center", justifyContent: "center" },
-  stageName: { fontSize: 10, fontWeight: "600", textAlign: "center", color: colors.ink },
+  stageName: { fontSize: 10, fontWeight: "500", textAlign: "center", color: colors.ink },
   card: { flex: 1, borderRadius: 24, backgroundColor: colors.canvas, padding: 14, ...shadow.card },
   cardIcon: { width: 52, height: 52, borderRadius: 16, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   cta: { height: 60, borderRadius: 22, backgroundColor: colors.forest, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },

@@ -133,7 +133,7 @@ export default function DiseasePhotoScreen() {
                   accessibilityState={{ selected: on }}
                   style={[styles.chip, on && { backgroundColor: colors.gold }, !o.allowed && { opacity: 0.5 }]}
                 >
-                  <T style={{ color: on ? colors.night : "#fff", fontWeight: "600" }} numberOfLines={1}>
+                  <T style={{ color: on ? colors.night : "#fff", fontWeight: "500" }} numberOfLines={1}>
                     {[o.name, o.crop].filter(Boolean).join(" · ")}
                   </T>
                 </Pressable>
@@ -141,7 +141,7 @@ export default function DiseasePhotoScreen() {
             })}
           </ScrollView>
         ) : chosen ? (
-          <T style={{ color: colors.onForestMuted, fontWeight: "600" }}>{[chosen.name, chosen.crop].filter(Boolean).join(" · ")}</T>
+          <T style={{ color: colors.onForestMuted, fontWeight: "500" }}>{[chosen.name, chosen.crop].filter(Boolean).join(" · ")}</T>
         ) : null}
 
         <View style={styles.viewer}>
@@ -205,7 +205,7 @@ export default function DiseasePhotoScreen() {
               style={({ pressed }) => [styles.send, (busy || !consent || !chosen || blocked) && { opacity: 0.45 }, pressed && { opacity: 0.85 }]}
             >
               {busy ? <ActivityIndicator color={colors.night} /> : <Send size={22} color={colors.night} />}
-              <T style={{ color: colors.night, fontSize: 18, fontWeight: "600" }}>Envoyer à l&apos;agronome</T>
+              <T style={{ color: colors.night, fontSize: 18, fontWeight: "500" }}>Envoyer à l&apos;agronome</T>
             </Pressable>
           </>
         ) : null}

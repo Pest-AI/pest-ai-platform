@@ -1,10 +1,10 @@
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
-import { ChevronLeft, ChevronRight, LogOut } from "lucide-react-native";
+import { ChevronRight, LogOut } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { RoundButton } from "@/components/agent-ui";
+import { HeroCard, PageHeader } from "@/components/producer-ui";
 import { FieldArt, type FieldArtKind } from "@/components/home-art";
 import { T } from "@/components/ui";
 import { api } from "@/lib/client";
@@ -77,22 +77,20 @@ export default function ProfileScreen() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: insets.bottom + 28 }}>
-      <View style={[styles.band, { paddingTop: insets.top + 18 }]}>
-        <View style={[formColumn, { alignItems: "center", gap: 6 }]}>
-          <View style={{ alignSelf: "flex-start" }}>
-            <RoundButton Icon={ChevronLeft} label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
-          </View>
+      <PageHeader title="Mon profil" right={null} />
+      <View style={[formColumn, { paddingHorizontal: 18 }]}>
+        <HeroCard style={{ alignItems: "center", gap: 6 }}>
           <View style={styles.avatar}>
-            <T style={{ fontSize: 34, fontWeight: "600", color: colors.night }}>{initials(me.first_name, me.last_name)}</T>
+            <T style={{ fontSize: 34, fontWeight: "500", color: colors.night }}>{initials(me.first_name, me.last_name)}</T>
           </View>
-          <T style={{ color: "#fff", fontSize: 24, fontWeight: "600", marginTop: 8 }} accessibilityRole="header">
+          <T style={{ color: "#fff", fontSize: 24, fontWeight: "500", marginTop: 8 }} accessibilityRole="header">
             {`${me.first_name} ${me.last_name}`.trim()}
           </T>
-          <T style={{ color: colors.onForestMuted, fontSize: 15, fontWeight: "600" }}>{pretty(me.phone_number)}</T>
-        </View>
+          <T style={{ color: colors.onForestMuted, fontSize: 15 }}>{pretty(me.phone_number)}</T>
+        </HeroCard>
       </View>
 
-      <View style={[formColumn, { paddingHorizontal: 18, marginTop: -26, gap: 14 }]}>
+      <View style={[formColumn, { paddingHorizontal: 18, marginTop: 14, gap: 14 }]}>
         <View style={styles.list}>
           {rows
             .filter((r) => !r.hidden)
@@ -107,13 +105,13 @@ export default function ProfileScreen() {
                 <View style={styles.icon}>
                   <FieldArt kind={r.art} size={30} />
                 </View>
-                <T style={{ flex: 1, fontSize: 16, fontWeight: "600" }}>{r.label}</T>
+                <T style={{ flex: 1, fontSize: 16, fontWeight: "500" }}>{r.label}</T>
                 {r.pill ? (
                   <View style={styles.pill}>
-                    <T style={{ color: "#fff", fontWeight: "600" }}>{r.pill}</T>
+                    <T style={{ color: "#fff", fontWeight: "500" }}>{r.pill}</T>
                   </View>
                 ) : r.value ? (
-                  <T style={{ color: colors.muted, fontWeight: "600", maxWidth: 140 }} numberOfLines={1}>
+                  <T style={{ color: colors.muted, fontWeight: "500", maxWidth: 140 }} numberOfLines={1}>
                     {r.value}
                   </T>
                 ) : null}
@@ -126,7 +124,7 @@ export default function ProfileScreen() {
           <View style={[styles.icon, { backgroundColor: colors.dangerBg }]}>
             <LogOut size={20} color={colors.danger} />
           </View>
-          <T style={{ fontSize: 16, fontWeight: "600", color: colors.danger }}>Se déconnecter</T>
+          <T style={{ fontSize: 16, fontWeight: "500", color: colors.danger }}>Se déconnecter</T>
         </Pressable>
       </View>
     </ScrollView>

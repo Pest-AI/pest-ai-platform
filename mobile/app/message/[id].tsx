@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { RoundButton, bandSubtitleStyle, bandTitleStyle } from "@/components/agent-ui";
+import { HeaderButton } from "@/components/producer-ui";
 import { TopicArt } from "@/components/home-art";
 import { Alert, T } from "@/components/ui";
 import { VoiceBubble } from "@/components/voice-bubble";
@@ -69,18 +69,18 @@ export default function HelpThreadScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
-      <View style={[styles.band, { paddingTop: insets.top + 18 }]}>
+      <View style={[styles.band, { paddingTop: insets.top + 14 }]}>
         <View style={[formColumn, { flexDirection: "row", alignItems: "center", gap: 12 }]}>
-          <RoundButton Icon={ChevronLeft} label="Retour" onPress={back} />
+          <HeaderButton Icon={ChevronLeft} label="Retour" onPress={back} />
           <View style={styles.topic}>
             <TopicArt topic={req?.topic ?? "other"} size={32} />
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <T style={bandTitleStyle} numberOfLines={1} accessibilityRole="header">
+            <T style={{ fontSize: 19, fontWeight: "500", color: colors.ink }} numberOfLines={1} accessibilityRole="header">
               {req ? topicLabel(req.topic, lang, req.topic_label) : "Message"}
             </T>
             {req ? (
-              <T style={bandSubtitleStyle} numberOfLines={1}>
+              <T style={{ fontSize: 13, color: colors.muted }} numberOfLines={1}>
                 {req.organization}
               </T>
             ) : null}
@@ -117,7 +117,7 @@ export default function HelpThreadScreen() {
             ) : (
               <View style={styles.wait} accessibilityLiveRegion="polite">
                 <Clock size={20} color={colors.warning} />
-                <T style={{ flex: 1, fontWeight: "600", color: colors.warning }}>
+                <T style={{ flex: 1, fontWeight: "500", color: colors.warning }}>
                   {wo ? "Mu ngi xaar" : "En attente : votre agent a été prévenu"}
                   {req.has_audio && req.audio_seconds ? ` · ${clock(req.audio_seconds)}` : ""}
                 </T>
@@ -141,7 +141,7 @@ export default function HelpThreadScreen() {
           ) : null}
           <Pressable onPress={() => router.push(req ? `/demande-aide?sujet=${req.topic}` : "/demande-aide")} accessibilityRole="button" style={styles.cta}>
             <Plus size={22} color="#fff" />
-            <T style={{ color: "#fff", fontSize: 17, fontWeight: "600" }}>Nouvelle demande</T>
+            <T style={{ color: "#fff", fontSize: 17, fontWeight: "500" }}>Nouvelle demande</T>
           </Pressable>
         </View>
       </View>
@@ -150,8 +150,8 @@ export default function HelpThreadScreen() {
 }
 
 const styles = StyleSheet.create({
-  band: { backgroundColor: colors.forest, borderBottomLeftRadius: radius.xxl, borderBottomRightRadius: radius.xxl, paddingHorizontal: 20, paddingBottom: 20 },
-  topic: { width: 44, height: 44, borderRadius: 14, backgroundColor: "#F3F7F4", alignItems: "center", justifyContent: "center" },
+  band: { backgroundColor: colors.surface, paddingHorizontal: 18, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: colors.line },
+  topic: { width: 44, height: 44, borderRadius: 14, backgroundColor: "#FCEFC7", alignItems: "center", justifyContent: "center" },
   when: { alignSelf: "center", fontSize: 12, fontWeight: "500", color: colors.muted },
   bubble: { maxWidth: "86%", borderRadius: 22, padding: 14, gap: 8 },
   mine: { alignSelf: "flex-end", backgroundColor: colors.forest, borderBottomRightRadius: 6 },
