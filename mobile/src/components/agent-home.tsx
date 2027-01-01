@@ -8,7 +8,7 @@
  */
 import * as Linking from "expo-linking";
 import { useFocusEffect, useRouter } from "expo-router";
-import { ArrowRight, Bell, Menu, LocateOff, Bug, Check, ChevronDown, ClipboardCheck, CloudUpload, Footprints, Inbox, ListChecks, LocateFixed, MapPin, MapPinned, Mic, Navigation, Phone, ScanLine, Search, Sprout, TriangleAlert } from "lucide-react-native";
+import { ArrowRight, Bell, CalendarCheck2, Menu, LocateOff, Bug, Check, ChevronDown, ClipboardCheck, CloudUpload, Footprints, Inbox, ListChecks, LocateFixed, MapPin, MapPinned, Mic, Navigation, Phone, ScanLine, Search, Sprout, TriangleAlert } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -595,6 +595,14 @@ export function AgentHome() {
                 );
               })}
           </Panel>
+        ) : null}
+
+        {can("visits.view") ? (
+          <Pressable onPress={() => router.push("/programme")} accessibilityRole="button" style={({ pressed }) => [styles.link, pressed && { opacity: 0.8 }]}>
+            <CalendarCheck2 size={20} color={colors.forest} />
+            <T style={styles.linkText}>Mon programme de campagne</T>
+            <ArrowRight size={18} color={colors.forest} />
+          </Pressable>
         ) : null}
 
         {late && can("crop_cycles.manage") ? (

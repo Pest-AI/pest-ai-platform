@@ -1373,6 +1373,35 @@ paths:
           description: Origine non autorisée, ou compte d'administration (code `mfa_console`).
         '429':
           description: Trop de tentatives pour ce numéro.
+  /api/v1/campaign-plan/mine/:
+    get:
+      operationId: campaign_plan_mine_retrieve
+      description: 'Tâches datées de la personne connectée dans les campagnes en cours
+        de l''organisation (ADR-0016) : tâches d''étape, objectifs d''enrôlement par
+        semaine, visites de contrôle des étapes clés. Le programme se génère ou se
+        complète à la lecture (au plus toutes les 10 minutes par campagne). `late`
+        : échéance passée.'
+      summary: Mon programme
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - Programme de campagne
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyPlan'
+          description: ''
   /api/v1/campaigns/:
     get:
       operationId: campaigns_list
@@ -1852,7 +1881,8 @@ paths:
       operationId: campaigns_stages_start_create
       description: 'Termine l''étape précédente encore ouverte à la même date. Responsable
         : membre actif de l''organisation ou de PEST AI. Refusé si une étape suivante
-        a commencé, si la date est dans le futur ou si la campagne est clôturée.'
+        a commencé, si la date est dans le futur ou si la campagne est clôturée. Génère
+        ou recale le programme de campagne (ADR-0016).'
       summary: Entrer dans une étape
       parameters:
       - in: header
@@ -24742,6 +24772,23 @@ components:
           nullable: true
       required:
       - content_base64
+    MyPlan:
+      type: object
+      properties:
+        campaign:
+          allOf:
+          - $ref: '#/components/schemas/PlanCampaign'
+          nullable: true
+        week:
+          $ref: '#/components/schemas/PlanWeek'
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanTask'
+      required:
+      - campaign
+      - tasks
+      - week
     MyStepWriteRequest:
       type: object
       properties:
@@ -30005,6 +30052,21 @@ components:
       - assignee
       - crop
       - kind
+    PlanCampaign:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        stage:
+          allOf:
+          - $ref: '#/components/schemas/PlanStage'
+          nullable: true
+      required:
+      - id
+      - name
+      - stage
     PlanItinerary:
       type: object
       properties:
@@ -30089,6 +30151,30 @@ components:
       - effort_days
       - person
       - tasks
+    PlanParcel:
+      type: object
+      properties:
+        id:
+          type: string
+        agroid:
+          type: string
+          nullable: true
+        local_name:
+          type: string
+      required:
+      - agroid
+      - id
+      - local_name
+    PlanRef:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+      required:
+      - id
+      - name
     PlanResult:
       type: object
       properties:
@@ -30107,6 +30193,28 @@ components:
       - dry_run
       - load
       - skipped
+    PlanStage:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        index:
+          type: integer
+          description: Rang de l'étape, de 1 à 7.
+        day:
+          type: integer
+          description: Jour dans l'étape (1 le jour d'entrée).
+        planned_days:
+          type: integer
+          nullable: true
+      required:
+      - code
+      - day
+      - index
+      - label
+      - planned_days
     PlanStep:
       type: object
       properties:
@@ -30175,6 +30283,80 @@ components:
         * `now` - now
         * `upcoming` - upcoming
         * `undated` - undated
+    PlanTask:
+      type: object
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+        role:
+          type: string
+        stage:
+          type: string
+        stage_label:
+          type: string
+        title:
+          type: string
+        detail:
+          type: string
+        starts_on:
+          type: string
+          format: date
+        due_on:
+          type: string
+          format: date
+        status:
+          type: string
+        late:
+          type: boolean
+          description: Échéance passée et pas encore faite.
+        target:
+          type: integer
+          nullable: true
+        achieved:
+          type: integer
+        group:
+          type: string
+        village:
+          type: string
+          description: Village du producteur, sinon commune ; vide.
+        parcel:
+          allOf:
+          - $ref: '#/components/schemas/PlanParcel'
+          nullable: true
+        producer:
+          allOf:
+          - $ref: '#/components/schemas/PlanRef'
+          nullable: true
+      required:
+      - achieved
+      - detail
+      - due_on
+      - group
+      - id
+      - kind
+      - late
+      - parcel
+      - producer
+      - role
+      - stage
+      - stage_label
+      - starts_on
+      - status
+      - target
+      - title
+      - village
+    PlanWeek:
+      type: object
+      properties:
+        done:
+          type: integer
+        total:
+          type: integer
+      required:
+      - done
+      - total
     PlantPartEnum:
       enum:
       - leaf
