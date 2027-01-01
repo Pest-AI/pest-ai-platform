@@ -522,7 +522,7 @@ const styles = StyleSheet.create({
   week: { flexDirection: "row", justifyContent: "space-between" },
   day: { alignItems: "center", gap: 3, flex: 1 },
   dayName: { fontSize: 12, fontWeight: "600", color: colors.muted },
-  dayVal: { fontSize: 13, fontWeight: "700" },
+  dayVal: { fontSize: 13, fontWeight: "600" },
   dayTemp: { fontSize: 12, color: colors.muted },
   editor: { minHeight: 110, borderRadius: radius.lg, borderWidth: 1.5, borderColor: colors.line, padding: 14, fontSize: 17, lineHeight: 24, color: colors.ink, textAlignVertical: "top", fontFamily: "Outfit_500Medium" },
   counter: { fontSize: 13, color: colors.muted, marginTop: -6, textAlign: "right" },

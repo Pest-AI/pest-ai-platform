@@ -166,7 +166,7 @@ export default function ProgrammeScreen() {
           </View>
         </GreenBand>
 
-        <View style={[formColumn, { paddingHorizontal: 16, marginTop: -44, gap: 12 }]}>
+        <View style={[formColumn, { paddingHorizontal: 16, marginTop: 12, gap: 12 }]}>
           <View style={styles.weekCard} accessibilityLabel={`Cette semaine : ${week.done} sur ${week.total} faites`}>
             <IconBox Icon={CalendarCheck2} tone="forest" size={46} />
             <View style={{ flex: 1, gap: 6 }}>
@@ -244,7 +244,7 @@ export default function ProgrammeScreen() {
 }
 
 const styles = StyleSheet.create({
-  stageRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 14 },
+  stageRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   stageChip: { backgroundColor: colors.gold, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
   weekCard: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.canvas, borderRadius: radius.xl, padding: 14, ...shadow.card },
   bar: { height: 8, borderRadius: 999, backgroundColor: colors.brand50, overflow: "hidden" },

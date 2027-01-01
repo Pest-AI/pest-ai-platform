@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
   pad: { padding: 16, paddingBottom: 40 },
   counts: { flexDirection: "row", gap: 8, marginTop: 14 },
   count: { flex: 1, backgroundColor: "rgba(255,255,255,0.08)", borderRadius: radius.lg, paddingVertical: 8, paddingHorizontal: 6 },
-  countValue: { color: "#fff", fontSize: 20, fontWeight: "700" },
+  countValue: { color: "#fff", fontSize: 20, fontWeight: "600" },
   countLabel: { color: "rgba(255,255,255,0.8)", fontSize: 11.5 },
   muted: { color: colors.muted, fontSize: 13 },
   tabs: { flexDirection: "row", gap: 8, alignItems: "center" },
@@ -260,10 +260,10 @@ const styles = StyleSheet.create({
   tabOn: { backgroundColor: colors.forest, borderColor: colors.forest },
   tabText: { fontSize: 13.5, fontWeight: "600", color: colors.ink },
   add: { marginLeft: "auto", flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 8 },
-  addText: { color: colors.forest, fontWeight: "700", fontSize: 13.5 },
+  addText: { color: colors.forest, fontWeight: "600", fontSize: 13.5 },
   card: { backgroundColor: colors.canvas, borderRadius: radius.xl, padding: 12, marginBottom: 10, gap: 10, ...shadow.card },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
-  name: { fontSize: 15.5, fontWeight: "700", color: colors.ink },
+  name: { fontSize: 15.5, fontWeight: "600", color: colors.ink },
   actions: { flexDirection: "row", gap: 8 },
   choice: {
     flex: 1,
@@ -277,5 +277,5 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     backgroundColor: colors.canvas,
   },
-  choiceText: { fontSize: 14.5, fontWeight: "700" },
+  choiceText: { fontSize: 14.5, fontWeight: "600" },
 });

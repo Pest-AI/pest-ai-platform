@@ -86,7 +86,7 @@ export default function SupportScreen() {
           <BandTitle title="Aide et support" subtitle="Guides et contacts PEST AI" onBack={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
         </View>
       </GreenBand>
-      <View style={[formColumn, { paddingHorizontal: 20, marginTop: -40, gap: 16 }]}>
+      <View style={[formColumn, { paddingHorizontal: 20, marginTop: 14, gap: 16 }]}>
         <View style={styles.hello}>
           <Image source={require("../assets/brand/fary.png")} style={{ width: 72, height: 72 }} resizeMode="contain" accessibilityLabel="Fary, la mascotte PEST AI" />
           <View style={{ flex: 1, gap: 2 }}>
@@ -121,7 +121,7 @@ export default function SupportScreen() {
                   {g.steps.map((step, i) => (
                     <View key={step} style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
                       <View style={styles.num}>
-                        <T style={{ color: colors.forest, fontSize: 13, fontWeight: "700" }}>{i + 1}</T>
+                        <T style={{ color: colors.forest, fontSize: 13, fontWeight: "600" }}>{i + 1}</T>
                       </View>
                       <T style={{ flex: 1, fontSize: 15, lineHeight: 21 }}>{step}</T>
                     </View>
