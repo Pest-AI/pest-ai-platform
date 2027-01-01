@@ -1,21 +1,25 @@
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-import { AlertTriangle, ChevronLeft, CloudUpload, Gauge, Lock, PencilLine, Sprout } from "lucide-react-native";
+import { AlertTriangle, CalendarDays, ChevronLeft, CloudUpload, Gauge, History, Lock, PencilLine, Sprout } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { RoundButton } from "@/components/agent-ui";
+import { DateField } from "@/components/date-field";
 import { ChipPick, IconField, Label } from "@/components/enrolment/kit";
 import { Alert, T } from "@/components/ui";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
+import { shortDate, todayIso } from "@/lib/agriculture";
 import { loadFieldParcel } from "@/lib/field-data";
+import { cachedGet } from "@/lib/offline-cache";
 import { useLiveFix } from "@/lib/gps-track";
 import { formColumn } from "@/lib/layout";
 import { submit as submitOp } from "@/lib/outbox";
 import { useSession } from "@/lib/session";
 import { useSiteReferentials } from "@/lib/site";
-import { DEPTHS, EMPTY_SOIL, type SoilDraft, checkSoil, lastKitModel, rememberKitModel, soilBody } from "@/lib/soil";
+import { DEPTHS, EMPTY_SOIL, type SoilDraft, type SoilTest, checkSoil, formatSoilValue, lastKitModel, rememberKitModel, soilBody } from "@/lib/soil";
+import { daysBetween, measuredAt } from "@/lib/soil-evolution";
 import { colors, fonts, shadow } from "@/theme";
 
 /**
@@ -35,11 +39,21 @@ export default function SoilTestScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [queued, setQueued] = useState(false);
+  // Date du relevé (calendrier) : aujourd'hui par défaut, jamais dans le futur.
+  const [day, setDay] = useState(todayIso());
+  // Relevé précédent : ses valeurs s'affichent sous chaque case pour comparer à la saisie.
+  const [previous, setPrevious] = useState<SoilTest | null>(null);
   const { fix } = useLiveFix(!queued && status === "signedIn");
 
   useEffect(() => {
     void lastKitModel().then((m) => m && setDraft((d) => (d.device ? d : { ...d, device: m })));
   }, []);
+  useEffect(() => {
+    if (!workspace || !id || id.startsWith("@op:")) return;
+    cachedGet<SoilTest[]>(api, `/api/v1/parcels/${id}/soil-tests/`, { workspace })
+      .then((r) => setPrevious(r.data[0] ?? null))
+      .catch(() => undefined);
+  }, [workspace, id]);
   useEffect(() => {
     if (nom || !workspace || !id) return;
     loadFieldParcel(api, workspace, id)
@@ -51,13 +65,17 @@ export default function SoilTestScreen() {
   if (!workspace) return <Redirect href="/espaces" />;
 
   const kit = params?.filter((p) => p.kit) ?? [];
+  const prevOf = (code: string) => {
+    const v = previous?.values.find((x) => x.parameter === code);
+    return v ? formatSoilValue(v.value, v.unit) : null;
+  };
   const check = params ? checkSoil(kit, draft) : null;
   const blocked = !check || !check.filled || Object.keys(check.errors).length > 0;
 
   async function save() {
     if (!params || !id) return;
     // Position de la mesure si le GPS est précis (≤ 25 m).
-    const body = soilBody(params, draft, fix && fix.accuracy <= 25 ? fix.position : null);
+    const body = soilBody(params, draft, fix && fix.accuracy <= 25 ? fix.position : null, measuredAt(day));
     if (!body) return;
     setError(null);
     setBusy(true);
@@ -132,6 +150,26 @@ export default function SoilTestScreen() {
 
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[formColumn, { padding: 18, gap: 10, paddingBottom: 28 }]}>
         {error ? <Alert>{error}</Alert> : null}
+        <View style={styles.dateCard}>
+          <View style={styles.dateHead}>
+            <View style={styles.dateIcon}>
+              <CalendarDays size={22} color={colors.forest} strokeWidth={2} />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T style={{ fontSize: 16, fontWeight: "600" }}>Date du relevé</T>
+              <T style={{ color: colors.muted, fontSize: 13 }}>Aujourd&apos;hui, ou le jour où le kit a été lu.</T>
+            </View>
+          </View>
+          <DateField label="Date du relevé" value={day} onChange={(v) => setDay(v && v <= todayIso() ? v : todayIso())} max={todayIso()} />
+          {previous ? (
+            <View style={styles.prevRow}>
+              <History size={16} color={colors.forest} strokeWidth={2.2} />
+              <T style={{ flex: 1, color: colors.forest, fontSize: 13, fontWeight: "500" }}>
+                {`Relevé précédent : ${shortDate(previous.measured_at.slice(0, 10))} · ${Math.max(daysBetween(previous.measured_at, measuredAt(day)), 0)} j avant. Ses valeurs sont sous chaque case.`}
+              </T>
+            </View>
+          ) : null}
+        </View>
         <T style={{ color: colors.muted, fontSize: 13, fontWeight: "700" }}>
           Sonde plantée en sol humide, loin des bords. Laissez vide ce que le kit ne mesure pas.
         </T>
@@ -161,6 +199,7 @@ export default function SoilTestScreen() {
                     />
                     {p.unit ? <T style={styles.unit}>{p.unit}</T> : null}
                   </View>
+                  {prevOf(p.code) ? <T style={styles.prevValue}>{`avant : ${prevOf(p.code)}`}</T> : null}
                   {bad || odd ? (
                     <View style={{ flexDirection: "row", gap: 4, alignItems: "flex-start" }}>
                       <AlertTriangle size={12} color={tint} style={{ marginTop: 2 }} />
@@ -212,5 +251,10 @@ const styles = StyleSheet.create({
   footer: { backgroundColor: colors.surface, paddingHorizontal: 20, paddingTop: 10 },
   reason: { color: colors.muted, fontSize: 13, fontWeight: "700", textAlign: "center", marginBottom: 8 },
   cta: { height: 64, borderRadius: 22, backgroundColor: colors.forest, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
+  dateCard: { borderRadius: 22, backgroundColor: colors.canvas, padding: 14, gap: 12, ...shadow.card },
+  dateHead: { flexDirection: "row", alignItems: "center", gap: 12 },
+  dateIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
+  prevRow: { flexDirection: "row", alignItems: "flex-start", gap: 8, padding: 10, borderRadius: 14, backgroundColor: colors.brand50 },
+  prevValue: { fontSize: 11, color: colors.muted },
   badge: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
 });

@@ -6,14 +6,18 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { RoundButton } from "@/components/agent-ui";
 import { CROP_ICONS } from "@/components/enrolment/pilot-crops-step";
+import { SoilEvolutionCard } from "@/components/soil-evolution-card";
 import { T } from "@/components/ui";
 import { SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
 import { SUITABILITY, type SoilAssessment } from "@/lib/crop-intents";
 import { loadFieldParcel } from "@/lib/field-data";
+import type { Pack } from "@/lib/itinerary";
+import { loadPack } from "@/lib/itinerary-data";
 import { formColumn } from "@/lib/layout";
 import { cachedGet } from "@/lib/offline-cache";
 import { useSession } from "@/lib/session";
+import { type SoilTestRow, idealsOf } from "@/lib/soil-evolution";
 import { dayBadge, findingsLine, headline, nextSowing, prepSteps } from "@/lib/soil-view";
 import { colors, shadow } from "@/theme";
 
@@ -37,12 +41,21 @@ export default function SoilResultScreen() {
   const [data, setData] = useState<SoilAssessment | null>(null);
   const [failed, setFailed] = useState(false);
   const [name, setName] = useState(nom ?? "");
+  const [tests, setTests] = useState<SoilTestRow[]>([]);
+  const [pack, setPack] = useState<Pack | null>(null);
 
   useEffect(() => {
     if (!workspace || !id) return;
     cachedGet<SoilAssessment>(api, `/api/v1/parcels/${id}/soil-assessment/`, { workspace })
       .then((r) => setData(r.data))
       .catch((e) => (e instanceof SessionExpiredError ? expire() : setFailed(true)));
+    // Évolution : les relevés de la parcelle et les étapes d'itinéraire cochées entre eux.
+    cachedGet<SoilTestRow[]>(api, `/api/v1/parcels/${id}/soil-tests/`, { workspace })
+      .then((r) => setTests(r.data))
+      .catch(() => undefined);
+    loadPack(workspace)
+      .then((r) => setPack(r.pack))
+      .catch(() => undefined);
     if (!nom)
       loadFieldParcel(api, workspace, id)
         .then((p) => setName(p.local_name || p.agroid || ""))
@@ -165,6 +178,11 @@ export default function SoilResultScreen() {
                 {reviewed ? "Vérifié par l'agronome" : "En attente de l'agronome · le producteur le reçoit après sa validation"}
               </T>
             </View>
+          </View>
+        ) : null}
+        {tests.length ? (
+          <View style={[formColumn, { paddingHorizontal: 20, paddingTop: 16 }]}>
+            <SoilEvolutionCard tests={tests} pack={pack} parcelId={id ?? ""} ideals={idealsOf(data?.parameters)} />
           </View>
         ) : null}
       </ScrollView>

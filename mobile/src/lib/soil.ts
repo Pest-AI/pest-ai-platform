@@ -50,7 +50,7 @@ export function checkSoil(params: SoilParameter[], draft: SoilDraft): SoilCheck 
 }
 
 /** Corps d'envoi d'une mesure (null si rien n'est saisi). */
-export function soilBody(params: SoilParameter[], draft: SoilDraft, position?: [number, number] | null) {
+export function soilBody(params: SoilParameter[], draft: SoilDraft, position?: [number, number] | null, measuredAtIso?: string) {
   const values: Record<string, string> = {};
   for (const p of params) {
     const n = parseNumber(draft.values[p.code] ?? "");
@@ -62,7 +62,7 @@ export function soilBody(params: SoilParameter[], draft: SoilDraft, position?: [
     method: "field_kit",
     device_model: draft.device.trim(),
     depth_cm: draft.depth ? Number(draft.depth) : null,
-    measured_at: new Date().toISOString(),
+    measured_at: measuredAtIso ?? new Date().toISOString(),
     ...(position ? { position } : {}),
   };
 }
