@@ -1,7 +1,7 @@
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
 import { ClipboardCheck, Mic, Phone } from "lucide-react-native";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Image, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BandTitle, GreenBand, Initials, Panel, Pill, type Tone } from "@/components/agent-ui";
@@ -17,7 +17,7 @@ import { formColumn } from "@/lib/layout";
 import { cachedGet } from "@/lib/offline-cache";
 import { type HelpRequest, telLink } from "@/lib/producer";
 import { useSession } from "@/lib/session";
-import { colors, radius, shadow } from "@/theme";
+import { colors, shadow } from "@/theme";
 
 /** Couleur de chaque sujet de demande. */
 const TOPIC_TONES: Record<string, Tone> = { plant: "danger", water: "info", inputs: "warning", harvest: "success", other: "neutral" };
@@ -81,9 +81,13 @@ export default function HelpRequestsScreen() {
         />
       }
     >
-      <GreenBand bottom={20}>
+      <GreenBand bottom={24}>
         <View style={[formColumn, { width: "100%" }]}>
-          <BandTitle title="Messages" subtitle="Demandes d'aide des producteurs" />
+          <BandTitle
+            title="Demandes d'aide"
+            subtitle={openCount ? `${openCount} à traiter` : "Messages des producteurs"}
+            onBack={router.canGoBack() ? () => router.back() : undefined}
+          />
           <View style={styles.tabs} accessibilityRole="tablist">
             {(
               [
@@ -99,21 +103,25 @@ export default function HelpRequestsScreen() {
                 accessibilityState={{ selected: tab === key }}
                 style={[styles.tab, tab === key && { backgroundColor: colors.canvas }]}
               >
-                <T style={{ fontSize: 14, fontWeight: "700", color: tab === key ? colors.forest : "#fff" }} numberOfLines={1}>{label}</T>
+                <T style={{ fontSize: 14, fontWeight: "600", color: tab === key ? colors.forest : "#fff" }} numberOfLines={1}>{label}</T>
               </Pressable>
             ))}
           </View>
         </View>
       </GreenBand>
 
-      <View style={[formColumn, { paddingHorizontal: 16, paddingTop: 14, gap: 10 }]}>
+      <View style={[formColumn, { paddingHorizontal: 20, paddingTop: 16, gap: 12 }]}>
         {offline ? <Alert tone="warning">Sans réseau : dernière liste gardée sur le téléphone.</Alert> : null}
         {tab === "confirm" ? <DeclarationsPanel workspace={workspace} onCount={setToConfirm} onExpired={expire} /> : null}
         {tab !== "confirm" && rows === null ? <ActivityIndicator color={colors.forest} /> : null}
         {tab !== "confirm" && rows && !shown.length ? (
-          <Panel>
-            <T style={{ color: colors.muted, fontWeight: "700", textAlign: "center" }}>
-              {tab === "open" ? "Aucune demande en attente." : "Aucune demande traitée pour l'instant."}
+          <Panel style={{ alignItems: "center", gap: 8, paddingVertical: 28 }}>
+            <Image source={require("../assets/brand/fary.png")} style={{ width: 84, height: 84 }} resizeMode="contain" accessibilityLabel="Fary, la mascotte PEST AI" />
+            <T style={{ fontSize: 17, fontWeight: "600", textAlign: "center" }}>
+              {tab === "open" ? "Aucune demande en attente" : "Aucune demande traitée pour l'instant"}
+            </T>
+            <T style={{ color: colors.muted, textAlign: "center" }}>
+              {tab === "open" ? "Les producteurs vous écrivent ou vous laissent un vocal depuis leur application." : "Les demandes auxquelles vous répondez s'affichent ici."}
             </T>
           </Panel>
         ) : null}
@@ -122,32 +130,34 @@ export default function HelpRequestsScreen() {
           return (
             <View key={r.id} style={styles.card}>
               <Pressable onPress={() => openConv(r.id)} accessibilityRole="button" style={styles.head}>
-                <Initials text={initialsOf(first, rest.join(" "))} seed={r.producer.id} size={42} />
+                <Initials text={initialsOf(first, rest.join(" "))} seed={r.producer.id} size={48} />
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <T style={{ fontSize: 16, fontWeight: "700" }} numberOfLines={1}>
+                  <T style={{ fontSize: 17, fontWeight: "600" }} numberOfLines={1}>
                     {r.producer.name}
                   </T>
-                  <T style={{ fontSize: 13, fontWeight: "700", color: colors.muted }} numberOfLines={1}>
+                  <T style={{ fontSize: 14, color: colors.muted }} numberOfLines={1}>
                     {[r.parcel?.local_name || r.parcel?.agroid, ago(r.created_at)].filter(Boolean).join(" · ")}
                   </T>
                 </View>
                 <Pill label={r.topic_label.split(/[ ,]/)[0] ?? r.topic_label} tone={TOPIC_TONES[r.topic] ?? "neutral"} />
               </Pressable>
               {r.message ? (
-                <T style={{ fontSize: 15, fontWeight: "700" }} numberOfLines={3}>
-                  « {r.message} »
-                </T>
+                <View style={styles.quote}>
+                  <T style={{ fontSize: 15, lineHeight: 21 }} numberOfLines={4}>
+                    {r.message}
+                  </T>
+                </View>
               ) : null}
               {r.has_audio ? (
                 <VoiceBubble path={`/api/v1/help-requests/${r.id}/audio/`} workspace={workspace} seconds={r.audio_seconds} tint={TONE_COLORS[r.topic] ?? colors.danger} onExpired={expire} />
               ) : null}
               {r.summary ? (
-                <T style={{ fontSize: 13, fontWeight: "700", color: colors.muted }} numberOfLines={2}>
+                <T style={{ fontSize: 14, color: colors.muted }} numberOfLines={2}>
                   {r.summary}
                 </T>
               ) : null}
               {r.status !== "open" ? (
-                <T style={{ fontSize: 13, fontWeight: "700", color: colors.success }} numberOfLines={2}>
+                <T style={{ fontSize: 14, fontWeight: "500", color: colors.success }} numberOfLines={2}>
                   {r.has_reply_audio ? "Réponse vocale envoyée" : r.reply ? `Réponse : ${r.reply}` : "Traitée sans réponse écrite"}
                   {r.handled_by ? ` · ${r.handled_by}` : ""}
                 </T>
@@ -183,7 +193,7 @@ function Action({ Icon, label, onPress, primary }: { Icon: typeof Phone; label: 
       style={({ pressed }) => [styles.action, primary && { backgroundColor: colors.forest }, pressed && { opacity: 0.85 }]}
     >
       <Icon size={18} color={primary ? "#fff" : colors.forest} strokeWidth={2} />
-      <T style={{ fontSize: 14, fontWeight: "700", color: primary ? "#fff" : colors.forest }}>{label}</T>
+      <T style={{ fontSize: 15, fontWeight: "600", color: primary ? "#fff" : colors.forest }}>{label}</T>
     </Pressable>
   );
 }
@@ -191,8 +201,9 @@ function Action({ Icon, label, onPress, primary }: { Icon: typeof Phone; label: 
 const styles = StyleSheet.create({
   tabs: { flexDirection: "row", gap: 6, marginTop: 16, backgroundColor: "rgba(255,255,255,0.12)", borderRadius: 999, padding: 4 },
   tab: { flex: 1, height: 40, borderRadius: 999, alignItems: "center", justifyContent: "center" },
-  card: { backgroundColor: colors.canvas, borderRadius: radius.xl, padding: 14, gap: 10, ...shadow.card },
-  head: { flexDirection: "row", alignItems: "center", gap: 10 },
+  card: { backgroundColor: colors.canvas, borderRadius: 24, padding: 16, gap: 12, ...shadow.card },
+  head: { flexDirection: "row", alignItems: "center", gap: 12 },
+  quote: { backgroundColor: colors.surface, borderRadius: 16, borderTopLeftRadius: 6, paddingHorizontal: 14, paddingVertical: 10 },
   actions: { flexDirection: "row", gap: 8 },
-  action: { flex: 1, height: 46, borderRadius: 16, backgroundColor: colors.brand50, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
+  action: { flex: 1, height: 48, borderRadius: 24, backgroundColor: colors.brand50, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
 });

@@ -8,6 +8,8 @@ import {
   List,
   LocateFixed,
   Map as MapIcon,
+  Maximize2,
+  Minimize2,
   Navigation,
   RefreshCw,
   ScanLine,
@@ -15,12 +17,14 @@ import {
   X,
 } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, FlatList, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BandTitle, GreenBand, Pill, RoundButton } from "@/components/agent-ui";
 import { ParcelMap } from "@/components/parcel-map";
 import { ParcelShape } from "@/components/parcel-shape";
+import { ParcelView } from "@/components/parcel-view";
+import { photoFor } from "@/lib/crop-photos";
 import { Alert, Button, Input, T } from "@/components/ui";
 import { matchesParcel } from "@/lib/agroid";
 import { type MultiPolygon, distanceM, formatArea, formatDistance } from "@/lib/geo";
@@ -74,6 +78,8 @@ export default function ParcelsHome() {
   const [index, setIndex] = useState<VegetationIndex>("ndvi");
   const [crop, setCrop] = useState<string | null>(null);
   const [layersOpen, setLayersOpen] = useState(false);
+  // Plein écran : la carte seule, sur tout l'écran (barre du bas et filtres masqués).
+  const [full, setFull] = useState(false);
   const [selected, setSelected] = useState<CachedParcel | null>(null);
   const { org, canView, snapshot, syncing, error, sync, now } = useSpaceData();
 
@@ -369,6 +375,7 @@ export default function ParcelsHome() {
           <View style={{ flexDirection: "row", gap: 8 }}>
             <View style={[{ flex: 1 }, styles.floating]}>{search}</View>
             <FloatButton Icon={Layers} label="Couches de la carte" active={layersOpen} onPress={() => setLayersOpen(!layersOpen)} />
+            <FloatButton Icon={Maximize2} label="Carte en plein écran" onPress={() => setFull(true)} />
             <FloatButton Icon={List} label="Voir la liste" onPress={() => setView("liste")} />
           </View>
           <View style={{ marginTop: 10 }}>{chips}</View>
@@ -398,6 +405,56 @@ export default function ParcelsHome() {
             </View>
           )}
         </View>
+
+        <Modal visible={full} animationType="fade" onRequestClose={() => setFull(false)} presentationStyle="fullScreen">
+          <View style={{ flex: 1, backgroundColor: "#E6EDD9" }}>
+            <ParcelMap
+              parcels={parcels}
+              selectedId={selected?.id}
+              onSelect={setSelected}
+              position={fix?.position ?? null}
+              accuracy={fix?.accuracy ?? null}
+              base={base}
+              fitKey={`full|${fitKey}`}
+              labels={shownLabels}
+              tints={tints}
+            />
+            <View style={[styles.fullTop, { paddingTop: insets.top + 12 }]} pointerEvents="box-none">
+              <View style={styles.fullTitle}>
+                <T style={{ fontSize: 15, fontWeight: "600" }} numberOfLines={1}>{`${parcels.length} parcelle${parcels.length > 1 ? "s" : ""}`}</T>
+                <T style={{ fontSize: 13, color: colors.muted }} numberOfLines={1}>
+                  {layer === "vegetation" ? `Végétation · ${INDEX_LABELS[index].short}` : layer === "crop" ? "Cultures" : "Statut"}
+                  {crop ? ` · ${crop === NO_CROP ? "sans culture" : crop}` : ""}
+                </T>
+              </View>
+              <FloatButton
+                Icon={Layers}
+                label={base === "plan" ? "Passer au satellite" : "Passer au plan"}
+                active={base === "satellite"}
+                onPress={() => setBase(base === "plan" ? "satellite" : "plan")}
+              />
+              <FloatButton Icon={Minimize2} label="Quitter le plein écran" onPress={() => setFull(false)} />
+            </View>
+            <View style={[styles.mapBottom, { bottom: insets.bottom + 20 }]} pointerEvents="box-none">
+              <View style={{ flexDirection: "row", justifyContent: "flex-end", marginBottom: 10 }} pointerEvents="box-none">
+                <FloatButton Icon={LocateFixed} label="Ma position" onPress={locate} tint={fix ? colors.info : undefined} round />
+              </View>
+              {selected ? (
+                <ParcelCard
+                  parcel={selected}
+                  fix={fix?.position ?? null}
+                  onOpen={() => {
+                    setFull(false);
+                    open(selected);
+                  }}
+                  onClose={() => setSelected(null)}
+                  row={byParcel[selected.id]}
+                  cropColor={palette[byParcel[selected.id]?.crop ?? ""]}
+                />
+              ) : legend}
+            </View>
+          </View>
+        </Modal>
       </View>
     );
   }
@@ -447,7 +504,7 @@ export default function ParcelsHome() {
       ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
       renderItem={({ item }) => (
         <View style={{ marginHorizontal: 20 }}>
-          <ParcelRow parcel={item} fix={fix?.position ?? null} onPress={() => open(item)} />
+          <ParcelRow parcel={item} fix={fix?.position ?? null} onPress={() => open(item)} row={byParcel[item.id]} cropColor={palette[byParcel[item.id]?.crop ?? ""]} />
         </View>
       )}
       ListEmptyComponent={
@@ -615,25 +672,57 @@ function ParcelCard({
   );
 }
 
-function ParcelRow({ parcel: p, fix, onPress }: { parcel: CachedParcel; fix: [number, number] | null; onPress: () => void }) {
+function ParcelRow({
+  parcel: p,
+  fix,
+  onPress,
+  row,
+  cropColor,
+}: {
+  parcel: CachedParcel;
+  fix: [number, number] | null;
+  onPress: () => void;
+  row?: VegetationRow;
+  cropColor?: string;
+}) {
+  const ndvi = classOf("ndvi", row?.ndvi_mean ?? null);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${p.agroid ?? "Brouillon"} ${p.local_name}`}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.subtle }]}
+      accessibilityLabel={`${p.local_name || "Parcelle"}${p.agroid ? `, AgroID ${p.agroid}` : ", sans AgroID"}`}
+      style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
     >
-      <ParcelShape geometry={(p.geometry as MultiPolygon | null) ?? null} size={60} radius={16} />
-      <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
-        <T style={{ fontSize: 16, fontWeight: "700" }} numberOfLines={1}>
+      <View style={{ width: 84 }}>
+        <ParcelView parcel={p} fallback={photoFor(`${row?.crop ?? ""} ${p.local_name}`, 0)} height={84} radius={18} />
+      </View>
+      <View style={{ flex: 1, gap: 5, minWidth: 0 }}>
+        <T style={{ fontSize: 16, fontWeight: "600" }} numberOfLines={1}>
           {p.local_name || "Parcelle sans nom"}
         </T>
-        <T style={{ fontSize: 13, fontWeight: "700", color: colors.muted }} numberOfLines={1}>
-          {[p.operator_name, formatArea(p.area_m2)].filter(Boolean).join(" · ")}
+        <View style={[styles.agroid, !p.agroid && { backgroundColor: colors.subtle }]}>
+          <Fingerprint size={13} color={p.agroid ? colors.gold : colors.muted} />
+          <T mono style={{ fontSize: 12, color: p.agroid ? "#fff" : colors.muted }} numberOfLines={1}>
+            {p.agroid ?? "AgroID en attente"}
+          </T>
+        </View>
+        <T style={{ fontSize: 13, color: colors.muted }} numberOfLines={1}>
+          {[p.operator_name, formatArea(p.area_m2), fix && p.centroid ? `à ${formatDistance(distanceM(fix, p.centroid))}` : null].filter(Boolean).join(" · ")}
         </T>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 2 }}>
-          <Pill label={PARCEL_STATUS_LABELS[p.status] ?? p.status} tone={STATUS_TONES[p.status] ?? "neutral"} />
-          {fix && p.centroid ? <T style={{ fontSize: 13, fontWeight: "700", color: colors.info }}>à {formatDistance(distanceM(fix, p.centroid))}</T> : null}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          {row?.crop ? (
+            <View style={styles.metaRow}>
+              <View style={[styles.chipDot, { backgroundColor: cropColor ?? NO_CROP_COLOR }]} />
+              <T style={{ fontSize: 13 }}>{row.crop}</T>
+            </View>
+          ) : null}
+          {row?.ndvi_mean !== null && row?.ndvi_mean !== undefined ? (
+            <View style={styles.metaRow}>
+              <View style={[styles.chipDot, { backgroundColor: ndvi?.color ?? NO_IMAGE_COLOR }]} />
+              <T style={{ fontSize: 13 }}>{`NDVI ${formatIndex(row.ndvi_mean)}`}</T>
+            </View>
+          ) : null}
+          {p.status !== "active" ? <Pill label={PARCEL_STATUS_LABELS[p.status] ?? p.status} tone={STATUS_TONES[p.status] ?? "neutral"} /> : null}
         </View>
       </View>
       <ChevronRight size={18} color={colors.muted} />
@@ -712,15 +801,11 @@ const styles = StyleSheet.create({
   fact: { fontSize: 14, fontWeight: "700" },
   go: { flex: 1, height: 52, borderRadius: radius.lg, backgroundColor: colors.forest, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   openBtn: { flex: 1, height: 52, borderRadius: radius.lg, backgroundColor: colors.brand50, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: colors.canvas,
-    borderRadius: radius.lg,
-    padding: 12,
-    ...shadow.card,
-  },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.canvas, borderRadius: 24, padding: 10, paddingRight: 12, ...shadow.card },
+  agroid: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: colors.forest, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, maxWidth: "100%" },
+  metaRow: { flexDirection: "row", alignItems: "center", gap: 5 },
+  fullTop: { position: "absolute", top: 0, left: 0, right: 0, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 8 },
+  fullTitle: { flex: 1, minWidth: 0, height: 56, borderRadius: 18, backgroundColor: colors.canvas, paddingHorizontal: 14, justifyContent: "center", shadowColor: colors.night, shadowOpacity: 0.16, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
   empty: {
     marginHorizontal: 20,
     alignItems: "center",
