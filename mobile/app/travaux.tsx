@@ -20,7 +20,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { RoundButton } from "@/components/agent-ui";
+import { RoundButton, bandTitleStyle } from "@/components/agent-ui";
 import { CropArt, type CropArtKind } from "@/components/home-art";
 import { Alert, T } from "@/components/ui";
 import { canPlayAudio, useAdviceAudio } from "@/lib/advice-audio";
@@ -36,7 +36,7 @@ import { type Task, stepDeclared, weekTasks } from "@/lib/producer-fields";
 import { type ProducerLang, producerLang } from "@/lib/producer-lang";
 import type { components } from "@/lib/schema";
 import { useSession } from "@/lib/session";
-import { colors, shadow } from "@/theme";
+import { colors, shadow, radius } from "@/theme";
 
 type AdviceList = components["schemas"]["AdviceList"];
 
@@ -241,20 +241,20 @@ export default function MyTasksScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-        <View style={[styles.band, { paddingTop: insets.top + 14 }]}>
+        <View style={[styles.band, { paddingTop: insets.top + 18 }]}>
           <View style={[formColumn, { gap: 16 }]}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               <RoundButton Icon={ChevronLeft} label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
-              <T style={{ flex: 1, color: "#fff", fontSize: 22, fontWeight: "600" }} accessibilityRole="header">
+              <T style={[bandTitleStyle, { flex: 1 }]} numberOfLines={1} accessibilityRole="header">
                 Mes travaux
               </T>
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }} accessibilityLabel={`Cette semaine : ${done} sur ${total} faits`}>
-              <T style={{ color: "#fff", fontWeight: "700" }}>Cette semaine</T>
+              <T style={{ color: "#fff", fontWeight: "600" }}>Cette semaine</T>
               <View style={styles.bar}>
                 <View style={[styles.barFill, { width: `${total ? (done / total) * 100 : 0}%` }]} />
               </View>
-              <T style={{ color: colors.gold, fontWeight: "700" }}>
+              <T style={{ color: colors.gold, fontWeight: "600" }}>
                 {done}/{total}
               </T>
             </View>
@@ -270,7 +270,7 @@ export default function MyTasksScreen() {
           ) : (
             <View style={[styles.row, { justifyContent: "center" }]}>
               <Check size={22} color={colors.success} />
-              <T style={{ fontWeight: "700", color: colors.success }}>Rien à faire cette semaine</T>
+              <T style={{ fontWeight: "600", color: colors.success }}>Rien à faire cette semaine</T>
             </View>
           )}
           {later.length ? (
@@ -284,7 +284,7 @@ export default function MyTasksScreen() {
               Champ suivi par votre coopérative : cochez quand c&apos;est fait, votre agent confirme.
             </T>
           ) : null}
-          {!pack && !loading ? <T style={{ color: colors.muted, fontWeight: "700", textAlign: "center" }}>Ouvrez l&apos;app une fois avec le réseau pour voir vos travaux.</T> : null}
+          {!pack && !loading ? <T style={{ color: colors.muted, fontWeight: "600", textAlign: "center" }}>Ouvrez l&apos;app une fois avec le réseau pour voir vos travaux.</T> : null}
         </View>
       </ScrollView>
     </View>
@@ -292,7 +292,7 @@ export default function MyTasksScreen() {
 }
 
 const styles = StyleSheet.create({
-  band: { backgroundColor: colors.forest, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, paddingHorizontal: 20, paddingBottom: 46 },
+  band: { backgroundColor: colors.forest, borderBottomLeftRadius: radius.xxl, borderBottomRightRadius: radius.xxl, paddingHorizontal: 20, paddingBottom: 46 },
   bar: { flex: 1, height: 10, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.2)", overflow: "hidden" },
   barFill: { height: "100%", borderRadius: 999, backgroundColor: colors.gold },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 80, borderRadius: 24, backgroundColor: colors.canvas, paddingVertical: 10, paddingLeft: 12, paddingRight: 10, ...shadow.card },

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ConfidenceRing, gestures } from "@/components/diag-ui";
 import { FieldReportCard, PrecautionCard } from "@/components/diag-prudence";
+import { bandTitleStyle } from "@/components/agent-ui";
 import { Alert, T } from "@/components/ui";
 import { ApiError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
@@ -16,7 +17,7 @@ import { submit as submitOp } from "@/lib/outbox";
 import { diagnosticTrack, doseForField } from "@/lib/producer-diag";
 import { markThreadSeen } from "@/lib/producer-messages";
 import type { components } from "@/lib/schema";
-import { colors, shadow } from "@/theme";
+import { colors, shadow, radius } from "@/theme";
 
 type Diagnostic = components["schemas"]["Diagnostic"];
 type ContactOrg = components["schemas"]["ContactOrg"];
@@ -93,7 +94,7 @@ export function ProducerDiagnostic({
     return (
       <View style={{ flex: 1, backgroundColor: colors.surface }}>
         <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
-          <View style={[styles.band, { paddingTop: insets.top + 14 }]}>
+          <View style={[styles.band, { paddingTop: insets.top + 18 }]}>
             <View style={[formColumn, { gap: 16 }]}>
               <Header title="Réponse de l'agronome" onBack={back} />
               <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
@@ -106,7 +107,7 @@ export function ProducerDiagnostic({
                   </T>
                   <View style={styles.verified}>
                     <ShieldCheck size={14} color={colors.night} strokeWidth={2.4} />
-                    <T style={{ color: colors.night, fontSize: 12, fontWeight: "700" }}>Vérifié</T>
+                    <T style={{ color: colors.night, fontSize: 12, fontWeight: "500" }}>Vérifié</T>
                   </View>
                 </View>
               </View>
@@ -142,7 +143,7 @@ export function ProducerDiagnostic({
                 ).map(([Icon, label]) => (
                   <View key={label} style={styles.ppe}>
                     <Icon size={24} color={colors.danger} strokeWidth={2.2} />
-                    <T style={{ fontSize: 11, fontWeight: "700", color: colors.danger }}>{label}</T>
+                    <T style={{ fontSize: 11, fontWeight: "500", color: colors.danger }}>{label}</T>
                   </View>
                 ))}
               </View>
@@ -189,7 +190,7 @@ export function ProducerDiagnostic({
     const first = gestures(d.provisional.advice).slice(0, 3);
     return (
       <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-        <View style={[styles.band, { paddingTop: insets.top + 14 }]}>
+        <View style={[styles.band, { paddingTop: insets.top + 18 }]}>
           <View style={[formColumn, { gap: 16 }]}>
             <Header title="Résultat" onBack={back} />
             <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
@@ -213,7 +214,7 @@ export function ProducerDiagnostic({
                   <View style={styles.gIcon}>
                     <Icon size={22} color={colors.forest} strokeWidth={2} />
                   </View>
-                  <T style={{ fontSize: 13, fontWeight: "700", textAlign: "center" }} numberOfLines={4}>
+                  <T style={{ fontSize: 13, fontWeight: "500", textAlign: "center" }} numberOfLines={4}>
                     {g}
                   </T>
                 </View>
@@ -236,7 +237,7 @@ export function ProducerDiagnostic({
   if (d.status === "rejected") {
     return (
       <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-        <View style={[styles.band, { paddingTop: insets.top + 14 }]}>
+        <View style={[styles.band, { paddingTop: insets.top + 18 }]}>
           <View style={formColumn}>
             <Header title="Diagnostic" onBack={back} />
             <T style={[styles.title, { marginTop: 18 }]}>Pas de diagnostic possible</T>
@@ -259,7 +260,7 @@ export function ProducerDiagnostic({
   const analysing = d.status === "queued" || d.status === "analysing";
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-      <View style={[styles.band, { paddingTop: insets.top + 14, paddingBottom: 70 }]}>
+      <View style={[styles.band, { paddingTop: insets.top + 18, paddingBottom: 70 }]}>
         <View style={[formColumn, { gap: 12, alignItems: "center" }]}>
           <View style={{ alignSelf: "stretch" }}>
             <Header title="Diagnostic" onBack={back} />
@@ -268,7 +269,7 @@ export function ProducerDiagnostic({
           <T style={[styles.title, { textAlign: "center" }]}>{analysing ? "Fary regarde votre photo" : "L'agronome regarde votre photo"}</T>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             <Clock size={16} color={colors.onForestMuted} />
-            <T style={{ color: colors.onForestMuted, fontWeight: "700" }}>Réponse sous 24 h</T>
+            <T style={{ color: colors.onForestMuted, fontWeight: "600" }}>Réponse sous 24 h</T>
           </View>
         </View>
       </View>
@@ -279,7 +280,7 @@ export function ProducerDiagnostic({
               <View style={[styles.node, t.state === "done" && { backgroundColor: colors.leaf }, t.state === "now" && { backgroundColor: colors.gold, borderWidth: 4, borderColor: "#FCEFC7" }]}>
                 {t.state === "done" ? <Check size={20} color="#fff" strokeWidth={3} /> : t.state === "now" ? <Eye size={20} color={colors.night} /> : <Clock size={18} color="#8A9AA6" />}
               </View>
-              <T style={{ fontSize: 12, fontWeight: "700", color: t.state === "next" ? "#8A9AA6" : colors.ink }}>{t.label}</T>
+              <T style={{ fontSize: 12, fontWeight: "500", color: t.state === "next" ? "#8A9AA6" : colors.ink }}>{t.label}</T>
             </View>
           ))}
         </View>
@@ -318,7 +319,7 @@ function Header({ title, onBack }: { title: string; onBack: () => void }) {
       <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Retour" style={styles.round}>
         <ChevronLeft size={24} color="#fff" />
       </Pressable>
-      <T style={{ flex: 1, color: "#fff", fontSize: 22, fontWeight: "600" }} accessibilityRole="header">
+      <T style={[bandTitleStyle, { flex: 1 }]} numberOfLines={1} accessibilityRole="header">
         {title}
       </T>
     </View>
@@ -332,8 +333,8 @@ function Row({ Icon, big, sub, first, small }: { Icon: LucideIcon; big: string; 
         <Icon size={22} color={colors.forest} strokeWidth={2} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <T style={{ fontSize: small ? 15 : 19, fontWeight: "700", lineHeight: small ? 21 : 24 }}>{big}</T>
-        {sub ? <T style={{ fontSize: 13, fontWeight: "700", color: colors.muted }}>{sub}</T> : null}
+        <T style={{ fontSize: small ? 15 : 19, fontWeight: "600", lineHeight: small ? 21 : 24 }}>{big}</T>
+        {sub ? <T style={{ fontSize: 13, fontWeight: "500", color: colors.muted }}>{sub}</T> : null}
       </View>
     </View>
   );
@@ -342,13 +343,13 @@ function Row({ Icon, big, sub, first, small }: { Icon: LucideIcon; big: string; 
 function Refresh({ onPress }: { onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={{ alignSelf: "center", padding: 12 }}>
-      <T style={{ color: colors.forest, fontWeight: "700" }}>Actualiser</T>
+      <T style={{ color: colors.forest, fontWeight: "600" }}>Actualiser</T>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  band: { backgroundColor: colors.forest, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, paddingHorizontal: 20, paddingBottom: 52 },
+  band: { backgroundColor: colors.forest, borderBottomLeftRadius: radius.xxl, borderBottomRightRadius: radius.xxl, paddingHorizontal: 20, paddingBottom: 52 },
   round: { width: 48, height: 48, borderRadius: 24, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" },
   title: { color: "#fff", fontSize: 26, fontWeight: "600" },
   sub: { color: colors.onForestMuted, fontSize: 14, fontWeight: "600", marginTop: 4 },

@@ -27,7 +27,7 @@ import { UI } from "@/lib/producer";
 import type { components } from "@/lib/schema";
 import { useSession } from "@/lib/session";
 import { useSpaceData } from "@/lib/space-data";
-import { colors, shadow } from "@/theme";
+import { colors, shadow, radius } from "@/theme";
 
 type MyWeather = components["schemas"]["MyWeather"];
 type AdviceList = components["schemas"]["AdviceList"];
@@ -148,11 +148,11 @@ export function ProducerHome() {
       contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
       refreshControl={<RefreshControl refreshing={syncing} onRefresh={() => void sync()} tintColor={colors.forest} />}
     >
-      <View style={[styles.band, { paddingTop: insets.top + 16 }]}>
+      <View style={[styles.band, { paddingTop: insets.top + 18 }]}>
         <View style={[formColumn, { gap: 18 }]}>
           <View style={styles.top}>
             <Pressable onPress={() => router.push("/profil")} accessibilityRole="button" accessibilityLabel="Mon profil" style={styles.avatar}>
-              <T style={{ color: colors.night, fontSize: 16, fontWeight: "700" }}>{initials(first, me?.last_name ?? "")}</T>
+              <T style={{ color: colors.night, fontSize: 16, fontWeight: "600" }}>{initials(first, me?.last_name ?? "")}</T>
             </Pressable>
             <View style={{ flex: 1, minWidth: 0 }}>
               <T style={{ color: colors.onForestMuted, fontSize: 14 }}>{greeting(hour)}</T>
@@ -307,7 +307,7 @@ function Mini({ Icon, value, label }: { Icon: LucideIcon; value: string; label: 
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }} accessibilityLabel={`${label} : ${value}`}>
       <Icon size={15} color={colors.onForestMuted} strokeWidth={2.2} />
-      <T style={{ color: "#fff", fontSize: 14, fontWeight: "700" }}>{value}</T>
+      <T style={{ color: "#fff", fontSize: 14, fontWeight: "500" }}>{value}</T>
     </View>
   );
 }
@@ -315,7 +315,7 @@ function Mini({ Icon, value, label }: { Icon: LucideIcon; value: string; label: 
 const CROP_ART = new Set<string>(["rice", "onion", "tomato", "maize", "chili", "cabbage", "potato", "okra", "sweet_potato"]);
 
 const styles = StyleSheet.create({
-  band: { backgroundColor: colors.forest, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, paddingHorizontal: 20, paddingBottom: 58 },
+  band: { backgroundColor: colors.forest, borderBottomLeftRadius: radius.xxl, borderBottomRightRadius: radius.xxl, paddingHorizontal: 20, paddingBottom: 58 },
   top: { flexDirection: "row", alignItems: "center", gap: 10 },
   avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
   round: { width: 48, height: 48, borderRadius: 24, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" },

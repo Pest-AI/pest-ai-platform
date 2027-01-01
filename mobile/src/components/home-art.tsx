@@ -140,7 +140,9 @@ export type FieldArtKind =
   | "camera"
   | "report"
   | "notes"
-  | "vegetation";
+  | "vegetation"
+  | "idcard"
+  | "language";
 
 /**
  * Illustrations de la fiche parcelle : même trait que les raccourcis de l'accueil (contour
@@ -233,6 +235,19 @@ export function FieldArt({ kind, size = 40 }: { kind: FieldArtKind; size?: numbe
               <Path d="M22 18 L26 10 L38 10 L42 18" fill="#FFC83D" />
               <Circle cx={32} cy={36} r={11} fill="#FFFFFF" />
               <Circle cx={32} cy={36} r={5} fill="#1B1D1C" strokeWidth={0} />
+            </>
+          ) : kind === "idcard" ? (
+            <>
+              <Rect x={4} y={14} width={56} height={38} rx={7} fill="#FFFFFF" />
+              <Circle cx={20} cy={30} r={6} fill="#FFC83D" />
+              <Path d="M11 44 C11 37 29 37 29 44 Z" fill="#2FA36B" />
+              <Path d="M36 26 L52 26 M36 34 L52 34 M36 42 L46 42" fill="none" />
+            </>
+          ) : kind === "language" ? (
+            <>
+              <Path d="M6 12 L40 12 C43 12 44 13 44 16 L44 34 C44 37 43 38 40 38 L20 38 L10 46 L12 38 L10 38 C7 38 6 37 6 34 Z" fill="#2FA36B" />
+              <Path d="M26 24 L58 24 L58 46 L54 46 L56 54 L46 46 L26 46 Z" fill="#FFC83D" />
+              <Path d="M34 32 L50 32 M34 39 L46 39" fill="none" />
             </>
           ) : kind === "report" ? (
             <>

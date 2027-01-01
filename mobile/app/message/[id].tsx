@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { RoundButton } from "@/components/agent-ui";
+import { RoundButton, bandSubtitleStyle, bandTitleStyle } from "@/components/agent-ui";
 import { TopicArt } from "@/components/home-art";
 import { Alert, T } from "@/components/ui";
 import { VoiceBubble } from "@/components/voice-bubble";
@@ -18,7 +18,7 @@ import { producerLang } from "@/lib/producer-lang";
 import { markThreadSeen } from "@/lib/producer-messages";
 import { useSession } from "@/lib/session";
 import { clock } from "@/lib/voice-recorder";
-import { colors, shadow } from "@/theme";
+import { colors, shadow, radius } from "@/theme";
 
 /**
  * Une conversation du producteur avec son agent (lot 20D) : sa demande (texte et message vocal à
@@ -69,18 +69,18 @@ export default function HelpThreadScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
-      <View style={[styles.band, { paddingTop: insets.top + 14 }]}>
+      <View style={[styles.band, { paddingTop: insets.top + 18 }]}>
         <View style={[formColumn, { flexDirection: "row", alignItems: "center", gap: 12 }]}>
           <RoundButton Icon={ChevronLeft} label="Retour" onPress={back} />
           <View style={styles.topic}>
             <TopicArt topic={req?.topic ?? "other"} size={32} />
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <T style={{ color: "#fff", fontSize: 19, fontWeight: "600" }} numberOfLines={1} accessibilityRole="header">
+            <T style={bandTitleStyle} numberOfLines={1} accessibilityRole="header">
               {req ? topicLabel(req.topic, lang, req.topic_label) : "Message"}
             </T>
             {req ? (
-              <T style={{ color: colors.onForestMuted, fontSize: 13 }} numberOfLines={1}>
+              <T style={bandSubtitleStyle} numberOfLines={1}>
                 {req.organization}
               </T>
             ) : null}
@@ -106,7 +106,7 @@ export default function HelpThreadScreen() {
               <>
                 <T style={styles.when}>{req.handled_at ? ago(req.handled_at) : ""}</T>
                 <View style={[styles.bubble, styles.theirs]}>
-                  <T style={{ fontSize: 13, fontWeight: "700", color: colors.forest }}>{req.handled_by || (wo ? "Sa ajaa" : "Votre agent")}</T>
+                  <T style={{ fontSize: 13, fontWeight: "500", color: colors.forest }}>{req.handled_by || (wo ? "Sa ajaa" : "Votre agent")}</T>
                   {req.reply ? <T style={{ fontSize: 16, lineHeight: 22 }}>{req.reply}</T> : null}
                   {req.has_reply_audio ? (
                     <VoiceBubble path={`/api/v1/me/help/${req.id}/reply-audio/`} workspace={workspace} seconds={req.reply_audio_seconds} tint={colors.forest} onExpired={expire} />
@@ -117,7 +117,7 @@ export default function HelpThreadScreen() {
             ) : (
               <View style={styles.wait} accessibilityLiveRegion="polite">
                 <Clock size={20} color={colors.warning} />
-                <T style={{ flex: 1, fontWeight: "700", color: colors.warning }}>
+                <T style={{ flex: 1, fontWeight: "600", color: colors.warning }}>
                   {wo ? "Mu ngi xaar" : "En attente : votre agent a été prévenu"}
                   {req.has_audio && req.audio_seconds ? ` · ${clock(req.audio_seconds)}` : ""}
                 </T>
@@ -141,7 +141,7 @@ export default function HelpThreadScreen() {
           ) : null}
           <Pressable onPress={() => router.push(req ? `/demande-aide?sujet=${req.topic}` : "/demande-aide")} accessibilityRole="button" style={styles.cta}>
             <Plus size={22} color="#fff" />
-            <T style={{ color: "#fff", fontSize: 17, fontWeight: "700" }}>Nouvelle demande</T>
+            <T style={{ color: "#fff", fontSize: 17, fontWeight: "600" }}>Nouvelle demande</T>
           </Pressable>
         </View>
       </View>
@@ -150,9 +150,9 @@ export default function HelpThreadScreen() {
 }
 
 const styles = StyleSheet.create({
-  band: { backgroundColor: colors.forest, borderBottomLeftRadius: 30, borderBottomRightRadius: 30, paddingHorizontal: 20, paddingBottom: 20 },
+  band: { backgroundColor: colors.forest, borderBottomLeftRadius: radius.xxl, borderBottomRightRadius: radius.xxl, paddingHorizontal: 20, paddingBottom: 20 },
   topic: { width: 44, height: 44, borderRadius: 14, backgroundColor: "#F3F7F4", alignItems: "center", justifyContent: "center" },
-  when: { alignSelf: "center", fontSize: 12, fontWeight: "700", color: colors.muted },
+  when: { alignSelf: "center", fontSize: 12, fontWeight: "500", color: colors.muted },
   bubble: { maxWidth: "86%", borderRadius: 22, padding: 14, gap: 8 },
   mine: { alignSelf: "flex-end", backgroundColor: colors.forest, borderBottomRightRadius: 6 },
   theirs: { alignSelf: "flex-start", backgroundColor: colors.canvas, borderBottomLeftRadius: 6, ...shadow.card },

@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { RoundButton } from "@/components/agent-ui";
+import { RoundButton, bandTitleStyle } from "@/components/agent-ui";
 import { CropArt, type CropArtKind } from "@/components/home-art";
 import { Alert, T, fontFor } from "@/components/ui";
 import { ApiError, SessionExpiredError } from "@/lib/api";
@@ -19,7 +19,7 @@ import { cycleTab } from "@/lib/producer-fields";
 import { DAY_CHOICES, HARVEST_UNITS, dayIso, formatKg, quantityLabel, stepOf, toKg, unitOf } from "@/lib/producer-harvest";
 import type { components } from "@/lib/schema";
 import { useSession } from "@/lib/session";
-import { colors, shadow } from "@/theme";
+import { colors, shadow, radius } from "@/theme";
 
 type MyHarvest = components["schemas"]["MyHarvest"];
 
@@ -118,11 +118,11 @@ export default function HarvestScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
-        <View style={[styles.band, { paddingTop: insets.top + 14 }]}>
+        <View style={[styles.band, { paddingTop: insets.top + 18 }]}>
           <View style={[formColumn, { gap: 16 }]}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               <RoundButton Icon={ChevronLeft} label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
-              <T style={{ flex: 1, color: "#fff", fontSize: 22, fontWeight: "600" }} accessibilityRole="header">
+              <T style={[bandTitleStyle, { flex: 1 }]} numberOfLines={1} accessibilityRole="header">
                 Récolte
               </T>
             </View>
@@ -133,7 +133,7 @@ export default function HarvestScreen() {
                   return (
                     <Pressable key={c.id} onPress={() => setCycleId(c.id)} accessibilityRole="radio" accessibilityState={{ checked: on }} style={[styles.chip, on && styles.chipOn]}>
                       {CROP_ART.has(c.crop_code) ? <CropArt kind={c.crop_code as CropArtKind} size={24} /> : <Sprout size={18} color={on ? colors.night : "#fff"} />}
-                      <T style={{ fontWeight: "700", color: on ? colors.night : "#fff" }}>
+                      <T style={{ fontWeight: "600", color: on ? colors.night : "#fff" }}>
                         {cycleTab(c)} · {c.crop}
                       </T>
                     </Pressable>
@@ -141,7 +141,7 @@ export default function HarvestScreen() {
                 })}
               </ScrollView>
             ) : cycle ? (
-              <T style={{ color: colors.onForestMuted, fontWeight: "700" }}>
+              <T style={{ color: colors.onForestMuted, fontWeight: "600" }}>
                 {cycleTab(cycle)} · {cycle.crop}
               </T>
             ) : null}
@@ -152,7 +152,7 @@ export default function HarvestScreen() {
           {pack === null && rows === null ? <ActivityIndicator color={colors.forest} style={{ marginTop: 40 }} /> : null}
           {pack && !cycles.length ? (
             <View style={styles.card}>
-              <T style={{ fontWeight: "700", color: colors.muted, textAlign: "center" }}>Pas de culture en cours à votre nom. Votre agent peut l&apos;ajouter.</T>
+              <T style={{ fontWeight: "600", color: colors.muted, textAlign: "center" }}>Pas de culture en cours à votre nom. Votre agent peut l&apos;ajouter.</T>
             </View>
           ) : null}
 
@@ -161,7 +161,7 @@ export default function HarvestScreen() {
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel="Unité">
                 {HARVEST_UNITS.map((x) => (
                   <Pressable key={x.code} onPress={() => setUnit(x.code)} accessibilityRole="radio" accessibilityState={{ checked: unit === x.code }} style={[styles.pill, unit === x.code && styles.pillOn]}>
-                    <T style={{ fontWeight: "700", color: unit === x.code ? "#fff" : colors.forest }}>{x.label}</T>
+                    <T style={{ fontWeight: "600", color: unit === x.code ? "#fff" : colors.forest }}>{x.label}</T>
                   </Pressable>
                 ))}
               </View>
@@ -180,7 +180,7 @@ export default function HarvestScreen() {
                     accessibilityLabel={`Quantité en ${u.label.toLowerCase()}`}
                     style={[styles.qty, fontFor("700")]}
                   />
-                  <T style={{ fontWeight: "700", color: colors.muted }}>{unit === "kg" ? "kilos" : `${u.short} · ${formatKg(kg)}`}</T>
+                  <T style={{ fontWeight: "600", color: colors.muted }}>{unit === "kg" ? "kilos" : `${u.short} · ${formatKg(kg)}`}</T>
                 </View>
                 <Pressable onPress={() => setQty((q) => q + stepOf(unit))} accessibilityRole="button" accessibilityLabel="Plus" style={[styles.round, { backgroundColor: colors.gold }]}>
                   <Plus size={30} color={colors.night} strokeWidth={3} />
@@ -190,7 +190,7 @@ export default function HarvestScreen() {
               <View style={{ flexDirection: "row", gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel="Jour de la récolte">
                 {DAY_CHOICES.map((d) => (
                   <Pressable key={d.code} onPress={() => setDay(d.code)} accessibilityRole="radio" accessibilityState={{ checked: day === d.code }} style={[styles.pill, { flex: 1, justifyContent: "center" }, day === d.code && styles.pillOn]}>
-                    <T style={{ fontWeight: "700", color: day === d.code ? "#fff" : colors.forest }}>{d.label}</T>
+                    <T style={{ fontWeight: "600", color: day === d.code ? "#fff" : colors.forest }}>{d.label}</T>
                   </Pressable>
                 ))}
               </View>
@@ -202,7 +202,7 @@ export default function HarvestScreen() {
               {done ? (
                 <View style={[styles.done, { backgroundColor: done === "recorded" ? colors.brand50 : "#FCEFC7" }]} accessibilityLiveRegion="polite">
                   <Check size={20} color={done === "recorded" ? colors.success : colors.warning} strokeWidth={3} />
-                  <T style={{ flex: 1, fontWeight: "700", color: done === "recorded" ? colors.success : colors.warning }}>
+                  <T style={{ flex: 1, fontWeight: "600", color: done === "recorded" ? colors.success : colors.warning }}>
                     {done === "recorded" ? "Récolte enregistrée." : done === "pending" ? "Récolte envoyée : votre agent va la confirmer." : "Pas de réseau : la récolte partira au retour du réseau."}
                   </T>
                 </View>
@@ -261,7 +261,7 @@ function HarvestRow({ title, sub, status, note }: { title: string; sub: string; 
 const CROP_ART = new Set<string>(["rice", "onion", "tomato", "maize", "chili", "cabbage", "potato", "okra", "sweet_potato"]);
 
 const styles = StyleSheet.create({
-  band: { backgroundColor: colors.forest, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, paddingHorizontal: 20, paddingBottom: 52 },
+  band: { backgroundColor: colors.forest, borderBottomLeftRadius: radius.xxl, borderBottomRightRadius: radius.xxl, paddingHorizontal: 20, paddingBottom: 52 },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, height: 44, paddingHorizontal: 14, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.12)" },
   chipOn: { backgroundColor: colors.gold },
   card: { borderRadius: 26, backgroundColor: colors.canvas, padding: 16, gap: 14, ...shadow.card },

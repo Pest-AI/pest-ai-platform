@@ -6,7 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "reac
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle } from "react-native-svg";
 
-import { Pill, RoundButton } from "@/components/agent-ui";
+import { Pill, RoundButton, bandTitleStyle } from "@/components/agent-ui";
 import { CropArt, type CropArtKind, FieldArt, type FieldArtKind, ShortcutArt } from "@/components/home-art";
 import { ParcelView } from "@/components/parcel-view";
 import { CardHead, SheetButton, SheetCard } from "@/components/sheet-ui";
@@ -19,7 +19,7 @@ import { formColumn } from "@/lib/layout";
 import { cycleTab, ringProgress, shortDay, shortStage, stageTrack, weekTasks } from "@/lib/producer-fields";
 import { useSession } from "@/lib/session";
 import { useSpaceData } from "@/lib/space-data";
-import { colors, shadow } from "@/theme";
+import { colors, shadow, radius } from "@/theme";
 
 /**
  * Mes champs (lot 20B, maquette « Mes champs ») : une culture en cours par onglet, son âge en
@@ -67,11 +67,11 @@ export default function MyFieldsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-        <View style={[styles.band, { paddingTop: insets.top + 14 }]}>
+        <View style={[styles.band, { paddingTop: insets.top + 18 }]}>
           <View style={[formColumn, { gap: 16 }]}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               <RoundButton Icon={ChevronLeft} label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
-              <T style={{ flex: 1, color: "#fff", fontSize: 22, fontWeight: "600" }} accessibilityRole="header">
+              <T style={[bandTitleStyle, { flex: 1 }]} numberOfLines={1} accessibilityRole="header">
                 Mes champs
               </T>
             </View>
@@ -258,7 +258,7 @@ function Stat({ art, big, sub, warn, small }: { art: React.ReactNode; big: strin
 const CROP_ART = new Set<string>(["rice", "onion", "tomato", "maize", "chili", "cabbage", "potato", "okra", "sweet_potato"]);
 
 const styles = StyleSheet.create({
-  band: { backgroundColor: colors.forest, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, paddingHorizontal: 20, paddingBottom: 48 },
+  band: { backgroundColor: colors.forest, borderBottomLeftRadius: radius.xxl, borderBottomRightRadius: radius.xxl, paddingHorizontal: 20, paddingBottom: 48 },
   tab: { height: 44, paddingHorizontal: 14, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.14)", flexDirection: "row", alignItems: "center", gap: 6, maxWidth: 190 },
   cropBadge: { width: 40, height: 40, borderRadius: 14, backgroundColor: "#F3F7F4", alignItems: "center", justifyContent: "center" },
   next: { flexDirection: "row", alignItems: "center", gap: 12 },
