@@ -1,54 +1,48 @@
-import {
-  Redirect,
-  useFocusEffect,
-  useLocalSearchParams,
-  useRouter,
-} from "expo-router";
-import {
-  ArrowLeft,
-  ChevronRight,
-  KeyRound,
-  Route,
-  ScanLine,
-} from "lucide-react-native";
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { ChevronRight, KeyRound, ScanLine, Search, Sprout } from "lucide-react-native";
 import { useCallback, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Alert, Button, Card, Input, StatusPill, T } from "@/components/ui";
+import { BandStat, BandTitle, GreenBand, Pill } from "@/components/agent-ui";
+import { IconField } from "@/components/enrolment/kit";
+import { CropArt, type CropArtKind } from "@/components/home-art";
+import { CardHead, EmptyLine, SheetButton, SheetCard } from "@/components/sheet-ui";
+import { Alert, T } from "@/components/ui";
 import { SessionExpiredError } from "@/lib/api";
 import {
+  type Bucket,
+  BUCKETS,
+  cyclesOfAgroid,
+  cyclesOfParcel,
   type LocalCheck,
   type Pack,
   type PackCycle,
-  cyclesOfAgroid,
-  cyclesOfParcel,
+  type Planned,
+  schedule,
   shortDate,
   stateLabel,
   todayIso,
-  todo,
 } from "@/lib/itinerary";
 import { loadPack, localChecks } from "@/lib/itinerary-data";
 import { formColumn } from "@/lib/layout";
 import { agroidFromText } from "@/lib/qr";
 import { useSession } from "@/lib/session";
-import { colors, radius } from "@/theme";
+import { colors } from "@/theme";
+
+const CROP_ART = new Set<string>(["rice", "onion", "tomato", "maize", "chili", "cabbage", "potato", "okra", "sweet_potato"]);
+
+function CropIcon({ code, size = 34 }: { code: string; size?: number }) {
+  return CROP_ART.has(code) ? <CropArt kind={code as CropArtKind} size={size} /> : <Sprout size={size * 0.7} color={colors.forest} />;
+}
 
 /**
- * Itinéraires (lot 3) : l'agent scanne ou saisit l'AgroID, choisit le cycle, coche les étapes.
- * Tout fonctionne sans réseau avec le paquet téléchargé à la dernière connexion.
+ * Itinéraires (2027) : le programme de l'agent. Pour chaque cycle de la campagne en cours,
+ * l'étape à faire, rangée par date (en retard, cette semaine, semaine prochaine…). Scanner ou
+ * saisir l'AgroID ouvre un cycle. Tout fonctionne sans réseau avec le paquet téléchargé.
  */
 export default function ItinerariesScreen() {
-  const { parcelle, agroid } = useLocalSearchParams<{
-    parcelle?: string;
-    agroid?: string;
-  }>();
+  const { parcelle, agroid } = useLocalSearchParams<{ parcelle?: string; agroid?: string }>();
   const { status, workspace, expire } = useSession();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -86,268 +80,163 @@ export default function ItinerariesScreen() {
   if (status !== "signedIn") return <Redirect href="/connexion" />;
   if (!workspace) return <Redirect href="/espaces" />;
 
-  const today = todayIso();
-  const filter: PackCycle[] | null = pack
-    ? parcelle
-      ? cyclesOfParcel(pack, parcelle)
-      : agroid
-        ? cyclesOfAgroid(pack, agroid)
-        : null
-    : null;
+  const filter: PackCycle[] | null = pack ? (parcelle ? cyclesOfParcel(pack, parcelle) : agroid ? cyclesOfAgroid(pack, agroid) : null) : null;
   if (filter && filter.length === 1 && filter[0]) {
-    return (
-      <Redirect
-        href={{
-          pathname: "/itineraire/[cycle]",
-          params: { cycle: filter[0].id },
-        }}
-      />
-    );
+    return <Redirect href={{ pathname: "/itineraire/[cycle]", params: { cycle: filter[0].id } }} />;
   }
-  const items = pack ? todo(pack, local, today) : [];
+
+  const plan = pack ? schedule(pack, local, todayIso()) : [];
+  const count = (b: Bucket) => plan.filter((p) => p.bucket === b).length;
+  const campaigns = pack ? [...new Set(pack.cycles.map((c) => c.campaign).filter(Boolean))] : [];
+  const without = pack ? pack.cycles.filter((c) => !c.itinerary) : [];
+  const open = (id: string) => router.push({ pathname: "/itineraire/[cycle]", params: { cycle: id } });
 
   function openTyped() {
     const code = agroidFromText(typed.trim()) ?? typed.trim().toUpperCase();
     if (!pack) return;
-    const found = cyclesOfAgroid(pack, code);
-    if (found.length === 0) {
-      setTypedError(`Aucun cycle en cours sur ${code}.`);
-      return;
-    }
+    if (cyclesOfAgroid(pack, code).length === 0) return setTypedError(`Aucun cycle en cours sur ${code}.`);
     setTypedError(null);
     router.setParams({ agroid: code, parcelle: undefined });
   }
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: colors.surface }}
-      contentContainerStyle={[
-        formColumn,
-        {
-          padding: 16,
-          paddingTop: insets.top + 12,
-          gap: 14,
-          paddingBottom: 120,
-        },
-      ]}
-      keyboardShouldPersistTaps="handled"
-    >
-      <View style={styles.bar}>
-        <Pressable
-          onPress={() =>
-            filter
-              ? router.setParams({ parcelle: undefined, agroid: undefined })
-              : router.canGoBack()
-                ? router.back()
-                : router.replace("/accueil")
-          }
-          accessibilityRole="button"
-          accessibilityLabel="Retour"
-          hitSlop={10}
-          style={styles.back}
-        >
-          <ArrowLeft size={22} color={colors.ink} />
-        </Pressable>
-        <T
-          style={{ fontSize: 20, fontWeight: "700", flex: 1 }}
-          accessibilityRole="header"
-        >
-          Itinéraires
-        </T>
-      </View>
-
-      {loading ? <ActivityIndicator color={colors.forest} /> : null}
-      {!loading && !pack ? (
-        <Alert tone="warning">
-          Les itinéraires ne sont pas encore sur ce téléphone. Ouvrez cette page
-          une fois avec du réseau pour les télécharger : ensuite, tout
-          fonctionne sans réseau.
-        </Alert>
-      ) : null}
-      {pack && offline ? (
-        <T style={{ color: colors.muted, fontSize: 13 }}>
-          Sans réseau · copie du{" "}
-          {new Date(pack.generated_at).toLocaleString("fr-FR")}
-        </T>
-      ) : null}
-
-      {filter ? (
-        <Card style={styles.card}>
-          <T style={{ fontWeight: "700", fontSize: 16 }}>
-            {filter.length
-              ? "Quel cycle ?"
-              : "Aucun cycle en cours sur cette parcelle"}
-          </T>
-          {filter.length === 0 ? (
-            <T style={{ color: colors.muted, lineHeight: 20 }}>
-              Démarrez un cycle depuis la fiche de la parcelle pour suivre son
-              itinéraire.
-            </T>
-          ) : null}
-          {filter.map((c) => (
-            <CycleRow
-              key={c.id}
-              cycle={c}
-              onPress={() =>
-                router.push({
-                  pathname: "/itineraire/[cycle]",
-                  params: { cycle: c.id },
-                })
-              }
-            />
-          ))}
-        </Card>
-      ) : (
-        <>
-          <Card style={styles.card}>
-            <T style={{ fontWeight: "700", fontSize: 16 }}>Quelle parcelle ?</T>
-            <Button
-              label="Scanner l'AgroID"
-              icon={<ScanLine size={20} color="#fff" />}
-              onPress={() =>
-                router.push({
-                  pathname: "/scanner",
-                  params: { pour: "itineraire" },
-                })
-              }
-            />
-            <View
-              style={{ flexDirection: "row", gap: 8, alignItems: "center" }}
-            >
-              <View style={{ flex: 1 }}>
-                <Input
-                  value={typed}
-                  onChangeText={(v) => {
-                    setTyped(v);
-                    setTypedError(null);
-                  }}
-                  placeholder="ou saisir : PAI-SN-…"
-                  autoCapitalize="characters"
-                  accessibilityLabel="AgroID"
-                  onSubmitEditing={openTyped}
-                />
-              </View>
-              <Button
-                label="Ouvrir"
-                variant="secondary"
-                disabled={!typed.trim() || !pack}
-                onPress={openTyped}
-              />
+    <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: insets.bottom + 120 }} keyboardShouldPersistTaps="handled">
+      <GreenBand bottom={22}>
+        <View style={[formColumn, { width: "100%" }]}>
+          <BandTitle
+            title={filter ? "Quel cycle ?" : "Itinéraires"}
+            subtitle={filter ? (agroid ?? "Cycles de la parcelle") : campaigns.length ? `Programme · ${campaigns.join(", ")}` : "Votre programme de la campagne"}
+            onBack={() => (filter ? router.setParams({ parcelle: undefined, agroid: undefined }) : router.canGoBack() ? router.back() : router.replace("/accueil"))}
+          />
+          {!filter && pack ? (
+            <View style={{ flexDirection: "row", gap: 10, marginTop: 16 }}>
+              <BandStat value={String(count("late"))} label="En retard" alert={count("late") > 0} />
+              <BandStat value={String(count("week"))} label="Cette semaine" />
+              <BandStat value={String(pack.cycles.length)} label="Cycles suivis" />
             </View>
-            {typedError ? (
-              <T style={{ color: colors.danger }}>{typedError}</T>
-            ) : null}
-          </Card>
+          ) : null}
+        </View>
+      </GreenBand>
 
-          {pack ? (
-            <View style={{ gap: 10 }}>
-              <T style={styles.section}>À faire</T>
-              {items.length === 0 ? (
-                <Card
-                  style={[
-                    styles.card,
-                    { flexDirection: "row", gap: 10, alignItems: "center" },
-                  ]}
-                >
-                  <Route size={20} color={colors.success} />
-                  <T style={{ flex: 1, lineHeight: 20 }}>
-                    {pack.cycles.length
-                      ? "Rien en retard ni à faire en ce moment."
-                      : "Aucun cycle en cours avec un itinéraire dans votre espace."}
-                  </T>
-                </Card>
+      <View style={[formColumn, { paddingHorizontal: 20, paddingTop: 16, gap: 14 }]}>
+        {loading ? <ActivityIndicator color={colors.forest} /> : null}
+        {!loading && !pack ? (
+          <Alert tone="warning">Les itinéraires ne sont pas encore sur ce téléphone. Ouvrez cette page une fois avec du réseau pour les télécharger : ensuite, tout fonctionne sans réseau.</Alert>
+        ) : null}
+        {pack && offline ? <T style={{ color: colors.muted, fontSize: 13 }}>Sans réseau · copie du {new Date(pack.generated_at).toLocaleString("fr-FR")}</T> : null}
+
+        {filter ? (
+          <SheetCard>
+            <CardHead art="route" title={filter.length ? "Choisissez le cycle" : "Aucun cycle en cours"} hint={filter.length ? null : "Démarrez un cycle depuis la fiche de la parcelle pour suivre son itinéraire."} />
+            {filter.map((c, i) => (
+              <CycleRow key={c.id} cycle={c} first={i === 0} onPress={() => open(c.id)} />
+            ))}
+          </SheetCard>
+        ) : (
+          <>
+            {pack ? (
+              plan.length === 0 ? (
+                <SheetCard>
+                  <CardHead art="route" title="Rien à programmer" hint={pack.cycles.length ? "Aucune étape à faire pour l'instant." : "Aucun cycle en cours avec un itinéraire dans votre espace."} />
+                </SheetCard>
               ) : (
-                items.map((it) => (
-                  <Pressable
-                    key={it.cycle.id}
-                    onPress={() =>
-                      router.push({
-                        pathname: "/itineraire/[cycle]",
-                        params: { cycle: it.cycle.id },
-                      })
-                    }
-                    accessibilityRole="button"
-                    style={styles.row}
-                  >
-                    <View style={{ flex: 1, gap: 3 }}>
-                      <T mono style={{ fontSize: 13, color: colors.muted }}>
-                        {it.cycle.parcel.agroid}
+                BUCKETS.filter(([b]) => count(b) > 0).map(([b, label]) => (
+                  <SheetCard key={b}>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                      <View style={[styles.dot, { backgroundColor: b === "late" ? colors.danger : b === "week" ? colors.gold : colors.lineStrong }]} />
+                      <T style={{ fontSize: 17, fontWeight: "600", flex: 1 }} accessibilityRole="header">
+                        {label}
                       </T>
-                      <T style={{ fontWeight: "700" }}>
-                        {it.cycle.crop}
-                        {it.cycle.operator ? ` · ${it.cycle.operator}` : ""}
-                      </T>
-                      {it.delays.map((d) => (
-                        <T
-                          key={d}
-                          style={{
-                            color: colors.danger,
-                            fontSize: 13.5,
-                            fontWeight: "700",
-                          }}
-                        >
-                          {d}
-                        </T>
-                      ))}
-                      {it.next ? (
-                        <T
-                          style={{
-                            color:
-                              it.next.state === "late"
-                                ? colors.danger
-                                : colors.warning,
-                            fontSize: 13.5,
-                          }}
-                        >
-                          {it.next.is_key ? "Étape clé · " : ""}
-                          {it.next.title} · {stateLabel(it.next).toLowerCase()}
-                          {it.next.due ? ` (${shortDate(it.next.due)})` : ""}
-                        </T>
-                      ) : null}
+                      <T style={{ color: colors.muted }}>{count(b)}</T>
                     </View>
-                    {it.late ? (
-                      <StatusPill
-                        tone="warning"
-                        label={`${it.late} en retard`}
-                      />
-                    ) : null}
-                    <ChevronRight size={18} color={colors.muted} />
-                  </Pressable>
+                    {plan
+                      .filter((p) => p.bucket === b)
+                      .map((p, i) => (
+                        <PlanRow key={p.cycle.id} item={p} first={i === 0} onPress={() => open(p.cycle.id)} />
+                      ))}
+                  </SheetCard>
                 ))
-              )}
-            </View>
-          ) : null}
-        </>
-      )}
+              )
+            ) : null}
+
+            <SheetCard>
+              <CardHead art="place" title="Ouvrir une parcelle" hint="Scannez ou saisissez son AgroID" />
+              <SheetButton label="Scanner l'AgroID" tone="primary" icon={<ScanLine size={20} color="#fff" />} onPress={() => router.push({ pathname: "/scanner", params: { pour: "itineraire" } })} />
+              <IconField
+                Icon={Search}
+                label="AgroID"
+                placeholder="PAI-SN-…"
+                value={typed}
+                onChangeText={(v) => {
+                  setTyped(v);
+                  setTypedError(null);
+                }}
+                autoCapitalize="characters"
+                onSubmitEditing={openTyped}
+                returnKeyType="go"
+              />
+              {typed.trim() ? <SheetButton label="Ouvrir" onPress={openTyped} disabled={!pack} /> : null}
+              {typedError ? <T style={{ color: colors.danger }}>{typedError}</T> : null}
+            </SheetCard>
+
+            {without.length ? (
+              <SheetCard>
+                <CardHead art="notes" title="Sans itinéraire" hint="L'équipe agronomique PEST AI les prépare" />
+                {without.map((c, i) => (
+                  <CycleRow key={c.id} cycle={c} first={i === 0} onPress={() => open(c.id)} />
+                ))}
+              </SheetCard>
+            ) : null}
+            {!pack && !loading ? <EmptyLine>Reconnectez-vous au réseau pour télécharger le programme.</EmptyLine> : null}
+          </>
+        )}
+      </View>
     </ScrollView>
   );
 }
 
-function CycleRow({
-  cycle,
-  onPress,
-}: {
-  cycle: PackCycle;
-  onPress: () => void;
-}) {
+function PlanRow({ item, first, onPress }: { item: Planned; first: boolean; onPress: () => void }) {
+  const { cycle, step } = item;
+  const late = step.state === "late";
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={styles.row}>
-      <View style={{ flex: 1, gap: 2 }}>
-        <T style={{ fontWeight: "700" }}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${step.title}, ${cycle.crop}, ${cycle.parcel.local_name || cycle.parcel.agroid}, ${stateLabel(step)}`}
+      style={({ pressed }) => [styles.row, !first && styles.rowLine, pressed && { opacity: 0.8 }]}
+    >
+      <View style={styles.art}>
+        <CropIcon code={cycle.crop_code} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+        <T style={{ fontWeight: "600", fontSize: 15.5 }} numberOfLines={2}>
+          {step.title}
+          {step.is_key ? "  " : ""}
+          {step.is_key ? <KeyRound size={13} color={colors.warning} /> : null}
+        </T>
+        <T style={{ color: colors.muted, fontSize: 13 }} numberOfLines={1}>
+          Étape {item.index + 1}/{item.total} · {[cycle.crop, cycle.parcel.local_name || cycle.parcel.agroid, cycle.operator].filter(Boolean).join(" · ")}
+        </T>
+      </View>
+      <Pill label={late ? stateLabel(step).replace("En retard de ", "+") : step.due ? shortDate(step.due).slice(0, 5) : "—"} tone={late ? "danger" : step.state === "now" ? "warning" : "neutral"} />
+    </Pressable>
+  );
+}
+
+function CycleRow({ cycle, first, onPress }: { cycle: PackCycle; first: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.row, !first && styles.rowLine, pressed && { opacity: 0.8 }]}>
+      <View style={styles.art}>
+        <CropIcon code={cycle.crop_code} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <T style={{ fontWeight: "600" }}>
           {cycle.crop}
           {cycle.unit ? ` · unité ${cycle.unit}` : ""}
         </T>
-        <T style={{ color: colors.muted, fontSize: 13.5 }}>
-          {[cycle.parcel.local_name, cycle.operator]
-            .filter(Boolean)
-            .join(" · ") || cycle.parcel.agroid}
+        <T style={{ color: colors.muted, fontSize: 13 }} numberOfLines={1}>
+          {[cycle.parcel.local_name, cycle.operator].filter(Boolean).join(" · ") || cycle.parcel.agroid}
         </T>
-        {!cycle.itinerary ? (
-          <T style={{ color: colors.warning, fontSize: 13 }}>
-            <KeyRound size={12} color={colors.warning} /> Pas encore
-            d&apos;itinéraire pour cette culture
-          </T>
-        ) : null}
       </View>
       <ChevronRight size={18} color={colors.muted} />
     </Pressable>
@@ -355,25 +244,8 @@ function CycleRow({
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: "row", alignItems: "center", gap: 10 },
-  back: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.canvas,
-  },
-  card: { padding: 16, gap: 12 },
-  section: { fontSize: 15, fontWeight: "700", color: colors.muted },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    padding: 14,
-    backgroundColor: colors.canvas,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
-  },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
+  rowLine: { borderTopWidth: 1, borderTopColor: colors.line },
+  art: { width: 46, height: 46, borderRadius: 14, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
 });

@@ -54,6 +54,8 @@ export async function localChecks(
       status: o.payload.status as LocalCheck["status"],
       done_on: (o.payload.done_on as string | null) ?? null,
       note: typeof o.payload.note === "string" ? o.payload.note : "",
+      condition: typeof o.payload.condition === "string" ? o.payload.condition : "",
+      signs: Array.isArray(o.payload.signs) ? (o.payload.signs as string[]) : [],
       at: o.client_created_at,
     }));
 }

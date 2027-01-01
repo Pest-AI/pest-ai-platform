@@ -7,7 +7,9 @@ from apps.agriculture.models import Crop, CropVariety, SeasonType
 from apps.diagnostics.models import AgroZone
 from apps.itineraries.calendars import DELAY_CODES, DELAY_SEVERITIES
 from apps.itineraries.models import (
+    STEP_SIGNS,
     CheckStatus,
+    CropCondition,
     ItineraryStep,
     StepAnchor,
     StepKind,
@@ -176,10 +178,18 @@ class ItineraryOptionsSerializer(serializers.Serializer):
 # ── Suivi d'un cycle ─────────────────────────────────────────────────────
 
 
+class StepSignSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    label = serializers.CharField()
+
+
 class CheckRefSerializer(serializers.Serializer):
     status = serializers.CharField()
     done_on = serializers.DateField(allow_null=True)
     note = serializers.CharField()
+    condition = serializers.CharField(allow_blank=True, help_text="good, average, poor ou vide.")
+    condition_label = serializers.CharField(allow_blank=True)
+    signs = StepSignSerializer(many=True)
     by_name = serializers.CharField()
     source = serializers.CharField(help_text="field, web, ou cycle (date du cycle).")
     at = serializers.DateTimeField(allow_null=True)
@@ -255,6 +265,19 @@ class CheckWriteSerializer(serializers.Serializer):
     done_on = serializers.DateField(required=False, allow_null=True)
     note = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
     client_created_at = serializers.DateTimeField(required=False, allow_null=True)
+    condition = serializers.ChoiceField(
+        choices=CropCondition.choices,
+        required=False,
+        allow_blank=True,
+        default="",
+        help_text="État de la culture ; obligatoire pour fermer une étape depuis l'app terrain.",
+    )
+    signs = serializers.ListField(
+        child=serializers.ChoiceField(choices=list(STEP_SIGNS.items())),
+        required=False,
+        default=list,
+        max_length=len(STEP_SIGNS),
+    )
 
 
 class ChooseItinerarySerializer(serializers.Serializer):
@@ -329,6 +352,10 @@ class PackCycleStepSerializer(serializers.Serializer):
     note = serializers.CharField(
         allow_blank=True, help_text="Observation laissée à la validation de l'étape (lot 19C)."
     )
+    condition = serializers.CharField(
+        allow_blank=True, help_text="État de la culture noté à la fermeture (2027)."
+    )
+    signs = serializers.ListField(child=serializers.CharField(), help_text="Codes des signes vus.")
     declared = serializers.CharField(
         required=False,
         allow_blank=True,
@@ -359,6 +386,7 @@ class PackCycleSerializer(serializers.Serializer):
     operator = serializers.CharField()
     crop = serializers.CharField()
     status = serializers.CharField()
+    campaign = serializers.CharField(allow_blank=True, help_text="Nom de la campagne du cycle.")
     itinerary = serializers.UUIDField(allow_null=True)
     steps = PackCycleStepSerializer(many=True)
     commune = serializers.CharField()

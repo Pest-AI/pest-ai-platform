@@ -177,7 +177,9 @@ def test_calendrier_coche_et_ecarts(agent, cycle, reviewer):
     assert plan["counts"]["key_late"] == 1
 
     uree = by_title["Premier apport d'urée"]["id"]
-    done = agent.post(f"{url}checks/", {"step": uree, "status": "done"}, format="json")
+    done = agent.post(
+        f"{url}checks/", {"step": uree, "status": "done", "condition": "good"}, format="json"
+    )
     assert done.status_code == 201, done.json()
     step = next(s for s in done.json()["steps"] if s["id"] == uree)
     assert step["state"] == "done" and step["gap_days"] == 9  # fait 9 jours après la date prévue
@@ -185,7 +187,9 @@ def test_calendrier_coche_et_ecarts(agent, cycle, reviewer):
 
     prep = by_title["Préparation du sol"]["id"]
     agent.post(
-        f"{url}checks/", {"step": prep, "status": "skipped", "note": "Sol déjà prêt"}, format="json"
+        f"{url}checks/",
+        {"step": prep, "status": "skipped", "note": "Sol déjà prêt", "condition": "good"},
+        format="json",
     )
     counts = agent.get(url).json()["counts"]
     assert (
@@ -201,13 +205,17 @@ def test_calendrier_coche_et_ecarts(agent, cycle, reviewer):
 
     future = str(TODAY + timedelta(days=2))
     bad = agent.post(
-        f"{url}checks/", {"step": uree, "status": "done", "done_on": future}, format="json"
+        f"{url}checks/",
+        {"step": uree, "status": "done", "done_on": future, "condition": "good"},
+        format="json",
     )
     assert bad.status_code == 400
     other = make(reviewer, zone=None, season="", name="Autre riz")
     foreign = other["steps"][0]["id"]
     assert (
-        agent.post(f"{url}checks/", {"step": foreign, "status": "done"}, format="json").status_code
+        agent.post(
+            f"{url}checks/", {"step": foreign, "status": "done", "condition": "good"}, format="json"
+        ).status_code
         == 400
     )
     # Une nouvelle version ne change pas la version suivie par le cycle.
@@ -253,14 +261,18 @@ def test_droits_et_isolation(agent, cycle, reviewer, org, make_org, make_member)
     assert plan.status_code == 200 and plan.json()["can_check"] is False
     step = plan.json()["steps"][0]["id"]
     assert (
-        program.post(f"{url}checks/", {"step": step, "status": "done"}, format="json").status_code
+        program.post(
+            f"{url}checks/", {"step": step, "status": "done", "condition": "good"}, format="json"
+        ).status_code
         == 403
     )
     other_org = make_org("Coop voisine")
     other = visits.client_for(make_member(other_org, "field_agent")[0], other_org)
     assert other.get(url).status_code == 404
     assert (
-        other.post(f"{url}checks/", {"step": step, "status": "done"}, format="json").status_code
+        other.post(
+            f"{url}checks/", {"step": step, "status": "done", "condition": "good"}, format="json"
+        ).status_code
         == 404
     )
     assert other.get("/api/v1/itineraries/field-pack/").json()["cycles"] == []
@@ -309,6 +321,8 @@ def test_suivi_paquet_terrain_et_synchronisation(agent, cycle, reviewer):
                         "status": "done",
                         "done_on": str(TODAY - timedelta(days=8)),
                         "note": "Fait autrement : 2 sacs, sol humide",
+                        "condition": "average",
+                        "signs": ["weeds", "dry"],
                     },
                     "client_created_at": "2026-12-01T10:00:00Z",
                     "client_sequence": 1,
@@ -325,6 +339,43 @@ def test_suivi_paquet_terrain_et_synchronisation(agent, cycle, reviewer):
     # Lot 19C : l'observation laissée à la validation revient dans le paquet.
     assert pack["cycles"][0]["steps"][2]["note"] == "Fait autrement : 2 sacs, sol humide"
     assert pack["cycles"][0]["steps"][0]["note"] == ""
+    # 2027 : état de la culture et signes vus reviennent aussi.
+    assert pack["cycles"][0]["steps"][2]["condition"] == "average"
+    assert pack["cycles"][0]["steps"][2]["signs"] == ["weeds", "dry"]
+    assert "campaign" in pack["cycles"][0]
+
+
+def test_pas_d_etape_fermee_sans_observation(agent, cycle, reviewer):
+    make(reviewer)
+    url = f"/api/v1/crop-cycles/{cycle['id']}/itinerary/"
+    steps = {s["title"]: s["id"] for s in agent.get(url).json()["steps"]}
+    uree, prep = steps["Premier apport d'urée"], steps["Préparation du sol"]
+    bare = agent.post(f"{url}checks/", {"step": uree, "status": "done"}, format="json")
+    assert bare.status_code == 400 and "condition" in bare.json()
+    why = agent.post(
+        f"{url}checks/", {"step": prep, "status": "skipped", "condition": "good"}, format="json"
+    )
+    assert why.status_code == 400 and "note" in why.json()
+    odd = agent.post(
+        f"{url}checks/",
+        {"step": uree, "status": "done", "condition": "good", "signs": ["licorne"]},
+        format="json",
+    )
+    assert odd.status_code == 400
+    ok = agent.post(
+        f"{url}checks/",
+        {"step": uree, "status": "done", "condition": "poor", "signs": ["pests", "pests"]},
+        format="json",
+    )
+    assert ok.status_code == 201, ok.json()
+    check = next(s for s in ok.json()["steps"] if s["id"] == uree)["check"]
+    assert check["condition_label"] == "Mauvais"
+    assert check["signs"] == [{"code": "pests", "label": "Ravageurs"}]
+    # Le Web OS (correction au bureau) n'est pas bloqué.
+    web = agent.post(
+        f"{url}checks/", {"step": prep, "status": "done"}, format="json", HTTP_X_CLIENT="web-os"
+    )
+    assert web.status_code == 201, web.json()
 
 
 @pytest.fixture(autouse=True)
