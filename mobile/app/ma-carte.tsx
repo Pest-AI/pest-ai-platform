@@ -1,12 +1,12 @@
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
-import { Check, ChevronLeft, ChevronRight, Maximize, Route, Share2, Sprout, X } from "lucide-react-native";
+import { Check, ChevronRight, Maximize, Route, Share2, Sprout, X } from "lucide-react-native";
 import { useCallback, useRef, useState } from "react";
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { RoundButton, bandTitleStyle } from "@/components/agent-ui";
 import { BrandQr } from "@/components/brand-qr";
 import { CropArt, type CropArtKind } from "@/components/home-art";
+import { PageHeader } from "@/components/producer-ui";
 import { T } from "@/components/ui";
 import { hectares } from "@/lib/format";
 import type { Pack } from "@/lib/itinerary";
@@ -74,14 +74,8 @@ export default function MyCardScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
-      <View style={[styles.band, { height: insets.top + 230 }]} />
-      <ScrollView contentContainerStyle={[formColumn, { paddingHorizontal: 20, paddingTop: insets.top + 18, paddingBottom: insets.bottom + 24, gap: 16 }]}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 8 }}>
-          <RoundButton Icon={ChevronLeft} label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
-          <T style={bandTitleStyle} numberOfLines={1} accessibilityRole="header">
-            Ma carte AgroID
-          </T>
-        </View>
+      <PageHeader title="Ma carte AgroID" right={null} />
+      <ScrollView contentContainerStyle={[formColumn, { paddingHorizontal: 20, paddingTop: 4, paddingBottom: insets.bottom + 24, gap: 16 }]}>
         {cards.length ? (
           <>
             <ScrollView
@@ -98,7 +92,7 @@ export default function MyCardScreen() {
                 <View key={p.id} style={[styles.card, { width: pageWidth }]}>
                   <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", alignSelf: "stretch" }}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                      <T style={{ fontSize: 15, fontWeight: "600", color: colors.forest }}>AgroID</T>
+                      <T style={{ fontSize: 15, fontWeight: "500", color: colors.forest }}>AgroID</T>
                       {cropsOf(p.id)[0] && CROP_ART.has(cropsOf(p.id)[0]?.crop_code ?? "") ? <CropArt kind={cropsOf(p.id)[0]?.crop_code as CropArtKind} size={26} /> : null}
                     </View>
                     {p.validation_status === "valid" ? (
@@ -111,10 +105,10 @@ export default function MyCardScreen() {
                   <T style={styles.code}>{p.agroid}</T>
                   <View style={styles.owner}>
                     <View style={styles.initials}>
-                      <T style={{ color: "#fff", fontWeight: "600" }}>{initials(me?.first_name ?? "", me?.last_name ?? "")}</T>
+                      <T style={{ color: "#fff", fontWeight: "500" }}>{initials(me?.first_name ?? "", me?.last_name ?? "")}</T>
                     </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <T style={{ fontSize: 16, fontWeight: "600" }} numberOfLines={1}>
+                      <T style={{ fontSize: 16, fontWeight: "500" }} numberOfLines={1}>
                         {name || "Mon champ"}
                       </T>
                       <T style={{ fontSize: 13, color: colors.muted }} numberOfLines={1}>
@@ -135,18 +129,18 @@ export default function MyCardScreen() {
             <View style={{ flexDirection: "row", gap: 10 }}>
               <Pressable onPress={() => current && setShown(current)} accessibilityRole="button" style={[styles.btn, { backgroundColor: colors.forest }]}>
                 <Maximize size={20} color="#fff" />
-                <T style={{ color: "#fff", fontSize: 16, fontWeight: "600" }}>Montrer</T>
+                <T style={{ color: "#fff", fontSize: 16, fontWeight: "500" }}>Montrer</T>
               </Pressable>
               <Pressable onPress={() => void share()} accessibilityRole="button" style={[styles.btn, { backgroundColor: colors.canvas }]}>
                 <Share2 size={20} color={colors.forest} />
-                <T style={{ color: colors.forest, fontSize: 16, fontWeight: "600" }}>Partager</T>
+                <T style={{ color: colors.forest, fontSize: 16, fontWeight: "500" }}>Partager</T>
               </Pressable>
             </View>
             {note ? <T style={{ textAlign: "center", color: colors.muted }}>{note}</T> : null}
 
             {cards.length > 1 ? (
               <>
-                <T style={{ fontSize: 17, fontWeight: "600", marginTop: 6 }}>Mes champs</T>
+                <T style={{ fontSize: 17, fontWeight: "500", marginTop: 6 }}>Mes champs</T>
                 {cards.map((p, i) => {
                   const cycle = cropsOf(p.id)[0];
                   const art = cycle && CROP_ART.has(cycle.crop_code) ? (cycle.crop_code as CropArtKind) : null;
@@ -156,7 +150,7 @@ export default function MyCardScreen() {
                         {art ? <CropArt kind={art} size={36} /> : <Sprout size={22} color={colors.forest} />}
                       </View>
                       <View style={{ flex: 1, minWidth: 0 }}>
-                        <T style={{ fontSize: 16, fontWeight: "600" }} numberOfLines={1}>
+                        <T style={{ fontSize: 16, fontWeight: "500" }} numberOfLines={1}>
                           {p.local_name || cycle?.unit || "Mon champ"}
                         </T>
                         <T style={{ fontSize: 13, color: colors.muted, letterSpacing: 0.5 }} numberOfLines={1}>
@@ -172,11 +166,11 @@ export default function MyCardScreen() {
           </>
         ) : (
           <View style={[styles.card, { gap: 14 }]}>
-            <T style={{ fontSize: 18, fontWeight: "600", textAlign: "center" }}>Pas encore de champ enregistré</T>
+            <T style={{ fontSize: 18, fontWeight: "500", textAlign: "center" }}>Pas encore de champ enregistré</T>
             <T style={{ color: colors.muted, textAlign: "center" }}>Votre agent trace votre champ, ou tracez-le vous-même : sa carte AgroID apparaîtra ici.</T>
             <Pressable onPress={() => router.push("/parcelles/nouvelle")} accessibilityRole="button" style={[styles.btn, { backgroundColor: colors.forest, alignSelf: "stretch", flex: 0 }]}>
               <Route size={20} color="#fff" />
-              <T style={{ color: "#fff", fontSize: 16, fontWeight: "600" }}>Tracer mon champ</T>
+              <T style={{ color: "#fff", fontSize: 16, fontWeight: "500" }}>Tracer mon champ</T>
             </Pressable>
           </View>
         )}
@@ -208,7 +202,7 @@ const styles = StyleSheet.create({
   band: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: colors.forest, borderBottomLeftRadius: radius.xxl, borderBottomRightRadius: radius.xxl },
   card: { backgroundColor: colors.canvas, borderRadius: 30, padding: 20, alignItems: "center", gap: 12, ...shadow.card },
   ok: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
-  code: { fontSize: 20, fontWeight: "600", letterSpacing: 1.5, color: colors.ink },
+  code: { fontSize: 20, fontWeight: "500", letterSpacing: 1.5, color: colors.ink },
   owner: { flexDirection: "row", alignItems: "center", gap: 12, alignSelf: "stretch", borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12 },
   initials: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.forest, alignItems: "center", justifyContent: "center" },
   pageDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#C9D6CF" },

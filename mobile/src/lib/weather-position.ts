@@ -25,6 +25,11 @@ async function lastCell(): Promise<Cell | null> {
   return raw ? (JSON.parse(raw) as Cell) : null;
 }
 
+/** Dernière maille connue du téléphone (pour le lever et le coucher du soleil), sans rien demander. */
+export async function weatherCell(): Promise<Cell | null> {
+  return lastCell();
+}
+
 function locate(): Promise<Cell | null> {
   return new Promise((resolve) => {
     navigator.geolocation.getCurrentPosition(

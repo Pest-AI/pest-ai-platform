@@ -1,27 +1,12 @@
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import type { LucideIcon } from "lucide-react-native";
-import {
-  Bug,
-  Check,
-  ChevronLeft,
-  Clock,
-  CircleDot,
-  Droplet,
-  Eye,
-  Leaf,
-  Package,
-  Shovel,
-  ShieldAlert,
-  Sprout,
-  Volume2,
-  Wheat,
-} from "lucide-react-native";
+import { Bug, Check, Clock, CircleDot, Droplet, Eye, Leaf, Package, Shovel, ShieldAlert, Sprout, Volume2, Wheat } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { RoundButton, bandTitleStyle } from "@/components/agent-ui";
 import { CropArt, type CropArtKind } from "@/components/home-art";
+import { HeroCard, PageHeader } from "@/components/producer-ui";
 import { Alert, T } from "@/components/ui";
 import { canPlayAudio, useAdviceAudio } from "@/lib/advice-audio";
 import { ApiError, SessionExpiredError } from "@/lib/api";
@@ -241,27 +226,22 @@ export default function MyTasksScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-        <View style={[styles.band, { paddingTop: insets.top + 18 }]}>
-          <View style={[formColumn, { gap: 16 }]}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-              <RoundButton Icon={ChevronLeft} label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
-              <T style={[bandTitleStyle, { flex: 1 }]} numberOfLines={1} accessibilityRole="header">
-                Mes travaux
-              </T>
-            </View>
+        <PageHeader title="Mes travaux" />
+        <View style={[formColumn, { paddingHorizontal: 18 }]}>
+          <HeroCard style={{ gap: 16 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }} accessibilityLabel={`Cette semaine : ${done} sur ${total} faits`}>
-              <T style={{ color: "#fff", fontWeight: "600" }}>Cette semaine</T>
+              <T style={{ color: "#fff", fontWeight: "500" }}>Cette semaine</T>
               <View style={styles.bar}>
                 <View style={[styles.barFill, { width: `${total ? (done / total) * 100 : 0}%` }]} />
               </View>
-              <T style={{ color: colors.gold, fontWeight: "600" }}>
+              <T style={{ color: colors.gold, fontWeight: "500" }}>
                 {done}/{total}
               </T>
             </View>
-          </View>
+          </HeroCard>
         </View>
 
-        <View style={[formColumn, { paddingHorizontal: 18, marginTop: -24, gap: 10 }]}>
+        <View style={[formColumn, { paddingHorizontal: 18, marginTop: 16, gap: 10 }]}>
           {error || audio.error ? <Alert>{error ?? audio.error}</Alert> : null}
           {loading && !pack ? (
             <ActivityIndicator color={colors.forest} style={{ marginTop: 40 }} />
@@ -270,12 +250,12 @@ export default function MyTasksScreen() {
           ) : (
             <View style={[styles.row, { justifyContent: "center" }]}>
               <Check size={22} color={colors.success} />
-              <T style={{ fontWeight: "600", color: colors.success }}>Rien à faire cette semaine</T>
+              <T style={{ fontWeight: "500", color: colors.success }}>Rien à faire cette semaine</T>
             </View>
           )}
           {later.length ? (
             <>
-              <T style={{ fontSize: 15, fontWeight: "600", color: colors.muted, marginTop: 10 }}>Plus tard</T>
+              <T style={{ fontSize: 15, fontWeight: "500", color: colors.muted, marginTop: 10 }}>Plus tard</T>
               {later.map((t) => row(t, true))}
             </>
           ) : null}
@@ -284,7 +264,7 @@ export default function MyTasksScreen() {
               Champ suivi par votre coopérative : cochez quand c&apos;est fait, votre agent confirme.
             </T>
           ) : null}
-          {!pack && !loading ? <T style={{ color: colors.muted, fontWeight: "600", textAlign: "center" }}>Ouvrez l&apos;app une fois avec le réseau pour voir vos travaux.</T> : null}
+          {!pack && !loading ? <T style={{ color: colors.muted, fontWeight: "500", textAlign: "center" }}>Ouvrez l&apos;app une fois avec le réseau pour voir vos travaux.</T> : null}
         </View>
       </ScrollView>
     </View>
@@ -298,7 +278,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 80, borderRadius: 24, backgroundColor: colors.canvas, paddingVertical: 10, paddingLeft: 12, paddingRight: 10, ...shadow.card },
   soft: { backgroundColor: "#EDF1EE", shadowOpacity: 0, elevation: 0, minHeight: 60 },
   icon: { width: 52, height: 52, borderRadius: 18, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
-  title: { fontSize: 17, fontWeight: "600" },
+  title: { fontSize: 17, fontWeight: "500" },
   speaker: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
   check: { width: 52, height: 52, borderRadius: 26, borderWidth: 3, borderColor: "#C9D6CF", alignItems: "center", justifyContent: "center" },
 });

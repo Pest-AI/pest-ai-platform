@@ -1,10 +1,10 @@
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-import { Check, ChevronLeft, Mic, Pencil, Square, Trash2 } from "lucide-react-native";
+import { Check, Mic, Pencil, Square, Trash2 } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { RoundButton, bandTitleStyle } from "@/components/agent-ui";
+import { PageHeader } from "@/components/producer-ui";
 import { TopicArt } from "@/components/home-art";
 import { Alert, T, fontFor } from "@/components/ui";
 import { VoiceBubble } from "@/components/voice-bubble";
@@ -107,8 +107,8 @@ export default function AskHelpScreen() {
           <View style={styles.doneIcon}>
             <Check size={54} color={colors.night} strokeWidth={3} />
           </View>
-          <T style={{ color: "#fff", fontSize: 26, fontWeight: "600", textAlign: "center" }}>{sent === "applied" ? "Demande envoyée" : "Demande gardée"}</T>
-          <T style={{ color: colors.onForestMuted, fontSize: 16, fontWeight: "600", textAlign: "center", lineHeight: 23 }}>
+          <T style={{ color: "#fff", fontSize: 26, fontWeight: "500", textAlign: "center" }}>{sent === "applied" ? "Demande envoyée" : "Demande gardée"}</T>
+          <T style={{ color: colors.onForestMuted, fontSize: 16, fontWeight: "500", textAlign: "center", lineHeight: 23 }}>
             {sent === "applied"
               ? wo
                 ? "Sa laaj yónnee nañu ko. Sa ajaa dina la woo."
@@ -120,7 +120,7 @@ export default function AskHelpScreen() {
         </View>
         <View style={[formColumn, { paddingHorizontal: 20, width: "100%" }]}>
           <Pressable onPress={() => router.replace("/aide")} accessibilityRole="button" style={[styles.cta, { backgroundColor: colors.gold }]}>
-            <T style={{ color: colors.night, fontSize: 18, fontWeight: "600" }}>Voir mes messages</T>
+            <T style={{ color: colors.night, fontSize: 18, fontWeight: "500" }}>Voir mes messages</T>
           </Pressable>
         </View>
       </View>
@@ -130,16 +130,9 @@ export default function AskHelpScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
-        <View style={[styles.band, { paddingTop: insets.top + 18 }]}>
-          <View style={[formColumn, { flexDirection: "row", alignItems: "center", gap: 12 }]}>
-            <RoundButton Icon={ChevronLeft} label="Retour" onPress={back} />
-            <T style={[bandTitleStyle, { flex: 1 }]} numberOfLines={1} accessibilityRole="header">
-              {wo ? "Laaj ndimbal" : "Demander de l'aide"}
-            </T>
-          </View>
-        </View>
+        <PageHeader title={wo ? "Laaj ndimbal" : "Demander de l'aide"} back={back} right={null} />
 
-        <View style={[formColumn, { paddingHorizontal: 18, marginTop: -36, gap: 14 }]}>
+        <View style={[formColumn, { paddingHorizontal: 18, gap: 14 }]}>
           <View style={styles.grid} accessibilityRole="radiogroup" accessibilityLabel="Sujet de la demande">
             {HELP_TOPICS.map((h) => {
               const on = topic === h.code;
@@ -148,7 +141,7 @@ export default function AskHelpScreen() {
                   <View style={[styles.tIcon, on && { backgroundColor: "#FFF3D1" }]}>
                     <TopicArt topic={h.code} size={40} />
                   </View>
-                  <T style={{ fontSize: 15, fontWeight: "600", textAlign: "center", color: on ? "#fff" : colors.ink }} numberOfLines={2}>
+                  <T style={{ fontSize: 15, fontWeight: "500", textAlign: "center", color: on ? "#fff" : colors.ink }} numberOfLines={2}>
                     {h[lang]}
                   </T>
                 </Pressable>
@@ -160,17 +153,17 @@ export default function AskHelpScreen() {
             <View style={styles.voice}>
               {elapsed !== null ? (
                 <>
-                  <T style={{ fontSize: 15, fontWeight: "600", color: colors.danger }} accessibilityLiveRegion="polite">
+                  <T style={{ fontSize: 15, fontWeight: "500", color: colors.danger }} accessibilityLiveRegion="polite">
                     {wo ? "Mu ngi denc" : "Enregistrement"} {clock(elapsed)} / {clock(MAX_SECONDS)}
                   </T>
                   <Pressable onPress={() => recorder.current?.stop()} accessibilityRole="button" accessibilityLabel="Arrêter l'enregistrement" style={[styles.bigMic, { backgroundColor: colors.danger, borderColor: colors.dangerBg }]}>
                     <Square size={34} color="#fff" fill="#fff" />
                   </Pressable>
-                  <T style={{ color: colors.muted, fontWeight: "600" }}>Touchez pour arrêter</T>
+                  <T style={{ color: colors.muted, fontWeight: "500" }}>Touchez pour arrêter</T>
                 </>
               ) : recording ? (
                 <View style={{ alignSelf: "stretch", gap: 10 }}>
-                  <T style={{ fontSize: 15, fontWeight: "600" }}>{wo ? "Sa baat" : "Votre message vocal"}</T>
+                  <T style={{ fontSize: 15, fontWeight: "500" }}>{wo ? "Sa baat" : "Votre message vocal"}</T>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                     <View style={{ flex: 1 }}>
                       <VoiceBubble url={recording.url} seconds={recording.seconds} tint={colors.forest} />
@@ -185,14 +178,14 @@ export default function AskHelpScreen() {
                   <Pressable onPress={() => void record()} accessibilityRole="button" accessibilityLabel="Parler à mon agent" style={styles.bigMic}>
                     <Mic size={40} color={colors.night} />
                   </Pressable>
-                  <T style={{ fontSize: 16, fontWeight: "600" }}>{wo ? "Wax sa laaj (baat)" : "Touchez et parlez"}</T>
+                  <T style={{ fontSize: 16, fontWeight: "500" }}>{wo ? "Wax sa laaj (baat)" : "Touchez et parlez"}</T>
                   <T style={{ color: colors.muted, fontSize: 13, fontWeight: "500" }}>2 minutes au plus, en wolof ou en français</T>
                 </>
               ) : null}
               {!writing && elapsed === null ? (
                 <Pressable onPress={() => setWriting(true)} accessibilityRole="button" style={styles.write}>
                   <Pencil size={18} color={colors.forest} />
-                  <T style={{ color: colors.forest, fontWeight: "600" }}>{voice ? "Ou écrire quelques mots" : "Écrire votre message"}</T>
+                  <T style={{ color: colors.forest, fontWeight: "500" }}>{voice ? "Ou écrire quelques mots" : "Écrire votre message"}</T>
                 </Pressable>
               ) : null}
               {writing ? (
@@ -209,7 +202,7 @@ export default function AskHelpScreen() {
               ) : null}
             </View>
           ) : (
-            <T style={{ color: colors.muted, fontWeight: "600", textAlign: "center", marginTop: 6 }}>Choisissez d'abord le sujet</T>
+            <T style={{ color: colors.muted, fontWeight: "500", textAlign: "center", marginTop: 6 }}>Choisissez d'abord le sujet</T>
           )}
           {error ? <Alert>{error}</Alert> : null}
         </View>
@@ -219,7 +212,7 @@ export default function AskHelpScreen() {
         <View style={formColumn}>
           <Pressable onPress={() => void send()} disabled={!topic || elapsed !== null || sending} accessibilityRole="button" accessibilityState={{ disabled: !topic || elapsed !== null }} style={[styles.cta, (!topic || elapsed !== null) && { opacity: 0.45 }]}>
             {sending ? <ActivityIndicator color="#fff" /> : null}
-            <T style={{ color: "#fff", fontSize: 18, fontWeight: "600" }}>{wo ? "Yónne" : "Envoyer à mon agent"}</T>
+            <T style={{ color: "#fff", fontSize: 18, fontWeight: "500" }}>{wo ? "Yónne" : "Envoyer à mon agent"}</T>
           </Pressable>
         </View>
       </View>
