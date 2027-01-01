@@ -1,4 +1,4 @@
-import { EMPTY_LAND, landBody } from "../../components/enrolment/land-step";
+import { EMPTY_LAND, landBody } from "../land";
 import { clearDraft, loadDraft, saveDraft, setDraftStore } from "../enrolment-draft";
 import { memoryStore } from "../local-db";
 

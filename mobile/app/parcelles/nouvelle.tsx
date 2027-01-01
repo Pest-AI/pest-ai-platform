@@ -1,5 +1,5 @@
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-import { Check, CloudUpload, Droplets, Fingerprint, FileText, Pencil, Printer, Route, Share2, Sprout, User, Users } from "lucide-react-native";
+import { Check, CloudUpload, Droplets, Fingerprint, FileText, Pencil, Printer, Route, Share2, Sprout, User } from "lucide-react-native";
 import type * as React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, Image, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -15,7 +15,7 @@ import { ProducerAccount } from "@/components/producer-account";
 import { ENROLMENT_STEPS, StepShell } from "@/components/enrolment/step-shell";
 import { PhotoStrip } from "@/components/photos";
 import { BrandQr } from "@/components/brand-qr";
-import { IconBox } from "@/components/agent-ui";
+import { FieldArt, type FieldArtKind } from "@/components/home-art";
 import { Alert, Button, Card, T } from "@/components/ui";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
@@ -593,7 +593,10 @@ export default function EnrolmentScreen() {
         <LandStep value={d.land} onChange={(land) => update({ land })} personal={personal} />
         {personal ? null : (
           <Card style={{ gap: 8 }}>
-            <T style={{ fontSize: 14, fontWeight: "700" }}>Photo d&apos;un document (facultatif)</T>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <FieldArt kind="report" size={30} />
+              <T style={{ fontSize: 16, fontWeight: "600", flex: 1 }}>Photo d&apos;un document (facultatif)</T>
+            </View>
             <T style={{ color: colors.muted, fontSize: 13 }}>Acte, délibération, attestation : en photo ou en PDF.</T>
             <PhotoStrip files={d.documents ?? []} onChange={(documents) => update({ documents })} label="Ajouter un document" document max={2} />
           </Card>
@@ -746,16 +749,16 @@ export default function EnrolmentScreen() {
         </Card>
       ) : null}
 
-      <Row Icon={User} title="Producteur" value={personal ? "Vous" : who || "—"} sub={np && !d.producer ? "Nouveau, enregistré avec la parcelle" : undefined} onEdit={personal ? undefined : () => go(0)} />
+      <Row art="farmer" title="Producteur" value={personal ? "Vous" : who || "—"} sub={np && !d.producer ? "Nouveau, enregistré avec la parcelle" : undefined} onEdit={personal ? undefined : () => go(0)} />
       <Row
-        Icon={Route}
+        art="route"
         title="Contour"
         value={`${d.name.trim() || "Parcelle sans nom"} · ${contour}`}
         sub={d.photos?.length ? `${d.photos.length} photo${d.photos.length > 1 ? "s" : ""}` : undefined}
         onEdit={() => go(1)}
       />
       <Row
-        Icon={FileText}
+        art="place"
         title={personal ? "Propriétaire" : "Foncier"}
         value={owner}
         sub={d.documents?.length ? `${d.documents.length} document${d.documents.length > 1 ? "s" : ""}` : undefined}
@@ -763,7 +766,7 @@ export default function EnrolmentScreen() {
       />
       {personal ? null : (
         <Row
-          Icon={Droplets}
+          art="water"
           title="Sol et eau"
           value={siteLine || "À compléter plus tard"}
           todo={soilCheck.filled ? undefined : "Mesure du sol à faire"}
@@ -771,24 +774,24 @@ export default function EnrolmentScreen() {
           onEdit={() => go(3)}
         />
       )}
-      <Row Icon={Sprout} title="Cultures" value={cropsSummary(d.crops ?? [], cropNames)} onEdit={() => go(4)} />
+      <Row art="cycle" title="Cultures" value={cropsSummary(d.crops ?? [], cropNames)} onEdit={() => go(4)} />
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 4 }}>
         <CloudUpload size={16} color={colors.muted} strokeWidth={2.2} />
-        <T style={{ color: colors.muted, fontSize: 13, fontWeight: "700" }}>Fonctionne sans réseau</T>
+        <T style={{ color: colors.muted, fontSize: 13 }}>Fonctionne sans réseau</T>
       </View>
     </StepShell>
   );
 }
 
 function Row({
-  Icon,
+  art,
   title,
   value,
   sub,
   todo,
   onEdit,
 }: {
-  Icon: typeof Users;
+  art: FieldArtKind;
   title: string;
   value: string;
   sub?: string;
@@ -797,10 +800,12 @@ function Row({
 }) {
   return (
     <RowCard>
-      <IconBox Icon={Icon} tone="forest" size={44} />
+      <View style={styles.rowArt}>
+        <FieldArt kind={art} size={32} />
+      </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <T style={{ fontSize: 13, fontWeight: "700", color: colors.muted }}>{title}</T>
-        <T style={{ fontSize: 16, fontWeight: "700" }}>{value}</T>
+        <T style={{ fontSize: 13, color: colors.muted }}>{title}</T>
+        <T style={{ fontSize: 16, fontWeight: "600" }}>{value}</T>
         {sub ? <T style={{ fontSize: 13, color: colors.muted }}>{sub}</T> : null}
         {todo ? (
           <View style={styles.todo}>
@@ -831,6 +836,7 @@ async function shareAgroid(agroid: string, name: string) {
 }
 
 const styles = StyleSheet.create({
+  rowArt: { width: 48, height: 48, borderRadius: 16, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   resumed: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: colors.brand50 },
   candidate: { flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: radius.sm, backgroundColor: colors.canvas },
   doneBadge: { width: 76, height: 76, borderRadius: 38, alignItems: "center", justifyContent: "center", backgroundColor: "#fff" },

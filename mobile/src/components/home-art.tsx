@@ -365,3 +365,150 @@ export const WALKER_PATHS = {
   arms: "M12.2 9.4 L15.8 11.6 M12.2 9.4 L8.6 11.2",
   legs: "M10.6 13.6 L13.6 17.2 L13.4 21.2 M10.6 13.6 L8.4 17.4 L5.8 20.2",
 } as const;
+
+export type StepArtKind =
+  | "river_canal"
+  | "borehole"
+  | "well"
+  | "pond"
+  | "network"
+  | "rain"
+  | "other"
+  | "unknown"
+  | "owner_self"
+  | "owner_other"
+  | "rental"
+  | "sharecropping"
+  | "loan"
+  | "manual"
+  | "probe"
+  | "scan";
+
+/** Illustrations des étapes de l'enrôlement (eau, foncier, mesure) et du menu « + ». */
+export function StepArt({ kind, size = 40 }: { kind: StepArtKind; size?: number }) {
+  return (
+    <View style={{ width: size, height: size }}>
+      <Svg width={size} height={size} viewBox="0 0 64 64" {...hidden}>
+        <G stroke={INK} strokeWidth={2.2} strokeLinejoin="round" strokeLinecap="round">
+          {kind === "river_canal" ? (
+            <>
+              <Path d="M4 20 L60 20 L60 50 L4 50 Z" fill="#CFE8DB" strokeWidth={0} />
+              <Path d="M4 26 C12 20 20 32 28 26 C36 20 44 32 52 26 C56 23 58 24 60 25 L60 44 C52 38 44 50 36 44 C28 38 20 50 12 44 C8 41 6 42 4 43 Z" fill="#5BB8F0" />
+              <Path d="M12 34 C16 31 20 37 24 34 M36 34 C40 31 44 37 48 34" fill="none" stroke="#FFFFFF" strokeWidth={2.4} />
+            </>
+          ) : kind === "borehole" ? (
+            <>
+              <Rect x={26} y={6} width={12} height={40} rx={3} fill="#9AA7A0" />
+              <Path d="M38 14 L52 14 L52 22" fill="none" strokeWidth={3} />
+              <Path d="M52 22 C52 26 48 30 48 30 C48 30 56 26 52 22" fill="#5BB8F0" />
+              <Rect x={14} y={44} width={36} height={12} rx={4} fill="#2FA36B" />
+              <Path d="M20 30 L26 30 M20 24 L26 24" fill="none" />
+            </>
+          ) : kind === "well" ? (
+            <>
+              <Path d="M10 30 L54 30 L50 58 L14 58 Z" fill="#C9955C" />
+              <Path d="M14 40 L50 40 M13 50 L51 50" fill="none" stroke="#8D6E63" strokeWidth={1.8} />
+              <Path d="M14 30 L14 10 M50 30 L50 10 M10 10 L54 10" fill="none" strokeWidth={3} />
+              <Path d="M32 10 L32 18" fill="none" />
+              <Path d="M26 18 L38 18 L36 28 L28 28 Z" fill="#5BB8F0" />
+            </>
+          ) : kind === "pond" ? (
+            <>
+              <Path d="M8 38 C8 28 22 24 34 26 C48 28 58 32 56 42 C54 52 36 56 22 54 C12 52 8 46 8 38 Z" fill="#5BB8F0" />
+              <Path d="M20 38 C24 35 28 41 32 38" fill="none" stroke="#FFFFFF" strokeWidth={2.4} />
+              <Path d="M48 28 L48 12 M44 28 L42 16 M52 28 L55 17" fill="none" stroke="#2F7A3E" strokeWidth={2.6} />
+            </>
+          ) : kind === "network" ? (
+            <>
+              <Path d="M8 16 L34 16 C42 16 46 20 46 28 L46 32" fill="none" strokeWidth={6} stroke="#9AA7A0" />
+              <Path d="M8 16 L34 16 C42 16 46 20 46 28 L46 32" fill="none" strokeWidth={2} />
+              <Rect x={40} y={32} width={12} height={6} rx={2} fill="#2FA36B" />
+              <Rect x={20} y={8} width={10} height={6} rx={2} fill="#FFC83D" />
+              <Path d="M46 44 C46 44 40 52 40 55 C40 58 43 60 46 60 C49 60 52 58 52 55 C52 52 46 44 46 44 Z" fill="#5BB8F0" />
+            </>
+          ) : kind === "rain" ? (
+            <>
+              <Path d="M16 36 C8 36 6 26 13 22 C14 12 26 10 30 17 C34 8 50 10 50 22 C58 22 60 36 50 36 Z" fill="#CFE6F7" />
+              <Path d="M20 44 L17 52 M32 44 L29 52 M44 44 L41 52" fill="none" stroke="#3B8FD9" strokeWidth={3} />
+            </>
+          ) : kind === "other" ? (
+            <>
+              <Circle cx={18} cy={32} r={6} fill="#2FA36B" />
+              <Circle cx={32} cy={32} r={6} fill="#FFC83D" />
+              <Circle cx={46} cy={32} r={6} fill="#5BB8F0" />
+            </>
+          ) : kind === "unknown" ? (
+            <>
+              <Circle cx={32} cy={32} r={24} fill="#EDF1EE" />
+              <Path d="M24 26 C24 18 40 18 40 26 C40 32 32 32 32 38" fill="none" strokeWidth={3.4} />
+              <Circle cx={32} cy={46} r={2.4} fill={INK} strokeWidth={0} />
+            </>
+          ) : kind === "owner_self" ? (
+            <>
+              <Path d="M10 58 C10 44 20 38 32 38 C44 38 54 44 54 58 Z" fill="#2FA36B" />
+              <Circle cx={32} cy={24} r={11} fill="#C68A5C" />
+              <Path d="M14 17 C20 15 44 15 50 17 L44 12 C40 6 24 6 20 12 Z" fill="#FFC83D" />
+            </>
+          ) : kind === "owner_other" ? (
+            <>
+              <Path d="M4 58 C4 46 12 40 22 40 C32 40 40 46 40 58 Z" fill="#3B8FD9" />
+              <Circle cx={22} cy={28} r={9} fill="#F2C9A0" />
+              <Path d="M26 58 C26 46 34 40 44 40 C54 40 60 46 60 58 Z" fill="#2FA36B" />
+              <Circle cx={44} cy={26} r={9} fill="#C68A5C" />
+              <Path d="M34 20 C38 18 50 18 54 20 L50 16 C47 12 41 12 38 16 Z" fill="#FFC83D" />
+            </>
+          ) : kind === "rental" ? (
+            <>
+              <Rect x={6} y={18} width={44} height={28} rx={5} fill="#8CC26A" />
+              <Circle cx={28} cy={32} r={7} fill="#FFFFFF" />
+              <Circle cx={46} cy={44} r={12} fill="#FFC83D" />
+              <Path d="M46 38 L46 50 M42 41 C42 39 50 39 50 42 C50 45 42 43 42 46 C42 49 50 49 50 47" fill="none" strokeWidth={1.8} />
+            </>
+          ) : kind === "sharecropping" ? (
+            <>
+              <Path d="M12 24 C12 18 20 14 24 14 L40 14 C44 14 52 18 52 24 L54 50 C54 56 48 58 44 58 L20 58 C16 58 10 56 10 50 Z" fill="#E9CF7A" />
+              <Path d="M32 14 L32 58" fill="none" strokeDasharray="4 4" />
+              <Path d="M20 30 C20 26 24 24 26 26 M40 30 C40 26 44 24 46 26" fill="none" stroke="#B9830A" />
+            </>
+          ) : kind === "loan" ? (
+            <>
+              <Path d="M4 34 L16 24 L28 30 L36 30 C40 30 40 36 36 36 L28 36" fill="#F2C9A0" />
+              <Path d="M60 34 L48 24 L40 26 L28 36 C26 38 28 42 32 40 L40 36 L48 40 L60 40 Z" fill="#C68A5C" />
+              <Path d="M4 34 L4 44 M60 34 L60 44" fill="none" strokeWidth={3} />
+            </>
+          ) : kind === "manual" ? (
+            <>
+              <Rect x={10} y={8} width={36} height={48} rx={5} fill="#FFFFFF" />
+              <Path d="M18 20 L38 20 M18 30 L38 30 M18 40 L30 40" fill="none" />
+              <Path d="M40 44 L54 30 L58 34 L44 48 L38 50 Z" fill="#FFC83D" />
+            </>
+          ) : kind === "probe" ? (
+            <>
+              <Rect x={20} y={6} width={24} height={20} rx={5} fill="#2FA36B" />
+              <Rect x={25} y={11} width={14} height={8} rx={2} fill="#CFE8DB" />
+              <Path d="M28 26 L28 56 M36 26 L36 56" fill="none" strokeWidth={3} stroke="#9AA7A0" />
+              <Path d="M6 48 L58 48" fill="none" stroke="#B7814F" strokeWidth={3} />
+            </>
+          ) : (
+            <>
+              <Rect x={16} y={4} width={32} height={56} rx={7} fill="#1B1D1C" />
+              <Rect x={20} y={10} width={24} height={40} rx={3} fill="#FFFFFF" />
+              <Path d="M24 16 L29 16 L29 21 L24 21 Z M35 16 L40 16 L40 21 L35 21 Z M24 39 L29 39 L29 44 L24 44 Z" fill="#00623A" strokeWidth={1.4} />
+              <Path d="M34 38 L40 38 L40 44 M34 44 L36 44" fill="none" stroke="#00623A" strokeWidth={2} />
+              <Path d="M18 30 L46 30" fill="none" stroke="#E5533D" strokeWidth={2.4} />
+            </>
+          )}
+        </G>
+      </Svg>
+    </View>
+  );
+}
+
+/** Tuile d'enrôlement : une illustration d'étape à la place d'une icône Lucide. */
+export function stepIcon(kind: StepArtKind) {
+  function StepIcon({ size = 24 }: { size?: number; color?: string; strokeWidth?: number }) {
+    return <StepArt kind={kind} size={size} />;
+  }
+  StepIcon.displayName = `StepIcon(${kind})`;
+  return StepIcon;
+}
