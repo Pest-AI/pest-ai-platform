@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { RoundButton } from "@/components/agent-ui";
+import { RoundButton, bandTitleStyle } from "@/components/agent-ui";
 import { BrandQr } from "@/components/brand-qr";
 import { CropArt, type CropArtKind } from "@/components/home-art";
 import { T } from "@/components/ui";
@@ -17,7 +17,7 @@ import { initials } from "@/lib/pin";
 import { agroidUrl } from "@/lib/qr";
 import { useSession } from "@/lib/session";
 import { useSpaceData } from "@/lib/space-data";
-import { colors, shadow } from "@/theme";
+import { colors, shadow, radius } from "@/theme";
 import { ModalFrame } from "@/components/app-frame";
 
 /**
@@ -75,10 +75,10 @@ export default function MyCardScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <View style={[styles.band, { height: insets.top + 230 }]} />
-      <ScrollView contentContainerStyle={[formColumn, { paddingHorizontal: 20, paddingTop: insets.top + 14, paddingBottom: insets.bottom + 24, gap: 16 }]}>
+      <ScrollView contentContainerStyle={[formColumn, { paddingHorizontal: 20, paddingTop: insets.top + 18, paddingBottom: insets.bottom + 24, gap: 16 }]}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 8 }}>
           <RoundButton Icon={ChevronLeft} label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
-          <T style={{ color: "#fff", fontSize: 22, fontWeight: "600" }} accessibilityRole="header">
+          <T style={bandTitleStyle} numberOfLines={1} accessibilityRole="header">
             Ma carte AgroID
           </T>
         </View>
@@ -111,7 +111,7 @@ export default function MyCardScreen() {
                   <T style={styles.code}>{p.agroid}</T>
                   <View style={styles.owner}>
                     <View style={styles.initials}>
-                      <T style={{ color: "#fff", fontWeight: "700" }}>{initials(me?.first_name ?? "", me?.last_name ?? "")}</T>
+                      <T style={{ color: "#fff", fontWeight: "600" }}>{initials(me?.first_name ?? "", me?.last_name ?? "")}</T>
                     </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <T style={{ fontSize: 16, fontWeight: "600" }} numberOfLines={1}>
@@ -205,7 +205,7 @@ export default function MyCardScreen() {
 const CROP_ART = new Set<string>(["rice", "onion", "tomato", "maize", "chili", "cabbage", "potato", "okra", "sweet_potato"]);
 
 const styles = StyleSheet.create({
-  band: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: colors.forest, borderBottomLeftRadius: 36, borderBottomRightRadius: 36 },
+  band: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: colors.forest, borderBottomLeftRadius: radius.xxl, borderBottomRightRadius: radius.xxl },
   card: { backgroundColor: colors.canvas, borderRadius: 30, padding: 20, alignItems: "center", gap: 12, ...shadow.card },
   ok: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
   code: { fontSize: 20, fontWeight: "600", letterSpacing: 1.5, color: colors.ink },

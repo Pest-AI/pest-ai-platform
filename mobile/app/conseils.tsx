@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { RoundButton } from "@/components/agent-ui";
+import { RoundButton, bandTitleStyle } from "@/components/agent-ui";
 import { FieldArt, type FieldArtKind, ShortcutArt } from "@/components/home-art";
 import { Alert, T } from "@/components/ui";
 import { canPlayAudio, useAdviceAudio } from "@/lib/advice-audio";
@@ -16,7 +16,7 @@ import { type AdviceList, UI } from "@/lib/producer";
 import { notedToday, noteAdvice, orderAdvice } from "@/lib/producer-home";
 import { LANG_SHORT, type ProducerLang, producerLang, setProducerLang } from "@/lib/producer-lang";
 import { useSession } from "@/lib/session";
-import { colors, shadow } from "@/theme";
+import { colors, shadow, radius } from "@/theme";
 
 /** Illustration de chaque type de conseil (mêmes dessins que l'app agent, 2027). */
 const KIND_ART: Record<string, FieldArtKind | "weigh"> = {
@@ -107,15 +107,15 @@ export default function AdviceScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-        <View style={[styles.band, { paddingTop: insets.top + 14 }]}>
+        <View style={[styles.band, { paddingTop: insets.top + 18 }]}>
           <View style={[formColumn, { gap: 14 }]}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               <RoundButton Icon={ChevronLeft} label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
-              <T style={{ flex: 1, color: "#fff", fontSize: 22, fontWeight: "600" }} accessibilityRole="header">
+              <T style={[bandTitleStyle, { flex: 1 }]} numberOfLines={1} accessibilityRole="header">
                 {t.title}
               </T>
               <Pressable onPress={switchLang} accessibilityRole="button" accessibilityLabel="Changer de langue" style={styles.lang}>
-                <T style={{ color: "#fff", fontWeight: "700" }}>{LANG_SHORT[lang]}</T>
+                <T style={{ color: "#fff", fontWeight: "600" }}>{LANG_SHORT[lang]}</T>
               </Pressable>
             </View>
             <Image source={require("../assets/brand/fary.png")} style={styles.fary} resizeMode="contain" accessibilityLabel="Fary, la mascotte PEST AI" />
@@ -159,11 +159,11 @@ export default function AdviceScreen() {
                       )}
                     </Pressable>
                   ) : null}
-                  <T style={{ flex: 1, color: colors.onForestMuted, fontWeight: "700" }}>
+                  <T style={{ flex: 1, color: colors.onForestMuted, fontWeight: "600" }}>
                     {audio.loading === item.id ? t.preparing : voice ? (playing ? t.stop : listen) : offline ? "Voix disponible avec le réseau" : ""}
                   </T>
                   {items.length > 1 ? (
-                    <T style={{ color: "#fff", fontWeight: "700" }}>
+                    <T style={{ color: "#fff", fontWeight: "600" }}>
                       {Math.min(index, items.length - 1) + 1}/{items.length}
                     </T>
                   ) : null}
@@ -204,7 +204,7 @@ export default function AdviceScreen() {
           ) : null}
           <Pressable onPress={() => router.push("/demande-aide")} accessibilityRole="button" style={styles.help}>
             <LifeBuoy size={20} color={colors.forest} />
-            <T style={{ color: colors.forest, fontWeight: "700" }}>{t.help}</T>
+            <T style={{ color: colors.forest, fontWeight: "600" }}>{t.help}</T>
           </Pressable>
           {offline ? <T style={{ color: colors.muted, fontSize: 12, textAlign: "center" }}>Copie gardée sur le téléphone.</T> : null}
           {data && data.language !== lang ? <T style={{ color: colors.muted, fontSize: 12, textAlign: "center" }}>Conseils en français pour l&apos;instant.</T> : null}
@@ -215,7 +215,7 @@ export default function AdviceScreen() {
 }
 
 const styles = StyleSheet.create({
-  band: { backgroundColor: colors.forest, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, paddingHorizontal: 20, paddingBottom: 44 },
+  band: { backgroundColor: colors.forest, borderBottomLeftRadius: radius.xxl, borderBottomRightRadius: radius.xxl, paddingHorizontal: 20, paddingBottom: 44 },
   lang: { width: 48, height: 48, borderRadius: 24, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" },
   fary: { width: 120, height: 120, alignSelf: "center" },
   kind: { width: 64, height: 64, borderRadius: 20, backgroundColor: "#F3F7F4", alignItems: "center", justifyContent: "center" },

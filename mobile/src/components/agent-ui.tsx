@@ -31,6 +31,10 @@ export function GreenBand({ children, style, bottom = 28 }: { children?: React.R
   return <View style={[styles.band, { paddingTop: insets.top + 18, paddingBottom: bottom }, style]}>{children}</View>;
 }
 
+/** Style du titre de la bande verte : partagé avec les écrans du producteur (2027). */
+export const bandTitleStyle = { color: "#fff", fontSize: 26, fontWeight: "600" } as const;
+export const bandSubtitleStyle = { color: colors.onForestMuted, fontSize: 15, fontWeight: "400", marginTop: 2 } as const;
+
 /** Barre de titre sur la bande verte : retour, titre (et sous-titre), actions à droite. */
 export function BandTitle({
   title,
@@ -214,8 +218,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  title: { color: "#fff", fontSize: 26, fontWeight: "600" },
-  subtitle: { color: colors.onForestMuted, fontSize: 15, fontWeight: "400", marginTop: 2 },
+  title: bandTitleStyle,
+  subtitle: bandSubtitleStyle,
   round: {
     width: 44,
     height: 44,

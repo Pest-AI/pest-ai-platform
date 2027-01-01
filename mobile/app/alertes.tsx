@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { RoundButton } from "@/components/agent-ui";
+import { RoundButton, bandTitleStyle } from "@/components/agent-ui";
 import { FieldArt, type FieldArtKind, ShortcutArt } from "@/components/home-art";
 import { Alert, T } from "@/components/ui";
 import { canPlayAudio, useAdviceAudio } from "@/lib/advice-audio";
@@ -16,7 +16,7 @@ import { type AlertRow, alertRows } from "@/lib/producer-home";
 import { type ProducerLang, producerLang } from "@/lib/producer-lang";
 import type { components } from "@/lib/schema";
 import { useSession } from "@/lib/session";
-import { colors, shadow } from "@/theme";
+import { colors, shadow, radius } from "@/theme";
 
 type MyWeather = components["schemas"]["MyWeather"];
 type AdviceList = components["schemas"]["AdviceList"];
@@ -67,10 +67,10 @@ export default function AlertsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-        <View style={[styles.band, { paddingTop: insets.top + 14 }]}>
+        <View style={[styles.band, { paddingTop: insets.top + 18 }]}>
           <View style={[formColumn, { flexDirection: "row", alignItems: "center", gap: 12 }]}>
             <RoundButton Icon={ChevronLeft} label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
-            <T style={{ flex: 1, color: "#fff", fontSize: 22, fontWeight: "600" }} accessibilityRole="header">
+            <T style={[bandTitleStyle, { flex: 1 }]} numberOfLines={1} accessibilityRole="header">
               Alertes
             </T>
           </View>
@@ -120,7 +120,7 @@ export default function AlertsScreen() {
 
           <Pressable onPress={() => router.push("/notifications")} accessibilityRole="button" style={styles.all}>
             <Bell size={20} color={colors.forest} />
-            <T style={{ flex: 1, color: colors.forest, fontWeight: "700" }}>Toutes mes notifications</T>
+            <T style={{ flex: 1, color: colors.forest, fontWeight: "600" }}>Toutes mes notifications</T>
             <ChevronRight size={20} color={colors.forest} />
           </Pressable>
         </View>
@@ -130,7 +130,7 @@ export default function AlertsScreen() {
 }
 
 const styles = StyleSheet.create({
-  band: { backgroundColor: colors.forest, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, paddingHorizontal: 20, paddingBottom: 64 },
+  band: { backgroundColor: colors.forest, borderBottomLeftRadius: radius.xxl, borderBottomRightRadius: radius.xxl, paddingHorizontal: 20, paddingBottom: 64 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 84, borderRadius: 24, backgroundColor: colors.canvas, paddingVertical: 10, paddingLeft: 12, paddingRight: 12, ...shadow.card },
   icon: { width: 56, height: 56, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   speaker: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
