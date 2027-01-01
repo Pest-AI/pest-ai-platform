@@ -18,6 +18,7 @@ const step = (over = {}) => ({
   day_offset: 0,
   window_days: 2,
   is_key: false,
+  watch: false,
   inputs: "",
   ...over,
 });

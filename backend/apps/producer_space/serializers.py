@@ -165,10 +165,16 @@ class MyWeatherSerializer(serializers.Serializer):
 class EligibilityRowSerializer(serializers.Serializer):
     parcel = AdviceParcelSerializer()
     allowed = serializers.BooleanField()
-    reason = serializers.CharField(help_text="no_cycle, not_started, limit (vide si permis).")
+    reason = serializers.CharField(
+        help_text="no_cycle, not_started, outside_window, limit (vide si permis)."
+    )
     message = serializers.CharField()
     remaining = serializers.IntegerField()
     crop = serializers.CharField()
+    opens_on = serializers.DateField(
+        allow_null=True, help_text="Prochaine ouverture (étape à surveiller), si fermé."
+    )
+    step = serializers.CharField(help_text="Étape à surveiller qui ouvre le diagnostic.")
 
 
 class EligibilitySerializer(serializers.Serializer):

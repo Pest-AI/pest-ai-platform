@@ -9,6 +9,8 @@ const row = (id: string, allowed: boolean, remaining = 0) => ({
     : "Pas de culture en cours sur cette parcelle : demandez à votre agent.",
   remaining,
   crop: "Riz",
+  opens_on: null,
+  step: "",
 });
 
 describe("diagnostic du producteur", () => {

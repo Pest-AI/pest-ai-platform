@@ -198,3 +198,64 @@ def test_photo_de_la_plante_par_le_producteur(opened, farmer, agent, media, sett
     assert agent.post(
         f"/api/v1/me/observations/{obs_id}/photos/", photo, format="json"
     ).status_code in (400, 403, 404)
+
+
+def test_diagnostic_du_producteur_aux_etapes_a_surveiller(
+    opened, farmer, agent, reviewer, settings, monkeypatch, referential_without_tasks
+):
+    """Décision du 01/01/2027 : avec des étapes à surveiller, le diagnostic s'ouvre autour
+    d'elles seulement ; sans étape à surveiller, la règle d'avant reste."""
+    from apps.agriculture.models import CropCycle
+    from apps.diagnostics.producer_limits import eligibility
+    from apps.itineraries import services as itin_services
+    from apps.itineraries.models import ItineraryStep, TechnicalItinerary
+    from apps.itineraries.tests import test_itineraries as itin
+    from apps.parcels.models import Parcel
+
+    farmer.refresh_from_db()
+    mine = Parcel.objects.get(pk=opened["granted"][0]["id"])
+    res = agent.post(
+        "/api/v1/crop-cycles/",
+        {"parcel": str(mine.pk), "declared_crop": "rice", "operator": str(farmer.pk)},
+        format="json",
+    )
+    assert res.status_code == 201, res.json()
+    cycle = CropCycle.objects.get(pk=res.json()["id"])
+    draft = itin.make(reviewer, validate=False)
+    itinerary = TechnicalItinerary.objects.get(pk=draft["id"])
+    monkeypatch.setattr(itin_services, "itinerary_for", lambda c, zone=None: (itinerary, True))
+    settings.DIAGNOSTIC_WATCH_DAYS = 5
+
+    def sown(days_ago):
+        CropCycle.objects.filter(pk=cycle.pk).update(
+            status="in_progress", sowing_date=ps.TODAY - timedelta(days=days_ago)
+        )
+
+    # Aucune étape à surveiller : ouvert dès que la culture est en cours (règle d'avant).
+    sown(2)
+    assert eligibility(farmer, mine).allowed
+
+    # L'agronome coche « Désherbage » (jour 45) sur la version en cours de rédaction, puis la
+    # valide : fermé à J+2, avec la date d'ouverture.
+    ItineraryStep.objects.filter(itinerary=itinerary, title="Désherbage").update(watch=True)
+    assert reviewer.post(f"{itin.K}{draft['id']}/validate/").json()["status"] == "validated"
+    e = eligibility(farmer, mine)
+    assert not e.allowed and e.reason == "outside_window" and e.step == "Désherbage"
+    assert e.opens_on == ps.TODAY - timedelta(days=2) + timedelta(days=45 - 5)
+    assert "demandez à votre agent" in e.message and "Désherbage" in e.message
+
+    # Dans la fenêtre (semé il y a 42 jours : désherbage dans 3 jours) : ouvert.
+    sown(42)
+    e = eligibility(farmer, mine)
+    assert e.allowed and e.step == "Désherbage"
+    # Après la fenêtre et plus d'étape à venir : fermé, sans date.
+    sown(60)
+    e = eligibility(farmer, mine)
+    assert not e.allowed and e.reason == "outside_window" and e.opens_on is None
+
+    # L'écran de l'app reçoit la date et l'étape.
+    sown(2)
+    body = personal(farmer.user).get("/api/v1/me/diagnostic-eligibility/").json()
+    row = next(r for r in body["parcels"] if r["parcel"]["id"] == str(mine.pk))
+    assert row["reason"] == "outside_window" and row["step"] == "Désherbage"
+    assert row["opens_on"] == str(ps.TODAY - timedelta(days=2) + timedelta(days=40))

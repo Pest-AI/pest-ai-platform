@@ -3170,7 +3170,7 @@ export interface paths {
         };
         /**
          * Où puis-je demander un diagnostic ?
-         * @description Par parcelle : culture en cours déjà semée ou repiquée, et au plus PRODUCER_DIAGNOSTICS_PER_MONTH demandes par mois. Sinon, passer par son agent.
+         * @description Par parcelle : culture en cours déjà semée ou repiquée, autour d'une étape à surveiller de l'itinéraire quand il en a (DIAGNOSTIC_WATCH_DAYS jours avant et après), et au plus PRODUCER_DIAGNOSTICS_PER_MONTH demandes par mois. Sinon, passer par son agent.
          */
         get: operations["me_diagnostic_eligibility_retrieve"];
         put?: never;
@@ -10160,11 +10160,18 @@ export interface components {
         EligibilityRow: {
             parcel: components["schemas"]["AdviceParcel"];
             allowed: boolean;
-            /** @description no_cycle, not_started, limit (vide si permis). */
+            /** @description no_cycle, not_started, outside_window, limit (vide si permis). */
             reason: string;
             message: string;
             remaining: number;
             crop: string;
+            /**
+             * Format: date
+             * @description Prochaine ouverture (étape à surveiller), si fermé.
+             */
+            opens_on: string | null;
+            /** @description Étape à surveiller qui ouvre le diagnostic. */
+            step: string;
         };
         /**
          * @description * `pest_ai` - PEST AI
@@ -11241,6 +11248,8 @@ export interface components {
             readonly window_days: number;
             /** @description Étape clé : un retard est signalé. */
             readonly is_key: boolean;
+            /** @description Étape à surveiller : le producteur peut demander un diagnostic photo quelques jours avant et après (DIAGNOSTIC_WATCH_DAYS). */
+            readonly watch: boolean;
             /** @description Intrants et doses (engrais, semence). Jamais de produit phytosanitaire. */
             readonly inputs: string;
         };
@@ -17128,6 +17137,11 @@ export interface components {
             window_days: number;
             /** @default false */
             is_key: boolean;
+            /**
+             * @description Étape à surveiller : diagnostic du producteur.
+             * @default false
+             */
+            watch: boolean;
             /** @default  */
             inputs: string;
         };

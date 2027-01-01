@@ -304,6 +304,7 @@ const BLANK: Omit<EditableStep, "key"> = {
   day_offset: 0,
   window_days: 3,
   is_key: false,
+  watch: false,
   inputs: "",
 };
 
@@ -362,6 +363,7 @@ export function StepsEditor({
           day_offset: s.day_offset,
           window_days: s.window_days,
           is_key: s.is_key,
+          watch: s.watch,
           inputs: s.inputs,
         })),
       );
@@ -566,6 +568,18 @@ export function StepsEditor({
                       />
                       Étape clé : un retard est signalé à la coopérative et à
                       l&apos;agronome
+                    </label>
+                    <label className="flex items-center gap-2 text-[14px] md:col-span-2">
+                      <input
+                        type="checkbox"
+                        checked={s.watch}
+                        onChange={(e) =>
+                          patch(s.key, { watch: e.target.checked })
+                        }
+                        className="size-4 accent-[var(--color-forest)]"
+                      />
+                      À surveiller : le producteur peut demander un diagnostic
+                      photo quelques jours avant et après cette étape
                     </label>
                   </div>
                   <div className="flex shrink-0 flex-col gap-1">

@@ -6285,9 +6285,10 @@ paths:
   /api/v1/me/diagnostic-eligibility/:
     get:
       operationId: me_diagnostic_eligibility_retrieve
-      description: 'Par parcelle : culture en cours déjà semée ou repiquée, et au
-        plus PRODUCER_DIAGNOSTICS_PER_MONTH demandes par mois. Sinon, passer par son
-        agent.'
+      description: 'Par parcelle : culture en cours déjà semée ou repiquée, autour
+        d''une étape à surveiller de l''itinéraire quand il en a (DIAGNOSTIC_WATCH_DAYS
+        jours avant et après), et au plus PRODUCER_DIAGNOSTICS_PER_MONTH demandes
+        par mois. Sinon, passer par son agent.'
       summary: Où puis-je demander un diagnostic ?
       parameters:
       - in: header
@@ -21344,20 +21345,30 @@ components:
           type: boolean
         reason:
           type: string
-          description: no_cycle, not_started, limit (vide si permis).
+          description: no_cycle, not_started, outside_window, limit (vide si permis).
         message:
           type: string
         remaining:
           type: integer
         crop:
           type: string
+        opens_on:
+          type: string
+          format: date
+          nullable: true
+          description: Prochaine ouverture (étape à surveiller), si fermé.
+        step:
+          type: string
+          description: Étape à surveiller qui ouvre le diagnostic.
       required:
       - allowed
       - crop
       - message
+      - opens_on
       - parcel
       - reason
       - remaining
+      - step
     EmployerEnum:
       enum:
       - pest_ai
@@ -23964,6 +23975,11 @@ components:
           type: boolean
           readOnly: true
           description: 'Étape clé : un retard est signalé.'
+        watch:
+          type: boolean
+          readOnly: true
+          description: 'Étape à surveiller : le producteur peut demander un diagnostic
+            photo quelques jours avant et après (DIAGNOSTIC_WATCH_DAYS).'
         inputs:
           type: string
           readOnly: true
@@ -23980,6 +23996,7 @@ components:
       - kind_label
       - position
       - title
+      - watch
       - window_days
     ItineraryWriteRequest:
       type: object
@@ -37873,6 +37890,10 @@ components:
         is_key:
           type: boolean
           default: false
+        watch:
+          type: boolean
+          default: false
+          description: 'Étape à surveiller : diagnostic du producteur.'
         inputs:
           type: string
           default: ''

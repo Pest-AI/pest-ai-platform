@@ -104,6 +104,7 @@ export type StepInput = {
   day_offset: number;
   window_days: number;
   is_key: boolean;
+  watch: boolean;
   inputs: string;
 };
 
@@ -129,6 +130,7 @@ export async function saveSteps(
           day_offset: Math.trunc(s.day_offset),
           window_days: Math.trunc(s.window_days),
           is_key: Boolean(s.is_key),
+          watch: Boolean(s.watch),
           inputs: s.inputs.trim().slice(0, 255),
         })),
       },
