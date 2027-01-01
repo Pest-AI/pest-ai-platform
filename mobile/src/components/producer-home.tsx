@@ -145,7 +145,7 @@ export function ProducerHome() {
     // Lot 20G : seul l'agent enregistre les champs ; le producteur coche ses travaux.
     { label: "Mes travaux", art: <FieldArt kind="route" size={50} />, onPress: () => router.push("/travaux") },
     { label: "Ma récolte", art: <ShortcutArt kind="weigh" size={50} />, onPress: () => router.push("/recolte") },
-    { label: "Aide", art: <FieldArt kind="farmer" size={50} />, onPress: () => router.push("/aide"), dot: Boolean(badges?.unread.help_reply) },
+    { label: "Aide", art: <FieldArt kind="call" size={50} />, onPress: () => router.push("/aide"), dot: Boolean(badges?.unread.help_reply) },
     { label: "Ma carte", art: <StepArt kind="scan" size={50} />, onPress: () => router.push("/ma-carte") },
   ];
 

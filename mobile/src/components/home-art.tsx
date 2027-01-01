@@ -125,6 +125,7 @@ export function SunArc({ progress, width = 180, height = 56 }: { progress: numbe
 
 export type FieldArtKind =
   | "visit"
+  | "call"
   | "diag"
   | "weigh"
   | "soil"
@@ -199,6 +200,19 @@ export function FieldArt({ kind, size = 40 }: { kind: FieldArtKind; size?: numbe
               <Path d="M8 16 L56 10 L58 52 L6 56 Z" fill="#8CC26A" />
               <Path d="M32 13 L32 54 M7 34 L57 31" fill="none" />
               <Path d="M14 22 L26 21 M38 20 L50 19 M14 42 L26 41 M38 40 L50 39" fill="none" stroke="#2F7A3E" strokeWidth={2} />
+            </>
+          ) : kind === "call" ? (
+            <>
+              {/* Combiné de téléphone, avec un appel qui part et un qui arrive : l'aide de l'agent. */}
+              <G transform="translate(3 15) scale(1.95)" strokeWidth={1.25}>
+                <Path
+                  d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"
+                  fill="#2FA36B"
+                />
+              </G>
+              <Rect x={36} y={3} width={25} height={25} rx={8} fill="#FFFFFF" />
+              <Path d="M41 17 L50 8 M44.5 8 L50 8 L50 13.5" fill="none" stroke="#00623A" strokeWidth={2.6} />
+              <Path d="M56 14 L47 23 M47 17.5 L47 23 L52.5 23" fill="none" stroke="#E0A200" strokeWidth={2.6} />
             </>
           ) : kind === "farmer" ? (
             <>
