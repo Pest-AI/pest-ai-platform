@@ -1,8 +1,9 @@
 import { useRouter } from "expo-router";
-import { AlertTriangle, CheckCircle2, Info, Sprout } from "lucide-react-native";
+import { AlertTriangle, CheckCircle2, Info } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { CardHead } from "@/components/sheet-ui";
 import { T } from "@/components/ui";
 import { SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
@@ -226,19 +227,16 @@ export function SoilAssessmentCard({
 
 function Header() {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-      <Sprout size={18} color={colors.forest} />
-      <T style={{ fontSize: 16, fontWeight: "700", color: colors.ink }}>Bilan de sol avant semis</T>
-    </View>
+    <CardHead art="soil" title="Bilan de sol avant semis" />
   );
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.canvas, borderRadius: radius.lg, padding: 16, borderWidth: 1, borderColor: colors.line },
+  card: { backgroundColor: colors.canvas, borderRadius: 24, padding: 18, shadowColor: "#1B1D1C", shadowOpacity: 0.06, shadowRadius: 16, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
   pill: { paddingVertical: 3, paddingHorizontal: 8, borderRadius: 999 },
   measure: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: radius.sm, minWidth: "30%" },
   crop: { padding: 12, borderRadius: radius.md, backgroundColor: colors.surface, gap: 4 },
   dose: { marginTop: 4, padding: 8, borderRadius: radius.sm, backgroundColor: colors.canvas, gap: 2 },
   review: { marginTop: 8, padding: 10, borderRadius: radius.md, gap: 2 },
-  link: { marginTop: 12, paddingVertical: 10, alignItems: "center", borderRadius: radius.md, borderWidth: 1, borderColor: colors.forest },
+  link: { marginTop: 12, minHeight: 50, paddingVertical: 12, alignItems: "center", justifyContent: "center", borderRadius: 25, backgroundColor: colors.brand50 },
 });

@@ -77,6 +77,7 @@ LOCAL_APPS = [
     "apps.satellite",
     "apps.messaging",
     "apps.agenda",
+    "apps.campaign_plan",
     "apps.producer_space",
     "apps.itineraries",
     "apps.contracts",
@@ -258,6 +259,8 @@ SPECTACULAR_SETTINGS = {
     "SCHEMA_PATH_PREFIX": r"/api/v1",
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
+        "ClimateSourceEnum": "apps.messaging.models.ClimateSource",
+        "GeneralConditionEnum": "apps.field_ops.models.GeneralCondition",
         "ProspectStageEnum": "apps.prospects.models.Stage",
         "LaunchProgrammeEnum": "apps.workplan.starter.PACK_CHOICES",
         "VegetationStateEnum": "apps.satellite.selectors.VEGETATION_STATES",

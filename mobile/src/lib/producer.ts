@@ -51,9 +51,11 @@ export function whatsappLink(phone: string, text = ""): string {
   return `https://wa.me/${digits}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 }
 
-export function topicLabel(code: string, lang: Lang): string {
+/** Libellé d'un sujet ; un code inconnu de l'app prend le libellé du serveur, sinon « Autre question ». */
+export function topicLabel(code: string, lang: Lang, fallback?: string | null): string {
   const t = HELP_TOPICS.find((x) => x.code === code);
-  return t ? t[lang] : code;
+  if (t) return t[lang];
+  return fallback || (HELP_TOPICS.find((x) => x.code === "other")?.[lang] ?? code);
 }
 
 /** Conseils urgents d'abord, puis l'ordre du serveur ; regroupés par parcelle pour l'affichage. */

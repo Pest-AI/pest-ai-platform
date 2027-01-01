@@ -227,15 +227,15 @@ def test_cycle_complet(admin, parcel, farmer, admin_user):
 def test_filtres_de_liste(admin, parcel):
     campaign = admin.post(CAMPAIGNS, campaign_payload(), format="json").json()
     new_cycle(admin, parcel, campaign=campaign["id"])
-    new_cycle(admin, parcel, declared_crop="onion")
+    new_cycle(admin, parcel, declared_crop="onion", intercropped=True)
     assert admin.get(f"{CYCLES}?crop=rice").json()["count"] == 1
     assert admin.get(f"{CYCLES}?campaign={campaign['id']}").json()["count"] == 1
     assert admin.get(f"{CYCLES}?parcel={parcel.pk}").json()["count"] == 2
     assert admin.get(f"{CYCLES}?parcel=pas-un-uuid").status_code == 400
 
 
-def test_chevauchement_signale_jamais_bloque(admin, parcel):
-    """D-17 : cultures associées autorisées, mais signalées."""
+def test_chevauchement_signale(admin, parcel):
+    """D-17 : cultures associées autorisées, mais signalées (ADR-0012 : cochées comme telles)."""
     first = new_cycle(admin, parcel, sowing_date="2026-07-01", expected_harvest_date="2026-11-01")
     second = new_cycle(
         admin,
@@ -243,6 +243,7 @@ def test_chevauchement_signale_jamais_bloque(admin, parcel):
         declared_crop="maize",
         sowing_date="2026-08-01",
         expected_harvest_date="2026-10-15",
+        intercropped=True,
     )
     assert [o["id"] for o in second["overlaps"]] == [first["id"]]
     later = new_cycle(admin, parcel, declared_crop="onion", sowing_date="2026-12-01")
@@ -261,7 +262,7 @@ def test_variete_et_unite_controlees(admin, parcel, admin_user):
     assert refused.status_code == 400 and "variety" in refused.json()
     rice.varieties.filter(pk=variety.pk).update(status="validated")
     onion_variety = Crop.objects.get(code="onion").varieties.create(name="Oignon test")
-    ok = new_cycle(admin, parcel, variety=str(variety.pk))
+    ok = new_cycle(admin, parcel, variety=str(variety.pk), declared_area_m2="2000")
     assert ok["variety"]["name"] == "Sahel 108"
     res = admin.post(
         CYCLES,
@@ -279,7 +280,12 @@ def test_variete_et_unite_controlees(admin, parcel, admin_user):
     unit = parcel_services.create_cultivation_unit(other_parcel, by=admin_user, code="U1")
     res = admin.post(
         CYCLES,
-        {"parcel": str(parcel.pk), "declared_crop": "rice", "cultivation_unit": str(unit.pk)},
+        {
+            "parcel": str(parcel.pk),
+            "declared_crop": "rice",
+            "cultivation_unit": str(unit.pk),
+            "variety_unknown": True,
+        },
         format="json",
     )
     assert res.status_code == 400 and "cultivation_unit" in res.json()

@@ -24,13 +24,13 @@ const PIN_ICONS: Record<string, string> = {
 /** Repère rond numéroté (tournée du jour) : le numéro de passage, ou ✓ / ! pour faites et alertes. */
 function labelIcon(label: { text: string; color: string }, selected: boolean): L.DivIcon {
   const size = selected ? 50 : 40;
-  const html = `<span style="display:flex;width:${size}px;height:${size}px;border-radius:50%;background:${label.color};color:#fff;align-items:center;justify-content:center;box-sizing:border-box;border:3px solid #fff;box-shadow:0 4px 10px rgba(11,25,41,.3);font:600 ${selected ? 19 : 16}px Poppins_600SemiBold,system-ui,sans-serif">${label.text.replace(/[<>&"]/g, "")}</span>`;
+  const html = `<span style="display:flex;width:${size}px;height:${size}px;border-radius:50%;background:${label.color};color:#fff;align-items:center;justify-content:center;box-sizing:border-box;border:3px solid #fff;box-shadow:0 4px 10px rgba(11,25,41,.3);font:600 ${selected ? 19 : 16}px Outfit_600SemiBold,system-ui,sans-serif">${label.text.replace(/[<>&"]/g, "")}</span>`;
   return L.divIcon({ html, className: "pest-pin", iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
 }
 
-function pinIcon(p: CachedParcel, selected: boolean): L.DivIcon {
-  const color = STATUS_COLORS[p.status] ?? colors.muted;
-  const ink = p.status === "pending_validation" ? colors.night : "#fff";
+function pinIcon(p: CachedParcel, selected: boolean, tint?: string): L.DivIcon {
+  const color = tint ?? STATUS_COLORS[p.status] ?? colors.muted;
+  const ink = !tint && p.status === "pending_validation" ? colors.night : "#fff";
   const size = selected ? 48 : 38;
   const glyph = PIN_ICONS[p.status] ?? PIN_ICONS.draft;
   const ring = selected ? "box-shadow:0 0 0 4px #fff,0 6px 16px rgba(11,25,41,.35)" : "border:2px solid #fff;box-shadow:0 4px 10px rgba(11,25,41,.3)";
@@ -38,7 +38,7 @@ function pinIcon(p: CachedParcel, selected: boolean): L.DivIcon {
   return L.divIcon({ html, className: "pest-pin", iconSize: [size, size], iconAnchor: [size / 2, size * 1.2] });
 }
 
-export function ParcelMap({ parcels, selectedId, onSelect, position, accuracy, base = "plan", height, fitKey, still, labels }: ParcelMapProps) {
+export function ParcelMap({ parcels, selectedId, onSelect, position, accuracy, base = "plan", height, fitKey, still, labels, tints, creditOffset = 40 }: ParcelMapProps) {
   const host = useRef<unknown>(null);
   const map = useRef<L.Map | null>(null);
   const tiles = useRef<L.TileLayer | null>(null);
@@ -65,7 +65,15 @@ export function ParcelMap({ parcels, selectedId, onSelect, position, accuracy, b
     m.attributionControl.setPrefix(false);
     // Mini-carte d'une fiche : la feuille blanche recouvre le bas, l'attribution remonte au-dessus.
     const credit = m.attributionControl.getContainer();
-    if (still && credit) credit.style.marginBottom = "40px";
+    if (still && credit) {
+      credit.style.marginBottom = `${creditOffset}px`;
+      // Petite vue (carte de visite) : crédit discret pour laisser la place aux badges.
+      if (creditOffset === 0) {
+        credit.style.fontSize = "9px";
+        credit.style.lineHeight = "12px";
+        credit.style.padding = "0 4px";
+      }
+    }
     m.setView([16.5, -15.0], 9); // Vallée du fleuve, avant le cadrage sur les parcelles
     m.on("click", () => select.current?.(null));
     shapes.current = L.layerGroup().addTo(m);
@@ -78,7 +86,7 @@ export function ParcelMap({ parcels, selectedId, onSelect, position, accuracy, b
       m.remove();
       map.current = null;
     };
-  }, [still]);
+  }, [still, creditOffset]);
 
   // Fond de carte.
   useEffect(() => {
@@ -98,11 +106,19 @@ export function ParcelMap({ parcels, selectedId, onSelect, position, accuracy, b
     g.clearLayers();
     const bounds = L.latLngBounds([]);
     for (const p of parcels) {
-      const color = STATUS_COLORS[p.status] ?? colors.muted;
+      const tint = tints?.[p.id];
+      const color = tint ?? STATUS_COLORS[p.status] ?? colors.muted;
       const isSel = p.id === selectedId;
       if (p.geometry) {
+        // Couche culture ou végétation : remplissage plus franc, contour blanc pour rester lisible sur le satellite.
+        // Vue figée d'une carte de visite : contour franc, image satellite visible dessous.
+        const style = still && tint
+          ? { color: tint, weight: 3, fillColor: tint, fillOpacity: 0.12 }
+          : tint
+          ? { color: isSel ? "#fff" : color, weight: isSel ? 4 : 2, fillColor: color, fillOpacity: isSel ? 0.7 : 0.55 }
+          : { color, weight: isSel ? 4 : 2.5, fillColor: color, fillOpacity: isSel ? 0.35 : 0.22 };
         const layer = L.geoJSON(p.geometry as GeoJSON.MultiPolygon, {
-          style: { color, weight: isSel ? 4 : 2.5, fillColor: color, fillOpacity: isSel ? 0.35 : 0.22 },
+          style,
         });
         if (!still) layer.on("click", (e) => {
           L.DomEvent.stopPropagation(e);
@@ -114,7 +130,7 @@ export function ParcelMap({ parcels, selectedId, onSelect, position, accuracy, b
       if (p.centroid && !still) {
         const [lon, lat] = p.centroid;
         const marker = L.marker([lat, lon], {
-          icon: labels?.[p.id] ? labelIcon(labels[p.id]!, isSel) : pinIcon(p, isSel),
+          icon: labels?.[p.id] ? labelIcon(labels[p.id]!, isSel) : pinIcon(p, isSel, tint),
           zIndexOffset: isSel ? 1000 : 0,
           title: `${p.local_name || "Parcelle"}${p.agroid ? ` · ${p.agroid}` : ""}`,
           keyboard: true,
@@ -127,6 +143,8 @@ export function ParcelMap({ parcels, selectedId, onSelect, position, accuracy, b
         bounds.extend([lat, lon]);
       } else if (p.centroid) {
         bounds.extend([p.centroid[1], p.centroid[0]]);
+        // Vue figée sans contour : un point au lieu de la parcelle.
+        if (still && !p.geometry) L.circleMarker([p.centroid[1], p.centroid[0]], { radius: 9, color: "#fff", weight: 3, fillColor: tint ?? color, fillOpacity: 1 }).addTo(g);
       }
     }
     // Recadrage : au premier affichage et quand le filtre ou la recherche change.
@@ -135,7 +153,7 @@ export function ParcelMap({ parcels, selectedId, onSelect, position, accuracy, b
       m.fitBounds(bounds, { padding: still ? [16, 16] : [48, 48], maxZoom: 18 });
       fitted.current = key;
     }
-  }, [parcels, selectedId, fitKey, still, labels]);
+  }, [parcels, selectedId, fitKey, still, labels, tints]);
 
   // Position de l'agent (point bleu et cercle de précision).
   useEffect(() => {

@@ -8,6 +8,8 @@ import {
   List,
   LocateFixed,
   Map as MapIcon,
+  Maximize2,
+  Minimize2,
   Navigation,
   RefreshCw,
   ScanLine,
@@ -15,16 +17,18 @@ import {
   X,
 } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, FlatList, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BandTitle, GreenBand, Pill, RoundButton } from "@/components/agent-ui";
 import { ParcelMap } from "@/components/parcel-map";
 import { ParcelShape } from "@/components/parcel-shape";
+import { ParcelView } from "@/components/parcel-view";
+import { photoFor } from "@/lib/crop-photos";
 import { Alert, Button, Input, T } from "@/components/ui";
 import { matchesParcel } from "@/lib/agroid";
 import { type MultiPolygon, distanceM, formatArea, formatDistance } from "@/lib/geo";
-import { pageColumn, useLayout } from "@/lib/layout";
+import { pageColumn } from "@/lib/layout";
 import { type BaseLayer, MAP_FILTERS, type MapFilter, TOUR_FILTERS, type TourFilter, countByFilter, directionsUrl, filterParcels } from "@/lib/map";
 import { isAlert } from "@/components/priority-kind";
 import { useTodayRound } from "@/lib/use-round";
@@ -34,6 +38,23 @@ import { PARCEL_STATUS_LABELS, STATUS_COLORS, STATUS_TONES } from "@/lib/parcel-
 import { usePosition } from "@/lib/position";
 import { useSession } from "@/lib/session";
 import { useSpaceData } from "@/lib/space-data";
+import {
+  INDEX_CLASSES,
+  INDEX_LABELS,
+  type MapLayer,
+  NO_CROP,
+  NO_CROP_COLOR,
+  NO_IMAGE_COLOR,
+  UNTRACKED_COLOR,
+  type VegetationIndex,
+  type VegetationRow,
+  classOf,
+  cropPalette,
+  formatIndex,
+  indexValue,
+  layerTints,
+  useVegetation,
+} from "@/lib/vegetation";
 import { colors, radius, shadow } from "@/theme";
 
 /**
@@ -51,13 +72,31 @@ export default function ParcelsHome() {
   const [view, setView] = useState<"liste" | "carte">("carte");
   const [filter, setFilter] = useState<MapFilter | TourFilter>("all");
   const chose = useRef(false);
-  const [base, setBase] = useState<BaseLayer>("plan");
+  // Satellite d'abord : l'agent reconnaît ses champs sur la vraie image.
+  const [base, setBase] = useState<BaseLayer>("satellite");
+  const [layer, setLayer] = useState<MapLayer>("status");
+  const [index, setIndex] = useState<VegetationIndex>("ndvi");
+  const [crop, setCrop] = useState<string | null>(null);
+  const [layersOpen, setLayersOpen] = useState(false);
+  // Plein écran : la carte seule, sur tout l'écran (barre du bas et filtres masqués).
+  const [full, setFull] = useState(false);
   const [selected, setSelected] = useState<CachedParcel | null>(null);
   const { org, canView, snapshot, syncing, error, sync, now } = useSpaceData();
-  const layout = useLayout();
-  const split = layout.rail;
 
   const all = snapshot?.parcels ?? [];
+  const vegetation = useVegetation(workspace);
+  const byParcel = vegetation.byParcel;
+  const cropOf = (id: string) => byParcel[id]?.crop || NO_CROP;
+  // Cultures en cours sur les parcelles du téléphone, avec leur nombre (les plus fréquentes d'abord).
+  const crops = useMemo(() => {
+    const n: Record<string, number> = {};
+    for (const p of all) {
+      const c = byParcel[p.id]?.crop || NO_CROP;
+      n[c] = (n[c] ?? 0) + 1;
+    }
+    return Object.entries(n).sort((a, b) => (a[0] === NO_CROP ? 1 : b[0] === NO_CROP ? -1 : b[1] - a[1]));
+  }, [all, byParcel]);
+  const palette = useMemo(() => cropPalette(crops.map(([c]) => c).filter((c) => c !== NO_CROP)), [crops]);
   // Couches de la tournée du jour (V2) : à visiter (dans l'ordre), alertes, faites aujourd'hui.
   const { rows, round, visited } = useTodayRound(workspace);
   const tourIds = useMemo(() => round.todo.map((r) => r.parcel?.id).filter(Boolean) as string[], [round]);
@@ -86,17 +125,29 @@ export default function ParcelsHome() {
   }, [filter, tourIds, alertIds, visited, round.done]);
   const parcels = useMemo(() => {
     if (isTour(filter)) {
-      const found = all.filter((p) => tourSets[filter].has(p.id) && matchesParcel(query, p));
+      const found = all.filter((p) => tourSets[filter].has(p.id) && matchesParcel(query, p) && (!crop || cropOf(p.id) === crop));
       // « À visiter » : dans l'ordre de passage de la tournée.
       return filter === "tour" ? found.sort((a, b) => tourIds.indexOf(a.id) - tourIds.indexOf(b.id)) : found;
     }
-    const found = filterParcels(all, filter).filter((p) => matchesParcel(query, p));
+    const found = filterParcels(all, filter).filter((p) => matchesParcel(query, p) && (!crop || cropOf(p.id) === crop));
     if (!fix) return found;
     return [...found].sort(
       (a, b) =>
         (a.centroid ? distanceM(fix.position, a.centroid) : Infinity) - (b.centroid ? distanceM(fix.position, b.centroid) : Infinity),
     );
-  }, [all, query, filter, fix, tourSets, tourIds]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [all, query, filter, fix, tourSets, tourIds, crop, byParcel]);
+  const tints = useMemo(
+    () => layerTints(layer, parcels.map((p) => p.id), byParcel, index, palette),
+    [layer, parcels, byParcel, index, palette],
+  );
+  // Couche culture ou végétation : les repères numérotés de la tournée en prennent la couleur.
+  const shownLabels = useMemo(() => {
+    if (!tints) return labels;
+    const out: typeof labels = {};
+    for (const [id, l] of Object.entries(labels)) out[id] = { ...l, color: tints[id] ?? l.color };
+    return out;
+  }, [labels, tints]);
 
   if (status === "signedOut") return <Redirect href="/connexion" />;
   if (!workspace) return <Redirect href="/espaces" />;
@@ -104,7 +155,7 @@ export default function ParcelsHome() {
   const membership = me?.memberships.find((m) => m.workspace === workspace);
   const scopeName = org?.short_name || org?.name || membership?.organization_name || snapshot?.label || "";
   const hasParcels = Boolean(canView && snapshot && snapshot.parcels.length > 0);
-  const fitKey = `${filter}|${query}`;
+  const fitKey = `${filter}|${query}|${crop ?? ""}`;
   const open = (p: CachedParcel) => router.push(`/parcelles/${p.id}`);
 
   const search = (
@@ -176,6 +227,106 @@ export default function ParcelsHome() {
     </ScrollView>
   );
 
+  const cropChips =
+    crops.length > 1 || (crops.length === 1 && crops[0]![0] !== NO_CROP) ? (
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 16, alignItems: "center" }}>
+        <Pressable
+          onPress={() => {
+            setCrop(null);
+            setSelected(null);
+          }}
+          accessibilityRole="button"
+          accessibilityState={{ selected: crop === null }}
+          style={[styles.chip, styles.chipSmall, crop === null && styles.chipOn]}
+        >
+          <T style={{ fontSize: 13, fontWeight: "600", color: crop === null ? "#fff" : colors.ink }}>Toutes cultures</T>
+        </Pressable>
+        {crops.map(([c, n]) => {
+          const on = crop === c;
+          return (
+            <Pressable
+              key={c}
+              onPress={() => {
+                setCrop(on ? null : c);
+                setSelected(null);
+              }}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={`${c} : ${n}`}
+              style={[styles.chip, styles.chipSmall, on && styles.chipOn]}
+            >
+              <View style={[styles.chipDot, { backgroundColor: c === NO_CROP ? NO_CROP_COLOR : (palette[c] ?? NO_CROP_COLOR) }]} />
+              <T style={{ fontSize: 13, fontWeight: "600", color: on ? "#fff" : colors.ink }}>{c === NO_CROP ? "Sans culture" : c}</T>
+              <T style={{ fontSize: 13, fontWeight: "600", color: on ? "rgba(255,255,255,0.7)" : colors.muted }}>{n}</T>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    ) : null;
+
+  const layersPanel = (
+    <View style={styles.panel}>
+      <T style={styles.panelTitle}>Fond de carte</T>
+      <Segments
+        value={base}
+        onChange={(v) => setBase(v as BaseLayer)}
+        options={[
+          ["satellite", "Satellite"],
+          ["plan", "Plan"],
+        ]}
+      />
+      <T style={styles.panelTitle}>Couleur des parcelles</T>
+      <Segments
+        value={layer}
+        onChange={(v) => setLayer(v as MapLayer)}
+        options={[
+          ["status", "Statut"],
+          ["crop", "Culture"],
+          ["vegetation", "Végétation"],
+        ]}
+      />
+      {layer === "vegetation" ? (
+        <>
+          <Segments
+            value={index}
+            onChange={(v) => setIndex(v as VegetationIndex)}
+            options={(["ndvi", "ndmi", "ndwi"] as const).map((k) => [k, `${INDEX_LABELS[k].short} · ${INDEX_LABELS[k].name}`])}
+            small
+          />
+          <T style={{ fontSize: 13, color: colors.muted }}>{INDEX_LABELS[index].help}</T>
+          {vegetation.data && !vegetation.data.enabled ? (
+            <T style={{ fontSize: 13, color: colors.warning }}>Le suivi satellite n'est pas encore activé sur la plateforme.</T>
+          ) : null}
+        </>
+      ) : null}
+    </View>
+  );
+
+  const legendItems: [string, string][] =
+    layer === "vegetation"
+      ? [...INDEX_CLASSES[index].map((c): [string, string] => [c.color, c.label]), [NO_IMAGE_COLOR, "Sans image"], [UNTRACKED_COLOR, "Non suivie"]]
+      : layer === "crop"
+        ? [...crops.filter(([c]) => c !== NO_CROP).map(([c]): [string, string] => [palette[c] ?? NO_CROP_COLOR, c]), [NO_CROP_COLOR, "Sans culture"]]
+        : [];
+  const lastPass = vegetation.data?.summary.last_pass;
+  const legend = legendItems.length ? (
+    <View style={[styles.legend, styles.floating]}>
+      <T style={{ fontSize: 13, fontWeight: "600", color: colors.ink }}>
+        {layer === "vegetation"
+          ? `${INDEX_LABELS[index].short} · ${lastPass ? `image du ${new Date(`${lastPass}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}` : "aucune image fiable"} · Sentinel-2`
+          : "Cultures en cours"}
+      </T>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 12, rowGap: 6 }}>
+        {legendItems.map(([color, label]) => (
+          <View key={label} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <View style={[styles.chipDot, { backgroundColor: color }]} />
+            <T style={{ fontSize: 12, color: colors.muted }}>{label}</T>
+          </View>
+        ))}
+      </View>
+    </View>
+  ) : null;
+
   const freshLine = (
     <View style={styles.fresh}>
       {online ? <RefreshCw size={15} color={colors.muted} /> : <CloudOff size={15} color={colors.warning} />}
@@ -206,7 +357,7 @@ export default function ParcelsHome() {
   );
 
   // ── Carte plein écran (téléphone) ──────────────────────────────────────────
-  if (view === "carte" && !split && hasParcels) {
+  if (view === "carte" && hasParcels) {
     return (
       <View style={{ flex: 1, backgroundColor: "#E6EDD9" }}>
         <ParcelMap
@@ -217,20 +368,19 @@ export default function ParcelsHome() {
           accuracy={fix?.accuracy ?? null}
           base={base}
           fitKey={fitKey}
-          labels={labels}
+          labels={shownLabels}
+          tints={tints}
         />
         <View style={[styles.mapTop, { paddingTop: insets.top + 12 }]} pointerEvents="box-none">
           <View style={{ flexDirection: "row", gap: 8 }}>
             <View style={[{ flex: 1 }, styles.floating]}>{search}</View>
-            <FloatButton
-              Icon={Layers}
-              label={base === "plan" ? "Passer au satellite" : "Passer au plan"}
-              active={base === "satellite"}
-              onPress={() => setBase(base === "plan" ? "satellite" : "plan")}
-            />
+            <FloatButton Icon={Layers} label="Couches de la carte" active={layersOpen} onPress={() => setLayersOpen(!layersOpen)} />
+            <FloatButton Icon={Maximize2} label="Carte en plein écran" onPress={() => setFull(true)} />
             <FloatButton Icon={List} label="Voir la liste" onPress={() => setView("liste")} />
           </View>
           <View style={{ marginTop: 10 }}>{chips}</View>
+          {cropChips ? <View style={{ marginTop: 8 }}>{cropChips}</View> : null}
+          {layersOpen ? <View style={{ marginTop: 10 }}>{layersPanel}</View> : null}
           {error || positionError ? <View style={{ marginTop: 10, gap: 8 }}>{alerts}</View> : null}
         </View>
 
@@ -240,11 +390,71 @@ export default function ParcelsHome() {
             <FloatButton Icon={LocateFixed} label="Ma position" onPress={locate} tint={fix ? colors.info : undefined} round />
           </View>
           {selected ? (
-            <ParcelCard parcel={selected} fix={fix?.position ?? null} onOpen={() => open(selected)} onClose={() => setSelected(null)} />
+            <ParcelCard
+              parcel={selected}
+              fix={fix?.position ?? null}
+              onOpen={() => open(selected)}
+              onClose={() => setSelected(null)}
+              row={byParcel[selected.id]}
+              cropColor={palette[byParcel[selected.id]?.crop ?? ""]}
+            />
           ) : (
-            <View style={styles.floating}>{freshLine}</View>
+            <View style={{ gap: 8 }}>
+              {legend}
+              <View style={styles.floating}>{freshLine}</View>
+            </View>
           )}
         </View>
+
+        <Modal visible={full} animationType="fade" onRequestClose={() => setFull(false)} presentationStyle="fullScreen">
+          <View style={{ flex: 1, backgroundColor: "#E6EDD9" }}>
+            <ParcelMap
+              parcels={parcels}
+              selectedId={selected?.id}
+              onSelect={setSelected}
+              position={fix?.position ?? null}
+              accuracy={fix?.accuracy ?? null}
+              base={base}
+              fitKey={`full|${fitKey}`}
+              labels={shownLabels}
+              tints={tints}
+            />
+            <View style={[styles.fullTop, { paddingTop: insets.top + 12 }]} pointerEvents="box-none">
+              <View style={styles.fullTitle}>
+                <T style={{ fontSize: 15, fontWeight: "600" }} numberOfLines={1}>{`${parcels.length} parcelle${parcels.length > 1 ? "s" : ""}`}</T>
+                <T style={{ fontSize: 13, color: colors.muted }} numberOfLines={1}>
+                  {layer === "vegetation" ? `Végétation · ${INDEX_LABELS[index].short}` : layer === "crop" ? "Cultures" : "Statut"}
+                  {crop ? ` · ${crop === NO_CROP ? "sans culture" : crop}` : ""}
+                </T>
+              </View>
+              <FloatButton
+                Icon={Layers}
+                label={base === "plan" ? "Passer au satellite" : "Passer au plan"}
+                active={base === "satellite"}
+                onPress={() => setBase(base === "plan" ? "satellite" : "plan")}
+              />
+              <FloatButton Icon={Minimize2} label="Quitter le plein écran" onPress={() => setFull(false)} />
+            </View>
+            <View style={[styles.mapBottom, { bottom: insets.bottom + 20 }]} pointerEvents="box-none">
+              <View style={{ flexDirection: "row", justifyContent: "flex-end", marginBottom: 10 }} pointerEvents="box-none">
+                <FloatButton Icon={LocateFixed} label="Ma position" onPress={locate} tint={fix ? colors.info : undefined} round />
+              </View>
+              {selected ? (
+                <ParcelCard
+                  parcel={selected}
+                  fix={fix?.position ?? null}
+                  onOpen={() => {
+                    setFull(false);
+                    open(selected);
+                  }}
+                  onClose={() => setSelected(null)}
+                  row={byParcel[selected.id]}
+                  cropColor={palette[byParcel[selected.id]?.crop ?? ""]}
+                />
+              ) : legend}
+            </View>
+          </View>
+        </Modal>
       </View>
     );
   }
@@ -252,7 +462,7 @@ export default function ParcelsHome() {
   // ── Liste (téléphone) ou liste et carte côte à côte (tablette) ─────────────
   const header = (
     <View>
-      <GreenBand bottom={44}>
+      <GreenBand bottom={44} main>
         <View style={[pageColumn, { width: "100%" }]}>
           <BandTitle
             title="Parcelles"
@@ -261,15 +471,16 @@ export default function ParcelsHome() {
               <View style={{ flexDirection: "row", gap: 8 }}>
                 <RoundButton Icon={ScanLine} label="Scanner un AgroID" onPress={() => router.push("/scanner")} />
                 <RoundButton Icon={LocateFixed} label="Trier par distance" onPress={locate} />
-                {!split && hasParcels ? <RoundButton Icon={MapIcon} label="Voir la carte" gold onPress={() => setView("carte")} /> : null}
+                {hasParcels ? <RoundButton Icon={MapIcon} label="Voir la carte" gold onPress={() => setView("carte")} /> : null}
               </View>
             }
           />
         </View>
       </GreenBand>
-      <View style={[pageColumn, { paddingHorizontal: split ? 24 : 20, marginTop: -26, gap: 12 }]}>
+      <View style={[pageColumn, { paddingHorizontal: 20, marginTop: -26, gap: 12 }]}>
         {hasParcels ? <View style={styles.floating}>{search}</View> : null}
         {hasParcels ? chips : null}
+        {hasParcels ? cropChips : null}
         {freshLine}
         {alerts}
         {fix ? (
@@ -286,14 +497,14 @@ export default function ParcelsHome() {
       style={{ flex: 1, backgroundColor: colors.surface }}
       data={hasParcels ? parcels : []}
       keyExtractor={(p) => p.id}
-      ListHeaderComponent={split ? undefined : header}
+      ListHeaderComponent={header}
       ListHeaderComponentStyle={{ marginBottom: 12 }}
       contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
       refreshControl={<RefreshControl refreshing={syncing && Boolean(snapshot)} onRefresh={() => void sync()} tintColor={colors.forest} />}
       ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
       renderItem={({ item }) => (
-        <View style={{ marginHorizontal: split ? 0 : 20 }}>
-          <ParcelRow parcel={item} fix={fix?.position ?? null} onPress={() => open(item)} />
+        <View style={{ marginHorizontal: 20 }}>
+          <ParcelRow parcel={item} fix={fix?.position ?? null} onPress={() => open(item)} row={byParcel[item.id]} cropColor={palette[byParcel[item.id]?.crop ?? ""]} />
         </View>
       )}
       ListEmptyComponent={
@@ -324,37 +535,7 @@ export default function ParcelsHome() {
     />
   );
 
-  if (!split) return list;
-  return (
-    <View style={{ flex: 1, backgroundColor: colors.surface }}>
-      {header}
-      <View style={[pageColumn, { flex: 1, flexDirection: "row", gap: 20, paddingHorizontal: 24, paddingTop: 16 }]}>
-        <View style={{ width: layout.kind === "desktop" ? 460 : 380 }}>{list}</View>
-        <View style={{ flex: 1, paddingBottom: 24, gap: 10 }}>
-          {hasParcels ? (
-            <>
-              <View style={{ flex: 1, borderRadius: radius.xl, overflow: "hidden" }}>
-                <ParcelMap
-                  parcels={parcels}
-                  selectedId={selected?.id}
-                  onSelect={setSelected}
-                  position={fix?.position ?? null}
-                  accuracy={fix?.accuracy ?? null}
-                  base={base}
-                  fitKey={fitKey}
-                  labels={labels}
-                />
-                <View style={{ position: "absolute", top: 12, right: 12 }}>
-                  <FloatButton Icon={Layers} label={base === "plan" ? "Passer au satellite" : "Passer au plan"} active={base === "satellite"} onPress={() => setBase(base === "plan" ? "satellite" : "plan")} />
-                </View>
-              </View>
-              {selected ? <ParcelCard parcel={selected} fix={fix?.position ?? null} onOpen={() => open(selected)} onClose={() => setSelected(null)} /> : null}
-            </>
-          ) : null}
-        </View>
-      </View>
-    </View>
-  );
+  return list;
 }
 
 function FloatButton({
@@ -385,19 +566,49 @@ function FloatButton({
   );
 }
 
+/** Choix exclusif compact (fond, couche, indice). */
+function Segments({ value, onChange, options, small }: { value: string; onChange: (v: string) => void; options: [string, string][]; small?: boolean }) {
+  return (
+    <View style={styles.segments} accessibilityRole="radiogroup">
+      {options.map(([k, label]) => {
+        const on = value === k;
+        return (
+          <Pressable
+            key={k}
+            onPress={() => onChange(k)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: on }}
+            style={[styles.segment, on && styles.segmentOn]}
+          >
+            <T style={{ fontSize: small ? 12 : 14, fontWeight: "600", color: on ? "#fff" : colors.ink, textAlign: "center" }} numberOfLines={2}>
+              {label}
+            </T>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 /** Fiche en bas de la carte : la parcelle touchée, avec « Y aller » et « Ouvrir ». */
 function ParcelCard({
   parcel: p,
   fix,
   onOpen,
   onClose,
+  row,
+  cropColor,
 }: {
   parcel: CachedParcel;
   fix: [number, number] | null;
   onOpen: () => void;
   onClose: () => void;
+  row?: VegetationRow;
+  cropColor?: string;
 }) {
   const tone = STATUS_TONES[p.status] ?? "neutral";
+  const ndvi = indexValue(row, "ndvi");
+  const ndviClass = classOf("ndvi", ndvi);
   return (
     <View style={styles.card} accessibilityLiveRegion="polite">
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
@@ -424,6 +635,23 @@ function ParcelCard({
         ) : null}
         {fix && p.centroid ? <T style={[styles.fact, { color: colors.info }]}>à {formatDistance(distanceM(fix, p.centroid))}</T> : null}
       </View>
+      {row ? (
+        <View style={styles.facts}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <View style={[styles.chipDot, { backgroundColor: cropColor ?? NO_CROP_COLOR }]} />
+            <T style={styles.fact}>{row.crop}</T>
+          </View>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <View style={[styles.chipDot, { backgroundColor: ndviClass?.color ?? NO_IMAGE_COLOR }]} />
+            <T style={styles.fact}>
+              {ndvi === null ? "NDVI : pas d'image fiable" : `NDVI ${formatIndex(ndvi)} · ${ndviClass?.label.toLowerCase() ?? ""}`}
+            </T>
+          </View>
+          {row.state === "drop" && row.change_pct !== null ? (
+            <T style={[styles.fact, { color: colors.danger }]}>{`En baisse de ${Math.abs(Math.round(row.change_pct))} %`}</T>
+          ) : null}
+        </View>
+      ) : null}
       <View style={{ flexDirection: "row", gap: 10 }}>
         {p.centroid ? (
           <Pressable
@@ -444,25 +672,57 @@ function ParcelCard({
   );
 }
 
-function ParcelRow({ parcel: p, fix, onPress }: { parcel: CachedParcel; fix: [number, number] | null; onPress: () => void }) {
+function ParcelRow({
+  parcel: p,
+  fix,
+  onPress,
+  row,
+  cropColor,
+}: {
+  parcel: CachedParcel;
+  fix: [number, number] | null;
+  onPress: () => void;
+  row?: VegetationRow;
+  cropColor?: string;
+}) {
+  const ndvi = classOf("ndvi", row?.ndvi_mean ?? null);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${p.agroid ?? "Brouillon"} ${p.local_name}`}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.subtle }]}
+      accessibilityLabel={`${p.local_name || "Parcelle"}${p.agroid ? `, AgroID ${p.agroid}` : ", sans AgroID"}`}
+      style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
     >
-      <ParcelShape geometry={(p.geometry as MultiPolygon | null) ?? null} size={60} radius={16} />
-      <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
-        <T style={{ fontSize: 16, fontWeight: "700" }} numberOfLines={1}>
+      <View style={{ width: 84 }}>
+        <ParcelView parcel={p} fallback={photoFor(`${row?.crop ?? ""} ${p.local_name}`, 0)} height={84} radius={18} />
+      </View>
+      <View style={{ flex: 1, gap: 5, minWidth: 0 }}>
+        <T style={{ fontSize: 16, fontWeight: "600" }} numberOfLines={1}>
           {p.local_name || "Parcelle sans nom"}
         </T>
-        <T style={{ fontSize: 13, fontWeight: "700", color: colors.muted }} numberOfLines={1}>
-          {[p.operator_name, formatArea(p.area_m2)].filter(Boolean).join(" · ")}
+        <View style={[styles.agroid, !p.agroid && { backgroundColor: colors.subtle }]}>
+          <Fingerprint size={13} color={p.agroid ? colors.gold : colors.muted} />
+          <T mono style={{ fontSize: 12, color: p.agroid ? "#fff" : colors.muted }} numberOfLines={1}>
+            {p.agroid ?? "AgroID en attente"}
+          </T>
+        </View>
+        <T style={{ fontSize: 13, color: colors.muted }} numberOfLines={1}>
+          {[p.operator_name, formatArea(p.area_m2), fix && p.centroid ? `à ${formatDistance(distanceM(fix, p.centroid))}` : null].filter(Boolean).join(" · ")}
         </T>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 2 }}>
-          <Pill label={PARCEL_STATUS_LABELS[p.status] ?? p.status} tone={STATUS_TONES[p.status] ?? "neutral"} />
-          {fix && p.centroid ? <T style={{ fontSize: 13, fontWeight: "700", color: colors.info }}>à {formatDistance(distanceM(fix, p.centroid))}</T> : null}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          {row?.crop ? (
+            <View style={styles.metaRow}>
+              <View style={[styles.chipDot, { backgroundColor: cropColor ?? NO_CROP_COLOR }]} />
+              <T style={{ fontSize: 13 }}>{row.crop}</T>
+            </View>
+          ) : null}
+          {row?.ndvi_mean !== null && row?.ndvi_mean !== undefined ? (
+            <View style={styles.metaRow}>
+              <View style={[styles.chipDot, { backgroundColor: ndvi?.color ?? NO_IMAGE_COLOR }]} />
+              <T style={{ fontSize: 13 }}>{`NDVI ${formatIndex(row.ndvi_mean)}`}</T>
+            </View>
+          ) : null}
+          {p.status !== "active" ? <Pill label={PARCEL_STATUS_LABELS[p.status] ?? p.status} tone={STATUS_TONES[p.status] ?? "neutral"} /> : null}
         </View>
       </View>
       <ChevronRight size={18} color={colors.muted} />
@@ -498,6 +758,23 @@ const styles = StyleSheet.create({
     ...shadow.card,
   },
   chipOn: { backgroundColor: colors.night },
+  chipSmall: { height: 34, paddingHorizontal: 12 },
+  panel: {
+    backgroundColor: colors.canvas,
+    borderRadius: radius.xl,
+    padding: 14,
+    gap: 10,
+    shadowColor: colors.night,
+    shadowOpacity: 0.16,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
+  },
+  panelTitle: { fontSize: 13, fontWeight: "600", color: colors.muted },
+  segments: { flexDirection: "row", gap: 6, backgroundColor: colors.subtle, borderRadius: 14, padding: 4 },
+  segment: { flex: 1, minHeight: 38, borderRadius: 10, alignItems: "center", justifyContent: "center", paddingHorizontal: 6, paddingVertical: 4 },
+  segmentOn: { backgroundColor: colors.forest },
+  legend: { backgroundColor: colors.canvas, padding: 12, gap: 8 },
   chipDot: { width: 10, height: 10, borderRadius: 5 },
   fresh: {
     flexDirection: "row",
@@ -524,15 +801,11 @@ const styles = StyleSheet.create({
   fact: { fontSize: 14, fontWeight: "700" },
   go: { flex: 1, height: 52, borderRadius: radius.lg, backgroundColor: colors.forest, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   openBtn: { flex: 1, height: 52, borderRadius: radius.lg, backgroundColor: colors.brand50, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: colors.canvas,
-    borderRadius: radius.lg,
-    padding: 12,
-    ...shadow.card,
-  },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.canvas, borderRadius: 24, padding: 10, paddingRight: 12, ...shadow.card },
+  agroid: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: colors.forest, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, maxWidth: "100%" },
+  metaRow: { flexDirection: "row", alignItems: "center", gap: 5 },
+  fullTop: { position: "absolute", top: 0, left: 0, right: 0, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 8 },
+  fullTitle: { flex: 1, minWidth: 0, height: 56, borderRadius: 18, backgroundColor: colors.canvas, paddingHorizontal: 14, justifyContent: "center", shadowColor: colors.night, shadowOpacity: 0.16, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
   empty: {
     marginHorizontal: 20,
     alignItems: "center",

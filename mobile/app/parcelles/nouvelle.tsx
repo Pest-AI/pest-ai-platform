@@ -1,8 +1,8 @@
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-import { Check, CloudUpload, Droplets, Fingerprint, FileText, Pencil, Route, Sprout, User, Users } from "lucide-react-native";
+import { Check, CloudUpload, Droplets, Fingerprint, FileText, Pencil, Printer, Route, Share2, Sprout, User } from "lucide-react-native";
 import type * as React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { BackHandler, Image, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { type CaptureMode, CaptureStep } from "@/components/enrolment/capture-step";
@@ -14,8 +14,8 @@ import { type NewProducer, ProducerStep } from "@/components/enrolment/producer-
 import { ProducerAccount } from "@/components/producer-account";
 import { ENROLMENT_STEPS, StepShell } from "@/components/enrolment/step-shell";
 import { PhotoStrip } from "@/components/photos";
-import { QrCode } from "@/components/qr-code";
-import { IconBox } from "@/components/agent-ui";
+import { BrandQr } from "@/components/brand-qr";
+import { FieldArt, type FieldArtKind } from "@/components/home-art";
 import { Alert, Button, Card, T } from "@/components/ui";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
@@ -35,6 +35,7 @@ import { type SiteValues, hasSiteData, labelOf, siteBody, useSiteReferentials } 
 import { EMPTY_SOIL, type SoilDraft, checkSoil, lastKitModel, rememberKitModel, soilBody } from "@/lib/soil";
 import { formColumn } from "@/lib/layout";
 import { colors, radius } from "@/theme";
+import { StatusLight } from "@/lib/status-bar";
 
 type Candidate = { id: string; display_name: string; locality: string; phone_hint: string; in_organization: boolean; can_attach: boolean };
 
@@ -367,11 +368,12 @@ export default function EnrolmentScreen() {
     const flagged = done.status === "pending_validation";
     return (
       <ScrollView style={{ flex: 1, backgroundColor: colors.forest }} contentContainerStyle={[formColumn, { paddingTop: insets.top + 32, paddingBottom: insets.bottom + 24, paddingHorizontal: 20, gap: 16 }]}>
+        <StatusLight />
         <View style={{ alignItems: "center", gap: 10 }}>
           <View style={styles.doneBadge}>
             {done.pending ? <CloudUpload size={34} color={colors.forest} /> : <Check size={36} color={colors.forest} strokeWidth={3} />}
           </View>
-          <T style={{ color: "#fff", fontSize: 24, fontWeight: "700", textAlign: "center" }}>
+          <T style={{ color: "#fff", fontSize: 26, fontWeight: "600", textAlign: "center" }} accessibilityRole="header">
             {done.pending ? "Parcelle gardée sur le téléphone" : "Parcelle enrôlée"}
           </T>
           <T style={{ color: "rgba(255,255,255,0.8)", textAlign: "center", lineHeight: 20 }}>
@@ -381,28 +383,61 @@ export default function EnrolmentScreen() {
           </T>
         </View>
 
-        <Card style={{ alignItems: "center", gap: 10, padding: 20 }}>
-          {done.agroid ? (
-            <>
-              <T style={{ fontSize: 12, color: colors.muted, textTransform: "uppercase", letterSpacing: 1 }}>AgroID</T>
-              <T mono style={styles.agroid} accessibilityLabel={`AgroID ${done.agroid}`}>
-                {done.agroid}
+        {/* Carte AgroID de la parcelle : seule la parcelle a un QR code. */}
+        <View style={styles.idCard} accessible accessibilityLabel={`Carte AgroID${done.agroid ? ` ${done.agroid}` : ""}, ${d.name.trim() || "parcelle sans nom"}`}>
+          <View style={styles.idBand}>
+            <View style={styles.idLogo}>
+              <Image source={require("../../assets/brand/pest-ai-mark.png")} style={{ width: 20, height: 22 }} resizeMode="contain" accessible={false} />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T style={{ color: "#fff", fontSize: 16, fontWeight: "600" }}>AgroID</T>
+              <T style={{ color: colors.onForestMuted, fontSize: 13 }} numberOfLines={1}>
+                Identité numérique de la parcelle
               </T>
-              <QrCode value={agroidUrl(done.agroid)} size={170} label={`QR code de l'AgroID ${done.agroid}`} />
-            </>
-          ) : (
-            <>
-              <Fingerprint size={40} color={colors.lineStrong} />
-              <T style={{ color: colors.muted, textAlign: "center" }}>L&apos;AgroID et son QR code s&apos;afficheront après l&apos;envoi.</T>
-            </>
-          )}
-          <View style={{ alignSelf: "stretch", borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 10, gap: 4 }}>
-            <T style={{ fontWeight: "700", textAlign: "center" }}>{d.name.trim() || "Parcelle sans nom"}</T>
-            <T style={{ color: colors.muted, textAlign: "center" }}>
-              {[done.who, done.area ? formatArea(done.area) : "Position seule"].filter(Boolean).join(" · ")}
-            </T>
+            </View>
+            <Fingerprint size={22} color={colors.gold} />
           </View>
-        </Card>
+          <View style={styles.idBody}>
+            {done.agroid ? (
+              <>
+                <View style={styles.qrFrame}>
+                  <BrandQr value={agroidUrl(done.agroid)} size={228} label={`QR code de l'AgroID ${done.agroid}`} />
+                </View>
+                <View style={styles.codePill}>
+                  <T mono style={styles.agroid} accessibilityLabel={`AgroID ${done.agroid}`} selectable>
+                    {done.agroid}
+                  </T>
+                </View>
+              </>
+            ) : (
+              <View style={styles.qrWait}>
+                <CloudUpload size={40} color={colors.lineStrong} />
+                <T style={{ color: colors.muted, textAlign: "center" }}>L&apos;AgroID et son QR code s&apos;afficheront après l&apos;envoi, au retour du réseau.</T>
+              </View>
+            )}
+            <View style={styles.idFacts}>
+              <T style={{ fontWeight: "600", fontSize: 18, textAlign: "center" }}>{d.name.trim() || "Parcelle sans nom"}</T>
+              <T style={{ color: colors.muted, textAlign: "center", fontSize: 15 }}>
+                {[done.who, done.area ? formatArea(done.area) : "Position seule"].filter(Boolean).join(" · ")}
+              </T>
+            </View>
+          </View>
+        </View>
+        {done.agroid ? (
+          <View style={{ flexDirection: "row", justifyContent: "center", gap: 28 }}>
+            {[
+              { Icon: Share2, label: "Partager", onPress: () => void shareAgroid(done.agroid as string, d.name.trim()), off: false },
+              { Icon: Printer, label: "Imprimer", onPress: () => Platform.OS === "web" && typeof window !== "undefined" && window.print(), off: Platform.OS !== "web" },
+            ].map((a) => (
+              <Pressable key={a.label} onPress={a.onPress} disabled={a.off} accessibilityRole="button" style={[{ alignItems: "center", gap: 6 }, a.off && { opacity: 0.35 }]}>
+                <View style={styles.shareBtn}>
+                  <a.Icon size={24} color="#fff" strokeWidth={2} />
+                </View>
+                <T style={{ color: "#fff", fontSize: 14, fontWeight: "500" }}>{a.label}</T>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
         {/* Lot 19F : recommandations du sol juste après l'enrôlement. */}
         {!done.pending && (d.crops?.length || soilCheck.filled) ? (
           <Pressable
@@ -560,7 +595,10 @@ export default function EnrolmentScreen() {
         <LandStep value={d.land} onChange={(land) => update({ land })} personal={personal} />
         {personal ? null : (
           <Card style={{ gap: 8 }}>
-            <T style={{ fontSize: 14, fontWeight: "700" }}>Photo d&apos;un document (facultatif)</T>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <FieldArt kind="report" size={30} />
+              <T style={{ fontSize: 16, fontWeight: "600", flex: 1 }}>Photo d&apos;un document (facultatif)</T>
+            </View>
             <T style={{ color: colors.muted, fontSize: 13 }}>Acte, délibération, attestation : en photo ou en PDF.</T>
             <PhotoStrip files={d.documents ?? []} onChange={(documents) => update({ documents })} label="Ajouter un document" document max={2} />
           </Card>
@@ -713,16 +751,16 @@ export default function EnrolmentScreen() {
         </Card>
       ) : null}
 
-      <Row Icon={User} title="Producteur" value={personal ? "Vous" : who || "—"} sub={np && !d.producer ? "Nouveau, enregistré avec la parcelle" : undefined} onEdit={personal ? undefined : () => go(0)} />
+      <Row art="farmer" title="Producteur" value={personal ? "Vous" : who || "—"} sub={np && !d.producer ? "Nouveau, enregistré avec la parcelle" : undefined} onEdit={personal ? undefined : () => go(0)} />
       <Row
-        Icon={Route}
+        art="route"
         title="Contour"
         value={`${d.name.trim() || "Parcelle sans nom"} · ${contour}`}
         sub={d.photos?.length ? `${d.photos.length} photo${d.photos.length > 1 ? "s" : ""}` : undefined}
         onEdit={() => go(1)}
       />
       <Row
-        Icon={FileText}
+        art="place"
         title={personal ? "Propriétaire" : "Foncier"}
         value={owner}
         sub={d.documents?.length ? `${d.documents.length} document${d.documents.length > 1 ? "s" : ""}` : undefined}
@@ -730,7 +768,7 @@ export default function EnrolmentScreen() {
       />
       {personal ? null : (
         <Row
-          Icon={Droplets}
+          art="water"
           title="Sol et eau"
           value={siteLine || "À compléter plus tard"}
           todo={soilCheck.filled ? undefined : "Mesure du sol à faire"}
@@ -738,24 +776,24 @@ export default function EnrolmentScreen() {
           onEdit={() => go(3)}
         />
       )}
-      <Row Icon={Sprout} title="Cultures" value={cropsSummary(d.crops ?? [], cropNames)} onEdit={() => go(4)} />
+      <Row art="cycle" title="Cultures" value={cropsSummary(d.crops ?? [], cropNames)} onEdit={() => go(4)} />
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 4 }}>
         <CloudUpload size={16} color={colors.muted} strokeWidth={2.2} />
-        <T style={{ color: colors.muted, fontSize: 13, fontWeight: "700" }}>Fonctionne sans réseau</T>
+        <T style={{ color: colors.muted, fontSize: 13 }}>Fonctionne sans réseau</T>
       </View>
     </StepShell>
   );
 }
 
 function Row({
-  Icon,
+  art,
   title,
   value,
   sub,
   todo,
   onEdit,
 }: {
-  Icon: typeof Users;
+  art: FieldArtKind;
   title: string;
   value: string;
   sub?: string;
@@ -764,10 +802,12 @@ function Row({
 }) {
   return (
     <RowCard>
-      <IconBox Icon={Icon} tone="forest" size={44} />
+      <View style={styles.rowArt}>
+        <FieldArt kind={art} size={32} />
+      </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <T style={{ fontSize: 13, fontWeight: "700", color: colors.muted }}>{title}</T>
-        <T style={{ fontSize: 16, fontWeight: "700" }}>{value}</T>
+        <T style={{ fontSize: 13, color: colors.muted }}>{title}</T>
+        <T style={{ fontSize: 16, fontWeight: "600" }}>{value}</T>
         {sub ? <T style={{ fontSize: 13, color: colors.muted }}>{sub}</T> : null}
         {todo ? (
           <View style={styles.todo}>
@@ -784,11 +824,34 @@ function Row({
   );
 }
 
+/** Partage du lien AgroID (fiche publique de la parcelle) ; sinon copie du lien. */
+async function shareAgroid(agroid: string, name: string) {
+  if (Platform.OS !== "web" || typeof window === "undefined") return;
+  const url = agroidUrl(agroid);
+  const nav = window.navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
+  try {
+    if (nav.share) await nav.share({ title: `AgroID ${agroid}`, text: `${name || "Parcelle"} · AgroID ${agroid}`, url });
+    else await nav.clipboard?.writeText(url);
+  } catch {
+    /* partage annulé */
+  }
+}
+
 const styles = StyleSheet.create({
+  rowArt: { width: 48, height: 48, borderRadius: 16, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   resumed: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: colors.brand50 },
   candidate: { flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: radius.sm, backgroundColor: colors.canvas },
   doneBadge: { width: 76, height: 76, borderRadius: 38, alignItems: "center", justifyContent: "center", backgroundColor: "#fff" },
-  agroid: { fontSize: 26, letterSpacing: 1, color: colors.forest },
+  agroid: { fontSize: 20, letterSpacing: 1, color: colors.forest },
+  idCard: { backgroundColor: colors.canvas, borderRadius: 30, overflow: "hidden", shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 8 },
+  idBand: { backgroundColor: colors.deep, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingVertical: 14 },
+  idLogo: { width: 38, height: 38, borderRadius: 12, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
+  idBody: { padding: 22, alignItems: "center", gap: 16 },
+  qrFrame: { padding: 12, borderRadius: 24, backgroundColor: "#fff", borderWidth: 2, borderColor: colors.brand100 },
+  codePill: { backgroundColor: colors.brand50, borderRadius: 999, paddingHorizontal: 18, paddingVertical: 8 },
+  qrWait: { width: 228, height: 200, alignItems: "center", justifyContent: "center", gap: 10 },
+  idFacts: { alignSelf: "stretch", borderTopWidth: 1.5, borderStyle: "dashed", borderTopColor: colors.lineStrong, paddingTop: 14, gap: 4 },
+  shareBtn: { width: 56, height: 56, borderRadius: 28, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
   todo: { alignSelf: "flex-start", marginTop: 4, height: 24, paddingHorizontal: 8, borderRadius: 999, backgroundColor: colors.warningBg, justifyContent: "center" },
   edit: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   gold: { height: 64, borderRadius: 22, backgroundColor: colors.gold, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },

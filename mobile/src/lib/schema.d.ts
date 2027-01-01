@@ -895,6 +895,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaign-plan/mine/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mon programme
+         * @description Tâches datées de la personne connectée dans les campagnes en cours de l'organisation (ADR-0016) : tâches d'étape, objectifs d'enrôlement par semaine, visites de contrôle des étapes clés. Le programme se génère ou se complète à la lecture (au plus toutes les 10 minutes par campagne). `late` : échéance passée.
+         */
+        get: operations["campaign_plan_mine_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/": {
         parameters: {
             query?: never;
@@ -1094,7 +1114,7 @@ export interface paths {
         put?: never;
         /**
          * Entrer dans une étape
-         * @description Termine l'étape précédente encore ouverte à la même date. Responsable : membre actif de l'organisation ou de PEST AI. Refusé si une étape suivante a commencé, si la date est dans le futur ou si la campagne est clôturée.
+         * @description Termine l'étape précédente encore ouverte à la même date. Responsable : membre actif de l'organisation ou de PEST AI. Refusé si une étape suivante a commencé, si la date est dans le futur ou si la campagne est clôturée. Génère ou recale le programme de campagne (ADR-0016).
          */
         post: operations["campaigns_stages_start_create"];
         delete?: never;
@@ -1143,6 +1163,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/climate-advice/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Conseils météo envoyés
+         * @description ADR-0014. Les 30 derniers conseils météo envoyés dans l'organisation.
+         */
+        get: operations["climate_advice_list"];
+        put?: never;
+        /**
+         * Envoyer un conseil météo
+         * @description ADR-0014. L'agent envoie le texte relu à un producteur ou à un groupe de la coopérative, par SMS et/ou dans l'app. Refusé s'il parle d'un produit ou d'une dose. SMS : règles habituelles (accord, contrat, 4 par semaine, pas de SMS si l'app a les notifications). Passe aussi par la file d'envoi hors ligne (`climate_advice`).
+         */
+        post: operations["climate_advice_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/climate-advice/{id}/audio/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Réécouter le message vocal d'un conseil météo
+         * @description Lot C. Le message vocal enregistré par l'agent (audio/webm, ogg ou mp4).
+         */
+        get: operations["climate_advice_audio_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/climate-advice/draft/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Proposer un conseil météo
+         * @description ADR-0014. Météo de la zone des producteurs choisis (sinon position du téléphone, arrondie à 0,1°) et texte proposé par l'IA ; sans IA, texte automatique. `instruction` et `previous` pour demander une autre version. Rien n'est enregistré.
+         */
+        post: operations["climate_advice_draft_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/communes/": {
         parameters: {
             query?: never;
@@ -1178,7 +1262,7 @@ export interface paths {
         put?: never;
         /**
          * Démarrer un cycle de culture
-         * @description Sur une parcelle de l'espace (lien actif, ou accès personnel), éventuellement une de ses unités, dans une campagne du même espace. L'exploitant par défaut est l'exploitant principal de la parcelle. Un chevauchement avec un autre cycle est accepté et signalé dans `overlaps` (D-17).
+         * @description Sur une parcelle de l'espace (lien actif, ou accès personnel), éventuellement une de ses unités, dans une campagne du même espace. L'exploitant par défaut est l'exploitant principal de la parcelle. Variété obligatoire (ou `variety_unknown`). Un chevauchement est signalé dans `overlaps` (D-17) ; la surface des cycles qui se chevauchent ne dépasse pas celle de la parcelle ou de l'unité, sauf culture associée (`intercropped`) (ADR-0012). Sans date de récolte prévue, elle est calculée.
          */
         post: operations["crop_cycles_create"];
         delete?: never;
@@ -1413,6 +1497,26 @@ export interface paths {
         get: operations["crop_cycles_yield_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crop-cycles/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prévisions d'un cycle avant de l'enregistrer
+         * @description Même corps que la création, rien n'est enregistré (ADR-0012) : date de récolte prévue, surface libre sur la période et rendement prévu (variété, zone, surface). Les erreurs de saisie sont renvoyées comme à la création ; un dépassement de surface est signalé dans `area.exceeds`.
+         */
+        post: operations["crop_cycles_preview_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1733,6 +1837,26 @@ export interface paths {
          * @description Quand la photo ne semble pas montrer la culture déclarée : `correct` (la culture reconnue est la bonne, nouvelle analyse), `confirm` (la culture déclarée est la bonne) ou `detach` (diagnostic à part, hors historique de la parcelle).
          */
         post: operations["diagnostics_crop_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/{id}/field-report/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ce que j'ai vu dans le champ
+         * @description ADR-0013. Après l'analyse, le demandeur ajoute ce qu'il a vu : signes cochés, étendue dans le champ et une note. L'agronome le voit dans sa file. Possible tant que l'agronome n'a pas tranché ; remplace le relevé précédent.
+         */
+        post: operations["diagnostics_field_report_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3008,7 +3132,7 @@ export interface paths {
         put?: never;
         /**
          * Écouter un conseil
-         * @description Audio WAV du conseil (synthèse ADIA, voix wolof ; le français est lu aussi). Gardé après la première lecture : jamais refacturé. 503 si la voix n'est pas activée ou ne répond pas, 429 au-delà de la limite du jour. Lot 25E : un conseil `recorded` renvoie le message vocal de l'agronome (audio/webm, ogg ou mp4).
+         * @description Audio WAV du conseil (synthèse ADIA, voix wolof ; le français est lu aussi). Gardé après la première lecture : jamais refacturé. 503 si la voix n'est pas activée ou ne répond pas, 429 au-delà de la limite du jour. Lot 25E : un conseil `recorded` renvoie le message vocal de l'agronome ; lot C : d'un conseil météo, celui de l'agent, en wolof (audio/webm, ogg ou mp4).
          */
         post: operations["me_advice_audio_create"];
         delete?: never;
@@ -7500,6 +7624,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/weather/here/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Météo à ma position
+         * @description Même contenu que la météo d'une parcelle, pour la position du téléphone (`lat`, `lon`). La position est arrondie à 0,1° (environ 11 km) : seule cette maille part vers les services météo, et rien n'est enregistré. `place` : commune d'une parcelle de l'espace dans la même maille, sinon « Ma position ».
+         */
+        get: operations["weather_here_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspace/": {
         parameters: {
             query?: never;
@@ -7672,7 +7816,7 @@ export interface components {
         };
         AdviceItem: {
             id: string;
-            /** @description delay, step, weather, stage, production, agronomist */
+            /** @description delay, step, weather, stage, production, agronomist, climate */
             kind: string;
             title: string;
             text: string;
@@ -7945,6 +8089,21 @@ export interface components {
         AnalysisStatusEnum: "succeeded" | "failed" | "skipped";
         ArchiveRequest: {
             reason: string;
+        };
+        /** @description ADR-0012 : surface occupée sur la période par les autres cycles (hors cultures associées). */
+        AreaUse: {
+            /** Format: double */
+            capacity_m2: number | null;
+            /** Format: double */
+            used_m2: number;
+            /** Format: double */
+            free_m2: number | null;
+            /** Format: double */
+            cycle_m2: number | null;
+            /** @description parcelle ou unité. */
+            scope: string;
+            /** @description La surface du cycle dépasse la surface libre. */
+            exceeds: boolean;
         };
         /**
          * @description * `owner_operated` - Exploitée par le propriétaire
@@ -8499,6 +8658,10 @@ export interface components {
             /** Format: date */
             done_on: string | null;
             note: string;
+            /** @description good, average, poor ou vide. */
+            condition: string;
+            condition_label: string;
+            signs: components["schemas"]["StepSign"][];
             by_name: string;
             /** @description field, web, ou cycle (date du cycle). */
             source: string;
@@ -8515,7 +8678,28 @@ export interface components {
             note: string;
             /** Format: date-time */
             client_created_at?: string | null;
+            /**
+             * @description État de la culture ; obligatoire pour fermer une étape depuis l'app terrain.
+             *
+             *     * `` - —
+             *     * `good` - Bon
+             *     * `average` - Moyen
+             *     * `poor` - Mauvais
+             * @default
+             */
+            condition: components["schemas"]["GeneralConditionEnum"] | components["schemas"]["BlankEnum"];
+            signs?: components["schemas"]["CheckWriteSignsEnum"][];
         };
+        /**
+         * @description * `pests` - Ravageurs
+         *     * `disease` - Maladie
+         *     * `weeds` - Mauvaises herbes
+         *     * `dry` - Manque d'eau
+         *     * `flood` - Excès d'eau
+         *     * `birds` - Oiseaux
+         * @enum {string}
+         */
+        CheckWriteSignsEnum: "pests" | "disease" | "weeds" | "dry" | "flood" | "birds";
         ChemicalOption: {
             active_ingredient: string;
             dose: string;
@@ -8538,6 +8722,124 @@ export interface components {
             /** Format: uuid */
             itinerary: string;
         };
+        ClimateAdvice: {
+            /** Format: uuid */
+            readonly id: string;
+            text: string;
+            source: components["schemas"]["ClimateSourceEnum"];
+            readonly source_label: string;
+            readonly area_label: string;
+            readonly by_sms: boolean;
+            readonly by_app: boolean;
+            readonly recipients: number;
+            readonly app_sent: number;
+            readonly sms_queued: number;
+            /** Format: date */
+            visible_until: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly author: string;
+            readonly has_audio: boolean;
+            readonly audio_seconds: number | null;
+        };
+        ClimateDraft: {
+            text: string;
+            /** @description Lot C : proposition en wolof de l'IA, à corriger par l'agent ; vide sinon. */
+            wolof: string;
+            /** @description `ai` (proposé par l'IA) ou `rules` (texte automatique). */
+            source: string;
+            source_label: string;
+            area_label: string;
+            cell: number[] | null;
+            forecast: components["schemas"]["ClimateForecastDay"][];
+            /** @description Producteurs visés. */
+            recipients: number;
+            /** @description Dont ceux qui ont l'application. */
+            with_app: number;
+            sms_limit: number;
+        };
+        ClimateDraftInputRequest: {
+            producers?: string[];
+            /**
+             * @description Tous les producteurs de la coopérative.
+             * @default false
+             */
+            everyone: boolean;
+            /**
+             * @description Avec `everyone` : une culture.
+             * @default
+             */
+            crop: string;
+            /** Format: double */
+            lat?: number | null;
+            /** Format: double */
+            lon?: number | null;
+            /**
+             * @description Demande à l'IA : « plus court », « parle du vent »…
+             * @default
+             */
+            instruction: string;
+            /**
+             * @description Lot C : proposer aussi une version wolof.
+             * @default false
+             */
+            wolof: boolean;
+            /**
+             * @description Version à retravailler.
+             * @default
+             */
+            previous: string;
+        };
+        ClimateForecastDay: {
+            /** Format: date */
+            day: string;
+            /** Format: double */
+            rain_mm: number | null;
+            rain_chance_pct: number | null;
+            /** Format: double */
+            tmax_c: number | null;
+            /** Format: double */
+            tmin_c: number | null;
+            /** Format: double */
+            humidity_pct: number | null;
+        };
+        ClimateSendRequest: {
+            producers?: string[];
+            /**
+             * @description Tous les producteurs de la coopérative.
+             * @default false
+             */
+            everyone: boolean;
+            /**
+             * @description Avec `everyone` : une culture.
+             * @default
+             */
+            crop: string;
+            text: string;
+            /** @default manual */
+            source: components["schemas"]["ClimateSourceEnum"];
+            /** @default  */
+            ai_draft: string;
+            /** @default true */
+            by_sms: boolean;
+            /** @default true */
+            by_app: boolean;
+            /** @default  */
+            area_label: string;
+            cell?: number[] | null;
+            /** @description Lot C : message vocal de l'agent, {"data": base64, "mime": "audio/webm", "seconds": 40} ; 120 s au plus. */
+            audio?: unknown;
+            /** @default  */
+            wolof_script: string;
+        };
+        /**
+         * @description * `ai` - Proposé par l'IA
+         *     * `ai_edited` - Proposé par l'IA, modifié par l'agent
+         *     * `rules` - Texte automatique (météo)
+         *     * `manual` - Écrit par l'agent
+         * @enum {string}
+         */
+        ClimateSourceEnum: "ai" | "ai_edited" | "rules" | "manual";
         CloseSessionsResult: {
             sessions_closed: number;
         };
@@ -9025,6 +9327,10 @@ export interface components {
             readonly previous_crop: components["schemas"]["CropRef"] | null;
             /** @description La saison précédente, la parcelle était en jachère. */
             readonly previous_fallow: boolean;
+            /** @description Semence locale ou variété inconnue du producteur. */
+            readonly variety_unknown: boolean;
+            /** @description Culture associée : partage la surface d'un autre cycle (pas de contrôle). */
+            readonly intercropped: boolean;
             /** Format: decimal */
             readonly total_harvest_kg: string | null;
             readonly is_archived: boolean;
@@ -9070,6 +9376,10 @@ export interface components {
             /** Format: decimal */
             declared_area_m2?: string | null;
             status?: components["schemas"]["CropCycleCreateStatusEnum"];
+            /** @description Semence locale ou variété inconnue (à la place de `variety`). */
+            variety_unknown?: boolean;
+            /** @description Culture associée : partage la surface d'un autre cycle (pas de contrôle). */
+            intercropped?: boolean;
         };
         /**
          * @description * `planned` - planned
@@ -9109,6 +9419,10 @@ export interface components {
             readonly previous_crop: components["schemas"]["CropRef"] | null;
             /** @description La saison précédente, la parcelle était en jachère. */
             readonly previous_fallow: boolean;
+            /** @description Semence locale ou variété inconnue du producteur. */
+            readonly variety_unknown: boolean;
+            /** @description Culture associée : partage la surface d'un autre cycle (pas de contrôle). */
+            readonly intercropped: boolean;
             /** Format: decimal */
             readonly total_harvest_kg: string | null;
             readonly is_archived: boolean;
@@ -9119,8 +9433,9 @@ export interface components {
             readonly updated_at: string;
             readonly operations: components["schemas"]["Operation"][];
             readonly harvests: components["schemas"]["Harvest"][];
-            /** @description D-17 : cycles du même espace qui se chevauchent (signalés, jamais bloqués). */
+            /** @description D-17 : cycles du même espace qui se chevauchent (signalés). */
             readonly overlaps: components["schemas"]["CycleOverlap"][];
+            readonly harvest_forecast: components["schemas"]["HarvestForecast"];
         };
         /**
          * @description * `planned` - Prévu
@@ -9335,6 +9650,12 @@ export interface components {
             alternatives: components["schemas"]["PlanItinerary"][];
             can_check: boolean;
         };
+        /** @description Prévisions d'un cycle avant de l'enregistrer (ADR-0012) : récolte, surface, rendement. */
+        CyclePreview: {
+            harvest_forecast: components["schemas"]["HarvestForecast"];
+            area: components["schemas"]["AreaUse"];
+            yield_estimate: components["schemas"]["CycleYield"];
+        };
         CycleSoilPreparation: {
             status: components["schemas"]["SoilAssessmentStatusEnum"];
             sown: boolean;
@@ -9349,6 +9670,15 @@ export interface components {
             state: string;
             state_label: string;
             reference: components["schemas"]["YieldReferenceRef"] | null;
+            /** @description Base du calcul : reference_variety, variety_sheet, reference_crop (ou vide). */
+            basis: string;
+            basis_label: string;
+            /** Format: double */
+            basis_low_t_ha: number | null;
+            /** Format: double */
+            basis_typical_t_ha: number | null;
+            /** Format: double */
+            basis_high_t_ha: number | null;
             water_regime_label: string;
             /** Format: double */
             area_m2: number | null;
@@ -9602,6 +9932,8 @@ export interface components {
             /** @description Diagnostic à part : examiné, mais pas rattaché à l'historique de la parcelle. */
             detached?: boolean;
             readonly provisional: components["schemas"]["Provisional"] | null;
+            readonly precaution: components["schemas"]["Precaution"] | null;
+            readonly field_report: components["schemas"]["FieldReport"] | null;
             readonly products: components["schemas"]["ProductBrief"][];
             /** @description Où en est la demande, en une phrase pour le demandeur. */
             readonly waiting_label: string;
@@ -9815,11 +10147,13 @@ export interface components {
         /**
          * @description * `attachment` - attachment
          *     * `campaign_enrolment` - campaign_enrolment
+         *     * `climate_advice` - climate_advice
          *     * `crop_cycle` - crop_cycle
          *     * `crop_operation` - crop_operation
          *     * `cultivation_unit` - cultivation_unit
          *     * `diagnostic` - diagnostic
          *     * `diagnostic_crop` - diagnostic_crop
+         *     * `diagnostic_field_report` - diagnostic_field_report
          *     * `diagnostic_treated` - diagnostic_treated
          *     * `harvest` - harvest
          *     * `help_request` - help_request
@@ -9838,7 +10172,7 @@ export interface components {
          *     * `visit` - visit
          * @enum {string}
          */
-        EntityTypeEnum: "attachment" | "campaign_enrolment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "diagnostic_crop" | "diagnostic_treated" | "harvest" | "help_request" | "itinerary_check" | "my_harvest" | "my_observation" | "my_photo" | "my_step" | "parcel" | "parcel_commune" | "parcel_crop_intent" | "parcel_site" | "producer" | "producer_consent" | "soil_test" | "visit";
+        EntityTypeEnum: "attachment" | "campaign_enrolment" | "climate_advice" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "diagnostic_crop" | "diagnostic_field_report" | "diagnostic_treated" | "harvest" | "help_request" | "itinerary_check" | "my_harvest" | "my_observation" | "my_photo" | "my_step" | "parcel" | "parcel_commune" | "parcel_crop_intent" | "parcel_site" | "producer" | "producer_consent" | "soil_test" | "visit";
         Error: {
             detail: string;
         };
@@ -9861,6 +10195,14 @@ export interface components {
          * @enum {string}
          */
         EvidenceEnum: "declared" | "observed" | "measured";
+        /**
+         * @description * `` - —
+         *     * `few` - Quelques plantes
+         *     * `patch` - Une tache dans le champ
+         *     * `large` - Une grande partie du champ
+         * @enum {string}
+         */
+        ExtentEnum: "few" | "patch" | "large";
         Fiche: {
             kind: components["schemas"]["KnowledgeKindEnum"];
             readonly kind_label: string;
@@ -9902,6 +10244,38 @@ export interface components {
             today: string;
             itineraries: components["schemas"]["PackItinerary"][];
             cycles: components["schemas"]["PackCycle"][];
+        };
+        FieldReport: {
+            note: string;
+            extent: string;
+            extent_label: string;
+            signs: components["schemas"]["FieldSign"][];
+            /** Format: date-time */
+            at: string | null;
+            by: string;
+        };
+        FieldReportInputRequest: {
+            /** @default  */
+            note: string;
+            /** @default  */
+            extent: components["schemas"]["ExtentEnum"] | components["schemas"]["BlankEnum"];
+            signs?: components["schemas"]["FieldReportInputSignsEnum"][];
+        };
+        /**
+         * @description * `spots` - Taches sur les feuilles
+         *     * `yellowing` - Jaunissement
+         *     * `wilting` - Plantes flétries
+         *     * `holes` - Feuilles trouées ou mangées
+         *     * `insects` - Insectes visibles
+         *     * `rot` - Pourriture
+         *     * `stunted` - Croissance bloquée
+         *     * `water` - Problème d'eau (excès ou manque)
+         * @enum {string}
+         */
+        FieldReportInputSignsEnum: "spots" | "yellowing" | "wilting" | "holes" | "insects" | "rot" | "stunted" | "water";
+        FieldSign: {
+            code: string;
+            label: string;
         };
         /** @description Visite avec ses observations et photos. */
         FieldVisit: {
@@ -10075,7 +10449,8 @@ export interface components {
             name?: string;
         };
         /**
-         * @description * `good` - Bon
+         * @description * `` - —
+         *     * `good` - Bon
          *     * `average` - Moyen
          *     * `poor` - Mauvais
          * @enum {string}
@@ -10138,6 +10513,20 @@ export interface components {
             measurement_method: components["schemas"]["MeasurementMethodEnum"];
             notes?: string;
         };
+        /** @description ADR-0012 : fenêtre de récolte prévue (semis + durée de la variété, sinon calendrier). */
+        HarvestForecast: {
+            /** Format: date */
+            date: string | null;
+            /** Format: date */
+            date_from: string | null;
+            /** Format: date */
+            date_to: string | null;
+            /** @description variety, calendar (vide : pas de prévision). */
+            source: string;
+            source_label: string;
+            /** @description sowing (semis fait) ou planned_sowing. */
+            based_on: string;
+        };
         Help: {
             /** Format: uuid */
             id: string;
@@ -10188,6 +10577,25 @@ export interface components {
             /** Format: date-time */
             client_created_at?: string | null;
             audio?: components["schemas"]["VoiceInputRequest"] | null;
+        };
+        HereWeather: {
+            /** @description Faux si la parcelle n'a pas de position. */
+            available: boolean;
+            /** @description [latitude, longitude] */
+            cell: number[];
+            observed: components["schemas"]["WeatherDay"][];
+            forecast: components["schemas"]["WeatherDay"][];
+            forecast_enabled: boolean;
+            summary: components["schemas"]["WeatherSummary"];
+            /** Format: date-time */
+            updated_at: string | null;
+            /** @description Service injoignable au dernier essai. */
+            unavailable: boolean;
+            sources: string[];
+            /** @description Conditions du moment (Open-Meteo, avec l'abonnement). */
+            current: components["schemas"]["CurrentWeather"] | null;
+            /** @description Commune d'une parcelle de l'espace dans la même maille, sinon « Ma position ». */
+            place: string;
         };
         Hotspot: {
             kind: components["schemas"]["HotspotKindEnum"];
@@ -11196,6 +11604,11 @@ export interface components {
             width_px?: number | null;
             height_px?: number | null;
         };
+        MyPlan: {
+            campaign: components["schemas"]["PlanCampaign"] | null;
+            week: components["schemas"]["PlanWeek"];
+            tasks: components["schemas"]["PlanTask"][];
+        };
         MyStepWriteRequest: {
             /** Format: uuid */
             id?: string;
@@ -11980,6 +12393,8 @@ export interface components {
             operator: string;
             crop: string;
             status: string;
+            /** @description Nom de la campagne du cycle. */
+            campaign: string;
             /** Format: uuid */
             itinerary: string | null;
             steps: components["schemas"]["PackCycleStep"][];
@@ -12021,6 +12436,10 @@ export interface components {
             from_cycle: boolean;
             /** @description Observation laissée à la validation de l'étape (lot 19C). */
             note: string;
+            /** @description État de la culture noté à la fermeture (2027). */
+            condition: string;
+            /** @description Codes des signes vus. */
+            signs: string[];
             /** @description Lot 20E, app producteur : « pending » (déclarée, à confirmer par l'agent) ou « rejected » (refusée, voir `declared_note`). */
             declared?: string;
             declared_note?: string;
@@ -12840,6 +13259,8 @@ export interface components {
             /** Format: decimal */
             declared_area_m2?: string | null;
             status?: components["schemas"]["CropCycleStatusEnum"];
+            variety_unknown?: boolean;
+            intercropped?: boolean;
         };
         PatchedCurveRequest: {
             /** @description rice, onion, tomato, maize, chili… */
@@ -13157,6 +13578,11 @@ export interface components {
         PatchedReferenceYieldWriteRequest: {
             /** @description rice, onion, tomato, maize, chili… */
             crop?: string;
+            /**
+             * Format: uuid
+             * @description Variété de la culture (vide : toutes les variétés).
+             */
+            variety?: string | null;
             /** @description vfs, niayes… */
             zone?: string | null;
             sector?: string;
@@ -13476,6 +13902,11 @@ export interface components {
             /** Format: uuid */
             assignee: string;
         };
+        PlanCampaign: {
+            id: string;
+            name: string;
+            stage: components["schemas"]["PlanStage"] | null;
+        };
         PlanItinerary: {
             /** Format: uuid */
             id: string;
@@ -13512,11 +13943,29 @@ export interface components {
             effort_days: string;
             tasks: number;
         };
+        PlanParcel: {
+            id: string;
+            agroid: string | null;
+            local_name: string;
+        };
+        PlanRef: {
+            id: string;
+            name: string;
+        };
         PlanResult: {
             created: number;
             skipped: number;
             dry_run: boolean;
             load: components["schemas"]["PlanLoad"][];
+        };
+        PlanStage: {
+            code: string;
+            label: string;
+            /** @description Rang de l'étape, de 1 à 7. */
+            index: number;
+            /** @description Jour dans l'étape (1 le jour d'entrée). */
+            day: number;
+            planned_days: number | null;
         };
         PlanStep: {
             /** Format: uuid */
@@ -13546,6 +13995,33 @@ export interface components {
          * @enum {string}
          */
         PlanStepStateEnum: "done" | "skipped" | "late" | "now" | "upcoming" | "undated";
+        PlanTask: {
+            id: string;
+            kind: string;
+            role: string;
+            stage: string;
+            stage_label: string;
+            title: string;
+            detail: string;
+            /** Format: date */
+            starts_on: string;
+            /** Format: date */
+            due_on: string;
+            status: string;
+            /** @description Échéance passée et pas encore faite. */
+            late: boolean;
+            target: number | null;
+            achieved: number;
+            group: string;
+            /** @description Village du producteur, sinon commune ; vide. */
+            village: string;
+            parcel: components["schemas"]["PlanParcel"] | null;
+            producer: components["schemas"]["PlanRef"] | null;
+        };
+        PlanWeek: {
+            done: number;
+            total: number;
+        };
         /**
          * @description * `leaf` - Feuille
          *     * `stem` - Tige, collet
@@ -13919,6 +14395,20 @@ export interface components {
             /** @description Note vocale : {"data": base64, "mime": "audio/webm", "seconds": 40} ; 2 minutes au plus. */
             audio?: unknown;
         };
+        Precaution: {
+            /** @description Gestes de prudence, sans produit. */
+            advice: string;
+            /** @description `base` (base PEST AI validée) ou `ai` (à confirmer). */
+            source: string;
+            source_label: string;
+        };
+        /**
+         * @description * `` - —
+         *     * `base` - Base PEST AI validée
+         *     * `ai` - Proposé par l'IA, à confirmer
+         * @enum {string}
+         */
+        PrecautionSourceEnum: "base" | "ai";
         /**
          * @description * `fr` - Français
          *     * `wo` - Wolof
@@ -14874,6 +15364,11 @@ export interface components {
             readonly provisional_issue: components["schemas"]["IssueBrief"] | null;
             /** @description Premiers conseils sans produit, tirés de la base. */
             provisional_advice?: string;
+            /** @description Gestes de prudence sans produit (confiance moyenne ou faible). */
+            precaution_advice?: string;
+            precaution_source?: components["schemas"]["PrecautionSourceEnum"] | components["schemas"]["BlankEnum"];
+            readonly precaution_source_label: string;
+            readonly field_report: components["schemas"]["FieldReport"] | null;
             readonly products: components["schemas"]["ProductBrief"][];
             readonly product_options: components["schemas"]["ProductOption"][];
             readonly observation: components["schemas"]["ObservationBrief"];
@@ -15052,6 +15547,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             crop: components["schemas"]["ItinCropRef"];
+            variety: components["schemas"]["ReferenceYieldVarietyRef"] | null;
             zone: components["schemas"]["ItinZoneRef"] | null;
             sector: string;
             season_type: string;
@@ -15074,9 +15570,19 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
+        ReferenceYieldVarietyRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         ReferenceYieldWriteRequest: {
             /** @description rice, onion, tomato, maize, chili… */
             crop: string;
+            /**
+             * Format: uuid
+             * @description Variété de la culture (vide : toutes les variétés).
+             */
+            variety?: string | null;
             /** @description vfs, niayes… */
             zone?: string | null;
             sector?: string;
@@ -16534,6 +17040,10 @@ export interface components {
          * @enum {string}
          */
         StepKindEnum: "land_preparation" | "nursery" | "sowing" | "transplanting" | "irrigation" | "fertilization" | "weeding" | "scouting" | "phytosanitary" | "harvest" | "other";
+        StepSign: {
+            code: string;
+            label: string;
+        };
         StepWriteRequest: {
             title: string;
             /** @default  */
@@ -19185,6 +19695,28 @@ export interface operations {
             };
         };
     };
+    campaign_plan_mine_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPlan"];
+                };
+            };
+        };
+    };
     campaigns_list: {
         parameters: {
             query?: {
@@ -19595,6 +20127,108 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CampaignOptions"];
+                };
+            };
+        };
+    };
+    climate_advice_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClimateAdvice"][];
+                };
+            };
+        };
+    };
+    climate_advice_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClimateSendRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ClimateSendRequest"];
+                "multipart/form-data": components["schemas"]["ClimateSendRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClimateAdvice"];
+                };
+            };
+        };
+    };
+    climate_advice_audio_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/webm": string;
+                };
+            };
+        };
+    };
+    climate_advice_draft_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ClimateDraftInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ClimateDraftInputRequest"];
+                "multipart/form-data": components["schemas"]["ClimateDraftInputRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClimateDraft"];
                 };
             };
         };
@@ -20117,6 +20751,34 @@ export interface operations {
             };
         };
     };
+    crop_cycles_preview_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CropCycleCreateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CropCycleCreateRequest"];
+                "multipart/form-data": components["schemas"]["CropCycleCreateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CyclePreview"];
+                };
+            };
+        };
+    };
     crops_list: {
         parameters: {
             query?: never;
@@ -20583,6 +21245,37 @@ export interface operations {
                 "application/json": components["schemas"]["CropChoiceRequest"];
                 "application/x-www-form-urlencoded": components["schemas"]["CropChoiceRequest"];
                 "multipart/form-data": components["schemas"]["CropChoiceRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Diagnostic"];
+                };
+            };
+        };
+    };
+    diagnostics_field_report_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) diagnostic. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FieldReportInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["FieldReportInputRequest"];
+                "multipart/form-data": components["schemas"]["FieldReportInputRequest"];
             };
         };
         responses: {
@@ -29743,6 +30436,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VisitReferentials"];
+                };
+            };
+        };
+    };
+    weather_here_retrieve: {
+        parameters: {
+            query: {
+                /** @description Latitude du téléphone. */
+                lat: number;
+                /** @description Longitude du téléphone. */
+                lon: number;
+            };
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HereWeather"];
                 };
             };
         };

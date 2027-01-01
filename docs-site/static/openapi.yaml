@@ -1373,6 +1373,35 @@ paths:
           description: Origine non autorisée, ou compte d'administration (code `mfa_console`).
         '429':
           description: Trop de tentatives pour ce numéro.
+  /api/v1/campaign-plan/mine/:
+    get:
+      operationId: campaign_plan_mine_retrieve
+      description: 'Tâches datées de la personne connectée dans les campagnes en cours
+        de l''organisation (ADR-0016) : tâches d''étape, objectifs d''enrôlement par
+        semaine, visites de contrôle des étapes clés. Le programme se génère ou se
+        complète à la lecture (au plus toutes les 10 minutes par campagne). `late`
+        : échéance passée.'
+      summary: Mon programme
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - Programme de campagne
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyPlan'
+          description: ''
   /api/v1/campaigns/:
     get:
       operationId: campaigns_list
@@ -1852,7 +1881,8 @@ paths:
       operationId: campaigns_stages_start_create
       description: 'Termine l''étape précédente encore ouverte à la même date. Responsable
         : membre actif de l''organisation ou de PEST AI. Refusé si une étape suivante
-        a commencé, si la date est dans le futur ou si la campagne est clôturée.'
+        a commencé, si la date est dans le futur ou si la campagne est clôturée. Génère
+        ou recale le programme de campagne (ADR-0016).'
       summary: Entrer dans une étape
       parameters:
       - in: header
@@ -1972,6 +2002,145 @@ paths:
               schema:
                 $ref: '#/components/schemas/CampaignOptions'
           description: ''
+  /api/v1/climate-advice/:
+    get:
+      operationId: climate_advice_list
+      description: ADR-0014. Les 30 derniers conseils météo envoyés dans l'organisation.
+      summary: Conseils météo envoyés
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - messages
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClimateAdvice'
+          description: ''
+    post:
+      operationId: climate_advice_create
+      description: 'ADR-0014. L''agent envoie le texte relu à un producteur ou à un
+        groupe de la coopérative, par SMS et/ou dans l''app. Refusé s''il parle d''un
+        produit ou d''une dose. SMS : règles habituelles (accord, contrat, 4 par semaine,
+        pas de SMS si l''app a les notifications). Passe aussi par la file d''envoi
+        hors ligne (`climate_advice`).'
+      summary: Envoyer un conseil météo
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - messages
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClimateSendRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ClimateSendRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ClimateSendRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClimateAdvice'
+          description: ''
+  /api/v1/climate-advice/{id}/audio/:
+    get:
+      operationId: climate_advice_audio_retrieve
+      description: Lot C. Le message vocal enregistré par l'agent (audio/webm, ogg
+        ou mp4).
+      summary: Réécouter le message vocal d'un conseil météo
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messages
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            audio/webm:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/climate-advice/draft/:
+    post:
+      operationId: climate_advice_draft_create
+      description: ADR-0014. Météo de la zone des producteurs choisis (sinon position
+        du téléphone, arrondie à 0,1°) et texte proposé par l'IA ; sans IA, texte
+        automatique. `instruction` et `previous` pour demander une autre version.
+        Rien n'est enregistré.
+      summary: Proposer un conseil météo
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - messages
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClimateDraftInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ClimateDraftInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ClimateDraftInputRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClimateDraft'
+          description: ''
   /api/v1/communes/:
     get:
       operationId: communes_list
@@ -2062,8 +2231,11 @@ paths:
       operationId: crop_cycles_create
       description: Sur une parcelle de l'espace (lien actif, ou accès personnel),
         éventuellement une de ses unités, dans une campagne du même espace. L'exploitant
-        par défaut est l'exploitant principal de la parcelle. Un chevauchement avec
-        un autre cycle est accepté et signalé dans `overlaps` (D-17).
+        par défaut est l'exploitant principal de la parcelle. Variété obligatoire
+        (ou `variety_unknown`). Un chevauchement est signalé dans `overlaps` (D-17)
+        ; la surface des cycles qui se chevauchent ne dépasse pas celle de la parcelle
+        ou de l'unité, sauf culture associée (`intercropped`) (ADR-0012). Sans date
+        de récolte prévue, elle est calculée.
       summary: Démarrer un cycle de culture
       parameters:
       - in: header
@@ -2687,6 +2859,46 @@ paths:
               schema:
                 $ref: '#/components/schemas/CycleYield'
           description: ''
+  /api/v1/crop-cycles/preview/:
+    post:
+      operationId: crop_cycles_preview_create
+      description: 'Même corps que la création, rien n''est enregistré (ADR-0012)
+        : date de récolte prévue, surface libre sur la période et rendement prévu
+        (variété, zone, surface). Les erreurs de saisie sont renvoyées comme à la
+        création ; un dépassement de surface est signalé dans `area.exceeds`.'
+      summary: Prévisions d'un cycle avant de l'enregistrer
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - agriculture
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CropCycleCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CropCycleCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CropCycleCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CyclePreview'
+          description: ''
   /api/v1/crops/:
     get:
       operationId: crops_list
@@ -3257,6 +3469,52 @@ paths:
             schema:
               $ref: '#/components/schemas/CropChoiceRequest'
         required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Diagnostic'
+          description: ''
+  /api/v1/diagnostics/{id}/field-report/:
+    post:
+      operationId: diagnostics_field_report_create
+      description: 'ADR-0013. Après l''analyse, le demandeur ajoute ce qu''il a vu
+        : signes cochés, étendue dans le champ et une note. L''agronome le voit dans
+        sa file. Possible tant que l''agronome n''a pas tranché ; remplace le relevé
+        précédent.'
+      summary: Ce que j'ai vu dans le champ
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) diagnostic.
+        required: true
+      tags:
+      - diagnostics
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FieldReportInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FieldReportInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FieldReportInputRequest'
       security:
       - jwtAuth: []
       responses:
@@ -5960,8 +6218,9 @@ paths:
       description: 'Audio WAV du conseil (synthèse ADIA, voix wolof ; le français
         est lu aussi). Gardé après la première lecture : jamais refacturé. 503 si
         la voix n''est pas activée ou ne répond pas, 429 au-delà de la limite du jour.
-        Lot 25E : un conseil `recorded` renvoie le message vocal de l''agronome (audio/webm,
-        ogg ou mp4).'
+        Lot 25E : un conseil `recorded` renvoie le message vocal de l''agronome ;
+        lot C : d''un conseil météo, celui de l''agent, en wolof (audio/webm, ogg
+        ou mp4).'
       summary: Écouter un conseil
       parameters:
       - in: header
@@ -14894,6 +15153,49 @@ paths:
               schema:
                 $ref: '#/components/schemas/VisitReferentials'
           description: ''
+  /api/v1/weather/here/:
+    get:
+      operationId: weather_here_retrieve
+      description: 'Même contenu que la météo d''une parcelle, pour la position du
+        téléphone (`lat`, `lon`). La position est arrondie à 0,1° (environ 11 km)
+        : seule cette maille part vers les services météo, et rien n''est enregistré.
+        `place` : commune d''une parcelle de l''espace dans la même maille, sinon
+        « Ma position ».'
+      summary: Météo à ma position
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: query
+        name: lat
+        schema:
+          type: number
+          format: double
+        description: Latitude du téléphone.
+        required: true
+      - in: query
+        name: lon
+        schema:
+          type: number
+          format: double
+        description: Longitude du téléphone.
+        required: true
+      tags:
+      - météo
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HereWeather'
+          description: ''
   /api/v1/workspace/:
     get:
       operationId: workspace_retrieve
@@ -15237,7 +15539,7 @@ components:
           type: string
         kind:
           type: string
-          description: delay, step, weather, stage, production, agronomist
+          description: delay, step, weather, stage, production, agronomist, climate
         title:
           type: string
         text:
@@ -15902,6 +16204,55 @@ components:
           minLength: 3
       required:
       - reason
+    AreaUse:
+      type: object
+      description: 'ADR-0012 : surface occupée sur la période par les autres cycles
+        (hors cultures associées).'
+      properties:
+        capacity_m2:
+          type: number
+          format: double
+          maximum: 1000000000000
+          minimum: -1000000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          nullable: true
+        used_m2:
+          type: number
+          format: double
+          maximum: 1000000000000
+          minimum: -1000000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        free_m2:
+          type: number
+          format: double
+          maximum: 1000000000000
+          minimum: -1000000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          nullable: true
+        cycle_m2:
+          type: number
+          format: double
+          maximum: 1000000000000
+          minimum: -1000000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          nullable: true
+        scope:
+          type: string
+          description: parcelle ou unité.
+        exceeds:
+          type: boolean
+          description: La surface du cycle dépasse la surface libre.
+      required:
+      - capacity_m2
+      - cycle_m2
+      - exceeds
+      - free_m2
+      - scope
+      - used_m2
     ArrangementTypeEnum:
       enum:
       - owner_operated
@@ -17269,6 +17620,15 @@ components:
           nullable: true
         note:
           type: string
+        condition:
+          type: string
+          description: good, average, poor ou vide.
+        condition_label:
+          type: string
+        signs:
+          type: array
+          items:
+            $ref: '#/components/schemas/StepSign'
         by_name:
           type: string
         source:
@@ -17281,8 +17641,11 @@ components:
       required:
       - at
       - by_name
+      - condition
+      - condition_label
       - done_on
       - note
+      - signs
       - source
       - status
     CheckWriteRequest:
@@ -17305,9 +17668,42 @@ components:
           type: string
           format: date-time
           nullable: true
+        condition:
+          default: ''
+          description: |-
+            État de la culture ; obligatoire pour fermer une étape depuis l'app terrain.
+
+            * `` - —
+            * `good` - Bon
+            * `average` - Moyen
+            * `poor` - Mauvais
+          oneOf:
+          - $ref: '#/components/schemas/GeneralConditionEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        signs:
+          type: array
+          items:
+            $ref: '#/components/schemas/CheckWriteSignsEnum'
+          maxItems: 6
       required:
       - status
       - step
+    CheckWriteSignsEnum:
+      enum:
+      - pests
+      - disease
+      - weeds
+      - dry
+      - flood
+      - birds
+      type: string
+      description: |-
+        * `pests` - Ravageurs
+        * `disease` - Maladie
+        * `weeds` - Mauvaises herbes
+        * `dry` - Manque d'eau
+        * `flood` - Excès d'eau
+        * `birds` - Oiseaux
     ChemicalOption:
       type: object
       properties:
@@ -17356,6 +17752,257 @@ components:
           format: uuid
       required:
       - itinerary
+    ClimateAdvice:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        text:
+          type: string
+          maxLength: 320
+        source:
+          $ref: '#/components/schemas/ClimateSourceEnum'
+        source_label:
+          type: string
+          readOnly: true
+        area_label:
+          type: string
+          readOnly: true
+        by_sms:
+          type: boolean
+          readOnly: true
+        by_app:
+          type: boolean
+          readOnly: true
+        recipients:
+          type: integer
+          readOnly: true
+        app_sent:
+          type: integer
+          readOnly: true
+        sms_queued:
+          type: integer
+          readOnly: true
+        visible_until:
+          type: string
+          format: date
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        author:
+          type: string
+          readOnly: true
+        has_audio:
+          type: boolean
+          readOnly: true
+        audio_seconds:
+          type: integer
+          readOnly: true
+          nullable: true
+      required:
+      - app_sent
+      - area_label
+      - audio_seconds
+      - author
+      - by_app
+      - by_sms
+      - created_at
+      - has_audio
+      - id
+      - recipients
+      - sms_queued
+      - source
+      - source_label
+      - text
+      - visible_until
+    ClimateDraft:
+      type: object
+      properties:
+        text:
+          type: string
+        wolof:
+          type: string
+          description: 'Lot C : proposition en wolof de l''IA, à corriger par l''agent
+            ; vide sinon.'
+        source:
+          type: string
+          description: '`ai` (proposé par l''IA) ou `rules` (texte automatique).'
+        source_label:
+          type: string
+        area_label:
+          type: string
+        cell:
+          type: array
+          items:
+            type: number
+            format: double
+          nullable: true
+        forecast:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClimateForecastDay'
+        recipients:
+          type: integer
+          description: Producteurs visés.
+        with_app:
+          type: integer
+          description: Dont ceux qui ont l'application.
+        sms_limit:
+          type: integer
+      required:
+      - area_label
+      - cell
+      - forecast
+      - recipients
+      - sms_limit
+      - source
+      - source_label
+      - text
+      - with_app
+      - wolof
+    ClimateDraftInputRequest:
+      type: object
+      properties:
+        producers:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 500
+        everyone:
+          type: boolean
+          default: false
+          description: Tous les producteurs de la coopérative.
+        crop:
+          type: string
+          default: ''
+          description: 'Avec `everyone` : une culture.'
+        lat:
+          type: number
+          format: double
+          nullable: true
+        lon:
+          type: number
+          format: double
+          nullable: true
+        instruction:
+          type: string
+          default: ''
+          description: 'Demande à l''IA : « plus court », « parle du vent »…'
+          maxLength: 300
+        wolof:
+          type: boolean
+          default: false
+          description: 'Lot C : proposer aussi une version wolof.'
+        previous:
+          type: string
+          default: ''
+          description: Version à retravailler.
+          maxLength: 300
+    ClimateForecastDay:
+      type: object
+      properties:
+        day:
+          type: string
+          format: date
+        rain_mm:
+          type: number
+          format: double
+          nullable: true
+        rain_chance_pct:
+          type: integer
+          nullable: true
+        tmax_c:
+          type: number
+          format: double
+          nullable: true
+        tmin_c:
+          type: number
+          format: double
+          nullable: true
+        humidity_pct:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - day
+      - humidity_pct
+      - rain_chance_pct
+      - rain_mm
+      - tmax_c
+      - tmin_c
+    ClimateSendRequest:
+      type: object
+      properties:
+        producers:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 500
+        everyone:
+          type: boolean
+          default: false
+          description: Tous les producteurs de la coopérative.
+        crop:
+          type: string
+          default: ''
+          description: 'Avec `everyone` : une culture.'
+        text:
+          type: string
+          minLength: 1
+          maxLength: 300
+        source:
+          allOf:
+          - $ref: '#/components/schemas/ClimateSourceEnum'
+          default: manual
+        ai_draft:
+          type: string
+          default: ''
+          maxLength: 300
+        by_sms:
+          type: boolean
+          default: true
+        by_app:
+          type: boolean
+          default: true
+        area_label:
+          type: string
+          default: ''
+          maxLength: 80
+        cell:
+          type: array
+          items:
+            type: number
+            format: double
+          nullable: true
+          maxItems: 2
+          minItems: 2
+        audio:
+          nullable: true
+          description: 'Lot C : message vocal de l''agent, {"data": base64, "mime":
+            "audio/webm", "seconds": 40} ; 120 s au plus.'
+        wolof_script:
+          type: string
+          default: ''
+          maxLength: 600
+      required:
+      - text
+    ClimateSourceEnum:
+      enum:
+      - ai
+      - ai_edited
+      - rules
+      - manual
+      type: string
+      description: |-
+        * `ai` - Proposé par l'IA
+        * `ai_edited` - Proposé par l'IA, modifié par l'agent
+        * `rules` - Texte automatique (météo)
+        * `manual` - Écrit par l'agent
     CloseSessionsResult:
       type: object
       properties:
@@ -18541,6 +19188,15 @@ components:
           type: boolean
           readOnly: true
           description: La saison précédente, la parcelle était en jachère.
+        variety_unknown:
+          type: boolean
+          readOnly: true
+          description: Semence locale ou variété inconnue du producteur.
+        intercropped:
+          type: boolean
+          readOnly: true
+          description: 'Culture associée : partage la surface d''un autre cycle (pas
+            de contrôle).'
         total_harvest_kg:
           type: string
           format: decimal
@@ -18573,6 +19229,7 @@ components:
       - expected_harvest_date
       - harvest_end_date
       - id
+      - intercropped
       - is_archived
       - operator
       - parcel
@@ -18588,6 +19245,7 @@ components:
       - transplanting_date
       - updated_at
       - variety
+      - variety_unknown
     CropCycleCreateRequest:
       type: object
       description: Semence, implantation et précédent cultural (J18d, addendum v2.3).
@@ -18660,6 +19318,13 @@ components:
           nullable: true
         status:
           $ref: '#/components/schemas/CropCycleCreateStatusEnum'
+        variety_unknown:
+          type: boolean
+          description: Semence locale ou variété inconnue (à la place de `variety`).
+        intercropped:
+          type: boolean
+          description: 'Culture associée : partage la surface d''un autre cycle (pas
+            de contrôle).'
       required:
       - declared_crop
       - parcel
@@ -18771,6 +19436,15 @@ components:
           type: boolean
           readOnly: true
           description: La saison précédente, la parcelle était en jachère.
+        variety_unknown:
+          type: boolean
+          readOnly: true
+          description: Semence locale ou variété inconnue du producteur.
+        intercropped:
+          type: boolean
+          readOnly: true
+          description: 'Culture associée : partage la surface d''un autre cycle (pas
+            de contrôle).'
         total_harvest_kg:
           type: string
           format: decimal
@@ -18806,8 +19480,11 @@ components:
           items:
             $ref: '#/components/schemas/CycleOverlap'
           readOnly: true
-          description: 'D-17 : cycles du même espace qui se chevauchent (signalés,
-            jamais bloqués).'
+          description: 'D-17 : cycles du même espace qui se chevauchent (signalés).'
+        harvest_forecast:
+          allOf:
+          - $ref: '#/components/schemas/HarvestForecast'
+          readOnly: true
       required:
       - campaign
       - confirmed_at
@@ -18819,8 +19496,10 @@ components:
       - declared_crop
       - expected_harvest_date
       - harvest_end_date
+      - harvest_forecast
       - harvests
       - id
+      - intercropped
       - is_archived
       - operations
       - operator
@@ -18838,6 +19517,7 @@ components:
       - transplanting_date
       - updated_at
       - variety
+      - variety_unknown
     CropCycleStatusEnum:
       enum:
       - planned
@@ -19387,6 +20067,21 @@ components:
       - next_step
       - references
       - steps
+    CyclePreview:
+      type: object
+      description: 'Prévisions d''un cycle avant de l''enregistrer (ADR-0012) : récolte,
+        surface, rendement.'
+      properties:
+        harvest_forecast:
+          $ref: '#/components/schemas/HarvestForecast'
+        area:
+          $ref: '#/components/schemas/AreaUse'
+        yield_estimate:
+          $ref: '#/components/schemas/CycleYield'
+      required:
+      - area
+      - harvest_forecast
+      - yield_estimate
     CycleSoilPreparation:
       type: object
       properties:
@@ -19429,6 +20124,36 @@ components:
         reference:
           allOf:
           - $ref: '#/components/schemas/YieldReferenceRef'
+          nullable: true
+        basis:
+          type: string
+          description: 'Base du calcul : reference_variety, variety_sheet, reference_crop
+            (ou vide).'
+        basis_label:
+          type: string
+        basis_low_t_ha:
+          type: number
+          format: double
+          maximum: 10000
+          minimum: -10000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          nullable: true
+        basis_typical_t_ha:
+          type: number
+          format: double
+          maximum: 10000
+          minimum: -10000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          nullable: true
+        basis_high_t_ha:
+          type: number
+          format: double
+          maximum: 10000
+          minimum: -10000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
           nullable: true
         water_regime_label:
           type: string
@@ -19479,6 +20204,11 @@ components:
       - adjustments
       - area_m2
       - area_source_label
+      - basis
+      - basis_high_t_ha
+      - basis_label
+      - basis_low_t_ha
+      - basis_typical_t_ha
       - estimate_kg
       - expected_kg
       - gap_pct
@@ -20004,6 +20734,16 @@ components:
           - $ref: '#/components/schemas/Provisional'
           nullable: true
           readOnly: true
+        precaution:
+          allOf:
+          - $ref: '#/components/schemas/Precaution'
+          nullable: true
+          readOnly: true
+        field_report:
+          allOf:
+          - $ref: '#/components/schemas/FieldReport'
+          nullable: true
+          readOnly: true
         products:
           type: array
           items:
@@ -20035,12 +20775,14 @@ components:
       - created_at
       - crop
       - crop_check
+      - field_report
       - id
       - issue
       - observation
       - parcel
       - parcel_area_ha
       - plant_part_label
+      - precaution
       - products
       - protocol
       - provisional
@@ -20530,11 +21272,13 @@ components:
       enum:
       - attachment
       - campaign_enrolment
+      - climate_advice
       - crop_cycle
       - crop_operation
       - cultivation_unit
       - diagnostic
       - diagnostic_crop
+      - diagnostic_field_report
       - diagnostic_treated
       - harvest
       - help_request
@@ -20555,11 +21299,13 @@ components:
       description: |-
         * `attachment` - attachment
         * `campaign_enrolment` - campaign_enrolment
+        * `climate_advice` - climate_advice
         * `crop_cycle` - crop_cycle
         * `crop_operation` - crop_operation
         * `cultivation_unit` - cultivation_unit
         * `diagnostic` - diagnostic
         * `diagnostic_crop` - diagnostic_crop
+        * `diagnostic_field_report` - diagnostic_field_report
         * `diagnostic_treated` - diagnostic_treated
         * `harvest` - harvest
         * `help_request` - help_request
@@ -20623,6 +21369,17 @@ components:
         * `declared` - Déclaré par le producteur
         * `observed` - Constaté par l'agent
         * `measured` - Mesuré ou analysé
+    ExtentEnum:
+      enum:
+      - few
+      - patch
+      - large
+      type: string
+      description: |-
+        * `` - —
+        * `few` - Quelques plantes
+        * `patch` - Une tache dans le champ
+        * `large` - Une grande partie du champ
     Fiche:
       type: object
       properties:
@@ -20728,6 +21485,79 @@ components:
       - generated_at
       - itineraries
       - today
+    FieldReport:
+      type: object
+      properties:
+        note:
+          type: string
+        extent:
+          type: string
+        extent_label:
+          type: string
+        signs:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldSign'
+        at:
+          type: string
+          format: date-time
+          nullable: true
+        by:
+          type: string
+      required:
+      - at
+      - by
+      - extent
+      - extent_label
+      - note
+      - signs
+    FieldReportInputRequest:
+      type: object
+      properties:
+        note:
+          type: string
+          default: ''
+          maxLength: 2000
+        extent:
+          default: ''
+          oneOf:
+          - $ref: '#/components/schemas/ExtentEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        signs:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldReportInputSignsEnum'
+          maxItems: 8
+    FieldReportInputSignsEnum:
+      enum:
+      - spots
+      - yellowing
+      - wilting
+      - holes
+      - insects
+      - rot
+      - stunted
+      - water
+      type: string
+      description: |-
+        * `spots` - Taches sur les feuilles
+        * `yellowing` - Jaunissement
+        * `wilting` - Plantes flétries
+        * `holes` - Feuilles trouées ou mangées
+        * `insects` - Insectes visibles
+        * `rot` - Pourriture
+        * `stunted` - Croissance bloquée
+        * `water` - Problème d'eau (excès ou manque)
+    FieldSign:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+      required:
+      - code
+      - label
     FieldVisit:
       type: object
       description: Visite avec ses observations et photos.
@@ -21181,6 +22011,7 @@ components:
       - poor
       type: string
       description: |-
+        * `` - —
         * `good` - Bon
         * `average` - Moyen
         * `poor` - Mauvais
@@ -21337,6 +22168,38 @@ components:
       - harvest_date
       - measurement_method
       - quantity_kg
+    HarvestForecast:
+      type: object
+      description: 'ADR-0012 : fenêtre de récolte prévue (semis + durée de la variété,
+        sinon calendrier).'
+      properties:
+        date:
+          type: string
+          format: date
+          nullable: true
+        date_from:
+          type: string
+          format: date
+          nullable: true
+        date_to:
+          type: string
+          format: date
+          nullable: true
+        source:
+          type: string
+          description: 'variety, calendar (vide : pas de prévision).'
+        source_label:
+          type: string
+        based_on:
+          type: string
+          description: sowing (semis fait) ou planned_sowing.
+      required:
+      - based_on
+      - date
+      - date_from
+      - date_to
+      - source
+      - source_label
     Help:
       type: object
       properties:
@@ -21464,6 +22327,62 @@ components:
           nullable: true
       required:
       - topic
+    HereWeather:
+      type: object
+      properties:
+        available:
+          type: boolean
+          description: Faux si la parcelle n'a pas de position.
+        cell:
+          type: array
+          items:
+            type: number
+            format: double
+          description: '[latitude, longitude]'
+        observed:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeatherDay'
+        forecast:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeatherDay'
+        forecast_enabled:
+          type: boolean
+        summary:
+          $ref: '#/components/schemas/WeatherSummary'
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+        unavailable:
+          type: boolean
+          description: Service injoignable au dernier essai.
+        sources:
+          type: array
+          items:
+            type: string
+        current:
+          allOf:
+          - $ref: '#/components/schemas/CurrentWeather'
+          nullable: true
+          description: Conditions du moment (Open-Meteo, avec l'abonnement).
+        place:
+          type: string
+          description: Commune d'une parcelle de l'espace dans la même maille, sinon
+            « Ma position ».
+      required:
+      - available
+      - cell
+      - current
+      - forecast
+      - forecast_enabled
+      - observed
+      - place
+      - sources
+      - summary
+      - unavailable
+      - updated_at
     Hotspot:
       type: object
       properties:
@@ -23853,6 +24772,23 @@ components:
           nullable: true
       required:
       - content_base64
+    MyPlan:
+      type: object
+      properties:
+        campaign:
+          allOf:
+          - $ref: '#/components/schemas/PlanCampaign'
+          nullable: true
+        week:
+          $ref: '#/components/schemas/PlanWeek'
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanTask'
+      required:
+      - campaign
+      - tasks
+      - week
     MyStepWriteRequest:
       type: object
       properties:
@@ -25778,6 +26714,9 @@ components:
           type: string
         status:
           type: string
+        campaign:
+          type: string
+          description: Nom de la campagne du cycle.
         itinerary:
           type: string
           format: uuid
@@ -25831,6 +26770,7 @@ components:
           description: 'Étapes à cocher depuis cet espace. « Mes champs » : faux pour
             les cycles suivis par une coopérative (l''agent les valide).'
       required:
+      - campaign
       - commune
       - crop
       - crop_code
@@ -25876,6 +26816,14 @@ components:
         note:
           type: string
           description: Observation laissée à la validation de l'étape (lot 19C).
+        condition:
+          type: string
+          description: État de la culture noté à la fermeture (2027).
+        signs:
+          type: array
+          items:
+            type: string
+          description: Codes des signes vus.
         declared:
           type: string
           description: 'Lot 20E, app producteur : « pending » (déclarée, à confirmer
@@ -25883,11 +26831,13 @@ components:
         declared_note:
           type: string
       required:
+      - condition
       - done_on
       - due
       - estimated
       - from_cycle
       - note
+      - signs
       - status
       - step
     PackItinerary:
@@ -27571,6 +28521,10 @@ components:
           nullable: true
         status:
           $ref: '#/components/schemas/CropCycleStatusEnum'
+        variety_unknown:
+          type: boolean
+        intercropped:
+          type: boolean
     PatchedCurveRequest:
       type: object
       properties:
@@ -28301,6 +29255,11 @@ components:
           type: string
           minLength: 1
           description: rice, onion, tomato, maize, chili…
+        variety:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'Variété de la culture (vide : toutes les variétés).'
         zone:
           type: string
           minLength: 1
@@ -29093,6 +30052,21 @@ components:
       - assignee
       - crop
       - kind
+    PlanCampaign:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        stage:
+          allOf:
+          - $ref: '#/components/schemas/PlanStage'
+          nullable: true
+      required:
+      - id
+      - name
+      - stage
     PlanItinerary:
       type: object
       properties:
@@ -29177,6 +30151,30 @@ components:
       - effort_days
       - person
       - tasks
+    PlanParcel:
+      type: object
+      properties:
+        id:
+          type: string
+        agroid:
+          type: string
+          nullable: true
+        local_name:
+          type: string
+      required:
+      - agroid
+      - id
+      - local_name
+    PlanRef:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+      required:
+      - id
+      - name
     PlanResult:
       type: object
       properties:
@@ -29195,6 +30193,28 @@ components:
       - dry_run
       - load
       - skipped
+    PlanStage:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        index:
+          type: integer
+          description: Rang de l'étape, de 1 à 7.
+        day:
+          type: integer
+          description: Jour dans l'étape (1 le jour d'entrée).
+        planned_days:
+          type: integer
+          nullable: true
+      required:
+      - code
+      - day
+      - index
+      - label
+      - planned_days
     PlanStep:
       type: object
       properties:
@@ -29263,6 +30283,80 @@ components:
         * `now` - now
         * `upcoming` - upcoming
         * `undated` - undated
+    PlanTask:
+      type: object
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+        role:
+          type: string
+        stage:
+          type: string
+        stage_label:
+          type: string
+        title:
+          type: string
+        detail:
+          type: string
+        starts_on:
+          type: string
+          format: date
+        due_on:
+          type: string
+          format: date
+        status:
+          type: string
+        late:
+          type: boolean
+          description: Échéance passée et pas encore faite.
+        target:
+          type: integer
+          nullable: true
+        achieved:
+          type: integer
+        group:
+          type: string
+        village:
+          type: string
+          description: Village du producteur, sinon commune ; vide.
+        parcel:
+          allOf:
+          - $ref: '#/components/schemas/PlanParcel'
+          nullable: true
+        producer:
+          allOf:
+          - $ref: '#/components/schemas/PlanRef'
+          nullable: true
+      required:
+      - achieved
+      - detail
+      - due_on
+      - group
+      - id
+      - kind
+      - late
+      - parcel
+      - producer
+      - role
+      - stage
+      - stage_label
+      - starts_on
+      - status
+      - target
+      - title
+      - village
+    PlanWeek:
+      type: object
+      properties:
+        done:
+          type: integer
+        total:
+          type: integer
+      required:
+      - done
+      - total
     PlantPartEnum:
       enum:
       - leaf
@@ -30136,6 +31230,30 @@ components:
           nullable: true
           description: 'Note vocale : {"data": base64, "mime": "audio/webm", "seconds":
             40} ; 2 minutes au plus.'
+    Precaution:
+      type: object
+      properties:
+        advice:
+          type: string
+          description: Gestes de prudence, sans produit.
+        source:
+          type: string
+          description: '`base` (base PEST AI validée) ou `ai` (à confirmer).'
+        source_label:
+          type: string
+      required:
+      - advice
+      - source
+      - source_label
+    PrecautionSourceEnum:
+      enum:
+      - base
+      - ai
+      type: string
+      description: |-
+        * `` - —
+        * `base` - Base PEST AI validée
+        * `ai` - Proposé par l'IA, à confirmer
     PreferredLanguageEnum:
       enum:
       - fr
@@ -32403,6 +33521,21 @@ components:
         provisional_advice:
           type: string
           description: Premiers conseils sans produit, tirés de la base.
+        precaution_advice:
+          type: string
+          description: Gestes de prudence sans produit (confiance moyenne ou faible).
+        precaution_source:
+          oneOf:
+          - $ref: '#/components/schemas/PrecautionSourceEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        precaution_source_label:
+          type: string
+          readOnly: true
+        field_report:
+          allOf:
+          - $ref: '#/components/schemas/FieldReport'
+          nullable: true
+          readOnly: true
         products:
           type: array
           items:
@@ -32478,6 +33611,7 @@ components:
       - crop
       - crop_check
       - escalation
+      - field_report
       - followup_due
       - id
       - issue
@@ -32486,6 +33620,7 @@ components:
       - parcel
       - photos
       - plant_part_label
+      - precaution_source_label
       - product_options
       - products
       - protocol
@@ -32864,6 +33999,10 @@ components:
           format: uuid
         crop:
           $ref: '#/components/schemas/ItinCropRef'
+        variety:
+          allOf:
+          - $ref: '#/components/schemas/ReferenceYieldVarietyRef'
+          nullable: true
         zone:
           allOf:
           - $ref: '#/components/schemas/ItinZoneRef'
@@ -32935,8 +34074,20 @@ components:
       - updated_at
       - validated_at
       - validated_by_name
+      - variety
       - water_regime
       - zone
+    ReferenceYieldVarietyRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
     ReferenceYieldWriteRequest:
       type: object
       properties:
@@ -32944,6 +34095,11 @@ components:
           type: string
           minLength: 1
           description: rice, onion, tomato, maize, chili…
+        variety:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'Variété de la culture (vide : toutes les variétés).'
         zone:
           type: string
           minLength: 1
@@ -36493,6 +37649,16 @@ components:
         * `phytosanitary` - Protection des cultures
         * `harvest` - Récolte
         * `other` - Autre
+    StepSign:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+      required:
+      - code
+      - label
     StepWriteRequest:
       type: object
       properties:

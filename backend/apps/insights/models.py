@@ -120,6 +120,7 @@ class ServiceFeature(models.TextChoices):
     TTS = "tts", "Lecture vocale des conseils (ADIA TTS)"
     ASR = "asr", "Transcription des messages vocaux (ADIA ASR)"
     SMS = "sms", "SMS aux producteurs (Orange)"
+    CLIMATE_ADVICE = "climate_advice", "Conseils météo proposés aux agents (Claude)"
 
 
 class ServiceUsage(models.Model):

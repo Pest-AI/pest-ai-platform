@@ -244,7 +244,8 @@ class CampaignViewSet(
         summary="Entrer dans une étape",
         description="Termine l'étape précédente encore ouverte à la même date. Responsable : "
         "membre actif de l'organisation ou de PEST AI. Refusé si une étape suivante a commencé, "
-        "si la date est dans le futur ou si la campagne est clôturée.",
+        "si la date est dans le futur ou si la campagne est clôturée. Génère ou recale le "
+        "programme de campagne (ADR-0016).",
         request=serializers.CampaignStageStartSerializer,
         responses=serializers.CampaignStageSerializer(many=True),
     )
@@ -258,6 +259,10 @@ class CampaignViewSet(
         if responsible is not None:
             responsible = stage_responsible(campaign, responsible)
         _run(stages.start_stage, campaign, by=request.user, responsible=responsible, **data)
+        # ADR-0016 : le programme de campagne se génère (ou se recale) à chaque entrée d'étape.
+        from apps.campaign_plan.services import sync_plan
+
+        sync_plan(campaign, by=request.user)
         return self._stages(campaign)
 
     @extend_schema(
@@ -506,6 +511,7 @@ class CropCycleViewSet(
         "list": "crop_cycles.view",
         "retrieve": "crop_cycles.view",
         "create": "crop_cycles.manage",
+        "preview": "crop_cycles.manage",
         "partial_update": "crop_cycles.manage",
         "archive": "crop_cycles.manage",
         "operations": "crop_cycles.view",
@@ -519,7 +525,7 @@ class CropCycleViewSet(
     PERSONAL_PERMISSIONS = {
         k: (
             "personal.crop_cycles.manage"
-            if k in ("create", "partial_update", "archive")
+            if k in ("create", "preview", "partial_update", "archive")
             else "personal.parcels.view"
         )
         for k in ORG_PERMISSIONS
@@ -580,8 +586,10 @@ class CropCycleViewSet(
         summary="Démarrer un cycle de culture",
         description="Sur une parcelle de l'espace (lien actif, ou accès personnel), éventuellement "
         "une de ses unités, dans une campagne du même espace. L'exploitant par défaut est "
-        "l'exploitant principal de la parcelle. Un chevauchement avec un autre cycle est "
-        "accepté et signalé dans `overlaps` (D-17).",
+        "l'exploitant principal de la parcelle. Variété obligatoire (ou `variety_unknown`). "
+        "Un chevauchement est signalé dans `overlaps` (D-17) ; la surface des cycles qui se "
+        "chevauchent ne dépasse pas celle de la parcelle ou de l'unité, sauf culture associée "
+        "(`intercropped`) (ADR-0012). Sans date de récolte prévue, elle est calculée.",
         request=serializers.CropCycleCreateSerializer,
         responses={201: serializers.CropCycleDetailSerializer},
     )
@@ -603,6 +611,48 @@ class CropCycleViewSet(
         )
         self.kwargs["pk"] = cycle.pk
         return self._detail(status.HTTP_201_CREATED)
+
+    @extend_schema(
+        tags=TAG,
+        summary="Prévisions d'un cycle avant de l'enregistrer",
+        description="Même corps que la création, rien n'est enregistré (ADR-0012) : date de "
+        "récolte prévue, surface libre sur la période et rendement prévu (variété, zone, "
+        "surface). Les erreurs de saisie sont renvoyées comme à la création ; un dépassement de "
+        "surface est signalé dans `area.exceeds`.",
+        request=serializers.CropCycleCreateSerializer,
+        responses=serializers.CyclePreviewSerializer,
+    )
+    @action(detail=False, methods=["post"])
+    def preview(self, request):
+        from apps.agriculture.forecast import harvest_forecast
+        from apps.itineraries import yields
+
+        data = dict(request.data)
+        data.setdefault("variety_unknown", not data.get("variety"))  # aperçu : variété facultative
+        s = serializers.CropCycleCreateSerializer(data=data)
+        s.is_valid(raise_exception=True)
+        v = dict(s.validated_data)
+        cycle = _run(
+            services.build_crop_cycle,
+            workspace=self.workspace,
+            by=request.user,
+            parcel_id=v.pop("parcel"),
+            declared_crop=v.pop("declared_crop"),
+            cultivation_unit_id=v.pop("cultivation_unit", None),
+            campaign_id=v.pop("campaign", None),
+            variety=v.pop("variety", None),
+            operator_id=v.pop("operator", None),
+            **v,
+        )
+        return Response(
+            {
+                "harvest_forecast": serializers.HarvestForecastSerializer.payload(
+                    harvest_forecast(cycle)
+                ),
+                "area": serializers.AreaUseSerializer.payload(cycle),
+                "yield_estimate": yields.payload(yields.estimate(cycle)),
+            }
+        )
 
     @extend_schema(
         tags=TAG,

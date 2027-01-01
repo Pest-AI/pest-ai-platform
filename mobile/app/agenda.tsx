@@ -33,6 +33,7 @@ import type { components } from "@/lib/schema";
 import { useSession } from "@/lib/session";
 import { useSpaceData } from "@/lib/space-data";
 import { colors, radius, shadow } from "@/theme";
+import { ModalFrame } from "@/components/app-frame";
 
 type Item = components["schemas"]["AgendaItem"];
 
@@ -136,8 +137,8 @@ export default function AgendaScreen() {
                     accessibilityLabel={d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}
                     style={[styles.dayBtn, on && { backgroundColor: colors.gold }]}
                   >
-                    <T style={{ fontSize: 11, fontWeight: "700", color: on ? colors.night : colors.onForestMuted }}>{DAY_NAMES[i]}</T>
-                    <T style={{ fontSize: 19, fontWeight: "700", color: on ? colors.night : "#fff" }}>{d.getDate()}</T>
+                    <T style={{ fontSize: 11, fontWeight: "600", color: on ? colors.night : colors.onForestMuted }}>{DAY_NAMES[i]}</T>
+                    <T style={{ fontSize: 19, fontWeight: "600", color: on ? colors.night : "#fff" }}>{d.getDate()}</T>
                     <View style={{ flexDirection: "row", gap: 2, height: 6 }}>
                       {dots.map((r) => (
                         <View key={r.id} style={[styles.dot, { backgroundColor: r.status === "done" ? colors.leaf : on ? colors.night : colors.gold }]} />
@@ -154,13 +155,13 @@ export default function AgendaScreen() {
           {offline ? <Alert tone="warning">Sans réseau : agenda de la dernière mise à jour.</Alert> : null}
           <View style={styles.remind}>
             <Bell size={18} color={colors.warning} />
-            <T style={{ flex: 1, fontSize: 14, fontWeight: "700", color: colors.warning }}>Rappel 1 h avant chaque rendez-vous</T>
+            <T style={{ flex: 1, fontSize: 14, fontWeight: "600", color: colors.warning }}>Rappel 1 h avant chaque rendez-vous</T>
           </View>
           {rows === null ? <ActivityIndicator color={colors.forest} /> : null}
           {rows && list.length === 0 ? (
             <Pressable onPress={() => setSheet("new")} accessibilityRole="button" style={styles.empty}>
               <CalendarDays size={28} color={colors.lineStrong} />
-              <T style={{ fontWeight: "700", color: colors.muted }}>Rien de prévu · touchez pour planifier</T>
+              <T style={{ fontWeight: "600", color: colors.muted }}>Rien de prévu · touchez pour planifier</T>
             </Pressable>
           ) : null}
           {list.map((r) => {
@@ -168,7 +169,7 @@ export default function AgendaScreen() {
             const done = r.status === "done";
             return (
               <View key={r.id} style={{ flexDirection: "row", gap: 12 }}>
-                <T style={{ width: 48, paddingTop: 18, fontSize: 13, fontWeight: "700", color: colors.muted }}>{hhmm(r.starts_at)}</T>
+                <T style={{ width: 48, paddingTop: 18, fontSize: 13, fontWeight: "600", color: colors.muted }}>{hhmm(r.starts_at)}</T>
                 <Pressable
                   onPress={() => setSheet(r)}
                   accessibilityRole="button"
@@ -177,10 +178,10 @@ export default function AgendaScreen() {
                 >
                   <IconBox Icon={k.Icon} tone={k.tone} size={42} />
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <T style={{ fontSize: 15, fontWeight: "700", textDecorationLine: done ? "line-through" : "none" }} numberOfLines={1}>
+                    <T style={{ fontSize: 15, fontWeight: "600", textDecorationLine: done ? "line-through" : "none" }} numberOfLines={1}>
                       {r.title}
                     </T>
-                    <T style={{ fontSize: 12, fontWeight: "700", color: colors.muted }} numberOfLines={1}>
+                    <T style={{ fontSize: 12, fontWeight: "600", color: colors.muted }} numberOfLines={1}>
                       {[r.parcel?.local_name, r.note].filter(Boolean).join(" · ") || k.label}
                     </T>
                   </View>
@@ -202,6 +203,7 @@ export default function AgendaScreen() {
       </Pressable>
 
       <Modal visible={sheet !== null} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
+        <ModalFrame>
         <Pressable style={styles.scrim} onPress={() => setSheet(null)} accessibilityLabel="Fermer" />
         <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]} accessibilityViewIsModal>
           <View style={styles.grip} />
@@ -236,6 +238,7 @@ export default function AgendaScreen() {
             />
           ) : null}
         </View>
+        </ModalFrame>
       </Modal>
     </View>
   );
@@ -299,14 +302,14 @@ function Planner({
 
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12 }}>
-      <T style={{ fontSize: 20, fontWeight: "700" }}>Planifier</T>
+      <T style={{ fontSize: 20, fontWeight: "600" }}>Planifier</T>
       <View style={styles.kinds}>
         {KINDS.map((k) => {
           const on = kind === k.key;
           return (
             <Pressable key={k.key} onPress={() => setKind(k.key)} accessibilityRole="button" accessibilityState={{ selected: on }} style={[styles.kind, on && { backgroundColor: colors.forest }]}>
               <k.Icon size={20} color={on ? "#fff" : colors.forest} />
-              <T style={{ fontSize: 12, fontWeight: "700", color: on ? "#fff" : colors.forest }}>{k.label}</T>
+              <T style={{ fontSize: 12, fontWeight: "600", color: on ? "#fff" : colors.forest }}>{k.label}</T>
             </Pressable>
           );
         })}
@@ -315,10 +318,10 @@ function Planner({
         <View style={styles.chosen}>
           <Footprints size={20} color={colors.forest} />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <T style={{ fontWeight: "700" }} numberOfLines={1}>
+            <T style={{ fontWeight: "600" }} numberOfLines={1}>
               {parcel.local_name || parcel.agroid}
             </T>
-            <T style={{ fontSize: 12, fontWeight: "700", color: colors.muted }} numberOfLines={1}>
+            <T style={{ fontSize: 12, fontWeight: "600", color: colors.muted }} numberOfLines={1}>
               {parcel.operator_name || parcel.agroid}
             </T>
           </View>
@@ -338,10 +341,10 @@ function Planner({
           />
           {found.map((p) => (
             <Pressable key={p.id} onPress={() => setParcel(p)} accessibilityRole="button" style={styles.found}>
-              <T style={{ fontWeight: "700", flex: 1 }} numberOfLines={1}>
+              <T style={{ fontWeight: "600", flex: 1 }} numberOfLines={1}>
                 {p.local_name || p.agroid}
               </T>
-              <T style={{ fontSize: 12, fontWeight: "700", color: colors.muted }} numberOfLines={1}>
+              <T style={{ fontSize: 12, fontWeight: "600", color: colors.muted }} numberOfLines={1}>
                 {p.operator_name}
               </T>
             </Pressable>
@@ -353,13 +356,13 @@ function Planner({
       <View style={styles.hours}>
         {HOURS.map((h) => (
           <Pressable key={h} onPress={() => setHour(h)} accessibilityRole="button" accessibilityState={{ selected: hour === h }} style={[styles.hour, hour === h && { backgroundColor: colors.forest }]}>
-            <T style={{ fontWeight: "700", color: hour === h ? "#fff" : colors.ink }}>{`${String(h).padStart(2, "0")}:00`}</T>
+            <T style={{ fontWeight: "600", color: hour === h ? "#fff" : colors.ink }}>{`${String(h).padStart(2, "0")}:00`}</T>
           </Pressable>
         ))}
       </View>
       <Pressable onPress={() => setRemind(!remind)} accessibilityRole="switch" accessibilityState={{ checked: remind }} style={styles.switchRow}>
         <Bell size={20} color={colors.leaf} />
-        <T style={{ flex: 1, fontWeight: "700" }}>Me rappeler 1 h avant</T>
+        <T style={{ flex: 1, fontWeight: "600" }}>Me rappeler 1 h avant</T>
         <View style={[styles.switch, { backgroundColor: remind ? colors.leaf : colors.lineStrong }]}>
           <View style={[styles.knob, { left: remind ? 24 : 4 }]} />
         </View>
@@ -402,11 +405,11 @@ function ItemSheet({
   }
   return (
     <View style={{ gap: 12 }}>
-      <T style={{ fontSize: 20, fontWeight: "700" }}>{item.title}</T>
-      <T style={{ fontWeight: "700", color: colors.muted }}>
+      <T style={{ fontSize: 20, fontWeight: "600" }}>{item.title}</T>
+      <T style={{ fontWeight: "600", color: colors.muted }}>
         {new Date(item.starts_at).toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}
       </T>
-      {item.producer?.name ? <Panel style={{ paddingVertical: 10 }}><T style={{ fontWeight: "700" }}>{String(item.producer.name)}</T></Panel> : null}
+      {item.producer?.name ? <Panel style={{ paddingVertical: 10 }}><T style={{ fontWeight: "600" }}>{String(item.producer.name)}</T></Panel> : null}
       {error ? <Alert>{error}</Alert> : null}
       {item.parcel ? <Button label="Ouvrir la parcelle" variant="secondary" onPress={() => onOpenParcel(String(item.parcel?.id))} /> : null}
       {planned ? (

@@ -9,6 +9,9 @@ import { useState } from "react";
 import { Pressable, StyleSheet, TextInput, type TextInputProps, View } from "react-native";
 
 import { T } from "@/components/ui";
+
+/** Icône Lucide ou illustration (cultures) : mêmes propriétés. */
+export type IconLike = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 import { colors, fonts, shadow } from "@/theme";
 
 /** Étiquette d'un groupe de choix. */
@@ -94,7 +97,7 @@ export function ChipPick<V extends string>({
   );
 }
 
-export type TileOption<V extends string> = readonly [V, string, LucideIcon];
+export type TileOption<V extends string> = readonly [V, string, IconLike];
 
 /** Tuiles à icône sur une grille (`columns` par ligne). */
 export function TilePick<V extends string>({
@@ -105,6 +108,7 @@ export function TilePick<V extends string>({
   columns = 3,
   height = 76,
   check,
+  iconSize = 24,
 }: {
   options: readonly TileOption<V>[];
   value: V | V[] | "";
@@ -114,6 +118,8 @@ export function TilePick<V extends string>({
   height?: number;
   /** Coche en coin quand la tuile est choisie (choix multiples). */
   check?: boolean;
+  /** Taille de l'icône (plus grande pour les illustrations de cultures). */
+  iconSize?: number;
 }) {
   const multi = Array.isArray(value);
   const on = (v: V) => (multi ? (value as V[]).includes(v) : value === v);
@@ -135,13 +141,13 @@ export function TilePick<V extends string>({
               pressed && { opacity: 0.85 },
             ]}
           >
-            <Icon size={24} color={sel ? "#fff" : colors.forest} strokeWidth={1.9} />
-            <T style={[styles.tileText, sel && { color: "#fff" }]} numberOfLines={2}>
+            <Icon size={iconSize} color={colors.forest} strokeWidth={1.9} />
+            <T style={[styles.tileText, sel && { color: colors.forest }]} numberOfLines={2}>
               {text}
             </T>
             {check && sel ? (
               <View style={styles.tick}>
-                <Check size={12} color={colors.night} strokeWidth={3} />
+                <Check size={12} color="#fff" strokeWidth={3} />
               </View>
             ) : null}
           </Pressable>
@@ -152,7 +158,7 @@ export function TilePick<V extends string>({
 }
 
 /** Tuiles grisées « bientôt » (cultures pas encore suivies). */
-export function SoonTiles({ items }: { items: readonly (readonly [string, LucideIcon])[] }) {
+export function SoonTiles({ items, iconSize = 22 }: { items: readonly (readonly [string, IconLike])[]; iconSize?: number }) {
   return (
     <View style={{ gap: 8 }}>
       <View style={styles.labelRow}>
@@ -162,7 +168,9 @@ export function SoonTiles({ items }: { items: readonly (readonly [string, Lucide
       <View style={styles.grid}>
         {items.map(([text, Icon]) => (
           <View key={text} style={[styles.soon]} accessibilityLabel={`${text} : bientôt`} aria-disabled>
-            <Icon size={22} color="#8A9AA6" strokeWidth={1.8} />
+            <View style={{ opacity: 0.45 }}>
+              <Icon size={iconSize} color="#8A9AA6" strokeWidth={1.8} />
+            </View>
             <T style={styles.soonText} numberOfLines={2}>
               {text}
             </T>
@@ -196,7 +204,7 @@ export function RowCard({ children, style }: { children: React.ReactNode; style?
 
 const styles = StyleSheet.create({
   labelRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
-  label: { fontSize: 15, fontWeight: "700", color: colors.ink },
+  label: { fontSize: 16, fontWeight: "600", color: colors.ink },
   field: {
     minHeight: 60,
     borderRadius: 20,
@@ -211,7 +219,7 @@ const styles = StyleSheet.create({
     ...shadow.card,
   },
   fieldFocus: { borderColor: colors.leaf },
-  fieldLabel: { fontSize: 12, fontWeight: "700", color: colors.muted },
+  fieldLabel: { fontSize: 13, fontWeight: "500", color: colors.muted },
   fieldInput: {
     fontSize: 17,
     fontFamily: fonts.bold,
@@ -232,7 +240,7 @@ const styles = StyleSheet.create({
     ...shadow.card,
   },
   chipOn: { backgroundColor: colors.forest },
-  chipText: { fontSize: 15, fontWeight: "700", color: colors.ink },
+  chipText: { fontSize: 15, fontWeight: "500", color: colors.ink },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   tile: {
     flexGrow: 1,
@@ -242,10 +250,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
     paddingHorizontal: 6,
+    borderWidth: 2,
+    borderColor: "transparent",
     ...shadow.card,
   },
-  tileOn: { backgroundColor: colors.forest },
-  tileText: { fontSize: 13, fontWeight: "700", color: colors.ink, textAlign: "center" },
+  // Choisie : fond vert clair et bord vert (les illustrations restent lisibles).
+  tileOn: { backgroundColor: colors.brand50, borderColor: colors.forest },
+  tileText: { fontSize: 14, fontWeight: "500", color: colors.ink, textAlign: "center" },
   tick: {
     position: "absolute",
     top: 8,
@@ -253,14 +264,14 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: colors.gold,
+    backgroundColor: colors.forest,
     alignItems: "center",
     justifyContent: "center",
   },
   soon: {
     flexGrow: 1,
     width: "22%",
-    height: 70,
+    height: 84,
     borderRadius: 18,
     backgroundColor: "#EDF1EE",
     alignItems: "center",
@@ -268,7 +279,7 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 4,
   },
-  soonText: { fontSize: 11, fontWeight: "700", color: "#8A9AA6", textAlign: "center", lineHeight: 13 },
+  soonText: { fontSize: 12, fontWeight: "500", color: "#8A9AA6", textAlign: "center", lineHeight: 14 },
   switch: { width: 54, height: 34, borderRadius: 999 },
   knob: { position: "absolute", top: 5, width: 24, height: 24, borderRadius: 12, backgroundColor: "#fff" },
   row: {

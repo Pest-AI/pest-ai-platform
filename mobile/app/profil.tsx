@@ -1,11 +1,11 @@
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
-import type { LucideIcon } from "lucide-react-native";
-import { ChevronLeft, ChevronRight, LayoutGrid, Lock, LogOut, MessageCircle, Phone, QrCode, Users } from "lucide-react-native";
+import { ChevronRight, LogOut } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { RoundButton } from "@/components/agent-ui";
+import { HeroCard, PageHeader } from "@/components/producer-ui";
+import { FieldArt, type FieldArtKind } from "@/components/home-art";
 import { T } from "@/components/ui";
 import { api } from "@/lib/client";
 import { confirmLogout } from "@/lib/confirm";
@@ -15,7 +15,7 @@ import { initials } from "@/lib/pin";
 import { LANG_LABEL, type ProducerLang, producerLang, setProducerLang } from "@/lib/producer-lang";
 import type { components } from "@/lib/schema";
 import { useSession } from "@/lib/session";
-import { colors, shadow } from "@/theme";
+import { colors, shadow, radius } from "@/theme";
 
 type ContactOrg = components["schemas"]["ContactOrg"];
 
@@ -52,9 +52,9 @@ export default function ProfileScreen() {
   const coop = orgs?.[0];
   const others = me.memberships.length > 0;
 
-  const rows: { Icon: LucideIcon; label: string; value?: string; pill?: string; onPress: () => void; hidden?: boolean }[] = [
+  const rows: { art: FieldArtKind; label: string; value?: string; pill?: string; onPress: () => void; hidden?: boolean }[] = [
     {
-      Icon: MessageCircle,
+      art: "language",
       label: "Langue",
       pill: LANG_LABEL[lang],
       onPress: () => {
@@ -63,36 +63,34 @@ export default function ProfileScreen() {
         void setProducerLang(api, next);
       },
     },
-    { Icon: Lock, label: me.has_pin ? "Mon code PIN" : "Choisir mon code PIN", onPress: () => router.push({ pathname: "/code-pin", params: { from: "espaces" } }) },
+    { art: "shield", label: me.has_pin ? "Mon code PIN" : "Choisir mon code PIN", onPress: () => router.push({ pathname: "/code-pin", params: { from: "espaces" } }) },
     {
-      Icon: Phone,
+      art: "farmer",
       label: "Mon agent",
       value: agent ? agent.name.split(" ")[0] : orgs ? "Aucun pour l'instant" : "…",
       onPress: () => agent?.phone && void Linking.openURL(`tel:${agent.phone}`),
     },
-    { Icon: Users, label: "Ma coopérative", value: coop?.name ?? (orgs ? "—" : "…"), onPress: () => undefined },
-    { Icon: QrCode, label: "Ma carte AgroID", onPress: () => router.push("/ma-carte") },
-    { Icon: LayoutGrid, label: "Changer d'espace", onPress: () => router.push("/espaces"), hidden: !others },
+    { art: "units", label: "Ma coopérative", value: coop?.name ?? (orgs ? "—" : "…"), onPress: () => undefined },
+    { art: "idcard", label: "Ma carte AgroID", onPress: () => router.push("/ma-carte") },
+    { art: "place", label: "Changer d'espace", onPress: () => router.push("/espaces"), hidden: !others },
   ];
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: insets.bottom + 28 }}>
-      <View style={[styles.band, { paddingTop: insets.top + 14 }]}>
-        <View style={[formColumn, { alignItems: "center", gap: 6 }]}>
-          <View style={{ alignSelf: "flex-start" }}>
-            <RoundButton Icon={ChevronLeft} label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
-          </View>
+      <PageHeader title="Mon profil" right={null} />
+      <View style={[formColumn, { paddingHorizontal: 18 }]}>
+        <HeroCard style={{ alignItems: "center", gap: 6 }}>
           <View style={styles.avatar}>
-            <T style={{ fontSize: 34, fontWeight: "700", color: colors.night }}>{initials(me.first_name, me.last_name)}</T>
+            <T style={{ fontSize: 34, fontWeight: "500", color: colors.night }}>{initials(me.first_name, me.last_name)}</T>
           </View>
-          <T style={{ color: "#fff", fontSize: 24, fontWeight: "700", marginTop: 8 }} accessibilityRole="header">
+          <T style={{ color: "#fff", fontSize: 24, fontWeight: "500", marginTop: 8 }} accessibilityRole="header">
             {`${me.first_name} ${me.last_name}`.trim()}
           </T>
-          <T style={{ color: colors.onForestMuted, fontSize: 15, fontWeight: "700" }}>{pretty(me.phone_number)}</T>
-        </View>
+          <T style={{ color: colors.onForestMuted, fontSize: 15 }}>{pretty(me.phone_number)}</T>
+        </HeroCard>
       </View>
 
-      <View style={[formColumn, { paddingHorizontal: 18, marginTop: -26, gap: 14 }]}>
+      <View style={[formColumn, { paddingHorizontal: 18, marginTop: 14, gap: 14 }]}>
         <View style={styles.list}>
           {rows
             .filter((r) => !r.hidden)
@@ -105,15 +103,15 @@ export default function ProfileScreen() {
                 style={({ pressed }) => [styles.row, i > 0 && styles.sep, pressed && { opacity: 0.75 }]}
               >
                 <View style={styles.icon}>
-                  <r.Icon size={22} color={colors.forest} strokeWidth={2} />
+                  <FieldArt kind={r.art} size={30} />
                 </View>
-                <T style={{ flex: 1, fontSize: 16, fontWeight: "700" }}>{r.label}</T>
+                <T style={{ flex: 1, fontSize: 16, fontWeight: "500" }}>{r.label}</T>
                 {r.pill ? (
                   <View style={styles.pill}>
-                    <T style={{ color: "#fff", fontWeight: "700" }}>{r.pill}</T>
+                    <T style={{ color: "#fff", fontWeight: "500" }}>{r.pill}</T>
                   </View>
                 ) : r.value ? (
-                  <T style={{ color: colors.muted, fontWeight: "700", maxWidth: 140 }} numberOfLines={1}>
+                  <T style={{ color: colors.muted, fontWeight: "500", maxWidth: 140 }} numberOfLines={1}>
                     {r.value}
                   </T>
                 ) : null}
@@ -126,7 +124,7 @@ export default function ProfileScreen() {
           <View style={[styles.icon, { backgroundColor: colors.dangerBg }]}>
             <LogOut size={20} color={colors.danger} />
           </View>
-          <T style={{ fontSize: 16, fontWeight: "700", color: colors.danger }}>Se déconnecter</T>
+          <T style={{ fontSize: 16, fontWeight: "500", color: colors.danger }}>Se déconnecter</T>
         </Pressable>
       </View>
     </ScrollView>
@@ -134,7 +132,7 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  band: { backgroundColor: colors.forest, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, paddingHorizontal: 20, paddingBottom: 48 },
+  band: { backgroundColor: colors.forest, borderBottomLeftRadius: radius.xxl, borderBottomRightRadius: radius.xxl, paddingHorizontal: 20, paddingBottom: 48 },
   avatar: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center", borderWidth: 6, borderColor: "rgba(232,170,23,0.3)" },
   list: { backgroundColor: colors.canvas, borderRadius: 28, paddingHorizontal: 14, ...shadow.card },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 72 },

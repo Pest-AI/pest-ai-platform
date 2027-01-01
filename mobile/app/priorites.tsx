@@ -127,8 +127,8 @@ export default function PrioritiesScreen() {
                 ] as const
               ).map(([k, label, c]) => (
                 <View key={k} style={styles.count} accessible accessibilityLabel={`${label} : ${counts[k] ?? 0}`}>
-                  <T style={{ fontSize: 22, fontWeight: "700", color: c }}>{counts[k] ?? 0}</T>
-                  <T style={{ fontSize: 12, fontWeight: "700", color: colors.onForestMuted }}>{label}</T>
+                  <T style={{ fontSize: 22, fontWeight: "600", color: c }}>{counts[k] ?? 0}</T>
+                  <T style={{ fontSize: 12, fontWeight: "600", color: colors.onForestMuted }}>{label}</T>
                 </View>
               ))}
             </View>
@@ -141,7 +141,7 @@ export default function PrioritiesScreen() {
           {rows && rows.length === 0 ? (
             <Panel style={{ alignItems: "center", gap: 6, paddingVertical: 24 }}>
               <Check size={28} color={colors.leaf} />
-              <T style={{ fontWeight: "700" }}>Rien d&apos;urgent aujourd&apos;hui.</T>
+              <T style={{ fontWeight: "600" }}>Rien d&apos;urgent aujourd&apos;hui.</T>
             </Panel>
           ) : null}
           {(rows ?? []).map((r) => {
@@ -160,15 +160,15 @@ export default function PrioritiesScreen() {
                   <IconBox Icon={Icon} tone={L.tone} size={46} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                      <T style={{ fontSize: 16, fontWeight: "700", flexShrink: 1 }} numberOfLines={1}>
+                      <T style={{ fontSize: 16, fontWeight: "600", flexShrink: 1 }} numberOfLines={1}>
                         {r.producer_name || r.parcel?.local_name || "Parcelle"}
                       </T>
-                      <T style={{ fontSize: 11, fontWeight: "700", color: L.color }}>{r.level_label}</T>
+                      <T style={{ fontSize: 11, fontWeight: "600", color: L.color }}>{r.level_label}</T>
                     </View>
-                    <T style={{ fontSize: 13, fontWeight: "700", color: colors.muted }} numberOfLines={2}>
+                    <T style={{ fontSize: 13, fontWeight: "600", color: colors.muted }} numberOfLines={2}>
                       {[r.reason, where].filter(Boolean).join(" · ")}
                     </T>
-                    {r.planned ? <T style={{ fontSize: 12, fontWeight: "700", color: colors.info }}>Déjà à l&apos;agenda</T> : null}
+                    {r.planned ? <T style={{ fontSize: 12, fontWeight: "600", color: colors.info }}>Déjà à l&apos;agenda</T> : null}
                   </View>
                 </Pressable>
                 {r.parcel ? (
@@ -194,16 +194,16 @@ export default function PrioritiesScreen() {
 
       <View style={[styles.tour, { bottom: insets.bottom + 12 }]}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <T style={{ color: "#fff", fontSize: 15, fontWeight: "700" }} numberOfLines={1}>
+          <T style={{ color: "#fff", fontSize: 15, fontWeight: "600" }} numberOfLines={1}>
             Ma tournée · {tour.count} visite{tour.count > 1 ? "s" : ""}
           </T>
-          <T style={{ color: "#A7B7C4", fontSize: 13, fontWeight: "700" }} numberOfLines={1}>
+          <T style={{ color: colors.onForestMuted, fontSize: 13, fontWeight: "600" }} numberOfLines={1}>
             {tour.meters ? `${formatDistance(Math.round(tour.meters * 1.3))} environ · ordre le plus court` : fix ? "Choisissez les visites" : "Touchez « Ma position » pour l'ordre de passage"}
           </T>
         </View>
         {!fix ? (
           <Pressable onPress={locate} accessibilityRole="button" style={styles.locate}>
-            <T style={{ color: "#fff", fontWeight: "700", fontSize: 13 }}>Ma position</T>
+            <T style={{ color: "#fff", fontWeight: "600", fontSize: 13 }}>Ma position</T>
           </Pressable>
         ) : null}
         <Pressable
@@ -213,7 +213,7 @@ export default function PrioritiesScreen() {
           style={[styles.go, !url && { opacity: 0.5 }]}
         >
           <Navigation size={18} color={colors.night} />
-          <T style={{ color: colors.night, fontWeight: "700", fontSize: 15 }}>Démarrer</T>
+          <T style={{ color: colors.night, fontWeight: "600", fontSize: 15 }}>Démarrer</T>
         </Pressable>
       </View>
     </View>
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
   count: { flex: 1, borderRadius: radius.lg, backgroundColor: "rgba(255,255,255,0.1)", paddingVertical: 8, paddingHorizontal: 12 },
   row: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.canvas, borderRadius: radius.lg, padding: 12, ...shadow.card },
   pick: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
-  tour: { position: "absolute", left: 12, right: 12, height: 70, borderRadius: 24, backgroundColor: colors.night, flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 18, paddingRight: 8 },
+  tour: { position: "absolute", left: 12, right: 12, height: 70, borderRadius: 24, backgroundColor: colors.forest, flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 18, paddingRight: 8 },
   locate: { height: 40, paddingHorizontal: 12, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.12)", justifyContent: "center" },
   go: { height: 52, paddingHorizontal: 16, borderRadius: 18, backgroundColor: colors.gold, flexDirection: "row", alignItems: "center", gap: 6 },
 });

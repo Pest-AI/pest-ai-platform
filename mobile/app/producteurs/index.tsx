@@ -1,22 +1,23 @@
 import * as Linking from "expo-linking";
 import { Redirect, useRouter } from "expo-router";
-import { ChevronRight, MapPin, MessageSquareText, Phone, ScanLine, Search, UserPlus, UsersRound } from "lucide-react-native";
+import { ChevronRight, MapPin, MessageSquareText, Phone, ScanLine, Search, UserPlus, UsersRound, X } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { BandTitle, GreenBand, Initials, RoundButton } from "@/components/agent-ui";
+import { Initials } from "@/components/agent-ui";
 import { isAlert, kindOf } from "@/components/priority-kind";
-import { Alert, Button, Input, T, initialsOf } from "@/components/ui";
+import { Alert, Button, T, initialsOf } from "@/components/ui";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
 import { formatPhone } from "@/lib/phone";
-import { pageColumn, useLayout } from "@/lib/layout";
+import { pageColumn, NAV_CLEARANCE } from "@/lib/layout";
 import { type Priority, targetPath } from "@/lib/round";
 import { useSession } from "@/lib/session";
 import { useTodayRound } from "@/lib/use-round";
 import type { Organization, Paginated, Producer, WorkspaceContext } from "@/lib/types";
-import { colors, radius, shadow } from "@/theme";
+import { colors, fonts, shadow } from "@/theme";
+import { StatusLight } from "@/lib/status-bar";
 
 type Filter = "all" | "tour" | "alerts";
 
@@ -38,7 +39,6 @@ function byProducer(rows: Priority[]): Priority[] {
 export default function ProducersScreen() {
   const { status, me, workspace, expire } = useSession();
   const router = useRouter();
-  const layout = useLayout();
   const insets = useSafeAreaInsets();
   const [org, setOrg] = useState<Organization | null>(null);
   const [canView, setCanView] = useState<boolean | null>(null);
@@ -136,37 +136,51 @@ export default function ProducersScreen() {
 
   const header = (
     <View>
-      <GreenBand bottom={48}>
-        <View style={[pageColumn, { width: "100%" }]}>
-          <BandTitle
-            title="Producteurs"
-            subtitle={org?.short_name || org?.name || membership?.organization_name || undefined}
-            right={
-              <View style={{ flexDirection: "row", gap: 8 }}>
-                <RoundButton Icon={ScanLine} label="Scanner une carte AgroID" onPress={() => router.push("/scanner")} />
-                {canCreate ? <RoundButton Icon={UserPlus} label="Enrôler un producteur" gold onPress={() => router.push("/producteurs/nouveau")} /> : null}
-              </View>
-            }
-          />
-        </View>
-      </GreenBand>
-
-      <View style={[pageColumn, { paddingHorizontal: layout.rail ? 24 : 20, marginTop: -28 }]}>
-        {canView ? (
-          <View style={styles.search}>
-            <Input
-              icon={<Search size={20} color={colors.muted} />}
-              placeholder="Nom, village, téléphone, n° d'adhérent"
-              value={query}
-              onChangeText={onSearch}
-              accessibilityLabel="Rechercher un producteur"
-              returnKeyType="search"
-              autoCorrect={false}
-              end={!loading || count ? <T style={styles.count}>{count}</T> : undefined}
-            />
+      <View style={[styles.hero, { paddingTop: insets.top + 18 }]}>
+        <StatusLight />
+        <View style={[pageColumn, { width: "100%", paddingHorizontal: 20, gap: 18 }]}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T style={styles.title} accessibilityRole="header">
+                Producteurs
+              </T>
+              <T style={styles.subtitle} numberOfLines={1}>
+                {[org?.short_name || org?.name || membership?.organization_name, canView ? `${count} enrôlé${count > 1 ? "s" : ""}` : null].filter(Boolean).join(" · ")}
+              </T>
+            </View>
+            <Pressable onPress={() => router.push("/scanner")} accessibilityRole="button" accessibilityLabel="Scanner un QR code AgroID" style={styles.heroBtn}>
+              <ScanLine size={22} color="#fff" strokeWidth={1.9} />
+            </Pressable>
+            {canCreate ? (
+              <Pressable onPress={() => router.push("/producteurs/nouveau")} accessibilityRole="button" accessibilityLabel="Enrôler un producteur" style={[styles.heroBtn, { backgroundColor: colors.gold }]}>
+                <UserPlus size={22} color={colors.night} strokeWidth={2} />
+              </Pressable>
+            ) : null}
           </View>
-        ) : null}
+          {canView ? (
+            <View style={styles.search}>
+              <Search size={21} color={colors.onForestMuted} strokeWidth={1.8} />
+              <TextInput
+                style={styles.searchInput}
+                placeholder="Nom, village, téléphone, n° d'adhérent"
+                placeholderTextColor={colors.onForestMuted}
+                value={query}
+                onChangeText={onSearch}
+                accessibilityLabel="Rechercher un producteur"
+                returnKeyType="search"
+                autoCorrect={false}
+              />
+              {query ? (
+                <Pressable onPress={() => onSearch("")} accessibilityRole="button" accessibilityLabel="Effacer" hitSlop={8}>
+                  <X size={18} color={colors.onForestMuted} />
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+      </View>
 
+      <View style={[pageColumn, { paddingHorizontal: 20, marginTop: -24 }]}>
         {canView ? (
           <View style={styles.chips} accessibilityRole="tablist">
             {(
@@ -177,6 +191,7 @@ export default function ProducersScreen() {
               ] as const
             ).map(([key, label, n]) => {
               const on = filter === key;
+              const alert = key === "alerts" && n > 0;
               return (
                 <Pressable
                   key={key}
@@ -184,9 +199,12 @@ export default function ProducersScreen() {
                   accessibilityRole="tab"
                   accessibilityState={{ selected: on }}
                   accessibilityLabel={`${label} : ${n}`}
-                  style={[styles.chip, on && styles.chipOn, key === "alerts" && !on && n > 0 && { borderColor: colors.danger }]}
+                  style={[styles.chip, on && styles.chipOn]}
                 >
-                  <T style={{ fontSize: 14, fontWeight: "600", color: on ? "#fff" : key === "alerts" && n > 0 ? colors.danger : colors.ink }}>{`${label} · ${n}`}</T>
+                  <T style={{ fontSize: 15, fontWeight: "600", color: on ? "#fff" : alert ? colors.danger : colors.ink }}>{label}</T>
+                  <View style={[styles.chipCount, on && { backgroundColor: "rgba(255,255,255,0.2)" }, alert && !on && { backgroundColor: colors.dangerBg }]}>
+                    <T style={{ fontSize: 13, fontWeight: "600", color: on ? "#fff" : alert ? colors.danger : colors.muted }}>{n}</T>
+                  </View>
                 </Pressable>
               );
             })}
@@ -210,18 +228,15 @@ export default function ProducersScreen() {
 
   return (
     <FlatList
-      key={`colonnes-${layout.columns}`}
-      numColumns={layout.columns}
-      columnWrapperStyle={layout.columns > 1 ? { gap: 12, paddingHorizontal: 24, ...pageColumn } : undefined}
       style={{ flex: 1, backgroundColor: colors.surface }}
       data={(canView ? (filter === "all" ? items : picked) : []) as (Producer | Priority)[]}
       keyExtractor={(p) => p.id}
       ListHeaderComponent={header}
-      contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
+      contentContainerStyle={{ paddingBottom: insets.bottom + NAV_CLEARANCE }}
       refreshControl={<RefreshControl refreshing={loading && items.length > 0} onRefresh={() => load()} tintColor={colors.forest} />}
       onEndReached={more}
       onEndReachedThreshold={0.4}
-      ItemSeparatorComponent={() => <View style={{ height: layout.columns > 1 ? 12 : 8 }} />}
+      ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
       ListHeaderComponentStyle={{ marginBottom: 14 }}
       renderItem={({ item }) => {
         if (filter !== "all") {
@@ -269,14 +284,13 @@ export default function ProducersScreen() {
           accessibilityLabel={`${p.first_name} ${p.last_name}`}
           style={({ pressed }) => [
             styles.row,
-            layout.columns > 1 && { flex: 1, marginHorizontal: 0, maxWidth: `${100 / layout.columns}%` },
             pressed && { backgroundColor: colors.subtle },
           ]}
         >
-          <Initials text={initialsOf(p.first_name, p.last_name)} seed={p.id} size={46} />
+          <Initials text={initialsOf(p.first_name, p.last_name)} seed={p.id} size={52} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <T style={{ fontSize: 16, fontWeight: "600", flexShrink: 1 }} numberOfLines={1}>
+              <T style={{ fontSize: 17, fontWeight: "600", flexShrink: 1 }} numberOfLines={1}>
                 {p.first_name} {p.last_name}
               </T>
               {p.sms_consent ? <MessageSquareText size={15} color={colors.leaf} strokeWidth={2.2} accessibilityLabel="Accepte les SMS" /> : null}
@@ -290,11 +304,16 @@ export default function ProducersScreen() {
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 }}>
               <MapPin size={13} color={colors.muted} />
-              <T style={{ fontSize: 13, color: colors.muted, flexShrink: 1 }} numberOfLines={1}>
+              <T style={{ fontSize: 14, color: colors.muted, flexShrink: 1 }} numberOfLines={1}>
                 {p.locality_text || "Village non renseigné"}
-                {p.assignment?.membership_number ? ` · ${p.assignment.membership_number}` : ""}
+                {p.assignment?.membership_number ? ` · n° ${p.assignment.membership_number}` : ""}
               </T>
             </View>
+            {p.producer_code ? (
+              <T mono style={{ fontSize: 12, color: colors.forest, marginTop: 3 }} numberOfLines={1}>
+                {p.producer_code}
+              </T>
+            ) : null}
           </View>
           {p.phone_number ? (
             <Pressable
@@ -340,39 +359,19 @@ export default function ProducersScreen() {
 }
 
 const styles = StyleSheet.create({
-  search: { borderRadius: radius.lg, ...shadow.card, shadowOpacity: 0.12, shadowRadius: 14 },
-  count: { fontSize: 15, fontWeight: "700", paddingRight: 16, color: colors.ink },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 14 },
-  chip: { minHeight: 44, justifyContent: "center", paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.canvas },
-  chipOn: { backgroundColor: colors.forest, borderColor: colors.forest },
-  kind: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },
+  hero: { backgroundColor: colors.forest, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, paddingBottom: 48 },
+  title: { color: "#fff", fontSize: 28, fontWeight: "600" },
+  subtitle: { color: colors.onForestMuted, fontSize: 15, marginTop: 2 },
+  heroBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" },
+  search: { flexDirection: "row", alignItems: "center", gap: 10, height: 56, borderRadius: 28, backgroundColor: "rgba(255,255,255,0.08)", borderWidth: 1, borderColor: "rgba(255,255,255,0.3)", paddingHorizontal: 18 },
+  searchInput: { flex: 1, minWidth: 0, color: "#fff", fontSize: 16, fontFamily: fonts.sans, outlineStyle: "none" } as object,
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: { minHeight: 46, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, borderRadius: 23, backgroundColor: colors.canvas, ...shadow.card },
+  chipOn: { backgroundColor: colors.forest },
+  chipCount: { minWidth: 26, height: 24, borderRadius: 12, paddingHorizontal: 7, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  kind: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
   tag: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, flexShrink: 1 },
-  row: {
-    marginHorizontal: 20,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: colors.canvas,
-    borderRadius: radius.lg,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: colors.line,
-  },
-  call: {
-    width: 46,
-    height: 46,
-    borderRadius: 21,
-    backgroundColor: colors.brand50,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  empty: {
-    marginHorizontal: 20,
-    alignItems: "center",
-    backgroundColor: colors.canvas,
-    borderRadius: radius.xl,
-    paddingVertical: 32,
-    paddingHorizontal: 20,
-  },
+  row: { marginHorizontal: 20, flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: colors.canvas, borderRadius: 24, paddingVertical: 14, paddingHorizontal: 14, ...shadow.card },
+  call: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
+  empty: { marginHorizontal: 20, alignItems: "center", backgroundColor: colors.canvas, borderRadius: 24, paddingVertical: 32, paddingHorizontal: 20, ...shadow.card },
 });

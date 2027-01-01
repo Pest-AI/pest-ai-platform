@@ -56,6 +56,8 @@ export async function checkStep(
         status: status as "done" | "skipped" | "undone",
         done_on: status === "done" && DATE.test(date) ? date : null,
         note: text(form, "note").slice(0, 500),
+        // L'état de la culture n'est exigé que depuis l'app terrain.
+        condition: "",
       },
     },
   );

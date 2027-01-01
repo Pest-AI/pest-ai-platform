@@ -3,11 +3,13 @@ from decimal import Decimal
 from drf_spectacular.utils import extend_schema_field, inline_serializer
 from rest_framework import serializers
 
-from apps.agriculture.models import Crop, SeasonType
+from apps.agriculture.models import Crop, CropVariety, SeasonType
 from apps.diagnostics.models import AgroZone
 from apps.itineraries.calendars import DELAY_CODES, DELAY_SEVERITIES
 from apps.itineraries.models import (
+    STEP_SIGNS,
     CheckStatus,
+    CropCondition,
     ItineraryStep,
     StepAnchor,
     StepKind,
@@ -176,10 +178,18 @@ class ItineraryOptionsSerializer(serializers.Serializer):
 # ── Suivi d'un cycle ─────────────────────────────────────────────────────
 
 
+class StepSignSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    label = serializers.CharField()
+
+
 class CheckRefSerializer(serializers.Serializer):
     status = serializers.CharField()
     done_on = serializers.DateField(allow_null=True)
     note = serializers.CharField()
+    condition = serializers.CharField(allow_blank=True, help_text="good, average, poor ou vide.")
+    condition_label = serializers.CharField(allow_blank=True)
+    signs = StepSignSerializer(many=True)
     by_name = serializers.CharField()
     source = serializers.CharField(help_text="field, web, ou cycle (date du cycle).")
     at = serializers.DateTimeField(allow_null=True)
@@ -255,6 +265,19 @@ class CheckWriteSerializer(serializers.Serializer):
     done_on = serializers.DateField(required=False, allow_null=True)
     note = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
     client_created_at = serializers.DateTimeField(required=False, allow_null=True)
+    condition = serializers.ChoiceField(
+        choices=CropCondition.choices,
+        required=False,
+        allow_blank=True,
+        default="",
+        help_text="État de la culture ; obligatoire pour fermer une étape depuis l'app terrain.",
+    )
+    signs = serializers.ListField(
+        child=serializers.ChoiceField(choices=list(STEP_SIGNS.items())),
+        required=False,
+        default=list,
+        max_length=len(STEP_SIGNS),
+    )
 
 
 class ChooseItinerarySerializer(serializers.Serializer):
@@ -329,6 +352,10 @@ class PackCycleStepSerializer(serializers.Serializer):
     note = serializers.CharField(
         allow_blank=True, help_text="Observation laissée à la validation de l'étape (lot 19C)."
     )
+    condition = serializers.CharField(
+        allow_blank=True, help_text="État de la culture noté à la fermeture (2027)."
+    )
+    signs = serializers.ListField(child=serializers.CharField(), help_text="Codes des signes vus.")
     declared = serializers.CharField(
         required=False,
         allow_blank=True,
@@ -359,6 +386,7 @@ class PackCycleSerializer(serializers.Serializer):
     operator = serializers.CharField()
     crop = serializers.CharField()
     status = serializers.CharField()
+    campaign = serializers.CharField(allow_blank=True, help_text="Nom de la campagne du cycle.")
     itinerary = serializers.UUIDField(allow_null=True)
     steps = PackCycleStepSerializer(many=True)
     commune = serializers.CharField()
@@ -535,9 +563,15 @@ class CycleCalendarSerializer(serializers.Serializer):
 # ── Rendements de référence et estimation (lot 6) ────────────────────────
 
 
+class ReferenceYieldVarietyRefSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+
+
 class ReferenceYieldSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     crop = ItinCropRefSerializer()
+    variety = ReferenceYieldVarietyRefSerializer(allow_null=True)
     zone = ItinZoneRefSerializer(allow_null=True)
     sector = serializers.CharField()
     season_type = serializers.CharField()
@@ -563,6 +597,7 @@ class ReferenceYieldSerializer(serializers.Serializer):
         return {
             "id": r.pk,
             "crop": _crop(r.crop),
+            "variety": {"id": r.variety.pk, "name": r.variety.name} if r.variety_id else None,
             "zone": _zone(r.zone),
             "sector": r.sector,
             "season_type": r.season_type,
@@ -584,6 +619,12 @@ class ReferenceYieldSerializer(serializers.Serializer):
 
 class ReferenceYieldWriteSerializer(serializers.Serializer):
     crop = serializers.SlugRelatedField(slug_field="code", queryset=Crop.objects.all())
+    variety = serializers.PrimaryKeyRelatedField(
+        queryset=CropVariety.objects.filter(is_active=True),
+        allow_null=True,
+        required=False,
+        help_text="Variété de la culture (vide : toutes les variétés).",
+    )
     zone = serializers.SlugRelatedField(
         slug_field="code", queryset=AgroZone.objects.all(), allow_null=True, required=False
     )
@@ -654,6 +695,19 @@ class CycleYieldSerializer(serializers.Serializer):
     )
     state_label = serializers.CharField()
     reference = YieldReferenceRefSerializer(allow_null=True)
+    basis = serializers.CharField(
+        help_text="Base du calcul : reference_variety, variety_sheet, reference_crop (ou vide)."
+    )
+    basis_label = serializers.CharField()
+    basis_low_t_ha = serializers.DecimalField(
+        max_digits=6, decimal_places=2, allow_null=True, coerce_to_string=False
+    )
+    basis_typical_t_ha = serializers.DecimalField(
+        max_digits=6, decimal_places=2, allow_null=True, coerce_to_string=False
+    )
+    basis_high_t_ha = serializers.DecimalField(
+        max_digits=6, decimal_places=2, allow_null=True, coerce_to_string=False
+    )
     water_regime_label = serializers.CharField()
     area_m2 = serializers.DecimalField(
         max_digits=14, decimal_places=2, allow_null=True, coerce_to_string=False

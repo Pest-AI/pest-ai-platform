@@ -1,26 +1,12 @@
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import type { LucideIcon } from "lucide-react-native";
-import {
-  Bug,
-  Check,
-  ChevronLeft,
-  Clock,
-  CircleDot,
-  Droplet,
-  Eye,
-  Leaf,
-  Package,
-  Shovel,
-  ShieldAlert,
-  Sprout,
-  Volume2,
-  Wheat,
-} from "lucide-react-native";
+import { Bug, Check, Clock, CircleDot, Droplet, Eye, Leaf, Package, Shovel, ShieldAlert, Sprout, Volume2, Wheat } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { RoundButton } from "@/components/agent-ui";
+import { CropArt, type CropArtKind } from "@/components/home-art";
+import { HeroCard, PageHeader } from "@/components/producer-ui";
 import { Alert, T } from "@/components/ui";
 import { canPlayAudio, useAdviceAudio } from "@/lib/advice-audio";
 import { ApiError, SessionExpiredError } from "@/lib/api";
@@ -35,9 +21,11 @@ import { type Task, stepDeclared, weekTasks } from "@/lib/producer-fields";
 import { type ProducerLang, producerLang } from "@/lib/producer-lang";
 import type { components } from "@/lib/schema";
 import { useSession } from "@/lib/session";
-import { colors, shadow } from "@/theme";
+import { colors, shadow, radius } from "@/theme";
 
 type AdviceList = components["schemas"]["AdviceList"];
+
+const CROP_ART = new Set<string>(["rice", "onion", "tomato", "maize", "chili", "cabbage", "potato", "okra", "sweet_potato"]);
 
 export const STEP_ICONS: Record<string, LucideIcon> = {
   land_preparation: Shovel,
@@ -172,18 +160,26 @@ export default function MyTasksScreen() {
     return (
       <View key={key} style={[styles.row, soft && styles.soft]}>
         <View style={[styles.icon, late && { backgroundColor: colors.dangerBg }, soft && { backgroundColor: "transparent" }]}>
-          {late ? <ShieldAlert size={22} color={colors.danger} /> : <Icon size={22} color={soft ? "#8A9AA6" : colors.forest} strokeWidth={2} />}
+          {CROP_ART.has(t.view.cycle.crop_code) ? (
+            <View style={soft ? { opacity: 0.45 } : undefined}>
+              <CropArt kind={t.view.cycle.crop_code as CropArtKind} size={36} />
+            </View>
+          ) : late ? (
+            <ShieldAlert size={22} color={colors.danger} />
+          ) : (
+            <Icon size={22} color={soft ? "#8A9AA6" : colors.forest} strokeWidth={2} />
+          )}
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <T style={[styles.title, soft && { color: "#8A9AA6" }, t.done && { textDecorationLine: "line-through", color: colors.muted }]} numberOfLines={2}>
             {t.step.title}
           </T>
-          <T style={{ fontSize: 13, fontWeight: "700", color: late ? colors.danger : colors.muted }} numberOfLines={1}>
+          <T style={{ fontSize: 13, fontWeight: "500", color: late ? colors.danger : colors.muted }} numberOfLines={1}>
             {[t.when, many ? t.view.cycle.crop : "", t.step.inputs].filter(Boolean).join(" · ")}
           </T>
-          {waiting ? <T style={{ fontSize: 13, fontWeight: "700", color: colors.warning }}>Fait · à confirmer par votre agent</T> : null}
+          {waiting ? <T style={{ fontSize: 13, fontWeight: "500", color: colors.warning }}>Fait · à confirmer par votre agent</T> : null}
           {decl.state === "rejected" ? (
-            <T style={{ fontSize: 13, fontWeight: "700", color: colors.danger }} numberOfLines={2}>
+            <T style={{ fontSize: 13, fontWeight: "500", color: colors.danger }} numberOfLines={2}>
               Pas confirmé{decl.note ? ` : ${decl.note}` : ""}
             </T>
           ) : null}
@@ -230,27 +226,22 @@ export default function MyTasksScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-        <View style={[styles.band, { paddingTop: insets.top + 14 }]}>
-          <View style={[formColumn, { gap: 16 }]}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-              <RoundButton Icon={ChevronLeft} label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
-              <T style={{ flex: 1, color: "#fff", fontSize: 22, fontWeight: "700" }} accessibilityRole="header">
-                Mes travaux
-              </T>
-            </View>
+        <PageHeader title="Mes travaux" />
+        <View style={[formColumn, { paddingHorizontal: 18 }]}>
+          <HeroCard style={{ gap: 16 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }} accessibilityLabel={`Cette semaine : ${done} sur ${total} faits`}>
-              <T style={{ color: "#fff", fontWeight: "700" }}>Cette semaine</T>
+              <T style={{ color: "#fff", fontWeight: "500" }}>Cette semaine</T>
               <View style={styles.bar}>
                 <View style={[styles.barFill, { width: `${total ? (done / total) * 100 : 0}%` }]} />
               </View>
-              <T style={{ color: colors.gold, fontWeight: "700" }}>
+              <T style={{ color: colors.gold, fontWeight: "500" }}>
                 {done}/{total}
               </T>
             </View>
-          </View>
+          </HeroCard>
         </View>
 
-        <View style={[formColumn, { paddingHorizontal: 18, marginTop: -24, gap: 10 }]}>
+        <View style={[formColumn, { paddingHorizontal: 18, marginTop: 16, gap: 10 }]}>
           {error || audio.error ? <Alert>{error ?? audio.error}</Alert> : null}
           {loading && !pack ? (
             <ActivityIndicator color={colors.forest} style={{ marginTop: 40 }} />
@@ -259,21 +250,21 @@ export default function MyTasksScreen() {
           ) : (
             <View style={[styles.row, { justifyContent: "center" }]}>
               <Check size={22} color={colors.success} />
-              <T style={{ fontWeight: "700", color: colors.success }}>Rien à faire cette semaine</T>
+              <T style={{ fontWeight: "500", color: colors.success }}>Rien à faire cette semaine</T>
             </View>
           )}
           {later.length ? (
             <>
-              <T style={{ fontSize: 15, fontWeight: "700", color: colors.muted, marginTop: 10 }}>Plus tard</T>
+              <T style={{ fontSize: 15, fontWeight: "500", color: colors.muted, marginTop: 10 }}>Plus tard</T>
               {later.map((t) => row(t, true))}
             </>
           ) : null}
           {week.some((t) => !t.view.cycle.editable) ? (
-            <T style={{ color: colors.muted, fontSize: 13, fontWeight: "700", textAlign: "center", marginTop: 6 }}>
+            <T style={{ color: colors.muted, fontSize: 13, fontWeight: "500", textAlign: "center", marginTop: 6 }}>
               Champ suivi par votre coopérative : cochez quand c&apos;est fait, votre agent confirme.
             </T>
           ) : null}
-          {!pack && !loading ? <T style={{ color: colors.muted, fontWeight: "700", textAlign: "center" }}>Ouvrez l&apos;app une fois avec le réseau pour voir vos travaux.</T> : null}
+          {!pack && !loading ? <T style={{ color: colors.muted, fontWeight: "500", textAlign: "center" }}>Ouvrez l&apos;app une fois avec le réseau pour voir vos travaux.</T> : null}
         </View>
       </ScrollView>
     </View>
@@ -281,13 +272,13 @@ export default function MyTasksScreen() {
 }
 
 const styles = StyleSheet.create({
-  band: { backgroundColor: colors.forest, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, paddingHorizontal: 20, paddingBottom: 46 },
+  band: { backgroundColor: colors.forest, borderBottomLeftRadius: radius.xxl, borderBottomRightRadius: radius.xxl, paddingHorizontal: 20, paddingBottom: 46 },
   bar: { flex: 1, height: 10, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.2)", overflow: "hidden" },
   barFill: { height: "100%", borderRadius: 999, backgroundColor: colors.gold },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 80, borderRadius: 24, backgroundColor: colors.canvas, paddingVertical: 10, paddingLeft: 12, paddingRight: 10, ...shadow.card },
   soft: { backgroundColor: "#EDF1EE", shadowOpacity: 0, elevation: 0, minHeight: 60 },
   icon: { width: 52, height: 52, borderRadius: 18, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
-  title: { fontSize: 17, fontWeight: "700" },
+  title: { fontSize: 17, fontWeight: "500" },
   speaker: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
   check: { width: 52, height: 52, borderRadius: 26, borderWidth: 3, borderColor: "#C9D6CF", alignItems: "center", justifyContent: "center" },
 });

@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Avatar, T, initialsOf } from "@/components/ui";
 import { confirmLogout } from "@/lib/confirm";
-import { pageColumn, useLayout } from "@/lib/layout";
+import { pageColumn } from "@/lib/layout";
 import { useSession } from "@/lib/session";
 import { colors, radius } from "@/theme";
 
@@ -15,10 +15,9 @@ export function SpaceHeader({ scopeName, title, subtitle, children }: { scopeNam
   const { me, signOut } = useSession();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const layout = useLayout();
   return (
-    <View style={[styles.top, { paddingTop: insets.top + (layout.rail ? 20 : 12) }]}>
-      <View style={[pageColumn, { gap: 14, paddingHorizontal: layout.rail ? 24 : 16 }]}>
+    <View style={[styles.top, { paddingTop: insets.top + 12 }]}>
+      <View style={[pageColumn, { gap: 14, paddingHorizontal: 16 }]}>
         <View style={styles.row}>
           <Pressable
             onPress={() => router.push("/espaces")}

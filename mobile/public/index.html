@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>PEST AI Terrain</title>
     <meta name="description" content="PEST AI OS sur le terrain : producteurs, parcelles et observations." />
-    <meta name="theme-color" content="#2F5A1E" />
+    <meta name="theme-color" content="#00623A" />
     <!-- Application installable (PWA) -->
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -31,11 +31,53 @@
         height: 100%;
         flex: 1;
       }
+      #boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background: #00623a;
+        overflow: hidden;
+      }
+      #boot-splash > svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      #boot-splash .core {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 176px;
+        height: 176px;
+        margin: -88px 0 0 -88px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #boot-splash .core svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      #boot-splash .core img {
+        position: relative;
+        margin-left: 8px;
+      }
     </style>
   </head>
 
   <body>
     <noscript>Activez JavaScript pour utiliser PEST AI Terrain.</noscript>
     <div id="root"></div>
+    <!-- Écran de lancement pendant le chargement (même dessin que components/launch-splash.tsx). -->
+    <div id="boot-splash" aria-hidden="true">
+      <svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice"><path d="M-135,752 L-135,395.6 A303.6,303.6 0 0 1 168.6,92 L221.4,92 A303.6,303.6 0 0 1 525,395.6 L525,448.4 A303.6,303.6 0 0 1 221.4,752 Z" fill="#086B41"/><path d="M-50,667 L-50,402.4 A225.4,225.4 0 0 1 175.4,177 L214.6,177 A225.4,225.4 0 0 1 440,402.4 L440,441.6 A225.4,225.4 0 0 1 214.6,667 Z" fill="#157750"/><path d="M25,592 L25,408.4 A156.4,156.4 0 0 1 181.4,252 L208.6,252 A156.4,156.4 0 0 1 365,408.4 L365,435.6 A156.4,156.4 0 0 1 208.6,592 Z" fill="#27875F"/></svg>
+      <div class="core">
+        <svg viewBox="0 0 250 250"><path d="M0,250 L0,115 A115,115 0 0 1 115,0 L135,0 A115,115 0 0 1 250,115 L250,135 A115,115 0 0 1 135,250 Z" fill="#fff"/></svg>
+        <img src="/splash-mark.png" alt="" width="96" height="106" />
+      </div>
+    </div>
   </body>
 </html>

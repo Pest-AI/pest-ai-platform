@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, LoaderCircle, Search, X } from "lucide-react";
+import { CalendarClock, Check, LoaderCircle, Ruler, Scale, Search, TriangleAlert, X } from "lucide-react";
 import { useActionState, useEffect, useState } from "react";
 
 import { AgroIdBadge } from "@/components/agroid-badge";
@@ -8,7 +8,9 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { components } from "@/lib/api/schema";
 import { PLANTING_METHODS, SEED_SOURCES } from "@/lib/agriculture";
+import { formatHa, formatKgFr, previewBody, UNKNOWN_VARIETY } from "@/lib/cycle-preview";
 import { formatArea } from "@/lib/parcels";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +18,49 @@ import { type FormState, createCycle } from "../../campagnes/actions";
 import { SELECT } from "../../campagnes/campaign-dialogs";
 
 type Crop = { code: string; name_fr: string; varieties: { id: string; name: string }[] };
+type Preview = components["schemas"]["CyclePreview"];
+
+const frDate = (iso: string | null | undefined) =>
+  iso ? new Date(`${iso}T00:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "—";
+
+/** ADR-0012 : prévisions avant d'enregistrer (date de récolte, surface libre, rendement). */
+function PreviewPanel({ preview, loading }: { preview: Preview | null; loading: boolean }) {
+  if (!preview && !loading) return null;
+  const exceeds = preview?.area.exceeds ?? false;
+  const row = (Icon: typeof Scale, title: string, sub: string, danger = false) => (
+    <div className="flex items-start gap-3">
+      <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg", danger ? "bg-danger-bg text-danger" : "bg-brand-50 text-brand-800")}>
+        <Icon className="size-4" aria-hidden />
+      </span>
+      <div className="min-w-0">
+        <p className={cn("text-[14px] font-semibold", danger && "text-danger")}>{title}</p>
+        <p className="text-[12.5px] text-muted">{sub}</p>
+      </div>
+    </div>
+  );
+  return (
+    <section aria-label="Prévisions" className={cn("space-y-3 rounded-xl border p-4", exceeds ? "border-danger" : "border-line")}>
+      <p className="flex items-center gap-2 text-[13px] font-medium">
+        Prévisions {loading ? <LoaderCircle className="size-3.5 animate-spin text-muted" aria-hidden /> : null}
+      </p>
+      {preview ? (
+        <>
+          {preview.area.capacity_m2 !== null
+            ? exceeds
+              ? row(TriangleAlert, `Surface dépassée : il reste ${formatHa(preview.area.free_m2 ?? 0)} libre`, "Réduisez la surface, ou cochez « Culture associée ».", true)
+              : row(Ruler, `Surface libre : ${formatHa(preview.area.free_m2 ?? 0)} sur ${formatHa(preview.area.capacity_m2)}`, `Ce cycle : ${formatHa(preview.area.cycle_m2 ?? 0)}`)
+            : null}
+          {preview.harvest_forecast.date
+            ? row(CalendarClock, `Récolte vers le ${frDate(preview.harvest_forecast.date)}`, `Entre le ${frDate(preview.harvest_forecast.date_from)} et le ${frDate(preview.harvest_forecast.date_to)} · ${preview.harvest_forecast.source_label}`)
+            : row(CalendarClock, "Date de récolte : pas encore calculable", "Indiquez la date de semis et la variété.")}
+          {preview.yield_estimate.estimate_kg
+            ? row(Scale, `Rendement prévu : ${formatKgFr(preview.yield_estimate.estimate_kg)}`, `${formatKgFr(preview.yield_estimate.low_kg)} à ${formatKgFr(preview.yield_estimate.high_kg)} · ${preview.yield_estimate.basis_label}`)
+            : row(Scale, "Rendement prévu : pas de référence", "Aucun rendement de référence pour cette culture, cette variété et cette zone.")}
+        </>
+      ) : null}
+    </section>
+  );
+}
 type Campaign = { id: string; name: string; crops: string[] };
 type ParcelHit = { id: string; agroid: string | null; local_name: string };
 type ParcelInfo = ParcelHit & {
@@ -121,7 +166,50 @@ export function CycleForm({
   const [crop, setCrop] = useState("");
   const [started, setStarted] = useState(false);
   const [campaign, setCampaign] = useState(defaultCampaign);
+  const [variety, setVariety] = useState("");
+  const [shared, setShared] = useState(false);
+  const [dates, setDates] = useState({ sowing: "", planned: "", harvest: "" });
+  const [area, setArea] = useState("");
+  const [unit, setUnit] = useState("");
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [previewing, setPreviewing] = useState(false);
   const varieties = crops.find((c) => c.code === crop)?.varieties ?? [];
+  const body = previewBody({
+    parcel: parcel?.id ?? "",
+    crop,
+    variety,
+    hasVarieties: varieties.length > 0,
+    unit,
+    campaign,
+    started,
+    sowing: dates.sowing,
+    planned: dates.planned,
+    harvest: dates.harvest,
+    area,
+    intercropped: shared,
+  });
+  const bodyKey = JSON.stringify(body);
+  useEffect(() => {
+    if (!parcel || !crop || workspace) return; // console : pas de prévisions
+    let alive = true;
+    const timer = setTimeout(async () => {
+      setPreviewing(true);
+      try {
+        const res = await fetch("/cycles/previsions", { method: "POST", headers: { "Content-Type": "application/json" }, body: bodyKey });
+        if (alive) setPreview(res.ok ? ((await res.json()) as Preview) : null);
+      } catch {
+        if (alive) setPreview(null);
+      } finally {
+        if (alive) setPreviewing(false);
+      }
+    }, 400);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [parcel, crop, workspace, bodyKey]);
+  const shownPreview = parcel && crop && !workspace ? preview : null;
+  const needsVariety = varieties.length > 0 && !variety;
   // Lot 22 : seules les spéculations de la campagne choisie (toutes si elle n'en a pas).
   const planned = campaigns.find((c) => c.id === campaign)?.crops ?? [];
   const offered = planned.length ? crops.filter((c) => planned.includes(c.code)) : crops;
@@ -153,7 +241,7 @@ export function CycleForm({
             <Label htmlFor="unit">
               Unité de culture <span className="font-normal text-muted">(facultatif)</span>
             </Label>
-            <select id="unit" name="cultivation_unit" defaultValue="" className={SELECT}>
+            <select id="unit" name="cultivation_unit" value={unit} onChange={(e) => setUnit(e.target.value)} className={SELECT}>
               <option value="">Toute la parcelle</option>
               {parcel.units.map((u) => (
                 <option key={u.id} value={u.id}>
@@ -180,7 +268,10 @@ export function CycleForm({
                   value={c.code}
                   required
                   checked={crop === c.code}
-                  onChange={() => setCrop(c.code)}
+                  onChange={() => {
+                    setCrop(c.code);
+                    setVariety("");
+                  }}
                   className="sr-only"
                 />
                 {c.name_fr}
@@ -190,17 +281,19 @@ export function CycleForm({
         </fieldset>
         {varieties.length > 0 ? (
           <div className="space-y-1.5">
-            <Label htmlFor="variety">
-              Variété <span className="font-normal text-muted">(facultatif)</span>
-            </Label>
-            <select id="variety" name="variety" defaultValue="" className={SELECT}>
-              <option value="">Non précisée</option>
+            <Label htmlFor="variety">Variété</Label>
+            <select id="variety" name="variety" required value={variety} onChange={(e) => setVariety(e.target.value)} className={SELECT}>
+              <option value="" disabled>
+                Choisir la variété…
+              </option>
               {varieties.map((v) => (
                 <option key={v.id} value={v.id}>
                   {v.name}
                 </option>
               ))}
+              <option value={UNKNOWN_VARIETY}>Locale / inconnue</option>
             </select>
+            <p className="text-[12px] text-muted">Elle sert à prévoir la date de récolte et le rendement.</p>
           </div>
         ) : null}
 
@@ -243,33 +336,43 @@ export function CycleForm({
         {started ? (
           <div className="space-y-1.5">
             <Label htmlFor="sowing">Date de semis</Label>
-            <Input id="sowing" name="sowing_date" type="date" />
+            <Input id="sowing" name="sowing_date" type="date" value={dates.sowing} onChange={(e) => setDates((d) => ({ ...d, sowing: e.target.value }))} />
           </div>
         ) : (
           <div className="space-y-1.5">
             <Label htmlFor="planned">
               Semis prévu <span className="font-normal text-muted">(facultatif)</span>
             </Label>
-            <Input id="planned" name="planned_sowing_date" type="date" />
+            <Input id="planned" name="planned_sowing_date" type="date" value={dates.planned} onChange={(e) => setDates((d) => ({ ...d, planned: e.target.value }))} />
           </div>
         )}
         <div className="space-y-1.5">
           <Label htmlFor="harvest">
-            Récolte prévue <span className="font-normal text-muted">(facultatif)</span>
+            Récolte prévue <span className="font-normal text-muted">(vide : calculée)</span>
           </Label>
-          <Input id="harvest" name="expected_harvest_date" type="date" />
+          <Input id="harvest" name="expected_harvest_date" type="date" value={dates.harvest} onChange={(e) => setDates((d) => ({ ...d, harvest: e.target.value }))} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="area">
-            Surface cultivée en m² <span className="font-normal text-muted">(facultatif)</span>
+            Surface cultivée en m² <span className="font-normal text-muted">(vide : toute la parcelle)</span>
           </Label>
           <Input
             id="area"
             name="declared_area_m2"
             inputMode="decimal"
+            value={area}
+            onChange={(e) => setArea(e.target.value)}
             placeholder={parcel?.area_m2 ? `parcelle : ${Math.round(Number(parcel.area_m2))} m²` : "ex. 5000"}
           />
         </div>
+        <label className="flex items-start gap-2.5 text-[14px]">
+          <input type="checkbox" name="intercropped" checked={shared} onChange={(e) => setShared(e.target.checked)} className="mt-1 size-4 accent-brand-800" />
+          <span>
+            <span className="font-medium">Culture associée</span>
+            <span className="block text-[12.5px] text-muted">Elle partage la surface d&apos;un autre cycle en cours : la surface n&apos;est pas contrôlée.</span>
+          </span>
+        </label>
+        <PreviewPanel preview={shownPreview} loading={previewing && Boolean(shownPreview ?? (parcel && crop))} />
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="seed_source">
@@ -318,7 +421,7 @@ export function CycleForm({
           </p>
         ) : null}
         {state.status === "error" ? <Alert tone="danger">{state.message}</Alert> : null}
-        <Button type="submit" disabled={pending || !parcel || !crop} className="h-10 w-full rounded-xl">
+        <Button type="submit" disabled={pending || !parcel || !crop || needsVariety || (shownPreview?.area.exceeds ?? false)} className="h-10 w-full rounded-xl">
           {pending ? <LoaderCircle className="animate-spin" aria-hidden /> : <Check aria-hidden />}
           Enregistrer le cycle
         </Button>

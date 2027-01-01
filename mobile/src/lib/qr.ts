@@ -12,9 +12,12 @@ export function agroidUrl(agroid: string): string {
   return `${TERRAIN_BASE}/a/${agroid}`;
 }
 
-/** Matrice de modules (true = noir). */
-export function qrMatrix(text: string): boolean[][] {
-  const qr = qrcode(0, "M");
+/**
+ * Matrice de modules (true = noir). Niveau M par défaut ; H (≈ 30 %) pour le QR de marque,
+ * dont le centre est couvert par le logo PEST AI.
+ */
+export function qrMatrix(text: string, level: "M" | "H" = "M"): boolean[][] {
+  const qr = qrcode(0, level);
   qr.addData(text);
   qr.make();
   const n = qr.getModuleCount();
@@ -22,22 +25,29 @@ export function qrMatrix(text: string): boolean[][] {
 }
 
 /** Chemin SVG des modules noirs (un rectangle par série horizontale), marge de 4 modules. */
-export function qrPath(matrix: boolean[][], margin = 4): { size: number; d: string } {
+export function qrPath(matrix: boolean[][], margin = 4, skip?: (x: number, y: number) => boolean): { size: number; d: string } {
   const n = matrix.length;
   let d = "";
   matrix.forEach((row, y) => {
     let x = 0;
     while (x < n) {
-      if (!row[x]) {
+      if (!row[x] || skip?.(x, y)) {
         x++;
         continue;
       }
       const start = x;
-      while (x < n && row[x]) x++;
+      while (x < n && row[x] && !skip?.(x, y)) x++;
       d += `M${start + margin} ${y + margin}h${x - start}v1h${start - x}z`;
     }
   });
   return { size: n + 2 * margin, d };
+}
+
+/** Les trois carrés de repérage (7 × 7 modules) : dessinés à part sur le QR de marque. */
+export function inFinder(x: number, y: number, n: number): boolean {
+  const near = (v: number) => v < 7;
+  const far = (v: number) => v >= n - 7;
+  return (near(x) && near(y)) || (far(x) && near(y)) || (near(x) && far(y));
 }
 
 /** AgroID trouvé dans un texte scanné (lien, AgroID seul, espaces ou tirets libres). */

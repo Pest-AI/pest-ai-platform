@@ -1,7 +1,8 @@
-import { ChevronRight, MapPin } from "lucide-react-native";
+import { ChevronRight } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { CardHead } from "@/components/sheet-ui";
 import { Alert, Button, Input, T } from "@/components/ui";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
@@ -95,10 +96,7 @@ export function CommunePicker({
 
   return (
     <View style={styles.card}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <MapPin size={18} color={colors.forest} />
-        <T style={{ fontSize: 16, fontWeight: "700", flex: 1 }}>Commune</T>
-      </View>
+      <CardHead art="place" title="Commune" />
       <T style={{ marginTop: 6, color: chosen ? colors.ink : colors.muted }}>
         {chosen
           ? `${chosen.name} · département de ${chosen.department}`
@@ -167,13 +165,7 @@ export function CommunePicker({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.canvas,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
-    padding: 16,
-  },
+  card: { backgroundColor: colors.canvas, borderRadius: 24, padding: 18, shadowColor: "#1B1D1C", shadowOpacity: 0.06, shadowRadius: 16, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
   row: {
     flexDirection: "row",
     alignItems: "center",

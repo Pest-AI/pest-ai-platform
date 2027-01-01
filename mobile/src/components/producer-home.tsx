@@ -1,50 +1,38 @@
 import { useFocusEffect, useRouter } from "expo-router";
-import type { LucideIcon } from "lucide-react-native";
-import {
-  Bell,
-  Camera,
-  Cloud,
-  CloudLightning,
-  CloudRain,
-  Droplets,
-  Hand,
-  LifeBuoy,
-  ListChecks,
-  Pause,
-  Play,
-  QrCode,
-  Sprout,
-  Sun,
-  Volume2,
-  Wheat,
-  Wind,
-} from "lucide-react-native";
+import { Bell, ChevronRight, MapPin, MessageCircle, Mic, Pause, Play, Sprout } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Image, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { CropArt, type CropArtKind, FieldArt, ShortcutArt, SkyArt, StepArt, SunArc } from "@/components/home-art";
+import { Section } from "@/components/producer-ui";
 import { PushCard } from "@/components/push-card";
+import { CardHead, HeadLink, SheetCard } from "@/components/sheet-ui";
 import { SyncStrip } from "@/components/sync-strip";
 import { T } from "@/components/ui";
 import { type ByKind, loadBadges } from "@/lib/badges";
 import { api } from "@/lib/client";
 import { type Eligibility, anyAllowed } from "@/lib/eligibility";
-import { formColumn } from "@/lib/layout";
+import { greeting, hourText, sunProgress, sunTimes } from "@/lib/home-weather";
+import { type Pack, todayIso } from "@/lib/itinerary";
+import { loadMyFields } from "@/lib/itinerary-data";
+import { formColumn, NAV_CLEARANCE } from "@/lib/layout";
 import { cachedGet } from "@/lib/offline-cache";
-import { myWeather } from "@/lib/weather-position";
+import { myWeather, weatherCell } from "@/lib/weather-position";
 import { initials } from "@/lib/pin";
 import { LANG_SHORT, type ProducerLang, producerLang, setProducerLang } from "@/lib/producer-lang";
-import { kmh, notedToday, orderAdvice, pct, seasonNow, sky } from "@/lib/producer-home";
+import { ringProgress, weekTasks } from "@/lib/producer-fields";
+import { kmh, notedToday, orderAdvice, pct, seasonNow, skyArtOf } from "@/lib/producer-home";
 import { UI } from "@/lib/producer";
 import type { components } from "@/lib/schema";
 import { useSession } from "@/lib/session";
 import { useSpaceData } from "@/lib/space-data";
-import { colors, shadow } from "@/theme";
+import { colors, shadow, radius } from "@/theme";
+import { StatusLight } from "@/lib/status-bar";
 
 type MyWeather = components["schemas"]["MyWeather"];
 type AdviceList = components["schemas"]["AdviceList"];
 
-const SKY: Record<ReturnType<typeof sky>, LucideIcon> = { sun: Sun, cloud: Cloud, rain: CloudRain, storm: CloudLightning };
 
 /**
  * Accueil du producteur (lot 20A, maquette « Accueil producteur ») : bonjour, saison, météo du
@@ -57,9 +45,11 @@ export function ProducerHome() {
   const insets = useSafeAreaInsets();
   const { syncing, sync } = useSpaceData();
   const [weather, setWeather] = useState<MyWeather | null>(null);
+  const [cell, setCell] = useState<{ lat: number; lon: number } | null>(null);
   const [advice, setAdvice] = useState<AdviceList | null>(null);
   const [elig, setElig] = useState<Eligibility | null>(null);
   const [badges, setBadges] = useState<ByKind | null>(null);
+  const [fields, setFields] = useState<Pack | null>(null);
   const [lang, setLang] = useState<ProducerLang>("fr");
   const [noted, setNoted] = useState<string[]>([]);
   const [playing, setPlaying] = useState<"idle" | "loading" | "playing">("idle");
@@ -71,7 +61,8 @@ export function ProducerHome() {
       if (!workspace) return;
       void myWeather(api, workspace)
         .then((r) => setWeather(r.data))
-        .catch(() => undefined);
+        .catch(() => undefined)
+        .finally(() => void weatherCell().then(setCell).catch(() => undefined));
       void cachedGet<AdviceList>(api, "/api/v1/me/advice/", { workspace, query: { lang: language } })
         .then((r) => setAdvice(r.data))
         .catch(() => undefined);
@@ -79,6 +70,9 @@ export function ProducerHome() {
         .then((r) => setElig(r.data))
         .catch(() => undefined);
       void loadBadges(api).then(setBadges);
+      void loadMyFields(workspace)
+        .then((r) => setFields(r.pack))
+        .catch(() => undefined);
     },
     [workspace],
   );
@@ -96,7 +90,10 @@ export function ProducerHome() {
 
   const place = weather?.places[0];
   const now = place?.current;
-  const SkyIcon = SKY[sky(now?.weather_code)];
+  const day = place?.today;
+  // Lever et coucher calculés sur le téléphone ; sans position connue, centre du Sénégal
+  // (quelques minutes d'écart au plus dans le pays).
+  const sun = sunTimes(cell?.lat ?? SENEGAL.lat, cell?.lon ?? SENEGAL.lon, new Date());
   const tip = advice ? (orderAdvice(advice.items, noted).find((i) => !noted.includes(i.id)) ?? null) : null;
   const alertCount = (weather?.alerts.length ?? 0) + (advice?.items.filter((i) => i.kind === "delay").length ?? 0);
   const unread = badges ? Object.values(badges.unread).reduce((a, b) => a + b, 0) : 0;
@@ -130,94 +127,143 @@ export function ProducerHome() {
     }
   };
 
-  const tiles: { label: string; Icon: LucideIcon; onPress: () => void; gold?: boolean; dot?: boolean }[] = [
+  const today = todayIso();
+  const tasks = fields ? weekTasks(fields, [], today).week.filter((t) => !t.done) : [];
+  const crops = (fields?.cycles ?? []).slice(0, 3);
+  const taskOf = (id: string) => tasks.find((t) => t.view.cycle.id === id) ?? null;
+  const hour = new Date().getHours();
+
+  const tiles: { label: string; art: React.ReactNode; onPress: () => void; gold?: boolean; dot?: boolean }[] = [
     {
-      label: "Maladie",
-      Icon: Camera,
+      label: "Plante malade",
+      art: <ShortcutArt kind="diag" size={52} />,
       gold: true,
       onPress: () => router.push(elig && !anyAllowed(elig) ? "/diagnostic" : "/maladie"),
       dot: Boolean(badges?.unread.diagnostic_answered),
     },
-    { label: "Champs", Icon: Sprout, onPress: () => router.push("/champs") },
-    { label: "AgroID", Icon: QrCode, onPress: () => router.push("/ma-carte") },
-    { label: "Aide", Icon: LifeBuoy, onPress: () => router.push("/aide"), dot: Boolean(badges?.unread.help_reply) },
-    // Lot 20G : seul l'agent enregistre les champs ; « Tracer » laisse la place à Mes travaux.
-    { label: "Travaux", Icon: ListChecks, onPress: () => router.push("/travaux") },
-    { label: "Récolte", Icon: Wheat, onPress: () => router.push("/recolte") },
+    { label: "Mes champs", art: <FieldArt kind="units" size={50} />, onPress: () => router.push("/champs") },
+    // Lot 20G : seul l'agent enregistre les champs ; le producteur coche ses travaux.
+    { label: "Mes travaux", art: <FieldArt kind="route" size={50} />, onPress: () => router.push("/travaux") },
+    { label: "Ma récolte", art: <ShortcutArt kind="weigh" size={50} />, onPress: () => router.push("/recolte") },
+    { label: "Aide", art: <FieldArt kind="farmer" size={50} />, onPress: () => router.push("/aide"), dot: Boolean(badges?.unread.help_reply) },
+    { label: "Ma carte", art: <StepArt kind="scan" size={50} />, onPress: () => router.push("/ma-carte") },
   ];
 
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.surface }}
-      contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+      contentContainerStyle={{ paddingBottom: insets.bottom + NAV_CLEARANCE }}
       refreshControl={<RefreshControl refreshing={syncing} onRefresh={() => void sync()} tintColor={colors.forest} />}
     >
-      <View style={[styles.band, { paddingTop: insets.top + 16 }]}>
-        <View style={[formColumn, { gap: 18 }]}>
+      <View style={[styles.band, { paddingTop: insets.top + 18 }]}>
+        <StatusLight />
+        <View style={[formColumn, { gap: 20 }]}>
           <View style={styles.top}>
-            <Pressable onPress={() => router.push("/profil")} accessibilityRole="button" accessibilityLabel="Mon profil" style={styles.avatar}>
-              <T style={{ color: colors.night, fontSize: 16, fontWeight: "700" }}>{initials(first, me?.last_name ?? "")}</T>
-            </Pressable>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <T style={{ color: "#fff", fontSize: 22, fontWeight: "700" }} numberOfLines={1}>
-                {first || "Bonjour"}
+            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+              <T style={{ color: "#fff", fontSize: 25 }} numberOfLines={1}>
+                {`${greeting(hour)}, `}
+                <T style={{ color: "#fff", fontSize: 25, fontWeight: "600" }}>{first || "bienvenue"}</T>
               </T>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.gold }} />
-                <T style={{ color: colors.onForestMuted, fontSize: 13, fontWeight: "700" }}>{seasonNow(new Date())}</T>
-              </View>
+              <T style={{ color: colors.onForestMuted, fontSize: 15 }} numberOfLines={1}>
+                {dayText(new Date())}
+              </T>
             </View>
             <Pressable onPress={() => router.push("/alertes")} accessibilityRole="button" accessibilityLabel={unread || alertCount ? `Alertes, ${unread + alertCount} à voir` : "Alertes"} style={styles.round}>
               <Bell size={22} color="#fff" strokeWidth={2} />
               {unread || alertCount ? <View style={styles.dot} /> : null}
             </Pressable>
-            <Pressable onPress={toggleLang} accessibilityRole="button" accessibilityLabel={`Langue : ${lang === "wo" ? "wolof" : "français"}. Changer`} style={styles.round}>
-              <T style={{ color: "#fff", fontWeight: "700" }}>{LANG_SHORT[lang]}</T>
+            <Pressable onPress={() => router.push("/profil")} accessibilityRole="button" accessibilityLabel="Mon profil" style={styles.avatar}>
+              <T style={{ color: colors.night, fontSize: 17, fontWeight: "600" }}>{initials(first, me?.last_name ?? "")}</T>
             </Pressable>
           </View>
 
-          <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <View style={{ flex: 1, gap: 8 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                <SkyIcon size={44} color={colors.gold} strokeWidth={2} />
-                {now?.temperature_c != null ? (
-                  <T style={{ color: "#fff", fontSize: 52, fontWeight: "700", lineHeight: 58 }} accessibilityLabel={`${Math.round(now.temperature_c)} degrés, ${now.label}`}>
-                    {`${Math.round(now.temperature_c)}°`}
-                  </T>
-                ) : (
-                  <T style={{ color: colors.onForestMuted, fontSize: 15, fontWeight: "700", flexShrink: 1 }}>
-                    {/* Lot 20H : service météo non branché sur ce serveur, ou pas encore de réseau. */}
-                    {weather && !weather.realtime_enabled ? "Météo indisponible pour le moment" : "Météo disponible avec le réseau"}
-                  </T>
-                )}
-              </View>
-              <View style={{ flexDirection: "row", gap: 16, display: now ? "flex" : "none" }}>
-                <Mini Icon={Droplets} value={pct(now?.humidity_pct)} label="Humidité" />
-                <Mini Icon={Wind} value={kmh(now?.wind_kmh)} label="Vent, km/h" />
-                <Mini Icon={CloudRain} value={now?.rain_mm != null ? `${Math.round(now.rain_mm)} mm` : "—"} label="Pluie" />
-              </View>
-              {place?.place ? <T style={{ color: colors.onForestMuted, fontSize: 12, fontWeight: "700" }}>{place.place}</T> : null}
-            </View>
-            <Image source={require("../../assets/brand/fary.png")} style={{ width: 104, height: 112 }} resizeMode="contain" accessibilityLabel="Fary, la mascotte PEST AI" />
-          </View>
+          <Pressable onPress={() => router.push("/demande-aide")} accessibilityRole="button" accessibilityLabel="Poser une question à mon agent" style={({ pressed }) => [styles.ask, pressed && { opacity: 0.85 }]}>
+            <MessageCircle size={21} color={colors.onForestMuted} strokeWidth={2} />
+            <T style={{ flex: 1, color: colors.onForestMuted, fontSize: 16 }} numberOfLines={1}>
+              {lang === "wo" ? "Laaj sa ajaa…" : "Poser une question à mon agent…"}
+            </T>
+            <Mic size={21} color="#fff" strokeWidth={2} />
+          </Pressable>
         </View>
       </View>
 
-      <View style={[formColumn, { paddingHorizontal: 18, gap: 16, marginTop: -30 }]}>
+      <View style={[formColumn, { paddingHorizontal: 18, gap: 16, marginTop: -62 }]}>
+        <View style={styles.weatherCard}>
+          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 10 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <MapPin size={18} color={colors.ink} strokeWidth={2} />
+                <T style={{ fontSize: 16, flexShrink: 1 }} numberOfLines={1}>
+                  {place?.place || seasonNow(new Date())}
+                </T>
+              </View>
+              {now?.temperature_c != null ? (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+                  <T style={{ fontSize: 50, fontWeight: "500", lineHeight: 58 }} accessibilityLabel={`${Math.round(now.temperature_c)} degrés, ${now.label}`}>
+                    {`${Math.round(now.temperature_c)}°C`}
+                  </T>
+                  <View style={{ gap: 2 }}>
+                    {day?.tmax_c != null ? <T style={styles.hl}>{`Max : ${Math.round(day.tmax_c)}°`}</T> : null}
+                    {day?.tmin_c != null ? <T style={styles.hl}>{`Min : ${Math.round(day.tmin_c)}°`}</T> : null}
+                  </View>
+                </View>
+              ) : (
+                <T style={{ color: colors.muted, fontSize: 15, lineHeight: 21 }}>
+                  {/* Lot 20H : service météo non branché sur ce serveur, ou pas encore de réseau. */}
+                  {weather && !weather.realtime_enabled ? "Météo indisponible pour le moment" : "Météo disponible avec le réseau"}
+                </T>
+              )}
+              {now?.label ? <T style={{ color: colors.muted, fontSize: 14 }}>{now.label}</T> : null}
+            </View>
+            <SkyArt sky={skyArtOf(now?.weather_code)} night={hour >= 19 || hour < 6} size={92} />
+          </View>
+
+          {now ? (
+            <>
+              <View style={styles.dash} />
+              <View style={{ flexDirection: "row" }}>
+                <Stat label="Humidité" value={pct(now.humidity_pct)} />
+                <Stat label="Pluie" value={now.rain_mm != null ? `${Math.round(now.rain_mm)} mm` : "—"} />
+                <Stat label="Risque pluie" value={day?.rain_chance_pct != null ? `${day.rain_chance_pct} %` : "—"} />
+                <Stat label="Vent" value={now.wind_kmh != null ? `${kmh(now.wind_kmh)} km/h` : "—"} />
+              </View>
+            </>
+          ) : null}
+
+          {sun ? (
+            <View style={styles.sunRow} accessible accessibilityLabel={`Lever du soleil ${hourText(sun.sunrise)}, coucher ${hourText(sun.sunset)}`}>
+              <View>
+                <T style={styles.sunTime}>{hourText(sun.sunrise)}</T>
+                <T style={styles.sunLabel}>Lever</T>
+              </View>
+              <View style={{ flex: 1, alignItems: "center" }}>
+                <SunArc progress={sunProgress(new Date(), sun)} width={140} height={48} />
+              </View>
+              <View style={{ alignItems: "flex-end" }}>
+                <T style={styles.sunTime}>{hourText(sun.sunset)}</T>
+                <T style={styles.sunLabel}>Coucher</T>
+              </View>
+            </View>
+          ) : null}
+        </View>
+
         <Pressable
           onPress={() => router.push("/conseils")}
           accessibilityRole="button"
-          accessibilityLabel={tip ? `Conseil du jour : ${tip.title}` : "Conseils du jour"}
+          accessibilityLabel={tip ? `Conseil du jour : ${tip.text}` : "Conseils du jour"}
           style={({ pressed }) => [styles.advice, pressed && { opacity: 0.92 }]}
         >
-          <Volume2 size={24} color={colors.night} strokeWidth={2.2} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <T style={{ color: colors.night, fontSize: 17, fontWeight: "700" }}>{UI[lang].title}</T>
-            {tip ? (
-              <T style={{ color: colors.night, fontSize: 13, fontWeight: "700", opacity: 0.75 }} numberOfLines={1}>
-                {tip.title}
-              </T>
-            ) : null}
+          <Image source={require("../../assets/brand/fary.png")} style={{ width: 58, height: 62 }} resizeMode="contain" accessibilityElementsHidden />
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <T style={{ color: colors.night, fontSize: 13, opacity: 0.75 }}>{UI[lang].title}</T>
+              <Pressable onPress={toggleLang} accessibilityRole="button" accessibilityLabel={`Langue : ${lang === "wo" ? "wolof" : "français"}. Changer`} hitSlop={8} style={styles.langChip}>
+                <T style={{ color: colors.night, fontSize: 12, fontWeight: "500" }}>{LANG_SHORT[lang]}</T>
+              </Pressable>
+            </View>
+            <T style={{ color: colors.night, fontSize: 16, fontWeight: "500", lineHeight: 21 }} numberOfLines={2}>
+              {tip ? tip.text : "Rien de nouveau aujourd'hui"}
+            </T>
           </View>
           <Pressable onPress={() => void listen()} accessibilityRole="button" accessibilityLabel={playing === "playing" ? "Arrêter" : "Écouter le conseil"} hitSlop={8} style={styles.play}>
             {playing === "loading" ? (
@@ -230,6 +276,7 @@ export function ProducerHome() {
           </Pressable>
         </Pressable>
 
+        <Section>Mes services</Section>
         <View style={styles.grid}>
           {tiles.map((t) => (
             <Pressable
@@ -237,48 +284,117 @@ export function ProducerHome() {
               onPress={t.onPress}
               accessibilityRole="button"
               accessibilityLabel={t.label}
-              style={({ pressed }) => [styles.tile, t.gold && { backgroundColor: colors.gold }, pressed && { opacity: 0.88 }]}
+              style={({ pressed }) => [styles.tile, t.gold && { backgroundColor: colors.gold }, pressed && { transform: [{ scale: 0.98 }], opacity: 0.92 }]}
             >
-              <t.Icon size={34} color={t.gold ? colors.night : colors.forest} strokeWidth={1.9} />
-              <T style={{ fontSize: 15, fontWeight: "700", color: t.gold ? colors.night : colors.ink }}>{t.label}</T>
-              {t.dot ? <View style={[styles.dot, { top: 12, right: 14, borderColor: colors.canvas }]} /> : null}
+              {t.art}
+              <T style={{ fontSize: 14, fontWeight: "500", color: t.gold ? colors.night : colors.ink, textAlign: "center" }} numberOfLines={1}>
+                {t.label}
+              </T>
+              {t.dot ? <View style={[styles.dot, { top: 12, right: 14, borderColor: t.gold ? colors.gold : colors.canvas }]} /> : null}
             </Pressable>
           ))}
         </View>
 
-        <SyncStrip workspace={workspace ?? "personal"} />
-        <PushCard personal />
         {weather?.alerts.length ? (
-          <Pressable onPress={() => router.push("/alertes")} accessibilityRole="button" style={styles.alert}>
-            <Hand size={20} color={colors.warning} />
-            <T style={{ flex: 1, color: colors.warning, fontWeight: "700" }} numberOfLines={2}>
+          <Pressable onPress={() => router.push("/alertes")} accessibilityRole="button" style={({ pressed }) => [styles.alert, pressed && { opacity: 0.9 }]}>
+            <FieldArt kind="weather" size={36} />
+            <T style={{ flex: 1, color: colors.warning, fontWeight: "500", lineHeight: 20 }} numberOfLines={2}>
               {weather.alerts[0]?.title}
             </T>
+            <ChevronRight size={18} color={colors.warning} />
           </Pressable>
         ) : null}
+
+        {crops.length ? (
+          <SheetCard>
+            <CardHead art="cycle" title="Mes cultures" right={<HeadLink label="Tout voir" onPress={() => router.push("/champs")} />} />
+            {crops.map((c, i) => {
+              const task = taskOf(c.id);
+              const progress = ringProgress(c);
+              return (
+                <Pressable
+                  key={c.id}
+                  onPress={() => router.push({ pathname: "/champs", params: { cycle: c.id } })}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${c.crop}, ${c.parcel.local_name || c.parcel.agroid}${task ? `, à faire : ${task.step.title}` : ""}`}
+                  style={({ pressed }) => [styles.crop, i > 0 && styles.cropLine, pressed && { opacity: 0.85 }]}
+                >
+                  <View style={styles.cropArt}>{CROP_ART.has(c.crop_code) ? <CropArt kind={c.crop_code as CropArtKind} size={40} /> : <Sprout size={28} color={colors.forest} />}</View>
+                  <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
+                    <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
+                      <T style={{ fontSize: 16, fontWeight: "500" }} numberOfLines={1}>
+                        {c.crop}
+                      </T>
+                      <T style={{ fontSize: 13, color: colors.muted, flexShrink: 1 }} numberOfLines={1}>
+                        {c.parcel.local_name || c.parcel.agroid}
+                      </T>
+                    </View>
+                    <View style={styles.track}>
+                      <View style={[styles.fill, { width: `${Math.round(progress * 100)}%` }]} />
+                    </View>
+                    <T style={{ fontSize: 13, color: task?.step.state === "late" ? colors.danger : colors.muted }} numberOfLines={1}>
+                      {task ? `${task.when} : ${task.step.title}` : c.day != null && c.day >= 0 ? `Jour ${c.day}${c.stage ? ` · ${c.stage}` : ""}` : c.stage}
+                    </T>
+                  </View>
+                  <ChevronRight size={18} color={colors.muted} />
+                </Pressable>
+              );
+            })}
+          </SheetCard>
+        ) : null}
+
+        <SyncStrip workspace={workspace ?? "personal"} />
+        <PushCard personal />
       </View>
     </ScrollView>
   );
 }
 
-function Mini({ Icon, value, label }: { Icon: LucideIcon; value: string; label: string }) {
+function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }} accessibilityLabel={`${label} : ${value}`}>
-      <Icon size={15} color={colors.onForestMuted} strokeWidth={2.2} />
-      <T style={{ color: "#fff", fontSize: 14, fontWeight: "700" }}>{value}</T>
+    <View style={{ flex: 1, gap: 4 }} accessible accessibilityLabel={`${label} : ${value}`}>
+      <T style={{ color: colors.muted, fontSize: 13 }} numberOfLines={1}>
+        {label}
+      </T>
+      <T style={{ fontSize: 16, fontWeight: "500" }} numberOfLines={1}>
+        {value}
+      </T>
     </View>
   );
 }
 
+const SENEGAL = { lat: 14.5, lon: -14.5 };
+
+/** « Vendredi 1 janvier ». */
+function dayText(d: Date): string {
+  const t = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+const CROP_ART = new Set<string>(["rice", "onion", "tomato", "maize", "chili", "cabbage", "potato", "okra", "sweet_potato"]);
+
 const styles = StyleSheet.create({
-  band: { backgroundColor: colors.forest, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, paddingHorizontal: 20, paddingBottom: 52 },
+  band: { backgroundColor: colors.forest, borderBottomLeftRadius: radius.xxl, borderBottomRightRadius: radius.xxl, paddingHorizontal: 20, paddingBottom: 90 },
   top: { flexDirection: "row", alignItems: "center", gap: 10 },
   avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
   round: { width: 48, height: 48, borderRadius: 24, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" },
   dot: { position: "absolute", top: 10, right: 11, width: 11, height: 11, borderRadius: 6, backgroundColor: colors.gold, borderWidth: 2, borderColor: colors.forest },
-  advice: { minHeight: 68, borderRadius: 24, backgroundColor: colors.gold, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 18, paddingRight: 10, ...shadow.card },
-  play: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.night, alignItems: "center", justifyContent: "center" },
+  ask: { flexDirection: "row", alignItems: "center", gap: 12, height: 56, borderRadius: 999, paddingHorizontal: 20, backgroundColor: "rgba(255,255,255,0.1)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)" },
+  weatherCard: { backgroundColor: colors.canvas, borderRadius: radius.xl, padding: 20, gap: 16, ...shadow.card },
+  hl: { color: colors.muted, fontSize: 14 },
+  dash: { borderTopWidth: 1.5, borderStyle: "dashed", borderColor: "#D5DDD8" },
+  sunRow: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
+  sunTime: { fontSize: 16, fontWeight: "500" },
+  sunLabel: { color: colors.muted, fontSize: 13 },
+  langChip: { paddingHorizontal: 8, height: 22, borderRadius: 11, backgroundColor: "rgba(27,29,28,0.1)", justifyContent: "center" },
+  advice: { minHeight: 84, borderRadius: 26, backgroundColor: colors.gold, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 12, paddingRight: 12, ...shadow.card },
+  play: { width: 50, height: 50, borderRadius: 25, backgroundColor: colors.night, alignItems: "center", justifyContent: "center" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  tile: { width: "30.8%", flexGrow: 1, height: 112, borderRadius: 26, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center", gap: 10, ...shadow.card },
-  alert: { flexDirection: "row", alignItems: "center", gap: 10, padding: 14, borderRadius: 20, backgroundColor: colors.warningBg },
+  tile: { width: "30.8%", flexGrow: 1, height: 118, borderRadius: 26, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 6, ...shadow.card },
+  alert: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 22, backgroundColor: colors.warningBg },
+  crop: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
+  cropLine: { borderTopWidth: 1, borderTopColor: colors.line },
+  cropArt: { width: 52, height: 52, borderRadius: 16, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  track: { height: 6, borderRadius: 3, backgroundColor: colors.subtle, overflow: "hidden" },
+  fill: { height: 6, borderRadius: 3, backgroundColor: colors.leaf },
 });

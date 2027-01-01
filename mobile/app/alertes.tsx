@@ -1,11 +1,11 @@
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
-import type { LucideIcon } from "lucide-react-native";
-import { Bell, Bug, ChevronLeft, ChevronRight, CloudRain, Droplets, Flame, Leaf, ShieldCheck, Sun, TriangleAlert, Volume2 } from "lucide-react-native";
+import { Bell, ChevronRight, ShieldCheck, Volume2 } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { RoundButton } from "@/components/agent-ui";
+import { FieldArt, type FieldArtKind, ShortcutArt } from "@/components/home-art";
+import { PageHeader } from "@/components/producer-ui";
 import { Alert, T } from "@/components/ui";
 import { canPlayAudio, useAdviceAudio } from "@/lib/advice-audio";
 import { api } from "@/lib/client";
@@ -16,12 +16,12 @@ import { type AlertRow, alertRows } from "@/lib/producer-home";
 import { type ProducerLang, producerLang } from "@/lib/producer-lang";
 import type { components } from "@/lib/schema";
 import { useSession } from "@/lib/session";
-import { colors, shadow } from "@/theme";
+import { colors, shadow, radius } from "@/theme";
 
 type MyWeather = components["schemas"]["MyWeather"];
 type AdviceList = components["schemas"]["AdviceList"];
 
-const ICONS: Record<AlertRow["icon"], LucideIcon> = { pest: Bug, heat: Flame, rain: Droplets, dry: Sun, weed: Leaf, delay: TriangleAlert, weather: CloudRain };
+const ALERT_ART: Record<AlertRow["icon"], FieldArtKind> = { pest: "lab", heat: "weather", rain: "water", dry: "weather", weed: "cycle", delay: "route", weather: "weather" };
 const TINT: Record<AlertRow["level"], { bg: string; fg: string }> = {
   3: { bg: colors.dangerBg, fg: colors.danger },
   2: { bg: "#FCEFC7", fg: colors.warning },
@@ -67,31 +67,23 @@ export default function AlertsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-        <View style={[styles.band, { paddingTop: insets.top + 14 }]}>
-          <View style={[formColumn, { flexDirection: "row", alignItems: "center", gap: 12 }]}>
-            <RoundButton Icon={ChevronLeft} label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
-            <T style={{ flex: 1, color: "#fff", fontSize: 22, fontWeight: "700" }} accessibilityRole="header">
-              Alertes
-            </T>
-          </View>
-        </View>
+        <PageHeader title="Alertes" right={null} />
 
-        <View style={[formColumn, { paddingHorizontal: 18, marginTop: -40, gap: 12 }]}>
+        <View style={[formColumn, { paddingHorizontal: 18, gap: 12 }]}>
           {audio.error ? <Alert>{audio.error}</Alert> : null}
           {rows === null ? (
             <ActivityIndicator color={colors.forest} style={{ marginTop: 60 }} />
           ) : rows.length ? (
             rows.map((r) => {
-              const Icon = ICONS[r.icon];
               const tint = TINT[r.level];
               return (
                 <View key={r.id} style={styles.row}>
                   <View style={[styles.icon, { backgroundColor: tint.bg }]}>
-                    <Icon size={26} color={tint.fg} strokeWidth={2} />
+                    {r.icon === "pest" ? <ShortcutArt kind="diag" size={42} /> : <FieldArt kind={ALERT_ART[r.icon] ?? "weather"} size={42} />}
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                      <T style={{ fontSize: 17, fontWeight: "700", flexShrink: 1 }} numberOfLines={1}>
+                      <T style={{ fontSize: 17, fontWeight: "500", flexShrink: 1 }} numberOfLines={2}>
                         {r.title}
                       </T>
                       <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 2 }} accessibilityLabel={`Gravité ${r.level} sur 3`}>
@@ -100,7 +92,7 @@ export default function AlertsScreen() {
                         ))}
                       </View>
                     </View>
-                    <T style={{ fontSize: 13, fontWeight: "700", color: colors.muted }} numberOfLines={2}>
+                    <T style={{ fontSize: 13, fontWeight: "500", color: colors.muted }} numberOfLines={2}>
                       {r.sub}
                     </T>
                   </View>
@@ -115,13 +107,13 @@ export default function AlertsScreen() {
           ) : (
             <View style={[styles.row, { justifyContent: "center" }]}>
               <ShieldCheck size={24} color={colors.success} />
-              <T style={{ fontSize: 16, fontWeight: "700", color: colors.success }}>Aucune alerte en ce moment</T>
+              <T style={{ fontSize: 16, fontWeight: "500", color: colors.success }}>Aucune alerte en ce moment</T>
             </View>
           )}
 
           <Pressable onPress={() => router.push("/notifications")} accessibilityRole="button" style={styles.all}>
             <Bell size={20} color={colors.forest} />
-            <T style={{ flex: 1, color: colors.forest, fontWeight: "700" }}>Toutes mes notifications</T>
+            <T style={{ flex: 1, color: colors.forest, fontWeight: "500" }}>Toutes mes notifications</T>
             <ChevronRight size={20} color={colors.forest} />
           </Pressable>
         </View>
@@ -131,7 +123,7 @@ export default function AlertsScreen() {
 }
 
 const styles = StyleSheet.create({
-  band: { backgroundColor: colors.forest, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, paddingHorizontal: 20, paddingBottom: 64 },
+  band: { backgroundColor: colors.forest, borderBottomLeftRadius: radius.xxl, borderBottomRightRadius: radius.xxl, paddingHorizontal: 20, paddingBottom: 64 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 84, borderRadius: 24, backgroundColor: colors.canvas, paddingVertical: 10, paddingLeft: 12, paddingRight: 12, ...shadow.card },
   icon: { width: 56, height: 56, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   speaker: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },

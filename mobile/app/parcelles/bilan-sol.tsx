@@ -17,6 +17,7 @@ import { useSession } from "@/lib/session";
 import { formatSoilValue } from "@/lib/soil";
 import { dayBadge, gauge, prepSteps, stateTone } from "@/lib/soil-view";
 import { colors, shadow } from "@/theme";
+import { StatusLight } from "@/lib/status-bar";
 
 const TONE = {
   success: { fg: colors.success, bg: colors.brand50, dot: colors.leaf },
@@ -69,6 +70,7 @@ export default function SoilReportScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <View style={[styles.band, { paddingTop: insets.top + 14 }]}>
+        <StatusLight />
         <View style={[formColumn, { gap: 12 }]}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <RoundButton Icon={ChevronLeft} label="Retour" onPress={() => router.back()} />

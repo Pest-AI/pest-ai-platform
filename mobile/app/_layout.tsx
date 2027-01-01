@@ -1,17 +1,20 @@
 import { JetBrainsMono_500Medium } from "@expo-google-fonts/jetbrains-mono";
-import { Poppins_400Regular } from "@expo-google-fonts/poppins/400Regular";
-import { Poppins_500Medium } from "@expo-google-fonts/poppins/500Medium";
-import { Poppins_600SemiBold } from "@expo-google-fonts/poppins/600SemiBold";
+import { Outfit_300Light } from "@expo-google-fonts/outfit/300Light";
+import { Outfit_400Regular } from "@expo-google-fonts/outfit/400Regular";
+import { Outfit_500Medium } from "@expo-google-fonts/outfit/500Medium";
+import { Outfit_600SemiBold } from "@expo-google-fonts/outfit/600SemiBold";
+import { Outfit_700Bold } from "@expo-google-fonts/outfit/700Bold";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AutoSync } from "@/components/auto-sync";
-import { BottomNav, NavRail } from "@/components/bottom-nav";
+import { AppFrame } from "@/components/app-frame";
+import { BottomNav } from "@/components/bottom-nav";
+import { LaunchSplash } from "@/components/launch-splash";
 import { OfflineBanner } from "@/components/offline-banner";
 import { startMonitoring } from "@/lib/monitoring";
 import { registerServiceWorker } from "@/lib/pwa";
@@ -22,10 +25,12 @@ void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [loaded] = useFonts({
-    // 2027 : Poppins (licence OFL) en trois graisses ; seules celles-ci entrent dans l'app.
-    Poppins_400Regular,
-    Poppins_500Medium,
-    Poppins_600SemiBold,
+    // 2027 : Outfit (licence OFL) en cinq graisses ; seules celles-ci entrent dans l'app.
+    Outfit_300Light,
+    Outfit_400Regular,
+    Outfit_500Medium,
+    Outfit_600SemiBold,
+    Outfit_700Bold,
     JetBrainsMono_500Medium,
   });
   useEffect(() => {
@@ -41,15 +46,13 @@ export default function RootLayout() {
       <SessionProvider>
         <StatusBar style="dark" />
         <AutoSync />
-        {/* Téléphone : barre d'onglets en bas ; tablette et ordinateur : rail à gauche. */}
-        <View style={{ flex: 1, flexDirection: "row", backgroundColor: colors.surface }}>
-          <NavRail />
-          <View style={{ flex: 1 }}>
-            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }} />
-            <OfflineBanner />
-            <BottomNav />
-          </View>
-        </View>
+        {/* Forme d'app mobile partout : cadre centré selon l'appareil, barre d'onglets en bas. */}
+        <AppFrame>
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }} />
+          <OfflineBanner />
+          <BottomNav />
+          <LaunchSplash />
+        </AppFrame>
       </SessionProvider>
     </SafeAreaProvider>
   );

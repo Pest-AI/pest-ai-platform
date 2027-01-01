@@ -14,8 +14,9 @@ export async function YieldFormPage({ id }: { id?: string }) {
   const access = await getKnowledgeAccess();
   if (!canEdit(access, "yield")) redirect(BASE); // lot 42 : une tâche sur ce volet
   const api = await getApi();
-  const [opts, one] = await Promise.all([
+  const [opts, crops, one] = await Promise.all([
     api.GET("/api/v1/knowledge/itinerary-options/"),
+    api.GET("/api/v1/crops/"),
     id
       ? api.GET("/api/v1/knowledge/reference-yields/{id}/", {
           params: { path: { id } },
@@ -29,6 +30,9 @@ export async function YieldFormPage({ id }: { id?: string }) {
     seasons: o?.seasons ?? [],
     sectors: o?.sectors ?? [],
     water_regimes: o?.water_regimes ?? [],
+    varieties: Object.fromEntries(
+      (crops.data ?? []).map((c) => [c.code, c.varieties.map((v) => ({ code: v.id, label: v.name }))]),
+    ),
   };
   const r = one?.data;
   if (id && !r) notFound();
@@ -37,6 +41,7 @@ export async function YieldFormPage({ id }: { id?: string }) {
     ? {
         id: r.id,
         crop: r.crop.code,
+        variety: r.variety?.id ?? "",
         zone: r.zone?.code ?? "",
         sector: r.sector,
         season_type: r.season_type,

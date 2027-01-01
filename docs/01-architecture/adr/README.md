@@ -15,6 +15,11 @@ Un ADR (*Architecture Decision Record*) documente une décision structurante : l
 | [0009](0009-app-terrain-pwa-d-abord.md) | App terrain publiée d'abord en PWA (`terrain.pestai.africa`), puis sur les stores, même code | Accepté | 24/11/2026 |
 | [0010](0010-imagerie-satellite.md) | Imagerie satellite (Copernicus, Earth Search) et moteur de recommandations | Accepté | 26/12/2026 |
 | [0011](0011-console-correction-fiches.md) | La console PEST AI corrige les fiches de parcelles des organisations | Proposé | 29/12/2026 |
+| [0012](0012-cycles-variete-surface-rendement.md) | Cycles : variété demandée, surface contrôlée, récolte et rendement prévus (amende D-17) | Proposé | 31/12/2026 |
+| [0013](0013-diagnostic-gestes-de-prudence.md) | Diagnostic : gestes de prudence sous le seuil et « ce que j'ai vu » | Proposé | 01/01/2027 |
+| [0014](0014-conseils-meteo-agent.md) | Conseils météo de la semaine envoyés par l'agent | Proposé | 01/01/2027 |
+| [0015](0015-conseil-meteo-vocal-wolof.md) | Conseil météo : message vocal en wolof enregistré par l'agent | Proposé | 01/01/2027 |
+| [0016](0016-programme-de-campagne.md) | Programme de campagne : un plan de tâches daté pour chaque rôle, de l'ouverture au bilan | Accepté | 01/01/2027 |
 
 ## Créer un ADR
 

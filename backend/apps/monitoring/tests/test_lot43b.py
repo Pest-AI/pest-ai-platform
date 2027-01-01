@@ -291,7 +291,12 @@ def test_moins_de_5_personnes_masque(console, ngo, petite, make_user, guede, mak
         last = by_code(data, code)["last_value"]
         assert last["masked"] and last["value"] is None and last["breakdowns"] == {}
     # La valeur brute reste en base, jamais envoyée.
-    raw = IndicatorValue.objects.filter(program_indicator__program=small).first()
+    # Période la plus récente (celle des récoltes du jour, même un 1er janvier).
+    raw = (
+        IndicatorValue.objects.filter(program_indicator__program=small)
+        .order_by("-period_start")
+        .first()
+    )
     assert raw.population == 3
 
 

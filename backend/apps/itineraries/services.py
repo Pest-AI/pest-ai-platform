@@ -28,8 +28,10 @@ from django.db.models import Max
 from django.utils import timezone
 
 from apps.itineraries.models import (
+    STEP_SIGNS,
     CheckSource,
     CheckStatus,
+    CropCondition,
     CycleItinerary,
     ItineraryStatus,
     ItineraryStep,
@@ -237,6 +239,9 @@ def check_step(
     source: str = CheckSource.FIELD,
     client_created_at=None,
     today: date | None = None,
+    condition: str = "",
+    signs=None,
+    require_observation: bool = False,
 ) -> StepCheck:
     today = today or timezone.localdate()
     if cycle.is_archived:
@@ -261,14 +266,28 @@ def check_step(
         done_on = None
     if status == CheckStatus.UNDONE and step.pk not in latest_checks(cycle):
         raise ValidationError("Rien à annuler pour cette étape.")
+    signs = list(dict.fromkeys(signs or []))
+    if condition not in CropCondition.values or any(s not in STEP_SIGNS for s in signs):
+        raise ValidationError({"condition": "Observation inconnue."})
+    note = (note or "").strip()
+    if status == CheckStatus.UNDONE:
+        condition, signs = "", []
+    elif require_observation:
+        # App terrain (2027) : pas d'étape fermée sans observation de l'agent.
+        if not condition:
+            raise ValidationError({"condition": "Indiquez l'état de la culture avant de fermer."})
+        if status == CheckStatus.SKIPPED and len(note) < 3:
+            raise ValidationError({"note": "Dites pourquoi l'étape n'a pas été faite."})
     _ensure_link(cycle, itinerary, by)
     check = StepCheck(
         crop_cycle=cycle,
         step=step,
         status=status,
         done_on=done_on,
-        note=(note or "").strip()[:500],
+        note=note[:500],
         source=source,
+        condition=condition,
+        signs=signs,
         created_by=by,
         client_created_at=client_created_at,
         server_received_at=timezone.now(),

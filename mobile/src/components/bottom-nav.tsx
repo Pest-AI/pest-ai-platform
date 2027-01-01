@@ -2,10 +2,7 @@ import { usePathname, useRouter } from "expo-router";
 import {
   CalendarDays,
   Camera,
-  ChevronRight,
-  ClipboardCheck,
   CloudUpload,
-  Footprints,
   House,
   Inbox,
   ListChecks,
@@ -13,27 +10,27 @@ import {
   MessageCircle,
   Plus,
   QrCode,
-  ScanLine,
   Sprout,
-  UserCheck,
-  Scale,
-  UserPlus,
   Users,
   X,
 } from "lucide-react-native";
+import type * as React from "react";
 import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { FieldArt, ShortcutArt, StepArt } from "@/components/home-art";
+import { pinPath } from "@/components/launch-splash";
 import { T } from "@/components/ui";
 import { api } from "@/lib/client";
-import { useLayout } from "@/lib/layout";
 import { cachedGet } from "@/lib/offline-cache";
 import { useOutbox } from "@/lib/outbox";
 import { useSession } from "@/lib/session";
 import type { WorkspaceContext } from "@/lib/types";
-import { colors, radius } from "@/theme";
+import { colors, radius, shadow } from "@/theme";
 import { ENROL_ROUTE, visitRoute } from "@/lib/routes";
+import { ModalFrame } from "@/components/app-frame";
 
 /** Menu de la tablette et de l'ordinateur (agent) : mêmes entrées que la barre du téléphone. */
 const TABS = [
@@ -50,10 +47,10 @@ const TABS = [
  * Messages (réponses de l'agent), carte AgroID. Icônes seules : le producteur lit parfois peu.
  */
 const PRODUCER_TABS = [
-  { href: "/accueil", label: "Accueil", Icon: House },
-  { href: "/champs", label: "Mes champs", Icon: Sprout },
-  { href: "/aide", label: "Messages", Icon: MessageCircle },
-  { href: "/ma-carte", label: "Ma carte AgroID", Icon: QrCode },
+  { href: "/accueil", label: "Accueil", short: "Accueil", Icon: House },
+  { href: "/champs", label: "Mes champs", short: "Champs", Icon: Sprout },
+  { href: "/aide", label: "Messages", short: "Messages", Icon: MessageCircle },
+  { href: "/ma-carte", label: "Ma carte AgroID", short: "Ma carte", Icon: QrCode },
 ] as const;
 
 /**
@@ -69,10 +66,6 @@ const AGENT_TABS = [
 
 /** Écrans principaux : ils portent la navigation. Les fiches et formulaires s'ouvrent par-dessus. */
 export const TAB_ROUTES: readonly string[] = [...new Set([...TABS.map((t) => t.href), ...AGENT_TABS.map((t) => t.href), ...PRODUCER_TABS.map((t) => t.href)])];
-/** Parcours guidés (plein écran, avec leur propre barre d'étapes) : sans menu latéral. */
-const FLOW_ROUTES = [ENROL_ROUTE, "/visites/nouvelle", "/pesee", "/diagnostic/nouveau", "/maladie", "/demande-aide", "/connexion", "/activer", "/espaces", "/scanner"];
-/** Onglet d'un écran : la fiche d'une parcelle relève de « Parcelles »… */
-const tabOf = (pathname: string) => (TABS as readonly { href: string }[]).find((t) => pathname === t.href || pathname.startsWith(`${t.href}/`))?.href ?? (pathname.startsWith("/cycles") || pathname.startsWith("/visites") ? "/parcelles" : "");
 
 function useNav() {
   const pathname = usePathname();
@@ -84,8 +77,7 @@ function useNav() {
   const signed = status === "signedIn" && Boolean(workspace);
   const visible = signed && TAB_ROUTES.includes(pathname);
   // Tablette et PC : le menu latéral reste sur les fiches ; masqué dans les parcours en étapes.
-  const railVisible = signed && !FLOW_ROUTES.some((r) => pathname.startsWith(r));
-  return { pathname, visible, railVisible, badge: problems || waiting, problems, personal: workspace === "personal" };
+  return { pathname, visible, badge: problems || waiting, problems, personal: workspace === "personal" };
 }
 
 export function Badge({ count, danger }: { count: number; danger: boolean }) {
@@ -96,49 +88,98 @@ export function Badge({ count, danger }: { count: number; danger: boolean }) {
   );
 }
 
-/** Téléphone : barre d'onglets en bas, bouton central « + ». */
+/** Barre d'onglets en bas, bouton central « + » (sur tous les appareils, dans le cadre de l'app). */
 export function BottomNav() {
   const insets = useSafeAreaInsets();
-  const layout = useLayout();
   const { pathname, visible, personal, badge, problems } = useNav();
-  if (!visible || layout.rail) return null;
+  if (!visible) return null;
   if (!personal) return <AgentBar pathname={pathname} bottom={insets.bottom} badge={badge} danger={problems > 0} />;
   return <ProducerBar pathname={pathname} bottom={insets.bottom} />;
 }
 
-/** Barre de l'app producteur (lot 20A) : blanche, icônes seules, photo d'une plante au centre. */
+/** Barre de l'app producteur (2027, même dessin que celle de l'agent) : photo d'une plante au centre. */
 function ProducerBar({ pathname, bottom }: { pathname: string; bottom: number }) {
   const router = useRouter();
-  const tab = (t: (typeof PRODUCER_TABS)[number]) => {
-    const active = pathname === t.href;
-    return (
-      <Pressable
-        key={t.href}
-        onPress={() => !active && router.replace(t.href)}
-        accessibilityRole="tab"
-        accessibilityState={{ selected: active }}
-        accessibilityLabel={t.label}
-        style={styles.tab}
-      >
-        <View style={[styles.pill, active && styles.pillOn]}>
-          <t.Icon size={26} color={active ? colors.forest : NAV_IDLE} strokeWidth={active ? 2.4 : 2} />
-        </View>
-      </Pressable>
-    );
-  };
   return (
     <View style={[styles.wrap, { paddingBottom: Math.max(bottom, 10) }]}>
       <View style={styles.bar} accessibilityRole="tablist">
-        {tab(PRODUCER_TABS[0])}
-        {tab(PRODUCER_TABS[1])}
-        <View style={styles.tab}>
-          <Pressable onPress={() => router.push("/maladie")} accessibilityRole="button" accessibilityLabel="Photo d'une plante malade" style={styles.fab}>
-            <Camera size={28} color="#fff" strokeWidth={2.2} />
-          </Pressable>
-        </View>
-        {tab(PRODUCER_TABS[2])}
-        {tab(PRODUCER_TABS[3])}
+        {PRODUCER_TABS.slice(0, 2).map((t) => (
+          <NavTab key={t.href} label={t.short} a11y={t.label} Icon={t.Icon} active={pathname === t.href} onPress={() => router.replace(t.href)} />
+        ))}
+        <CenterButton label="Photo" a11y="Photo d'une plante malade" Icon={Camera} onPress={() => router.push("/maladie")} />
+        {PRODUCER_TABS.slice(2).map((t) => (
+          <NavTab key={t.href} label={t.short} a11y={t.label} Icon={t.Icon} active={pathname === t.href} onPress={() => router.replace(t.href)} />
+        ))}
       </View>
+    </View>
+  );
+}
+
+/** Un onglet de la barre verte : icône et libellé blancs, or quand il est ouvert. */
+function NavTab({
+  label,
+  a11y,
+  Icon,
+  active,
+  onPress,
+  count = 0,
+  danger = false,
+}: {
+  label: string;
+  a11y: string;
+  Icon: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
+  active: boolean;
+  onPress: () => void;
+  count?: number;
+  danger?: boolean;
+}) {
+  const color = active ? colors.gold : NAV_IDLE;
+  return (
+    <Pressable
+      onPress={() => !active && onPress()}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: active }}
+      accessibilityLabel={count ? `${a11y}, ${count} à voir` : a11y}
+      style={({ pressed }) => [styles.tab, pressed && { opacity: 0.75 }]}
+    >
+      <View style={styles.pill}>
+        <Icon size={26} color={color} strokeWidth={active ? 2.3 : 1.8} />
+        {count ? <Badge count={count} danger={danger} /> : null}
+      </View>
+      <T style={[styles.label, { color, fontWeight: active ? "600" : "400" }]} numberOfLines={1}>
+        {label}
+      </T>
+    </Pressable>
+  );
+}
+
+/** Bouton central (2027) : le « P » de PEST AI en or, qui dépasse de la barre, et son libellé. */
+function CenterButton({
+  label,
+  a11y,
+  Icon,
+  onPress,
+}: {
+  label: string;
+  a11y: string;
+  Icon: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
+  onPress: () => void;
+}) {
+  return (
+    <View style={styles.tab}>
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y} style={({ pressed }) => [styles.fab, pressed && { transform: [{ scale: 0.95 }] }]}>
+        {/* Ombre dessinée dans la même forme (une ombre de vue ferait un carré sur le web). */}
+        <Svg width={FAB} height={FAB * 1.06} viewBox="0 0 100 106" style={{ position: "absolute", top: 0, left: 0 }}>
+          <Path d={pinPath(50, 55, 96)} fill="#000000" fillOpacity={0.22} />
+          <Path d={pinPath(50, 49, 98)} fill={colors.gold} />
+        </Svg>
+        <View style={{ position: "relative" }}>
+          <Icon size={30} color={colors.forest} strokeWidth={2.4} />
+        </View>
+      </Pressable>
+      <T style={[styles.label, { color: NAV_IDLE }]} numberOfLines={1}>
+        {label}
+      </T>
     </View>
   );
 }
@@ -159,42 +200,28 @@ export function useHelpCount() {
   return n;
 }
 
-/** Barre de l'app agent (V2) : blanche, icônes et libellés, « + » au centre, envois comptés. */
+/** Barre de l'app agent (2027) : verte, icônes et libellés blancs, « Nouveau » au centre, envois comptés. */
 function AgentBar({ pathname, bottom, badge, danger }: { pathname: string; bottom: number; badge: number; danger: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const tab = (t: (typeof AGENT_TABS)[number]) => {
-    const active = pathname === t.href;
-    const count = t.href === "/envois" ? badge : 0;
-    return (
-      <Pressable
-        key={t.href}
-        onPress={() => !active && router.replace(t.href)}
-        accessibilityRole="tab"
-        accessibilityState={{ selected: active }}
-        accessibilityLabel={count ? `${t.label}, ${count} à voir` : t.label}
-        style={styles.tab}
-      >
-        <View style={[styles.pill, active && styles.pillOn]}>
-          <t.Icon size={24} color={active ? colors.forest : NAV_IDLE} strokeWidth={active ? 2.4 : 2} />
-          {count ? <Badge count={count} danger={danger} /> : null}
-        </View>
-        <T style={[styles.label, { color: active ? colors.forest : NAV_IDLE, fontWeight: active ? "600" : "500" }]} numberOfLines={1}>
-          {t.label}
-        </T>
-      </Pressable>
-    );
-  };
+  const tab = (t: (typeof AGENT_TABS)[number]) => (
+    <NavTab
+      key={t.href}
+      label={t.label}
+      a11y={t.label}
+      Icon={t.Icon}
+      active={pathname === t.href}
+      onPress={() => router.replace(t.href)}
+      count={t.href === "/envois" ? badge : 0}
+      danger={danger}
+    />
+  );
   return (
     <View style={[styles.wrap, { paddingBottom: Math.max(bottom, 10) }]}>
       <View style={styles.bar} accessibilityRole="tablist">
         {tab(AGENT_TABS[0])}
         {tab(AGENT_TABS[1])}
-        <View style={styles.tab}>
-          <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="Nouveau : visite, enrôlement, diagnostic" style={styles.fab}>
-            <Plus size={30} color="#fff" strokeWidth={2.6} />
-          </Pressable>
-        </View>
+        <CenterButton label="Nouveau" a11y="Nouveau : visite, enrôlement, diagnostic" Icon={Plus} onPress={() => setOpen(true)} />
         {tab(AGENT_TABS[2])}
         {tab(AGENT_TABS[3])}
       </View>
@@ -203,7 +230,7 @@ function AgentBar({ pathname, bottom, badge, danger }: { pathname: string; botto
   );
 }
 
-type Choice = { key: string; Icon: typeof Plus; label: string; hint: string; go: () => void; need?: string[] };
+type Choice = { key: string; art: React.ReactNode; label: string; hint: string; go: () => void; need?: string[] };
 
 /**
  * Menu « Nouveau » (V2) : une seule entrée pour tout ce que l'agent crée sur le terrain. Les choix
@@ -225,189 +252,110 @@ export function NewSheet({ open, onClose }: { open: boolean; onClose: () => void
     router.push(href);
   };
   const main: Choice[] = [
-    { key: "visit", Icon: ClipboardCheck, label: "Nouvelle visite", hint: "Choisir la parcelle, puis remplir la fiche", go: go(visitRoute()), need: ["visits.create"] },
-    { key: "prod", Icon: UserPlus, label: "Enrôler un producteur", hint: "Identité, accord, carte QR", go: go("/producteurs/nouveau"), need: ["producers.create"] },
-    { key: "parc", Icon: Footprints, label: "Enrôler une parcelle", hint: "Faire le tour du champ au GPS", go: go(ENROL_ROUTE), need: ["parcels.create"] },
-    { key: "diag", Icon: Camera, label: "Diagnostic photo", hint: "Photographier une feuille malade", go: go("/diagnostic/nouveau"), need: ["diagnostics.request"] },
+    { key: "visit", art: <ShortcutArt kind="visit" size={52} />, label: "Nouvelle visite", hint: "Choisir la parcelle, remplir la fiche", go: go(visitRoute()), need: ["visits.create"] },
+    { key: "parc", art: <FieldArt kind="units" size={52} />, label: "Enrôler une parcelle", hint: "Tour du champ au GPS, AgroID", go: go(ENROL_ROUTE), need: ["parcels.create"] },
+    { key: "prod", art: <ShortcutArt kind="enrol" size={52} />, label: "Enrôler un producteur", hint: "Identité et accord", go: go("/producteurs/nouveau"), need: ["producers.create"] },
+    { key: "diag", art: <ShortcutArt kind="diag" size={52} />, label: "Diagnostic photo", hint: "Photographier une plante malade", go: go("/diagnostic/nouveau"), need: ["diagnostics.request"] },
   ];
   const more: Choice[] = [
-    { key: "scan", Icon: ScanLine, label: "Scanner", hint: "", go: go("/scanner"), need: ["parcels.view"] },
-    { key: "reen", Icon: UserCheck, label: "Ré-enrôlement", hint: "", go: go("/reenrolement"), need: ["producers.create"] },
-    { key: "iti", Icon: ListChecks, label: "Itinéraires", hint: "", go: go("/itineraire"), need: ["crop_cycles.manage"] },
-    { key: "pes", Icon: Scale, label: "Pesée", hint: "", go: go("/pesee"), need: ["crop_cycles.manage"] },
+    { key: "scan", art: <StepArt kind="scan" size={34} />, label: "Scanner", hint: "Lire un QR AgroID", go: go("/scanner"), need: ["parcels.view"] },
+    { key: "reen", art: <FieldArt kind="farmer" size={34} />, label: "Ré-enrôler", hint: "Mettre à jour un producteur", go: go("/reenrolement"), need: ["producers.create"] },
+    { key: "iti", art: <FieldArt kind="route" size={34} />, label: "Itinéraires", hint: "Cocher les étapes", go: go("/itineraire"), need: ["crop_cycles.manage"] },
+    { key: "pes", art: <FieldArt kind="weigh" size={34} />, label: "Pesée", hint: "Peser une récolte", go: go("/pesee"), need: ["crop_cycles.manage"] },
+    { key: "meteo", art: <FieldArt kind="weather" size={34} />, label: "Météo", hint: "Envoyer un conseil météo", go: go("/conseil-meteo"), need: ["visits.create"] },
   ];
   const allowed = (c: Choice) => !perms || !c.need || c.need.some((n) => perms.includes(n));
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <ModalFrame>
       <Pressable style={styles.dim} onPress={onClose} accessibilityRole="button" accessibilityLabel="Fermer le menu" />
       <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]} accessibilityViewIsModal>
         <View style={styles.handle} />
-        <T style={styles.sheetTitle} accessibilityRole="header">
-          Que voulez-vous faire ?
-        </T>
-        <ScrollView contentContainerStyle={{ gap: 10 }} bounces={false}>
-          {main.filter(allowed).map((c, i) => (
-            <Pressable
-              key={c.key}
-              onPress={c.go}
-              accessibilityRole="button"
-              accessibilityLabel={`${c.label}. ${c.hint}`}
-              style={({ pressed }) => [styles.choice, i === 0 && styles.choiceFirst, pressed && { opacity: 0.85 }]}
-            >
-              <View style={[styles.choiceIcon, i === 0 && { backgroundColor: colors.forest }]}>
-                <c.Icon size={24} color={i === 0 ? "#fff" : colors.forest} strokeWidth={2.2} />
-              </View>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <T style={{ fontSize: 16, fontWeight: "600" }}>{c.label}</T>
-                <T style={{ fontSize: 13, color: colors.muted }}>{c.hint}</T>
-              </View>
-              <ChevronRight size={20} color={NAV_IDLE} />
-            </Pressable>
-          ))}
-          <View style={styles.moreRow}>
-            {more.filter(allowed).map((c) => (
-              <Pressable key={c.key} onPress={c.go} accessibilityRole="button" style={({ pressed }) => [styles.more, pressed && { opacity: 0.85 }]}>
-                <c.Icon size={18} color={colors.forest} strokeWidth={2.2} />
-                <T style={{ fontSize: 14, fontWeight: "600", color: colors.forest }}>{c.label}</T>
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+          <T style={[styles.sheetTitle, { flex: 1 }]} accessibilityRole="header">
+            Que voulez-vous faire ?
+          </T>
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Fermer" hitSlop={10} style={styles.closeRound}>
+            <X size={20} color={colors.ink} strokeWidth={2.2} />
+          </Pressable>
+        </View>
+        <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 4 }} bounces={false}>
+          <View style={styles.grid}>
+            {main.filter(allowed).map((c) => (
+              <Pressable
+                key={c.key}
+                onPress={c.go}
+                accessibilityRole="button"
+                accessibilityLabel={`${c.label}. ${c.hint}`}
+                style={({ pressed }) => [styles.tileBig, pressed && { transform: [{ scale: 0.98 }], opacity: 0.9 }]}
+              >
+                {c.art}
+                <T style={{ fontSize: 16, fontWeight: "600", textAlign: "center" }} numberOfLines={2}>
+                  {c.label}
+                </T>
+                <T style={{ fontSize: 13, color: colors.muted, textAlign: "center" }} numberOfLines={2}>
+                  {c.hint}
+                </T>
               </Pressable>
             ))}
           </View>
+          {more.filter(allowed).length ? (
+            <>
+              <T style={{ fontSize: 14, color: colors.muted }}>Autres actions</T>
+              <View style={styles.moreRow}>
+                {more.filter(allowed).map((c) => (
+                  <Pressable key={c.key} onPress={c.go} accessibilityRole="button" accessibilityLabel={`${c.label}. ${c.hint}`} style={({ pressed }) => [styles.more, pressed && { opacity: 0.85 }]}>
+                    {c.art}
+                    <T style={{ fontSize: 13, fontWeight: "500", textAlign: "center" }} numberOfLines={1}>
+                      {c.label}
+                    </T>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          ) : null}
         </ScrollView>
-        <Pressable onPress={onClose} accessibilityRole="button" style={({ pressed }) => [styles.close, pressed && { opacity: 0.9 }]}>
-          <X size={20} color="#fff" strokeWidth={2.4} />
-          <T style={{ color: "#fff", fontSize: 16, fontWeight: "600" }}>Fermer</T>
-        </Pressable>
       </View>
+      </ModalFrame>
     </Modal>
   );
 }
 
-/** Tablette et ordinateur : rail de navigation à gauche (libellés à côté sur ordinateur). */
-export function NavRail() {
-  const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const insets = useSafeAreaInsets();
-  const layout = useLayout();
-  const { pathname, railVisible, badge, problems, personal } = useNav();
-  if (!railVisible || !layout.rail) return null;
-  // Lot 20G : sur grand écran, le producteur a son propre menu (jamais celui de l'agent).
-  const items: readonly { href: string; label: string; Icon: (typeof TABS)[number]["Icon"] }[] = personal ? PRODUCER_TABS : TABS;
-  const cta = personal ? { href: "/maladie", label: "Photo d'une plante", Icon: Camera } : { href: "", label: "Nouveau", Icon: Plus };
-  const current = tabOf(pathname);
-  const wide = layout.railExpanded;
-  return (
-    <View style={[styles.rail, { width: wide ? 232 : 96, paddingTop: insets.top + 20 }]} accessibilityRole="tablist">
-      <View style={[styles.brand, !wide && { justifyContent: "center" }]}>
-        <View style={styles.logo}>
-          <T style={{ color: colors.gold, fontWeight: "700", fontSize: 15 }}>P</T>
-        </View>
-        {wide ? (
-          <T style={{ fontSize: 17, fontWeight: "700", color: colors.forest }}>
-            PEST AI <T style={{ color: colors.leaf, fontSize: 17, fontWeight: "700" }}>Terrain</T>
-          </T>
-        ) : null}
-      </View>
-      <Pressable
-        onPress={() => (cta.href ? router.push(cta.href) : setOpen(true))}
-        accessibilityRole="button"
-        accessibilityLabel={cta.label}
-        style={({ pressed }) => [styles.railCta, !wide && styles.railCtaCompact, pressed && { opacity: 0.9 }]}
-      >
-        <cta.Icon size={22} color="#fff" strokeWidth={2.6} />
-        {wide ? <T style={{ color: "#fff", fontWeight: "600", fontSize: 15 }}>{cta.label}</T> : null}
-      </Pressable>
-      <NewSheet open={open} onClose={() => setOpen(false)} />
-      <View style={{ gap: 4, marginTop: 8 }}>
-        {items.map((t) => {
-          const active = current === t.href;
-          return (
-            <Pressable
-              key={t.href}
-              onPress={() => pathname !== t.href && router.replace(t.href)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-              accessibilityLabel={t.href === "/envois" && badge ? `${t.label}, ${badge} à voir` : t.label}
-              style={({ pressed }) => [
-                styles.railItem,
-                wide ? styles.railItemWide : styles.railItemCompact,
-                active && styles.railItemActive,
-                pressed && !active && { backgroundColor: colors.subtle },
-              ]}
-            >
-              <View>
-                <t.Icon size={22} color={active ? colors.forest : colors.muted} strokeWidth={active ? 2.4 : 1.9} />
-                {t.href === "/envois" && badge ? <Badge count={badge} danger={problems > 0} /> : null}
-              </View>
-              <T
-                style={{
-                  fontSize: wide ? 15 : 11,
-                  color: active ? colors.forest : colors.muted,
-                  fontWeight: active ? "700" : "400",
-                }}
-              >
-                {t.label}
-              </T>
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
-
-/** Icônes et libellés au repos : gris-vert assez soutenu pour le soleil (contraste ≥ 4,5:1). */
-const NAV_IDLE = "#5F6C58";
+/** Icônes et libellés au repos : blancs sur le vert de la barre (contraste ≥ 4,5:1). */
+const NAV_IDLE = "#FFFFFF";
+/** Taille du bouton central. */
+const FAB = 70;
 
 const styles = StyleSheet.create({
-  wrap: { backgroundColor: colors.canvas, borderTopWidth: 1, borderTopColor: colors.line, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 6 },
-  bar: { height: 66, flexDirection: "row", alignItems: "center" },
-  tab: { flex: 1, minHeight: 60, alignItems: "center", justifyContent: "center", gap: 3 },
-  pill: { width: 56, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  pillOn: { backgroundColor: colors.brand50 },
-  label: { fontSize: 12 },
+  wrap: { backgroundColor: colors.forest, borderTopLeftRadius: 30, borderTopRightRadius: 30, paddingTop: 8, shadowColor: "#1B1D1C", shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: -4 }, elevation: 8 },
+  bar: { height: 68, flexDirection: "row", alignItems: "center" },
+  tab: { flex: 1, minHeight: 60, alignItems: "center", justifyContent: "flex-end", gap: 5, paddingBottom: 2 },
+  pill: { width: 56, height: 30, alignItems: "center", justifyContent: "center" },
+  label: { fontSize: 13 },
   fab: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    marginTop: -30,
-    backgroundColor: colors.forest,
+    width: FAB,
+    height: FAB,
+    marginTop: -40,
+    marginBottom: -2,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 5,
-    borderColor: colors.canvas,
-    shadowColor: colors.forest,
-    shadowOpacity: 0.35,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
+    paddingLeft: 4,
   },
-  badge: { position: "absolute", top: -4, right: 6, minWidth: 19, height: 19, borderRadius: 10, paddingHorizontal: 4, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.canvas },
+  badge: { position: "absolute", top: -4, right: 6, minWidth: 19, height: 19, borderRadius: 10, paddingHorizontal: 4, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.forest },
   badgeText: { fontSize: 10, fontWeight: "700" },
   dim: { flex: 1, backgroundColor: "rgba(12,20,8,0.55)" },
-  sheet: { position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "88%", backgroundColor: colors.canvas, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 20, paddingTop: 12, gap: 12 },
+  sheet: { position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "90%", backgroundColor: colors.surface, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 20, paddingTop: 12, gap: 14 },
+  closeRound: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center", ...shadow.card },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  tileBig: { flexBasis: "47%", flexGrow: 1, minHeight: 168, borderRadius: 24, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center", gap: 6, padding: 14, ...shadow.card },
   handle: { width: 44, height: 5, borderRadius: 3, backgroundColor: colors.line, alignSelf: "center" },
-  sheetTitle: { fontSize: 20, fontWeight: "600" },
+  sheetTitle: { fontSize: 22, fontWeight: "600" },
   choice: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 72, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 12, backgroundColor: colors.canvas },
   choiceFirst: { backgroundColor: colors.brand50, borderColor: colors.lime },
   choiceIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
-  moreRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingTop: 2 },
-  more: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.line },
+  moreRow: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  more: { width: "30.5%", minWidth: 0, alignItems: "center", gap: 6, paddingVertical: 12, paddingHorizontal: 4, borderRadius: 20, backgroundColor: colors.canvas, ...shadow.card },
   close: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 56, borderRadius: 18, backgroundColor: colors.night },
-  rail: { backgroundColor: colors.canvas, borderRightWidth: 1, borderRightColor: colors.line, paddingHorizontal: 12, gap: 12 },
   brand: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 6, marginBottom: 8 },
   logo: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.forest, alignItems: "center", justifyContent: "center" },
-  railCta: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    height: 52,
-    borderRadius: radius.md,
-    backgroundColor: colors.forest,
-    paddingHorizontal: 16,
-  },
-  railCtaCompact: { justifyContent: "center", paddingHorizontal: 0, width: 56, alignSelf: "center" },
-  railItem: { borderRadius: radius.md, alignItems: "center" },
-  railItemWide: { flexDirection: "row", gap: 12, height: 48, paddingHorizontal: 14 },
-  railItemCompact: { gap: 4, paddingVertical: 10 },
-  railItemActive: { backgroundColor: colors.brand50 },
 });

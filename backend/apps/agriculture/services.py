@@ -15,6 +15,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.actors.selectors import visible_producers
+from apps.agriculture import forecast
 from apps.agriculture.models import (
     AgriculturalCampaign,
     AgriculturalOperation,
@@ -216,6 +217,19 @@ def accessible_parcels(workspace):
     return parcel_selectors.visible_parcels(workspace.organization)
 
 
+# Champs qui changent la surface occupée par un cycle sur une période (ADR-0012).
+AREA_FIELDS = {
+    "declared_area_m2",
+    "planned_sowing_date",
+    "sowing_date",
+    "transplanting_date",
+    "expected_harvest_date",
+    "harvest_end_date",
+    "intercropped",
+    "variety",
+}
+
+
 def _check_cycle_dates(cycle: CropCycle) -> None:
     sow = cycle.sowing_date
     if sow and cycle.transplanting_date and cycle.transplanting_date < sow:
@@ -242,8 +256,7 @@ def _resolve_operator(workspace, operator_id, parcel):
     return primary.producer if primary else None
 
 
-@transaction.atomic
-def create_crop_cycle(
+def build_crop_cycle(
     *,
     workspace,
     by,
@@ -304,7 +317,20 @@ def create_crop_cycle(
         **dates_and_area,
     )
     cycle.set_space(workspace)
+    if variety is not None and cycle.variety_unknown:
+        raise ValidationError({"variety": "Variété connue ou « locale / inconnue », pas les deux."})
     _check_cycle_dates(cycle)
+    # ADR-0012 : date de récolte prévue d'après la variété (ou le calendrier), si elle manque.
+    if cycle.expected_harvest_date is None:
+        cycle.expected_harvest_date = forecast.harvest_forecast(cycle).date
+    return cycle
+
+
+@transaction.atomic
+def create_crop_cycle(*, workspace, by, **data) -> CropCycle:
+    """Démarre un cycle : contrôles, date de récolte prévue, surface libre (ADR-0012)."""
+    cycle = build_crop_cycle(workspace=workspace, by=by, **data)
+    forecast.check_area(cycle)
     _stamp(cycle, by, creating=True)
     cycle.save()
     return cycle
@@ -332,16 +358,34 @@ def update_crop_cycle(cycle: CropCycle, *, workspace, by, **fields) -> CropCycle
             if campaign is None:
                 raise ValidationError({"campaign": "Campagne introuvable dans votre espace."})
         cycle.campaign = campaign
+    touched = AREA_FIELDS.intersection(fields)
+    before = forecast.harvest_forecast(cycle).date
+    auto_harvest = cycle.expected_harvest_date is None or cycle.expected_harvest_date == before
     if "variety" in fields:
         variety = fields.pop("variety")
         if variety is not None and variety.crop_id != cycle.crop.pk:
             raise ValidationError(
                 {"variety": "Cette variété n'appartient pas à la culture du cycle."}
             )
+        if variety is not None and fields.get("variety_unknown"):
+            raise ValidationError(
+                {"variety": "Variété connue ou « locale / inconnue », pas les deux."}
+            )
         cycle.variety = variety
+        if variety is not None:
+            cycle.variety_unknown = False
+    if fields.get("variety_unknown"):
+        cycle.variety = None
     for key, value in fields.items():
         setattr(cycle, key, value)
+    # ADR-0012 : une date de récolte calculée suit le semis et la variété ; une date saisie reste.
+    if "expected_harvest_date" not in fields and auto_harvest:
+        cycle.expected_harvest_date = forecast.harvest_forecast(cycle).date or (
+            cycle.expected_harvest_date
+        )
     _check_cycle_dates(cycle)
+    if touched or new_status:
+        forecast.check_area(cycle)
     _stamp(cycle, by, creating=False)
     cycle.save()
     return cycle
@@ -381,9 +425,18 @@ def overlapping_cycles(cycle: CropCycle) -> list[CropCycle]:
     """
     if cycle.status not in (CropCycleStatus.PLANNED, CropCycleStatus.IN_PROGRESS):
         return []
+    # Cycle pas encore enregistré (création, prévision) : `space_key` n'est calculé qu'en base.
+    space = (
+        {
+            "organization_id": cycle.organization_id,
+            "personal_producer_id": cycle.personal_producer_id,
+        }
+        if cycle._state.adding
+        else {"space_key": cycle.space_key}
+    )
     others = (
         CropCycle.objects.filter(
-            space_key=cycle.space_key,
+            **space,
             parcel_id=cycle.parcel_id,
             is_archived=False,
             status__in=[CropCycleStatus.PLANNED, CropCycleStatus.IN_PROGRESS],

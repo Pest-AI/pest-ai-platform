@@ -22,6 +22,9 @@ export type LocalCheck = {
   done_on: string | null;
   /** Observation laissée à la validation (lot 19C). */
   note?: string;
+  /** État de la culture et signes vus à la fermeture (2027). */
+  condition?: string;
+  signs?: string[];
   at: string;
 };
 
@@ -36,6 +39,9 @@ export type StepView = PackStep & {
   fromCycle: boolean;
   /** Observation de l'agent à la validation, ou vide (lot 19C). */
   note: string;
+  /** État de la culture (good, average, poor) et signes vus à la fermeture (2027). */
+  condition: string;
+  signs: string[];
 };
 
 export type CycleView = {
@@ -121,10 +127,14 @@ export function cycleView(
     let isLocal = false;
     let fromCycle = planned.from_cycle;
     let note = planned.note ?? "";
+    let condition = planned.condition ?? "";
+    let signs = planned.signs ?? [];
     for (const l of mine.filter((m) => m.step === step.id)) {
       status = l.status === "undone" ? "" : l.status;
       doneOn = l.status === "done" ? l.done_on : null;
       note = l.status === "undone" ? "" : (l.note ?? "");
+      condition = l.status === "undone" ? "" : (l.condition ?? "");
+      signs = l.status === "undone" ? [] : (l.signs ?? []);
       isLocal = true;
       fromCycle = false;
     }
@@ -145,6 +155,8 @@ export function cycleView(
       local: isLocal,
       fromCycle,
       note,
+      condition,
+      signs,
     });
   }
   const counts = empty();
@@ -270,4 +282,87 @@ export function harvestLine(
   else if (h.low_kg !== null && h.high_kg !== null && h.low_kg !== h.high_kg)
     parts.push(`entre ${formatTonnes(h.low_kg)} et ${formatTonnes(h.high_kg)}`);
   return parts.join(", ");
+}
+
+// ── Étape par étape (2027) ──────────────────────────────────────────────
+
+export const CONDITIONS = [
+  ["good", "Bon"],
+  ["average", "Moyen"],
+  ["poor", "Mauvais"],
+] as const;
+
+/** Mêmes codes que le serveur (`STEP_SIGNS`). */
+export const STEP_SIGNS = [
+  ["pests", "Ravageurs"],
+  ["disease", "Maladie"],
+  ["weeds", "Mauvaises herbes"],
+  ["dry", "Manque d'eau"],
+  ["flood", "Excès d'eau"],
+  ["birds", "Oiseaux"],
+] as const;
+
+export const conditionLabel = (c: string) => CONDITIONS.find(([k]) => k === c)?.[1] ?? "";
+export const signLabel = (c: string) => STEP_SIGNS.find(([k]) => k === c)?.[1] ?? c;
+
+const closedState = (s: StepView) => s.state === "done" || s.state === "skipped";
+
+/** Étape en cours : la première, dans l'ordre de l'itinéraire, qui n'est pas fermée. */
+export function currentStep(v: CycleView): { step: StepView; index: number } | null {
+  const index = v.steps.findIndex((s) => !closedState(s));
+  const step = index >= 0 ? v.steps[index] : undefined;
+  return step ? { step, index } : null;
+}
+
+/** Seule la dernière étape fermée par l'agent (pas une date du cycle) peut être rouverte. */
+export function undoable(v: CycleView): StepView | null {
+  const cur = currentStep(v);
+  const before = cur ? v.steps.slice(0, cur.index) : v.steps;
+  const last = before[before.length - 1];
+  return last && closedState(last) && !last.fromCycle ? last : null;
+}
+
+export type Result = "done" | "different" | "skipped";
+
+/** Ce qui manque pour fermer l'étape (null : prêt). */
+export function closeProblem(result: Result, condition: string, note: string): string | null {
+  if (!condition) return "Indiquez l'état de la culture.";
+  if (result === "different" && note.trim().length < 3) return "Écrivez ce qui a été fait autrement.";
+  if (result === "skipped" && note.trim().length < 3) return "Dites pourquoi l'étape n'a pas été faite.";
+  return null;
+}
+
+export type Bucket = "late" | "week" | "next" | "later" | "undated";
+
+export const BUCKETS: [Bucket, string][] = [
+  ["late", "En retard"],
+  ["week", "Cette semaine"],
+  ["next", "Semaine prochaine"],
+  ["later", "Plus tard"],
+  ["undated", "Sans date"],
+];
+
+export type Planned = { cycle: PackCycle; step: StepView; index: number; total: number; bucket: Bucket };
+
+/** Programme de l'agent : pour chaque cycle, l'étape en cours, rangée par date. */
+export function schedule(pack: Pack, local: LocalCheck[], today: string): Planned[] {
+  const t = toDay(today);
+  const out: Planned[] = [];
+  for (const c of pack.cycles) {
+    const v = cycleView(pack, c.id, local, today);
+    const cur = v && v.name ? currentStep(v) : null;
+    if (!v || !cur) continue;
+    const s = cur.step;
+    let bucket: Bucket = "undated";
+    if (s.state === "late") bucket = "late";
+    else if (s.due) {
+      const d = toDay(s.due);
+      bucket = s.state === "now" || d <= t + 7 ? "week" : d <= t + 14 ? "next" : "later";
+    }
+    out.push({ cycle: c, step: s, index: cur.index, total: v.steps.length, bucket });
+  }
+  const rank = (b: Bucket) => BUCKETS.findIndex(([k]) => k === b);
+  return out.sort(
+    (a, b) => rank(a.bucket) - rank(b.bucket) || (a.step.due ?? "9").localeCompare(b.step.due ?? "9") || a.cycle.parcel.agroid.localeCompare(b.cycle.parcel.agroid),
+  );
 }

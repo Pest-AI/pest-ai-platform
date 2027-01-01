@@ -36,6 +36,10 @@ export type ParcelMapProps = {
   fitKey?: string;
   /** Rien d'autre que les contours (mini-carte d'une fiche) : pas de repère, pas de zoom. */
   still?: boolean;
+  /** Couleur de chaque parcelle (couche culture ou végétation), à la place de celle du statut. */
+  tints?: Record<string, string>;
+  /** Carte figée : marge sous le crédit des tuiles (40 par défaut, sous la feuille d'une fiche). */
+  creditOffset?: number;
 };
 
 /** Filtres de la carte : par statut de la parcelle. */

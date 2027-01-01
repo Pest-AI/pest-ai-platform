@@ -23,7 +23,8 @@ import {
 import { freshness } from "@/lib/parcel-cache";
 import { useSession } from "@/lib/session";
 import { formColumn } from "@/lib/layout";
-import { colors, radius } from "@/theme";
+import { colors, radius, shadow } from "@/theme";
+import { StatusLight } from "@/lib/status-bar";
 
 type Candidate = { id: string; display_name: string; locality: string; phone_hint: string; in_organization: boolean; can_attach: boolean };
 
@@ -126,15 +127,25 @@ export default function SendsScreen() {
   const waiting = pending.length + problems.length;
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: colors.surface }}
-      contentContainerStyle={[formColumn, { paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: insets.bottom + 120, gap: 12 }]}
-    >
-      <View style={{ marginTop: 4, marginBottom: 2 }}>
-        <T style={{ fontSize: 30, fontWeight: "600" }} accessibilityRole="header">
-          Envois
-        </T>
-        <T style={{ fontSize: 15, color: colors.muted }}>Tout est gardé sur le téléphone</T>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}>
+      <View style={[styles.hero, { paddingTop: insets.top + 18 }]}>
+        <StatusLight />
+        <View style={[formColumn, { width: "100%", paddingHorizontal: 20 }]}>
+          <T style={{ fontSize: 28, fontWeight: "600", color: "#fff" }} accessibilityRole="header">
+            Envois
+          </T>
+          <T style={{ fontSize: 15, color: colors.onForestMuted, marginTop: 2 }}>
+            {online ? "Tout est gardé sur le téléphone, puis envoyé." : "Hors ligne : tout est gardé sur le téléphone."}
+          </T>
+        </View>
+      </View>
+      <View style={[formColumn, { paddingHorizontal: 20, marginTop: -52, gap: 14 }]}>
+      <View style={styles.counts}>
+        <Count value={pending.length} label="En attente" color={pending.length ? colors.warning : colors.ink} />
+        <View style={styles.countLine} />
+        <Count value={problems.length} label="À reprendre" color={problems.length ? colors.danger : colors.ink} />
+        <View style={styles.countLine} />
+        <Count value={sentToday.length} label="Envoyés auj." color={colors.forest} />
       </View>
 
       {waiting ? (
@@ -180,7 +191,7 @@ export default function SendsScreen() {
       {problems.length || pending.length ? <T style={styles.section}>À envoyer</T> : null}
 
       {problems.map((op) => (
-        <View key={op.id} style={[styles.row, { borderColor: "#F2C4B8", gap: 12, flexDirection: "column", alignItems: "stretch" }]}>
+        <View key={op.id} style={[styles.row, styles.problem, { gap: 12, flexDirection: "column", alignItems: "stretch" }]}>
           <OpLine op={op} />
           {op.status === "conflict" ? (
             <T style={{ color: colors.muted, lineHeight: 20 }}>
@@ -240,7 +251,17 @@ export default function SendsScreen() {
           <OpLine op={op} />
         </View>
       ))}
+      </View>
     </ScrollView>
+  );
+}
+
+function Count({ value, label, color }: { value: number; label: string; color: string }) {
+  return (
+    <View style={{ flex: 1, alignItems: "center", gap: 2 }} accessible accessibilityLabel={`${label} : ${value}`}>
+      <T style={{ fontSize: 24, fontWeight: "600", color }}>{value}</T>
+      <T style={{ fontSize: 13, color: colors.muted }}>{label}</T>
+    </View>
   );
 }
 
@@ -358,10 +379,14 @@ function DuplicateChoices({
 }
 
 const styles = StyleSheet.create({
+  hero: { backgroundColor: colors.forest, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, paddingBottom: 76 },
+  counts: { flexDirection: "row", alignItems: "center", backgroundColor: colors.canvas, borderRadius: 26, paddingVertical: 18, shadowColor: "#1B1D1C", shadowOpacity: 0.07, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
+  countLine: { width: 1, height: 36, backgroundColor: colors.line },
   status: { borderRadius: 24, padding: 16, gap: 14 },
   statusIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center" },
-  section: { fontSize: 17, fontWeight: "600", marginTop: 6 },
-  row: { backgroundColor: colors.canvas, borderRadius: 20, borderWidth: 1, borderColor: colors.line, padding: 14 },
+  section: { fontSize: 21, fontWeight: "500", marginTop: 8 },
+  row: { backgroundColor: colors.canvas, borderRadius: 22, padding: 14, ...shadow.card },
+  problem: { backgroundColor: "#FFF7F4", borderWidth: 1.5, borderColor: "#F6D3C8" },
   kind: { width: 48, height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   badge: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
   candidate: { flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: radius.sm, backgroundColor: colors.subtle },

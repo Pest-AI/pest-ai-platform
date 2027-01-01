@@ -1,64 +1,102 @@
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import {
-  Redirect,
-  useFocusEffect,
-  useLocalSearchParams,
-  useRouter,
-} from "expo-router";
-import { Check, ChevronRight, CircleSlash, Clock, KeyRound, Pencil, Undo2, Wheat, X } from "lucide-react-native";
-import { useCallback, useState } from "react";
+  Bird,
+  Bug,
+  CalendarDays,
+  Check,
+  CircleSlash,
+  Droplets,
+  Frown,
+  KeyRound,
+  Leaf,
+  Lock,
+  Meh,
+  NotebookPen,
+  Package,
+  PartyPopper,
+  Pencil,
+  Smile,
+  Sprout,
+  Sun,
+  Undo2,
+  Wheat,
+  X,
+} from "lucide-react-native";
+import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { BandTitle, GreenBand, Pill } from "@/components/agent-ui";
+import { ModalFrame } from "@/components/app-frame";
 import { DateField } from "@/components/date-field";
-import { BandTitle, GreenBand, Panel, Pill } from "@/components/agent-ui";
-import { Alert, Button, Input, T } from "@/components/ui";
+import { IconField, TilePick, type TileOption } from "@/components/enrolment/kit";
+import { CropArt, type CropArtKind } from "@/components/home-art";
+import { CardHead, SheetButton, SheetCard } from "@/components/sheet-ui";
+import { Alert, T } from "@/components/ui";
 import { ApiError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
 import {
+  closeProblem,
+  CONDITIONS,
+  conditionLabel,
+  currentStep,
   type CycleView,
-  type LocalCheck,
-  type StepView,
   cycleView,
   harvestLine,
+  type LocalCheck,
+  type Result,
   shortDate,
+  signLabel,
+  STEP_SIGNS,
   stateLabel,
+  type StepView,
   todayIso,
+  undoable,
 } from "@/lib/itinerary";
 import { loadPack, localChecks } from "@/lib/itinerary-data";
 import { formColumn } from "@/lib/layout";
 import { submit as submitOp } from "@/lib/outbox";
 import { useSession } from "@/lib/session";
-import { colors, radius, shadow } from "@/theme";
+import { colors, radius } from "@/theme";
 
-const STATE_COLOR: Record<StepView["state"], string> = {
-  done: colors.success,
-  skipped: colors.muted,
-  late: colors.danger,
-  now: colors.warning,
-  upcoming: colors.muted,
-  undated: colors.muted,
-};
+type Icon = TileOption<string>[2];
+const CROP_ART = new Set<string>(["rice", "onion", "tomato", "maize", "chili", "cabbage", "potato", "okra", "sweet_potato"]);
+const CONDITION_ICONS: Record<string, Icon> = { good: Smile, average: Meh, poor: Frown };
+const SIGN_ICONS: Record<string, Icon> = { pests: Bug, disease: Leaf, weeds: Sprout, dry: Sun, flood: Droplets, birds: Bird };
+const RESULTS = [
+  ["done", "Fait", Check],
+  ["different", "Fait autrement", Pencil],
+  ["skipped", "Pas fait", X],
+] as const;
+const CONDITION_OPTIONS = CONDITIONS.map(([k, l]) => [k, l, CONDITION_ICONS[k] ?? Smile] as const);
+const SIGN_OPTIONS = STEP_SIGNS.map(([k, l]) => [k, l, SIGN_ICONS[k] ?? Bug] as const);
+const CONDITION_TONE: Record<string, "success" | "warning" | "danger"> = { good: "success", average: "warning", poor: "danger" };
 
-/** Fiche itinéraire d'un cycle : l'agent coche chaque étape (fait, pas fait), avec ou sans réseau. */
+/**
+ * Itinéraire d'un cycle, étape par étape (2027) : l'étape en cours est mise en avant ; l'agent
+ * note ce qu'il a fait et ce qu'il a vu (état de la culture, signes, note) pour la fermer, puis
+ * l'étape suivante s'ouvre. Avec ou sans réseau (file d'envoi `itinerary_check`).
+ */
 export default function CycleItineraryScreen() {
   const { cycle } = useLocalSearchParams<{ cycle: string }>();
   const { status, workspace, expire } = useSession();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const scroll = useRef<{ scrollTo: (o: { y: number; animated?: boolean }) => void } | null>(null);
   const [view, setView] = useState<CycleView | null>(null);
   const [local, setLocal] = useState<LocalCheck[]>([]);
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
-  const [open, setOpen] = useState<string | null>(null);
-  const [otherDay, setOtherDay] = useState(false);
-  /** Choix de la feuille de validation (lot 19C) : fait, fait autrement, pas fait. */
-  const [result, setResult] = useState<"done" | "different" | "skipped">("done");
+  const [result, setResult] = useState<Result>("done");
   const [day, setDay] = useState<0 | 1 | 2>(0);
   const [date, setDate] = useState(todayIso());
+  const [condition, setCondition] = useState("");
+  const [signs, setSigns] = useState<string[]>([]);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [queued, setQueued] = useState(false);
+  const [closedMsg, setClosedMsg] = useState<string | null>(null);
+  const [detail, setDetail] = useState<StepView | null>(null);
 
   const load = useCallback(
     async (network = true) => {
@@ -88,29 +126,32 @@ export default function CycleItineraryScreen() {
   if (status !== "signedIn") return <Redirect href="/connexion" />;
   if (!workspace) return <Redirect href="/espaces" />;
 
-  function toggle(id: string) {
-    setOpen((cur) => (cur === id ? null : id));
-    setOtherDay(false);
-    setDate(todayIso());
-    setNote("");
+  function reset() {
     setResult("done");
     setDay(0);
+    setDate(todayIso());
+    setCondition("");
+    setSigns([]);
+    setNote("");
     setError(null);
   }
 
-  /** Jour choisi : aujourd'hui, hier, ou une autre date. */
   function pickDay(d: 0 | 1 | 2) {
     setDay(d);
-    setOtherDay(d === 2);
     if (d === 0) setDate(todayIso());
     if (d === 1) setDate(todayIso(new Date(Date.now() - 86_400_000)));
   }
 
   async function record(step: StepView, choice: "done" | "skipped" | "undone") {
     if (!workspace || !cycle || !view) return;
+    if (choice !== "undone") {
+      const problem = closeProblem(result, condition, note);
+      if (problem) return setError(problem);
+    }
     setBusy(choice);
     setError(null);
     try {
+      const text = result === "different" && choice === "done" ? `Fait autrement : ${note.trim()}` : note.trim();
       const sent = await submitOp(api, {
         workspace,
         entity_type: "itinerary_check",
@@ -119,20 +160,25 @@ export default function CycleItineraryScreen() {
           step: step.id,
           status: choice,
           done_on: choice === "done" ? date : null,
-          // « Fait autrement » : une étape faite, avec l'écart écrit en tête de l'observation.
-          note: (result === "different" && choice === "done" ? `Fait autrement : ${note.trim()}` : note.trim()).slice(0, 500),
+          note: choice === "undone" ? "" : text.slice(0, 500),
+          condition: choice === "undone" ? "" : condition,
+          signs: choice === "undone" ? [] : signs,
           client_created_at: new Date().toISOString(),
         },
-        label: `${choice === "done" ? "Fait" : choice === "skipped" ? "Pas fait" : "Annulé"} : ${step.title} · ${view.cycle.parcel.agroid}`,
+        label: `${choice === "done" ? "Fait" : choice === "skipped" ? "Pas fait" : "Rouverte"} : ${step.title} · ${view.cycle.parcel.agroid}`,
       });
-      setQueued(sent.kind === "queued");
-      setOpen(null);
+      setClosedMsg(
+        choice === "undone"
+          ? `« ${step.title} » est rouverte.`
+          : `« ${step.title} » est fermée${sent.kind === "queued" ? " (envoi au retour du réseau)" : ""}.`,
+      );
+      setDetail(null);
+      reset();
       await load(sent.kind === "applied");
+      scroll.current?.scrollTo({ y: 0, animated: true });
     } catch (e) {
       if (e instanceof SessionExpiredError) return expire();
-      setError(
-        e instanceof ApiError ? e.message : "Enregistrement impossible.",
-      );
+      setError(e instanceof ApiError ? e.message : "Enregistrement impossible.");
     } finally {
       setBusy(null);
     }
@@ -140,292 +186,287 @@ export default function CycleItineraryScreen() {
 
   const pending = local.filter((l) => l.cycle === cycle).length;
   const total = view?.counts.total ?? 0;
-  const pct = total
-    ? Math.round(
-        (((view?.counts.done ?? 0) + (view?.counts.skipped ?? 0)) / total) *
-          100,
-      )
-    : 0;
-
+  const closedCount = (view?.counts.done ?? 0) + (view?.counts.skipped ?? 0);
+  const pct = total ? Math.round((closedCount / total) * 100) : 0;
   const harvest = harvestLine(view?.cycle.harvest);
-  const current = view?.steps.find((x) => x.id === open) ?? null;
-  const closed = current ? current.state === "done" || current.state === "skipped" : false;
-  const needNote = result === "different" && !note.trim();
+  const cur = view && view.name ? currentStep(view) : null;
+  const reopen = view ? undoable(view) : null;
+  const problem = closeProblem(result, condition, note);
+  const code = view?.cycle.crop_code ?? "";
+  const dateOk = result === "skipped" || (/^\d{4}-\d{2}-\d{2}$/.test(date) && date <= todayIso());
+
   return (
     <>
-      <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
-        <GreenBand bottom={28}>
+      <ScrollView ref={scroll as never} style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
+        <GreenBand bottom={26}>
           <View style={[formColumn, { width: "100%" }]}>
             <BandTitle
               title={view ? view.cycle.crop : "Itinéraire"}
-              subtitle={
-                view
-                  ? [view.cycle.parcel.local_name || view.cycle.parcel.agroid, view.cycle.operator, view.cycle.unit ? `unité ${view.cycle.unit}` : ""]
-                      .filter(Boolean)
-                      .join(" · ")
-                  : undefined
-              }
+              subtitle={view ? [view.cycle.parcel.local_name || view.cycle.parcel.agroid, view.cycle.operator].filter(Boolean).join(" · ") : undefined}
               onBack={() => (router.canGoBack() ? router.back() : router.replace("/itineraire"))}
             />
             {view && view.name ? (
-              <View style={{ marginTop: 18, gap: 8 }}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <View style={styles.bandRow}>
+                <View style={styles.bandArt}>{CROP_ART.has(code) ? <CropArt kind={code as CropArtKind} size={40} /> : <Sprout size={30} color={colors.forest} />}</View>
+                <View style={{ flex: 1, gap: 6 }}>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                    <T style={{ color: "#fff", fontWeight: "600", fontSize: 15 }}>
+                      {closedCount} / {total} étapes
+                    </T>
+                    <T style={{ color: colors.onForestMuted, fontSize: 13 }} numberOfLines={1}>
+                      {view.cycle.campaign || view.name}
+                    </T>
+                  </View>
                   <View style={styles.bandTrack} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: pct }}>
                     <View style={[styles.bandFill, { width: `${pct}%` }]} />
                   </View>
-                  <T style={{ color: "#fff", fontWeight: "700", fontSize: 14 }}>
-                    {view.counts.done + view.counts.skipped}/{total}
-                  </T>
+                  {view.stage ? <T style={{ color: colors.onForestMuted, fontSize: 13 }}>Stade attendu : {view.stage}</T> : null}
                 </View>
-                <T style={{ color: colors.onForestMuted, fontWeight: "700", fontSize: 13 }}>
-                  {[view.stage ? `Stade attendu : ${view.stage}` : "", view.counts.late ? `${view.counts.late} en retard` : ""].filter(Boolean).join(" · ") ||
-                    `${view.name} · v${view.version}`}
-                </T>
               </View>
             ) : null}
           </View>
         </GreenBand>
 
-        <View style={[formColumn, { paddingHorizontal: 20, paddingTop: 16, gap: 12 }]}>
+        <View style={[formColumn, { paddingHorizontal: 20, paddingTop: 16, gap: 14 }]}>
           {loading ? <ActivityIndicator color={colors.forest} /> : null}
-          {!loading && missing ? (
-            <Alert tone="warning">Ce cycle n&apos;est pas dans la copie du téléphone. Ouvrez les itinéraires avec du réseau pour la mettre à jour.</Alert>
-          ) : null}
-          {queued || pending ? (
-            <Alert tone="info">{pending > 1 ? `${pending} saisies gardées` : "Saisie gardée"} sur le téléphone : envoi automatique au retour du réseau.</Alert>
-          ) : null}
-          {error && !open ? <Alert>{error}</Alert> : null}
+          {!loading && missing ? <Alert tone="warning">Ce cycle n&apos;est pas dans la copie du téléphone. Ouvrez les itinéraires avec du réseau pour la mettre à jour.</Alert> : null}
+          {closedMsg ? <Alert tone="info">{closedMsg}</Alert> : null}
+          {pending && !closedMsg ? <Alert tone="info">{pending > 1 ? `${pending} saisies gardées` : "Saisie gardée"} sur le téléphone : envoi automatique au retour du réseau.</Alert> : null}
           {view?.delays.map((d) => (
             <Alert key={d} tone="danger">
               {d}
             </Alert>
           ))}
+          {view && !view.name ? (
+            <SheetCard>
+              <CardHead art="route" title="Pas encore d'itinéraire" hint="L'équipe agronomique PEST AI prépare l'itinéraire validé de cette culture pour votre zone." />
+            </SheetCard>
+          ) : null}
+          {view?.name && view.steps.every((x) => x.state === "undated") ? <Alert tone="warning">Indiquez la date de semis du cycle pour dater les étapes.</Alert> : null}
+
+          {cur ? (
+            <SheetCard>
+              <View style={{ flexDirection: "row", gap: 12, alignItems: "flex-start" }}>
+                <View style={[styles.bigNum, cur.step.state === "late" && { backgroundColor: colors.danger }]}>
+                  <T style={{ color: cur.step.state === "late" ? "#fff" : colors.night, fontSize: 20, fontWeight: "600" }}>{cur.index + 1}</T>
+                </View>
+                <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                  <T style={{ color: colors.muted, fontSize: 13 }}>
+                    Étape {cur.index + 1} sur {total} · en cours
+                  </T>
+                  <T style={{ fontSize: 21, fontWeight: "600", lineHeight: 26 }} accessibilityRole="header">
+                    {cur.step.title}
+                  </T>
+                  <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
+                    <Pill
+                      label={`${stateLabel(cur.step)}${cur.step.due ? ` · ${cur.step.estimated ? "vers le " : ""}${shortDate(cur.step.due)}` : ""}`}
+                      tone={cur.step.state === "late" ? "danger" : cur.step.state === "now" ? "warning" : "neutral"}
+                      Icon={CalendarDays}
+                    />
+                    {cur.step.is_key ? <Pill label="Étape clé" tone="orange" Icon={KeyRound} /> : null}
+                  </View>
+                </View>
+              </View>
+              {cur.step.instructions ? <T style={{ lineHeight: 22 }}>{cur.step.instructions}</T> : null}
+              {cur.step.inputs ? (
+                <View style={styles.inputs}>
+                  <Package size={18} color={colors.forest} />
+                  <T style={{ flex: 1, fontWeight: "600" }}>{cur.step.inputs}</T>
+                </View>
+              ) : null}
+
+              <View style={styles.sep} />
+              <T style={styles.q}>Qu&apos;avez-vous fait ?</T>
+              <TilePick label="Ce qui a été fait" options={RESULTS} value={result} onChange={(v) => { setResult(v); setError(null); }} columns={3} height={74} />
+              {result !== "skipped" ? (
+                <>
+                  <T style={styles.q}>Quand ?</T>
+                  <View style={{ flexDirection: "row", gap: 8 }}>
+                    {(["Aujourd'hui", "Hier", "Autre jour"] as const).map((label, d) => (
+                      <Pressable key={label} onPress={() => pickDay(d as 0 | 1 | 2)} accessibilityRole="radio" accessibilityState={{ selected: day === d }} style={[styles.day, day === d && styles.dayOn]}>
+                        <T style={[styles.dayText, day === d && { color: colors.forest }]}>{label}</T>
+                      </Pressable>
+                    ))}
+                  </View>
+                  {day === 2 ? <DateField label="Fait le" value={date} max={todayIso()} onChange={setDate} /> : null}
+                </>
+              ) : null}
+
+              <T style={styles.q}>
+                État de la culture <T style={{ color: colors.danger }}>*</T>
+              </T>
+              <TilePick label="État de la culture" options={CONDITION_OPTIONS} value={condition} onChange={(v) => { setCondition(v); setError(null); }} columns={3} height={74} />
+              <T style={styles.q}>Ce que vous avez vu</T>
+              <TilePick
+                label="Signes vus dans le champ"
+                options={SIGN_OPTIONS}
+                value={signs}
+                onChange={(v) => setSigns((s) => (s.includes(v) ? s.filter((x) => x !== v) : [...s, v]))}
+                columns={3}
+                height={74}
+                check
+              />
+              <IconField
+                Icon={NotebookPen}
+                label={result === "done" ? "Observation (facultatif)" : result === "different" ? "Ce qui a changé *" : "Pourquoi ? *"}
+                placeholder={result === "different" ? "Ex. : 2 sacs au lieu de 3, sol humide" : result === "skipped" ? "Ex. : pas d'engrais disponible" : "Ex. : levée régulière"}
+                value={note}
+                onChangeText={(v) => {
+                  setNote(v);
+                  setError(null);
+                }}
+                multiline
+                maxLength={460}
+              />
+              {error ? <Alert>{error}</Alert> : null}
+              <SheetButton
+                label="Fermer l'étape"
+                tone="primary"
+                icon={<Check size={20} color="#fff" />}
+                busy={busy === "done" || busy === "skipped"}
+                disabled={Boolean(busy) || !dateOk}
+                onPress={() => void record(cur.step, result === "skipped" ? "skipped" : "done")}
+              />
+              <T style={styles.hint}>{problem ? `Pour fermer : ${problem.charAt(0).toLowerCase()}${problem.slice(1)}` : "L'étape suivante s'ouvrira ensuite."}</T>
+            </SheetCard>
+          ) : view && view.name && total ? (
+            <SheetCard>
+              <View style={{ alignItems: "center", gap: 8, paddingVertical: 6 }}>
+                <PartyPopper size={36} color={colors.forest} />
+                <T style={{ fontSize: 19, fontWeight: "600" }}>Itinéraire terminé</T>
+                <T style={{ color: colors.muted, textAlign: "center" }}>Toutes les étapes sont fermées pour ce cycle.</T>
+              </View>
+            </SheetCard>
+          ) : null}
+
           {harvest ? (
             <View style={styles.harvest}>
               <Wheat size={20} color={colors.forest} />
-              <T style={{ flex: 1, fontWeight: "700" }}>{harvest}</T>
+              <T style={{ flex: 1, fontWeight: "600" }}>{harvest}</T>
             </View>
-          ) : null}
-          {view && !view.name ? (
-            <Panel>
-              <T style={{ lineHeight: 21 }}>Pas encore d&apos;itinéraire validé pour cette culture dans votre zone. L&apos;équipe agronomique PEST AI le prépare.</T>
-            </Panel>
-          ) : null}
-          {view?.steps.every((x) => x.state === "undated") ? (
-            <Alert tone="warning">Indiquez la date de semis du cycle pour dater les étapes.</Alert>
           ) : null}
 
           {view && view.name ? (
-            <View>
+            <SheetCard>
+              <CardHead art="route" title="Toutes les étapes" hint={`${view.name} · v${view.version}`} />
               {view.steps.map((st, i) => {
-                const done = st.state === "done" || st.state === "skipped";
-                const due = st.state === "now" || st.state === "late";
-                const last = i === view.steps.length - 1;
+                const closed = st.state === "done" || st.state === "skipped";
+                const isCur = cur?.index === i;
+                const locked = !closed && !isCur;
                 return (
-                  <View key={st.id} style={{ flexDirection: "row", gap: 12 }}>
-                    <View style={{ alignItems: "center", paddingTop: 16 }}>
-                      <View
-                        style={[
-                          styles.node,
-                          st.state === "done" && { backgroundColor: colors.leaf },
-                          st.state === "skipped" && { backgroundColor: colors.lineStrong },
-                          due && { backgroundColor: st.state === "late" ? colors.danger : colors.gold },
-                        ]}
-                      >
-                        {st.state === "done" ? <Check size={16} color="#fff" strokeWidth={3} /> : null}
-                        {st.state === "skipped" ? <CircleSlash size={15} color="#fff" /> : null}
-                        {due ? <Clock size={15} color={st.state === "late" ? "#fff" : colors.night} strokeWidth={2.6} /> : null}
-                      </View>
-                      {last ? null : <View style={styles.stem} />}
-                    </View>
-                    <Pressable
-                      onPress={() => toggle(st.id)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${st.title}, ${stateLabel(st)}`}
-                      style={({ pressed }) => [
-                        styles.step,
-                        due && { backgroundColor: st.state === "late" ? colors.dangerBg : colors.warningBg },
-                        pressed && { opacity: 0.85 },
+                  <Pressable
+                    key={st.id}
+                    disabled={!closed}
+                    onPress={() => setDetail(st)}
+                    accessibilityRole={closed ? "button" : "text"}
+                    accessibilityLabel={`Étape ${i + 1}, ${st.title}, ${locked ? "verrouillée" : stateLabel(st)}`}
+                    style={({ pressed }) => [styles.row, i > 0 && styles.rowLine, pressed && { opacity: 0.8 }]}
+                  >
+                    <View
+                      style={[
+                        styles.node,
+                        st.state === "done" && { backgroundColor: colors.leaf },
+                        st.state === "skipped" && { backgroundColor: colors.lineStrong },
+                        isCur && { backgroundColor: st.state === "late" ? colors.danger : colors.gold },
                       ]}
                     >
-                      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                        <T style={{ fontWeight: "700", fontSize: 15.5, color: st.state === "upcoming" || st.state === "undated" ? colors.muted : colors.ink }}>
-                          {st.title}
-                          {st.is_key ? "  " : ""}
-                          {st.is_key ? <KeyRound size={13} color={colors.warning} /> : null}
-                        </T>
-                        <T style={{ color: STATE_COLOR[st.state], fontSize: 13, fontWeight: "700" }}>
-                          {stateLabel(st)}
-                          {st.doneOn ? ` · le ${shortDate(st.doneOn)}` : st.due ? ` · ${st.estimated ? "vers le " : ""}${shortDate(st.due)}` : ""}
-                          {st.local ? " · pas encore envoyé" : ""}
-                        </T>
-                        {done ? (
-                          <T style={{ color: colors.muted, fontSize: 13, fontWeight: "700" }} numberOfLines={2}>
-                            {st.note ? `« ${st.note} »` : "Sans observation"}
-                          </T>
-                        ) : null}
-                      </View>
-                      {done ? (
-                        <Pill label={st.state === "done" ? "Validé" : "Pas fait"} tone={st.state === "done" ? "success" : "neutral"} Icon={st.state === "done" ? Check : undefined} />
-                      ) : due ? (
-                        <View style={styles.validate}>
-                          <T style={{ color: "#fff", fontWeight: "700", fontSize: 14 }}>Valider</T>
+                      {st.state === "done" ? <Check size={15} color="#fff" strokeWidth={3} /> : null}
+                      {st.state === "skipped" ? <CircleSlash size={14} color="#fff" /> : null}
+                      {isCur ? <T style={{ fontSize: 13, fontWeight: "600", color: st.state === "late" ? "#fff" : colors.night }}>{i + 1}</T> : null}
+                      {locked ? <Lock size={13} color={colors.muted} /> : null}
+                    </View>
+                    <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                      <T style={{ fontWeight: "600", fontSize: 15, color: locked ? colors.muted : colors.ink }} numberOfLines={2}>
+                        {st.title}
+                      </T>
+                      <T style={{ fontSize: 13, color: isCur && st.state === "late" ? colors.danger : colors.muted }}>
+                        {closed
+                          ? `${closedLine(st)}${st.local ? " · pas encore envoyé" : ""}`
+                          : isCur
+                            ? `En cours · ${stateLabel(st)}`
+                            : `Après l'étape ${cur ? cur.index + 1 : i}${st.due ? ` · prévue le ${shortDate(st.due)}` : ""}`}
+                      </T>
+                      {closed && (st.condition || st.signs.length) ? (
+                        <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
+                          {st.condition ? <Pill label={`Culture : ${conditionLabel(st.condition).toLowerCase()}`} tone={CONDITION_TONE[st.condition] ?? "neutral"} /> : null}
+                          {st.signs.slice(0, 2).map((s) => (
+                            <Pill key={s} label={signLabel(s)} tone="neutral" />
+                          ))}
+                          {st.signs.length > 2 ? <Pill label={`+${st.signs.length - 2}`} tone="neutral" /> : null}
                         </View>
-                      ) : (
-                        <ChevronRight size={18} color={colors.muted} />
-                      )}
-                    </Pressable>
-                  </View>
+                      ) : null}
+                    </View>
+                  </Pressable>
                 );
               })}
-            </View>
+            </SheetCard>
           ) : null}
         </View>
       </ScrollView>
 
-      <Modal visible={Boolean(current)} transparent animationType="slide" onRequestClose={() => setOpen(null)}>
-        <Pressable style={styles.scrim} onPress={() => setOpen(null)} accessibilityLabel="Fermer" />
-        {current ? (
-          <View style={[styles.sheet, { paddingBottom: insets.bottom + 24 }]} accessibilityViewIsModal>
-            <View style={styles.grip} />
-            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12 }}>
-              <View>
-                <T style={{ fontSize: 20, fontWeight: "700" }}>{current.title}</T>
-                <T style={{ color: colors.muted, fontWeight: "700", fontSize: 13, marginTop: 2 }}>
-                  {[current.kind_label.toLowerCase() === current.title.toLowerCase() ? "" : current.kind_label, current.inputs, current.due ? `prévue le ${shortDate(current.due)}` : ""]
-                    .filter(Boolean)
-                    .join(" · ")}
+      <Modal visible={Boolean(detail)} transparent animationType="slide" onRequestClose={() => setDetail(null)}>
+        <ModalFrame>
+          <Pressable style={styles.scrim} onPress={() => setDetail(null)} accessibilityLabel="Fermer" />
+          {detail ? (
+            <View style={[styles.sheet, { paddingBottom: insets.bottom + 24 }]} accessibilityViewIsModal>
+              <View style={styles.grip} />
+              <ScrollView contentContainerStyle={{ gap: 12 }}>
+                <T style={{ fontSize: 20, fontWeight: "600" }}>{detail.title}</T>
+                <T style={{ color: colors.muted }}>
+                  {closedLine(detail)}
+                  {detail.fromCycle ? " · date enregistrée sur le cycle" : ""}
                 </T>
-              </View>
-              {current.instructions ? <T style={{ lineHeight: 21 }}>{current.instructions}</T> : null}
-              {error ? <Alert>{error}</Alert> : null}
-              {closed ? (
-                <>
-                  <Panel style={{ gap: 4 }}>
-                    <T style={{ fontWeight: "700" }}>
-                      {current.state === "done" ? "Validé" : "Pas fait"}
-                      {current.doneOn ? ` le ${shortDate(current.doneOn)}` : ""}
-                    </T>
-                    <T style={{ color: colors.muted }}>{current.note ? `« ${current.note} »` : "Sans observation"}</T>
-                  </Panel>
-                  {current.fromCycle ? (
-                    <T style={{ color: colors.muted, fontSize: 13.5 }}>Date enregistrée sur le cycle.</T>
-                  ) : (
-                    <Button
-                      label="Annuler la saisie"
-                      variant="secondary"
-                      icon={<Undo2 size={18} color={colors.forest} />}
-                      loading={busy === "undone"}
-                      disabled={Boolean(busy)}
-                      onPress={() => void record(current, "undone")}
-                    />
-                  )}
-                </>
-              ) : (
-                <>
-                  <View style={{ flexDirection: "row", gap: 8 }}>
-                    {(
-                      [
-                        ["done", "Fait", Check],
-                        ["different", "Fait autrement", Pencil],
-                        ["skipped", "Pas fait", X],
-                      ] as const
-                    ).map(([key, label, Icon]) => {
-                      const on = result === key;
-                      return (
-                        <Pressable
-                          key={key}
-                          onPress={() => setResult(key)}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected: on }}
-                          style={[styles.choice, on && { backgroundColor: colors.forest }]}
-                        >
-                          <Icon size={22} color={on ? "#fff" : colors.forest} strokeWidth={2.2} />
-                          <T style={{ fontSize: 13, fontWeight: "700", color: on ? "#fff" : colors.forest }}>{label}</T>
-                        </Pressable>
-                      );
-                    })}
+                {detail.condition ? (
+                  <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
+                    <Pill label={`Culture : ${conditionLabel(detail.condition).toLowerCase()}`} tone={CONDITION_TONE[detail.condition] ?? "neutral"} />
+                    {detail.signs.map((s) => (
+                      <Pill key={s} label={signLabel(s)} tone="neutral" />
+                    ))}
                   </View>
-                  {result !== "skipped" ? (
-                    <View style={{ flexDirection: "row", gap: 8 }}>
-                      {(["Aujourd'hui", "Hier", "Autre jour"] as const).map((label, d) => (
-                        <Pressable
-                          key={label}
-                          onPress={() => pickDay(d as 0 | 1 | 2)}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected: day === d }}
-                          style={[styles.day, day === d && { backgroundColor: colors.gold }]}
-                        >
-                          <T style={{ fontSize: 14, fontWeight: "700", color: colors.night }}>{label}</T>
-                        </Pressable>
-                      ))}
-                    </View>
-                  ) : null}
-                  {otherDay && result !== "skipped" ? <DateField label="Fait le" value={date} max={todayIso()} onChange={setDate} /> : null}
-                  <T style={{ fontSize: 14, fontWeight: "700", color: colors.muted }}>
-                    Observation {result === "different" ? <T style={{ color: colors.warning, fontWeight: "700" }}>· ce qui a changé</T> : <T style={{ color: colors.muted }}>· facultatif</T>}
-                  </T>
-                  <Input
-                    value={note}
-                    onChangeText={setNote}
-                    placeholder={result === "different" ? "Ex. 2 sacs au lieu de 3, sol humide" : "Rien à signaler"}
-                    maxLength={480}
-                    multiline
-                    accessibilityLabel="Observation"
-                  />
-                  <Button
-                    label="Valider l'étape"
-                    icon={<Check size={20} color="#fff" />}
-                    loading={busy === "done" || busy === "skipped"}
-                    disabled={Boolean(busy) || needNote || (result !== "skipped" && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > todayIso()))}
-                    onPress={() => void record(current, result === "skipped" ? "skipped" : "done")}
-                  />
-                  {needNote ? <T style={{ color: colors.warning, fontSize: 13, fontWeight: "700" }}>Écrivez ce qui a été fait autrement.</T> : null}
-                </>
-              )}
-            </ScrollView>
-          </View>
-        ) : null}
+                ) : null}
+                <SheetCard>
+                  <T style={{ lineHeight: 22 }}>{detail.note ? `« ${detail.note} »` : "Sans observation écrite"}</T>
+                </SheetCard>
+                {reopen?.id === detail.id ? (
+                  <SheetButton label="Rouvrir cette étape" icon={<Undo2 size={18} color={colors.forest} />} busy={busy === "undone"} onPress={() => void record(detail, "undone")} />
+                ) : !detail.fromCycle ? (
+                  <T style={styles.hint}>Seule la dernière étape fermée peut être rouverte.</T>
+                ) : null}
+              </ScrollView>
+            </View>
+          ) : null}
+        </ModalFrame>
       </Modal>
     </>
   );
 }
 
+/** « Fait le 01/01/27 · 6 j de retard », « Pas fait ». */
+function closedLine(st: StepView): string {
+  if (st.state !== "done") return stateLabel(st);
+  const when = st.doneOn ? `Fait le ${shortDate(st.doneOn)}` : "Fait";
+  if (!st.gap) return when;
+  return `${when} · ${Math.abs(st.gap)} j ${st.gap > 0 ? "de retard" : "d'avance"}`;
+}
+
 const styles = StyleSheet.create({
-  bandTrack: { flex: 1, height: 10, borderRadius: 5, backgroundColor: "rgba(255,255,255,0.2)", overflow: "hidden" },
+  bandRow: { flexDirection: "row", alignItems: "center", gap: 14, marginTop: 18 },
+  bandArt: { width: 58, height: 58, borderRadius: 18, backgroundColor: "#F3F7F4", alignItems: "center", justifyContent: "center" },
+  bandTrack: { height: 10, borderRadius: 5, backgroundColor: "rgba(255,255,255,0.2)", overflow: "hidden" },
   bandFill: { height: 10, borderRadius: 5, backgroundColor: colors.gold },
+  bigNum: { width: 46, height: 46, borderRadius: 16, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
+  inputs: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.brand50, borderRadius: radius.lg, padding: 12 },
+  sep: { height: 1, backgroundColor: colors.line },
+  q: { fontSize: 15, fontWeight: "600", marginBottom: -6 },
+  day: { flex: 1, height: 44, borderRadius: 14, borderWidth: 1.5, borderColor: colors.line, alignItems: "center", justifyContent: "center", backgroundColor: colors.canvas },
+  dayOn: { borderColor: colors.forest, backgroundColor: colors.brand50 },
+  dayText: { fontSize: 14, fontWeight: "600", color: colors.ink },
+  hint: { fontSize: 13, color: colors.muted, textAlign: "center" },
   harvest: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.brand50, borderRadius: radius.lg, padding: 14 },
+  row: { flexDirection: "row", gap: 12, paddingVertical: 12, alignItems: "flex-start" },
+  rowLine: { borderTopWidth: 1, borderTopColor: colors.line },
   node: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.subtle, alignItems: "center", justifyContent: "center" },
-  stem: { flex: 1, width: 3, backgroundColor: colors.lineStrong, marginVertical: 3, borderRadius: 2 },
-  step: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    minHeight: 62,
-    marginBottom: 8,
-    paddingVertical: 10,
-    paddingLeft: 14,
-    paddingRight: 10,
-    borderRadius: radius.lg,
-    backgroundColor: colors.canvas,
-    ...shadow.card,
-  },
-  validate: { height: 40, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.forest, alignItems: "center", justifyContent: "center" },
   scrim: { flex: 1, backgroundColor: "rgba(11,25,41,0.45)" },
-  sheet: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    maxHeight: "88%",
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    paddingHorizontal: 20,
-    paddingTop: 12,
-  },
+  sheet: { position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "80%", backgroundColor: colors.surface, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 20, paddingTop: 12 },
   grip: { alignSelf: "center", width: 44, height: 5, borderRadius: 3, backgroundColor: colors.lineStrong, marginBottom: 14 },
-  choice: { flex: 1, height: 68, borderRadius: radius.lg, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center", gap: 4 },
-  day: { flex: 1, height: 44, borderRadius: 14, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center" },
 });
