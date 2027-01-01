@@ -714,7 +714,7 @@ export default async function DashboardPage({
                 hidden={{ village }}
               />
               {filtered ? (
-                <Link href="/tableau-de-bord" className="text-[13px] font-semibold text-brand-700 hover:underline">
+                <Link href="/tableau-de-bord" className="text-[13px] font-semibold text-brand-700 hover:underline" scroll={false}>
                   Retirer les filtres
                 </Link>
               ) : null}
@@ -741,6 +741,13 @@ export default async function DashboardPage({
                 </div>
               </details>
             </>
+          ) : null}
+          {!hasCharts ? (
+            <p className="rounded-2xl bg-canvas px-5 py-6 text-center text-[13.5px] text-muted shadow-card">
+              {filtered
+                ? "Aucune donnée pour ces filtres."
+                : "Aucun donnée pour cette campagne."}
+            </p>
           ) : null}
         </div>
 
