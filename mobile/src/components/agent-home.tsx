@@ -33,7 +33,7 @@ import { usePosition } from "@/lib/position";
 import { cachedGet } from "@/lib/offline-cache";
 import { useOutbox } from "@/lib/outbox";
 import { degrees, greeting, hourText, skyOf, sprayHint, sunProgress, sunTimes, todayWeather } from "@/lib/home-weather";
-import { type LocationPermission, agentWeather, askLocation, locationPermission } from "@/lib/weather-position";
+import { type LocateError, type LocationPermission, agentWeather, askLocation, lastLocateError, locationPermission, weatherCell } from "@/lib/weather-position";
 import { ParcelView } from "@/components/parcel-view";
 import { classOf, formatIndex, useVegetation } from "@/lib/vegetation";
 import { photoFor } from "@/lib/crop-photos";
@@ -154,13 +154,16 @@ export function AgentHome() {
   const [locOpen, setLocOpen] = useState(false);
   const [locBusy, setLocBusy] = useState(false);
   const [wxKey, setWxKey] = useState(0);
+  const [locError, setLocError] = useState<LocateError | null>(null);
   useEffect(() => {
     let alive = true;
     void locationPermission().then(async (state) => {
       if (!alive) return;
       setLoc(state);
       // Une fois par jour au plus, tant que l'agent n'a ni accepté ni refusé.
-      if (state === "prompt" && (await store.get(LOC_LATER).catch(() => null)) !== todayIso()) setLocOpen(true);
+      // Position déjà obtenue une fois : l'accord est donné, même si le navigateur (iPhone,
+      // app installée) continue de répondre « prompt ».
+      if (state === "prompt" && (await weatherCell()) === null && (await store.get(LOC_LATER).catch(() => null)) !== todayIso()) setLocOpen(true);
     });
     // Le navigateur prévient quand l'accord change (réglages du site).
     let status: PermissionStatus | null = null;
@@ -187,8 +190,9 @@ export function AgentHome() {
     setLocBusy(true);
     const cell = await askLocation();
     setLocBusy(false);
+    setLocError(lastLocateError());
     const state = await locationPermission();
-    setLoc(cell ? "granted" : state);
+    setLoc(cell ? "granted" : lastLocateError() === "denied" ? "denied" : state);
     if (cell) {
       setLocOpen(false);
       setWxKey((k) => k + 1);
@@ -216,7 +220,11 @@ export function AgentHome() {
     let alive = true;
     setWxLoading(true);
     void agentWeather(api, workspace, fallbackParcel)
-      .then((r) => alive && setWxData(r))
+      .then((r) => {
+        if (!alive) return;
+        setWxData(r);
+        setLocError(lastLocateError());
+      })
       .catch(() => alive && setWxData(null))
       .finally(() => alive && setWxLoading(false));
     return () => {
@@ -309,13 +317,21 @@ export function AgentHome() {
               {place}
             </T>
           </View>
-          {loc === "prompt" || loc === "denied" ? (
+          {(loc === "prompt" && !wxData?.here) || loc === "denied" ? (
             <Pressable onPress={() => setLocOpen(true)} accessibilityRole="button" style={({ pressed }) => [styles.locRow, pressed && { opacity: 0.85 }]}>
               <LocateOff size={18} color={colors.warning} strokeWidth={2} />
               <T style={styles.locText} numberOfLines={2}>
                 {wxData && !wxData.here ? "Météo de la parcelle : votre position n'est pas activée." : "Votre position n'est pas activée."}
               </T>
               <T style={styles.locGo}>Activer</T>
+            </Pressable>
+          ) : locError && wxData && !wxData.here ? (
+            <Pressable onPress={() => setWxKey((k) => k + 1)} accessibilityRole="button" style={({ pressed }) => [styles.locRow, pressed && { opacity: 0.85 }]}>
+              <LocateOff size={18} color={colors.warning} strokeWidth={2} />
+              <T style={styles.locText} numberOfLines={2}>
+                Météo de la parcelle : votre position est introuvable pour le moment.
+              </T>
+              <T style={styles.locGo}>Réessayer</T>
             </Pressable>
           ) : null}
           {wx ? (
@@ -363,9 +379,15 @@ export function AgentHome() {
             </>
           ) : (
             <T style={{ color: colors.muted, fontSize: 15, marginTop: 12 }}>
-              {wxLoading ? "Météo en cours de chargement…" : loc === "granted" ? "Météo indisponible : réessayez avec du réseau." : "Activez votre position pour voir la météo là où vous êtes."}
+              {wxLoading ? "Météo en cours de chargement…" : locError && locError !== "denied" ? "Position introuvable : activez la localisation (GPS) du téléphone ou sortez à découvert, puis touchez « Réessayer »." : loc === "granted" ? "Météo indisponible : réessayez avec du réseau." : "Activez votre position pour voir la météo là où vous êtes."}
             </T>
           )}
+          {!wx && !wxLoading && loc === "granted" ? (
+            <Pressable onPress={() => setWxKey((k) => k + 1)} accessibilityRole="button" style={({ pressed }) => [styles.retry, pressed && { opacity: 0.85 }]}>
+              <LocateFixed size={18} color={colors.forest} strokeWidth={2} />
+              <T style={{ color: colors.forest, fontSize: 15, fontWeight: "600" }}>Réessayer</T>
+            </Pressable>
+          ) : null}
         </View>
 
         {shortcuts.length ? (
@@ -638,6 +660,7 @@ function Metric({ label, value }: { label: string; value: string }) {
 const LOC_LATER = "pest.home.location-later";
 
 const styles = StyleSheet.create({
+  retry: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 44, borderRadius: 22, backgroundColor: colors.brand50, marginTop: 12 },
   locRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 12, borderRadius: 14, backgroundColor: colors.warningBg, paddingHorizontal: 12, paddingVertical: 10 },
   locText: { flex: 1, fontSize: 14, color: colors.ink },
   locGo: { fontSize: 15, fontWeight: "600", color: colors.forest },
