@@ -261,6 +261,12 @@ export function FilmMap({
         const marker = new maplibre.Marker({ element: el }).setLngLat(centroid(p.ring)).addTo(m);
         return { id: p.id, crop: p.crop, marker };
       });
+      // Point invisible au centre de la parcelle d'Aminata : la souris du film vise la parcelle
+      // qui s'entoure, où qu'elle tombe à l'écran.
+      const anchor = document.createElement("div");
+      anchor.setAttribute("data-demo", "parcelle-choisie");
+      anchor.style.cssText = "width:2px;height:2px;pointer-events:none";
+      new maplibre.Marker({ element: anchor }).setLngLat(centroid(FEATURED.ring)).addTo(m);
       // Le style est intégré : il est prêt avant les tuiles. Attendre « load » laisserait la carte
       // sans ses couleurs tant qu'une tuile manque.
       const mark = () => alive && setReady(true);
