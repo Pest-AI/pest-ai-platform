@@ -63,7 +63,7 @@ def test_proposition_de_l_ia_comptee_et_jamais_de_produit(
     settings.ANTHROPIC_API_KEY = "cle-de-test"
     seen = {}
 
-    def fake(facts, crops, area, instruction, previous):
+    def fake(facts, crops, area, instruction, previous, wolof=False):
         seen.update(instruction=instruction, previous=previous)
         return {
             "text": "Pluie faible : semez.",
@@ -138,3 +138,51 @@ def test_file_d_envoi_hors_ligne():
     from apps.sync.serializers import ENTITY_TYPES
 
     assert "climate_advice" in ENTITY_TYPES
+
+
+def test_proposition_en_wolof_pour_l_agent(agent, forecast, settings, monkeypatch):
+    settings.ANTHROPIC_API_KEY = "cle-de-test"
+    monkeypatch.setattr(
+        climate,
+        "_ask_ai",
+        lambda *a: {
+            "text": "Pluie faible : semez.",
+            "wolof": "Taw bu tuuti : jiwleen." if a[5] else "",
+            "model": "m",
+            "input_tokens": 1,
+            "output_tokens": 1,
+        },
+    )
+    assert agent.post(DRAFT, {**HERE, "wolof": True}, format="json").json()["wolof"] == (
+        "Taw bu tuuti : jiwleen."
+    )
+    assert agent.post(DRAFT, HERE, format="json").json()["wolof"] == ""
+
+
+def test_message_vocal_de_l_agent(agent, farmer, media):
+    import base64
+
+    user = base._account(farmer)
+    voice = {"data": base64.b64encode(b"webm-test").decode(), "mime": "audio/webm", "seconds": 35}
+    body = {
+        "producers": [str(farmer.pk)],
+        "text": "Pluie jeudi : semez après la pluie.",
+        "audio": voice,
+        "wolof_script": "Taw alxames : jiwleen ginnaaw taw bi.",
+    }
+    res = agent.post(SEND, body, format="json")
+    assert res.status_code == 201, res.json()
+    sent = res.json()
+    assert sent["has_audio"] and sent["audio_seconds"] == 35
+    advice = ClimateAdvice.objects.get()
+    assert advice.wolof_script.startswith("Taw alxames")
+    note = Notification.objects.get(recipient=user)
+    assert note.body.endswith("Message vocal en wolof (35 s).")
+    audio = agent.get(f"{SEND}{sent['id']}/audio/")
+    assert audio.status_code == 200 and b"".join(audio.streaming_content) == b"webm-test"
+    # Le SMS garde le texte seul.
+    sms = SmsMessage.objects.get(dedupe_key=f"climate:{sent['id']}")
+    assert sms.text == "PEST AI: Pluie jeudi : semez après la pluie."
+
+    too_long = {**body, "audio": {**voice, "seconds": 200}}
+    assert agent.post(SEND, too_long, format="json").status_code == 400

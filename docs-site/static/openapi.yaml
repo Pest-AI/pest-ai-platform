@@ -2039,6 +2039,39 @@ paths:
               schema:
                 $ref: '#/components/schemas/ClimateAdvice'
           description: ''
+  /api/v1/climate-advice/{id}/audio/:
+    get:
+      operationId: climate_advice_audio_retrieve
+      description: Lot C. Le message vocal enregistré par l'agent (audio/webm, ogg
+        ou mp4).
+      summary: Réécouter le message vocal d'un conseil météo
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messages
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            audio/webm:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/v1/climate-advice/draft/:
     post:
       operationId: climate_advice_draft_create
@@ -6155,8 +6188,9 @@ paths:
       description: 'Audio WAV du conseil (synthèse ADIA, voix wolof ; le français
         est lu aussi). Gardé après la première lecture : jamais refacturé. 503 si
         la voix n''est pas activée ou ne répond pas, 429 au-delà de la limite du jour.
-        Lot 25E : un conseil `recorded` renvoie le message vocal de l''agronome (audio/webm,
-        ogg ou mp4).'
+        Lot 25E : un conseil `recorded` renvoie le message vocal de l''agronome ;
+        lot C : d''un conseil météo, celui de l''agent, en wolof (audio/webm, ogg
+        ou mp4).'
       summary: Écouter un conseil
       parameters:
       - in: header
@@ -17686,13 +17720,22 @@ components:
         author:
           type: string
           readOnly: true
+        has_audio:
+          type: boolean
+          readOnly: true
+        audio_seconds:
+          type: integer
+          readOnly: true
+          nullable: true
       required:
       - app_sent
       - area_label
+      - audio_seconds
       - author
       - by_app
       - by_sms
       - created_at
+      - has_audio
       - id
       - recipients
       - sms_queued
@@ -17705,6 +17748,10 @@ components:
       properties:
         text:
           type: string
+        wolof:
+          type: string
+          description: 'Lot C : proposition en wolof de l''IA, à corriger par l''agent
+            ; vide sinon.'
         source:
           type: string
           description: '`ai` (proposé par l''IA) ou `rules` (texte automatique).'
@@ -17740,6 +17787,7 @@ components:
       - source_label
       - text
       - with_app
+      - wolof
     ClimateDraftInputRequest:
       type: object
       properties:
@@ -17770,6 +17818,10 @@ components:
           default: ''
           description: 'Demande à l''IA : « plus court », « parle du vent »…'
           maxLength: 300
+        wolof:
+          type: boolean
+          default: false
+          description: 'Lot C : proposer aussi une version wolof.'
         previous:
           type: string
           default: ''
@@ -17854,6 +17906,14 @@ components:
           nullable: true
           maxItems: 2
           minItems: 2
+        audio:
+          nullable: true
+          description: 'Lot C : message vocal de l''agent, {"data": base64, "mime":
+            "audio/webm", "seconds": 40} ; 120 s au plus.'
+        wolof_script:
+          type: string
+          default: ''
+          maxLength: 600
       required:
       - text
     ClimateSourceEnum:

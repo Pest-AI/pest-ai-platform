@@ -1,6 +1,6 @@
 import { Redirect, useRouter } from "expo-router";
-import { Check, CloudRain, MessageSquareText, Search, Send, Smartphone, Sparkles, Thermometer, Users, UserRound, X } from "lucide-react-native";
-import { useCallback, useEffect, useState } from "react";
+import { Check, CloudRain, MessageSquareText, Mic, RotateCcw, Search, Send, Smartphone, Sparkles, Square, Thermometer, Users, UserRound, X } from "lucide-react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -9,6 +9,7 @@ import { IconField, TilePick } from "@/components/enrolment/kit";
 import { CropArt, type CropArtKind } from "@/components/home-art";
 import { CardHead, EmptyLine, SheetButton, SheetCard } from "@/components/sheet-ui";
 import { Alert, T } from "@/components/ui";
+import { VoiceBubble } from "@/components/voice-bubble";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
 import {
@@ -31,6 +32,7 @@ import { cachedGet } from "@/lib/offline-cache";
 import { submit as submitOp } from "@/lib/outbox";
 import type { components } from "@/lib/schema";
 import { useSession } from "@/lib/session";
+import { canRecord, clock, MAX_SECONDS, type Recorder, type Recording, startRecording, toBase64 } from "@/lib/voice-recorder";
 import { deviceCell } from "@/lib/weather-position";
 import { colors, radius } from "@/theme";
 
@@ -57,10 +59,16 @@ export default function ClimateAdviceScreen() {
   const [byApp, setByApp] = useState(true);
   const [busy, setBusy] = useState<"draft" | "send" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<{ queued: boolean; who: string } | null>(null);
+  const [done, setDone] = useState<{ queued: boolean; who: string; voice: number | null } | null>(null);
   const [history, setHistory] = useState<Sent[]>([]);
   /** Sans réseau : l'agent écrit le conseil lui-même. */
   const [manual, setManual] = useState(false);
+  // Lot C : message vocal en wolof de l'agent, avec la proposition wolof de l'IA comme aide.
+  const [wolof, setWolof] = useState("");
+  const [wolofAi, setWolofAi] = useState("");
+  const [voice, setVoice] = useState<Recording | null>(null);
+  const [elapsed, setElapsed] = useState<number | null>(null);
+  const recorder = useRef<Recorder | null>(null);
 
   const fail = useCallback(
     (e: unknown, fallback: string) => {
@@ -86,6 +94,7 @@ export default function ClimateAdviceScreen() {
       .then((r) => setCrops(r.crops.map((c) => ({ code: c.code, name: c.name_fr }))))
       .catch(() => undefined);
   }, [workspace, loadHistory]);
+  useEffect(() => () => recorder.current?.cancel(), []);
 
   useEffect(() => {
     if (!workspace || audience.everyone || query.trim().length < 2) {
@@ -122,9 +131,12 @@ export default function ClimateAdviceScreen() {
       const d = await api.request<Draft>("/api/v1/climate-advice/draft/", {
         workspace,
         method: "POST",
-        body: { ...audienceBody(audience), ...(cell ?? {}), instruction, previous: instruction ? text : "" },
+        body: { ...audienceBody(audience), ...(cell ?? {}), instruction, previous: instruction ? text : "", wolof: true },
       });
       setDraft(d);
+      // Le texte wolof déjà corrigé par l'agent n'est pas remplacé.
+      if (d.wolof && (!wolof.trim() || wolof === wolofAi)) setWolof(d.wolof);
+      setWolofAi(d.wolof);
       setSource(d.source as Source);
       setText(d.text);
       setAsk("");
@@ -139,6 +151,25 @@ export default function ClimateAdviceScreen() {
     }
   }
 
+  async function record() {
+    setError(null);
+    if (elapsed !== null) {
+      recorder.current?.stop();
+      return;
+    }
+    try {
+      setVoice(null);
+      setElapsed(0);
+      recorder.current = await startRecording(setElapsed, (r) => {
+        setVoice(r);
+        setElapsed(null);
+      });
+    } catch {
+      setElapsed(null);
+      setError("Micro indisponible : autorisez le micro dans le navigateur.");
+    }
+  }
+
   async function send() {
     if (!workspace) return;
     const problem = sendProblem(text, bySms, byApp, audience);
@@ -147,6 +178,7 @@ export default function ClimateAdviceScreen() {
     setError(null);
     const who = audience.everyone ? (draft ? recipientsLabel(draft.recipients) : "toute la coopérative") : recipientsLabel(audience.producers.length);
     try {
+      const audio = voice ? { data: await toBase64(voice.blob), mime: voice.mime, seconds: voice.seconds } : null;
       const sent = await submitOp(api, {
         workspace,
         entity_type: "climate_advice",
@@ -160,10 +192,12 @@ export default function ClimateAdviceScreen() {
           by_app: byApp,
           area_label: draft?.area_label ?? "",
           cell: draft?.cell ?? null,
+          audio,
+          wolof_script: voice ? wolof.trim() : "",
         },
         label: `Conseil météo · ${who}`,
       });
-      setDone({ queued: sent.kind !== "applied", who });
+      setDone({ queued: sent.kind !== "applied", who, voice: voice?.seconds ?? null });
       if (sent.kind === "applied") void loadHistory();
     } catch (e) {
       fail(e, "Envoi impossible.");
@@ -178,6 +212,9 @@ export default function ClimateAdviceScreen() {
     setSource(null);
     setText("");
     setManual(false);
+    setWolof("");
+    setWolofAi("");
+    setVoice(null);
   }
 
   const hint = smsHint(text);
@@ -206,6 +243,12 @@ export default function ClimateAdviceScreen() {
               right={<Pill label={done.queued ? "En attente" : "Envoyé"} tone={done.queued ? "warning" : "success"} Icon={done.queued ? undefined : Check} />}
             />
             <T style={styles.quote}>« {text.trim()} »</T>
+            {done.voice ? (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                <Mic size={18} color={colors.forest} />
+                <T style={{ fontWeight: "600" }}>Avec votre message vocal en wolof ({clock(done.voice)})</T>
+              </View>
+            ) : null}
             <SheetButton label="Nouveau conseil" tone="primary" onPress={restart} />
           </SheetCard>
         ) : (
@@ -358,6 +401,58 @@ export default function ClimateAdviceScreen() {
                 </SheetCard>
             ) : null}
 
+            {draft || manual ? (
+              <SheetCard>
+                <CardHead art="farmer" title="Message vocal en wolof" hint="Votre voix, écoutée dans l'app du producteur" />
+                {canRecord() ? (
+                  <>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                      <T style={[styles.label, { marginBottom: 0, flex: 1 }]}>Texte à lire (facultatif)</T>
+                      {wolofAi && wolof === wolofAi ? <Pill label="Brouillon de l'IA · à corriger" tone="warning" Icon={Sparkles} /> : null}
+                    </View>
+                    <TextInput
+                      value={wolof}
+                      onChangeText={setWolof}
+                      multiline
+                      maxLength={600}
+                      placeholder="Écrivez ou corrigez ce que vous allez dire en wolof"
+                      placeholderTextColor="#8A9AA6"
+                      accessibilityLabel="Texte wolof à lire"
+                      style={[styles.editor, { minHeight: 120, fontSize: 16 }]}
+                    />
+                    {voice && elapsed === null ? (
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                        <View style={{ flex: 1 }}>
+                          <VoiceBubble url={voice.url} seconds={voice.seconds} tint={colors.forest} />
+                        </View>
+                        <Pressable onPress={() => void record()} accessibilityRole="button" accessibilityLabel="Recommencer l'enregistrement" style={styles.redo}>
+                          <RotateCcw size={20} color={colors.forest} />
+                        </Pressable>
+                        <Pressable onPress={() => setVoice(null)} accessibilityRole="button" accessibilityLabel="Supprimer l'enregistrement" style={styles.redo}>
+                          <X size={20} color={colors.danger} />
+                        </Pressable>
+                      </View>
+                    ) : (
+                      <Pressable
+                        onPress={() => void record()}
+                        accessibilityRole="button"
+                        accessibilityLabel={elapsed !== null ? "Arrêter l'enregistrement" : "Enregistrer le message vocal"}
+                        style={[styles.mic, elapsed !== null && { backgroundColor: colors.danger }]}
+                      >
+                        {elapsed !== null ? <Square size={20} color="#fff" fill="#fff" /> : <Mic size={24} color="#fff" />}
+                        <T style={{ color: "#fff", fontSize: 16, fontWeight: "600" }}>
+                          {elapsed !== null ? `Arrêter · ${clock(elapsed)} / ${clock(MAX_SECONDS)}` : "Enregistrer ma voix"}
+                        </T>
+                      </Pressable>
+                    )}
+                    <T style={styles.small}>Le SMS garde le texte écrit ; la voix s&apos;écoute dans l&apos;application.</T>
+                  </>
+                ) : (
+                  <EmptyLine>L&apos;enregistrement n&apos;est pas disponible sur ce téléphone : le conseil partira écrit.</EmptyLine>
+                )}
+              </SheetCard>
+            ) : null}
+
             {(draft || manual) && text.trim() ? (
               <SheetCard>
                 <CardHead art="report" title="Envoyer par" hint="SMS seulement à ceux qui n'ont pas les notifications de l'app" />
@@ -383,7 +478,7 @@ export default function ClimateAdviceScreen() {
                   tone="primary"
                   icon={<Send size={18} color="#fff" />}
                   busy={busy === "send"}
-                  disabled={!audienceReady(audience)}
+                  disabled={!audienceReady(audience) || elapsed !== null}
                   onPress={() => void send()}
                 />
               </SheetCard>
@@ -399,6 +494,7 @@ export default function ClimateAdviceScreen() {
                 <T numberOfLines={2} style={{ lineHeight: 20 }}>
                   {h.text}
                 </T>
+                {h.has_audio ? <VoiceBubble path={`/api/v1/climate-advice/${h.id}/audio/`} workspace={workspace} seconds={h.audio_seconds} tint={colors.forest} onExpired={expire} /> : null}
                 <T style={styles.small}>
                   {new Date(h.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} · {recipientsLabel(h.recipients)}
                   {h.sms_queued ? ` · ${h.sms_queued} SMS` : ""}
@@ -433,5 +529,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 14, fontWeight: "600", color: colors.muted, marginBottom: -6 },
   small: { fontSize: 13, color: colors.muted },
   quote: { fontStyle: "italic", lineHeight: 22, fontSize: 16 },
-  hist: { gap: 4, paddingVertical: 10 },
+  hist: { gap: 6, paddingVertical: 10 },
+  mic: { height: 54, borderRadius: 27, backgroundColor: colors.forest, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
+  redo: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
 });
