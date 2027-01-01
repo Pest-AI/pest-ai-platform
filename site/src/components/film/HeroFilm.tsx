@@ -64,7 +64,8 @@ const MAP: DeskState = {
 const TOMATE: Crop[] = ["tomate"];
 const ease = (x: number) => Math.max(0, Math.min(1, x));
 /** Parcelle d'Aminata sur la carte de la coopérative (décalage depuis le centre, en px). */
-const PARCEL: Target = { el: "carte", dx: 58, dy: -45 };
+/** La parcelle d'Aminata, là où la carte la dessine (point posé par FilmMap). */
+const PARCEL: Target = { el: "parcelle-choisie" };
 const web = (name: string): Desk => ({ img: `/images/film/app/web-${name}.webp` });
 const app = (name: string) => `/images/film/app/app-${name}.webp`;
 /** Point d'une capture du Web OS (fractions de l'écran). */
