@@ -1,4 +1,4 @@
-import { KeyRound } from "lucide-react";
+import { Eye, KeyRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -146,6 +146,7 @@ export default async function ItineraryPage({
               day_offset: s.day_offset,
               window_days: s.window_days,
               is_key: s.is_key,
+              watch: s.watch,
               inputs: s.inputs,
             }))}
           />
@@ -177,6 +178,12 @@ export default async function ItineraryPage({
                           <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#8a5a00]">
                             <KeyRound className="size-3.5" aria-hidden />
                             étape clé
+                          </span>
+                        ) : null}
+                        {s.watch ? (
+                          <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-forest">
+                            <Eye className="size-3.5" aria-hidden />
+                            à surveiller · diagnostic du producteur
                           </span>
                         ) : null}
                       </span>

@@ -28,6 +28,8 @@ import { cachedGet } from "@/lib/offline-cache";
 import { useOutbox } from "@/lib/outbox";
 import { useSession } from "@/lib/session";
 import type { WorkspaceContext } from "@/lib/types";
+import type { Eligibility } from "@/lib/eligibility";
+import { diagnosticState } from "@/lib/producer-services";
 import { colors, radius, shadow } from "@/theme";
 import { ENROL_ROUTE, visitRoute } from "@/lib/routes";
 import { ModalFrame } from "@/components/app-frame";
@@ -232,7 +234,7 @@ function AgentBar({ pathname, bottom, badge, danger }: { pathname: string; botto
   );
 }
 
-type Choice = { key: string; art: React.ReactNode; label: string; hint: string; go: () => void; need?: string[]; count?: number; gold?: boolean };
+type Choice = { key: string; art: React.ReactNode; label: string; hint: string; go: () => void; need?: string[]; count?: number; gold?: boolean; muted?: boolean };
 
 /**
  * Menu « Nouveau » (V2) : une seule entrée pour tout ce que l'agent crée sur le terrain. Les choix
@@ -282,12 +284,24 @@ export function NewSheet({ open, onClose }: { open: boolean; onClose: () => void
  */
 export function ProducerSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const router = useRouter();
+  const { workspace } = useSession();
+  const [elig, setElig] = useState<Eligibility | null>(null);
+  useEffect(() => {
+    if (!open || !workspace) return;
+    void cachedGet<Eligibility>(api, "/api/v1/me/diagnostic-eligibility/", { workspace })
+      .then((r) => setElig(r.data))
+      .catch(() => undefined);
+  }, [open, workspace]);
+  // Décision du 01/01/2027 : fermé hors des étapes à surveiller, grisé avec la date ; l'agent aide.
+  const diag = diagnosticState(elig);
   const go = (href: Parameters<typeof router.push>[0]) => () => {
     onClose();
     router.push(href);
   };
   const main: Choice[] = [
-    { key: "diag", art: <ShortcutArt kind="diag" size={52} />, label: "Plante malade", hint: "Une photo, la réponse de l'agronome", go: go("/maladie"), gold: true },
+    diag.open
+      ? { key: "diag", art: <ShortcutArt kind="diag" size={52} />, label: "Plante malade", hint: "Une photo, la réponse de l'agronome", go: go("/maladie"), gold: true }
+      : { key: "diag", art: <ShortcutArt kind="diag" size={52} />, label: "Plante malade", hint: `${diag.hint}. D'ici là : votre agent`, go: go("/demande-aide"), muted: true },
     { key: "conseils", art: <FieldArt kind="weather" size={52} />, label: "Conseils", hint: "Météo et conseils pour vos cultures", go: go("/conseils") },
     { key: "aide", art: <FieldArt kind="call" size={52} />, label: "Demander de l'aide", hint: "Écrire ou parler à votre agent", go: go("/demande-aide") },
     { key: "travaux", art: <FieldArt kind="route" size={52} />, label: "Mes travaux", hint: "Les étapes de la semaine", go: go("/travaux") },
@@ -325,13 +339,13 @@ function ChoiceSheet({ open, onClose, title, main, more, moreTitle }: { open: bo
                 onPress={c.go}
                 accessibilityRole="button"
                 accessibilityLabel={`${c.label}. ${c.hint}`}
-                style={({ pressed }) => [styles.tileBig, c.gold && { backgroundColor: colors.gold }, pressed && { transform: [{ scale: 0.98 }], opacity: 0.9 }]}
+                style={({ pressed }) => [styles.tileBig, c.gold && { backgroundColor: colors.gold }, c.muted && styles.tileMuted, pressed && { transform: [{ scale: 0.98 }], opacity: 0.9 }]}
               >
-                {c.art}
+                <View style={c.muted ? { opacity: 0.45 } : undefined}>{c.art}</View>
                 <T style={{ fontSize: 16, fontWeight: "600", textAlign: "center" }} numberOfLines={2}>
                   {c.label}
                 </T>
-                <T style={{ fontSize: 13, color: c.gold ? colors.night : colors.muted, textAlign: "center" }} numberOfLines={2}>
+                <T style={{ fontSize: 13, color: c.gold ? colors.night : c.muted ? colors.warning : colors.muted, textAlign: "center" }} numberOfLines={3}>
                   {c.hint}
                 </T>
               </Pressable>
@@ -388,6 +402,7 @@ const styles = StyleSheet.create({
   sheet: { position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "90%", backgroundColor: colors.surface, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 20, paddingTop: 12, gap: 14 },
   closeRound: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center", ...shadow.card },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  tileMuted: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.line, borderStyle: "dashed", shadowOpacity: 0, elevation: 0 },
   tileBig: { flexBasis: "47%", flexGrow: 1, minHeight: 168, borderRadius: 24, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center", gap: 6, padding: 14, ...shadow.card },
   handle: { width: 44, height: 5, borderRadius: 3, backgroundColor: colors.line, alignSelf: "center" },
   sheetTitle: { fontSize: 22, fontWeight: "600" },

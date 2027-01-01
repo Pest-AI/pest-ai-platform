@@ -57,6 +57,7 @@ class ItineraryStepSerializer(serializers.ModelSerializer):
             "day_offset",
             "window_days",
             "is_key",
+            "watch",
             "inputs",
         ]
         read_only_fields = fields
@@ -131,6 +132,9 @@ class StepWriteSerializer(serializers.Serializer):
     day_offset = serializers.IntegerField(min_value=-120, max_value=365)
     window_days = serializers.IntegerField(min_value=0, max_value=60)
     is_key = serializers.BooleanField(required=False, default=False)
+    watch = serializers.BooleanField(
+        required=False, default=False, help_text="Étape à surveiller : diagnostic du producteur."
+    )
     inputs = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
 
 

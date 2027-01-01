@@ -12,7 +12,7 @@ import { SyncStrip } from "@/components/sync-strip";
 import { T } from "@/components/ui";
 import { type ByKind, loadBadges } from "@/lib/badges";
 import { api } from "@/lib/client";
-import { type Eligibility, anyAllowed } from "@/lib/eligibility";
+import type { Eligibility } from "@/lib/eligibility";
 import { greeting, hourText, sunProgress, sunTimes } from "@/lib/home-weather";
 import { type Pack, todayIso } from "@/lib/itinerary";
 import { loadMyFields } from "@/lib/itinerary-data";
@@ -22,6 +22,7 @@ import { myWeather, weatherCell } from "@/lib/weather-position";
 import { initials } from "@/lib/pin";
 import { LANG_SHORT, type ProducerLang, producerLang, setProducerLang } from "@/lib/producer-lang";
 import { ringProgress, weekTasks } from "@/lib/producer-fields";
+import { diagnosticState, harvestSoon, homeServices, type HomeService } from "@/lib/producer-services";
 import { kmh, notedToday, orderAdvice, pct, seasonNow, skyArtOf } from "@/lib/producer-home";
 import { UI } from "@/lib/producer";
 import type { components } from "@/lib/schema";
@@ -133,21 +134,18 @@ export function ProducerHome() {
   const taskOf = (id: string) => tasks.find((t) => t.view.cycle.id === id) ?? null;
   const hour = new Date().getHours();
 
-  const tiles: { label: string; art: React.ReactNode; onPress: () => void; gold?: boolean; dot?: boolean }[] = [
-    {
-      label: "Plante malade",
-      art: <ShortcutArt kind="diag" size={52} />,
-      gold: true,
-      onPress: () => router.push(elig && !anyAllowed(elig) ? "/diagnostic" : "/maladie"),
-      dot: Boolean(badges?.unread.diagnostic_answered),
-    },
-    { label: "Mes champs", art: <FieldArt kind="units" size={50} />, onPress: () => router.push("/champs") },
-    // Lot 20G : seul l'agent enregistre les champs ; le producteur coche ses travaux.
-    { label: "Mes travaux", art: <FieldArt kind="route" size={50} />, onPress: () => router.push("/travaux") },
-    { label: "Ma récolte", art: <ShortcutArt kind="weigh" size={50} />, onPress: () => router.push("/recolte") },
-    { label: "Aide", art: <FieldArt kind="call" size={50} />, onPress: () => router.push("/aide"), dot: Boolean(badges?.unread.help_reply) },
-    { label: "Ma carte", art: <StepArt kind="scan" size={50} />, onPress: () => router.push("/ma-carte") },
-  ];
+  // Décisions du 01/01/2027 : « Mes services » montre ce qui compte maintenant. Le diagnostic
+  // s'ouvre autour des étapes à surveiller ; fermé, il reste grisé avec sa date et mène à l'agent.
+  const diag = diagnosticState(elig);
+  const TILE: Record<HomeService, { label: string; art: React.ReactNode; onPress: () => void; gold?: boolean; dot?: boolean; muted?: boolean; sub?: string }> = {
+    diag: diag.open
+      ? { label: "Plante malade", art: <ShortcutArt kind="diag" size={52} />, gold: true, onPress: () => router.push("/maladie"), dot: Boolean(badges?.unread.diagnostic_answered) }
+      : { label: "Plante malade", art: <ShortcutArt kind="diag" size={46} />, muted: true, sub: diag.hint, onPress: () => router.push("/demande-aide") },
+    travaux: { label: "Mes travaux", art: <FieldArt kind="route" size={50} />, onPress: () => router.push("/travaux"), sub: tasks.length ? `${tasks.length} cette semaine` : undefined },
+    aide: { label: "Aide", art: <FieldArt kind="call" size={50} />, onPress: () => router.push("/demande-aide"), dot: Boolean(badges?.unread.help_reply) },
+    recolte: { label: "Ma récolte", art: <ShortcutArt kind="weigh" size={50} />, onPress: () => router.push("/recolte") },
+  };
+  const tiles = homeServices({ diag, tasks: tasks.length, harvest: harvestSoon(fields, today) }).map((k) => TILE[k]);
 
   return (
     <ScrollView
@@ -283,13 +281,18 @@ export function ProducerHome() {
               key={t.label}
               onPress={t.onPress}
               accessibilityRole="button"
-              accessibilityLabel={t.label}
-              style={({ pressed }) => [styles.tile, t.gold && { backgroundColor: colors.gold }, pressed && { transform: [{ scale: 0.98 }], opacity: 0.92 }]}
+              accessibilityLabel={t.sub ? `${t.label}. ${t.sub}` : t.label}
+              style={({ pressed }) => [styles.tile, t.gold && { backgroundColor: colors.gold }, t.muted && styles.tileMuted, pressed && { transform: [{ scale: 0.98 }], opacity: 0.92 }]}
             >
-              {t.art}
-              <T style={{ fontSize: 14, fontWeight: "500", color: t.gold ? colors.night : colors.ink, textAlign: "center" }} numberOfLines={1}>
+              <View style={t.muted ? { opacity: 0.45 } : undefined}>{t.art}</View>
+              <T style={{ fontSize: 14, fontWeight: "500", color: t.gold ? colors.night : t.muted ? colors.muted : colors.ink, textAlign: "center" }} numberOfLines={1}>
                 {t.label}
               </T>
+              {t.sub ? (
+                <T style={{ fontSize: 11.5, color: t.muted ? colors.warning : colors.muted, textAlign: "center", marginTop: -4 }} numberOfLines={2}>
+                  {t.sub}
+                </T>
+              ) : null}
               {t.dot ? <View style={[styles.dot, { top: 12, right: 14, borderColor: t.gold ? colors.gold : colors.canvas }]} /> : null}
             </Pressable>
           ))}
@@ -390,7 +393,8 @@ const styles = StyleSheet.create({
   advice: { minHeight: 84, borderRadius: 26, backgroundColor: colors.gold, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 12, paddingRight: 12, ...shadow.card },
   play: { width: 50, height: 50, borderRadius: 25, backgroundColor: colors.night, alignItems: "center", justifyContent: "center" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  tile: { width: "30.8%", flexGrow: 1, height: 118, borderRadius: 26, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 6, ...shadow.card },
+  tileMuted: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.line, borderStyle: "dashed", shadowOpacity: 0, elevation: 0 },
+  tile: { width: "30.8%", flexGrow: 1, minHeight: 118, borderRadius: 26, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 6, ...shadow.card },
   alert: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 22, backgroundColor: colors.warningBg },
   crop: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
   cropLine: { borderTopWidth: 1, borderTopColor: colors.line },

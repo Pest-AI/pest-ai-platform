@@ -352,8 +352,9 @@ class DiagnosticEligibilityView(PersonalMixin, APIView):
     @extend_schema(
         tags=TAG,
         summary="Où puis-je demander un diagnostic ?",
-        description="Par parcelle : culture en cours déjà semée ou repiquée, et au plus "
-        "PRODUCER_DIAGNOSTICS_PER_MONTH demandes par mois. Sinon, passer par son agent.",
+        description="Par parcelle : culture en cours déjà semée ou repiquée, autour d'une étape à "
+        "surveiller de l'itinéraire quand il en a (DIAGNOSTIC_WATCH_DAYS jours avant et après), "
+        "et au plus PRODUCER_DIAGNOSTICS_PER_MONTH demandes par mois. Sinon, passer par son agent.",
         responses=S.EligibilitySerializer,
     )
     def get(self, request):
@@ -371,6 +372,8 @@ class DiagnosticEligibilityView(PersonalMixin, APIView):
                     "message": e.message,
                     "remaining": e.remaining,
                     "crop": e.crop,
+                    "opens_on": e.opens_on,
+                    "step": e.step,
                 }
             )
         return Response({"limit": limit(), "parcels": rows})
