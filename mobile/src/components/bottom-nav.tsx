@@ -45,10 +45,10 @@ const TABS = [
  * Messages (réponses de l'agent), carte AgroID. Icônes seules : le producteur lit parfois peu.
  */
 const PRODUCER_TABS = [
-  { href: "/accueil", label: "Accueil", Icon: House },
-  { href: "/champs", label: "Mes champs", Icon: Sprout },
-  { href: "/aide", label: "Messages", Icon: MessageCircle },
-  { href: "/ma-carte", label: "Ma carte AgroID", Icon: QrCode },
+  { href: "/accueil", label: "Accueil", short: "Accueil", Icon: House },
+  { href: "/champs", label: "Mes champs", short: "Champs", Icon: Sprout },
+  { href: "/aide", label: "Messages", short: "Messages", Icon: MessageCircle },
+  { href: "/ma-carte", label: "Ma carte AgroID", short: "Ma carte", Icon: QrCode },
 ] as const;
 
 /**
@@ -110,8 +110,11 @@ function ProducerBar({ pathname, bottom }: { pathname: string; bottom: number })
         style={styles.tab}
       >
         <View style={[styles.pill, active && styles.pillOn]}>
-          <t.Icon size={26} color={active ? colors.forest : NAV_IDLE} strokeWidth={active ? 2.4 : 2} />
+          <t.Icon size={24} color={active ? colors.forest : NAV_IDLE} strokeWidth={active ? 2.4 : 2} />
         </View>
+        <T style={[styles.label, { color: active ? colors.forest : NAV_IDLE, fontWeight: active ? "600" : "400" }]} numberOfLines={1}>
+          {t.short}
+        </T>
       </Pressable>
     );
   };

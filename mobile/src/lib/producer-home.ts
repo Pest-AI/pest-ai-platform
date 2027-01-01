@@ -11,6 +11,14 @@ export function sky(code: number | null | undefined): "sun" | "cloud" | "rain" |
   return "cloud";
 }
 
+/** Ciel illustré de l'accueil (mêmes dessins que l'app agent, 2027). */
+export function skyArtOf(code: number | null | undefined): "clear" | "partly" | "cloudy" | "rain" | "storm" {
+  if (code == null || code === 0) return "clear";
+  if (code >= 95) return "storm";
+  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return "rain";
+  return code <= 2 ? "partly" : "cloudy";
+}
+
 /** Saison en cours (« Contre-saison froide »). */
 export function seasonNow(today: Date): string {
   const key = seasonForMonth(today.getMonth() + 1);
