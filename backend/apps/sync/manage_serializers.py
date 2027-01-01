@@ -17,6 +17,7 @@ ENTITY_LABELS = {
     "producer_consent": "Accords du producteur",
     "campaign_enrolment": "Ré-enrôlement à une campagne",
     "diagnostic_treated": "Traitement fait (diagnostic)",
+    "diagnostic_field_report": "Ce que j'ai vu (diagnostic)",
     "parcel": "Parcelle",
     "parcel_site": "Profil de site",
     "parcel_commune": "Commune de la parcelle",

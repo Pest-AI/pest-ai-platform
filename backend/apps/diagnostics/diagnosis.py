@@ -25,6 +25,7 @@ from apps.diagnostics.engine import context as ctx
 from apps.diagnostics.engine import providers
 from apps.diagnostics.engine.images import UnsupportedImage, strip_metadata
 from apps.diagnostics.models import (
+    FIELD_SIGNS,
     AIAnalysis,
     AITier,
     AnalysisStatus,
@@ -32,7 +33,9 @@ from apps.diagnostics.models import (
     Diagnostic,
     DiagnosticReview,
     DiagnosticStatus,
+    FieldExtent,
     PlantPart,
+    PrecautionSource,
     ReviewDecision,
     ValidationStatus,
 )
@@ -418,6 +421,31 @@ def claude_measures(analysis) -> str:
     return "\n".join(f"• {m}" for m in keep[:6])
 
 
+def _precaution(diagnostic, analysis) -> tuple[str, str]:
+    """ADR-0013 : gestes de prudence sous le seuil, sans produit et sans désigner de problème.
+
+    D'abord la base validée : les mesures de prévention et de lutte culturale des pistes les
+    plus probables (jusqu'à trois), sans doublon. À défaut, les mesures culturales proposées
+    par l'IA, marquées « à confirmer ». Une mesure qui parle d'un produit est toujours écartée.
+    """
+    codes = [
+        c.get("code")
+        for c in (analysis.candidates or [])[:3]
+        if isinstance(c, dict) and c.get("code")
+    ]
+    seen: list[str] = []
+    for code in codes:
+        _issue, advice = _first_advice(diagnostic, code)
+        for part in advice.split("\n\n"):
+            part = part.strip()
+            if part and part not in seen and not any(w in part.lower() for w in CHEMICAL_WORDS):
+                seen.append(part)
+    if seen:
+        return "\n\n".join(seen[:4]), PrecautionSource.BASE
+    measures = claude_measures(analysis)
+    return (measures, PrecautionSource.AI) if measures else ("", PrecautionSource.NONE)
+
+
 def assess(diagnostic, analysis) -> Diagnostic:
     """Après une analyse : contrôle de la culture, seuil (haut, moyen, faible) et premiers
     conseils sans produit en confiance haute. Prévient le demandeur s'il a quelque chose à
@@ -427,6 +455,7 @@ def assess(diagnostic, analysis) -> Diagnostic:
     diagnostic.detected_crop = detected
     diagnostic.crop_unusual_in_zone = _unusual_in_zone(diagnostic)
     diagnostic.ai_tier, diagnostic.provisional_issue, diagnostic.provisional_advice = "", None, ""
+    diagnostic.precaution_advice, diagnostic.precaution_source = "", PrecautionSource.NONE
     if analysis is not None and analysis.status == AnalysisStatus.SUCCEEDED:
         top = (analysis.candidates or [{}])[0]
         confidence = float(top.get("confidence") or 0)
@@ -450,6 +479,16 @@ def assess(diagnostic, analysis) -> Diagnostic:
                 diagnostic.ai_tier = AITier.HIGH
                 diagnostic.provisional_issue = issue
                 diagnostic.provisional_advice = advice
+        # ADR-0013 : sous le seuil, des gestes de prudence en attendant l'agronome (photo
+        # utilisable et culture confirmée seulement).
+        if (
+            diagnostic.ai_tier in (AITier.MEDIUM, AITier.LOW)
+            and analysis.image_quality in ("good", "usable")
+            and check != CropCheck.MISMATCH
+        ):
+            diagnostic.precaution_advice, diagnostic.precaution_source = _precaution(
+                diagnostic, analysis
+            )
     diagnostic.save(
         update_fields=[
             "crop_check",
@@ -458,6 +497,8 @@ def assess(diagnostic, analysis) -> Diagnostic:
             "ai_tier",
             "provisional_issue",
             "provisional_advice",
+            "precaution_advice",
+            "precaution_source",
             "updated_at",
         ]
     )
@@ -489,6 +530,16 @@ def _requester_notice(diagnostic) -> None:
             body="Sans produit, en attendant la réponse de l'agronome.",
             link=link,
             key=f"diag-first-{diagnostic.pk}-{diagnostic.provisional_issue_id}",
+            urgent=False,
+        )
+    elif diagnostic.precaution_advice:
+        notify(
+            diagnostic.requested_by,
+            kind=Kind.DIAGNOSTIC_ANSWERED,
+            title="Gestes de prudence en attendant l'agronome",
+            body="L'IA n'est pas assez sûre : gestes sans produit à faire sur place.",
+            link=link,
+            key=f"diag-precaution-{diagnostic.pk}",
             urgent=False,
         )
 
@@ -896,4 +947,39 @@ def record_treatment(*, diagnostic, user, treated_on=None) -> Diagnostic:
     diagnostic.treated_at = when
     diagnostic.treated_by = user
     diagnostic.save(update_fields=["treated_at", "treated_by", "updated_at"])
+    return diagnostic
+
+
+def record_field_report(
+    *, diagnostic, user, note: str, extent: str, signs: list[str]
+) -> Diagnostic:
+    """ADR-0013 : ce que le demandeur a vu dans le champ après l'analyse, pour l'agronome.
+
+    Tant que l'agronome n'a pas tranché. Remplace le relevé précédent (un seul gardé).
+    """
+    if diagnostic.status in (DiagnosticStatus.VALIDATED, DiagnosticStatus.REJECTED):
+        raise ValidationError("L'agronome a déjà répondu à ce diagnostic.")
+    if extent not in FieldExtent.values:
+        raise ValidationError({"extent": "Étendue inconnue."})
+    unknown = [s for s in signs if s not in FIELD_SIGNS]
+    if unknown:
+        raise ValidationError({"signs": f"Signes inconnus : {', '.join(unknown)}."})
+    note = note.strip()
+    if not note and not extent and not signs:
+        raise ValidationError("Indiquez au moins un signe, l'étendue ou une note.")
+    diagnostic.field_report_note = note
+    diagnostic.field_report_extent = extent
+    diagnostic.field_report_signs = list(dict.fromkeys(signs))
+    diagnostic.field_report_at = timezone.now()
+    diagnostic.field_report_by = user
+    diagnostic.save(
+        update_fields=[
+            "field_report_note",
+            "field_report_extent",
+            "field_report_signs",
+            "field_report_at",
+            "field_report_by",
+            "updated_at",
+        ]
+    )
     return diagnostic

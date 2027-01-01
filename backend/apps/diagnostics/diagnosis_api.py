@@ -31,6 +31,7 @@ from apps.core.workspace import resolve_workspace
 from apps.diagnostics import diagnosis
 from apps.diagnostics.access import knowledge_access
 from apps.diagnostics.models import (
+    FIELD_SIGNS,
     AIAnalysis,
     AITier,
     AnalysisStatus,
@@ -39,6 +40,7 @@ from apps.diagnostics.models import (
     Diagnostic,
     DiagnosticReview,
     DiagnosticStatus,
+    FieldExtent,
     HomologatedProduct,
     PlantHealthIssue,
     PlantPart,
@@ -156,6 +158,53 @@ class ProvisionalSerializer(serializers.Serializer):
     advice = serializers.CharField(help_text="Premiers conseils, sans produit.")
 
 
+class PrecautionSerializer(serializers.Serializer):
+    advice = serializers.CharField(help_text="Gestes de prudence, sans produit.")
+    source = serializers.CharField(help_text="`base` (base PEST AI validée) ou `ai` (à confirmer).")
+    source_label = serializers.CharField()
+
+
+class FieldSignSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    label = serializers.CharField()
+
+
+class FieldReportSerializer(serializers.Serializer):
+    note = serializers.CharField(allow_blank=True)
+    extent = serializers.CharField(allow_blank=True)
+    extent_label = serializers.CharField(allow_blank=True)
+    signs = FieldSignSerializer(many=True)
+    at = serializers.DateTimeField(allow_null=True)
+    by = serializers.CharField(allow_blank=True)
+
+
+def _field_report(obj) -> dict | None:
+    """ADR-0013 : ce que le demandeur a vu dans le champ après l'analyse."""
+    if obj.field_report_at is None:
+        return None
+    return {
+        "note": obj.field_report_note,
+        "extent": obj.field_report_extent,
+        "extent_label": obj.get_field_report_extent_display() if obj.field_report_extent else "",
+        "signs": [
+            {"code": c, "label": FIELD_SIGNS.get(c, c)} for c in obj.field_report_signs or []
+        ],
+        "at": obj.field_report_at,
+        "by": _person(obj.field_report_by) if obj.field_report_by_id else "",
+    }
+
+
+class FieldReportInputSerializer(serializers.Serializer):
+    note = serializers.CharField(required=False, allow_blank=True, default="", max_length=2000)
+    extent = serializers.ChoiceField(choices=FieldExtent.choices, required=False, default="")
+    signs = serializers.ListField(
+        child=serializers.ChoiceField(choices=list(FIELD_SIGNS.items())),
+        required=False,
+        default=list,
+        max_length=len(FIELD_SIGNS),
+    )
+
+
 class AICandidateSerializer(serializers.Serializer):
     name = serializers.CharField(help_text="Nom du problème (français).")
     confidence = serializers.IntegerField(help_text="Confiance de l'IA, en pourcentage (0 à 100).")
@@ -208,6 +257,8 @@ class DiagnosticSerializer(serializers.ModelSerializer):
     plant_part_label = serializers.SerializerMethodField()
     crop_check = serializers.SerializerMethodField()
     provisional = serializers.SerializerMethodField()
+    precaution = serializers.SerializerMethodField()
+    field_report = serializers.SerializerMethodField()
     products = serializers.SerializerMethodField()
     waiting_label = serializers.SerializerMethodField()
     ai = serializers.SerializerMethodField()
@@ -241,6 +292,8 @@ class DiagnosticSerializer(serializers.ModelSerializer):
             "crop_check",
             "detached",
             "provisional",
+            "precaution",
+            "field_report",
             "products",
             "waiting_label",
             "ai",
@@ -291,6 +344,21 @@ class DiagnosticSerializer(serializers.ModelSerializer):
             return None
         return {"issue": obj.provisional_issue.name_fr, "advice": obj.provisional_advice}
 
+    @extend_schema_field(PrecautionSerializer(allow_null=True))
+    def get_precaution(self, obj) -> dict | None:
+        """ADR-0013 : gestes de prudence sous le seuil, tant que l'agronome n'a pas tranché."""
+        if self._decided(obj) or not obj.precaution_advice:
+            return None
+        return {
+            "advice": obj.precaution_advice,
+            "source": obj.precaution_source,
+            "source_label": obj.get_precaution_source_display(),
+        }
+
+    @extend_schema_field(FieldReportSerializer(allow_null=True))
+    def get_field_report(self, obj) -> dict | None:
+        return _field_report(obj)
+
     @extend_schema_field(ProductBriefSerializer(many=True))
     def get_products(self, obj) -> list[dict]:
         if obj.status != DiagnosticStatus.VALIDATED:
@@ -307,6 +375,8 @@ class DiagnosticSerializer(serializers.ModelSerializer):
             return "Analyse des photos en cours."
         if obj.ai_tier == AITier.HIGH:
             return "Premiers conseils disponibles ; l'agronome confirme et précise le traitement."
+        if obj.precaution_advice:
+            return "Gestes de prudence disponibles ; un agronome examine les photos."
         return "En cours d'examen par un agronome."
 
     def _decided(self, obj) -> bool:
@@ -574,6 +644,10 @@ class QueueDetailSerializer(QueueItemSerializer):
     crop_check = serializers.SerializerMethodField()
     ai_tier_label = serializers.CharField(source="get_ai_tier_display", read_only=True)
     provisional_issue = IssueBriefSerializer(read_only=True, allow_null=True)
+    precaution_source_label = serializers.CharField(
+        source="get_precaution_source_display", read_only=True
+    )
+    field_report = serializers.SerializerMethodField()
     products = ProductBriefSerializer(many=True, read_only=True)
     product_options = serializers.SerializerMethodField()
 
@@ -588,6 +662,10 @@ class QueueDetailSerializer(QueueItemSerializer):
             "ai_tier_label",
             "provisional_issue",
             "provisional_advice",
+            "precaution_advice",
+            "precaution_source",
+            "precaution_source_label",
+            "field_report",
             "products",
             "product_options",
             "observation",
@@ -610,6 +688,10 @@ class QueueDetailSerializer(QueueItemSerializer):
     @extend_schema_field(CropCheckSerializer)
     def get_crop_check(self, obj) -> dict:
         return _crop_check(obj)
+
+    @extend_schema_field(FieldReportSerializer(allow_null=True))
+    def get_field_report(self, obj) -> dict | None:
+        return _field_report(obj)
 
     @extend_schema_field(ProductOptionSerializer(many=True))
     def get_product_options(self, obj) -> list[dict]:
@@ -758,7 +840,7 @@ class DiagnosticWorkspacePermission(WorkspacePermission):
             return False
         workspace = resolve_workspace(request)
         request.workspace = workspace
-        verb = "request" if view.action in ("create", "crop", "treated") else "view"
+        verb = "request" if view.action in ("create", "crop", "treated", "field_report") else "view"
         code = f"diagnostics.{verb}"
         if workspace.kind == "personal":
             code = f"personal.{code}"
@@ -797,6 +879,7 @@ class DiagnosticViewSet(
                 "issue",
                 "protocol",
                 "provisional_issue",
+                "field_report_by",
                 "declared_crop",
                 "detected_crop",
             )
@@ -895,6 +978,31 @@ class DiagnosticViewSet(
             diagnostic=diagnostic,
             user=request.user,
             treated_on=serializer.validated_data.get("treated_on"),
+        )
+        diagnostic.refresh_from_db()
+        return Response(DiagnosticSerializer(diagnostic).data)
+
+    @extend_schema(
+        tags=["diagnostics"],
+        summary="Ce que j'ai vu dans le champ",
+        description="ADR-0013. Après l'analyse, le demandeur ajoute ce qu'il a vu : signes "
+        "cochés, étendue dans le champ et une note. L'agronome le voit dans sa file. Possible "
+        "tant que l'agronome n'a pas tranché ; remplace le relevé précédent.",
+        request=FieldReportInputSerializer,
+        responses=DiagnosticSerializer,
+    )
+    @action(detail=True, methods=["post"], url_path="field-report")
+    def field_report(self, request, pk=None):
+        diagnostic = self.get_object()
+        serializer = FieldReportInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        diagnosis.record_field_report(
+            diagnostic=diagnostic,
+            user=request.user,
+            note=data.get("note", ""),
+            extent=data.get("extent", ""),
+            signs=data.get("signs", []),
         )
         diagnostic.refresh_from_db()
         return Response(DiagnosticSerializer(diagnostic).data)

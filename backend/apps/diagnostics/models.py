@@ -358,6 +358,36 @@ class AITier(models.TextChoices):
     LOW = "low", "Confiance faible : en cours d'examen"
 
 
+class PrecautionSource(models.TextChoices):
+    """ADR-0013 : d'où viennent les gestes de prudence montrés sous le seuil de confiance."""
+
+    NONE = "", "—"
+    BASE = "base", "Base PEST AI validée"
+    AI = "ai", "Proposé par l'IA, à confirmer"
+
+
+class FieldExtent(models.TextChoices):
+    """ADR-0013 : étendue vue dans le champ par l'agent après l'analyse."""
+
+    NONE = "", "—"
+    FEW = "few", "Quelques plantes"
+    PATCH = "patch", "Une tache dans le champ"
+    LARGE = "large", "Une grande partie du champ"
+
+
+# ADR-0013 : signes que l'agent peut cocher (« ce que j'ai vu »), en plus de sa note.
+FIELD_SIGNS = {
+    "spots": "Taches sur les feuilles",
+    "yellowing": "Jaunissement",
+    "wilting": "Plantes flétries",
+    "holes": "Feuilles trouées ou mangées",
+    "insects": "Insectes visibles",
+    "rot": "Pourriture",
+    "stunted": "Croissance bloquée",
+    "water": "Problème d'eau (excès ou manque)",
+}
+
+
 class Diagnostic(BaseModel, SpaceModel):
     """Demande de diagnostic sur une observation et ses photos.
 
@@ -477,6 +507,26 @@ class Diagnostic(BaseModel, SpaceModel):
     provisional_advice = models.TextField(
         blank=True, default="", help_text="Premiers conseils sans produit, tirés de la base."
     )
+    # ADR-0013 : sous le seuil de confiance, gestes de prudence sans produit (pas de problème
+    # désigné), tirés de la base validée ou, à défaut, proposés par l'IA et marqués comme tels.
+    precaution_advice = models.TextField(
+        blank=True,
+        default="",
+        help_text="Gestes de prudence sans produit (confiance moyenne ou faible).",
+    )
+    precaution_source = models.CharField(
+        max_length=4, choices=PrecautionSource.choices, blank=True, default=""
+    )
+    # ADR-0013 : ce que l'agent a vu dans le champ après l'analyse (pour l'agronome).
+    field_report_note = models.TextField(blank=True, default="")
+    field_report_extent = models.CharField(
+        max_length=6, choices=FieldExtent.choices, blank=True, default=""
+    )
+    field_report_signs = models.JSONField(default=list, blank=True)
+    field_report_at = models.DateTimeField(null=True, blank=True)
+    field_report_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     products = models.ManyToManyField(
         "diagnostics.HomologatedProduct",
         blank=True,
@@ -517,6 +567,19 @@ class Diagnostic(BaseModel, SpaceModel):
             models.CheckConstraint(
                 condition=Q(ai_tier=AITier.HIGH) | Q(provisional_advice=""),
                 name="diagnostic_provisional_only_high",
+            ),
+            # ADR-0013 : gestes de prudence seulement sous le seuil (confiance moyenne ou faible).
+            models.CheckConstraint(
+                condition=Q(ai_tier__in=[AITier.MEDIUM, AITier.LOW]) | Q(precaution_advice=""),
+                name="diagnostic_precaution_below_threshold",
+            ),
+            models.CheckConstraint(
+                condition=Q(precaution_source__in=PrecautionSource.values),
+                name="diagnostic_precaution_source_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(field_report_extent__in=FieldExtent.values),
+                name="diagnostic_field_extent_valid",
             ),
             # Une seule demande ouverte par observation.
             models.UniqueConstraint(

@@ -3309,6 +3309,52 @@ paths:
               schema:
                 $ref: '#/components/schemas/Diagnostic'
           description: ''
+  /api/v1/diagnostics/{id}/field-report/:
+    post:
+      operationId: diagnostics_field_report_create
+      description: 'ADR-0013. Après l''analyse, le demandeur ajoute ce qu''il a vu
+        : signes cochés, étendue dans le champ et une note. L''agronome le voit dans
+        sa file. Possible tant que l''agronome n''a pas tranché ; remplace le relevé
+        précédent.'
+      summary: Ce que j'ai vu dans le champ
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) diagnostic.
+        required: true
+      tags:
+      - diagnostics
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FieldReportInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FieldReportInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FieldReportInputRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Diagnostic'
+          description: ''
   /api/v1/diagnostics/{id}/treated/:
     post:
       operationId: diagnostics_treated_create
@@ -20222,6 +20268,16 @@ components:
           - $ref: '#/components/schemas/Provisional'
           nullable: true
           readOnly: true
+        precaution:
+          allOf:
+          - $ref: '#/components/schemas/Precaution'
+          nullable: true
+          readOnly: true
+        field_report:
+          allOf:
+          - $ref: '#/components/schemas/FieldReport'
+          nullable: true
+          readOnly: true
         products:
           type: array
           items:
@@ -20253,12 +20309,14 @@ components:
       - created_at
       - crop
       - crop_check
+      - field_report
       - id
       - issue
       - observation
       - parcel
       - parcel_area_ha
       - plant_part_label
+      - precaution
       - products
       - protocol
       - provisional
@@ -20753,6 +20811,7 @@ components:
       - cultivation_unit
       - diagnostic
       - diagnostic_crop
+      - diagnostic_field_report
       - diagnostic_treated
       - harvest
       - help_request
@@ -20778,6 +20837,7 @@ components:
         * `cultivation_unit` - cultivation_unit
         * `diagnostic` - diagnostic
         * `diagnostic_crop` - diagnostic_crop
+        * `diagnostic_field_report` - diagnostic_field_report
         * `diagnostic_treated` - diagnostic_treated
         * `harvest` - harvest
         * `help_request` - help_request
@@ -20841,6 +20901,17 @@ components:
         * `declared` - Déclaré par le producteur
         * `observed` - Constaté par l'agent
         * `measured` - Mesuré ou analysé
+    ExtentEnum:
+      enum:
+      - few
+      - patch
+      - large
+      type: string
+      description: |-
+        * `` - —
+        * `few` - Quelques plantes
+        * `patch` - Une tache dans le champ
+        * `large` - Une grande partie du champ
     Fiche:
       type: object
       properties:
@@ -20946,6 +21017,59 @@ components:
       - generated_at
       - itineraries
       - today
+    FieldReport:
+      type: object
+      properties:
+        note:
+          type: string
+        extent:
+          type: string
+        extent_label:
+          type: string
+        signs:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldSign'
+        at:
+          type: string
+          format: date-time
+          nullable: true
+        by:
+          type: string
+      required:
+      - at
+      - by
+      - extent
+      - extent_label
+      - note
+      - signs
+    FieldReportInputRequest:
+      type: object
+      properties:
+        note:
+          type: string
+          default: ''
+          maxLength: 2000
+        extent:
+          default: ''
+          oneOf:
+          - $ref: '#/components/schemas/ExtentEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        signs:
+          type: array
+          items:
+            $ref: '#/components/schemas/SignsEnum'
+          maxItems: 8
+    FieldSign:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+      required:
+      - code
+      - label
     FieldVisit:
       type: object
       description: Visite avec ses observations et photos.
@@ -30451,6 +30575,30 @@ components:
           nullable: true
           description: 'Note vocale : {"data": base64, "mime": "audio/webm", "seconds":
             40} ; 2 minutes au plus.'
+    Precaution:
+      type: object
+      properties:
+        advice:
+          type: string
+          description: Gestes de prudence, sans produit.
+        source:
+          type: string
+          description: '`base` (base PEST AI validée) ou `ai` (à confirmer).'
+        source_label:
+          type: string
+      required:
+      - advice
+      - source
+      - source_label
+    PrecautionSourceEnum:
+      enum:
+      - base
+      - ai
+      type: string
+      description: |-
+        * `` - —
+        * `base` - Base PEST AI validée
+        * `ai` - Proposé par l'IA, à confirmer
     PreferredLanguageEnum:
       enum:
       - fr
@@ -32718,6 +32866,21 @@ components:
         provisional_advice:
           type: string
           description: Premiers conseils sans produit, tirés de la base.
+        precaution_advice:
+          type: string
+          description: Gestes de prudence sans produit (confiance moyenne ou faible).
+        precaution_source:
+          oneOf:
+          - $ref: '#/components/schemas/PrecautionSourceEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        precaution_source_label:
+          type: string
+          readOnly: true
+        field_report:
+          allOf:
+          - $ref: '#/components/schemas/FieldReport'
+          nullable: true
+          readOnly: true
         products:
           type: array
           items:
@@ -32793,6 +32956,7 @@ components:
       - crop
       - crop_check
       - escalation
+      - field_report
       - followup_due
       - id
       - issue
@@ -32801,6 +32965,7 @@ components:
       - parcel
       - photos
       - plant_part_label
+      - precaution_source_label
       - product_options
       - products
       - protocol
@@ -35453,6 +35618,26 @@ components:
       - pending
       - rejected_30d
       - validated_30d
+    SignsEnum:
+      enum:
+      - spots
+      - yellowing
+      - wilting
+      - holes
+      - insects
+      - rot
+      - stunted
+      - water
+      type: string
+      description: |-
+        * `spots` - Taches sur les feuilles
+        * `yellowing` - Jaunissement
+        * `wilting` - Plantes flétries
+        * `holes` - Feuilles trouées ou mangées
+        * `insects` - Insectes visibles
+        * `rot` - Pourriture
+        * `stunted` - Croissance bloquée
+        * `water` - Problème d'eau (excès ou manque)
     SiteHistory:
       type: object
       properties:

@@ -1759,6 +1759,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/diagnostics/{id}/field-report/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ce que j'ai vu dans le champ
+         * @description ADR-0013. Après l'analyse, le demandeur ajoute ce qu'il a vu : signes cochés, étendue dans le champ et une note. L'agronome le voit dans sa file. Possible tant que l'agronome n'a pas tranché ; remplace le relevé précédent.
+         */
+        post: operations["diagnostics_field_report_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/diagnostics/{id}/treated/": {
         parameters: {
             query?: never;
@@ -9685,6 +9705,8 @@ export interface components {
             /** @description Diagnostic à part : examiné, mais pas rattaché à l'historique de la parcelle. */
             detached?: boolean;
             readonly provisional: components["schemas"]["Provisional"] | null;
+            readonly precaution: components["schemas"]["Precaution"] | null;
+            readonly field_report: components["schemas"]["FieldReport"] | null;
             readonly products: components["schemas"]["ProductBrief"][];
             /** @description Où en est la demande, en une phrase pour le demandeur. */
             readonly waiting_label: string;
@@ -9903,6 +9925,7 @@ export interface components {
          *     * `cultivation_unit` - cultivation_unit
          *     * `diagnostic` - diagnostic
          *     * `diagnostic_crop` - diagnostic_crop
+         *     * `diagnostic_field_report` - diagnostic_field_report
          *     * `diagnostic_treated` - diagnostic_treated
          *     * `harvest` - harvest
          *     * `help_request` - help_request
@@ -9921,7 +9944,7 @@ export interface components {
          *     * `visit` - visit
          * @enum {string}
          */
-        EntityTypeEnum: "attachment" | "campaign_enrolment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "diagnostic_crop" | "diagnostic_treated" | "harvest" | "help_request" | "itinerary_check" | "my_harvest" | "my_observation" | "my_photo" | "my_step" | "parcel" | "parcel_commune" | "parcel_crop_intent" | "parcel_site" | "producer" | "producer_consent" | "soil_test" | "visit";
+        EntityTypeEnum: "attachment" | "campaign_enrolment" | "crop_cycle" | "crop_operation" | "cultivation_unit" | "diagnostic" | "diagnostic_crop" | "diagnostic_field_report" | "diagnostic_treated" | "harvest" | "help_request" | "itinerary_check" | "my_harvest" | "my_observation" | "my_photo" | "my_step" | "parcel" | "parcel_commune" | "parcel_crop_intent" | "parcel_site" | "producer" | "producer_consent" | "soil_test" | "visit";
         Error: {
             detail: string;
         };
@@ -9944,6 +9967,14 @@ export interface components {
          * @enum {string}
          */
         EvidenceEnum: "declared" | "observed" | "measured";
+        /**
+         * @description * `` - —
+         *     * `few` - Quelques plantes
+         *     * `patch` - Une tache dans le champ
+         *     * `large` - Une grande partie du champ
+         * @enum {string}
+         */
+        ExtentEnum: "few" | "patch" | "large";
         Fiche: {
             kind: components["schemas"]["KnowledgeKindEnum"];
             readonly kind_label: string;
@@ -9985,6 +10016,26 @@ export interface components {
             today: string;
             itineraries: components["schemas"]["PackItinerary"][];
             cycles: components["schemas"]["PackCycle"][];
+        };
+        FieldReport: {
+            note: string;
+            extent: string;
+            extent_label: string;
+            signs: components["schemas"]["FieldSign"][];
+            /** Format: date-time */
+            at: string | null;
+            by: string;
+        };
+        FieldReportInputRequest: {
+            /** @default  */
+            note: string;
+            /** @default  */
+            extent: components["schemas"]["ExtentEnum"] | components["schemas"]["BlankEnum"];
+            signs?: components["schemas"]["SignsEnum"][];
+        };
+        FieldSign: {
+            code: string;
+            label: string;
         };
         /** @description Visite avec ses observations et photos. */
         FieldVisit: {
@@ -14042,6 +14093,20 @@ export interface components {
             /** @description Note vocale : {"data": base64, "mime": "audio/webm", "seconds": 40} ; 2 minutes au plus. */
             audio?: unknown;
         };
+        Precaution: {
+            /** @description Gestes de prudence, sans produit. */
+            advice: string;
+            /** @description `base` (base PEST AI validée) ou `ai` (à confirmer). */
+            source: string;
+            source_label: string;
+        };
+        /**
+         * @description * `` - —
+         *     * `base` - Base PEST AI validée
+         *     * `ai` - Proposé par l'IA, à confirmer
+         * @enum {string}
+         */
+        PrecautionSourceEnum: "base" | "ai";
         /**
          * @description * `fr` - Français
          *     * `wo` - Wolof
@@ -14997,6 +15062,11 @@ export interface components {
             readonly provisional_issue: components["schemas"]["IssueBrief"] | null;
             /** @description Premiers conseils sans produit, tirés de la base. */
             provisional_advice?: string;
+            /** @description Gestes de prudence sans produit (confiance moyenne ou faible). */
+            precaution_advice?: string;
+            precaution_source?: components["schemas"]["PrecautionSourceEnum"] | components["schemas"]["BlankEnum"];
+            readonly precaution_source_label: string;
+            readonly field_report: components["schemas"]["FieldReport"] | null;
             readonly products: components["schemas"]["ProductBrief"][];
             readonly product_options: components["schemas"]["ProductOption"][];
             readonly observation: components["schemas"]["ObservationBrief"];
@@ -16123,6 +16193,18 @@ export interface components {
             rejected_30d: number;
             created_30d: number;
         };
+        /**
+         * @description * `spots` - Taches sur les feuilles
+         *     * `yellowing` - Jaunissement
+         *     * `wilting` - Plantes flétries
+         *     * `holes` - Feuilles trouées ou mangées
+         *     * `insects` - Insectes visibles
+         *     * `rot` - Pourriture
+         *     * `stunted` - Croissance bloquée
+         *     * `water` - Problème d'eau (excès ou manque)
+         * @enum {string}
+         */
+        SignsEnum: "spots" | "yellowing" | "wilting" | "holes" | "insects" | "rot" | "stunted" | "water";
         SiteHistory: {
             current: components["schemas"]["SiteProfile"] | null;
             history: components["schemas"]["SiteProfile"][];
@@ -20745,6 +20827,37 @@ export interface operations {
                 "application/json": components["schemas"]["CropChoiceRequest"];
                 "application/x-www-form-urlencoded": components["schemas"]["CropChoiceRequest"];
                 "multipart/form-data": components["schemas"]["CropChoiceRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Diagnostic"];
+                };
+            };
+        };
+    };
+    diagnostics_field_report_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                /** @description Un(une) Chaîne UUID identifiant ce(cette) diagnostic. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FieldReportInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["FieldReportInputRequest"];
+                "multipart/form-data": components["schemas"]["FieldReportInputRequest"];
             };
         };
         responses: {

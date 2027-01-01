@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BandTitle, GreenBand, Panel, Pill } from "@/components/agent-ui";
 import { CandidateBar, ConfidenceRing, GestureRow, TrackStep, gestures } from "@/components/diag-ui";
+import { FieldReportCard, PrecautionCard } from "@/components/diag-prudence";
 import { FieldHelp } from "@/components/field-help";
 import { Alert, Button, T } from "@/components/ui";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
@@ -311,6 +312,7 @@ export default function DiagnosticScreen() {
                     ))}
                   </Panel>
                 ) : null}
+                {d.precaution ? <PrecautionCard precaution={d.precaution} /> : null}
                 <View style={styles.notice}>
                   <ShieldCheck size={20} color={colors.forest} />
                   <T style={{ flex: 1, fontWeight: "700", lineHeight: 20 }}>
@@ -318,6 +320,9 @@ export default function DiagnosticScreen() {
                   </T>
                 </View>
               </>
+            ) : null}
+            {pending && !analysing && check?.status !== "mismatch" && workspace ? (
+              <FieldReportCard key={d.field_report?.at ?? "new"} d={d} workspace={workspace} onSaved={() => void load()} onExpired={expire} />
             ) : null}
             {help && pending && !d.provisional ? <FieldHelp items={help} asked /> : null}
             <Button label="Actualiser" variant="secondary" icon={<RefreshCw size={18} color={colors.forest} />} onPress={() => void load()} />
