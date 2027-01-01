@@ -41,19 +41,19 @@ export function UserMenu({
   }, [open]);
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative shrink-0">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex items-center gap-2.5 rounded-full bg-canvas/95 py-1 pr-2.5 pl-1 text-ink shadow-card transition-colors hover:bg-canvas sm:pr-3.5"
+        className="flex items-center gap-2.5 rounded-full bg-canvas/95 py-1 pr-2.5 pl-1 text-ink shadow-card lg:py-1 lg:pr-3.5 lg:pl-1 transition-colors hover:bg-canvas sm:pr-3.5"
       >
-        <span className="grid size-9 place-items-center rounded-full bg-gold font-display text-[12px] font-extrabold text-deep">
+        <span className="grid size-9 place-items-center rounded-full bg-gold font-display text-[12px] font-extrabold text-deep shrink-0">
           {initials}
         </span>
-        <span className="hidden text-[14px] font-semibold sm:inline">{name}</span>
-        <ChevronDown className="size-4 text-muted" aria-hidden />
+        <span className="hidden text-[14px] font-semibold lg:inline">{name}</span>
+        <ChevronDown className="size-4 text-muted lg:block" aria-hidden />
       </button>
 
       {open ? (

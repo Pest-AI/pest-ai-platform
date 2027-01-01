@@ -200,7 +200,7 @@ function NavLink({
               : "text-forest"
             : console
               ? "text-white/55"
-              : "text-brand-200",
+              : "text-gold",
         )}
       />
       <span className={cn("flex-1 truncate", rail && RAIL.label)}>
@@ -244,7 +244,7 @@ function SidebarContent({
   rail?: boolean;
 }) {
   return (
-    <div className="relative flex h-full flex-col overflow-hidden">
+    <div className="relative flex h-full flex-col overflow-hidden bg-brand-900">
       <div className={cn("flex h-[72px] items-center px-5", rail && RAIL.head)}>
         <Link
           href="/espaces"
@@ -268,7 +268,7 @@ function SidebarContent({
             <span
               className={cn(
                 "mt-1 block truncate text-[12px] leading-none",
-                console ? "text-white/55" : "text-brand-200",
+                console ? "text-white/55" : "text-white",
               )}
             >
               {spaceLabel}
@@ -294,7 +294,7 @@ function SidebarContent({
           <Building2
             className={cn(
               "size-4 shrink-0",
-              console ? "text-white/55" : "text-brand-200",
+              console ? "text-white/55" : "text-gold",
             )}
             aria-hidden
           />
@@ -308,7 +308,7 @@ function SidebarContent({
           </span>
           <ChevronsUpDown
             className={cn(
-              "size-4 shrink-0 text-white/45 group-hover:text-white/80",
+              "size-4 shrink-0 text-white/45 group-hover:text-gold",
               rail && RAIL.hide,
             )}
             aria-label="Changer d'espace"
@@ -361,14 +361,14 @@ function SidebarContent({
           href="/aide"
           title={rail ? "Aide et support" : undefined}
           className={cn(
-            "flex h-11 items-center gap-3 rounded-xl px-3 text-[14px] transition-colors hover:text-white",
+            "flex h-11 items-center font-medium gap-3 rounded-xl px-3 text-[14px] transition-colors hover:text-white",
             rail && RAIL.center,
             console
               ? "text-white/60 hover:bg-white/[0.08]"
               : "text-brand-200 hover:bg-brand-800",
           )}
         >
-          <CircleHelp className="size-[19px] shrink-0" aria-hidden />
+          <CircleHelp className={cn("size-[19px] shrink-0", !console && "text-gold")} aria-hidden/>
           <span className={cn(rail && RAIL.label)}>Aide et support</span>
         </a>
       </div>
@@ -464,7 +464,7 @@ export async function AppShell({
       <div className="@container relative overflow-x-clip">
         <header className="sticky top-0 z-20 flex h-16 items-center gap-3 bg-brand-800 px-4 text-white sm:px-6 lg:px-8">
           <SidebarToggle initialCollapsed={collapsed} />
-          <div className="flex items-center gap-1.5 text-gold lg:hidden [&_svg]:text-gold">
+          <div className="flex shrink-0 items-center gap-1.5 text-white [&_svg]:text-gold mr-2">
             <MobileNav dark={console}>
               <SidebarContent {...sidebarProps} />
             </MobileNav>
@@ -483,53 +483,55 @@ export async function AppShell({
                   Recherche
                 </label>
                 <Search
-                  className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-white/60"
+                  className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-gold"
                   aria-hidden
                 />
                 <input
                   id="global-search"
                   name="q"
                   placeholder={search.placeholder}
-                  className="h-10 w-full rounded-full border border-transparent bg-white/10 pr-4 pl-10 text-[14px] text-white transition-colors placeholder:text-white/60 hover:bg-white/[0.14] focus:border-white/30 focus:bg-white/[0.16] focus:outline-none"
+                  className="h-10 w-full rounded-full border  border-transparent bg-white/14  pr-4 pl-10 text-[16px] tracking-wide text-white transition-colors placeholder:text-white/75  hover:bg-white/[0.14] focus:ring-2  focus:ring-gold/35 focus:outline-none"
                 />
               </form>
             ) : null}
           </div>
-          <Link
-            href="/notifications"
-            title="Notifications"
-            aria-label={
-              unread.unread
-                ? `Notifications : ${unread.unread} non lue${unread.unread > 1 ? "s" : ""}`
-                : "Notifications"
-            }
-            className="relative grid size-10 shrink-0 place-items-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/[0.18]"
-          >
-            <Bell className="size-[20px]" aria-hidden />
-            {unread.unread ? (
-              <span
-                aria-hidden
-                className={cn(
-                  "tabular absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full px-1 font-mono text-[11px] font-bold",
-                  unread.urgent ? "bg-danger text-white" : "bg-gold text-deep",
-                )}
-              >
-                {unread.unread > 99 ? "99+" : unread.unread}
-              </span>
-            ) : null}
-          </Link>
-          <UserMenu
-            initials={initials(user.firstName, user.lastName)}
-            name={`${user.firstName} ${user.lastName}`}
-            roleLabel={user.roleLabel}
-            workspaceName={workspace.name}
-            links={[
-              // Lot 31 : profil (informations, mot de passe) et aide, depuis tous les espaces.
-              { label: "Mon profil", href: "/profil" },
-              ...(coopTeam ? [{ label: "Équipe de la coopérative", href: "/equipe" }] : []),
-              { label: "Aide et support", href: "/aide" },
-            ]}
-          />
+          <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+            <Link
+              href="/notifications"
+              title="Notifications"
+              aria-label={
+                unread.unread
+                  ? `Notifications : ${unread.unread} non lue${unread.unread > 1 ? "s" : ""}`
+                  : "Notifications"
+              }
+              className="relative grid size-10 shrink-0 place-items-center rounded-full bg-gold/10 text-gold ring-1 ring-gold/40 transition-colors hover:bg-gold/20"
+            >
+              <Bell className="size-[20px]" aria-hidden />
+              {unread.unread ? (
+                <span
+                  aria-hidden
+                  className={cn(
+                    "tabular absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full px-1 font-mono text-[11px] font-bold",
+                    unread.urgent ? "bg-danger text-white" : "bg-gold text-deep",
+                  )}
+                >
+                  {unread.unread > 99 ? "99+" : unread.unread}
+                </span>
+              ) : null}
+            </Link>
+            <UserMenu
+              initials={initials(user.firstName, user.lastName)}
+              name={`${user.firstName} ${user.lastName}`}
+              roleLabel={user.roleLabel}
+              workspaceName={workspace.name}
+              links={[
+                // Lot 31 : profil (informations, mot de passe) et aide, depuis tous les espaces.
+                { label: "Mon profil", href: "/profil" },
+                ...(coopTeam ? [{ label: "Équipe de la coopérative", href: "/equipe" }] : []),
+                { label: "Aide et support", href: "/aide" },
+              ]}
+            />
+          </div>
         </header>
 
         {layout === "map" ? (
