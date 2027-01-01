@@ -259,6 +259,7 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
         "ClimateSourceEnum": "apps.messaging.models.ClimateSource",
+        "GeneralConditionEnum": "apps.field_ops.models.GeneralCondition",
         "ProspectStageEnum": "apps.prospects.models.Stage",
         "LaunchProgrammeEnum": "apps.workplan.starter.PACK_CHOICES",
         "VegetationStateEnum": "apps.satellite.selectors.VEGETATION_STATES",

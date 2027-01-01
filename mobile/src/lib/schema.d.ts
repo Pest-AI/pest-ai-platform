@@ -8638,6 +8638,10 @@ export interface components {
             /** Format: date */
             done_on: string | null;
             note: string;
+            /** @description good, average, poor ou vide. */
+            condition: string;
+            condition_label: string;
+            signs: components["schemas"]["StepSign"][];
             by_name: string;
             /** @description field, web, ou cycle (date du cycle). */
             source: string;
@@ -8654,7 +8658,28 @@ export interface components {
             note: string;
             /** Format: date-time */
             client_created_at?: string | null;
+            /**
+             * @description État de la culture ; obligatoire pour fermer une étape depuis l'app terrain.
+             *
+             *     * `` - —
+             *     * `good` - Bon
+             *     * `average` - Moyen
+             *     * `poor` - Mauvais
+             * @default
+             */
+            condition: components["schemas"]["GeneralConditionEnum"] | components["schemas"]["BlankEnum"];
+            signs?: components["schemas"]["CheckWriteSignsEnum"][];
         };
+        /**
+         * @description * `pests` - Ravageurs
+         *     * `disease` - Maladie
+         *     * `weeds` - Mauvaises herbes
+         *     * `dry` - Manque d'eau
+         *     * `flood` - Excès d'eau
+         *     * `birds` - Oiseaux
+         * @enum {string}
+         */
+        CheckWriteSignsEnum: "pests" | "disease" | "weeds" | "dry" | "flood" | "birds";
         ChemicalOption: {
             active_ingredient: string;
             dose: string;
@@ -10214,8 +10239,20 @@ export interface components {
             note: string;
             /** @default  */
             extent: components["schemas"]["ExtentEnum"] | components["schemas"]["BlankEnum"];
-            signs?: components["schemas"]["SignsEnum"][];
+            signs?: components["schemas"]["FieldReportInputSignsEnum"][];
         };
+        /**
+         * @description * `spots` - Taches sur les feuilles
+         *     * `yellowing` - Jaunissement
+         *     * `wilting` - Plantes flétries
+         *     * `holes` - Feuilles trouées ou mangées
+         *     * `insects` - Insectes visibles
+         *     * `rot` - Pourriture
+         *     * `stunted` - Croissance bloquée
+         *     * `water` - Problème d'eau (excès ou manque)
+         * @enum {string}
+         */
+        FieldReportInputSignsEnum: "spots" | "yellowing" | "wilting" | "holes" | "insects" | "rot" | "stunted" | "water";
         FieldSign: {
             code: string;
             label: string;
@@ -10392,7 +10429,8 @@ export interface components {
             name?: string;
         };
         /**
-         * @description * `good` - Bon
+         * @description * `` - —
+         *     * `good` - Bon
          *     * `average` - Moyen
          *     * `poor` - Mauvais
          * @enum {string}
@@ -12330,6 +12368,8 @@ export interface components {
             operator: string;
             crop: string;
             status: string;
+            /** @description Nom de la campagne du cycle. */
+            campaign: string;
             /** Format: uuid */
             itinerary: string | null;
             steps: components["schemas"]["PackCycleStep"][];
@@ -12371,6 +12411,10 @@ export interface components {
             from_cycle: boolean;
             /** @description Observation laissée à la validation de l'étape (lot 19C). */
             note: string;
+            /** @description État de la culture noté à la fermeture (2027). */
+            condition: string;
+            /** @description Codes des signes vus. */
+            signs: string[];
             /** @description Lot 20E, app producteur : « pending » (déclarée, à confirmer par l'agent) ou « rejected » (refusée, voir `declared_note`). */
             declared?: string;
             declared_note?: string;
@@ -16376,18 +16420,6 @@ export interface components {
             rejected_30d: number;
             created_30d: number;
         };
-        /**
-         * @description * `spots` - Taches sur les feuilles
-         *     * `yellowing` - Jaunissement
-         *     * `wilting` - Plantes flétries
-         *     * `holes` - Feuilles trouées ou mangées
-         *     * `insects` - Insectes visibles
-         *     * `rot` - Pourriture
-         *     * `stunted` - Croissance bloquée
-         *     * `water` - Problème d'eau (excès ou manque)
-         * @enum {string}
-         */
-        SignsEnum: "spots" | "yellowing" | "wilting" | "holes" | "insects" | "rot" | "stunted" | "water";
         SiteHistory: {
             current: components["schemas"]["SiteProfile"] | null;
             history: components["schemas"]["SiteProfile"][];
@@ -16933,6 +16965,10 @@ export interface components {
          * @enum {string}
          */
         StepKindEnum: "land_preparation" | "nursery" | "sowing" | "transplanting" | "irrigation" | "fertilization" | "weeding" | "scouting" | "phytosanitary" | "harvest" | "other";
+        StepSign: {
+            code: string;
+            label: string;
+        };
         StepWriteRequest: {
             title: string;
             /** @default  */

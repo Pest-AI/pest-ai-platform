@@ -55,6 +55,26 @@ class CheckSource(models.TextChoices):
     WEB = "web", "Web OS"
 
 
+class CropCondition(models.TextChoices):
+    """État de la culture vu par l'agent à la fermeture d'une étape (2027)."""
+
+    NONE = "", "—"
+    GOOD = "good", "Bon"
+    AVERAGE = "average", "Moyen"
+    POOR = "poor", "Mauvais"
+
+
+# Signes vus dans le champ à la fermeture d'une étape (codes stables, libellés affichés).
+STEP_SIGNS = {
+    "pests": "Ravageurs",
+    "disease": "Maladie",
+    "weeds": "Mauvaises herbes",
+    "dry": "Manque d'eau",
+    "flood": "Excès d'eau",
+    "birds": "Oiseaux",
+}
+
+
 class TechnicalItinerary(BaseModel):
     crop = models.ForeignKey(
         "agriculture.Crop", on_delete=models.PROTECT, related_name="itineraries"
@@ -176,6 +196,11 @@ class StepCheck(BaseModel, SpaceModel, SyncModel):
     done_on = models.DateField(null=True, blank=True)
     note = models.CharField(max_length=500, blank=True, default="")
     source = models.CharField(max_length=12, choices=CheckSource.choices)
+    # 2027 : observations de l'agent à la fermeture de l'étape.
+    condition = models.CharField(
+        max_length=8, choices=CropCondition.choices, blank=True, default=""
+    )
+    signs = models.JSONField(default=list, blank=True)
 
     class Meta:
         db_table = "itineraries_step_check"
@@ -190,6 +215,9 @@ class StepCheck(BaseModel, SpaceModel, SyncModel):
             ),
             models.CheckConstraint(
                 condition=~Q(status="done") | Q(done_on__isnull=False), name="step_check_done_on"
+            ),
+            models.CheckConstraint(
+                condition=Q(condition__in=CropCondition.values), name="step_check_condition_valid"
             ),
         ]
 

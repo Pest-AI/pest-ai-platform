@@ -17590,6 +17590,15 @@ components:
           nullable: true
         note:
           type: string
+        condition:
+          type: string
+          description: good, average, poor ou vide.
+        condition_label:
+          type: string
+        signs:
+          type: array
+          items:
+            $ref: '#/components/schemas/StepSign'
         by_name:
           type: string
         source:
@@ -17602,8 +17611,11 @@ components:
       required:
       - at
       - by_name
+      - condition
+      - condition_label
       - done_on
       - note
+      - signs
       - source
       - status
     CheckWriteRequest:
@@ -17626,9 +17638,42 @@ components:
           type: string
           format: date-time
           nullable: true
+        condition:
+          default: ''
+          description: |-
+            État de la culture ; obligatoire pour fermer une étape depuis l'app terrain.
+
+            * `` - —
+            * `good` - Bon
+            * `average` - Moyen
+            * `poor` - Mauvais
+          oneOf:
+          - $ref: '#/components/schemas/GeneralConditionEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        signs:
+          type: array
+          items:
+            $ref: '#/components/schemas/CheckWriteSignsEnum'
+          maxItems: 6
       required:
       - status
       - step
+    CheckWriteSignsEnum:
+      enum:
+      - pests
+      - disease
+      - weeds
+      - dry
+      - flood
+      - birds
+      type: string
+      description: |-
+        * `pests` - Ravageurs
+        * `disease` - Maladie
+        * `weeds` - Mauvaises herbes
+        * `dry` - Manque d'eau
+        * `flood` - Excès d'eau
+        * `birds` - Oiseaux
     ChemicalOption:
       type: object
       properties:
@@ -21451,8 +21496,28 @@ components:
         signs:
           type: array
           items:
-            $ref: '#/components/schemas/SignsEnum'
+            $ref: '#/components/schemas/FieldReportInputSignsEnum'
           maxItems: 8
+    FieldReportInputSignsEnum:
+      enum:
+      - spots
+      - yellowing
+      - wilting
+      - holes
+      - insects
+      - rot
+      - stunted
+      - water
+      type: string
+      description: |-
+        * `spots` - Taches sur les feuilles
+        * `yellowing` - Jaunissement
+        * `wilting` - Plantes flétries
+        * `holes` - Feuilles trouées ou mangées
+        * `insects` - Insectes visibles
+        * `rot` - Pourriture
+        * `stunted` - Croissance bloquée
+        * `water` - Problème d'eau (excès ou manque)
     FieldSign:
       type: object
       properties:
@@ -21916,6 +21981,7 @@ components:
       - poor
       type: string
       description: |-
+        * `` - —
         * `good` - Bon
         * `average` - Moyen
         * `poor` - Mauvais
@@ -26601,6 +26667,9 @@ components:
           type: string
         status:
           type: string
+        campaign:
+          type: string
+          description: Nom de la campagne du cycle.
         itinerary:
           type: string
           format: uuid
@@ -26654,6 +26723,7 @@ components:
           description: 'Étapes à cocher depuis cet espace. « Mes champs » : faux pour
             les cycles suivis par une coopérative (l''agent les valide).'
       required:
+      - campaign
       - commune
       - crop
       - crop_code
@@ -26699,6 +26769,14 @@ components:
         note:
           type: string
           description: Observation laissée à la validation de l'étape (lot 19C).
+        condition:
+          type: string
+          description: État de la culture noté à la fermeture (2027).
+        signs:
+          type: array
+          items:
+            type: string
+          description: Codes des signes vus.
         declared:
           type: string
           description: 'Lot 20E, app producteur : « pending » (déclarée, à confirmer
@@ -26706,11 +26784,13 @@ components:
         declared_note:
           type: string
       required:
+      - condition
       - done_on
       - due
       - estimated
       - from_cycle
       - note
+      - signs
       - status
       - step
     PackItinerary:
@@ -36011,26 +36091,6 @@ components:
       - pending
       - rejected_30d
       - validated_30d
-    SignsEnum:
-      enum:
-      - spots
-      - yellowing
-      - wilting
-      - holes
-      - insects
-      - rot
-      - stunted
-      - water
-      type: string
-      description: |-
-        * `spots` - Taches sur les feuilles
-        * `yellowing` - Jaunissement
-        * `wilting` - Plantes flétries
-        * `holes` - Feuilles trouées ou mangées
-        * `insects` - Insectes visibles
-        * `rot` - Pourriture
-        * `stunted` - Croissance bloquée
-        * `water` - Problème d'eau (excès ou manque)
     SiteHistory:
       type: object
       properties:
@@ -37407,6 +37467,16 @@ components:
         * `phytosanitary` - Protection des cultures
         * `harvest` - Récolte
         * `other` - Autre
+    StepSign:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+      required:
+      - code
+      - label
     StepWriteRequest:
       type: object
       properties:

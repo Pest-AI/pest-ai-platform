@@ -1,5 +1,9 @@
 import {
+  closeProblem,
+  currentStep,
   cycleView,
+  schedule,
+  undoable,
   cyclesOfAgroid,
   harvestLine,
   stateLabel,
@@ -71,6 +75,7 @@ const pack: Pack = {
       stages: [],
       editable: true,
       status: "in_progress",
+      campaign: "Hivernage 2026",
       itinerary: "it",
       commune: "Podor",
       stage: "Tallage",
@@ -91,6 +96,8 @@ const pack: Pack = {
           done_on: null,
           from_cycle: false,
           note: "",
+          condition: "",
+          signs: [],
         },
         {
           step: "s2",
@@ -100,6 +107,8 @@ const pack: Pack = {
           done_on: null,
           from_cycle: false,
           note: "",
+          condition: "",
+          signs: [],
         },
         {
           step: "s3",
@@ -109,6 +118,8 @@ const pack: Pack = {
           done_on: null,
           from_cycle: false,
           note: "",
+          condition: "",
+          signs: [],
         },
       ],
     },
@@ -222,5 +233,36 @@ describe("production attendue (lot 6)", () => {
     ).toBe("Récolté : 1 t");
     expect(harvestLine({ ...h, expected_kg: null })).toBeNull();
     expect(harvestLine(undefined)).toBeNull();
+  });
+});
+
+describe("étape par étape (2027)", () => {
+  const at = "2026-12-01T11:00:00Z";
+  it("met en avant la première étape non fermée et rouvre seulement la dernière", () => {
+    const v = cycleView(pack, "c1", [], "2026-12-01");
+    expect(v && currentStep(v)?.step.id).toBe("s1");
+    expect(v && undoable(v)).toBeNull();
+    const local = [
+      { cycle: "c1", step: "s1", status: "done" as const, done_on: "2026-11-30", note: "", condition: "good", signs: ["weeds"], at },
+      { cycle: "c1", step: "s2", status: "skipped" as const, done_on: null, note: "Pas d'urée", condition: "average", signs: [], at },
+    ];
+    const after = cycleView(pack, "c1", local, "2026-12-01");
+    expect(after && currentStep(after)?.index).toBe(2);
+    expect(after && undoable(after)?.id).toBe("s2");
+    expect(after?.steps[0]?.signs).toEqual(["weeds"]);
+  });
+
+  it("range le programme par date", () => {
+    const [first] = schedule(pack, [], "2026-12-01");
+    expect(first?.step.id).toBe("s1");
+    expect(first?.bucket).toBe("late");
+    expect(first?.total).toBe(3);
+  });
+
+  it("exige l'état de la culture, et une note pour un écart ou un refus", () => {
+    expect(closeProblem("done", "", "")).toContain("état");
+    expect(closeProblem("done", "good", "")).toBeNull();
+    expect(closeProblem("skipped", "good", "")).toContain("pourquoi");
+    expect(closeProblem("different", "poor", "2 sacs")).toBeNull();
   });
 });

@@ -22,7 +22,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.agriculture.models import Crop, CropCycle, SeasonType
+from apps.agriculture.models import CampaignStatus, Crop, CropCycle, SeasonType
 from apps.core.permissions import WorkspacePermission
 from apps.core.workspace import PERSONAL
 from apps.diagnostics.access import (
@@ -37,8 +37,10 @@ from apps.geo.models import Sector
 from apps.itineraries import calendars, services, yields
 from apps.itineraries import serializers as S
 from apps.itineraries.models import (
+    STEP_SIGNS,
     CheckSource,
     CropCalendar,
+    CropCondition,
     ItineraryStatus,
     ReferenceYield,
     SoilInputStep,
@@ -283,6 +285,11 @@ def _check_ref(c):
         "status": c.status,
         "done_on": c.done_on,
         "note": c.note,
+        "condition": getattr(c, "condition", ""),
+        "condition_label": CropCondition(c.condition).label if getattr(c, "condition", "") else "",
+        "signs": [
+            {"code": x, "label": STEP_SIGNS.get(x, x)} for x in getattr(c, "signs", []) or []
+        ],
         "by_name": c.created_by.full_name if c.created_by_id else "",
         "source": c.source,
         "at": c.created_at,
@@ -380,6 +387,9 @@ class CycleCheckView(CycleSpaceMixin, APIView):
             by=request.user,
             source=source,
             client_created_at=d.get("client_created_at"),
+            condition=d.get("condition", ""),
+            signs=d.get("signs", []),
+            require_observation=source == CheckSource.FIELD,
         )
         payload = plan_payload(cycle, services.plan(cycle), can_check=True)
         return Response(payload, status=status.HTTP_201_CREATED)
@@ -514,7 +524,12 @@ class FieldPackView(CycleSpaceMixin, APIView):
         responses=S.FieldPackSerializer,
     )
     def get(self, request):
-        return Response(pack_payload(list(_active_cycles(self.cycles(), {}))))
+        # 2027 : la campagne en cours. Un cycle encore prévu d'une campagne seulement prévue
+        # (saison suivante) attend ; un cycle déjà commencé reste suivi.
+        cycles = _active_cycles(self.cycles(), {}).exclude(
+            campaign__status=CampaignStatus.PLANNED, status="planned"
+        )
+        return Response(pack_payload(list(cycles)))
 
 
 def pack_payload(cycles, editable=None) -> dict:
@@ -560,6 +575,7 @@ def pack_payload(cycles, editable=None) -> dict:
                 "operator": _name(cycle.operator),
                 "crop": cycle.crop.name_fr,
                 "status": cycle.status,
+                "campaign": cycle.campaign.name if cycle.campaign_id else "",
                 "itinerary": p.itinerary.pk if p.itinerary else None,
                 "steps": [
                     {
@@ -570,6 +586,8 @@ def pack_payload(cycles, editable=None) -> dict:
                         "done_on": ps.check.done_on if ps.check else None,
                         "from_cycle": bool(ps.check and ps.check.source == "cycle"),
                         "note": ps.check.note if ps.check else "",
+                        "condition": getattr(ps.check, "condition", "") if ps.check else "",
+                        "signs": list(getattr(ps.check, "signs", []) or []) if ps.check else [],
                     }
                     for ps in p.steps
                 ],
