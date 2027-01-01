@@ -13,7 +13,7 @@ import {
   UserPlus,
 } from "lucide-react-native";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BandTitle, GreenBand, IconBox, Panel, RoundButton, type Tone } from "@/components/agent-ui";
@@ -24,7 +24,7 @@ import { formColumn } from "@/lib/layout";
 import { cachedGet } from "@/lib/offline-cache";
 import type { components } from "@/lib/schema";
 import { useSession } from "@/lib/session";
-import { colors, radius, shadow } from "@/theme";
+import { colors, shadow } from "@/theme";
 
 type Note = components["schemas"]["Notification"];
 
@@ -99,6 +99,7 @@ export default function NotificationsScreen() {
     await load();
   };
 
+  const unreadCount = (rows ?? []).filter((n) => !n.read_at).length;
   const groups: [string, Note[]][] = [];
   (rows ?? []).forEach((n) => {
     const g = DAY(n.created_at);
@@ -123,22 +124,24 @@ export default function NotificationsScreen() {
         />
       }
     >
-      <GreenBand bottom={24}>
+      <GreenBand bottom={28}>
         <View style={[formColumn, { width: "100%" }]}>
           <BandTitle
             title="Notifications"
+            subtitle={unreadCount ? `${unreadCount} nouvelle${unreadCount > 1 ? "s" : ""}` : "Tout est lu"}
             onBack={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))}
-            right={<RoundButton Icon={CheckCheck} label="Tout marquer comme lu" onPress={() => void readAll()} />}
+            right={unreadCount ? <RoundButton Icon={CheckCheck} label="Tout marquer comme lu" onPress={() => void readAll()} /> : undefined}
           />
         </View>
       </GreenBand>
-      <View style={[formColumn, { paddingHorizontal: 16, paddingTop: 12, gap: 8 }]}>
+      <View style={[formColumn, { paddingHorizontal: 20, paddingTop: 16, gap: 10 }]}>
         {offline ? <Alert tone="warning">Sans réseau : dernières notifications gardées.</Alert> : null}
         {rows === null ? <ActivityIndicator color={colors.forest} /> : null}
         {rows && rows.length === 0 ? (
-          <Panel style={{ alignItems: "center", gap: 6, paddingVertical: 24 }}>
-            <Bell size={26} color={colors.lineStrong} />
-            <T style={{ fontWeight: "700", color: colors.muted }}>Aucune notification.</T>
+          <Panel style={{ alignItems: "center", gap: 8, paddingVertical: 28 }}>
+            <Image source={require("../assets/brand/fary.png")} style={{ width: 84, height: 84 }} resizeMode="contain" accessibilityLabel="Fary, la mascotte PEST AI" />
+            <T style={{ fontSize: 17, fontWeight: "600" }}>Aucune notification</T>
+            <T style={{ color: colors.muted, textAlign: "center" }}>Les diagnostics, alertes et messages arriveront ici.</T>
           </Panel>
         ) : null}
         {groups.map(([g, items]) => (
@@ -152,21 +155,21 @@ export default function NotificationsScreen() {
                   onPress={() => open(n)}
                   accessibilityRole="button"
                   accessibilityLabel={`${n.read_at ? "" : "Nouveau : "}${n.title}`}
-                  style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
+                  style={({ pressed }) => [styles.row, !n.read_at && styles.rowNew, pressed && { opacity: 0.85 }]}
                 >
-                  <IconBox Icon={k.Icon} tone={n.urgent ? "danger" : k.tone} size={44} />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <T style={{ fontSize: 15, fontWeight: "700" }} numberOfLines={2}>
+                  <IconBox Icon={k.Icon} tone={n.urgent ? "danger" : k.tone} size={48} />
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    <T style={{ fontSize: 16, fontWeight: n.read_at ? "500" : "600" }} numberOfLines={2}>
                       {n.title}
                     </T>
                     {n.body ? (
-                      <T style={{ fontSize: 13, fontWeight: "700", color: colors.muted }} numberOfLines={1}>
+                      <T style={{ fontSize: 14, color: colors.muted, lineHeight: 19 }} numberOfLines={2}>
                         {n.body}
                       </T>
                     ) : null}
                   </View>
                   <View style={{ alignItems: "flex-end", gap: 6 }}>
-                    <T style={{ fontSize: 12, fontWeight: "700", color: colors.muted }}>
+                    <T style={{ fontSize: 13, color: colors.muted }}>
                       {new Date(n.created_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
                     </T>
                     {!n.read_at ? <View style={styles.unread} /> : null}
@@ -182,7 +185,8 @@ export default function NotificationsScreen() {
 }
 
 const styles = StyleSheet.create({
-  group: { fontSize: 14, fontWeight: "700", color: colors.muted, marginTop: 6, textTransform: "capitalize" },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 70, borderRadius: radius.lg, backgroundColor: colors.canvas, paddingHorizontal: 14, paddingVertical: 10, ...shadow.card },
-  unread: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.gold },
+  group: { fontSize: 15, fontWeight: "500", color: colors.muted, marginTop: 8, textTransform: "capitalize" },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 76, borderRadius: 22, backgroundColor: colors.canvas, paddingHorizontal: 14, paddingVertical: 12, ...shadow.card },
+  rowNew: { backgroundColor: "#F4FAF6", borderWidth: 1.5, borderColor: colors.brand100 },
+  unread: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.forest },
 });

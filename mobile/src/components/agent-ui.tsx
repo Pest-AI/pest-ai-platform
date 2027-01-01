@@ -200,7 +200,7 @@ export function Panel({ children, style }: { children: React.ReactNode; style?: 
 export function SectionTitle({ children, right }: { children: string; right?: React.ReactNode }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
-      <T style={{ fontSize: 16, fontWeight: "700" }}>{children}</T>
+      <T style={{ fontSize: 20, fontWeight: "500" }}>{children}</T>
       {right}
     </View>
   );
@@ -214,8 +214,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  title: { color: "#fff", fontSize: 22, fontWeight: "700" },
-  subtitle: { color: colors.onForestMuted, fontSize: 13, fontWeight: "700", marginTop: 2 },
+  title: { color: "#fff", fontSize: 26, fontWeight: "600" },
+  subtitle: { color: colors.onForestMuted, fontSize: 15, fontWeight: "400", marginTop: 2 },
   round: {
     width: 44,
     height: 44,
@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
   },
   tilePrimary: { backgroundColor: colors.gold },
-  tileLabel: { fontSize: 14, fontWeight: "700", color: colors.night },
+  tileLabel: { fontSize: 14, fontWeight: "500", color: colors.night },
   tileBadge: {
     position: "absolute",
     top: 10,
@@ -261,9 +261,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   stat: { flex: 1, borderRadius: radius.lg, backgroundColor: "rgba(255,255,255,0.1)", paddingVertical: 10, paddingHorizontal: 12 },
-  statValue: { color: "#fff", fontSize: 26, fontWeight: "700" },
-  statLabel: { color: colors.onForestMuted, fontSize: 13, fontWeight: "700" },
+  statValue: { color: "#fff", fontSize: 26, fontWeight: "600" },
+  statLabel: { color: colors.onForestMuted, fontSize: 13, fontWeight: "400" },
   pill: { flexDirection: "row", alignItems: "center", gap: 5, height: 28, borderRadius: 999, paddingHorizontal: 10, alignSelf: "flex-start" },
   iconBox: { alignItems: "center", justifyContent: "center" },
-  panel: { backgroundColor: colors.canvas, borderRadius: radius.xl, padding: 16, ...shadow.card },
+  panel: { backgroundColor: colors.canvas, borderRadius: 24, padding: 16, ...shadow.card },
 });

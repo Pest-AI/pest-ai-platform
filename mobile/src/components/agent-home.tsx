@@ -8,7 +8,7 @@
  */
 import * as Linking from "expo-linking";
 import { useFocusEffect, useRouter } from "expo-router";
-import { ArrowRight, Bell, LocateOff, Bug, Check, ChevronDown, ClipboardCheck, CloudUpload, Footprints, Inbox, ListChecks, LocateFixed, MapPin, MapPinned, Mic, Navigation, Phone, ScanLine, Search, Sprout, TriangleAlert } from "lucide-react-native";
+import { ArrowRight, Bell, Menu, LocateOff, Bug, Check, ChevronDown, ClipboardCheck, CloudUpload, Footprints, Inbox, ListChecks, LocateFixed, MapPin, MapPinned, Mic, Navigation, Phone, ScanLine, Search, Sprout, TriangleAlert } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Initials, Panel } from "@/components/agent-ui";
 import { ShortcutArt, SkyArt, SunArc } from "@/components/home-art";
 import { setHelpCount } from "@/components/bottom-nav";
+import { AgentMenu } from "@/components/agent-menu";
 import { kindOf } from "@/components/priority-kind";
 import { PushCard } from "@/components/push-card";
 import { SyncStrip } from "@/components/sync-strip";
@@ -68,6 +69,7 @@ export function AgentHome() {
   const [picked, setPicked] = useState<string[] | null>(null);
   const [help, setHelp] = useState<HelpRequest[]>([]);
   const [unread, setUnread] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [badges, setBadges] = useState<ByKind | null>(null);
   const [late, setLate] = useState(0);
   const key = tourKey(workspace ?? "");
@@ -256,7 +258,20 @@ export function AgentHome() {
       <View style={[styles.hero, { paddingTop: insets.top + 22 }]}>
         <View style={[pageColumn, { paddingHorizontal: 22, gap: 22 }]}>
           <View style={styles.headRow}>
-            <View style={{ flex: 1, minWidth: 0 }}>
+            <Pressable onPress={() => setMenuOpen(true)} accessibilityRole="button" accessibilityLabel="Ouvrir le menu" hitSlop={6} style={styles.bell}>
+              <Menu size={24} color="#fff" strokeWidth={1.9} />
+            </Pressable>
+            <View style={{ flex: 1 }} />
+            <Pressable onPress={() => router.push("/notifications")} accessibilityRole="button" accessibilityLabel={unread ? `Notifications : ${unread} nouvelles` : "Notifications"} hitSlop={6} style={styles.bell}>
+              <Bell size={22} color="#fff" strokeWidth={1.8} />
+              {unread ? <View style={styles.bellDot} /> : null}
+            </Pressable>
+            <Pressable onPress={() => setMenuOpen(true)} accessibilityRole="button" accessibilityLabel="Mon compte" style={({ pressed }) => [styles.avatar, pressed && { opacity: 0.85 }]}>
+              <Initials text={initialsOf(me?.first_name ?? "", me?.last_name ?? "")} gold size={50} />
+            </Pressable>
+          </View>
+          <View>
+            <View style={{ minWidth: 0 }}>
               <T style={styles.hello} numberOfLines={2} accessibilityRole="header">
                 {`${greeting(nowDate.getHours())}, `}
                 <T style={styles.helloName}>{me?.first_name || "agent"}</T>
@@ -268,13 +283,6 @@ export function AgentHome() {
                 <ChevronDown size={18} color={colors.onForestMuted} strokeWidth={1.8} />
               </Pressable>
             </View>
-            <Pressable onPress={() => router.push("/notifications")} accessibilityRole="button" accessibilityLabel={unread ? `Notifications : ${unread} nouvelles` : "Notifications"} hitSlop={6} style={styles.bell}>
-              <Bell size={22} color="#fff" strokeWidth={1.8} />
-              {unread ? <View style={styles.bellDot} /> : null}
-            </Pressable>
-            <Pressable onPress={() => router.push("/espaces")} accessibilityRole="button" accessibilityLabel="Mon compte et mes espaces" style={({ pressed }) => [styles.avatar, pressed && { opacity: 0.85 }]}>
-              <Initials text={initialsOf(me?.first_name ?? "", me?.last_name ?? "")} gold size={50} />
-            </Pressable>
           </View>
 
           <View style={styles.search}>
@@ -609,6 +617,7 @@ export function AgentHome() {
           </View>
         </View>
       </Modal>
+      <AgentMenu open={menuOpen} onClose={() => setMenuOpen(false)} unread={unread} help={help?.length ?? 0} waiting={waiting + problems} />
     </ScrollView>
   );
 }
