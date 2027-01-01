@@ -264,7 +264,7 @@ export function NewSheet({ open, onClose }: { open: boolean; onClose: () => void
     { key: "diag", art: <ShortcutArt kind="diag" size={52} />, label: "Diagnostic photo", hint: "Photographier une plante malade", go: go("/diagnostic/nouveau"), need: ["diagnostics.request"] },
   ];
   const more: Choice[] = [
-    { key: "aide", art: <FieldArt kind="farmer" size={34} />, label: "Demandes d'aide", hint: help ? `${help} à traiter` : "Questions des producteurs", go: go("/demandes"), need: ["producers.view"], count: help },
+    { key: "aide", art: <FieldArt kind="call" size={34} />, label: "Demandes d'aide", hint: help ? `${help} à traiter` : "Questions des producteurs", go: go("/demandes"), need: ["producers.view"], count: help },
     { key: "scan", art: <StepArt kind="scan" size={34} />, label: "Scanner", hint: "Lire un QR AgroID", go: go("/scanner"), need: ["parcels.view"] },
     { key: "reen", art: <FieldArt kind="idcard" size={34} />, label: "Ré-enrôler", hint: "Mettre à jour un producteur", go: go("/reenrolement"), need: ["producers.create"] },
     { key: "iti", art: <FieldArt kind="route" size={34} />, label: "Itinéraires", hint: "Cocher les étapes", go: go("/itineraire"), need: ["crop_cycles.manage"] },
@@ -289,7 +289,7 @@ export function ProducerSheet({ open, onClose }: { open: boolean; onClose: () =>
   const main: Choice[] = [
     { key: "diag", art: <ShortcutArt kind="diag" size={52} />, label: "Plante malade", hint: "Une photo, la réponse de l'agronome", go: go("/maladie"), gold: true },
     { key: "conseils", art: <FieldArt kind="weather" size={52} />, label: "Conseils", hint: "Météo et conseils pour vos cultures", go: go("/conseils") },
-    { key: "aide", art: <FieldArt kind="farmer" size={52} />, label: "Demander de l'aide", hint: "Écrire ou parler à votre agent", go: go("/demande-aide") },
+    { key: "aide", art: <FieldArt kind="call" size={52} />, label: "Demander de l'aide", hint: "Écrire ou parler à votre agent", go: go("/demande-aide") },
     { key: "travaux", art: <FieldArt kind="route" size={52} />, label: "Mes travaux", hint: "Les étapes de la semaine", go: go("/travaux") },
   ];
   const more: Choice[] = [
