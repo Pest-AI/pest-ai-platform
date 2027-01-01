@@ -16,7 +16,7 @@ import { SEASONS } from "@/lib/agriculture";
 import { photoFor } from "@/lib/crop-photos";
 import { formatTonnes, type Pack, todayIso } from "@/lib/itinerary";
 import { loadMyFields } from "@/lib/itinerary-data";
-import { formColumn } from "@/lib/layout";
+import { formColumn, NAV_CLEARANCE } from "@/lib/layout";
 import { cycleTab, ringProgress, shortDay, shortStage, stageTrack, weekTasks } from "@/lib/producer-fields";
 import { useSession } from "@/lib/session";
 import { useSpaceData } from "@/lib/space-data";
@@ -67,7 +67,7 @@ export default function MyFieldsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + NAV_CLEARANCE }}>
         <PageHeader title="Mes champs" />
         <View style={[formColumn, { paddingHorizontal: 18 }]}>
           <HeroCard style={{ gap: 16 }}>

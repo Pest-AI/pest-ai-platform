@@ -21,6 +21,7 @@ import { useSiteReferentials } from "@/lib/site";
 import { DEPTHS, EMPTY_SOIL, type SoilDraft, type SoilTest, checkSoil, formatSoilValue, lastKitModel, rememberKitModel, soilBody } from "@/lib/soil";
 import { daysBetween, measuredAt } from "@/lib/soil-evolution";
 import { colors, fonts, shadow } from "@/theme";
+import { StatusLight } from "@/lib/status-bar";
 
 /**
  * Mesurer le sol d'une parcelle (lot 19F, maquette « Mesure du sol ») : à la main avec le kit
@@ -123,6 +124,7 @@ export default function SoilTestScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.surface }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <View style={[styles.band, { paddingTop: insets.top + 14 }]}>
+        <StatusLight />
         <View style={[formColumn, { gap: 14 }]}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <RoundButton Icon={ChevronLeft} label="Retour" onPress={() => router.back()} />

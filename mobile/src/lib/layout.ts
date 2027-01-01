@@ -25,6 +25,8 @@ export const DESKTOP_MIN = 1100;
 export const FRAME_MAX: Record<DeviceKind, number> = { phone: Number.POSITIVE_INFINITY, tablet: 760, desktop: 480 };
 /** Largeur maximale d'un formulaire ou d'une fiche lue d'une traite (dans le cadre). */
 export const FORM_MAX = 760;
+/** Espace sous le contenu des écrans à barre du bas : le bouton central dépasse de 40 points. */
+export const NAV_CLEARANCE = 56;
 export const PAGE_MAX = 760;
 
 export function kindFor(windowWidth: number): DeviceKind {

@@ -35,6 +35,7 @@ import { type SiteValues, hasSiteData, labelOf, siteBody, useSiteReferentials } 
 import { EMPTY_SOIL, type SoilDraft, checkSoil, lastKitModel, rememberKitModel, soilBody } from "@/lib/soil";
 import { formColumn } from "@/lib/layout";
 import { colors, radius } from "@/theme";
+import { StatusLight } from "@/lib/status-bar";
 
 type Candidate = { id: string; display_name: string; locality: string; phone_hint: string; in_organization: boolean; can_attach: boolean };
 
@@ -367,6 +368,7 @@ export default function EnrolmentScreen() {
     const flagged = done.status === "pending_validation";
     return (
       <ScrollView style={{ flex: 1, backgroundColor: colors.forest }} contentContainerStyle={[formColumn, { paddingTop: insets.top + 32, paddingBottom: insets.bottom + 24, paddingHorizontal: 20, gap: 16 }]}>
+        <StatusLight />
         <View style={{ alignItems: "center", gap: 10 }}>
           <View style={styles.doneBadge}>
             {done.pending ? <CloudUpload size={34} color={colors.forest} /> : <Check size={36} color={colors.forest} strokeWidth={3} />}

@@ -8,6 +8,7 @@ import { RoundButton } from "@/components/agent-ui";
 import { T } from "@/components/ui";
 import { formColumn } from "@/lib/layout";
 import { colors, shadow } from "@/theme";
+import { StatusLight } from "@/lib/status-bar";
 
 export const ENROLMENT_STEPS = ["Contour", "Foncier", "Sol et eau", "Cultures prévues", "Récapitulatif"] as const;
 
@@ -64,6 +65,7 @@ export function StepShell({
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.surface }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <View style={[styles.band, { paddingTop: insets.top + 14 }]}>
+        <StatusLight />
         <View style={[formColumn, { gap: 14 }]}>
           <View style={styles.bar}>
             <RoundButton Icon={ChevronLeft} label={step <= 0 ? "Quitter" : "Étape précédente"} onPress={onBack} />

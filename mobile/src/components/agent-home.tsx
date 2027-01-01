@@ -28,7 +28,7 @@ import { ago } from "@/lib/format";
 import { distanceM, formatDistance } from "@/lib/geo";
 import { todayIso, todo } from "@/lib/itinerary";
 import { loadPack } from "@/lib/itinerary-data";
-import { pageColumn } from "@/lib/layout";
+import { pageColumn, NAV_CLEARANCE } from "@/lib/layout";
 import { usePosition } from "@/lib/position";
 import { cachedGet } from "@/lib/offline-cache";
 import { useOutbox } from "@/lib/outbox";
@@ -46,6 +46,7 @@ import { useSpaceData } from "@/lib/space-data";
 import { store } from "@/lib/storage";
 import { tourUrl } from "@/lib/tour";
 import { colors } from "@/theme";
+import { StatusLight } from "@/lib/status-bar";
 
 /** Étapes du brouillon d'enrôlement (lot 19F). */
 const STEPS = ["Producteur", "Contour", "Foncier", "Sol et eau", "Cultures", "Récapitulatif"];
@@ -260,10 +261,11 @@ export function AgentHome() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.surface }}
-      contentContainerStyle={{ paddingBottom: 32 }}
+      contentContainerStyle={{ paddingBottom: NAV_CLEARANCE }}
       refreshControl={<RefreshControl refreshing={syncing} onRefresh={() => void sync()} tintColor={colors.forest} />}
     >
       <View style={[styles.hero, { paddingTop: insets.top + 22 }]}>
+        <StatusLight />
         <View style={[pageColumn, { paddingHorizontal: 22, gap: 22 }]}>
           <View style={styles.headRow}>
             <Pressable onPress={() => setMenuOpen(true)} accessibilityRole="button" accessibilityLabel="Ouvrir le menu" hitSlop={6} style={styles.bell}>

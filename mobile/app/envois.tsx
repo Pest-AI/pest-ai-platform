@@ -24,6 +24,7 @@ import { freshness } from "@/lib/parcel-cache";
 import { useSession } from "@/lib/session";
 import { formColumn } from "@/lib/layout";
 import { colors, radius, shadow } from "@/theme";
+import { StatusLight } from "@/lib/status-bar";
 
 type Candidate = { id: string; display_name: string; locality: string; phone_hint: string; in_organization: boolean; can_attach: boolean };
 
@@ -128,6 +129,7 @@ export default function SendsScreen() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}>
       <View style={[styles.hero, { paddingTop: insets.top + 18 }]}>
+        <StatusLight />
         <View style={[formColumn, { width: "100%", paddingHorizontal: 20 }]}>
           <T style={{ fontSize: 28, fontWeight: "600", color: "#fff" }} accessibilityRole="header">
             Envois

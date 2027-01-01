@@ -16,7 +16,7 @@ import { type Eligibility, anyAllowed } from "@/lib/eligibility";
 import { greeting, hourText, sunProgress, sunTimes } from "@/lib/home-weather";
 import { type Pack, todayIso } from "@/lib/itinerary";
 import { loadMyFields } from "@/lib/itinerary-data";
-import { formColumn } from "@/lib/layout";
+import { formColumn, NAV_CLEARANCE } from "@/lib/layout";
 import { cachedGet } from "@/lib/offline-cache";
 import { myWeather, weatherCell } from "@/lib/weather-position";
 import { initials } from "@/lib/pin";
@@ -28,6 +28,7 @@ import type { components } from "@/lib/schema";
 import { useSession } from "@/lib/session";
 import { useSpaceData } from "@/lib/space-data";
 import { colors, shadow, radius } from "@/theme";
+import { StatusLight } from "@/lib/status-bar";
 
 type MyWeather = components["schemas"]["MyWeather"];
 type AdviceList = components["schemas"]["AdviceList"];
@@ -151,10 +152,11 @@ export function ProducerHome() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.surface }}
-      contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+      contentContainerStyle={{ paddingBottom: insets.bottom + NAV_CLEARANCE }}
       refreshControl={<RefreshControl refreshing={syncing} onRefresh={() => void sync()} tintColor={colors.forest} />}
     >
       <View style={[styles.band, { paddingTop: insets.top + 18 }]}>
+        <StatusLight />
         <View style={[formColumn, { gap: 20 }]}>
           <View style={styles.top}>
             <View style={{ flex: 1, minWidth: 0, gap: 4 }}>

@@ -11,12 +11,13 @@ import { Alert, Button, T, initialsOf } from "@/components/ui";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
 import { formatPhone } from "@/lib/phone";
-import { pageColumn } from "@/lib/layout";
+import { pageColumn, NAV_CLEARANCE } from "@/lib/layout";
 import { type Priority, targetPath } from "@/lib/round";
 import { useSession } from "@/lib/session";
 import { useTodayRound } from "@/lib/use-round";
 import type { Organization, Paginated, Producer, WorkspaceContext } from "@/lib/types";
 import { colors, fonts, shadow } from "@/theme";
+import { StatusLight } from "@/lib/status-bar";
 
 type Filter = "all" | "tour" | "alerts";
 
@@ -136,6 +137,7 @@ export default function ProducersScreen() {
   const header = (
     <View>
       <View style={[styles.hero, { paddingTop: insets.top + 18 }]}>
+        <StatusLight />
         <View style={[pageColumn, { width: "100%", paddingHorizontal: 20, gap: 18 }]}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <View style={{ flex: 1, minWidth: 0 }}>
@@ -230,7 +232,7 @@ export default function ProducersScreen() {
       data={(canView ? (filter === "all" ? items : picked) : []) as (Producer | Priority)[]}
       keyExtractor={(p) => p.id}
       ListHeaderComponent={header}
-      contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
+      contentContainerStyle={{ paddingBottom: insets.bottom + NAV_CLEARANCE }}
       refreshControl={<RefreshControl refreshing={loading && items.length > 0} onRefresh={() => load()} tintColor={colors.forest} />}
       onEndReached={more}
       onEndReachedThreshold={0.4}

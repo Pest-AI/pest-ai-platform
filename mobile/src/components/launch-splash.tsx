@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
+import { applyStatusBar, screenStatusBar } from "@/lib/status-bar";
 import { colors } from "@/theme";
 
 /**
@@ -52,6 +53,7 @@ export function LaunchSplash() {
   useEffect(() => {
     if (!visible) return;
     shown = true;
+    applyStatusBar("light");
     // La page web montre le même écran pendant le chargement : on le retire, celui-ci prend le relais.
     if (Platform.OS === "web" && typeof document !== "undefined") document.getElementById("boot-splash")?.remove();
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -68,7 +70,10 @@ export function LaunchSplash() {
   function close() {
     if (done.current) return;
     done.current = true;
-    Animated.timing(fade, { toValue: 0, duration: 320, easing: Easing.in(Easing.quad), useNativeDriver: Platform.OS !== "web" }).start(() => setVisible(false));
+    Animated.timing(fade, { toValue: 0, duration: 320, easing: Easing.in(Easing.quad), useNativeDriver: Platform.OS !== "web" }).start(() => {
+      applyStatusBar(screenStatusBar());
+      setVisible(false);
+    });
   }
 
   if (!visible) return null;

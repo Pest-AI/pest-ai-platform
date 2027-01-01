@@ -13,7 +13,7 @@ import { SessionExpiredError } from "@/lib/api";
 import { markSeen } from "@/lib/badges";
 import { api } from "@/lib/client";
 import { ago } from "@/lib/format";
-import { formColumn } from "@/lib/layout";
+import { formColumn, NAV_CLEARANCE } from "@/lib/layout";
 import { cachedGet } from "@/lib/offline-cache";
 import { type HelpRequest, telLink } from "@/lib/producer";
 import { useSession } from "@/lib/session";
@@ -68,7 +68,7 @@ export default function HelpRequestsScreen() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.surface }}
-      contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
+      contentContainerStyle={{ paddingBottom: insets.bottom + NAV_CLEARANCE }}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
