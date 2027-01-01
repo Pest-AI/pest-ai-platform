@@ -10300,6 +10300,77 @@ paths:
               schema:
                 $ref: '#/components/schemas/Contract'
           description: ''
+  /api/v1/platform/contracts/{id}/change-offer/:
+    post:
+      operationId: platform_contracts_change_offer_create
+      description: Passe le contrat sur une autre offre à la date d'effet. Avant le
+        début du contrat (ou à sa date de début), la formule change sur le contrat
+        ; sinon le contrat s'arrête la veille et un nouveau contrat, lié au précédent,
+        prend le relais jusqu'à la même fin. Les campagnes qui commencent à partir
+        de la date d'effet le suivent. Répond le contrat de la nouvelle formule.
+      summary: Changer de formule
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Offres et contrats
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeOfferRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChangeOfferRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChangeOfferRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+          description: ''
+    patch:
+      operationId: platform_contracts_change_offer_partial_update
+      summary: Modifier un contrat
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Offres et contrats
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedContractWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedContractWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedContractWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+          description: ''
   /api/v1/platform/contracts/{id}/document/:
     get:
       operationId: platform_contracts_document_retrieve
@@ -17609,6 +17680,62 @@ components:
           description: Jeton d'étape reçu à la connexion (5 minutes).
       required:
       - mfa_token
+    ChangeOfferRequest:
+      type: object
+      description: 'Changer de formule : la nouvelle offre préremplit limites et services,
+        ajustables.'
+      properties:
+        duration_seasons:
+          type: integer
+          minimum: 1
+          nullable: true
+        max_producers:
+          type: integer
+          minimum: 0
+          nullable: true
+        max_agents:
+          type: integer
+          minimum: 0
+          nullable: true
+        max_hectares:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        coop_can_add_producers:
+          type: boolean
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServicesEnum'
+        price_fcfa:
+          type: integer
+          minimum: 0
+          nullable: true
+        billing_period:
+          oneOf:
+          - $ref: '#/components/schemas/BillingPeriodEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        offer:
+          type: string
+          format: uuid
+        effective_date:
+          type: string
+          format: date
+          description: Date d'effet de la nouvelle formule.
+        signed_on:
+          type: string
+          format: date
+          nullable: true
+        signatory:
+          type: string
+          maxLength: 160
+        note:
+          type: string
+          maxLength: 1000
+      required:
+      - effective_date
+      - offer
     CheckRef:
       type: object
       properties:
@@ -18477,12 +18604,29 @@ components:
           nullable: true
         cancel_reason:
           type: string
+        replaces:
+          type: string
+          format: uuid
+          nullable: true
+          description: Contrat précédent quand la coopérative change de formule.
+        replaces_offer_name:
+          type: string
+          readOnly: true
+          nullable: true
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContractChange'
+          readOnly: true
+          description: Historique du contrat (modifications, changements de formule),
+            récent d'abord.
         created_at:
           type: string
           format: date-time
           readOnly: true
       required:
       - campaigns_used
+      - changes
       - created_at
       - has_document
       - id
@@ -18490,10 +18634,47 @@ components:
       - offer_name
       - organization
       - organization_name
+      - replaces_offer_name
       - services
       - services_detail
       - start_date
       - status
+    ContractChange:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          $ref: '#/components/schemas/ContractChangeKindEnum'
+        summary:
+          type: string
+          description: Ce qui a changé, en une phrase lisible.
+        note:
+          type: string
+          description: Motif saisi dans la console.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        author:
+          type: string
+          readOnly: true
+      required:
+      - author
+      - created_at
+      - id
+      - kind
+      - summary
+    ContractChangeKindEnum:
+      enum:
+      - amend
+      - switch
+      type: string
+      description: |-
+        * `amend` - Contrat modifié
+        * `switch` - Changement de formule
     ContractWriteRequest:
       type: object
       properties:
@@ -18547,6 +18728,10 @@ components:
           maxLength: 160
         notes:
           type: string
+        note:
+          type: string
+          description: Motif, inscrit à l'historique.
+          maxLength: 1000
     CostAI:
       type: object
       properties:
@@ -28466,6 +28651,10 @@ components:
           maxLength: 160
         notes:
           type: string
+        note:
+          type: string
+          description: Motif, inscrit à l'historique.
+          maxLength: 1000
     PatchedCropCycleUpdateRequest:
       type: object
       description: Semence, implantation et précédent cultural (J18d, addendum v2.3).

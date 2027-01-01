@@ -80,3 +80,59 @@ export async function attachDocument(
   revalidatePath("/admin/contrats");
   return { status: "done" };
 }
+
+/** Modifier un contrat signé (avenant) : services, limites, dates ; inscrit à l'historique. */
+export async function amendContract(
+  _prev: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const id = String(form.get("id") ?? "");
+  if (!UUID.test(id)) return { status: "error", message: "Contrat inconnu." };
+  const start = String(form.get("start_date") ?? "");
+  if (!start) return { status: "error", message: "Indiquez la date de début." };
+  const api = await getApi();
+  const res = await api.PATCH("/api/v1/platform/contracts/{id}/", {
+    params: { path: { id } },
+    body: {
+      start_date: start,
+      end_date: String(form.get("end_date") ?? "") || null,
+      note: String(form.get("note") ?? "").trim(),
+      ...(await limitsFrom(form)),
+    },
+  });
+  if (!res.response.ok)
+    return { status: "error", message: apiErrorMessage(res.error) };
+  revalidatePath("/admin/contrats");
+  revalidatePath("/admin/organisations");
+  return { status: "done" };
+}
+
+/** Changer de formule à une date : nouvelle offre, limites et services ajustables. */
+export async function changeOffer(
+  _prev: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const id = String(form.get("id") ?? "");
+  const offer = String(form.get("offer") ?? "");
+  const effective = String(form.get("effective_date") ?? "");
+  if (!UUID.test(id)) return { status: "error", message: "Contrat inconnu." };
+  if (!UUID.test(offer))
+    return { status: "error", message: "Choisissez la nouvelle formule." };
+  if (!effective)
+    return { status: "error", message: "Indiquez la date du changement." };
+  const api = await getApi();
+  const res = await api.POST("/api/v1/platform/contracts/{id}/change-offer/", {
+    params: { path: { id } },
+    body: {
+      offer,
+      effective_date: effective,
+      note: String(form.get("note") ?? "").trim(),
+      ...(await limitsFrom(form)),
+    },
+  });
+  if (!res.response.ok)
+    return { status: "error", message: apiErrorMessage(res.error) };
+  revalidatePath("/admin/contrats");
+  revalidatePath("/admin/organisations");
+  return { status: "done" };
+}
