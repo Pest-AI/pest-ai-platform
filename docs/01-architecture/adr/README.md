@@ -17,6 +17,7 @@ Un ADR (*Architecture Decision Record*) documente une décision structurante : l
 | [0011](0011-console-correction-fiches.md) | La console PEST AI corrige les fiches de parcelles des organisations | Proposé | 29/12/2026 |
 | [0012](0012-cycles-variete-surface-rendement.md) | Cycles : variété demandée, surface contrôlée, récolte et rendement prévus (amende D-17) | Proposé | 31/12/2026 |
 | [0013](0013-diagnostic-gestes-de-prudence.md) | Diagnostic : gestes de prudence sous le seuil et « ce que j'ai vu » | Proposé | 01/01/2027 |
+| [0014](0014-conseils-meteo-agent.md) | Conseils météo de la semaine envoyés par l'agent | Proposé | 01/01/2027 |
 
 ## Créer un ADR
 

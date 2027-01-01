@@ -1972,6 +1972,112 @@ paths:
               schema:
                 $ref: '#/components/schemas/CampaignOptions'
           description: ''
+  /api/v1/climate-advice/:
+    get:
+      operationId: climate_advice_list
+      description: ADR-0014. Les 30 derniers conseils météo envoyés dans l'organisation.
+      summary: Conseils météo envoyés
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - messages
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClimateAdvice'
+          description: ''
+    post:
+      operationId: climate_advice_create
+      description: 'ADR-0014. L''agent envoie le texte relu à un producteur ou à un
+        groupe de la coopérative, par SMS et/ou dans l''app. Refusé s''il parle d''un
+        produit ou d''une dose. SMS : règles habituelles (accord, contrat, 4 par semaine,
+        pas de SMS si l''app a les notifications). Passe aussi par la file d''envoi
+        hors ligne (`climate_advice`).'
+      summary: Envoyer un conseil météo
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - messages
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClimateSendRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ClimateSendRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ClimateSendRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClimateAdvice'
+          description: ''
+  /api/v1/climate-advice/draft/:
+    post:
+      operationId: climate_advice_draft_create
+      description: ADR-0014. Météo de la zone des producteurs choisis (sinon position
+        du téléphone, arrondie à 0,1°) et texte proposé par l'IA ; sans IA, texte
+        automatique. `instruction` et `previous` pour demander une autre version.
+        Rien n'est enregistré.
+      summary: Proposer un conseil météo
+      parameters:
+      - in: header
+        name: X-Workspace
+        schema:
+          type: string
+        description: 'Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`.
+          La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`).
+          Absent ou mal formé : 400. Pas d''adhésion active : 403.'
+        required: true
+      tags:
+      - messages
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClimateDraftInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ClimateDraftInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ClimateDraftInputRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClimateDraft'
+          description: ''
   /api/v1/communes/:
     get:
       operationId: communes_list
@@ -15369,7 +15475,7 @@ components:
           type: string
         kind:
           type: string
-          description: delay, step, weather, stage, production, agronomist
+          description: delay, step, weather, stage, production, agronomist, climate
         title:
           type: string
         text:
@@ -17537,6 +17643,231 @@ components:
           format: uuid
       required:
       - itinerary
+    ClimateAdvice:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        text:
+          type: string
+          maxLength: 320
+        source:
+          $ref: '#/components/schemas/ClimateSourceEnum'
+        source_label:
+          type: string
+          readOnly: true
+        area_label:
+          type: string
+          readOnly: true
+        by_sms:
+          type: boolean
+          readOnly: true
+        by_app:
+          type: boolean
+          readOnly: true
+        recipients:
+          type: integer
+          readOnly: true
+        app_sent:
+          type: integer
+          readOnly: true
+        sms_queued:
+          type: integer
+          readOnly: true
+        visible_until:
+          type: string
+          format: date
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        author:
+          type: string
+          readOnly: true
+      required:
+      - app_sent
+      - area_label
+      - author
+      - by_app
+      - by_sms
+      - created_at
+      - id
+      - recipients
+      - sms_queued
+      - source
+      - source_label
+      - text
+      - visible_until
+    ClimateDraft:
+      type: object
+      properties:
+        text:
+          type: string
+        source:
+          type: string
+          description: '`ai` (proposé par l''IA) ou `rules` (texte automatique).'
+        source_label:
+          type: string
+        area_label:
+          type: string
+        cell:
+          type: array
+          items:
+            type: number
+            format: double
+          nullable: true
+        forecast:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClimateForecastDay'
+        recipients:
+          type: integer
+          description: Producteurs visés.
+        with_app:
+          type: integer
+          description: Dont ceux qui ont l'application.
+        sms_limit:
+          type: integer
+      required:
+      - area_label
+      - cell
+      - forecast
+      - recipients
+      - sms_limit
+      - source
+      - source_label
+      - text
+      - with_app
+    ClimateDraftInputRequest:
+      type: object
+      properties:
+        producers:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 500
+        everyone:
+          type: boolean
+          default: false
+          description: Tous les producteurs de la coopérative.
+        crop:
+          type: string
+          default: ''
+          description: 'Avec `everyone` : une culture.'
+        lat:
+          type: number
+          format: double
+          nullable: true
+        lon:
+          type: number
+          format: double
+          nullable: true
+        instruction:
+          type: string
+          default: ''
+          description: 'Demande à l''IA : « plus court », « parle du vent »…'
+          maxLength: 300
+        previous:
+          type: string
+          default: ''
+          description: Version à retravailler.
+          maxLength: 300
+    ClimateForecastDay:
+      type: object
+      properties:
+        day:
+          type: string
+          format: date
+        rain_mm:
+          type: number
+          format: double
+          nullable: true
+        rain_chance_pct:
+          type: integer
+          nullable: true
+        tmax_c:
+          type: number
+          format: double
+          nullable: true
+        tmin_c:
+          type: number
+          format: double
+          nullable: true
+        humidity_pct:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - day
+      - humidity_pct
+      - rain_chance_pct
+      - rain_mm
+      - tmax_c
+      - tmin_c
+    ClimateSendRequest:
+      type: object
+      properties:
+        producers:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 500
+        everyone:
+          type: boolean
+          default: false
+          description: Tous les producteurs de la coopérative.
+        crop:
+          type: string
+          default: ''
+          description: 'Avec `everyone` : une culture.'
+        text:
+          type: string
+          minLength: 1
+          maxLength: 300
+        source:
+          allOf:
+          - $ref: '#/components/schemas/ClimateSourceEnum'
+          default: manual
+        ai_draft:
+          type: string
+          default: ''
+          maxLength: 300
+        by_sms:
+          type: boolean
+          default: true
+        by_app:
+          type: boolean
+          default: true
+        area_label:
+          type: string
+          default: ''
+          maxLength: 80
+        cell:
+          type: array
+          items:
+            type: number
+            format: double
+          nullable: true
+          maxItems: 2
+          minItems: 2
+      required:
+      - text
+    ClimateSourceEnum:
+      enum:
+      - ai
+      - ai_edited
+      - rules
+      - manual
+      type: string
+      description: |-
+        * `ai` - Proposé par l'IA
+        * `ai_edited` - Proposé par l'IA, modifié par l'agent
+        * `rules` - Texte automatique (météo)
+        * `manual` - Écrit par l'agent
     CloseSessionsResult:
       type: object
       properties:
@@ -20806,6 +21137,7 @@ components:
       enum:
       - attachment
       - campaign_enrolment
+      - climate_advice
       - crop_cycle
       - crop_operation
       - cultivation_unit
@@ -20832,6 +21164,7 @@ components:
       description: |-
         * `attachment` - attachment
         * `campaign_enrolment` - campaign_enrolment
+        * `climate_advice` - climate_advice
         * `crop_cycle` - crop_cycle
         * `crop_operation` - crop_operation
         * `cultivation_unit` - cultivation_unit
