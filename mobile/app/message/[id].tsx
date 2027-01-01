@@ -1,11 +1,11 @@
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ChevronLeft, CircleHelp, Clock, MessageCircle, Phone, Plus } from "lucide-react-native";
+import { ChevronLeft, Clock, MessageCircle, Phone, Plus } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { RoundButton } from "@/components/agent-ui";
-import { TOPIC_ICONS } from "@/components/topic-icons";
+import { TopicArt } from "@/components/home-art";
 import { Alert, T } from "@/components/ui";
 import { VoiceBubble } from "@/components/voice-bubble";
 import { NetworkError, SessionExpiredError } from "@/lib/api";
@@ -65,7 +65,6 @@ export default function HelpThreadScreen() {
   const wo = lang === "wo";
   const org = req ? orgs.find((o) => o.name === req.organization) : undefined;
   const agent = (org ?? orgs[0])?.agents[0];
-  const Icon = req ? (TOPIC_ICONS[req.topic] ?? CircleHelp) : CircleHelp;
   const handled = req?.status === "handled";
 
   return (
@@ -74,14 +73,14 @@ export default function HelpThreadScreen() {
         <View style={[formColumn, { flexDirection: "row", alignItems: "center", gap: 12 }]}>
           <RoundButton Icon={ChevronLeft} label="Retour" onPress={back} />
           <View style={styles.topic}>
-            <Icon size={22} color={colors.gold} />
+            <TopicArt topic={req?.topic ?? "other"} size={32} />
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <T style={{ color: "#fff", fontSize: 19, fontWeight: "700" }} numberOfLines={1} accessibilityRole="header">
-              {req ? topicLabel(req.topic, lang) : "Message"}
+            <T style={{ color: "#fff", fontSize: 19, fontWeight: "600" }} numberOfLines={1} accessibilityRole="header">
+              {req ? topicLabel(req.topic, lang, req.topic_label) : "Message"}
             </T>
             {req ? (
-              <T style={{ color: colors.onForestMuted, fontSize: 13, fontWeight: "700" }} numberOfLines={1}>
+              <T style={{ color: colors.onForestMuted, fontSize: 13 }} numberOfLines={1}>
                 {req.organization}
               </T>
             ) : null}
@@ -152,7 +151,7 @@ export default function HelpThreadScreen() {
 
 const styles = StyleSheet.create({
   band: { backgroundColor: colors.forest, borderBottomLeftRadius: 30, borderBottomRightRadius: 30, paddingHorizontal: 20, paddingBottom: 20 },
-  topic: { width: 44, height: 44, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" },
+  topic: { width: 44, height: 44, borderRadius: 14, backgroundColor: "#F3F7F4", alignItems: "center", justifyContent: "center" },
   when: { alignSelf: "center", fontSize: 12, fontWeight: "700", color: colors.muted },
   bubble: { maxWidth: "86%", borderRadius: 22, padding: 14, gap: 8 },
   mine: { alignSelf: "flex-end", backgroundColor: colors.forest, borderBottomRightRadius: 6 },

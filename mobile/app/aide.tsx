@@ -1,11 +1,11 @@
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
-import { ChevronLeft, CircleHelp, Mic, Phone } from "lucide-react-native";
+import { ChevronLeft, Mic, Phone } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Initials, RoundButton } from "@/components/agent-ui";
-import { TOPIC_ICONS } from "@/components/topic-icons";
+import { TopicArt } from "@/components/home-art";
 import { T, initialsOf } from "@/components/ui";
 import { SessionExpiredError } from "@/lib/api";
 import { markSeen } from "@/lib/badges";
@@ -115,27 +115,26 @@ export default function MessagesScreen() {
             </View>
           </Pressable>
 
-          {offline ? <T style={{ color: colors.muted, fontSize: 13, fontWeight: "700" }}>Sans réseau : derniers messages gardés sur le téléphone.</T> : null}
+          {offline ? <T style={{ color: colors.muted, fontSize: 13 }}>Sans réseau : derniers messages gardés sur le téléphone.</T> : null}
 
           {threads === null ? (
             <ActivityIndicator color={colors.forest} style={{ marginTop: 40 }} />
           ) : threads.length ? (
             threads.map((t) => {
-              const Icon = TOPIC_ICONS[t.topic] ?? CircleHelp;
               return (
                 <Pressable key={t.key} onPress={() => router.push(t.href as never)} accessibilityRole="button" accessibilityLabel={`${t.title}. ${t.preview}${t.unread ? ". Nouveau" : ""}`} style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}>
                   <View style={[styles.icon, t.answered ? null : { backgroundColor: "#FCEFC7" }]}>
-                    <Icon size={24} color={t.answered ? colors.forest : colors.warning} strokeWidth={2} />
+                    <TopicArt topic={t.kind === "diagnostic" ? "diagnostic" : t.topic} size={38} />
                   </View>
                   <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                      <T style={{ flex: 1, fontSize: 16, fontWeight: "700" }} numberOfLines={1}>
+                      <T style={{ flex: 1, fontSize: 16, fontWeight: "600" }} numberOfLines={1}>
                         {t.title}
                       </T>
-                      <T style={{ fontSize: 12, fontWeight: "700", color: t.unread ? colors.forest : colors.muted }}>{ago(t.at)}</T>
+                      <T style={{ fontSize: 12, fontWeight: t.unread ? "600" : "400", color: t.unread ? colors.forest : colors.muted }}>{ago(t.at)}</T>
                     </View>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                      <T style={{ flex: 1, fontSize: 14, lineHeight: 19, maxHeight: 38, overflow: "hidden", color: t.unread ? colors.ink : colors.muted, fontWeight: t.unread ? "700" : "400" }} numberOfLines={2}>
+                      <T style={{ flex: 1, fontSize: 14, lineHeight: 19, maxHeight: 38, overflow: "hidden", color: t.unread ? colors.ink : colors.muted, fontWeight: t.unread ? "600" : "400" }} numberOfLines={2}>
                         {t.preview}
                       </T>
                       {t.unread ? <View style={styles.dot} /> : null}
@@ -146,7 +145,7 @@ export default function MessagesScreen() {
             })
           ) : (
             <View style={[styles.row, { justifyContent: "center", minHeight: 96 }]}>
-              <T style={{ color: colors.muted, fontWeight: "700", textAlign: "center" }}>Pas encore de message. Une question ? Demandez de l'aide.</T>
+              <T style={{ color: colors.muted, textAlign: "center" }}>Pas encore de message. Une question ? Demandez de l'aide.</T>
             </View>
           )}
         </View>
@@ -171,6 +170,6 @@ const styles = StyleSheet.create({
   ask: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 84, borderRadius: 26, backgroundColor: colors.gold, paddingHorizontal: 16, ...shadow.card },
   mic: { width: 56, height: 56, borderRadius: 28, backgroundColor: "rgba(255,255,255,0.55)", alignItems: "center", justifyContent: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 84, borderRadius: 24, backgroundColor: colors.canvas, padding: 12, ...shadow.card },
-  icon: { width: 52, height: 52, borderRadius: 18, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
+  icon: { width: 56, height: 56, borderRadius: 18, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.gold },
 });
