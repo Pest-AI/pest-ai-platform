@@ -6,6 +6,7 @@ import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, V
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ConfidenceRing, gestures } from "@/components/diag-ui";
+import { FieldReportCard, PrecautionCard } from "@/components/diag-prudence";
 import { Alert, T } from "@/components/ui";
 import { ApiError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
@@ -297,6 +298,10 @@ export function ProducerDiagnostic({
             <T style={{ fontSize: 14, fontWeight: "700", textAlign: "center" }}>Surveillez les plants voisins</T>
           </View>
         </View>
+        {d.precaution ? <PrecautionCard precaution={d.precaution} /> : null}
+        {!analysing && d.crop_check?.status !== "mismatch" ? (
+          <FieldReportCard key={d.field_report?.at ?? "new"} d={d} workspace={workspace} onSaved={() => void onReload()} onExpired={onExpired} />
+        ) : null}
         <Refresh onPress={() => void onReload()} />
       </View>
     </ScrollView>

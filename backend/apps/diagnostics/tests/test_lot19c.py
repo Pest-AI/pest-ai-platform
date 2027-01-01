@@ -43,7 +43,9 @@ def test_sous_le_seuil_en_examen_avec_les_pistes(
     assert mine["ai"]["tier"] == "medium"
     assert mine["ai"]["confidence"] == 62
     assert mine["provisional"] is None
-    assert mine["waiting_label"] == "En cours d'examen par un agronome."
+    # ADR-0013 : sous le seuil, gestes de prudence de la base (« Surveiller ») en attendant.
+    assert mine["precaution"]["source"] == "base"
+    assert mine["waiting_label"].startswith("Gestes de prudence disponibles")
 
 
 def test_sans_analyse_pas_de_piste(agent, parcel, tomato_issues, settings):

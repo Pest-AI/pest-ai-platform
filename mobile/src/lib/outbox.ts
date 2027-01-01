@@ -44,6 +44,7 @@ export type EntityType =
   | "help_request"
   | "producer_consent"
   | "diagnostic_treated"
+  | "diagnostic_field_report"
   | "campaign_enrolment";
 
 export type OutboxStatus = "pending" | "applied" | "rejected" | "conflict";

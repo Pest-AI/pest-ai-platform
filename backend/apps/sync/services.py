@@ -45,6 +45,11 @@ ROUTES = {
     ("producer", "create"): ("POST", "/api/v1/producers/"),
     ("producer_consent", "create"): ("POST", "/api/v1/producers/{producer}/consents/"),
     ("diagnostic_treated", "create"): ("POST", "/api/v1/diagnostics/{diagnostic}/treated/"),
+    # ADR-0013 : ce que l'agent a vu dans le champ après l'analyse.
+    ("diagnostic_field_report", "create"): (
+        "POST",
+        "/api/v1/diagnostics/{diagnostic}/field-report/",
+    ),
     ("help_request", "create"): ("POST", "/api/v1/me/help/"),
     ("my_observation", "create"): ("POST", "/api/v1/me/observations/"),
     ("my_harvest", "create"): ("POST", "/api/v1/me/harvests/"),
