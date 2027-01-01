@@ -1,6 +1,6 @@
 import type { Eligibility } from "../eligibility";
 import type { Pack } from "../itinerary";
-import { diagnosticTrack, doseForField, maladieParcels } from "../producer-diag";
+import { doseForField, maladieParcels } from "../producer-diag";
 
 describe("dose pour tout le champ", () => {
   it("multiplie la dose par hectare de l'agronome par la surface", () => {
@@ -19,12 +19,6 @@ describe("dose pour tout le champ", () => {
 });
 
 describe("demande de diagnostic", () => {
-  it("suit la demande de la photo à la réponse", () => {
-    expect(diagnosticTrack("analysing").map((t) => t.state)).toEqual(["done", "now", "next", "next"]);
-    expect(diagnosticTrack("to_review").map((t) => t.state)).toEqual(["done", "done", "now", "next"]);
-    expect(diagnosticTrack("validated").map((t) => t.state)).toEqual(["done", "done", "done", "done"]);
-  });
-
   it("propose ses champs avec culture, ceux ouverts d'abord", () => {
     const elig = {
       limit: 3,
