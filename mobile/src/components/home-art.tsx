@@ -512,3 +512,73 @@ export function stepIcon(kind: StepArtKind) {
   StepIcon.displayName = `StepIcon(${kind})`;
   return StepIcon;
 }
+
+export type PartArtKind = "leaf" | "stem" | "root" | "flower";
+
+/** Parties de la plante photographiées (app producteur, 2027) : même trait que les raccourcis. */
+export function PartArt({ kind, size = 40 }: { kind: PartArtKind; size?: number }) {
+  return (
+    <View style={{ width: size, height: size }}>
+      <Svg width={size} height={size} viewBox="0 0 64 64" {...hidden}>
+        <G stroke={INK} strokeWidth={2.4} strokeLinejoin="round" strokeLinecap="round">
+          {kind === "leaf" ? (
+            <>
+              <Path d="M12 52 C10 30 26 12 54 10 C54 38 38 54 12 52 Z" fill="#5CC27F" />
+              <Path d="M12 52 C24 40 34 30 46 18 M24 40 L22 30 M32 32 L38 34 M36 26 L34 20" fill="none" />
+              <Circle cx={40} cy={36} r={3.5} fill="#C9742F" />
+              <Circle cx={28} cy={24} r={2.5} fill="#C9742F" />
+            </>
+          ) : kind === "stem" ? (
+            <>
+              <Path d="M32 60 L32 8" fill="none" stroke="#2F7A3E" strokeWidth={5} />
+              <Path d="M32 60 L32 8" fill="none" />
+              <Path d="M32 24 C22 24 16 18 15 10 C25 10 32 15 32 24 Z" fill="#5CC27F" />
+              <Path d="M32 38 C42 38 48 32 49 24 C39 24 32 29 32 38 Z" fill="#2FA36B" />
+              <Rect x={26} y={44} width={12} height={6} rx={3} fill="#C9742F" />
+            </>
+          ) : kind === "root" ? (
+            <>
+              <Path d="M6 26 L58 26 L58 60 L6 60 Z" fill="#B7814F" />
+              <Path d="M32 26 L32 6" fill="none" />
+              <Path d="M32 16 C24 16 19 11 18 4 C26 4 32 9 32 16 Z" fill="#5CC27F" />
+              <Path d="M32 26 C32 38 26 44 20 54 M32 30 C34 40 40 46 46 52 M32 34 L32 56 M26 44 L18 46 M38 44 L48 42" fill="none" stroke="#FFF3DA" strokeWidth={2.8} />
+            </>
+          ) : (
+            <>
+              <Path d="M32 60 L32 34" fill="none" stroke="#2F7A3E" strokeWidth={4} />
+              <Path d="M32 48 C24 48 19 44 18 38 C26 38 32 42 32 48 Z" fill="#5CC27F" />
+              <Circle cx={32} cy={14} r={9} fill="#FFC83D" />
+              <Circle cx={20} cy={24} r={9} fill="#FFC83D" />
+              <Circle cx={44} cy={24} r={9} fill="#FFC83D" />
+              <Circle cx={25} cy={36} r={8} fill="#FFC83D" />
+              <Circle cx={39} cy={36} r={8} fill="#FFC83D" />
+              <Circle cx={32} cy={26} r={6} fill="#E8875A" />
+            </>
+          )}
+        </G>
+      </Svg>
+    </View>
+  );
+}
+
+/** Sujets des demandes d'aide (app producteur, 2027). */
+export function TopicArt({ topic, size = 40 }: { topic: string; size?: number }) {
+  if (topic === "plant" || topic === "diagnostic") return <ShortcutArt kind="diag" size={size} />;
+  if (topic === "water") return <FieldArt kind="water" size={size} />;
+  if (topic === "harvest") return <ShortcutArt kind="weigh" size={size} />;
+  if (topic !== "inputs") return <FieldArt kind="notes" size={size} />;
+  return (
+    <View style={{ width: size, height: size }}>
+      <Svg width={size} height={size} viewBox="0 0 64 64" {...hidden}>
+        <G stroke={INK} strokeWidth={2.4} strokeLinejoin="round" strokeLinecap="round">
+          <Path d="M18 14 L46 14 L50 58 L14 58 Z" fill="#E9CF7A" />
+          <Path d="M18 14 C22 8 42 8 46 14" fill="#D9B85A" />
+          <Path d="M24 14 L26 20 L30 14 L34 20 L38 14 L40 20" fill="none" />
+          <Path d="M32 50 L32 32" fill="none" stroke="#2F7A3E" strokeWidth={3} />
+          <Path d="M32 38 C25 38 21 34 20 28 C27 28 32 32 32 38 Z" fill="#5CC27F" />
+          <Path d="M32 34 C38 34 43 30 44 24 C37 24 32 28 32 34 Z" fill="#2FA36B" />
+        </G>
+      </Svg>
+    </View>
+  );
+}

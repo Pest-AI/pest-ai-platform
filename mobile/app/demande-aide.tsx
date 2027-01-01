@@ -1,11 +1,11 @@
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-import { Check, ChevronLeft, CircleHelp, Mic, Pencil, Square, Trash2 } from "lucide-react-native";
+import { Check, ChevronLeft, Mic, Pencil, Square, Trash2 } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { RoundButton } from "@/components/agent-ui";
-import { TOPIC_ICONS } from "@/components/topic-icons";
+import { TopicArt } from "@/components/home-art";
 import { Alert, T, fontFor } from "@/components/ui";
 import { VoiceBubble } from "@/components/voice-bubble";
 import { ApiError, SessionExpiredError } from "@/lib/api";
@@ -142,14 +142,13 @@ export default function AskHelpScreen() {
         <View style={[formColumn, { paddingHorizontal: 18, marginTop: -36, gap: 14 }]}>
           <View style={styles.grid} accessibilityRole="radiogroup" accessibilityLabel="Sujet de la demande">
             {HELP_TOPICS.map((h) => {
-              const Icon = TOPIC_ICONS[h.code] ?? CircleHelp;
               const on = topic === h.code;
               return (
                 <Pressable key={h.code} onPress={() => setTopic(h.code)} accessibilityRole="radio" accessibilityState={{ checked: on }} style={[styles.tile, h.code === "other" && { flexBasis: "100%" }, on && styles.tileOn]}>
-                  <View style={[styles.tIcon, on && { backgroundColor: colors.gold }]}>
-                    <Icon size={26} color={on ? colors.night : colors.forest} strokeWidth={2} />
+                  <View style={[styles.tIcon, on && { backgroundColor: "#FFF3D1" }]}>
+                    <TopicArt topic={h.code} size={40} />
                   </View>
-                  <T style={{ fontSize: 15, fontWeight: "700", textAlign: "center", color: on ? "#fff" : colors.ink }} numberOfLines={2}>
+                  <T style={{ fontSize: 15, fontWeight: "600", textAlign: "center", color: on ? "#fff" : colors.ink }} numberOfLines={2}>
                     {h[lang]}
                   </T>
                 </Pressable>
@@ -233,7 +232,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   tile: { flexGrow: 1, flexBasis: "45%", minHeight: 112, borderRadius: 24, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center", gap: 8, padding: 10, ...shadow.card },
   tileOn: { backgroundColor: colors.forest },
-  tIcon: { width: 52, height: 52, borderRadius: 18, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
+  tIcon: { width: 58, height: 58, borderRadius: 18, backgroundColor: "#F3F7F4", alignItems: "center", justifyContent: "center" },
   voice: { alignItems: "center", gap: 10, borderRadius: 26, backgroundColor: colors.canvas, padding: 18, ...shadow.card },
   bigMic: { width: 108, height: 108, borderRadius: 54, backgroundColor: colors.gold, borderWidth: 8, borderColor: "#FCEFC7", alignItems: "center", justifyContent: "center" },
   trash: { width: 48, height: 48, borderRadius: 16, backgroundColor: colors.dangerBg, alignItems: "center", justifyContent: "center" },

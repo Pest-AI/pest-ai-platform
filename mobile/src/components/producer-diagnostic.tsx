@@ -168,14 +168,14 @@ export function ProducerDiagnostic({
             {done ? (
               <View style={[styles.cta, { backgroundColor: colors.brand50 }]}>
                 <Check size={22} color={colors.success} strokeWidth={2.6} />
-                <T style={{ color: colors.success, fontSize: 17, fontWeight: "700" }}>
+                <T style={{ color: colors.success, fontSize: 17, fontWeight: "600" }}>
                   {d.treated_at ? `Traité le ${new Date(d.treated_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}` : "Traité · envoi au retour du réseau"}
                 </T>
               </View>
             ) : (
               <Pressable onPress={() => void treated()} disabled={busy} accessibilityRole="button" style={({ pressed }) => [styles.cta, pressed && { opacity: 0.88 }]}>
                 {busy ? <ActivityIndicator color="#fff" /> : <Check size={22} color="#fff" strokeWidth={2.6} />}
-                <T style={{ color: "#fff", fontSize: 18, fontWeight: "700" }}>{product ? "J'ai traité" : "C'est fait"}</T>
+                <T style={{ color: "#fff", fontSize: 18, fontWeight: "600" }}>{product ? "J'ai traité" : "C'est fait"}</T>
               </Pressable>
             )}
           </View>
@@ -204,7 +204,7 @@ export function ProducerDiagnostic({
           </View>
         </View>
         <View style={[formColumn, { paddingHorizontal: 18, marginTop: -26, gap: 12 }]}>
-          <T style={{ fontSize: 17, fontWeight: "700", marginTop: 34 }}>À faire maintenant</T>
+          <T style={{ fontSize: 17, fontWeight: "600", marginTop: 34 }}>À faire maintenant</T>
           <View style={{ flexDirection: "row", gap: 10 }}>
             {first.map((g, i) => {
               const Icon = GESTURE_ICONS[i] ?? Check;
@@ -224,7 +224,7 @@ export function ProducerDiagnostic({
             <View style={styles.waitIcon}>
               <ShieldAlert size={22} color={colors.warning} />
             </View>
-            <T style={{ flex: 1, fontSize: 15, fontWeight: "700", color: colors.warning }}>Produit de traitement : après l&apos;agronome</T>
+            <T style={{ flex: 1, fontSize: 15, fontWeight: "600", color: colors.warning }}>Produit de traitement : après l&apos;agronome</T>
           </View>
           <Refresh onPress={() => void onReload()} />
         </View>
@@ -247,7 +247,7 @@ export function ProducerDiagnostic({
             <T style={{ fontSize: 16, lineHeight: 23 }}>{d.advice || "Reprenez une photo plus nette, de près, à la lumière du jour."}</T>
           </View>
           <Pressable onPress={() => router.replace("/maladie")} accessibilityRole="button" style={styles.cta}>
-            <T style={{ color: "#fff", fontSize: 17, fontWeight: "700" }}>Reprendre une photo</T>
+            <T style={{ color: "#fff", fontSize: 17, fontWeight: "600" }}>Reprendre une photo</T>
           </Pressable>
         </View>
       </ScrollView>
@@ -283,21 +283,25 @@ export function ProducerDiagnostic({
             </View>
           ))}
         </View>
-        <T style={{ fontSize: 17, fontWeight: "700" }}>En attendant</T>
+        {d.precaution ? null : (
+          <>
+        <T style={{ fontSize: 17, fontWeight: "600" }}>En attendant</T>
         <View style={{ flexDirection: "row", gap: 10 }}>
           <View style={styles.gesture}>
             <View style={[styles.gIcon, { backgroundColor: colors.dangerBg }]}>
               <ShieldAlert size={22} color={colors.danger} />
             </View>
-            <T style={{ fontSize: 14, fontWeight: "700", textAlign: "center" }}>Aucun produit</T>
+            <T style={{ fontSize: 14, fontWeight: "600", textAlign: "center" }}>Aucun produit</T>
           </View>
           <View style={styles.gesture}>
             <View style={styles.gIcon}>
               <Eye size={22} color={colors.forest} />
             </View>
-            <T style={{ fontSize: 14, fontWeight: "700", textAlign: "center" }}>Surveillez les plants voisins</T>
+            <T style={{ fontSize: 14, fontWeight: "600", textAlign: "center" }}>Surveillez les plants voisins</T>
           </View>
         </View>
+          </>
+        )}
         {d.precaution ? <PrecautionCard precaution={d.precaution} /> : null}
         {!analysing && d.crop_check?.status !== "mismatch" ? (
           <FieldReportCard key={d.field_report?.at ?? "new"} d={d} workspace={workspace} onSaved={() => void onReload()} onExpired={onExpired} />
@@ -314,7 +318,7 @@ function Header({ title, onBack }: { title: string; onBack: () => void }) {
       <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Retour" style={styles.round}>
         <ChevronLeft size={24} color="#fff" />
       </Pressable>
-      <T style={{ flex: 1, color: "#fff", fontSize: 22, fontWeight: "700" }} accessibilityRole="header">
+      <T style={{ flex: 1, color: "#fff", fontSize: 22, fontWeight: "600" }} accessibilityRole="header">
         {title}
       </T>
     </View>
@@ -346,8 +350,8 @@ function Refresh({ onPress }: { onPress: () => void }) {
 const styles = StyleSheet.create({
   band: { backgroundColor: colors.forest, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, paddingHorizontal: 20, paddingBottom: 52 },
   round: { width: 48, height: 48, borderRadius: 24, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" },
-  title: { color: "#fff", fontSize: 26, fontWeight: "700" },
-  sub: { color: colors.onForestMuted, fontSize: 14, fontWeight: "700", marginTop: 4 },
+  title: { color: "#fff", fontSize: 26, fontWeight: "600" },
+  sub: { color: colors.onForestMuted, fontSize: 14, fontWeight: "600", marginTop: 4 },
   issue: { width: 84, height: 84, borderRadius: 24, borderWidth: 3, borderColor: "#fff", backgroundColor: "rgba(255,255,255,0.1)", alignItems: "center", justifyContent: "center" },
   verified: { alignSelf: "flex-start", height: 28, paddingHorizontal: 10, borderRadius: 999, backgroundColor: "#7FD18A", flexDirection: "row", alignItems: "center", gap: 5 },
   card: { backgroundColor: colors.canvas, borderRadius: 26, paddingHorizontal: 14, ...shadow.card },
