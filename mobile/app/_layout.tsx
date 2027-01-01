@@ -14,6 +14,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AutoSync } from "@/components/auto-sync";
 import { AppFrame } from "@/components/app-frame";
 import { BottomNav } from "@/components/bottom-nav";
+import { LaunchSplash } from "@/components/launch-splash";
 import { OfflineBanner } from "@/components/offline-banner";
 import { startMonitoring } from "@/lib/monitoring";
 import { registerServiceWorker } from "@/lib/pwa";
@@ -50,6 +51,7 @@ export default function RootLayout() {
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }} />
           <OfflineBanner />
           <BottomNav />
+          <LaunchSplash />
         </AppFrame>
       </SessionProvider>
     </SafeAreaProvider>

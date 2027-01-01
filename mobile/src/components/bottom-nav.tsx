@@ -17,9 +17,11 @@ import {
 import type * as React from "react";
 import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FieldArt, ShortcutArt, StepArt } from "@/components/home-art";
+import { pinPath } from "@/components/launch-splash";
 import { T } from "@/components/ui";
 import { api } from "@/lib/client";
 import { cachedGet } from "@/lib/offline-cache";
@@ -95,42 +97,89 @@ export function BottomNav() {
   return <ProducerBar pathname={pathname} bottom={insets.bottom} />;
 }
 
-/** Barre de l'app producteur (lot 20A) : blanche, icônes seules, photo d'une plante au centre. */
+/** Barre de l'app producteur (2027, même dessin que celle de l'agent) : photo d'une plante au centre. */
 function ProducerBar({ pathname, bottom }: { pathname: string; bottom: number }) {
   const router = useRouter();
-  const tab = (t: (typeof PRODUCER_TABS)[number]) => {
-    const active = pathname === t.href;
-    return (
-      <Pressable
-        key={t.href}
-        onPress={() => !active && router.replace(t.href)}
-        accessibilityRole="tab"
-        accessibilityState={{ selected: active }}
-        accessibilityLabel={t.label}
-        style={styles.tab}
-      >
-        <View style={[styles.pill, active && styles.pillOn]}>
-          <t.Icon size={24} color={active ? colors.forest : NAV_IDLE} strokeWidth={active ? 2.4 : 2} />
-        </View>
-        <T style={[styles.label, { color: active ? colors.forest : NAV_IDLE, fontWeight: active ? "600" : "400" }]} numberOfLines={1}>
-          {t.short}
-        </T>
-      </Pressable>
-    );
-  };
   return (
     <View style={[styles.wrap, { paddingBottom: Math.max(bottom, 10) }]}>
       <View style={styles.bar} accessibilityRole="tablist">
-        {tab(PRODUCER_TABS[0])}
-        {tab(PRODUCER_TABS[1])}
-        <View style={styles.tab}>
-          <Pressable onPress={() => router.push("/maladie")} accessibilityRole="button" accessibilityLabel="Photo d'une plante malade" style={styles.fab}>
-            <Camera size={28} color="#fff" strokeWidth={2.2} />
-          </Pressable>
-        </View>
-        {tab(PRODUCER_TABS[2])}
-        {tab(PRODUCER_TABS[3])}
+        {PRODUCER_TABS.slice(0, 2).map((t) => (
+          <NavTab key={t.href} label={t.short} a11y={t.label} Icon={t.Icon} active={pathname === t.href} onPress={() => router.replace(t.href)} />
+        ))}
+        <CenterButton label="Photo" a11y="Photo d'une plante malade" Icon={Camera} onPress={() => router.push("/maladie")} />
+        {PRODUCER_TABS.slice(2).map((t) => (
+          <NavTab key={t.href} label={t.short} a11y={t.label} Icon={t.Icon} active={pathname === t.href} onPress={() => router.replace(t.href)} />
+        ))}
       </View>
+    </View>
+  );
+}
+
+/** Un onglet de la barre verte : icône et libellé blancs, or quand il est ouvert. */
+function NavTab({
+  label,
+  a11y,
+  Icon,
+  active,
+  onPress,
+  count = 0,
+  danger = false,
+}: {
+  label: string;
+  a11y: string;
+  Icon: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
+  active: boolean;
+  onPress: () => void;
+  count?: number;
+  danger?: boolean;
+}) {
+  const color = active ? colors.gold : NAV_IDLE;
+  return (
+    <Pressable
+      onPress={() => !active && onPress()}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: active }}
+      accessibilityLabel={count ? `${a11y}, ${count} à voir` : a11y}
+      style={({ pressed }) => [styles.tab, pressed && { opacity: 0.75 }]}
+    >
+      <View style={styles.pill}>
+        <Icon size={26} color={color} strokeWidth={active ? 2.3 : 1.8} />
+        {count ? <Badge count={count} danger={danger} /> : null}
+      </View>
+      <T style={[styles.label, { color, fontWeight: active ? "600" : "400" }]} numberOfLines={1}>
+        {label}
+      </T>
+    </Pressable>
+  );
+}
+
+/** Bouton central (2027) : le « P » de PEST AI en or, qui dépasse de la barre, et son libellé. */
+function CenterButton({
+  label,
+  a11y,
+  Icon,
+  onPress,
+}: {
+  label: string;
+  a11y: string;
+  Icon: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
+  onPress: () => void;
+}) {
+  return (
+    <View style={styles.tab}>
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y} style={({ pressed }) => [styles.fab, pressed && { transform: [{ scale: 0.95 }] }]}>
+        {/* Ombre dessinée dans la même forme (une ombre de vue ferait un carré sur le web). */}
+        <Svg width={FAB} height={FAB * 1.06} viewBox="0 0 100 106" style={{ position: "absolute", top: 0, left: 0 }}>
+          <Path d={pinPath(50, 55, 96)} fill="#000000" fillOpacity={0.22} />
+          <Path d={pinPath(50, 49, 98)} fill={colors.gold} />
+        </Svg>
+        <View style={{ position: "relative" }}>
+          <Icon size={30} color={colors.forest} strokeWidth={2.4} />
+        </View>
+      </Pressable>
+      <T style={[styles.label, { color: NAV_IDLE }]} numberOfLines={1}>
+        {label}
+      </T>
     </View>
   );
 }
@@ -151,42 +200,28 @@ export function useHelpCount() {
   return n;
 }
 
-/** Barre de l'app agent (V2) : blanche, icônes et libellés, « + » au centre, envois comptés. */
+/** Barre de l'app agent (2027) : verte, icônes et libellés blancs, « Nouveau » au centre, envois comptés. */
 function AgentBar({ pathname, bottom, badge, danger }: { pathname: string; bottom: number; badge: number; danger: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const tab = (t: (typeof AGENT_TABS)[number]) => {
-    const active = pathname === t.href;
-    const count = t.href === "/envois" ? badge : 0;
-    return (
-      <Pressable
-        key={t.href}
-        onPress={() => !active && router.replace(t.href)}
-        accessibilityRole="tab"
-        accessibilityState={{ selected: active }}
-        accessibilityLabel={count ? `${t.label}, ${count} à voir` : t.label}
-        style={styles.tab}
-      >
-        <View style={[styles.pill, active && styles.pillOn]}>
-          <t.Icon size={25} color={active ? colors.forest : NAV_IDLE} strokeWidth={active ? 2.4 : 1.7} fill={active ? colors.brand100 : "none"} />
-          {count ? <Badge count={count} danger={danger} /> : null}
-        </View>
-        <T style={[styles.label, { color: active ? colors.forest : NAV_IDLE, fontWeight: active ? "600" : "500" }]} numberOfLines={1}>
-          {t.label}
-        </T>
-      </Pressable>
-    );
-  };
+  const tab = (t: (typeof AGENT_TABS)[number]) => (
+    <NavTab
+      key={t.href}
+      label={t.label}
+      a11y={t.label}
+      Icon={t.Icon}
+      active={pathname === t.href}
+      onPress={() => router.replace(t.href)}
+      count={t.href === "/envois" ? badge : 0}
+      danger={danger}
+    />
+  );
   return (
     <View style={[styles.wrap, { paddingBottom: Math.max(bottom, 10) }]}>
       <View style={styles.bar} accessibilityRole="tablist">
         {tab(AGENT_TABS[0])}
         {tab(AGENT_TABS[1])}
-        <View style={styles.tab}>
-          <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="Nouveau : visite, enrôlement, diagnostic" style={styles.fab}>
-            <Plus size={30} color="#fff" strokeWidth={2.6} />
-          </Pressable>
-        </View>
+        <CenterButton label="Nouveau" a11y="Nouveau : visite, enrôlement, diagnostic" Icon={Plus} onPress={() => setOpen(true)} />
         {tab(AGENT_TABS[2])}
         {tab(AGENT_TABS[3])}
       </View>
@@ -286,33 +321,27 @@ export function NewSheet({ open, onClose }: { open: boolean; onClose: () => void
   );
 }
 
-/** Icônes et libellés au repos : gris-vert assez soutenu pour le soleil (contraste ≥ 4,5:1). */
-const NAV_IDLE = "#5E6662";
+/** Icônes et libellés au repos : blancs sur le vert de la barre (contraste ≥ 4,5:1). */
+const NAV_IDLE = "#FFFFFF";
+/** Taille du bouton central. */
+const FAB = 70;
 
 const styles = StyleSheet.create({
-  wrap: { backgroundColor: colors.canvas, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 6, shadowColor: "#1B1D1C", shadowOpacity: 0.06, shadowRadius: 16, shadowOffset: { width: 0, height: -4 }, elevation: 8 },
-  bar: { height: 66, flexDirection: "row", alignItems: "center" },
-  tab: { flex: 1, minHeight: 60, alignItems: "center", justifyContent: "center", gap: 3 },
-  pill: { width: 56, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  pillOn: {},
+  wrap: { backgroundColor: colors.forest, borderTopLeftRadius: 30, borderTopRightRadius: 30, paddingTop: 8, shadowColor: "#1B1D1C", shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: -4 }, elevation: 8 },
+  bar: { height: 68, flexDirection: "row", alignItems: "center" },
+  tab: { flex: 1, minHeight: 60, alignItems: "center", justifyContent: "flex-end", gap: 5, paddingBottom: 2 },
+  pill: { width: 56, height: 30, alignItems: "center", justifyContent: "center" },
   label: { fontSize: 13 },
   fab: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    marginTop: -30,
-    backgroundColor: colors.forest,
+    width: FAB,
+    height: FAB,
+    marginTop: -40,
+    marginBottom: -2,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 5,
-    borderColor: colors.canvas,
-    shadowColor: colors.forest,
-    shadowOpacity: 0.35,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
+    paddingLeft: 4,
   },
-  badge: { position: "absolute", top: -4, right: 6, minWidth: 19, height: 19, borderRadius: 10, paddingHorizontal: 4, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.canvas },
+  badge: { position: "absolute", top: -4, right: 6, minWidth: 19, height: 19, borderRadius: 10, paddingHorizontal: 4, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.forest },
   badgeText: { fontSize: 10, fontWeight: "700" },
   dim: { flex: 1, backgroundColor: "rgba(12,20,8,0.55)" },
   sheet: { position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "90%", backgroundColor: colors.surface, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 20, paddingTop: 12, gap: 14 },
