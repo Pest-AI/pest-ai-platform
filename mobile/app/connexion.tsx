@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { Redirect, useRouter } from "expo-router";
-import { ChevronRight, Eye, EyeOff, KeyRound, Lock, Mail, PencilLine } from "lucide-react-native";
+import { ChevronRight, Eye, EyeOff, KeyRound, Lock, PencilLine, Smartphone, Ticket } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -38,8 +38,8 @@ export default function LoginScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const passwordRef = useRef<InputRef>(null);
-  // Lot 19G : code PIN par défaut ; mot de passe pour le premier code ou en cas d'oubli.
-  const [mode, setMode] = useState<"pin" | "password">("pin");
+  // 2027 : le numéro d'abord, puis le code PIN, le mot de passe ou le code d'invitation.
+  const [step, setStep] = useState<"phone" | "choose" | "password">("phone");
   const [known, setKnown] = useState<KnownAccount | null>(null);
   const [pinPhone, setPinPhone] = useState<string | null>(null);
   const [forgot, setForgot] = useState(false);
@@ -53,7 +53,7 @@ export default function LoginScreen() {
       setCountry(c.iso);
       setPhone(national);
       if (a.hasPin) setPinPhone(a.phone);
-      else setMode("password");
+      else setStep("password");
     });
   }, []);
 
@@ -150,7 +150,7 @@ export default function LoginScreen() {
               <Pressable
                 onPress={() => {
                   setForgot(false);
-                  setMode("password");
+                  setStep("password");
                   setPinPhone(null);
                   setPin("");
                   setError(null);
@@ -171,13 +171,24 @@ export default function LoginScreen() {
     );
   }
 
-  function continueWithPin() {
+  /** Numéro saisi : sur son propre téléphone, l'app connaît le compte ; sinon l'agent choisit.
+   * Le serveur ne dit jamais si un numéro a un compte (personne ne peut tester des numéros). */
+  function continueWithPhone() {
     setError(null);
     const e164 = toInternationalPhone(phone, country);
     if (!e164) {
       setError("Renseignez votre numéro.");
       return;
     }
+    if (known && known.phone === e164) {
+      if (known.hasPin) return openPin(e164);
+      return setStep("password");
+    }
+    setStep("choose");
+  }
+
+  function openPin(e164: string) {
+    setError(null);
     setPin("");
     setPinPhone(e164);
   }
@@ -228,10 +239,23 @@ export default function LoginScreen() {
         </View>
 
         <View style={[styles.sheet, { paddingBottom: insets.bottom + 24 }]}>
-          <T style={styles.title} accessibilityRole="header">
-            Connexion
-          </T>
-          <T style={styles.subtitle}>Accédez à votre espace PEST AI OS</T>
+          {step === "phone" ? (
+            <>
+              <T style={styles.title} accessibilityRole="header">
+                Connexion
+              </T>
+              <T style={styles.subtitle}>Entrez votre numéro de téléphone</T>
+            </>
+          ) : (
+            <NumberChip
+              phone={toInternationalPhone(phone, country) ?? phone}
+              onEdit={() => {
+                setStep("phone");
+                setError(null);
+                setPassword("");
+              }}
+            />
+          )}
 
           {error ? (
             <View style={{ marginTop: 18 }}>
@@ -239,103 +263,106 @@ export default function LoginScreen() {
             </View>
           ) : null}
 
-          <View style={styles.modes} accessibilityRole="radiogroup" accessibilityLabel="Façon de se connecter">
-            {(
-              [
-                ["pin", "Code PIN", KeyRound],
-                ["password", "Mot de passe", Lock],
-              ] as const
-            ).map(([value, label, Icon]) => (
-              <Pressable
-                key={value}
-                onPress={() => {
-                  setMode(value);
-                  setError(null);
-                }}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: mode === value }}
-                style={[styles.mode, mode === value && styles.modeOn]}
-              >
-                <Icon size={17} color={mode === value ? "#fff" : colors.muted} strokeWidth={2.2} />
-                <T style={{ fontSize: 15, fontWeight: "700", color: mode === value ? "#fff" : colors.muted }}>{label}</T>
-              </Pressable>
-            ))}
-          </View>
-
-          <View style={{ gap: 12, marginTop: 16 }}>
-            <PhoneInput
-              country={country}
-              onCountryChange={setCountry}
-              value={phone}
-              onChangeText={setPhone}
-              onSubmitEditing={() => (mode === "pin" ? continueWithPin() : passwordRef.current?.focus())}
-            />
-            {mode === "pin" ? (
-              <>
-                <Button label="Continuer" onPress={continueWithPin} style={{ marginTop: 6 }} />
-                <T style={{ color: colors.muted, fontSize: 13, textAlign: "center", lineHeight: 18 }}>
-                  Pas encore de code ? Connectez-vous une fois avec votre mot de passe pour le choisir.
-                </T>
-              </>
-            ) : (
-              <>
-            <Input
-              ref={passwordRef}
-              accessibilityLabel="Mot de passe"
-              icon={<Lock size={18} color={colors.muted} />}
-              placeholder="Mot de passe"
-              secureTextEntry={!showPassword}
-              autoComplete="current-password"
-              textContentType="password"
-              value={password}
-              onChangeText={setPassword}
-              returnKeyType="go"
-              onSubmitEditing={submit}
-              end={
-                <Pressable
-                  onPress={() => setShowPassword((v) => !v)}
-                  accessibilityRole="button"
-                  accessibilityLabel={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
-                  hitSlop={10}
-                  style={{ paddingHorizontal: 14 }}
-                >
-                  {showPassword ? <EyeOff size={20} color={colors.muted} /> : <Eye size={20} color={colors.muted} />}
-                </Pressable>
-              }
-            />
-            <Button
-              label="Se connecter"
-              loading={busy}
-              onPress={submit}
-              style={{ marginTop: 6 }}
-            />
-              </>
-            )}
-          </View>
-
-          <View style={styles.divider}>
-            <View style={styles.rule} />
-            <T style={{ color: colors.muted, fontSize: 13 }}>ou</T>
-            <View style={styles.rule} />
-          </View>
-
-          <Pressable
-            onPress={() => router.push("/activer")}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.invite, pressed && { opacity: 0.8 }]}
-          >
-            <Mail size={22} color={colors.forest} />
-            <View style={{ flex: 1 }}>
-              <T style={{ fontSize: 15, fontWeight: "700" }}>Vous avez reçu un code d&apos;invitation ?</T>
-              <T style={{ fontSize: 13, color: colors.muted, marginTop: 2, lineHeight: 18 }}>
-                Activez votre compte avec le code transmis par votre organisation.
-              </T>
+          {step === "phone" ? (
+            <View style={{ gap: 12, marginTop: 20 }}>
+              <PhoneInput country={country} onCountryChange={setCountry} value={phone} onChangeText={setPhone} onSubmitEditing={continueWithPhone} />
+              <Button label="Continuer" onPress={continueWithPhone} style={{ marginTop: 6 }} />
+              <T style={styles.help}>Votre numéro sert d&apos;identifiant : le même que celui donné à votre organisation.</T>
             </View>
-            <ChevronRight size={18} color={colors.muted} />
-          </Pressable>
+          ) : null}
+
+          {step === "choose" ? (
+            <View style={{ gap: 10, marginTop: 18 }}>
+              <T style={styles.question} accessibilityRole="header">
+                Comment voulez-vous entrer ?
+              </T>
+              <Choice Icon={KeyRound} title="Mon code PIN" hint="Vos 6 chiffres" onPress={() => openPin(toInternationalPhone(phone, country) ?? "")} />
+              <Choice Icon={Lock} title="Mon mot de passe" hint="Membres d'équipe, ou pas encore de code PIN" onPress={() => setStep("password")} />
+              <Choice
+                Icon={Ticket}
+                title="J'ai un code d'invitation"
+                hint="Première connexion : le code reçu de votre organisation"
+                gold
+                onPress={() => router.push(`/activer?tel=${encodeURIComponent(toInternationalPhone(phone, country) ?? "")}`)}
+              />
+            </View>
+          ) : null}
+
+          {step === "password" ? (
+            <View style={{ gap: 12, marginTop: 18 }}>
+              <T style={styles.question} accessibilityRole="header">
+                Mon mot de passe
+              </T>
+              <Input
+                ref={passwordRef}
+                accessibilityLabel="Mot de passe"
+                icon={<Lock size={18} color={colors.muted} />}
+                placeholder="Mot de passe"
+                secureTextEntry={!showPassword}
+                autoComplete="current-password"
+                textContentType="password"
+                autoFocus
+                value={password}
+                onChangeText={setPassword}
+                returnKeyType="go"
+                onSubmitEditing={submit}
+                end={
+                  <Pressable
+                    onPress={() => setShowPassword((v) => !v)}
+                    accessibilityRole="button"
+                    accessibilityLabel={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                    hitSlop={10}
+                    style={{ paddingHorizontal: 14 }}
+                  >
+                    {showPassword ? <EyeOff size={20} color={colors.muted} /> : <Eye size={20} color={colors.muted} />}
+                  </Pressable>
+                }
+              />
+              <Button label="Se connecter" loading={busy} onPress={submit} style={{ marginTop: 6 }} />
+              <View style={styles.links}>
+                <Pressable onPress={() => openPin(toInternationalPhone(phone, country) ?? "")} accessibilityRole="button" style={{ padding: 8 }}>
+                  <T style={styles.link}>Utiliser mon code PIN</T>
+                </Pressable>
+                <Pressable onPress={() => router.push(`/activer?tel=${encodeURIComponent(toInternationalPhone(phone, country) ?? "")}`)} accessibilityRole="button" style={{ padding: 8 }}>
+                  <T style={styles.link}>J&apos;ai un code d&apos;invitation</T>
+                </Pressable>
+              </View>
+              <T style={styles.help}>Sans code PIN, vous en choisirez un juste après : plus rapide la prochaine fois.</T>
+            </View>
+          ) : null}
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+function NumberChip({ phone, onEdit }: { phone: string; onEdit: () => void }) {
+  return (
+    <Pressable onPress={onEdit} accessibilityRole="button" accessibilityLabel={`Numéro ${maskPhone(phone)}, changer`} style={styles.chip}>
+      <View style={styles.chipIcon}>
+        <Smartphone size={20} color={colors.forest} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <T style={{ fontSize: 13, color: colors.muted }}>Mon numéro</T>
+        <T style={{ fontSize: 17, fontWeight: "700" }}>{maskPhone(phone)}</T>
+      </View>
+      <PencilLine size={18} color={colors.forest} />
+    </Pressable>
+  );
+}
+
+function Choice({ Icon, title, hint, onPress, gold }: { Icon: typeof Lock; title: string; hint: string; onPress: () => void; gold?: boolean }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}. ${hint}`} style={({ pressed }) => [styles.choice, gold && styles.choiceGold, pressed && { opacity: 0.85 }]}>
+      <View style={[styles.choiceIcon, gold && { backgroundColor: colors.gold }]}>
+        <Icon size={24} color={gold ? colors.night : colors.forest} strokeWidth={2.1} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <T style={{ fontSize: 17, fontWeight: "600" }}>{title}</T>
+        <T style={{ fontSize: 13, color: colors.muted, marginTop: 2, lineHeight: 18 }}>{hint}</T>
+      </View>
+      <ChevronRight size={20} color={colors.muted} />
+    </Pressable>
   );
 }
 
@@ -354,9 +381,15 @@ const styles = StyleSheet.create({
     borderWidth: 6,
     borderColor: "rgba(232,170,23,0.25)",
   },
-  modes: { flexDirection: "row", gap: 4, padding: 4, borderRadius: 999, backgroundColor: colors.subtle, marginTop: 22 },
-  mode: { flex: 1, height: 44, borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
-  modeOn: { backgroundColor: colors.forest },
+  chip: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 20, backgroundColor: colors.surface, padding: 12 },
+  chipIcon: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
+  question: { fontSize: 20, fontWeight: "700" },
+  help: { color: colors.muted, fontSize: 13, textAlign: "center", lineHeight: 18 },
+  links: { flexDirection: "row", justifyContent: "space-between", flexWrap: "wrap" },
+  link: { color: colors.forest, fontSize: 14, fontWeight: "600" },
+  choice: { flexDirection: "row", alignItems: "center", gap: 14, borderRadius: 22, backgroundColor: colors.canvas, borderWidth: 1.5, borderColor: colors.line, padding: 14 },
+  choiceGold: { borderColor: colors.gold, backgroundColor: "#FFF8E6" },
+  choiceIcon: { width: 48, height: 48, borderRadius: 16, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
   logoChip: {
     position: "absolute",
     left: 20,
@@ -385,16 +418,4 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 30, fontWeight: "700", textAlign: "center" },
   subtitle: { fontSize: 15, color: colors.muted, textAlign: "center", marginTop: 4 },
-  divider: { flexDirection: "row", alignItems: "center", gap: 14, marginVertical: 22 },
-  rule: { flex: 1, height: 1, backgroundColor: colors.line },
-  invite: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: colors.brand50,
-    borderLeftWidth: 4,
-    borderLeftColor: colors.leaf,
-    borderRadius: radius.md,
-    padding: 14,
-  },
 });
