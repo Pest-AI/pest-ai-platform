@@ -3,7 +3,9 @@
   "ignoreCommand": "git diff --quiet HEAD^ HEAD -- .",
   "git": {
     "deploymentEnabled": {
-      "lot/**": false
+      "**": false,
+      "main": true,
+      "production": true
     }
   },
   "headers": [
