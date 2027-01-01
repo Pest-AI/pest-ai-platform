@@ -19,6 +19,7 @@ Un ADR (*Architecture Decision Record*) documente une décision structurante : l
 | [0013](0013-diagnostic-gestes-de-prudence.md) | Diagnostic : gestes de prudence sous le seuil et « ce que j'ai vu » | Proposé | 01/01/2027 |
 | [0014](0014-conseils-meteo-agent.md) | Conseils météo de la semaine envoyés par l'agent | Proposé | 01/01/2027 |
 | [0015](0015-conseil-meteo-vocal-wolof.md) | Conseil météo : message vocal en wolof enregistré par l'agent | Proposé | 01/01/2027 |
+| [0016](0016-programme-de-campagne.md) | Programme de campagne : un plan de tâches daté pour chaque rôle, de l'ouverture au bilan | Proposé | 01/01/2027 |
 
 ## Créer un ADR
 
