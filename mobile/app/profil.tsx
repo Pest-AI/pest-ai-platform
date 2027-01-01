@@ -85,10 +85,10 @@ export default function ProfileScreen() {
           <View style={styles.avatar}>
             <T style={{ fontSize: 34, fontWeight: "700", color: colors.night }}>{initials(me.first_name, me.last_name)}</T>
           </View>
-          <T style={{ color: "#fff", fontSize: 24, fontWeight: "700", marginTop: 8 }} accessibilityRole="header">
+          <T style={{ color: "#fff", fontSize: 24, fontWeight: "600", marginTop: 8 }} accessibilityRole="header">
             {`${me.first_name} ${me.last_name}`.trim()}
           </T>
-          <T style={{ color: colors.onForestMuted, fontSize: 15, fontWeight: "700" }}>{pretty(me.phone_number)}</T>
+          <T style={{ color: colors.onForestMuted, fontSize: 15, fontWeight: "600" }}>{pretty(me.phone_number)}</T>
         </View>
       </View>
 
@@ -107,7 +107,7 @@ export default function ProfileScreen() {
                 <View style={styles.icon}>
                   <r.Icon size={22} color={colors.forest} strokeWidth={2} />
                 </View>
-                <T style={{ flex: 1, fontSize: 16, fontWeight: "700" }}>{r.label}</T>
+                <T style={{ flex: 1, fontSize: 16, fontWeight: "600" }}>{r.label}</T>
                 {r.pill ? (
                   <View style={styles.pill}>
                     <T style={{ color: "#fff", fontWeight: "700" }}>{r.pill}</T>
@@ -126,7 +126,7 @@ export default function ProfileScreen() {
           <View style={[styles.icon, { backgroundColor: colors.dangerBg }]}>
             <LogOut size={20} color={colors.danger} />
           </View>
-          <T style={{ fontSize: 16, fontWeight: "700", color: colors.danger }}>Se déconnecter</T>
+          <T style={{ fontSize: 16, fontWeight: "600", color: colors.danger }}>Se déconnecter</T>
         </Pressable>
       </View>
     </ScrollView>

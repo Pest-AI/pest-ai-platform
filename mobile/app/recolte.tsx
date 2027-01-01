@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View }
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { RoundButton } from "@/components/agent-ui";
-import { CROP_ICONS } from "@/components/enrolment/pilot-crops-step";
+import { CropArt, type CropArtKind } from "@/components/home-art";
 import { Alert, T, fontFor } from "@/components/ui";
 import { ApiError, SessionExpiredError } from "@/lib/api";
 import { api } from "@/lib/client";
@@ -122,7 +122,7 @@ export default function HarvestScreen() {
           <View style={[formColumn, { gap: 16 }]}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               <RoundButton Icon={ChevronLeft} label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
-              <T style={{ flex: 1, color: "#fff", fontSize: 22, fontWeight: "700" }} accessibilityRole="header">
+              <T style={{ flex: 1, color: "#fff", fontSize: 22, fontWeight: "600" }} accessibilityRole="header">
                 Récolte
               </T>
             </View>
@@ -130,10 +130,9 @@ export default function HarvestScreen() {
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel="Champ">
                 {cycles.map((c) => {
                   const on = c.id === cycleId;
-                  const Icon = CROP_ICONS[c.crop_code] ?? Sprout;
                   return (
                     <Pressable key={c.id} onPress={() => setCycleId(c.id)} accessibilityRole="radio" accessibilityState={{ checked: on }} style={[styles.chip, on && styles.chipOn]}>
-                      <Icon size={18} color={on ? colors.night : "#fff"} />
+                      {CROP_ART.has(c.crop_code) ? <CropArt kind={c.crop_code as CropArtKind} size={24} /> : <Sprout size={18} color={on ? colors.night : "#fff"} />}
                       <T style={{ fontWeight: "700", color: on ? colors.night : "#fff" }}>
                         {cycleTab(c)} · {c.crop}
                       </T>
@@ -197,7 +196,7 @@ export default function HarvestScreen() {
               </View>
 
               {!cycle.editable ? (
-                <T style={{ fontSize: 13, fontWeight: "700", color: colors.muted, textAlign: "center" }}>Champ suivi par votre coopérative : votre agent confirmera la quantité.</T>
+                <T style={{ fontSize: 13, fontWeight: "500", color: colors.muted, textAlign: "center" }}>Champ suivi par votre coopérative : votre agent confirmera la quantité.</T>
               ) : null}
               {error ? <Alert>{error}</Alert> : null}
               {done ? (
@@ -210,12 +209,12 @@ export default function HarvestScreen() {
               ) : null}
               <Pressable onPress={() => void send()} disabled={busy || kg <= 0} accessibilityRole="button" accessibilityState={{ disabled: kg <= 0 }} style={[styles.cta, kg <= 0 && { opacity: 0.45 }]}>
                 {busy ? <ActivityIndicator color="#fff" /> : <Check size={22} color="#fff" strokeWidth={3} />}
-                <T style={{ color: "#fff", fontSize: 18, fontWeight: "700" }}>J&apos;ai récolté</T>
+                <T style={{ color: "#fff", fontSize: 18, fontWeight: "600" }}>J&apos;ai récolté</T>
               </Pressable>
             </View>
           ) : null}
 
-          {queued.length || rows?.length ? <T style={{ fontSize: 17, fontWeight: "700", marginTop: 8 }}>Mes récoltes</T> : null}
+          {queued.length || rows?.length ? <T style={{ fontSize: 17, fontWeight: "600", marginTop: 8 }}>Mes récoltes</T> : null}
           {queued.map((o) => (
             <HarvestRow key={o.id} title={String(o.label ?? "Récolte")} sub={String(o.payload.harvest_date ?? "")} status="queued" />
           ))}
@@ -242,22 +241,24 @@ function HarvestRow({ title, sub, status, note }: { title: string; sub: string; 
         <s.Icon size={22} color={s.fg} strokeWidth={2.4} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <T style={{ fontSize: 16, fontWeight: "700" }} numberOfLines={1}>
+        <T style={{ fontSize: 16, fontWeight: "600" }} numberOfLines={1}>
           {title}
         </T>
-        <T style={{ fontSize: 13, fontWeight: "700", color: colors.muted }} numberOfLines={1}>
+        <T style={{ fontSize: 13, fontWeight: "500", color: colors.muted }} numberOfLines={1}>
           {sub}
         </T>
         {note ? (
-          <T style={{ fontSize: 13, fontWeight: "700", color: colors.danger }} numberOfLines={2}>
+          <T style={{ fontSize: 13, fontWeight: "500", color: colors.danger }} numberOfLines={2}>
             {note}
           </T>
         ) : null}
       </View>
-      <T style={{ fontSize: 12, fontWeight: "700", color: s.fg }}>{s.label}</T>
+      <T style={{ fontSize: 12, fontWeight: "500", color: s.fg }}>{s.label}</T>
     </View>
   );
 }
+
+const CROP_ART = new Set<string>(["rice", "onion", "tomato", "maize", "chili", "cabbage", "potato", "okra", "sweet_potato"]);
 
 const styles = StyleSheet.create({
   band: { backgroundColor: colors.forest, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, paddingHorizontal: 20, paddingBottom: 52 },

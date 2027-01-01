@@ -1,11 +1,11 @@
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
-import type { LucideIcon } from "lucide-react-native";
-import { Bell, Bug, ChevronLeft, ChevronRight, CloudRain, Droplets, Flame, Leaf, ShieldCheck, Sun, TriangleAlert, Volume2 } from "lucide-react-native";
+import { Bell, ChevronLeft, ChevronRight, ShieldCheck, Volume2 } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { RoundButton } from "@/components/agent-ui";
+import { FieldArt, type FieldArtKind, ShortcutArt } from "@/components/home-art";
 import { Alert, T } from "@/components/ui";
 import { canPlayAudio, useAdviceAudio } from "@/lib/advice-audio";
 import { api } from "@/lib/client";
@@ -21,7 +21,7 @@ import { colors, shadow } from "@/theme";
 type MyWeather = components["schemas"]["MyWeather"];
 type AdviceList = components["schemas"]["AdviceList"];
 
-const ICONS: Record<AlertRow["icon"], LucideIcon> = { pest: Bug, heat: Flame, rain: Droplets, dry: Sun, weed: Leaf, delay: TriangleAlert, weather: CloudRain };
+const ALERT_ART: Record<AlertRow["icon"], FieldArtKind> = { pest: "lab", heat: "weather", rain: "water", dry: "weather", weed: "cycle", delay: "route", weather: "weather" };
 const TINT: Record<AlertRow["level"], { bg: string; fg: string }> = {
   3: { bg: colors.dangerBg, fg: colors.danger },
   2: { bg: "#FCEFC7", fg: colors.warning },
@@ -70,7 +70,7 @@ export default function AlertsScreen() {
         <View style={[styles.band, { paddingTop: insets.top + 14 }]}>
           <View style={[formColumn, { flexDirection: "row", alignItems: "center", gap: 12 }]}>
             <RoundButton Icon={ChevronLeft} label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
-            <T style={{ flex: 1, color: "#fff", fontSize: 22, fontWeight: "700" }} accessibilityRole="header">
+            <T style={{ flex: 1, color: "#fff", fontSize: 22, fontWeight: "600" }} accessibilityRole="header">
               Alertes
             </T>
           </View>
@@ -82,16 +82,15 @@ export default function AlertsScreen() {
             <ActivityIndicator color={colors.forest} style={{ marginTop: 60 }} />
           ) : rows.length ? (
             rows.map((r) => {
-              const Icon = ICONS[r.icon];
               const tint = TINT[r.level];
               return (
                 <View key={r.id} style={styles.row}>
                   <View style={[styles.icon, { backgroundColor: tint.bg }]}>
-                    <Icon size={26} color={tint.fg} strokeWidth={2} />
+                    {r.icon === "pest" ? <ShortcutArt kind="diag" size={42} /> : <FieldArt kind={ALERT_ART[r.icon] ?? "weather"} size={42} />}
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                      <T style={{ fontSize: 17, fontWeight: "700", flexShrink: 1 }} numberOfLines={1}>
+                      <T style={{ fontSize: 17, fontWeight: "600", flexShrink: 1 }} numberOfLines={2}>
                         {r.title}
                       </T>
                       <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 2 }} accessibilityLabel={`Gravité ${r.level} sur 3`}>
@@ -100,7 +99,7 @@ export default function AlertsScreen() {
                         ))}
                       </View>
                     </View>
-                    <T style={{ fontSize: 13, fontWeight: "700", color: colors.muted }} numberOfLines={2}>
+                    <T style={{ fontSize: 13, fontWeight: "500", color: colors.muted }} numberOfLines={2}>
                       {r.sub}
                     </T>
                   </View>
@@ -115,7 +114,7 @@ export default function AlertsScreen() {
           ) : (
             <View style={[styles.row, { justifyContent: "center" }]}>
               <ShieldCheck size={24} color={colors.success} />
-              <T style={{ fontSize: 16, fontWeight: "700", color: colors.success }}>Aucune alerte en ce moment</T>
+              <T style={{ fontSize: 16, fontWeight: "600", color: colors.success }}>Aucune alerte en ce moment</T>
             </View>
           )}
 
