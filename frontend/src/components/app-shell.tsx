@@ -472,7 +472,15 @@ export async function AppShell({
               Menu
             </span>
           </div>
-          <div className="flex min-w-0 flex-1">
+
+         <Link
+          href="/espaces"
+          aria-label="Accueil PEST AI OS"
+          className="min-w-0 truncate font-display text-[14px] font-bold tracking-tight text-white sm:text-[16px] md:hidden"
+        >
+          PEST AI <span className="text-gold">OS</span>
+        </Link>
+          <div className="flex min-w-0 flex-1 md:flex">
             {search ? (
               <form
                 action={search.action}
@@ -504,9 +512,9 @@ export async function AppShell({
                   ? `Notifications : ${unread.unread} non lue${unread.unread > 1 ? "s" : ""}`
                   : "Notifications"
               }
-              className="relative grid size-10 shrink-0 place-items-center rounded-full bg-gold/10 text-gold ring-1 ring-gold/40 transition-colors hover:bg-gold/20"
+              className="relative grid size-9 shrink-0 place-items-center rounded-full bg-gold/10 text-gold ring-1 ring-gold/40 transition-colors hover:bg-gold/20"
             >
-              <Bell className="size-[20px]" aria-hidden />
+              <Bell className="sm:size-[20px] size-[18px]" aria-hidden />
               {unread.unread ? (
                 <span
                   aria-hidden

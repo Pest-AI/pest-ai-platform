@@ -47,7 +47,7 @@ export function UserMenu({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex items-center gap-2.5 rounded-full bg-canvas/95 py-1 pr-2.5 pl-1 text-ink shadow-card lg:py-1 lg:pr-3.5 lg:pl-1 transition-colors hover:bg-canvas sm:pr-3.5"
+        className="flex items-center gap-2.5 rounded-full bg-canvas/95 p-1  text-ink shadow-card lg:py-1 lg:pr-3.5 lg:pl-1 transition-colors hover:bg-canvas sm:pr-3.5"
       >
         <span className="grid size-9 place-items-center rounded-full bg-gold font-display text-[12px] font-extrabold text-deep shrink-0">
           {initials}
