@@ -6,7 +6,7 @@
  */
 import { Platform } from "react-native";
 
-import { NetworkError, type ApiClient } from "./api";
+import { ApiError, NetworkError, type ApiClient } from "./api";
 import { localStore } from "./local-db";
 import { cachedGet, type Cached } from "./offline-cache";
 import type { components } from "./schema";
@@ -30,15 +30,40 @@ export async function weatherCell(): Promise<Cell | null> {
   return lastCell();
 }
 
-function locate(): Promise<Cell | null> {
+/** Pourquoi la position n'a pas été obtenue (affiché à l'agent). */
+export type LocateError = "denied" | "unavailable" | "timeout";
+type Located = { cell: Cell | null; error: LocateError | null };
+
+function once(enableHighAccuracy: boolean, timeout: number, maximumAge: number): Promise<Located> {
   return new Promise((resolve) => {
     navigator.geolocation.getCurrentPosition(
-      (p) => resolve({ lat: tenth(p.coords.latitude), lon: tenth(p.coords.longitude) }),
-      () => resolve(null),
-      // Précision basse suffit (maille de 11 km) : plus rapide, moins de batterie.
-      { enableHighAccuracy: false, timeout: 8_000, maximumAge: 30 * 60_000 },
+      (p) => resolve({ cell: { lat: tenth(p.coords.latitude), lon: tenth(p.coords.longitude) }, error: null }),
+      (e) => resolve({ cell: null, error: e.code === 1 ? "denied" : e.code === 3 ? "timeout" : "unavailable" }),
+      { enableHighAccuracy, timeout, maximumAge },
     );
   });
+}
+
+/**
+ * Position du téléphone. D'abord la position réseau (rapide, la maille de 11 km suffit) ;
+ * si le téléphone n'en a pas (GPS seul, pas de wifi, intérieur), on réessaie avec le GPS,
+ * plus lent mais disponible partout au champ.
+ */
+async function locate(): Promise<Located> {
+  const quick = await once(false, 10_000, 30 * 60_000);
+  if (quick.cell || quick.error === "denied") return quick;
+  return once(true, 20_000, 5 * 60_000);
+}
+
+let lastError: LocateError | null = null;
+/** Dernière raison d'échec de la position (null si la dernière demande a réussi). */
+export const lastLocateError = () => lastError;
+
+async function locateAndKeep(): Promise<Cell | null> {
+  const { cell, error } = await locate();
+  lastError = error;
+  if (cell) await STORE.set(LAST, JSON.stringify(cell)).catch(() => undefined);
+  return cell;
 }
 
 export type LocationPermission = "granted" | "prompt" | "denied" | "unsupported";
@@ -60,9 +85,7 @@ export async function locationPermission(): Promise<LocationPermission> {
 export async function askLocation(): Promise<Cell | null> {
   if (!geoSupported()) return null;
   await STORE.set(ASKED, "1").catch(() => undefined);
-  const cell = await locate();
-  if (cell) await STORE.set(LAST, JSON.stringify(cell)).catch(() => undefined);
-  return cell;
+  return locateAndKeep();
 }
 
 /**
@@ -73,15 +96,19 @@ export async function askLocation(): Promise<Cell | null> {
 export async function deviceCell({ ask = true }: { ask?: boolean } = {}): Promise<Cell | null> {
   if (!geoSupported()) return lastCell();
   const state = await locationPermission();
-  if (state === "denied") return null;
+  if (state === "denied") {
+    lastError = "denied";
+    return null;
+  }
   if (state === "prompt") {
-    if (!ask || (await STORE.get(ASKED).catch(() => null))) return lastCell();
+    // Déjà demandé une fois : certains navigateurs (iPhone, app installée) répondent « prompt »
+    // même quand la position est accordée. On la redemande donc, sans refaire la fenêtre
+    // d'explication ; sans accord, le navigateur affiche sa propre question.
+    const asked = await STORE.get(ASKED).catch(() => null);
+    if (!asked && !ask) return lastCell();
     await STORE.set(ASKED, "1").catch(() => undefined);
   }
-  const cell = await locate();
-  if (!cell) return lastCell();
-  await STORE.set(LAST, JSON.stringify(cell)).catch(() => undefined);
-  return cell;
+  return (await locateAndKeep()) ?? lastCell();
 }
 
 /** Météo du producteur, à sa position si elle est connue (copie gardée pour le hors ligne). */
@@ -115,7 +142,8 @@ export async function agentWeather(
       const r = await cachedGet<HereWeather>(api, "/api/v1/weather/here/", { workspace, query: cell });
       return { weather: r.data, place: r.data.place, here: true, cell };
     } catch (e) {
-      if (!(e instanceof NetworkError)) throw e;
+      // Réseau coupé ou refus du serveur : on se rabat sur la météo de la parcelle.
+      if (!(e instanceof NetworkError) && !(e instanceof ApiError)) throw e;
     }
   }
   if (!fallbackParcel) return null;
