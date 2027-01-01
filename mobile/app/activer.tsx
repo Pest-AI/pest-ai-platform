@@ -370,6 +370,7 @@ export default function ActivationScreen() {
             autoCapitalize="characters"
             autoCorrect={false}
             autoComplete="one-time-code"
+            autoFocus={Boolean(prefill)}
             value={code}
             onChangeText={setCode}
           />
