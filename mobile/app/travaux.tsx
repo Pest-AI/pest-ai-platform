@@ -21,6 +21,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "reac
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { RoundButton } from "@/components/agent-ui";
+import { CropArt, type CropArtKind } from "@/components/home-art";
 import { Alert, T } from "@/components/ui";
 import { canPlayAudio, useAdviceAudio } from "@/lib/advice-audio";
 import { ApiError, SessionExpiredError } from "@/lib/api";
@@ -38,6 +39,8 @@ import { useSession } from "@/lib/session";
 import { colors, shadow } from "@/theme";
 
 type AdviceList = components["schemas"]["AdviceList"];
+
+const CROP_ART = new Set<string>(["rice", "onion", "tomato", "maize", "chili", "cabbage", "potato", "okra", "sweet_potato"]);
 
 export const STEP_ICONS: Record<string, LucideIcon> = {
   land_preparation: Shovel,
@@ -172,18 +175,26 @@ export default function MyTasksScreen() {
     return (
       <View key={key} style={[styles.row, soft && styles.soft]}>
         <View style={[styles.icon, late && { backgroundColor: colors.dangerBg }, soft && { backgroundColor: "transparent" }]}>
-          {late ? <ShieldAlert size={22} color={colors.danger} /> : <Icon size={22} color={soft ? "#8A9AA6" : colors.forest} strokeWidth={2} />}
+          {CROP_ART.has(t.view.cycle.crop_code) ? (
+            <View style={soft ? { opacity: 0.45 } : undefined}>
+              <CropArt kind={t.view.cycle.crop_code as CropArtKind} size={36} />
+            </View>
+          ) : late ? (
+            <ShieldAlert size={22} color={colors.danger} />
+          ) : (
+            <Icon size={22} color={soft ? "#8A9AA6" : colors.forest} strokeWidth={2} />
+          )}
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <T style={[styles.title, soft && { color: "#8A9AA6" }, t.done && { textDecorationLine: "line-through", color: colors.muted }]} numberOfLines={2}>
             {t.step.title}
           </T>
-          <T style={{ fontSize: 13, fontWeight: "700", color: late ? colors.danger : colors.muted }} numberOfLines={1}>
+          <T style={{ fontSize: 13, fontWeight: "500", color: late ? colors.danger : colors.muted }} numberOfLines={1}>
             {[t.when, many ? t.view.cycle.crop : "", t.step.inputs].filter(Boolean).join(" · ")}
           </T>
-          {waiting ? <T style={{ fontSize: 13, fontWeight: "700", color: colors.warning }}>Fait · à confirmer par votre agent</T> : null}
+          {waiting ? <T style={{ fontSize: 13, fontWeight: "500", color: colors.warning }}>Fait · à confirmer par votre agent</T> : null}
           {decl.state === "rejected" ? (
-            <T style={{ fontSize: 13, fontWeight: "700", color: colors.danger }} numberOfLines={2}>
+            <T style={{ fontSize: 13, fontWeight: "500", color: colors.danger }} numberOfLines={2}>
               Pas confirmé{decl.note ? ` : ${decl.note}` : ""}
             </T>
           ) : null}
@@ -234,7 +245,7 @@ export default function MyTasksScreen() {
           <View style={[formColumn, { gap: 16 }]}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               <RoundButton Icon={ChevronLeft} label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
-              <T style={{ flex: 1, color: "#fff", fontSize: 22, fontWeight: "700" }} accessibilityRole="header">
+              <T style={{ flex: 1, color: "#fff", fontSize: 22, fontWeight: "600" }} accessibilityRole="header">
                 Mes travaux
               </T>
             </View>
@@ -264,12 +275,12 @@ export default function MyTasksScreen() {
           )}
           {later.length ? (
             <>
-              <T style={{ fontSize: 15, fontWeight: "700", color: colors.muted, marginTop: 10 }}>Plus tard</T>
+              <T style={{ fontSize: 15, fontWeight: "600", color: colors.muted, marginTop: 10 }}>Plus tard</T>
               {later.map((t) => row(t, true))}
             </>
           ) : null}
           {week.some((t) => !t.view.cycle.editable) ? (
-            <T style={{ color: colors.muted, fontSize: 13, fontWeight: "700", textAlign: "center", marginTop: 6 }}>
+            <T style={{ color: colors.muted, fontSize: 13, fontWeight: "500", textAlign: "center", marginTop: 6 }}>
               Champ suivi par votre coopérative : cochez quand c&apos;est fait, votre agent confirme.
             </T>
           ) : null}
@@ -287,7 +298,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 80, borderRadius: 24, backgroundColor: colors.canvas, paddingVertical: 10, paddingLeft: 12, paddingRight: 10, ...shadow.card },
   soft: { backgroundColor: "#EDF1EE", shadowOpacity: 0, elevation: 0, minHeight: 60 },
   icon: { width: 52, height: 52, borderRadius: 18, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
-  title: { fontSize: 17, fontWeight: "700" },
+  title: { fontSize: 17, fontWeight: "600" },
   speaker: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
   check: { width: 52, height: 52, borderRadius: 26, borderWidth: 3, borderColor: "#C9D6CF", alignItems: "center", justifyContent: "center" },
 });
