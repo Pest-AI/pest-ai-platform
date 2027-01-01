@@ -1,6 +1,6 @@
 # 0016 — Programme de campagne : un plan de tâches daté pour chaque rôle, de l'ouverture au bilan
 
-- **Statut :** Proposé (à valider par le fondateur avant tout code).
+- **Statut :** Accepté (PR #256, 01/01/2027). Réponses aux questions ouvertes validées le 01/01/2027 (section finale).
 - **Date :** 01/01/2027
 - **Décideurs :** Thierno Bocar Dieng (fondateur)
 - **Complète :** « Organisation de la plateforme » (lots 24 à 26), ADR-0012 (cycles, surface, rendement).
@@ -121,10 +121,12 @@ Pour les agents, la génération et le recalage tournent côté serveur, avec un
 - **Calculer le programme à la volée, sans l'enregistrer :** on perdrait l'historique (qui a fait quoi, quand, avec quel retard), qui est la donnée qui fait notre valeur. On ne pourrait pas non plus déplacer une tâche à la main.
 - **Laisser le gérant tout saisir à la main :** trop de travail, et rien ne relierait les tâches à l'itinéraire.
 
-## Questions ouvertes pour le fondateur
+## Réponses du fondateur (01/01/2027)
 
-1. Plusieurs agents dans une coopérative : répartir par commune ou village (proposé), ou par liste de producteurs choisie par le gérant ?
-2. Objectif par semaine de l'agent : réparti à parts égales sur les 21 jours d'enrôlement (proposé), ou plus fort les premières semaines ?
-3. Visite de contrôle : à chaque étape clé (proposé), ou seulement aux étapes clés qui demandent des intrants ?
-4. Le producteur voit-il la prochaine visite de son agent dans son app ?
-5. Les tâches du gérant sur les intrants : 7 jours avant l'étape (proposé), ou un délai par intrant ?
+1. **Plusieurs agents dans une coopérative :** la plateforme répartit producteurs et parcelles **par village**. Le gérant peut déplacer un producteur d'un agent à l'autre.
+2. **Objectif d'enrôlement par semaine :** plus fort au début, **40 %, 35 %, 25 %** de la cible sur les trois semaines d'enrôlement (réglage modifiable).
+3. **Visite de contrôle :** à **chaque étape clé** de l'itinéraire. La charge se règle par le choix des étapes clés (`is_key`), que fait l'agronome dans l'itinéraire.
+4. **Le producteur voit la prochaine visite de son agent :** oui, **la date seule**, sans heure.
+5. **Intrants prêts :** **7 jours avant** l'étape par défaut, délai réglable par type d'intrant par l'équipe agronomique (par exemple 21 jours pour un produit commandé hors de la région).
+
+Prérequis du lot A : les étapes clés doivent être marquées dans les itinéraires validés de la campagne. Sans elles, aucune visite de contrôle n'est générée.
