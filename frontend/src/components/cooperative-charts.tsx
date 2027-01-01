@@ -11,7 +11,6 @@ import { ArrowRight } from "lucide-react";
 import {
   BarChart,
   DonutChart,
-  LineChart,
   StackedBars,
 } from "@/components/charts";
 import { Card } from "@/components/ui/card";
@@ -200,10 +199,65 @@ export function ActivityChartCard({
       hint={`${fr(report.field.visits, 0)} visite${report.field.visits > 1 ? "s" : ""} et ${fr(report.health.diagnostics, 0)} diagnostic${report.health.diagnostics > 1 ? "s" : ""} depuis le début de la campagne`}
     >
       {weekly.total ? (
-        <LineChart labels={weekly.labels} series={weekly.series} />
-      ) : (
+          <WeeklyBars labels={weekly.labels} series={weekly.series} />      ) : (
         <Empty>Aucune visite ni diagnostic ces huit dernières semaines.</Empty>
       )}
     </ChartCard>
+  );
+}
+
+const BAR_COLORS = ["bg-leaf", "bg-gold"]; 
+
+function WeeklyBars({
+  labels,
+  series,
+}: {
+  labels: string[];
+  series: { name: string; values: number[] }[];
+}) {
+  const max = Math.max(1, ...series.flatMap((s) => s.values));
+
+  return (
+    <div>
+      <ul className="flex gap-4 text-[12px] text-muted">
+        {series.map((s, i) => (
+          <li key={s.name} className="flex items-center gap-1.5">
+            <span className={`size-2.5 rounded-sm ${BAR_COLORS[i]}`} aria-hidden />
+            {s.name}
+          </li>
+        ))}
+      </ul>
+
+      <ol className="mt-3 flex gap-2">
+        {labels.map((label, w) => (
+          <li key={label} className="min-w-0 flex-1">
+            <div className="flex h-36 items-end justify-center gap-1 border-b border-line">
+              {series.map((s, i) => {
+                const value = s.values[w] ?? 0;
+
+                return (
+                  <div
+                    key={s.name}
+                    className="flex h-full w-full max-w-4 flex-col items-center justify-end"
+                    title={`${label} · ${s.name} : ${value}`}
+                  >
+                    {value ? (
+                      <span className="text-[11px] font-semibold text-ink">{value}</span>
+                    ) : null}
+                    <span
+                      className={`block w-full rounded-t ${BAR_COLORS[i]}`}
+                      style={{ height: `${(value / max) * 85}%` }}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+            <span className="mt-1.5 block truncate text-center text-[10.5px] text-muted">
+              {label}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
