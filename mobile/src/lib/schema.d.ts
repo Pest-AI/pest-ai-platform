@@ -1167,6 +1167,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/climate-advice/{id}/audio/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Réécouter le message vocal d'un conseil météo
+         * @description Lot C. Le message vocal enregistré par l'agent (audio/webm, ogg ou mp4).
+         */
+        get: operations["climate_advice_audio_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/climate-advice/draft/": {
         parameters: {
             query?: never;
@@ -3092,7 +3112,7 @@ export interface paths {
         put?: never;
         /**
          * Écouter un conseil
-         * @description Audio WAV du conseil (synthèse ADIA, voix wolof ; le français est lu aussi). Gardé après la première lecture : jamais refacturé. 503 si la voix n'est pas activée ou ne répond pas, 429 au-delà de la limite du jour. Lot 25E : un conseil `recorded` renvoie le message vocal de l'agronome (audio/webm, ogg ou mp4).
+         * @description Audio WAV du conseil (synthèse ADIA, voix wolof ; le français est lu aussi). Gardé après la première lecture : jamais refacturé. 503 si la voix n'est pas activée ou ne répond pas, 429 au-delà de la limite du jour. Lot 25E : un conseil `recorded` renvoie le message vocal de l'agronome ; lot C : d'un conseil météo, celui de l'agent, en wolof (audio/webm, ogg ou mp4).
          */
         post: operations["me_advice_audio_create"];
         delete?: never;
@@ -8674,9 +8694,13 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
             readonly author: string;
+            readonly has_audio: boolean;
+            readonly audio_seconds: number | null;
         };
         ClimateDraft: {
             text: string;
+            /** @description Lot C : proposition en wolof de l'IA, à corriger par l'agent ; vide sinon. */
+            wolof: string;
             /** @description `ai` (proposé par l'IA) ou `rules` (texte automatique). */
             source: string;
             source_label: string;
@@ -8710,6 +8734,11 @@ export interface components {
              * @default
              */
             instruction: string;
+            /**
+             * @description Lot C : proposer aussi une version wolof.
+             * @default false
+             */
+            wolof: boolean;
             /**
              * @description Version à retravailler.
              * @default
@@ -8753,6 +8782,10 @@ export interface components {
             /** @default  */
             area_label: string;
             cell?: number[] | null;
+            /** @description Lot C : message vocal de l'agent, {"data": base64, "mime": "audio/webm", "seconds": 40} ; 120 s au plus. */
+            audio?: unknown;
+            /** @default  */
+            wolof_script: string;
         };
         /**
          * @description * `ai` - Proposé par l'IA
@@ -20011,6 +20044,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClimateAdvice"];
+                };
+            };
+        };
+    };
+    climate_advice_audio_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/webm": string;
                 };
             };
         };

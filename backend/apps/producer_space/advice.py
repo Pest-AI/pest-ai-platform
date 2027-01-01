@@ -302,6 +302,7 @@ def _climate_advice(producer, today) -> list[Advice]:
                 cycle=str(cycle.pk),
                 fr=advice.text,
                 wo=advice.text,
+                recorded=(advice.audio_seconds or 0) if advice.audio_key else None,
             )
         )
     return out

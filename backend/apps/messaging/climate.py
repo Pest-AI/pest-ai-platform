@@ -163,18 +163,31 @@ SYSTEM = (
     "drainage, semis, repiquage, récolte, séchage, paillage, protection des pépinières). "
     "Ne cite jamais de produit, de pesticide, de dose ni de marque ; n'invente aucun chiffre."
 )
+WOLOF_HINT = (
+    "Propose aussi, dans `wolof`, le même conseil en wolof parlé simple (orthographe officielle), "
+    "que l'agent corrigera puis lira à voix haute. Si tu n'es pas sûr de ton wolof, laisse vide."
+)
 TOOL = {
     "name": "conseil_meteo",
     "description": "Rend le conseil météo de la semaine.",
     "input_schema": {
         "type": "object",
-        "properties": {"text": {"type": "string", "description": "Le conseil, prêt à envoyer."}},
+        "properties": {
+            "text": {"type": "string", "description": "Le conseil en français, prêt à envoyer."},
+            "wolof": {
+                "type": "string",
+                "description": "Lot C : le même conseil en wolof, à corriger par l'agent ; "
+                "vide si incertain.",
+            },
+        },
         "required": ["text"],
     },
 }
 
 
-def _ask_ai(facts: dict, crops: list[str], area: str, instruction: str, previous: str) -> dict:
+def _ask_ai(
+    facts: dict, crops: list[str], area: str, instruction: str, previous: str, wolof=False
+) -> dict:
     model = getattr(settings, "CLIMATE_ADVICE_MODEL", "") or settings.DIAGNOSTIC_AI_MODEL
     lines = [
         f"Zone : {area or 'non précisée'}",
@@ -185,6 +198,8 @@ def _ask_ai(facts: dict, crops: list[str], area: str, instruction: str, previous
         lines.append(f"Version actuelle : {previous[:MAX_TEXT]}")
     if instruction:
         lines.append(f"Demande de l'agent : {instruction[:300]}")
+    if wolof:
+        lines.append(WOLOF_HINT)
     lines.append(f"Réponds uniquement en appelant l'outil {TOOL['name']}.")
     body = {
         "model": model,
@@ -208,8 +223,10 @@ def _ask_ai(facts: dict, crops: list[str], area: str, instruction: str, previous
         payload = json.loads(response.read())
     tool = next((b for b in payload.get("content", []) if b.get("type") == "tool_use"), None)
     usage = payload.get("usage") or {}
+    data = (tool or {}).get("input") or {}
     return {
-        "text": " ".join(str(((tool or {}).get("input") or {}).get("text") or "").split()),
+        "text": " ".join(str(data.get("text") or "").split()),
+        "wolof": " ".join(str(data.get("wolof") or "").split())[:600],
         "model": payload.get("model", model),
         "input_tokens": usage.get("input_tokens") or 0,
         "output_tokens": usage.get("output_tokens") or 0,
@@ -232,7 +249,9 @@ def crops_of(organization, producers) -> list[str]:
     return [n.lower() for n, _ in names.most_common(4)]
 
 
-def draft(*, organization, producers, device_point, instruction="", previous="") -> dict:
+def draft(
+    *, organization, producers, device_point, instruction="", previous="", wolof=False
+) -> dict:
     """Brouillon pour l'agent : rien n'est enregistré ni envoyé."""
     from apps.insights.models import ServiceFeature, record_usage
 
@@ -244,10 +263,12 @@ def draft(*, organization, producers, device_point, instruction="", previous="")
     facts = weather_facts(point)
     if not facts["forecast"]:
         raise ValidationError({"lat": "Pas encore de prévision météo pour cette zone."})
-    text, source = "", ClimateSource.RULES
+    text, source, wolof_text = "", ClimateSource.RULES, ""
     if getattr(settings, "ANTHROPIC_API_KEY", ""):
         try:
-            ai = _ask_ai(facts, crops_of(organization, producers), area, instruction, previous)
+            ai = _ask_ai(
+                facts, crops_of(organization, producers), area, instruction, previous, wolof
+            )
             record_usage(
                 ServiceFeature.CLIMATE_ADVICE,
                 provider="anthropic",
@@ -258,6 +279,7 @@ def draft(*, organization, producers, device_point, instruction="", previous="")
             )
             if ai["text"] and not has_chemical(ai["text"]):
                 text, source = ai["text"][:MAX_TEXT], ClimateSource.AI
+                wolof_text = "" if has_chemical(ai.get("wolof", "")) else ai.get("wolof", "")
         except (urllib.error.URLError, TimeoutError, ValueError) as exc:
             logger.warning("Conseil météo : IA indisponible (%s)", exc)
     if not text:
@@ -265,6 +287,7 @@ def draft(*, organization, producers, device_point, instruction="", previous="")
     return {
         "text": text,
         "source": source,
+        "wolof": wolof_text,
         "area_label": area,
         "cell": facts["cell"],
         "weather": {"summary": facts["summary"], "forecast": facts["forecast"]},
@@ -298,7 +321,10 @@ def send(
     area_label: str = "",
     cell=None,
     weather=None,
+    audio=None,
+    wolof_script: str = "",
 ) -> ClimateAdvice:
+    """`audio` : (contenu, type, secondes) décodé par `voice_help.decode` (lot C)."""
     from apps.messaging import services as sms
     from apps.messaging import texts
     from apps.notifications.models import Kind
@@ -333,6 +359,7 @@ def send(
         cell_lat=Decimal(str(cell[0])) if cell else None,
         cell_lon=Decimal(str(cell[1])) if cell else None,
         weather=weather or {},
+        wolof_script=" ".join((wolof_script or "").split())[:600],
         by_sms=by_sms,
         by_app=by_app,
         recipients=len(people),
@@ -341,6 +368,19 @@ def send(
         updated_by=by,
     )
     advice.producers.set(people)
+    if audio:
+        from django.core.files.base import ContentFile
+        from django.core.files.storage import default_storage
+
+        from apps.producer_space.voice_help import MIME_EXT
+
+        content, mime, seconds = audio
+        advice.audio_key = default_storage.save(
+            f"climate-audio/{organization.pk}/{advice.pk}.{MIME_EXT[mime]}", ContentFile(content)
+        )
+        advice.audio_mime, advice.audio_seconds = mime, seconds
+        advice.save(update_fields=["audio_key", "audio_mime", "audio_seconds"])
+    body = text + (f" {voice_line(advice.audio_seconds)}" if advice.audio_key else "")
     app = queued = 0
     for producer in people:
         user = producer.user
@@ -349,7 +389,7 @@ def send(
                 user,
                 kind=Kind.ADVICE,
                 title="Météo de la semaine : conseil de votre agent",
-                body=text,
+                body=body,
                 link="/conseils",
                 key=f"climate:{advice.pk}",
             )
@@ -370,6 +410,28 @@ def send(
     advice.app_sent, advice.sms_queued = app, queued
     advice.save(update_fields=["app_sent", "sms_queued", "updated_at"])
     return advice
+
+
+MAX_AUDIO_SECONDS = 120
+
+
+def voice_line(seconds) -> str:
+    return "Message vocal en wolof" + (f" ({seconds} s)." if seconds else ".")
+
+
+def recording(advice: ClimateAdvice):
+    """Le message vocal de l'agent (FileResponse), ou NotFound."""
+    from django.core.files.storage import default_storage
+    from django.http import FileResponse
+    from rest_framework.exceptions import NotFound
+
+    if not advice.audio_key or not default_storage.exists(advice.audio_key):
+        raise NotFound("Pas de message vocal.")
+    response = FileResponse(
+        default_storage.open(advice.audio_key, "rb"), content_type=advice.audio_mime
+    )
+    response["Cache-Control"] = "private, max-age=3600"
+    return response
 
 
 def sms_fits(text: str) -> bool:

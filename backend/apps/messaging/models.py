@@ -121,6 +121,13 @@ class ClimateAdvice(BaseModel):
     app_sent = models.PositiveIntegerField(default=0)
     sms_queued = models.PositiveIntegerField(default=0)
     visible_until = models.DateField()
+    # Lot C : message vocal enregistré par l'agent (en wolof), écouté dans l'app.
+    wolof_script = models.TextField(
+        blank=True, default="", help_text="Texte wolof lu par l'agent (aide, facultatif)."
+    )
+    audio_key = models.CharField(max_length=255, blank=True, default="")
+    audio_mime = models.CharField(max_length=40, blank=True, default="")
+    audio_seconds = models.PositiveSmallIntegerField(null=True, blank=True)
 
     class Meta:
         db_table = "messaging_climate_advice"

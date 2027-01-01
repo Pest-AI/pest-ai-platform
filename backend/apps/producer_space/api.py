@@ -211,7 +211,8 @@ class AdviceAudioView(PersonalMixin, APIView):
         description="Audio WAV du conseil (synthèse ADIA, voix wolof ; le français est lu "
         "aussi). Gardé après la première lecture : jamais refacturé. 503 si la voix n'est "
         "pas activée ou ne répond pas, 429 au-delà de la limite du jour. Lot 25E : un conseil "
-        "`recorded` renvoie le message vocal de l'agronome (audio/webm, ogg ou mp4).",
+        "`recorded` renvoie le message vocal de l'agronome ; lot C : d'un conseil météo, celui de "
+        "l'agent, en wolof (audio/webm, ogg ou mp4).",
         request=S.AudioRequestSerializer,
         responses={(200, "audio/wav"): OpenApiResponse(OpenApiTypes.BINARY)},
     )
@@ -222,11 +223,18 @@ class AdviceAudioView(PersonalMixin, APIView):
         s.is_valid(raise_exception=True)
         item = advice.find(self.producer, s.validated_data["id"])
         if item is not None and item.recorded is not None:
+            kind, pk = item.id.split(":", 1)
+            if kind == "climate":
+                # Lot C : la voix de l'agent (conseil météo en wolof).
+                from apps.messaging import climate
+                from apps.messaging.models import ClimateAdvice
+
+                return climate.recording(ClimateAdvice.objects.get(pk=pk))
             # Lot 25E : la voix de l'agronome, enregistrée ; pas de synthèse ni de service voix.
             from apps.diagnostics.advice import recording
             from apps.diagnostics.models import AgronomistAdvice
 
-            return recording(AgronomistAdvice.objects.get(pk=item.id.split(":", 1)[1]))
+            return recording(AgronomistAdvice.objects.get(pk=pk))
         # Lot 21C : la synthèse vocale relève du contrat ; vérifié avant tout le reste.
         require_producer_service(self.producer, "voice")
         if item is None:

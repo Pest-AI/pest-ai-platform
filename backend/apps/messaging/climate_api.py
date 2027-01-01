@@ -1,6 +1,7 @@
 """Lot B (ADR-0014) : API des conseils météo envoyés par l'agent."""
 
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import serializers
 from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.permissions import IsAuthenticated
@@ -40,6 +41,9 @@ class ClimateDraftInputSerializer(ClimateAudienceSerializer):
         max_length=300,
         help_text="Demande à l'IA : « plus court », « parle du vent »…",
     )
+    wolof = serializers.BooleanField(
+        required=False, default=False, help_text="Lot C : proposer aussi une version wolof."
+    )
     previous = serializers.CharField(
         required=False,
         allow_blank=True,
@@ -60,6 +64,9 @@ class ClimateForecastDaySerializer(serializers.Serializer):
 
 class ClimateDraftSerializer(serializers.Serializer):
     text = serializers.CharField()
+    wolof = serializers.CharField(
+        help_text="Lot C : proposition en wolof de l'IA, à corriger par l'agent ; vide sinon."
+    )
     source = serializers.CharField(
         help_text="`ai` (proposé par l'IA) ou `rules` (texte automatique)."
     )
@@ -89,15 +96,41 @@ class ClimateSendSerializer(ClimateAudienceSerializer):
         min_length=2,
         max_length=2,
     )
+    audio = serializers.JSONField(
+        required=False,
+        allow_null=True,
+        default=None,
+        help_text='Lot C : message vocal de l\'agent, {"data": base64, "mime": "audio/webm", '
+        f'"seconds": 40}} ; {climate.MAX_AUDIO_SECONDS} s au plus.',
+    )
+    wolof_script = serializers.CharField(
+        required=False, allow_blank=True, default="", max_length=600
+    )
+
+    def validate(self, attrs):
+        from apps.producer_space.voice_help import VoiceInputError, decode
+
+        try:
+            audio = decode(attrs.get("audio")) if attrs.get("audio") else None
+        except VoiceInputError as exc:
+            raise serializers.ValidationError({"audio": str(exc)}) from exc
+        if audio and audio[2] and audio[2] > climate.MAX_AUDIO_SECONDS:
+            raise serializers.ValidationError(
+                {"audio": f"Message vocal de {climate.MAX_AUDIO_SECONDS} secondes au plus."}
+            )
+        attrs["audio"] = audio
+        return attrs
 
 
 class ClimateAdviceSerializer(serializers.ModelSerializer):
     source_label = serializers.CharField(source="get_source_display", read_only=True)
     author = serializers.SerializerMethodField()
+    has_audio = serializers.SerializerMethodField()
 
     class Meta:
         model = ClimateAdvice
         read_only_fields = [
+            "audio_seconds",
             "recipients",
             "app_sent",
             "sms_queued",
@@ -119,7 +152,12 @@ class ClimateAdviceSerializer(serializers.ModelSerializer):
             "visible_until",
             "created_at",
             "author",
+            "has_audio",
+            "audio_seconds",
         ]
+
+    def get_has_audio(self, obj) -> bool:
+        return bool(obj.audio_key)
 
     def get_author(self, obj) -> str:
         u = obj.created_by
@@ -174,6 +212,7 @@ class ClimateDraftView(APIView):
             device_point=point,
             instruction=data["instruction"],
             previous=data["previous"],
+            wolof=data["wolof"],
         )
         count = people.count() if people is not None else 0
         with_app = (
@@ -185,6 +224,7 @@ class ClimateDraftView(APIView):
             {
                 "text": d["text"],
                 "source": d["source"],
+                "wolof": d["wolof"],
                 "source_label": ClimateSource(d["source"]).label,
                 "area_label": d["area_label"],
                 "cell": d["cell"],
@@ -240,5 +280,25 @@ class ClimateAdviceView(APIView):
             by_app=data["by_app"],
             area_label=data["area_label"],
             cell=data["cell"],
+            audio=data["audio"],
+            wolof_script=data["wolof_script"],
         )
         return Response(ClimateAdviceSerializer(advice).data, status=201)
+
+
+class ClimateAudioView(APIView):
+    permission_classes = [IsAuthenticated, WorkspacePermission]
+    required_permissions = {"GET": "producers.view"}
+
+    @extend_schema(
+        tags=["messages"],
+        summary="Réécouter le message vocal d'un conseil météo",
+        description="Lot C. Le message vocal enregistré par l'agent (audio/webm, ogg ou mp4).",
+        responses={(200, "audio/webm"): OpenApiResponse(OpenApiTypes.BINARY)},
+    )
+    def get(self, request, pk):
+        org = _org(request)
+        advice = ClimateAdvice.objects.filter(organization=org, pk=pk).first()
+        if advice is None:
+            raise NotFound("Conseil météo introuvable.")
+        return climate.recording(advice)
