@@ -1,9 +1,9 @@
 import { usePathname, useRouter } from "expo-router";
 import {
   CalendarDays,
-  Camera,
   CloudUpload,
   House,
+  LayoutGrid,
   Inbox,
   ListChecks,
   Map as MapIcon,
@@ -97,20 +97,22 @@ export function BottomNav() {
   return <ProducerBar pathname={pathname} bottom={insets.bottom} />;
 }
 
-/** Barre de l'app producteur (2027, même dessin que celle de l'agent) : photo d'une plante au centre. */
+/** Barre de l'app producteur (2027, même dessin que celle de l'agent) : menu « Services » au centre. */
 function ProducerBar({ pathname, bottom }: { pathname: string; bottom: number }) {
   const router = useRouter();
+  const [open, setOpen] = useState(false);
   return (
     <View style={[styles.wrap, { paddingBottom: Math.max(bottom, 10) }]}>
       <View style={styles.bar} accessibilityRole="tablist">
         {PRODUCER_TABS.slice(0, 2).map((t) => (
           <NavTab key={t.href} label={t.short} a11y={t.label} Icon={t.Icon} active={pathname === t.href} onPress={() => router.replace(t.href)} />
         ))}
-        <CenterButton label="Photo" a11y="Photo d'une plante malade" Icon={Camera} onPress={() => router.push("/maladie")} />
+        <CenterButton label="Services" a11y="Mes services : diagnostic, conseils, aide, travaux" Icon={LayoutGrid} onPress={() => setOpen(true)} />
         {PRODUCER_TABS.slice(2).map((t) => (
           <NavTab key={t.href} label={t.short} a11y={t.label} Icon={t.Icon} active={pathname === t.href} onPress={() => router.replace(t.href)} />
         ))}
       </View>
+      <ProducerSheet open={open} onClose={() => setOpen(false)} />
     </View>
   );
 }
@@ -230,22 +232,26 @@ function AgentBar({ pathname, bottom, badge, danger }: { pathname: string; botto
   );
 }
 
-type Choice = { key: string; art: React.ReactNode; label: string; hint: string; go: () => void; need?: string[] };
+type Choice = { key: string; art: React.ReactNode; label: string; hint: string; go: () => void; need?: string[]; count?: number; gold?: boolean };
 
 /**
  * Menu « Nouveau » (V2) : une seule entrée pour tout ce que l'agent crée sur le terrain. Les choix
- * suivent les droits de l'agent dans l'espace (relus depuis la copie hors ligne de l'espace).
+ * suivent les droits de l'agent dans l'espace (relus depuis la copie hors ligne de l'espace). Les
+ * demandes d'aide des producteurs y sont aussi, avec le nombre à traiter.
  */
 export function NewSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { workspace } = useSession();
   const [perms, setPerms] = useState<string[] | null>(null);
+  const [help, setHelp] = useState(0);
   useEffect(() => {
     if (!open || !workspace) return;
     void cachedGet<WorkspaceContext>(api, "/api/v1/workspace/", { workspace })
       .then((r) => setPerms(r.data.permissions))
       .catch(() => setPerms(null));
+    void cachedGet<unknown[]>(api, "/api/v1/help-requests/", { workspace, query: { status: "open" } })
+      .then((r) => setHelp(Array.isArray(r.data) ? r.data.length : 0))
+      .catch(() => undefined);
   }, [open, workspace]);
   const go = (href: Parameters<typeof router.push>[0]) => () => {
     onClose();
@@ -258,13 +264,45 @@ export function NewSheet({ open, onClose }: { open: boolean; onClose: () => void
     { key: "diag", art: <ShortcutArt kind="diag" size={52} />, label: "Diagnostic photo", hint: "Photographier une plante malade", go: go("/diagnostic/nouveau"), need: ["diagnostics.request"] },
   ];
   const more: Choice[] = [
+    { key: "aide", art: <FieldArt kind="farmer" size={34} />, label: "Demandes d'aide", hint: help ? `${help} à traiter` : "Questions des producteurs", go: go("/demandes"), need: ["producers.view"], count: help },
     { key: "scan", art: <StepArt kind="scan" size={34} />, label: "Scanner", hint: "Lire un QR AgroID", go: go("/scanner"), need: ["parcels.view"] },
-    { key: "reen", art: <FieldArt kind="farmer" size={34} />, label: "Ré-enrôler", hint: "Mettre à jour un producteur", go: go("/reenrolement"), need: ["producers.create"] },
+    { key: "reen", art: <FieldArt kind="idcard" size={34} />, label: "Ré-enrôler", hint: "Mettre à jour un producteur", go: go("/reenrolement"), need: ["producers.create"] },
     { key: "iti", art: <FieldArt kind="route" size={34} />, label: "Itinéraires", hint: "Cocher les étapes", go: go("/itineraire"), need: ["crop_cycles.manage"] },
     { key: "pes", art: <FieldArt kind="weigh" size={34} />, label: "Pesée", hint: "Peser une récolte", go: go("/pesee"), need: ["crop_cycles.manage"] },
     { key: "meteo", art: <FieldArt kind="weather" size={34} />, label: "Météo", hint: "Envoyer un conseil météo", go: go("/conseil-meteo"), need: ["visits.create"] },
   ];
   const allowed = (c: Choice) => !perms || !c.need || c.need.some((n) => perms.includes(n));
+  return <ChoiceSheet open={open} onClose={onClose} title="Que voulez-vous faire ?" main={main.filter(allowed)} more={more.filter(allowed)} moreTitle="Autres actions" />;
+}
+
+/**
+ * Menu « Services » du producteur (2027) : le bouton doré du milieu ouvre ce qu'il peut demander
+ * ou consulter : diagnostic d'une plante, conseils météo et cultures, question à son agent, ses
+ * travaux, puis ses diagnostics, sa récolte et ses alertes.
+ */
+export function ProducerSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const router = useRouter();
+  const go = (href: Parameters<typeof router.push>[0]) => () => {
+    onClose();
+    router.push(href);
+  };
+  const main: Choice[] = [
+    { key: "diag", art: <ShortcutArt kind="diag" size={52} />, label: "Plante malade", hint: "Une photo, la réponse de l'agronome", go: go("/maladie"), gold: true },
+    { key: "conseils", art: <FieldArt kind="weather" size={52} />, label: "Conseils", hint: "Météo et conseils pour vos cultures", go: go("/conseils") },
+    { key: "aide", art: <FieldArt kind="farmer" size={52} />, label: "Demander de l'aide", hint: "Écrire ou parler à votre agent", go: go("/demande-aide") },
+    { key: "travaux", art: <FieldArt kind="route" size={52} />, label: "Mes travaux", hint: "Les étapes de la semaine", go: go("/travaux") },
+  ];
+  const more: Choice[] = [
+    { key: "diags", art: <FieldArt kind="camera" size={34} />, label: "Mes diagnostics", hint: "Vos photos et les réponses", go: go("/diagnostic") },
+    { key: "recolte", art: <ShortcutArt kind="weigh" size={34} />, label: "Ma récolte", hint: "Déclarer et suivre", go: go("/recolte") },
+    { key: "alertes", art: <FieldArt kind="shield" size={34} />, label: "Alertes", hint: "Risques sur vos champs", go: go("/alertes") },
+  ];
+  return <ChoiceSheet open={open} onClose={onClose} title="Mes services" main={main} more={more} moreTitle="Aussi" />;
+}
+
+/** Feuille qui monte du bas : grandes tuiles, puis une rangée de petites. */
+function ChoiceSheet({ open, onClose, title, main, more, moreTitle }: { open: boolean; onClose: () => void; title: string; main: Choice[]; more: Choice[]; moreTitle: string }) {
+  const insets = useSafeAreaInsets();
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <ModalFrame>
@@ -273,7 +311,7 @@ export function NewSheet({ open, onClose }: { open: boolean; onClose: () => void
         <View style={styles.handle} />
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <T style={[styles.sheetTitle, { flex: 1 }]} accessibilityRole="header">
-            Que voulez-vous faire ?
+            {title}
           </T>
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Fermer" hitSlop={10} style={styles.closeRound}>
             <X size={20} color={colors.ink} strokeWidth={2.2} />
@@ -281,32 +319,35 @@ export function NewSheet({ open, onClose }: { open: boolean; onClose: () => void
         </View>
         <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 4 }} bounces={false}>
           <View style={styles.grid}>
-            {main.filter(allowed).map((c) => (
+            {main.map((c) => (
               <Pressable
                 key={c.key}
                 onPress={c.go}
                 accessibilityRole="button"
                 accessibilityLabel={`${c.label}. ${c.hint}`}
-                style={({ pressed }) => [styles.tileBig, pressed && { transform: [{ scale: 0.98 }], opacity: 0.9 }]}
+                style={({ pressed }) => [styles.tileBig, c.gold && { backgroundColor: colors.gold }, pressed && { transform: [{ scale: 0.98 }], opacity: 0.9 }]}
               >
                 {c.art}
                 <T style={{ fontSize: 16, fontWeight: "600", textAlign: "center" }} numberOfLines={2}>
                   {c.label}
                 </T>
-                <T style={{ fontSize: 13, color: colors.muted, textAlign: "center" }} numberOfLines={2}>
+                <T style={{ fontSize: 13, color: c.gold ? colors.night : colors.muted, textAlign: "center" }} numberOfLines={2}>
                   {c.hint}
                 </T>
               </Pressable>
             ))}
           </View>
-          {more.filter(allowed).length ? (
+          {more.length ? (
             <>
-              <T style={{ fontSize: 14, color: colors.muted }}>Autres actions</T>
+              <T style={{ fontSize: 14, color: colors.muted }}>{moreTitle}</T>
               <View style={styles.moreRow}>
-                {more.filter(allowed).map((c) => (
+                {more.map((c) => (
                   <Pressable key={c.key} onPress={c.go} accessibilityRole="button" accessibilityLabel={`${c.label}. ${c.hint}`} style={({ pressed }) => [styles.more, pressed && { opacity: 0.85 }]}>
-                    {c.art}
-                    <T style={{ fontSize: 13, fontWeight: "500", textAlign: "center" }} numberOfLines={1}>
+                    <View>
+                      {c.art}
+                      {c.count ? <Badge count={c.count} danger={false} /> : null}
+                    </View>
+                    <T style={{ fontSize: 13, fontWeight: "500", textAlign: "center" }} numberOfLines={2}>
                       {c.label}
                     </T>
                   </Pressable>
