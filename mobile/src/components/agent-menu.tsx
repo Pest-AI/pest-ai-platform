@@ -16,6 +16,7 @@ import {
   LogOut,
   UserRound,
   X,
+  CalendarCheck2,
   type LucideIcon,
 } from "lucide-react-native";
 import { Image, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -53,6 +54,7 @@ export function AgentMenu({ open, onClose, unread = 0, help = 0, waiting = 0 }: 
         { Icon: Inbox, label: "Demandes d'aide", hint: "Messages des producteurs", go: "/demandes", badge: help },
         { Icon: CloudUpload, label: "Envois", hint: "Saisies gardées sur le téléphone", go: "/envois", badge: waiting },
         { Icon: CalendarDays, label: "Mon agenda", go: "/agenda" },
+        { Icon: CalendarCheck2, label: "Mon programme", hint: "Tâches de la campagne", go: "/programme" },
       ],
     ],
     ["Aide", [{ Icon: LifeBuoy, label: "Aide et support", hint: "Guides, contacter PEST AI", go: "/support" }]],

@@ -77,6 +77,7 @@ LOCAL_APPS = [
     "apps.satellite",
     "apps.messaging",
     "apps.agenda",
+    "apps.campaign_plan",
     "apps.producer_space",
     "apps.itineraries",
     "apps.contracts",

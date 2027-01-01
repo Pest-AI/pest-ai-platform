@@ -895,6 +895,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaign-plan/mine/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mon programme
+         * @description Tâches datées de la personne connectée dans les campagnes en cours de l'organisation (ADR-0016) : tâches d'étape, objectifs d'enrôlement par semaine, visites de contrôle des étapes clés. Le programme se génère ou se complète à la lecture (au plus toutes les 10 minutes par campagne). `late` : échéance passée.
+         */
+        get: operations["campaign_plan_mine_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/": {
         parameters: {
             query?: never;
@@ -1094,7 +1114,7 @@ export interface paths {
         put?: never;
         /**
          * Entrer dans une étape
-         * @description Termine l'étape précédente encore ouverte à la même date. Responsable : membre actif de l'organisation ou de PEST AI. Refusé si une étape suivante a commencé, si la date est dans le futur ou si la campagne est clôturée.
+         * @description Termine l'étape précédente encore ouverte à la même date. Responsable : membre actif de l'organisation ou de PEST AI. Refusé si une étape suivante a commencé, si la date est dans le futur ou si la campagne est clôturée. Génère ou recale le programme de campagne (ADR-0016).
          */
         post: operations["campaigns_stages_start_create"];
         delete?: never;
@@ -11584,6 +11604,11 @@ export interface components {
             width_px?: number | null;
             height_px?: number | null;
         };
+        MyPlan: {
+            campaign: components["schemas"]["PlanCampaign"] | null;
+            week: components["schemas"]["PlanWeek"];
+            tasks: components["schemas"]["PlanTask"][];
+        };
         MyStepWriteRequest: {
             /** Format: uuid */
             id?: string;
@@ -13877,6 +13902,11 @@ export interface components {
             /** Format: uuid */
             assignee: string;
         };
+        PlanCampaign: {
+            id: string;
+            name: string;
+            stage: components["schemas"]["PlanStage"] | null;
+        };
         PlanItinerary: {
             /** Format: uuid */
             id: string;
@@ -13913,11 +13943,29 @@ export interface components {
             effort_days: string;
             tasks: number;
         };
+        PlanParcel: {
+            id: string;
+            agroid: string | null;
+            local_name: string;
+        };
+        PlanRef: {
+            id: string;
+            name: string;
+        };
         PlanResult: {
             created: number;
             skipped: number;
             dry_run: boolean;
             load: components["schemas"]["PlanLoad"][];
+        };
+        PlanStage: {
+            code: string;
+            label: string;
+            /** @description Rang de l'étape, de 1 à 7. */
+            index: number;
+            /** @description Jour dans l'étape (1 le jour d'entrée). */
+            day: number;
+            planned_days: number | null;
         };
         PlanStep: {
             /** Format: uuid */
@@ -13947,6 +13995,33 @@ export interface components {
          * @enum {string}
          */
         PlanStepStateEnum: "done" | "skipped" | "late" | "now" | "upcoming" | "undated";
+        PlanTask: {
+            id: string;
+            kind: string;
+            role: string;
+            stage: string;
+            stage_label: string;
+            title: string;
+            detail: string;
+            /** Format: date */
+            starts_on: string;
+            /** Format: date */
+            due_on: string;
+            status: string;
+            /** @description Échéance passée et pas encore faite. */
+            late: boolean;
+            target: number | null;
+            achieved: number;
+            group: string;
+            /** @description Village du producteur, sinon commune ; vide. */
+            village: string;
+            parcel: components["schemas"]["PlanParcel"] | null;
+            producer: components["schemas"]["PlanRef"] | null;
+        };
+        PlanWeek: {
+            done: number;
+            total: number;
+        };
         /**
          * @description * `leaf` - Feuille
          *     * `stem` - Tige, collet
@@ -19617,6 +19692,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    campaign_plan_mine_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Espace de travail dans lequel vous agissez : `org:<uuid-de-l-organisation>`. La valeur à utiliser est donnée par `GET /api/v1/me/` (champ `memberships[].workspace`). Absent ou mal formé : 400. Pas d'adhésion active : 403. */
+                "X-Workspace": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPlan"];
+                };
             };
         };
     };

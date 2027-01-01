@@ -244,7 +244,8 @@ class CampaignViewSet(
         summary="Entrer dans une étape",
         description="Termine l'étape précédente encore ouverte à la même date. Responsable : "
         "membre actif de l'organisation ou de PEST AI. Refusé si une étape suivante a commencé, "
-        "si la date est dans le futur ou si la campagne est clôturée.",
+        "si la date est dans le futur ou si la campagne est clôturée. Génère ou recale le "
+        "programme de campagne (ADR-0016).",
         request=serializers.CampaignStageStartSerializer,
         responses=serializers.CampaignStageSerializer(many=True),
     )
@@ -258,6 +259,10 @@ class CampaignViewSet(
         if responsible is not None:
             responsible = stage_responsible(campaign, responsible)
         _run(stages.start_stage, campaign, by=request.user, responsible=responsible, **data)
+        # ADR-0016 : le programme de campagne se génère (ou se recale) à chaque entrée d'étape.
+        from apps.campaign_plan.services import sync_plan
+
+        sync_plan(campaign, by=request.user)
         return self._stages(campaign)
 
     @extend_schema(
