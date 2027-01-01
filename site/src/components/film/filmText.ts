@@ -22,8 +22,8 @@ export const FILM_EN: Record<string, string> = {
     "Plots, weighed harvests, diagnoses: her profile gives her reliability score.",
   Terrain: "Field",
   Enrôler: "Enrol",
-  "L'agent enrôle une productrice en deux minutes, carte QR comprise.":
-    "The agent enrols a farmer in two minutes, QR card included.",
+  "L'agent enrôle une productrice en deux minutes, carte producteur comprise.":
+    "The agent enrols a farmer in two minutes, farmer card included.",
   Tracer: "Map",
   "Il fait le tour du champ : la parcelle apparaît sur le satellite.":
     "He walks around the field: the plot appears on the satellite image.",

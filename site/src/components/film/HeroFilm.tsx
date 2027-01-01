@@ -181,7 +181,7 @@ const HERO_SCENES: Scene[] = [
   {
     act: "Terrain",
     title: "Enrôler",
-    text: "L'agent enrôle une productrice en deux minutes, carte QR comprise.",
+    text: "L'agent enrôle une productrice en deux minutes, carte producteur comprise.",
     focus: "phone",
     ms: 8000,
     frame: (t) => ({
