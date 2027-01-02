@@ -5,6 +5,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BandTitle, GreenBand } from "@/components/agent-ui";
+import { SECURITY_TABS, SegmentTabs } from "@/components/segment-tabs";
 import { CardHead, SheetButton, SheetCard } from "@/components/sheet-ui";
 import { Alert, Input, T } from "@/components/ui";
 import { ApiError, NetworkError, SessionExpiredError } from "@/lib/api";
@@ -63,10 +64,11 @@ export default function PasswordScreen() {
     <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }} keyboardShouldPersistTaps="handled">
       <GreenBand bottom={56}>
         <View style={[formColumn, { width: "100%" }]}>
-          <BandTitle title="Mot de passe" subtitle="Connexion sans code PIN" onBack={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
+          <BandTitle title="Sécurité" subtitle="Code PIN et mot de passe" onBack={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
         </View>
       </GreenBand>
       <View style={[formColumn, { paddingHorizontal: 20, marginTop: 14, gap: 16 }]}>
+        <SegmentTabs tabs={SECURITY_TABS} active="password" />
         {done ? (
           <SheetCard style={{ alignItems: "center" }}>
             <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" }}>

@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, V
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BandTitle, GreenBand, IconBox, Pill, type Tone } from "@/components/agent-ui";
+import { PLANNING_TABS, SegmentTabs } from "@/components/segment-tabs";
 import { Alert, T } from "@/components/ui";
 import { SessionExpiredError } from "@/lib/api";
 import { byVillage, counts, dueLabel, isLate, type MyPlan, type PlanTab, type PlanTask, progress, tasksFor } from "@/lib/campaign-plan";
@@ -167,6 +168,7 @@ export default function ProgrammeScreen() {
         </GreenBand>
 
         <View style={[formColumn, { paddingHorizontal: 16, marginTop: 12, gap: 12 }]}>
+          <SegmentTabs tabs={PLANNING_TABS} active="campagne" />
           <View style={styles.weekCard} accessibilityLabel={`Cette semaine : ${week.done} sur ${week.total} faites`}>
             <IconBox Icon={CalendarCheck2} tone="forest" size={46} />
             <View style={{ flex: 1, gap: 6 }}>

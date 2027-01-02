@@ -1,4 +1,5 @@
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import { SECURITY_TABS, SegmentTabs } from "@/components/segment-tabs";
 import { Check, ChevronLeft, Lock } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -37,6 +38,9 @@ export default function PinScreen() {
   const [busy, setBusy] = useState(false);
 
   if (status === "signedOut") return <Redirect href="/connexion" />;
+
+  /** Depuis le menu ou le profil (pas juste après une connexion) : onglets Code PIN / Mot de passe. */
+  const tabs = !handoff && from !== "espaces";
 
   const leave = () => {
     takePasswordForPin();
@@ -136,8 +140,8 @@ export default function PinScreen() {
           <View style={styles.back}>
             <RoundButton Icon={ChevronLeft} label="Retour" onPress={leave} />
           </View>
-          <T style={{ flex: 1, fontSize: 20, fontWeight: "700" }} accessibilityRole="header">
-            {changing ? "Changer mon code PIN" : "Mon code PIN"}
+          <T style={{ flex: 1, fontSize: 20, fontWeight: "600" }} accessibilityRole="header">
+            {tabs ? "Sécurité" : changing ? "Changer mon code PIN" : "Mon code PIN"}
           </T>
           {!changing && from !== "espaces" ? (
             <Pressable onPress={leave} accessibilityRole="button" hitSlop={8}>
@@ -146,6 +150,7 @@ export default function PinScreen() {
           ) : null}
         </View>
 
+        {tabs ? <SegmentTabs tabs={SECURITY_TABS} active="pin" /> : null}
         <View style={{ alignItems: "center", gap: 14, marginTop: 12 }}>
           <View style={[styles.lock, error ? { backgroundColor: colors.dangerBg } : null]}>
             <Lock size={34} color={error ? colors.danger : colors.forest} strokeWidth={2} />
