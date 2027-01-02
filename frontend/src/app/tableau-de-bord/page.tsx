@@ -5,18 +5,17 @@ import {
   CalendarRange,
   Clock3,
   Map as MapIcon,
-  Radio,
   UserPlus,
   UsersRound,
+  Check,
+  TriangleAlert
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AppShell, PageHeader } from "@/components/app-shell";
-import { CampaignJourney } from "@/components/campaign-journey";
-import { CampaignNow } from "@/components/campaign-now";
-import { AutoSubmitSelect } from "@/components/auto-submit-select";
+import { SelectMenu } from "@/components/select-menu";
 import {
   ActivityChartCard,
   CropsChartCard,
@@ -25,7 +24,6 @@ import {
 } from "@/components/cooperative-charts";
 import { StatusPill } from "@/components/list-toolbar";
 import { Card } from "@/components/ui/card";
-import { VegetationWatch } from "@/components/vegetation-watch";
 import { currentWorkspace, getApi } from "@/lib/api/client";
 import { getCampaignScope } from "@/lib/campaign";
 import { campaignJourney } from "@/lib/campaign-journey";
@@ -100,99 +98,6 @@ function OnboardingBrief({ steps }: { steps: Step[] }) {
   );
 }
 
-const STEP_TONE: Record<string, string> = {
-  done: "bg-leaf",
-  current: "bg-gold",
-  blocked: "bg-gold",
-  todo: "bg-subtle",
-};
-
-/** Où en est la campagne, en bref : frise des étapes et l'étape qui demande d'agir. */
-function CampaignOverview({
-  steps,
-  focus,
-  campaignId,
-  campaignName,
-}: {
-  steps: {
-    key: string;
-    label: string;
-    state: string;
-    detail: string;
-    href?: string;
-  }[];
-  focus: { label: string; detail: string; state: string; href?: string } | null;
-  campaignId: string;
-  campaignName: string;
-}) {
-  return (
-    <Card className="px-5 py-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-[16px] font-bold">
-          Où en est la campagne
-        </h2>
-        <Link
-          href="/tableau-de-bord?vue=campagne"
-          className="inline-flex items-center gap-1 text-[13px] font-semibold text-brand-700 hover:underline"
-        >
-          Détail de {campaignName}
-          <ArrowRight className="size-4" aria-hidden />
-        </Link>
-      </div>
-      <ol className="mt-3 flex gap-1">
-        {steps.map((st) => (
-          <li
-            key={st.key}
-            className="min-w-0 flex-1"
-            title={`${st.label} : ${st.detail}`}
-          >
-            <span
-              className={cn(
-                "block h-2 rounded-full",
-                STEP_TONE[st.state] ?? "bg-subtle",
-              )}
-            />
-            <span
-              className={cn(
-                "mt-1.5 block truncate text-center text-[11px]",
-                st.state === "todo" ? "text-muted" : "font-semibold text-ink",
-                st.state === "current" && "text-warning",
-                st.state === "blocked" && "text-warning",
-              )}
-            >
-              {st.label}
-            </span>
-          </li>
-        ))}
-      </ol>
-      {focus ? (
-        <Link
-          href={focus.href ?? `/campagnes/${campaignId}`}
-          className={cn(
-            "mt-3 flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors",
-            focus.state === "blocked"
-              ? "bg-danger-bg hover:bg-danger-bg/70"
-              : "bg-warning-bg hover:bg-gold-soft",
-          )}
-        >
-          <span className="min-w-0 flex-1">
-            <span className="block text-[12px] font-bold text-muted">
-              Ce qu&apos;il faut faire maintenant
-            </span>
-            <span className="block text-[13.5px] font-semibold text-ink">
-              {focus.label} : {focus.detail}
-            </span>
-          </span>
-          <ArrowRight className="size-4 shrink-0 text-forest" aria-hidden />
-        </Link>
-      ) : (
-        <p className="mt-3 rounded-xl bg-surface px-3 py-2.5 text-[13.5px] text-muted">
-          Rien de bloqué : la campagne suit son cours.
-        </p>
-      )}
-    </Card>
-  );
-}
 
 /** Parcelles dont la vigueur baisse (satellite), en bref ; le détail est dans l'onglet Terrain. */
 function VegetationBrief({
@@ -414,29 +319,16 @@ function InvitationsCard({
   );
 }
 
-/** Lot 46B : onglets de l'accueil ; « ensemble » montre l'essentiel de chacun. */
-const VIEWS = [
-  { key: "ensemble", label: "Vue d'ensemble" },
-  { key: "campagne", label: "Campagne" },
-  { key: "terrain", label: "Terrain" },
-  { key: "equipe", label: "Équipe et contrat" },
-] as const;
-type View = (typeof VIEWS)[number]["key"];
-
 export default async function DashboardPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const sp = await searchParams;
-  const view: View = VIEWS.some((v) => v.key === sp.vue)
-    ? (sp.vue as View)
-    : "ensemble";
   const village = (sp.village ?? "").slice(0, 150);
   const cropFilter = (sp.culture ?? "").slice(0, 32);
   const workspace = await currentWorkspace();
   if (!workspace) redirect("/espaces");
-  // Campagne : celle de la barre latérale (voir lib/campaign.ts).
   const scope = await getCampaignScope();
   const selected = scope?.selected ?? null;
 
@@ -461,10 +353,7 @@ export default async function DashboardPage({
         params: { query: { active: true } },
       })
     ).data?.results ?? [];
-  // Lot 21A : le contrat PEST AI de la coopérative (offre, échéance, limites, services).
-  const contract = (
-    await api.GET("/api/v1/organization/contract/", { params: { header } })
-  ).data;
+ 
   // Lot 44B : parcelles suivies par satellite (tuile « Parcelles à surveiller »).
   const vegetation = (
     await api.GET("/api/v1/satellite/parcels/", { params: { header } })
@@ -493,7 +382,6 @@ export default async function DashboardPage({
     redirect("/agronomie");
   }
   const list = membersResult.data?.results;
-  const invitedMembers = list ? list.filter((m) => m.status === "invited") : [];
   const typeLabel =
     ORGANIZATION_TYPE_LABELS[org.organization_type] ?? org.organization_type;
   // null : registre non accessible avec ce rôle.
@@ -625,36 +513,21 @@ export default async function DashboardPage({
             ? `+${newProducers} cette semaine`
             : "Rattachés à la coopérative",
     },
-    {
-      label: "Suivi terrain",
-      href: "/suivi",
-      icon: Radio,
-      value: oversight ? String(pending) : "—",
-      unit: oversight ? "à traiter" : "",
-      hint: !oversight
-        ? "Réservé aux gérants"
-        : late
-          ? `dont ${late} en retard`
-          : pending
-            ? "Dans les délais"
-            : "Rien en attente",
-      warn: late > 0,
-    },
+ 
   ];
+
 
   const onboardingLeft = steps.filter((st) => !st.done);
   const hasCharts = Boolean(report && campaign && report.scope.cycles > 0);
   const charts = report && campaign ? { report, id: campaign.id } : null;
   const filtered = Boolean(village || cropFilter);
-  const tabHref = (key: View) => {
-    const q = new URLSearchParams();
-    if (key !== "ensemble") q.set("vue", key);
-    if (village) q.set("village", village);
-    if (cropFilter) q.set("culture", cropFilter);
-    const str = q.toString();
-    return `/tableau-de-bord${str ? `?${str}` : ""}`;
-  };
-  const back = tabHref(view);
+
+  // Page à revoir après un changement de campagne (les filtres sont conservés).
+  const query = new URLSearchParams();
+  if (village) query.set("village", village);
+  if (cropFilter) query.set("culture", cropFilter);
+  const back = `/tableau-de-bord${query.size ? `?${query}` : ""}`;
+  const doneCount = journey?.filter((s) => s.state === "done").length ?? 0;
 
   return (
     <AppShell
@@ -690,300 +563,206 @@ export default async function DashboardPage({
         ]
           .filter(Boolean)
           .join(", ")}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            {scope ? (
-              <form action="/api/session/campagne" method="post">
-                <input type="hidden" name="back" value={back} />
-                <AutoSubmitSelect
-                  name="campaign"
-                  label="Campagne affichée"
-                  value={selected?.id ?? "all"}
-                  options={[
-                    ...scope.options.map((c): [string, string] => [
-                      c.id,
-                      c.name,
-                    ]),
-                    ["all", "Toutes les campagnes"],
-                  ]}
-                />
-              </form>
-            ) : null}
-            {report && campaign ? (
-              <form
-                action="/tableau-de-bord"
-                method="get"
-                className="flex flex-wrap gap-2"
-              >
-                {view !== "ensemble" ? (
-                  <input type="hidden" name="vue" value={view} />
-                ) : null}
-                <AutoSubmitSelect
-                  name="village"
-                  label="Village"
-                  value={village}
-                  options={[
-                    ["", "Village : tous"],
-                    ...report.filters.villages.map((v): [string, string] => [
-                      v,
-                      v,
-                    ]),
-                  ]}
-                />
-                <AutoSubmitSelect
-                  name="culture"
-                  label="Culture"
-                  value={cropFilter}
-                  options={[
-                    ["", "Culture : toutes"],
-                    ...report.filters.crops.map((c): [string, string] => [
-                      c.code,
-                      c.name,
-                    ]),
-                  ]}
-                />
-              </form>
-            ) : null}
-          </div>
-        }
       />
 
-      <nav
-        aria-label="Vues de l'accueil"
-        className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-2xl bg-canvas p-1 shadow-card"
-      >
-        {VIEWS.map((v) => (
-          <Link
-            key={v.key}
-            href={tabHref(v.key)}
-            aria-current={view === v.key ? "page" : undefined}
-            className={cn(
-              "rounded-xl px-4 py-2 text-[13px] whitespace-nowrap transition-colors",
-              view === v.key
-                ? "bg-forest font-bold text-white"
-                : "text-muted hover:bg-surface hover:text-ink",
-            )}
-          >
-            {v.label}
-          </Link>
-        ))}
-      </nav>
-      {filtered ? (
-        <p className="mt-2 text-[12.5px] text-muted">
-          Graphiques filtrés :{" "}
-          {[
-            village,
-            report?.filters.crops.find((c) => c.code === cropFilter)?.name,
-          ]
-            .filter(Boolean)
-            .join(", ")}
-          .{" "}
-          <Link
-            href={
-              view === "ensemble"
-                ? "/tableau-de-bord"
-                : `/tableau-de-bord?vue=${view}`
-            }
-            className="font-semibold text-brand-700 hover:underline"
-          >
-            Retirer les filtres
-          </Link>
-        </p>
-      ) : null}
-
-      {/* L'urgent, toujours en tête et sur une ligne : ce qui attend et les alertes de zone. */}
-      {pending || alerts.length ? (
-        <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.75fr)]">
+      {/* 1. L'urgent : une seule bannière, puis les alertes de zone. */}
+      <div className="mt-4 flex flex-col-reverse gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0 space-y-3 sm:max-w-xl sm:flex-1">
           {pending ? (
             <Link
               href="/suivi"
-              className="group flex items-center gap-3 rounded-2xl bg-gold px-4 py-3 text-deep shadow-pop transition-all hover:-translate-y-0.5"
+              className="flex items-center gap-3 rounded-2xl bg-gold px-4 py-3 text-deep"
             >
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-deep text-gold">
-                <BellRing className="size-4" aria-hidden />
+              <BellRing className="size-5 shrink-0" aria-hidden />
+              <span className="min-w-0 flex-1 text-[14px] font-bold">
+                {pending} élément{pending > 1 ? "s" : ""} à traiter
+                {late ? `, dont ${late} en retard` : ""}
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-display text-[15px] leading-snug font-bold">
-                  {pending} chose{pending > 1 ? "s" : ""} demande
-                  {pending > 1 ? "nt" : ""} votre attention
-                  {late ? ` · dont ${late} en retard` : ""}
-                </span>
-                <span className="block text-[13px] text-deep/85">
-                  Demandes d&apos;aide, récoltes à confirmer et diagnostics
-                </span>
-              </span>
-              <ArrowRight
-                className="size-4.5 shrink-0 transition-transform group-hover:translate-x-0.5"
-                aria-hidden
-              />
+              <ArrowRight className="size-4 shrink-0" aria-hidden />
             </Link>
           ) : null}
-          {alerts.length ? (
-            <section
-              aria-label="Alertes de zone"
-              className={cn("space-y-2", !pending && "lg:col-span-2")}
+          {alerts.map((a) => (
+            <div
+              key={a.id}
+              role="alert"
+              className={cn(
+                "rounded-2xl border px-4 py-3",
+                a.level === "danger"
+                  ? "border-danger/30 bg-danger-bg text-danger"
+                  : "border-gold/40 bg-warning-bg text-[#7a4f00]",
+              )}
             >
-              {alerts.map((a) => (
-                <div
-                  key={a.id}
-                  role="alert"
-                  className={
-                    a.level === "danger"
-                      ? "rounded-2xl border border-danger/30 bg-danger-bg px-4 py-3 text-danger"
-                      : "rounded-2xl border border-gold/40 bg-warning-bg px-4 py-3 text-[#7a4f00]"
-                  }
-                >
-                  <p className="text-[12px] font-bold">
-                    {a.level_label} PEST AI · {a.zone_name}
-                    {a.crop_name ? ` · ${a.crop_name}` : ""} · jusqu&apos;au{" "}
-                    {new Date(a.valid_until).toLocaleDateString("fr-FR")}
-                  </p>
-                  <p className="mt-0.5 text-[14px] font-bold">{a.title}</p>
-                  <p className="mt-0.5 line-clamp-2 text-[13px] leading-5">
-                    {a.message}
-                  </p>
-                </div>
-              ))}
-            </section>
-          ) : null}
+              <p className="text-[12px] font-bold">
+                {a.level_label} PEST AI · {a.zone_name}
+                {a.crop_name ? ` · ${a.crop_name}` : ""} · jusqu&apos;au{" "}
+                {new Date(a.valid_until).toLocaleDateString("fr-FR")}
+              </p>
+              <p className="mt-0.5 text-[14px] font-bold">{a.title}</p>
+              <p className="mt-0.5 line-clamp-2 text-[13px] leading-5">{a.message}</p>
+            </div>
+          ))}
         </div>
-      ) : null}
 
+        {scope? (
+          <SelectMenu
+            label="Campagne"
+            name="campaign"
+            value={selected?.id ?? "all"}
+            options={[
+              ...scope.options.map((c): [string, string] => [c.id, c.name]),
+              ["all", "Toutes les Campagnes"],
+            ]}
+            action="/api/session/campagne"
+            method="post"
+            hidden={{back}}
+          />
+        ): null}
+      </div>
+
+      {/* 2. Trois chiffres clés. */}
       <nav
         aria-label="Accès rapides"
-        className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
+        className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4"
       >
         {tiles.map((t) => (
           <TileLink key={t.label} tile={t} />
         ))}
       </nav>
 
-      {view === "ensemble" ? (
-        <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="min-w-0 space-y-4">
-            {journey && campaign ? (
-              <CampaignOverview
-                steps={journey}
-                focus={focus}
-                campaignId={campaign.id}
-                campaignName={campaign.name}
-              />
-            ) : null}
-            {hasCharts && charts ? (
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <CropsChartCard report={charts.report} />
-                <ProductionChartCard
-                  report={charts.report}
-                  campaignId={charts.id}
-                />
-                <PlacesChartCard report={charts.report} />
-                <ActivityChartCard report={charts.report} />
+      {/* 3. La campagne à gauche, le terrain à droite. */}
+      <div className="mt-4 grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-4">
+          {journey && campaign ? (
+            <Card className="px-5 py-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="font-display text-[16px] font-bold">
+                  {campaign.name} : où en est la campagne
+                </h2>
+                <p className="text-[13px] font-semibold text-muted">
+                  {doneCount} sur {journey.length} étapes terminées
+                </p>
               </div>
-            ) : null}
-          </div>
-          <aside className="space-y-4" aria-label="En bref">
-            {oversight ? <OversightCard data={oversight} /> : null}
-            {vegetation &&
-            (vegetation.enabled || vegetation.summary.tracked) ? (
-              <VegetationBrief data={vegetation} />
-            ) : null}
-            {onboardingLeft.length ? <OnboardingBrief steps={steps} /> : null}
-            <LatestProducers
-              items={latestProducers}
-              count={producerCount}
-              limit={3}
-            />
-            {contract ? (
-              <ContractCard
-                data={contract}
-                invited={list ? invitedMembers.length : null}
-                compact
-              />
-            ) : null}
-          </aside>
-        </div>
-      ) : null}
-
-      {view === "campagne" ? (
-        <div className="space-y-4">
-          {journey ? (
-            <CampaignJourney
-              className="mt-4"
-              steps={journey}
-              title={`${campaign?.name} : où en est la campagne`}
-            />
-          ) : (
-            <p className="mt-4 rounded-2xl bg-canvas px-5 py-6 text-center text-[14px] text-muted shadow-card">
-              Choisissez une campagne pour voir son parcours.
-            </p>
-          )}
-          {line && campaign ? (
-            <CampaignNow
-              campaignId={campaign.id}
-              campaignStart={campaign.start_date}
-              focus={line.focus}
-              current={line.current}
-              next={line.next}
-              journalStarted={line.journalStarted}
-              parts={line.parts}
-              canManage={ctx.can("campaigns.manage") && !campaign.is_archived}
-              closed={campaign.status === "closed"}
-              started={line.started}
-              back="/tableau-de-bord?vue=campagne"
-            />
+              <ol className="mt-4">
+                {journey.map((st, i) => {
+                  const done = st.state === "done";
+                  const blocked = st.state === "blocked";
+                  const current = st.state === "current";
+                  return (
+                    <li key={st.key} className="relative flex gap-3 pb-2 last:pb-0">
+                      {i < journey.length - 1 ? (
+                        <span
+                          className={cn("absolute top-9 bottom-0 left-[13px] w-0.5", done ? "bg-leaf" : "bg-subtle")}
+                          aria-hidden
+                        />
+                      ) : null}
+                      <span
+                        className={cn(
+                          "mt-1.5 grid size-7 shrink-0 place-items-center rounded-full border-2 border-line bg-canvas text-[12px] font-bold text-muted",
+                          done && "border-leaf bg-leaf text-white",
+                          current && "border-gold bg-gold text-deep",
+                          blocked && "border-danger bg-danger-bg text-danger",
+                        )}
+                        aria-hidden
+                      >
+                        {done ? <Check className="size-4" /> : blocked ? <TriangleAlert className="size-3.5" /> : i + 1}
+                      </span>
+                      <Link
+                        href={st.href ?? `/campagnes/${campaign.id}`}
+                        className={cn(
+                          "flex min-w-0 flex-1 justify-between gap-3 rounded-xl px-3 py-2 hover:bg-surface",
+                          current && "bg-warning-bg",
+                          blocked && "bg-danger-bg",
+                        )}
+                      >
+                        <span className="min-w-0">
+                          <span className="block text-[14px] font-semibold">{st.label}</span>
+                          <span className="block text-[12.5px] text-muted">{st.detail}</span>
+                        </span>
+                        <span className="shrink-0 text-[12px] font-semibold text-muted">
+                          {done ? "Terminée" : blocked ? "À débloquer" : current ? "En cours" : "À venir"}
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ol>
+            </Card>
           ) : null}
-          {hasCharts && charts ? (
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <CropsChartCard report={charts.report} />
-              <ProductionChartCard
-                report={charts.report}
-                campaignId={charts.id}
+
+          {report && campaign ? (
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <SelectMenu
+                label="Village"
+                name="village"
+                value={village}
+                options={[
+                  ["", "Tous"],
+                  ...report.filters.villages.map((v): [string, string] => [v, v]),
+                ]}
+                action="/tableau-de-bord"
+                hidden={{ culture: cropFilter }}
               />
-              <PlacesChartCard
-                report={charts.report}
-                className="lg:col-span-2"
+              <SelectMenu
+                label="Culture"
+                name="culture"
+                value={cropFilter}
+                options={[
+                  ["", "Toutes"],
+                  ...report.filters.crops.map((c): [string, string] => [c.code, c.name]),
+                ]}
+                action="/tableau-de-bord"
+                hidden={{ village }}
               />
+              {filtered ? (
+                <Link href="/tableau-de-bord" className="text-[13px] font-semibold text-brand-700 hover:underline" scroll={false}>
+                  Retirer les filtres
+                </Link>
+              ) : null}
             </div>
           ) : null}
-        </div>
-      ) : null}
 
-      {view === "terrain" ? (
-        <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
-          <div className="min-w-0 space-y-4">
-            {hasCharts && charts ? (
+          {hasCharts && charts ? (
+            <>
               <ActivityChartCard report={charts.report} />
-            ) : null}
-            {vegetation &&
-            (vegetation.enabled || vegetation.summary.tracked) ? (
-              <VegetationWatch data={vegetation} />
-            ) : null}
-          </div>
-          <aside className="space-y-4">
-            {oversight ? <OversightCard data={oversight} /> : null}
-            <LatestProducers
-              items={latestProducers}
-              count={producerCount}
-              limit={5}
-            />
-          </aside>
+              <details open>
+                <summary className="cursor-pointer text-[13.5px] font-semibold text-brand-700">
+                  Cultures, production et villages
+                </summary>
+                <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
+                  <CropsChartCard report={charts.report} />
+                  <ProductionChartCard
+                    report={charts.report}
+                    campaignId={charts.id}
+                  />
+                  <PlacesChartCard
+                    report={charts.report}
+                    className="lg:col-span-2"
+                  />
+                </div>
+              </details>
+            </>
+          ) : null}
+          {!hasCharts ? (
+            <p className="rounded-2xl bg-canvas px-5 py-6 text-center text-[13.5px] text-muted shadow-card">
+              {filtered
+                ? "Aucune donnée pour ces filtres."
+                : "Aucun donnée pour cette campagne."}
+            </p>
+          ) : null}
         </div>
-      ) : null}
 
-      {view === "equipe" ? (
-        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="space-y-4">
-            {contract ? (
-              <ContractCard
-                data={contract}
-                invited={list ? invitedMembers.length : null}
-              />
-            ) : null}
-            {onboardingLeft.length ? <OnboardingBrief steps={steps} /> : null}
-          </div>
-          <InvitationsCard invited={invitedMembers} visible={Boolean(list)} />
-        </div>
-      ) : null}
+        <aside className="space-y-4" aria-label="En bref">
+          {onboardingLeft.length ? <OnboardingBrief steps={steps} /> : null}
+          {vegetation && (vegetation.enabled || vegetation.summary.tracked) ? (
+            <VegetationBrief data={vegetation} />
+          ) : null}
+          <LatestProducers
+            items={latestProducers}
+            count={producerCount}
+            limit={3}
+          />
+        </aside>
+      </div>
     </AppShell>
   );
 }
@@ -1045,161 +824,3 @@ function TileLink({ tile }: { tile: Tile }) {
   );
 }
 
-/** Contrat PEST AI de la coopérative (lot 21A) : ce qu'il lui ouvre et où elle en est. */
-/** Lot 21B : ce qui attend une action de l'équipe ; les retards sont mis en avant. */
-function OversightCard({
-  data,
-}: {
-  data: {
-    help_open: number;
-    help_late: number;
-    declarations_pending: number;
-    declarations_late: number;
-    diagnostics_waiting: number;
-  };
-}) {
-  const items = [
-    {
-      label: "Demandes d'aide en attente",
-      count: data.help_open,
-      late: data.help_late,
-      lateLabel: "depuis plus de 48 h",
-      href: "/demandes-aide",
-    },
-    {
-      label: "Récoltes et travaux à confirmer",
-      count: data.declarations_pending,
-      late: data.declarations_late,
-      lateLabel: "depuis plus de 3 jours",
-      href: "/demandes-aide",
-    },
-    {
-      label: "Diagnostics en attente d'agronome",
-      count: data.diagnostics_waiting,
-      late: 0,
-      lateLabel: "",
-      href: "/diagnostics",
-    },
-  ];
-  const quiet = items.every((i) => i.count === 0);
-  return (
-    <Card className="px-5 py-4">
-      <p className="font-display text-[16px] font-semibold">À surveiller</p>
-      {quiet ? (
-        <p className="mt-2 text-[13.5px] text-muted">
-          Rien en attente : l&apos;équipe est à jour.
-        </p>
-      ) : (
-        <ul className="mt-2 divide-y divide-line">
-          {items.map((i) => (
-            <li key={i.label}>
-              <Link
-                href={i.href}
-                className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 hover:bg-surface"
-              >
-                <span className="text-[14px]">
-                  {i.label}
-                  {i.late ? (
-                    <span className="block text-[12.5px] font-semibold text-[#8a5a00]">
-                      dont {i.late.toLocaleString("fr-FR")} {i.lateLabel}
-                    </span>
-                  ) : null}
-                </span>
-                <span className="tabular font-mono text-[15px] font-semibold">
-                  {i.count.toLocaleString("fr-FR")}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
-  );
-}
-
-function ContractCard({
-  data,
-  invited = null,
-  compact = false,
-}: {
-  invited?: number | null;
-  /** En bref (colonne de droite) : sans la liste des services. */
-  compact?: boolean;
-  data: {
-    contract: {
-      offer_name: string;
-      status: string;
-      start_date: string;
-      end_date?: string | null;
-      max_producers?: number | null;
-      max_agents?: number | null;
-      max_hectares?: string | null;
-      services_detail: { code: string; label: string }[];
-    } | null;
-    usage: { producers: number; agents: number; hectares: string };
-    warnings: string[];
-  };
-}) {
-  const c = data.contract;
-  const line = (
-    label: string,
-    used: number,
-    max: number | string | null | undefined,
-  ) =>
-    `${used.toLocaleString("fr-FR")}${max !== null && max !== undefined ? ` / ${Number(max).toLocaleString("fr-FR")}` : ""} ${label}`;
-  return (
-    <Card className="px-5 py-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-display text-[16px] font-semibold">
-          {c ? `Contrat PEST AI · ${c.offer_name}` : "Contrat PEST AI"}
-        </p>
-        {c ? (
-          <span className="text-[13px] text-muted">
-            du {formatDate(c.start_date)}
-            {c.end_date
-              ? ` au ${formatDate(c.end_date)}`
-              : ", sans date de fin"}
-          </span>
-        ) : null}
-      </div>
-      {c ? (
-        <>
-          <p className="mt-2 text-[13.5px] text-muted">
-            {line("producteurs", data.usage.producers, c.max_producers)} ·{" "}
-            {line("agents terrain", data.usage.agents, c.max_agents)} ·{" "}
-            {line("ha suivis", Number(data.usage.hectares), c.max_hectares)}
-          </p>
-          {!compact && c.services_detail.length ? (
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {c.services_detail.map((s) => (
-                <span
-                  key={s.code}
-                  className="rounded-full bg-brand-50 px-2.5 py-1 text-[12px] font-semibold text-forest"
-                >
-                  {s.label}
-                </span>
-              ))}
-            </div>
-          ) : null}
-        </>
-      ) : null}
-      {invited ? (
-        <p className="mt-2 text-[13px] text-muted">
-          <Link
-            href="/tableau-de-bord?vue=equipe"
-            className="font-semibold text-brand-700 hover:underline"
-          >
-            {invited} invitation{invited > 1 ? "s" : ""} en attente
-          </Link>
-        </p>
-      ) : null}
-      {data.warnings.length ? (
-        <ul className="mt-3 space-y-1 text-[13px] font-semibold text-[#8a5a00]">
-          {data.warnings.map((w) => (
-            <li key={w}>{w}</li>
-          ))}
-        </ul>
-      ) : null}
-    </Card>
-  );
-}
