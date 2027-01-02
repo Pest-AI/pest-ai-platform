@@ -1,14 +1,13 @@
 import * as Linking from "expo-linking";
 import { Redirect, useRouter } from "expo-router";
-import { ChevronDown, ChevronUp, Mail, MessageCircle, Phone } from "lucide-react-native";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleHelp, Mail, MessageCircle, Phone, PhoneOutgoing, Search, TriangleAlert, X } from "lucide-react-native";
 import { useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { BandTitle, GreenBand } from "@/components/agent-ui";
 import { FieldArt, type FieldArtKind } from "@/components/home-art";
-import { CardHead, SheetCard } from "@/components/sheet-ui";
-import { T } from "@/components/ui";
+import { SupportArt } from "@/components/support-art";
+import { T, fontFor } from "@/components/ui";
 import { formColumn } from "@/lib/layout";
 import { useSession } from "@/lib/session";
 import { colors, shadow } from "@/theme";
@@ -70,67 +69,135 @@ const GUIDES: { art: FieldArtKind; title: string; steps: string[] }[] = [
   },
 ];
 
-/** Aide et support de l'agent : guides courts et contacts de PEST AI. */
+const PROBLEM = "https://wa.me/221706669438?text=" + encodeURIComponent("Bonjour PEST AI, je signale un problème sur l'application terrain : ");
+
+/** Enlève accents et casse, pour chercher dans les guides. */
+const fold = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/**
+ * Aide et support de l'agent (présentation du 02/01/2027, sur le modèle d'une page d'aide d'app
+ * grand public) : illustration, « Comment pouvons-nous vous aider ? », une recherche dans les
+ * guides, puis trois choix : nous contacter, guides rapides, signaler un problème.
+ */
 export default function SupportScreen() {
   const { status } = useSession();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [open, setOpen] = useState<string | null>(GUIDES[0]?.title ?? null);
+  const [section, setSection] = useState<"contact" | "guides" | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
 
   if (status === "signedOut") return <Redirect href="/connexion" />;
 
+  const q = fold(query.trim());
+  const found = q ? GUIDES.filter((g) => fold([g.title, ...g.steps].join(" ")).includes(q)) : [];
+
+  const guide = (g: (typeof GUIDES)[number]) => {
+    const on = open === g.title || Boolean(q);
+    return (
+      <View key={g.title} style={styles.guide}>
+        <Pressable onPress={() => setOpen(on && !q ? null : g.title)} accessibilityRole="button" accessibilityState={{ expanded: on }} style={styles.guideHead}>
+          <View style={styles.art}>
+            <FieldArt kind={g.art} size={28} />
+          </View>
+          <T style={{ flex: 1, fontSize: 16, fontWeight: "500" }}>{g.title}</T>
+          {q ? null : on ? <ChevronUp size={20} color={colors.muted} /> : <ChevronDown size={20} color={colors.muted} />}
+        </Pressable>
+        {on ? (
+          <View style={{ gap: 10, paddingTop: 2 }}>
+            {g.steps.map((step, i) => (
+              <View key={step} style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
+                <View style={styles.num}>
+                  <T style={{ color: colors.forest, fontSize: 13, fontWeight: "600" }}>{i + 1}</T>
+                </View>
+                <T style={{ flex: 1, fontSize: 15, lineHeight: 21 }}>{step}</T>
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </View>
+    );
+  };
+
+  const options: { key: "contact" | "guides" | "problem"; Icon: typeof Phone; label: string }[] = [
+    { key: "contact", Icon: PhoneOutgoing, label: "Nous contacter" },
+    { key: "guides", Icon: CircleHelp, label: "Guides rapides" },
+    { key: "problem", Icon: TriangleAlert, label: "Signaler un problème" },
+  ];
+
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
-      <GreenBand bottom={60}>
-        <View style={[formColumn, { width: "100%" }]}>
-          <BandTitle title="Aide et support" subtitle="Guides et contacts PEST AI" onBack={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} />
+    <ScrollView style={{ flex: 1, backgroundColor: colors.canvas }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 }} keyboardShouldPersistTaps="handled">
+      <View style={[formColumn, { paddingHorizontal: 20, gap: 18 }]}>
+        <View style={{ flexDirection: "row" }}>
+          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))} accessibilityRole="button" accessibilityLabel="Retour" style={({ pressed }) => [styles.back, pressed && { opacity: 0.8 }]}>
+            <ChevronLeft size={24} color={colors.night} strokeWidth={2.2} />
+          </Pressable>
         </View>
-      </GreenBand>
-      <View style={[formColumn, { paddingHorizontal: 20, marginTop: 14, gap: 16 }]}>
-        <View style={styles.hello}>
-          <Image source={require("../assets/brand/fary.png")} style={{ width: 72, height: 72 }} resizeMode="contain" accessibilityLabel="Fary, la mascotte PEST AI" />
-          <View style={{ flex: 1, gap: 2 }}>
-            <T style={{ fontSize: 18, fontWeight: "600" }}>Besoin d&apos;un coup de main ?</T>
-            <T style={{ fontSize: 14, color: colors.muted, lineHeight: 20 }}>Les réponses rapides sont ici. Sinon, l&apos;équipe PEST AI vous répond.</T>
-          </View>
+        <View style={{ alignItems: "center" }}>
+          <SupportArt width={300} />
+        </View>
+        <View style={{ alignItems: "center", gap: 6 }}>
+          <T accessibilityRole="header" style={{ textAlign: "center", lineHeight: 34 }}>
+            <T style={{ fontSize: 28, fontWeight: "600", color: colors.forest }}>Comment pouvons-nous{"\n"}</T>
+            <T style={{ fontSize: 30, fontWeight: "600", color: colors.night }}>vous aider ?</T>
+          </T>
+          <T style={{ fontSize: 15.5, color: colors.muted, textAlign: "center" }}>Cherchez une réponse ou choisissez une option.</T>
         </View>
 
-        <SheetCard>
-          <CardHead art="notes" title="Contacter PEST AI" hint="L'équipe vous répond au plus vite" />
-          <View style={{ gap: 10 }}>
-            <Contact Icon={MessageCircle} label="WhatsApp" value={SUPPORT.phoneDisplay} onPress={() => void Linking.openURL(SUPPORT.whatsapp)} primary />
-            <Contact Icon={Phone} label="Appeler" value={SUPPORT.phoneDisplay} onPress={() => void Linking.openURL(SUPPORT.tel)} />
-            <Contact Icon={Mail} label="E-mail" value={SUPPORT.email} onPress={() => void Linking.openURL(`mailto:${SUPPORT.email}?subject=${encodeURIComponent("Aide application terrain")}`)} />
-          </View>
-        </SheetCard>
+        <View style={styles.search}>
+          <Search size={20} color={colors.muted} strokeWidth={2} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Rechercher dans les guides…"
+            placeholderTextColor={colors.muted}
+            accessibilityLabel="Rechercher dans les guides"
+            style={styles.searchInput}
+            returnKeyType="search"
+          />
+          {query ? (
+            <Pressable onPress={() => setQuery("")} accessibilityRole="button" accessibilityLabel="Effacer la recherche" hitSlop={8}>
+              <X size={20} color={colors.muted} strokeWidth={2} />
+            </Pressable>
+          ) : null}
+        </View>
 
-        <T style={styles.h2}>Guides rapides</T>
-        {GUIDES.map((g) => {
-          const on = open === g.title;
-          return (
-            <View key={g.title} style={styles.guide}>
-              <Pressable onPress={() => setOpen(on ? null : g.title)} accessibilityRole="button" accessibilityState={{ expanded: on }} style={styles.guideHead}>
-                <View style={styles.art}>
-                  <FieldArt kind={g.art} size={30} />
-                </View>
-                <T style={{ flex: 1, fontSize: 16, fontWeight: "600" }}>{g.title}</T>
-                {on ? <ChevronUp size={20} color={colors.muted} /> : <ChevronDown size={20} color={colors.muted} />}
-              </Pressable>
-              {on ? (
-                <View style={{ gap: 10, paddingTop: 4 }}>
-                  {g.steps.map((step, i) => (
-                    <View key={step} style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
-                      <View style={styles.num}>
-                        <T style={{ color: colors.forest, fontSize: 13, fontWeight: "600" }}>{i + 1}</T>
-                      </View>
-                      <T style={{ flex: 1, fontSize: 15, lineHeight: 21 }}>{step}</T>
+        {q ? (
+          <View style={{ gap: 12 }}>
+            <T style={{ color: colors.muted, fontSize: 14, paddingHorizontal: 4 }}>{found.length ? `${found.length} guide${found.length > 1 ? "s" : ""}` : "Aucun guide ne correspond. Écrivez-nous, l'équipe vous répond."}</T>
+            {found.map(guide)}
+          </View>
+        ) : (
+          <View>
+            {options.map((o, i) => {
+              const on = section === o.key;
+              return (
+                <View key={o.key} style={i > 0 && styles.dashed}>
+                  <Pressable
+                    onPress={() => (o.key === "problem" ? void Linking.openURL(PROBLEM) : setSection(on ? null : o.key))}
+                    accessibilityRole="button"
+                    accessibilityState={o.key === "problem" ? undefined : { expanded: on }}
+                    style={({ pressed }) => [styles.option, pressed && { opacity: 0.8 }]}
+                  >
+                    <View style={styles.optionIcon}>
+                      <o.Icon size={24} color={colors.forest} strokeWidth={1.9} />
                     </View>
-                  ))}
+                    <T style={{ flex: 1, fontSize: 17.5, color: colors.night }}>{o.label}</T>
+                    {on ? <ChevronUp size={22} color={colors.forest} strokeWidth={2.2} /> : <ChevronRight size={22} color={colors.forest} strokeWidth={2.2} />}
+                  </Pressable>
+                  {on && o.key === "contact" ? (
+                    <View style={{ gap: 10, paddingBottom: 18 }}>
+                      <Contact Icon={MessageCircle} label="WhatsApp" value={SUPPORT.phoneDisplay} onPress={() => void Linking.openURL(SUPPORT.whatsapp)} primary />
+                      <Contact Icon={Phone} label="Appeler" value={SUPPORT.phoneDisplay} onPress={() => void Linking.openURL(SUPPORT.tel)} />
+                      <Contact Icon={Mail} label="E-mail" value={SUPPORT.email} onPress={() => void Linking.openURL(`mailto:${SUPPORT.email}?subject=${encodeURIComponent("Aide application terrain")}`)} />
+                    </View>
+                  ) : null}
+                  {on && o.key === "guides" ? <View style={{ gap: 10, paddingBottom: 18 }}>{GUIDES.map(guide)}</View> : null}
                 </View>
-              ) : null}
-            </View>
-          );
-        })}
+              );
+            })}
+          </View>
+        )}
       </View>
     </ScrollView>
   );
@@ -151,9 +218,13 @@ function Contact({ Icon, label, value, onPress, primary }: { Icon: typeof Phone;
 }
 
 const styles = StyleSheet.create({
-  hello: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.canvas, borderRadius: 24, padding: 14, ...shadow.card },
-  h2: { fontSize: 21, fontWeight: "500", marginTop: 4 },
-  guide: { backgroundColor: colors.canvas, borderRadius: 22, padding: 14, gap: 10, ...shadow.card },
+  back: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  search: { flexDirection: "row", alignItems: "center", gap: 10, height: 58, borderRadius: 29, backgroundColor: colors.surface, paddingHorizontal: 20 },
+  searchInput: { flex: 1, fontSize: 16, color: colors.ink, height: 56, ...fontFor() },
+  option: { flexDirection: "row", alignItems: "center", gap: 16, minHeight: 84 },
+  optionIcon: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  dashed: { borderTopWidth: 1.5, borderTopColor: colors.line, borderStyle: "dashed" },
+  guide: { backgroundColor: colors.canvas, borderRadius: 22, padding: 14, gap: 10, borderWidth: 1, borderColor: colors.line },
   guideHead: { flexDirection: "row", alignItems: "center", gap: 12 },
   art: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   num: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center", marginTop: 1 },

@@ -34,6 +34,8 @@ import { useSession } from "@/lib/session";
 import { useSpaceData } from "@/lib/space-data";
 import { colors, radius, shadow } from "@/theme";
 import { ModalFrame } from "@/components/app-frame";
+import { PLANNING_TABS, SegmentTabs } from "@/components/segment-tabs";
+import { NAV_CLEARANCE } from "@/lib/layout";
 
 type Item = components["schemas"]["AgendaItem"];
 
@@ -59,8 +61,9 @@ const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), 
 const hhmm = (s: string) => new Date(s).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 
 /**
- * Agenda de l'agent (lot 19E, maquette « Agenda ») : la semaine, la journée heure par heure,
- * « + » pour planifier (visite d'une parcelle, mesure du sol, réunion…) avec un rappel.
+ * Agenda de l'agent (lot 19E ; présentation du 02/01/2027) : onglet « Agenda » de Mon programme.
+ * La semaine dans la carte verte, la journée en cartes avec l'heure, « Planifier un rendez-vous »
+ * (visite d'une parcelle, mesure du sol, réunion…) avec un rappel.
  */
 export default function AgendaScreen() {
   const params = useLocalSearchParams<{ parcelle?: string }>();
@@ -108,14 +111,19 @@ export default function AgendaScreen() {
   const list = (byDay[day] ?? []).filter((r) => r.status !== "cancelled");
   const month = week.toLocaleDateString("fr-FR", { month: "short", year: "numeric" });
 
+  const today = iso(new Date());
+  const dayLabel = new Date(`${day}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const range = `${week.getDate()} au ${addDays(week, 6).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`;
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 110 }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + NAV_CLEARANCE + 24 }}>
         <GreenBand bottom={20}>
           <View style={[formColumn, { width: "100%" }]}>
             <BandTitle
-              title="Agenda"
+              title="Mon programme"
               subtitle={month}
+              onBack={() => (router.canGoBack() ? router.back() : router.replace("/accueil"))}
               right={
                 <View style={{ flexDirection: "row", gap: 8 }}>
                   <RoundButton Icon={ChevronLeft} label="Semaine précédente" onPress={() => setWeek(addDays(week, -7))} />
@@ -123,84 +131,93 @@ export default function AgendaScreen() {
                 </View>
               }
             />
-            <View style={styles.week} accessibilityRole="tablist">
-              {days.map((d, i) => {
-                const key = iso(d);
-                const on = key === day;
-                const dots = (byDay[key] ?? []).filter((r) => r.status !== "cancelled").slice(0, 3);
-                return (
-                  <Pressable
-                    key={key}
-                    onPress={() => setDay(key)}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: on }}
-                    accessibilityLabel={d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}
-                    style={[styles.dayBtn, on && { backgroundColor: colors.gold }]}
-                  >
-                    <T style={{ fontSize: 11, fontWeight: "600", color: on ? colors.night : colors.onForestMuted }}>{DAY_NAMES[i]}</T>
-                    <T style={{ fontSize: 19, fontWeight: "600", color: on ? colors.night : "#fff" }}>{d.getDate()}</T>
-                    <View style={{ flexDirection: "row", gap: 2, height: 6 }}>
-                      {dots.map((r) => (
-                        <View key={r.id} style={[styles.dot, { backgroundColor: r.status === "done" ? colors.leaf : on ? colors.night : colors.gold }]} />
-                      ))}
-                    </View>
-                  </Pressable>
-                );
-              })}
+            <View style={{ gap: 14 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                <T style={{ color: "#fff", fontSize: 17, fontWeight: "500" }}>Semaine du {range}</T>
+                <View style={styles.remind}>
+                  <Bell size={14} color={colors.night} strokeWidth={2.2} />
+                  <T style={{ fontSize: 12.5, fontWeight: "600", color: colors.night }}>Rappel 1 h avant</T>
+                </View>
+              </View>
+              <View style={styles.week} accessibilityRole="tablist">
+                {days.map((d, i) => {
+                  const key = iso(d);
+                  const on = key === day;
+                  const count = (byDay[key] ?? []).filter((r) => r.status !== "cancelled").length;
+                  return (
+                    <Pressable
+                      key={key}
+                      onPress={() => setDay(key)}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: on }}
+                      accessibilityLabel={`${d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}${count ? `, ${count} rendez-vous` : ""}`}
+                      style={[styles.dayBtn, on && { backgroundColor: colors.gold }, !on && key === today && styles.today]}
+                    >
+                      <T style={{ fontSize: 12, fontWeight: "500", color: on ? colors.night : colors.onForestMuted }}>{DAY_NAMES[i]}</T>
+                      <T style={{ fontSize: 20, fontWeight: "600", color: on ? colors.night : "#fff" }}>{d.getDate()}</T>
+                      <View style={[styles.dot, { backgroundColor: count ? (on ? colors.night : colors.gold) : "transparent" }]} />
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
           </View>
         </GreenBand>
 
-        <View style={[formColumn, { paddingHorizontal: 20, paddingTop: 14, gap: 10 }]}>
+        <View style={[formColumn, { paddingHorizontal: 18, paddingTop: 14, gap: 12 }]}>
+          <SegmentTabs tabs={PLANNING_TABS} active="agenda" />
           {offline ? <Alert tone="warning">Sans réseau : agenda de la dernière mise à jour.</Alert> : null}
-          <View style={styles.remind}>
-            <Bell size={18} color={colors.warning} />
-            <T style={{ flex: 1, fontSize: 14, fontWeight: "600", color: colors.warning }}>Rappel 1 h avant chaque rendez-vous</T>
+          <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6, marginTop: 4, paddingHorizontal: 4 }}>
+            <T style={{ fontSize: 17, fontWeight: "600", color: colors.night }}>{dayLabel.charAt(0).toUpperCase() + dayLabel.slice(1)}</T>
+            {list.length ? <T style={{ color: colors.muted, fontSize: 14 }}>· {list.length} rendez-vous</T> : null}
           </View>
           {rows === null ? <ActivityIndicator color={colors.forest} /> : null}
           {rows && list.length === 0 ? (
-            <Pressable onPress={() => setSheet("new")} accessibilityRole="button" style={styles.empty}>
-              <CalendarDays size={28} color={colors.lineStrong} />
-              <T style={{ fontWeight: "600", color: colors.muted }}>Rien de prévu · touchez pour planifier</T>
-            </Pressable>
+            <Panel style={{ alignItems: "center", gap: 8, paddingVertical: 26 }}>
+              <View style={styles.emptyIcon}>
+                <CalendarDays size={30} color={colors.forest} strokeWidth={1.9} />
+              </View>
+              <T style={{ fontSize: 16.5, fontWeight: "500", textAlign: "center" }}>Rien de prévu ce jour-là</T>
+              <T style={{ color: colors.muted, textAlign: "center" }}>Une visite, une mesure du sol, une réunion : planifiez-la avec un rappel.</T>
+            </Panel>
           ) : null}
           {list.map((r) => {
             const k = KINDS.find((x) => x.key === r.kind) ?? KINDS[5];
             const done = r.status === "done";
             return (
-              <View key={r.id} style={{ flexDirection: "row", gap: 12 }}>
-                <T style={{ width: 48, paddingTop: 18, fontSize: 13, fontWeight: "600", color: colors.muted }}>{hhmm(r.starts_at)}</T>
-                <Pressable
-                  onPress={() => setSheet(r)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${hhmm(r.starts_at)}, ${r.title}`}
-                  style={({ pressed }) => [styles.item, done && { opacity: 0.6 }, pressed && { opacity: 0.85 }]}
-                >
-                  <IconBox Icon={k.Icon} tone={k.tone} size={42} />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <T style={{ fontSize: 15, fontWeight: "600", textDecorationLine: done ? "line-through" : "none" }} numberOfLines={1}>
-                      {r.title}
-                    </T>
-                    <T style={{ fontSize: 12, fontWeight: "600", color: colors.muted }} numberOfLines={1}>
-                      {[r.parcel?.local_name, r.note].filter(Boolean).join(" · ") || k.label}
-                    </T>
-                  </View>
-                  {done ? <Pill label="Fait" tone="success" Icon={Check} /> : r.remind_before_minutes == null ? <BellOff size={16} color={colors.muted} /> : null}
-                </Pressable>
-              </View>
+              <Pressable
+                key={r.id}
+                onPress={() => setSheet(r)}
+                accessibilityRole="button"
+                accessibilityLabel={`${hhmm(r.starts_at)}, ${r.title}${done ? ", fait" : ""}`}
+                style={({ pressed }) => [styles.item, done && { backgroundColor: "#F7F8F7" }, pressed && { opacity: 0.88 }]}
+              >
+                <View style={styles.time}>
+                  <T style={{ fontSize: 16, fontWeight: "600", color: done ? colors.muted : colors.forest }}>{hhmm(r.starts_at)}</T>
+                </View>
+                <IconBox Icon={k.Icon} tone={done ? "neutral" : k.tone} size={46} />
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                  <T style={{ fontSize: 16, fontWeight: "500", color: done ? colors.muted : colors.night, textDecorationLine: done ? "line-through" : "none" }} numberOfLines={2}>
+                    {r.title}
+                  </T>
+                  <T style={{ fontSize: 13.5, color: colors.muted }} numberOfLines={1}>
+                    {[k.label, r.parcel?.local_name, r.note].filter(Boolean).join(" · ")}
+                  </T>
+                </View>
+                {done ? <Pill label="Fait" tone="success" Icon={Check} /> : r.remind_before_minutes == null ? <BellOff size={16} color={colors.muted} /> : <ChevronRight size={18} color={colors.muted} />}
+              </Pressable>
             );
           })}
+          <Pressable
+            onPress={() => setSheet("new")}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.plan, pressed && { opacity: 0.88 }]}
+          >
+            <Plus size={22} color={colors.night} strokeWidth={2.4} />
+            <T style={{ fontSize: 17, fontWeight: "600", color: colors.night }}>Planifier un rendez-vous</T>
+          </Pressable>
         </View>
       </ScrollView>
-
-      <Pressable
-        onPress={() => setSheet("new")}
-        accessibilityRole="button"
-        accessibilityLabel="Planifier"
-        style={({ pressed }) => [styles.fab, { bottom: insets.bottom + 20 }, pressed && { transform: [{ scale: 0.96 }] }]}
-      >
-        <Plus size={30} color={colors.night} strokeWidth={2.4} />
-      </Pressable>
 
       <Modal visible={sheet !== null} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
         <ModalFrame>
@@ -425,13 +442,15 @@ function ItemSheet({
 }
 
 const styles = StyleSheet.create({
-  week: { flexDirection: "row", gap: 4, marginTop: 16 },
-  dayBtn: { flex: 1, height: 72, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.1)", alignItems: "center", justifyContent: "center", gap: 1 },
-  dot: { width: 5, height: 5, borderRadius: 3 },
-  remind: { flexDirection: "row", alignItems: "center", gap: 8, height: 48, borderRadius: radius.lg, backgroundColor: colors.warningBg, paddingHorizontal: 14 },
-  empty: { height: 130, borderRadius: radius.xl, borderWidth: 2, borderStyle: "dashed", borderColor: colors.lineStrong, alignItems: "center", justifyContent: "center", gap: 6 },
-  item: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, minHeight: 64, borderRadius: radius.lg, backgroundColor: colors.canvas, paddingHorizontal: 12, paddingVertical: 10, ...shadow.card },
-  fab: { position: "absolute", right: 20, width: 62, height: 62, borderRadius: 22, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center", shadowColor: colors.night, shadowOpacity: 0.25, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
+  week: { flexDirection: "row", gap: 6 },
+  dayBtn: { flex: 1, height: 76, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.1)", alignItems: "center", justifyContent: "center", gap: 2 },
+  today: { borderWidth: 1.5, borderColor: "rgba(255,255,255,0.55)" },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  remind: { flexDirection: "row", alignItems: "center", gap: 5, height: 30, borderRadius: 15, backgroundColor: colors.gold, paddingHorizontal: 11 },
+  emptyIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
+  item: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 76, borderRadius: 24, backgroundColor: colors.canvas, paddingHorizontal: 14, paddingVertical: 12, ...shadow.card },
+  time: { width: 54, alignItems: "flex-start" },
+  plan: { height: 60, borderRadius: 30, backgroundColor: colors.gold, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 6 },
   scrim: { flex: 1, backgroundColor: "rgba(11,25,41,0.45)" },
   sheet: { position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "90%", backgroundColor: colors.surface, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 20, paddingTop: 12 },
   grip: { alignSelf: "center", width: 44, height: 5, borderRadius: 3, backgroundColor: colors.lineStrong, marginBottom: 14 },
