@@ -17,7 +17,7 @@ export function MobileNav({ children, dark = false }: { children: React.ReactNod
         onClick={() => ref.current?.showModal()}
         aria-label="Ouvrir le menu"
         aria-haspopup="dialog"
-        className="-ml-1.5 grid size-9 place-items-center rounded-lg text-white hover:bg-white/10 lg:hidden"
+        className="-ml-1.5 size-9 place-items-center rounded-lg inline-flex h-9 shrink-0 items-center gap-2 px-2 text-gold transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-gold/60 focus-visible:outline-none lg:hidden"
       >
         <Menu className="size-5" aria-hidden />
       </button>
